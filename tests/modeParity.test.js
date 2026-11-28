@@ -69,3 +69,10 @@ test('보스 하드·하드코어 그림도 규격을 지키고, 전투가 쓰�
     for (const m of ['idle', 'move', 'attack', 'skill', 'hit', 'down']) { inst.play(m); for (let i = 0; i < 40; i++) inst.update(0.05); assert.ok(inst.getPose().frame != null, `en_${key} ${m}`); }
   }
 });
+
+test('패배 띠 글자는 난이도 이름을 가린다(하드/하드코어/신계를 모두 하드라고 쓰지 않음)', () => {
+  const src = readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
+  assert.match(src, /패배 — 하드는 여기서 끝/);
+  assert.match(src, /패배 — 하드코어는 여기서 끝/);
+  assert.match(src, /패배 — 신계는 여기서 끝/);
+});

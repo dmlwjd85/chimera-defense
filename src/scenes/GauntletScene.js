@@ -445,7 +445,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
     this.spellBtns = (s.spells ?? []).slice(-3).map((id, i) => {
       const def = spellDef(this.D, id);
-      return { id, def, btn: button(this, 990 + i * 96, 662, 90, 52, `${def.icon}\n${def.name}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: def.desc }) };
+      const mp = spellCost(s, this.D, def);   // 마력 소모량을 단추에 숫자로(유물·특성으로 줄면 그 값)
+      return { id, def, btn: button(this, 990 + i * 96, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요` }) };
     });
     this.manaText = this.add.text(990 - 50, 612, '', style(12, '#8fd3ff')).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);

@@ -66,3 +66,16 @@ test('돈 오류: 알 수 없는 사유는 "금화 부족"이라고 하지 않�
     assert.match(spendMsg(kind, 'gold'), /모자|부족/, `${kind}/gold`);
   }
 });
+
+test('마법: 모든 마법에 마력 소모량이 숫자로 있고, 화면 글자도 그 값(특성으로 줄면 줄어든 값)', async () => {
+  const { spellCost } = await import('../src/logic/spells.js');
+  const list = D.config.spells.list;
+  assert.ok(list.length >= 3);
+  const st = createGauntlet(D, 'forest-1', 5, {});
+  for (const def of list) {
+    assert.ok(Number.isFinite(def.cost) && def.cost > 0, `${def.id} 마력`);
+    assert.equal(spellCost(st, D, def), def.cost, '특성이 없으면 기본값');
+  }
+  const src = (await import('node:fs')).readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
+  assert.match(src, /마력 \$\{mp\}/, '전투 마법 단추에 마력 숫자');
+});

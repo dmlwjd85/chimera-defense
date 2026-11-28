@@ -4,10 +4,7 @@ import Phaser from 'phaser';
 import { button, style, unitToken, hideTip } from './ui.js';
 import { animalDetail } from '../logic/detail.js';
 import { sfx } from './sfx.js';
-
-const DEPTH = 3400;   // 딜 미터 카드(3300)보다 위
-const PX = 130, PY = 64, PW = 1020, PH = 592;         // 창
-const CX = 470, CY = 196, CW = 650, CH = 392;         // 오른쪽 내용 칸(넘치면 휠·끌기로 넘김)
+import { DEPTH, PX, PY, PW, PH, TAB_Y, TAB_H, CX, CY, CW, CH } from '../logic/detailLayout.js';
 
 /** u: 전투/정비의 동물. opts.onClose: 닫힐 때 불림 */
 export function showAnimalDetail(scene, u, data, opts = {}) {
@@ -73,7 +70,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   };
   const arrow = add(scene.add.text(CX + CW - 6, CY + CH - 2, '▼ 더 있어요 (휠·끌기)', style(14, '#ffd84d', { backgroundColor: '#121a2eee', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setDepth(DEPTH + 4));
   d.tabs.forEach((t, i) => {
-    const b = button(scene, CX + 90 + i * 190, PY + 84, 176, 36, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 16, fill: 0x1f2a4a });
+    const b = button(scene, CX + 90 + i * 190, TAB_Y, 176, TAB_H, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 16, fill: 0x1f2a4a });
     tabBtns.push(b); objs.push(b);
   });
   paintTab();

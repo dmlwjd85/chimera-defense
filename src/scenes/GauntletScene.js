@@ -7,6 +7,8 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
+import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
+import { SpellFX } from './spellfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
 import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(정비 메뉴 · 전투 중 꾹 누르기)
 import { globeNeedsSpin, markGlobeSpun } from '../logic/globeSpin.js';
@@ -24,9 +26,10 @@ import { stageProfile } from '../logic/matchup.js';
 import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD, sideForward, enemyLookOf, tintToward } from '../logic/battlefield.js';
 import { MidStage } from './midstage.js';
 import { SkillFX } from './skillfx.js';
+import { UltFX } from './ultfx.js';   // 역할별 필살기 화면(브루저 제어·딜러 화려한 피해·서포터 함정·장판·깃발)
 import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고(시전 막대·표식·장판)
 import { CombatClarity, summaryRows } from './clarity.js';
-import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink } from '../logic/meter.js';
+import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, meterNameOf } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
 
@@ -135,6 +138,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
+    this.ultfx = new UltFX(this, this.D.ultimates);   // 날려 보내기·방패 벽·구멍·장판·깃발(public/data/ultimates.json)
     this.clar = new CombatClarity(this, this.cache.json.get('combatfx'), this.cache.json.get('text'));   // 숫자 = 실제 체력 변화 · 누가→누구 연결(public/data/combatfx.json)
     this.BF = bfOf(this.D.battlefield);
     this.art = this.stage.art ?? this.stage.id;
@@ -451,8 +455,9 @@ export default class GauntletScene extends Phaser.Scene {
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
     this.spellBtns = (s.spells ?? []).slice(-3).map((id, i) => {
       const def = spellDef(this.D, id);
-      const mp = spellCost(s, this.D, def);   // 마력 소모량을 단추에 숫자로(유물·특성으로 줄면 그 값)
-      return { id, def, btn: button(this, 990 + i * 96, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요` }) };
+      const mp = spellCost(s, this.D, def);   // 마력 소모량(#110과 같은 spellCost, 유물·특성으로 줄면 그 값)
+      const x = 990 + i * 96, glow = this.add.graphics().setDepth(1801);
+      return { id, def, x, glow, label: '', btn: button(this, x, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
     this.manaText = this.add.text(990 - 50, 612, '', style(12, '#8fd3ff')).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);
@@ -497,6 +502,16 @@ export default class GauntletScene extends Phaser.Scene {
       const why = spellBlockG(s, this.D, b.id);
       b.btn.setVisible(fight); b.btn.setEnabled(!why);
       b.btn.text.setColor(!why ? '#ffffff' : '#9ab');
+      // 마력 소모량 + 재사용 대기 표시, 쓸 만한 순간엔 단추가 살짝 반짝임
+      const cd = spellCdLeft(s, b.id), mp = spellCost(s, this.D, b.def);
+      const lab = cd > 0.05 ? `${b.def.icon} ${b.def.name}\n⏳ ${Math.ceil(cd)}초` : `${b.def.icon} ${b.def.name}\n🔮 마력 ${mp}`;
+      if (b.label !== lab) { b.label = lab; b.btn.set(lab); }
+      b.glow.clear();
+      if (fight && !why && spellWhy(s, this.D, b.id)) {
+        const k = 0.5 + 0.5 * Math.sin(this.time.now / 260);
+        b.glow.lineStyle(3, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - 47, 662 - 28, 94, 56, 12);
+        b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - 45, 662 - 26, 90, 52, 11);
+      }
     }
     this.speedBtn.setVisible(fight);
     if (this.cmdBtn) {
@@ -566,7 +581,7 @@ export default class GauntletScene extends Phaser.Scene {
     const it = this.tickQ?.shift();
     if (!it) { this.tickOn = false; return; }
     this.tickOn = true;
-    const t = this.add.text(640, 128, it[0], style(26, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 } })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
+    const t = this.add.text(640, 128, it[0], style(26, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 160, ease: 'Back.out' });
     this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, y: 112, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
   }
@@ -936,6 +951,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.tickFinale();
     this.sync(real * (this.slow > 0 ? 0.45 : 1) * (this.state.phase === 'fight' ? this.speed * Math.max(base, 0.8) : 1));
     this.drawClashes();
+    this.ultfx?.update();
     this.tickCommand();
     this.drawFlow();
     this.drawPortalSwirl();
@@ -1092,7 +1108,7 @@ export default class GauntletScene extends Phaser.Scene {
       v.baseX = at.x; v.baseY = at.y;
       if (v.dive && (s.phase !== 'fight' || v.dying || e.hp <= 0 || !this.stepDive(v, at, (this.realDt || 0.016) * (this.slow > 0 ? 0.45 : 1)))) v.dive = null;
       if (v.dive) v.walking = false;
-      else if (!v.dying && !this.tweens.isTweening(v.c)) {
+      else if (!v.dying && !v.away && !this.tweens.isTweening(v.c)) {
         const f = v.lunge || v.kick || v.cu || v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
         const px = v.c.x;
         v.c.x += (Math.max(70, Math.min(1210, at.x + v.ox)) - v.c.x) * f;
@@ -1326,7 +1342,8 @@ export default class GauntletScene extends Phaser.Scene {
       case 'snatch': return this.snatchFx(ev);
       case 'sold': { const p = this.posOf('u', ev.uid) ?? [320, 400]; this.floatAt(p[0], p[1] - 80, `💰+${ev.price} 팔림! 흑역사 안녕~`, '#ffd84d', 18); this.fx.burst?.('spark', p[0], p[1] - 20, 14, 0xffd84d); sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); break; }
       case 'phoenix': { const v = this.uViews.get(ev.uid); if (v) { this.fx.respawn(v.c.x, v.c.y); this.say(v.c.x, v.c.y - 120, '🔥 불사조!', 0xffb27a, { size: 20, force: true }); } this.ticker('🔥 불사조 깃털로 다시 일어남!', '#ffb27a'); break; }
-      case 'ultFx': { this.lastUlt = ev; this.ticker(`✨ ${ev.name} — ${ev.desc}`, '#ffd84d'); break; }
+      case 'ultFx': { this.lastUlt = ev; this.ultfx?.onEvent(ev); this.ticker(`✨ ${ev.name} — ${ev.desc}`, '#ffd84d'); break; }
+      case 'ultAwayBack': case 'ultResist': this.ultfx?.onEvent(ev); break;
       case 'potion': { for (const v of this.uViews.values()) this.fx.heal(v.c.x, v.c.y); break; }
       case 'grit': { this.ticker(ev.side === 'u' ? '🔥 우리 편 투지! 밀릴수록 세져요' : '🔥 적도 이를 악물었다!', ev.side === 'u' ? '#ffb27a' : '#c4a6ff'); break; }
       case 'clutch': { const v = this.uViews.get(ev.uid); if (v) { this.say(v.c.x, v.c.y - 140, `🔥 ${ev.name}!`, 0xff9f43, { size: 19, force: true, hold: 900 }); this.fx.ring(v.c.x, v.c.y + 20, 0xff9f43, 1.1, 360); if (ev.heal) for (const a of this.uViews.values()) this.fx.heal(a.c.x, a.c.y); } this.ticker(`🔥 ${ev.name} — ${ev.desc}`, '#ffb27a'); break; }
@@ -1568,8 +1585,9 @@ export default class GauntletScene extends Phaser.Scene {
     if (ready) {
       const divers = s.enemies.some((e) => e.hp > 0 && (e.style === 'skirm' || e.diveMark));
       const low = s.field.filter((u) => !u.down && u.hp < u.maxHp * 0.4).length >= 2;
-      const pick = (this.spellBtns.find((b) => b.def.effect === 'guard' && low && !spellBlockG(s, this.D, b.id)) ?? this.spellBtns.find((b) => b.def.effect === 'snare' && divers && !spellBlockG(s, this.D, b.id)) ?? ready);
-      return this.guideSay('spell', `마력이 찼어요 → ${pick.def.icon} ${pick.def.name} 눌러 보세요`);
+      const hinted = this.spellBtns.find((b) => !spellBlockG(s, this.D, b.id) && spellWhy(s, this.D, b.id));
+      const pick = hinted ?? this.spellBtns.find((b) => b.def.effect === 'guard' && low && !spellBlockG(s, this.D, b.id)) ?? this.spellBtns.find((b) => b.def.effect === 'snare' && divers && !spellBlockG(s, this.D, b.id)) ?? ready;
+      return this.guideSay('spell', `마력이 찼어요 → ${pick.def.icon} ${pick.def.name} 눌러 보세요${hinted ? ` (${spellWhy(s, this.D, hinted.id)})` : ''}`);
     }
     // 표적 찍기: 적 뒤에 치유·응원꾼이 있으면 알려 줌
     if (!s.duel && commandLeft(s, this.D) > 0 && !commandTarget(s) && s.encTime > 4 && s.enemies.some((e) => e.hp > 0 && (e.heal || e.style === 'support' || e.style === 'ranged'))) return this.guideSay('cmd', '적을 톡 누르면(또는 🎯 표적) 다 같이 그 적부터 쳐요 — 뒤에서 쏘거나 치료하는 적부터!');
@@ -2357,6 +2375,9 @@ export default class GauntletScene extends Phaser.Scene {
     const def = spellDef(this.D, ev.id);
     this.fx.cutIn(`${ev.icon ?? ''} ${ev.name}`, 0x8fd3ff, def?.tale ?? '');
     this.slow = 0.5;
+    // 새 마법 화면(spellfx.js): 시전 → 비행 → 타격. 처리되면 아래 예전 간단 연출은 건너뜀(실패하면 예전 연출로)
+    if (!this.spellfx) this.spellfx = new SpellFX(this);
+    if (this.spellfx.cast(ev, def) && def?.effect !== 'snare') return;   // 덩굴 덫은 아래 '깔려 있는 띠'도 이어서 그림
     for (const h of ev.hits ?? []) { const t = this.eViews.get(h.eid); if (t) { this.fx.impact(t.c.x, t.c.y - 20, 0x8fd3ff, 1.2); } }
     if (def?.effect === 'meteor') this.fx.groundAoe(FIGHT_COL_X.e[0], 440, 170, 0xffb35c);
     if (def?.effect === 'guard' || def?.effect === 'drum') for (const v of this.uViews.values()) this.fx.ring(v.c.x, v.c.y + 30, 0x8fd3ff, 0.9);
@@ -2404,31 +2425,54 @@ export default class GauntletScene extends Phaser.Scene {
 
   // ---------- 딜 미터기(2026-11-28) — 계산은 logic/meter.js(장부 읽기만), 그림은 meterUi.js ----------
   meterRoster() { return [...this.state.field, ...this.state.bench].filter(Boolean).map((u) => ({ uid: u.uid, speciesId: u.speciesId ?? u.kind })); }
+  meterUnits() { return [...(this.state?.field ?? []), ...(this.state?.bench ?? [])].filter(Boolean); }
+  /** 출전·대기 동물의 이름을 번호 장부에 적음. 자란 뒤에는 옛 번호도 별칭으로 이어 찾게 함 */
+  meterRemember() {
+    this.meterNames ??= new Map(); this.meterRunNames ??= new Map(); this.meterAlias ??= new Map();
+    this.meterRoot = meterLink(this.meterAlias, this.meterPrev ?? [], this.meterRoster());
+    const list = this.meterUnits();
+    for (const u of list) {
+      const name = u.stats?.name ?? this.D?.unitById?.[u.speciesId]?.name;
+      if (!name || u.uid == null) continue;
+      this.meterNames.set(+u.uid, name);
+      const root = this.meterRoot(+u.uid);
+      this.meterRunNames.set(root, name);
+      this.meterRunNames.set(+u.uid, name);
+      // 옛 번호(자라기 전)에도 지금 이름을 남겨, 이번 교전 줄이 '?'로 안 뜨게
+      if (root !== +u.uid) this.meterNames.set(root, name);
+    }
+  }
+  meterLookup(uid) {
+    return meterNameOf(uid, { names: this.meterNames, runNames: this.meterRunNames, root: this.meterRoot, units: this.meterUnits(), data: this.D, fallback: '이름 없음' });
+  }
   meterStart() {
     this.meterEnc = newMeter(this.state.hpN ?? 0);
     this.meterRun ??= newMeter(this.state.hpN ?? 0);
-    this.meterNames ??= new Map(); this.meterRunNames ??= new Map(); this.meterAlias ??= new Map();
-    // 정비 중에 자란 동물(새 번호)은 판 전체 기록에서 같은 줄로
-    this.meterRoot = meterLink(this.meterAlias, this.meterPrev ?? [], this.meterRoster());
-    this.meterName = (uid) => this.meterNames.get(uid) ?? this.state.field.find((u) => u?.uid === uid)?.stats?.name ?? '?';
-    this.meterRunName = (uid) => this.meterRunNames.get(uid) ?? this.meterName(uid);
+    this.meterRemember();
+    this.meterName = (uid) => this.meterLookup(uid);
+    this.meterRunName = (uid) => this.meterLookup(uid);
   }
   meterRead() {
     if (!this.meterEnc) this.meterStart();
     meterPull(this.meterEnc, this.state.hpLog);
-    for (const uid of Object.keys(this.meterEnc.units)) { const u = this.state.field.find((x) => x?.uid === +uid); if (u) { this.meterNames.set(+uid, u.stats.name); this.meterRunNames.set(this.meterRoot(+uid), u.stats.name); } }
+    this.meterRemember();
   }
   meterEnd() {
     if (!this.meterEnc) return;
+    this.meterRemember();
     meterMerge(this.meterRun, this.meterEnc, this.meterRoot);
     this.meterLast = this.meterEnc; this.meterEnc = null; this.meterPending = true;
     this.meterPrev = this.meterRoster();
+    this.meterRemember();   // 방금 명단을 별칭 기준으로 한 번 더
   }
+  /** 전투 기록 창 닫기(상세보기가 가려지거나 대신 찍히지 않게) */
+  closeMeter() { if (typeof this.meterCard === 'function') { this.meterCard(); this.meterCard = null; } }
   /** 이번 교전 항목 1등 uid */
   meterTop(k) { const m = this.meterEnc ?? this.meterLast; return m ? meterLeaders(m)[k] ?? null : null; }
   /** 기록 카드(이번 교전 · 이번 판 전체) */
   openMeter() {
     if (this.meterCard || !this.meterLast) return;
+    this.meterRemember();
     const T = this.registry.get('T') ?? ((k) => k);
     this.meterCard = showMeterCard(this, {
       tabs: [{ label: T('meter.enc'), meter: this.meterLast }, { label: T('meter.run'), meter: this.meterRun, nameOf: this.meterRunName }],
@@ -2509,7 +2553,7 @@ export default class GauntletScene extends Phaser.Scene {
   onLose(ev) {
     sfx('lose');
     const s = this.state;
-    if (s.phase === 'ended') this.fx.banner(s.endless ? `♾ ${s.wins}층에서 끝!` : s.daily ? '일일 도전 실패 — 다시 할 수 있어요' : s.hard ? '패배 — 하드는 여기서 끝' : '패배 — 생명이 다함', '#ff8a7a', ev.why ? `💡 ${ev.why.why}` : '');
+    if (s.phase === 'ended') this.fx.banner(s.endless ? `♾ ${s.wins}층에서 끝!` : s.daily ? '일일 도전 실패 — 다시 할 수 있어요' : s.tier === 'god' ? '패배 — 신계는 여기서 끝' : s.tier === 'hardcore' ? '패배 — 하드코어는 여기서 끝' : s.hard ? '패배 — 하드는 여기서 끝' : '패배 — 생명이 다함', '#ff8a7a', ev.why ? `💡 ${ev.why.why}` : '');
     else { this.fx.banner('후퇴…', '#ff8a7a', `성문이 맞음 · 생명 ${ev.life} 남음`); this.cameras.main.shake(260, 0.008); }
   }
 
@@ -2520,12 +2564,13 @@ export default class GauntletScene extends Phaser.Scene {
 
   showRegroup() {
     if (this.leaving || this.state.phase !== 'regroup') return;
+    this.meterRemember();   // 정비 중 자라면 이름·별칭을 바로 이음
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대
     const s = this.state, D = this.D;
     this.clearUi();
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {
-      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving) this.openMeter(); }); }
+      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
     }
     this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear();
     this.cmdMark?.objs.forEach((o) => o.destroy()); this.cmdMark = null; this.cmdArmed = false; this.cmdG?.clear();
@@ -2909,6 +2954,7 @@ export default class GauntletScene extends Phaser.Scene {
   openDetail(uid) {
     const u = [...(this.state?.field ?? []), ...(this.state?.bench ?? [])].find((x) => x && x.uid === uid);
     if (!u || this.leaving) return;
+    this.closeMeter();
     this.menuObjs?.forEach((o) => o.destroy()); this.menuObjs = null;
     sfx('click');
     showAnimalDetail(this, u, this.D);
@@ -2916,6 +2962,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 정비 때 동물을 누르면 작은 메뉴: 부활(금화) · 태세(신화급·키메라) · 놓아주기 */
   unitMenu(u, v) {
+    this.closeMeter();
     this.menuObjs?.forEach((o) => o.destroy());
     const s = this.state, x = Math.max(90, Math.min(560, v.c.x)), items = [];
     let y = v.c.y - 120;

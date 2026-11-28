@@ -122,3 +122,17 @@ test('추천 배치: 다시 눌러도 같은 자리(흔들리지 않음)', async
   const a = [...st.seats]; recommendSeats(st, D);
   assert.deepEqual(st.seats, a);
 });
+
+test('데려가기 목록: 6마리까지 보이고(예전엔 3마리), 6마리가 넘으면 앞 6마리', async () => {
+  const M = await import('../src/logic/meta.js');
+  assert.equal(M.LEGEND_SHOW_MAX, 6);
+  const mk = (n) => Array.from({ length: n }, (_, i) => ({ name: `동물${i}` }));
+  assert.equal(M.legendShown(mk(4)).length, 4);
+  assert.equal(M.legendShown(mk(6)).length, 6);
+  assert.equal(M.legendShown(mk(9)).length, 6);
+  assert.deepEqual(M.legendShown(null), []);
+  // 한 판에서 신화급·키메라 후보가 6마리까지 모두 후보로 올라옴
+  const st = createGauntlet(D, 'forest-1', 2, { startUnits: 6 });
+  st.field.forEach((u) => { u.kind = 'chimera'; u.parts = ['bear', 'tiger']; });
+  assert.equal(M.legendCandidates(st).length, st.field.length);
+});

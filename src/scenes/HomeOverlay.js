@@ -10,6 +10,10 @@ export default class HomeOverlay extends Phaser.Scene {
 
   create() {
     this.btn = button(this, 30, 30, 44, 40, '🏠', () => this.goHome(), { depth: 10, size: 18, fill: 0x1c2a3a, tip: '처음 화면으로' });
+    // 업데이트 버전: 모든 화면 오른쪽 아래에 늘 작게(빌드 날짜·시각 + 커밋). 누르면 잠깐 크게
+    const B = typeof __BUILD__ !== 'undefined' ? __BUILD__ : { at: 'dev', sha: '' };
+    this.ver = this.add.text(1274, 716, `v ${B.at}${B.sha ? ' · ' + B.sha : ''}`, style(11, '#c8d2e0', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 1).setDepth(30).setAlpha(0.7).setInteractive();
+    this.ver.on('pointerdown', () => { this.tweens.killTweensOf(this.ver); this.ver.setScale(1.6).setAlpha(1); this.tweens.add({ targets: this.ver, scale: 1, alpha: 0.7, delay: 1800, duration: 300 }); });
     this.ask = null;
   }
 

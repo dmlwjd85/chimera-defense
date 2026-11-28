@@ -16,7 +16,8 @@ import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';  
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
-import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit } from './raid.js';
+import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
+import { spellCdLeft, spellStartCd } from './magic.js';   // 마법 개편: 마법별 재사용 대기
 
 // 3×3 자리: seat = 열×3 + 라인. 열 0 = 1열(브루저), 1 = 2열(딜러), 2 = 3열(응원·원거리). 라인 0 위 · 1 가운데 · 2 아래
 export const SEATS = 9;
@@ -515,7 +516,7 @@ export function startEncounter(state, data) {
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
-  state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.clashes = []; state.clBook = {};
+  state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
   for (const u of state.field) { u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
@@ -2326,7 +2327,7 @@ export function spellBlockG(state, data, id) {
   const def = spellDef(data, id);
   if (!def || !state.spells.includes(id)) return 'locked';
   if (state.phase !== 'fight') return 'noFight';
-  if (state.spellCd > 0) return 'cooldown';
+  if (state.spellCd > 0 || spellCdLeft(state, id) > 0) return 'cooldown';
   if (state.mana < spellCost(state, data, def)) return 'mana';
   return null;
 }
@@ -2338,24 +2339,49 @@ export function castG(state, data, id) {
   const es = state.enemies.filter(aliveE), us = fighters(state);
   const pct = (e, p, bp) => e.maxHp * Math.min(90, (e.boss ? bp : p) * P) / 100;
   const hit = [];
+  const stunE = (e, t) => { if (aliveE(e)) e.stunLeft = Math.max(e.stunLeft ?? 0, t); };
+  const col = (e) => colOf(e.seat);
+  let cut = false;
   switch (def.effect) {
-    case 'meteor': { const row = es.filter((e) => isFront(e.seat)); for (const e of (row.length ? row : es)) hit.push([e, pct(e, def.pct, def.bossPct)]); break; }
-    case 'chain': for (const e of es.slice(0, def.count)) hit.push([e, pct(e, def.pct, def.bossPct)]); break;
-    case 'wall': for (const e of es.filter((x) => isFront(x.seat))) e.stunLeft = Math.max(e.stunLeft ?? 0, (e.boss ? def.bossStun : def.hold * 0.6) * P); break;
+    case 'meteor': {   // 무리 정리: 앞줄 전부 크게 + 가운데 줄 조금
+      const row = es.filter((e) => col(e) === 0), mid = es.filter((e) => col(e) === 1);
+      for (const e of (row.length ? row : es)) hit.push([e, pct(e, def.pct, def.bossPct)]);
+      if (row.length) for (const e of mid) hit.push([e, pct(e, def.pct2 ?? 0, def.bossPct)]);
+      break;
+    }
+    case 'chain': {   // 뒷줄 저격: 치료·응원·원거리 적부터 맞히고 기절(기술 끊기)
+      const prio = (e) => (e.heal ? 0 : e.style === 'support' ? 1 : e.style === 'ranged' ? 2 : 3 + (e.boss ? 1 : 0));
+      const order = [...es].sort((a, b) => prio(a) - prio(b) || col(b) - col(a));
+      for (const e of order.slice(0, def.count)) { hit.push([e, pct(e, def.pct, def.bossPct)]); if (!e.boss) stunE(e, (def.stun ?? 0) * P); }
+      break;
+    }
+    case 'wall': {   // 숨 돌리기: 앞줄 묶기 + 힘싸움 우리 쪽으로
+      for (const e of es.filter((x) => col(x) === 0)) stunE(e, e.boss ? def.bossStun * P : (def.stun ?? def.hold * 0.6) * P);
+      for (const c of state.clashes ?? []) c.push = Math.min(0.95, c.push + (def.clashPush ?? 0));
+      break;
+    }
     case 'guard':
       for (const u of unitsIn(state)) if (u) { if (u.down) { u.down = false; setHp(state, u, 0, 'revive', null, def.name); } healTo(state, u, u.maxHp * def.heal * P / 100, null, def.name, 'heal'); }
       state.allyBuffs.push({ stat: 'taken', percent: -def.shield, left: def.dur * P }); noteStatus(state, 'buff', null, unitsIn(state), 'shield', def.name, def.dur * P); break;
     case 'drum': state.allyBuffs.push({ stat: 'interval', percent: -def.haste, left: def.dur * P }, { stat: 'dmg', percent: def.dmg, left: def.dur * P }); noteStatus(state, 'buff', null, fighters(state), 'atk', def.name, def.dur * P); break;
-    case 'hourglass': for (const e of es) { e.slowPct = def.slow; e.slowLeft = def.dur * P; } noteStatus(state, 'debuff', null, es, 'slow', def.name, def.dur * P); break;
-    case 'gust': for (const e of es) e.gauge = 0; break;
-    case 'snare': state.snareT = state.time + def.dur * P; break;
+    case 'hourglass':   // 시간 벌기: 느려지고, 차오른 행동은 되감김
+      for (const e of es) { e.slowPct = Math.max(e.slowLeft > 0 ? e.slowPct : 0, def.slow); e.slowLeft = Math.max(e.slowLeft ?? 0, def.dur * P); e.gauge = Math.max(0, (e.gauge ?? 0) * (1 - (def.gaugeCut ?? 0))); }
+      noteStatus(state, 'debuff', null, es, 'slow', def.name, def.dur * P); break;
+    case 'gust':   // 보스 기술 끊기: 모든 행동 되돌림 + 보스 시전은 끊기 +N
+      for (const e of es) { e.gauge = 0; if (e.boss) stunE(e, def.bossStagger ?? 0); }
+      cut = raidSpellCut(state, data, def.cutPts ?? 2);
+      break;
+    case 'snare':   // 뒷줄 지키기: 덫을 깔고, 이미 뒷줄을 노리는 적은 바로 낚아챔
+      state.snareT = state.time + def.dur * P;
+      for (const e of es) if (e.diveMark?.uid && !e.boss) stunE(e, (def.catchStun ?? 0) * P);
+      break;
     default: return fail('locked');
   }
   const hits = hit.map(([e, a]) => ({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a, null, false, { big: true, cause: def.name, kind: 'magic' })) }));
   state.mana -= spellCost(state, data, def);
-  state.spellCd = data.config.spells.globalCd;
+  state.spellCd = data.config.spells.globalCd; spellStartCd(state, data, id);
   state.spellCasts = (state.spellCasts ?? 0) + 1;
-  state.events.push({ type: 'spell', id, hits, name: def.name, icon: def.icon });
+  state.events.push({ type: 'spell', id, hits, name: def.name, icon: def.icon, eids: es.map((e) => e.eid), cut });
   say(state, `마법 · ${def.name}`);
   void us;
   return { ok: true };

@@ -7,6 +7,8 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
+import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
+import { SpellFX } from './spellfx.js';
 import { duelData, myDuelDeck, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
@@ -445,8 +447,9 @@ export default class GauntletScene extends Phaser.Scene {
     this.muteBtn = button(this, 770, 662, 52, 48, isMuted() ? '🔇' : '🔊', () => { setMuted(!isMuted()); unlockAudio(); this.muteBtn.set(isMuted() ? '🔇' : '🔊'); sfx('click'); }, { depth: 1802, size: 18, tip: '소리 켜기/끄기' });
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
     this.spellBtns = (s.spells ?? []).slice(-3).map((id, i) => {
-      const def = spellDef(this.D, id);
-      return { id, def, btn: button(this, 990 + i * 96, 662, 90, 52, `${def.icon}\n${def.name}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: def.desc }) };
+      const def = spellDef(this.D, id), mp = spellCost(s, this.D, def);   // 마력 소모량을 단추에 숫자로(유물·특성으로 줄면 그 값)
+      const x = 990 + i * 96, glow = this.add.graphics().setDepth(1801);
+      return { id, def, x, glow, label: '', btn: button(this, x, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
     this.manaText = this.add.text(990 - 50, 612, '', style(12, '#8fd3ff')).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);
@@ -491,6 +494,16 @@ export default class GauntletScene extends Phaser.Scene {
       const why = spellBlockG(s, this.D, b.id);
       b.btn.setVisible(fight); b.btn.setEnabled(!why);
       b.btn.text.setColor(!why ? '#ffffff' : '#9ab');
+      // 마력 소모량 + 재사용 대기 표시, 쓸 만한 순간엔 단추가 살짝 반짝임
+      const cd = spellCdLeft(s, b.id), mp = spellCost(s, this.D, b.def);
+      const lab = cd > 0.05 ? `${b.def.icon} ${b.def.name}\n⏳ ${Math.ceil(cd)}초` : `${b.def.icon} ${b.def.name}\n🔮 마력 ${mp}`;
+      if (b.label !== lab) { b.label = lab; b.btn.set(lab); }
+      b.glow.clear();
+      if (fight && !why && spellWhy(s, this.D, b.id)) {
+        const k = 0.5 + 0.5 * Math.sin(this.time.now / 260);
+        b.glow.lineStyle(3, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - 47, 662 - 28, 94, 56, 12);
+        b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - 45, 662 - 26, 90, 52, 11);
+      }
     }
     this.speedBtn.setVisible(fight);
     if (this.cmdBtn) {
@@ -1534,8 +1547,9 @@ export default class GauntletScene extends Phaser.Scene {
     if (ready) {
       const divers = s.enemies.some((e) => e.hp > 0 && (e.style === 'skirm' || e.diveMark));
       const low = s.field.filter((u) => !u.down && u.hp < u.maxHp * 0.4).length >= 2;
-      const pick = (this.spellBtns.find((b) => b.def.effect === 'guard' && low && !spellBlockG(s, this.D, b.id)) ?? this.spellBtns.find((b) => b.def.effect === 'snare' && divers && !spellBlockG(s, this.D, b.id)) ?? ready);
-      return this.guideSay('spell', `마력이 찼어요 → ${pick.def.icon} ${pick.def.name} 눌러 보세요`);
+      const hinted = this.spellBtns.find((b) => !spellBlockG(s, this.D, b.id) && spellWhy(s, this.D, b.id));
+      const pick = hinted ?? this.spellBtns.find((b) => b.def.effect === 'guard' && low && !spellBlockG(s, this.D, b.id)) ?? this.spellBtns.find((b) => b.def.effect === 'snare' && divers && !spellBlockG(s, this.D, b.id)) ?? ready;
+      return this.guideSay('spell', `마력이 찼어요 → ${pick.def.icon} ${pick.def.name} 눌러 보세요${hinted ? ` (${spellWhy(s, this.D, hinted.id)})` : ''}`);
     }
     // 표적 찍기: 적 뒤에 치유·응원꾼이 있으면 알려 줌
     if (!s.duel && commandLeft(s, this.D) > 0 && !commandTarget(s) && s.encTime > 4 && s.enemies.some((e) => e.hp > 0 && (e.heal || e.style === 'support' || e.style === 'ranged'))) return this.guideSay('cmd', '적을 톡 누르면(또는 🎯 표적) 다 같이 그 적부터 쳐요 — 뒤에서 쏘거나 치료하는 적부터!');
@@ -2323,6 +2337,9 @@ export default class GauntletScene extends Phaser.Scene {
     const def = spellDef(this.D, ev.id);
     this.fx.cutIn(`${ev.icon ?? ''} ${ev.name}`, 0x8fd3ff, def?.tale ?? '');
     this.slow = 0.5;
+    // 새 마법 화면(spellfx.js): 시전 → 비행 → 타격. 처리되면 아래 예전 간단 연출은 건너뜀(실패하면 예전 연출로)
+    if (!this.spellfx) this.spellfx = new SpellFX(this);
+    if (this.spellfx.cast(ev, def) && def?.effect !== 'snare') return;   // 덩굴 덫은 아래 '깔려 있는 띠'도 이어서 그림
     for (const h of ev.hits ?? []) { const t = this.eViews.get(h.eid); if (t) { this.fx.impact(t.c.x, t.c.y - 20, 0x8fd3ff, 1.2); } }
     if (def?.effect === 'meteor') this.fx.groundAoe(FIGHT_COL_X.e[0], 440, 170, 0xffb35c);
     if (def?.effect === 'guard' || def?.effect === 'drum') for (const v of this.uViews.values()) this.fx.ring(v.c.x, v.c.y + 30, 0x8fd3ff, 0.9);

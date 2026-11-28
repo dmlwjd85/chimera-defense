@@ -1,6 +1,6 @@
 {
   "on": true,
-  "note": "2026-11-29 배치·역할 구성 보너스. 수치는 모두 % (공격 dmg·받는 피해 taken·공격 간격 interval은 음수가 빨라짐/덜 맞음). on=false 면 예전 규칙 그대로. 계산은 src/logic/formation.js",
+  "note": "2026-11-29 배치·역할 구성 보너스. 수치는 모두 % (공격 dmg·받는 피해 taken·공격 간격 interval은 음수가 빨라짐/덜 맞음). on=false 면 예전 규칙 그대로. 계산은 src/logic/formation.js. 보스 승률이 안 맞춘 덱에서 목표를 넘기지 않게 버프를 하한(5~6%)으로 맞춤.",
   "roleNames": {
     "bruiser": "브루저",
     "dealer": "딜러",
@@ -36,22 +36,22 @@
     "note": "한 줄(위·가운데·아래)에 minAnimals마리 이상, 서로 다른 역할이 minRoles가지 이상이면 그 줄 동물 모두 살짝 버프",
     "minAnimals": 3,
     "minRoles": 3,
-    "dmg": 6,
-    "taken": -6
+    "dmg": 5,
+    "taken": -5
   },
   "trio": {
     "note": "한 역할이 min마리 이상이면 이점. bruiser = 아군 전체 받는 피해 감소 · dealer = 딜러 공격력·빠르기 · support = 아군 회복량·마력 회복",
     "min": 3,
     "bruiser": {
-      "taken": -8
+      "taken": -6
     },
     "dealer": {
-      "dmg": 8,
-      "interval": -5
+      "dmg": 6,
+      "interval": -4
     },
     "support": {
-      "heal": 15,
-      "mana": 15
+      "heal": 10,
+      "mana": 10
     }
   },
   "hybrid": {

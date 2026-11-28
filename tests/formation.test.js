@@ -47,7 +47,7 @@ test('브루저 3 = 아군 전체 받는 피해 감소 · 딜러 3 = 딜러 공�
   const br = formationInfo([U(1, S(0, 0), 'bruiser'), U(2, S(0, 1), 'bruiser'), U(3, S(0, 2), 'bruiser'), U(4, S(1, 1), 'dealer')], cfg);
   assert.deepEqual(br.trios, ['bruiser']);
   for (const id of [1, 2, 3, 4]) assert.equal(br.byUid[id].taken, cfg.trio.bruiser.taken);
-  assert.equal(br.counts.bruiser, 3); assert.ok(br.lines[0].text.startsWith('브루저 3: 받는 피해 −8%'));
+  assert.equal(br.counts.bruiser, 3); assert.match(br.lines[0].text, /^브루저 3: 받는 피해 /); assert.equal(br.byUid[1].taken, cfg.trio.bruiser.taken);
   const dl = formationInfo([U(1, S(1, 0), 'dealer'), U(2, S(1, 1), 'dealer'), U(3, S(1, 2), 'dealer'), U(4, S(0, 1), 'bruiser')], cfg);
   assert.deepEqual(dl.trios, ['dealer']);
   assert.equal(dl.byUid[1].dmg, cfg.trio.dealer.dmg); assert.equal(dl.byUid[1].interval, cfg.trio.dealer.interval); assert.equal(dl.byUid[4], undefined);

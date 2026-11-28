@@ -116,3 +116,6 @@ export function tintToward(color, mix) {
   const ch = (sh) => Math.round(255 + (((color >> sh) & 255) - 255) * m);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
 }
+
+/** 색이 초록 계열인가(회복·유리 표시 고리를 흐리게 하려고) */
+export const isGreen = (c) => { if (typeof c !== 'number') return false; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > 150 && g > r + 25 && g > b + 25; };

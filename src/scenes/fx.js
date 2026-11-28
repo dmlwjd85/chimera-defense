@@ -8,6 +8,7 @@ const PFX_PIVOT = { 'hit-spark': [0.43, 0.56], 'blunt-hit': [0.5, 0.53], 'crit-h
 // Uses textures fx-* (tools/gen_bg.py). Every call is cheap: emitters are created once and `explode`d.
 import Phaser from 'phaser';
 import { FONT } from '../text.js';
+import { isGreen } from '../logic/battlefield.js';
 
 const PRESETS = {
   spark: { tex: 'fx-spark', speed: { min: 90, max: 220 }, lifespan: 260, scale: { start: 0.6, end: 0 }, rotate: { min: 0, max: 360 }, blendMode: 'ADD' },
@@ -48,9 +49,6 @@ export const STRIKE = {
   ant: 'bite', dog: 'bite', bear: 'paw', bear_tiger: 'paw', bison: 'horn', bighorn: 'horn', tiger: 'claw', rabbit: 'kick', jackalope: 'kick', wolf: 'bite', wolf_in_sheep: 'bite',
   cheese_thief: 'drop', thunderbird: 'dive', phoenix: 'dive', fox: 'foxfire', frog: 'bubble', bullfrog: 'bubble', rooster: 'song', grasshopper: 'song',
 };
-
-/** 색이 초록 계열인가(회복·유리 표시 고리를 흐리게 하려고) */
-export const isGreen = (c) => { if (typeof c !== 'number') return false; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > 150 && g > r + 25 && g > b + 25; };
 
 export class FX {
   /** 도트 이펙트 한 번 재생(pixelfx 시트). 도트 1칸 = 화면 2px(DOT_PX)로 캐릭터와 같은 크기. 없으면 false. */

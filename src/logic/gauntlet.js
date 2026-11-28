@@ -12,6 +12,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
 import { spellDef, spellCost } from './spells.js';
+import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';   // 역할별 필살기(ultimates.json)
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
@@ -245,7 +246,7 @@ export function dailyOf(ms, data, open = 12) {
  * 그 적이 받는 피해 +bonus%. 교전마다 uses번, 한 번 쓰면 cd초 뒤에 다시.
  */
 export const commandLeft = (state, data) => { const C = gcfg(data).command; return C?.on && !state.duel ? Math.max(0, C.uses + (eco(state, data, 'cmdPlus') ?? 0) - (state.cmdUsed ?? 0)) : 0; };
-export const commandTarget = (state) => { const c = state.cmd; if (!c || state.time >= c.until) return null; const e = findE(state, c.eid); return aliveE(e) ? e : null; };
+export const commandTarget = (state) => { const c = state.cmd; if (!c || state.time >= c.until) return null; const e = findE(state, c.eid); return aliveE(e) && !isAway(e) ? e : null; };
 export function commandFocus(state, data, eid) {
   const C = gcfg(data).command;
   if (!C?.on || state.duel) return fail('off');
@@ -514,7 +515,7 @@ export function startEncounter(state, data) {
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
-  state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.clashes = []; state.clBook = {};
+  state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
   for (const u of state.field) { u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
@@ -676,6 +677,7 @@ function sub(state, data, d, g) {
   state.allyBuffs = state.allyBuffs.filter((b) => b.left > 0);
   inSeq(state, () => updateSuppress(state, g));
   if (!state.charging) updatePins(state, g);
+  tickUlt(state, data, d, { aliveE, fighters, healA, aid });   // 역할별 필살기: 날아간 적 복귀 · 함정·장판·깃발
   // 상태: 독·불·둔화·기절·저주
   for (const e of state.enemies) {
     if (!aliveE(e)) continue;
@@ -826,7 +828,7 @@ const laneDist = (a, b) => Math.abs(laneOf(a) - laneOf(b));
  *  정원이 차거나 막을 브루저가 없으면 적 브루저는 우리 후열로 밀고 들어옴(advance → 제압).
  *  맞붙을 적 브루저가 없는 우리 브루저는 적 후열로 전진. */
 function pairUp(state, g) {
-  const freeE = () => state.enemies.filter((e) => aliveE(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid));
+  const freeE = () => state.enemies.filter((e) => aliveE(e) && !isAway(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid));
   const walls = fighters(state).filter((u) => styleOf(u) === 'bruiser');
   const room = (u) => { const c = clashOfU(state, u.uid); return clashCap(u) - (c ? 1 + c.helpers.length : 0); };
   for (const e of freeE().sort((a, b) => laneOf(a.seat) - laneOf(b.seat))) {
@@ -929,12 +931,13 @@ const ULT_ICON = { bison: 'stun', ant: 'slow', fox: 'stun', crow: 'curse', eagle
 function teamUlt(state, data, u, t, g) {
   // 키메라는 부위 동물 기술을 번갈아 씀(여러 가지 기술을 보게)
   const id = u.kind === 'chimera' ? (u.parts ?? [])[((u.ultUsed ?? 1) - 1) % Math.max(1, (u.parts ?? []).length)] : u.speciesId;
-  const U = ULTS[id] ?? { name: '필살 일격', desc: '큰 피해' };
+  const RU = roleUlt(state, data, u, id, { aliveE, fighters, healA, aid, noteStatus, setHp, lowest, refOf, target: t, base: u.lastUltBase ?? 0 });   // 역할별 새 규칙(없으면 null)
+  const U = RU ? { name: RU.name, desc: RU.desc } : ULTS[id] ?? { name: '필살 일격', desc: '큰 피해' };
   const es = state.enemies.filter(aliveE), us = fighters(state);
   const buff = (stat, percent, left) => { state.allyBuffs.push({ stat, percent, left }); noteStatus(state, 'buff', u, us, stat === 'taken' ? 'shield' : stat === 'dmg' ? 'atk' : 'haste', U.name, left, true); };
   // 위력 낮춤(2026-11-27 "위력을 낮춰서 여러가지 기술 자주 보게"): 수치·시간 × P(ultPow), 대신 게이지 빠르고 교전마다 여러 번
   const P = g.ultPow ?? 1, T = (x) => x * P, Pc = (x) => Math.round(x * P);
-  switch (id) {
+  switch (RU?.done ? '' : id) {
     case 'bear': buff('taken', -Pc(30), T(5)); aid(state, 'buff', u, us, { stat: 'taken', dur: T(5) }); state.focus = u.uid; state.focusUntil = state.time + T(3); break;
     case 'bison': for (const c of state.clashes ?? []) c.push = Math.min(0.95, c.push + T(0.6)); for (const e of es.filter((x) => isFront(x.seat) && !x.boss)) e.stunLeft = Math.max(e.stunLeft ?? 0, T(1)); break;
     case 'dog': { const w = lowest(us); if (w) { aid(state, 'heal', u, w, { amt: healA(state, w, w.maxHp * T(0.4), u, U.name) }); w.shieldT = state.time + T(3); w.shieldBy = refOf(u); noteStatus(state, 'buff', u, [w], 'shield', U.name, T(3), true); aid(state, 'shield', u, w, { dur: T(3) }); } break; }
@@ -956,7 +959,7 @@ function teamUlt(state, data, u, t, g) {
   { const k = ULT_FX[id]; if (k) noteStatus(state, k, u, k === 'debuff' ? state.enemies.filter(aliveE) : fighters(state), ULT_ICON[id] ?? (k === 'debuff' ? 'curse' : 'atk'), U.name, 3, id === 'bighorn' || id === 'grasshopper'); }
   say(state, `${u.stats.name} · ${U.name}!`);
   void t; void g;
-  return { kind: id, name: U.name, desc: U.desc };
+  return { kind: id, name: U.name, desc: U.desc, hits: RU?.hits ?? [], fx: RU?.fx ?? null, dmgMul: ultDmgMul(data, id), after: RU?.after ?? null };
 }
 
 /** 추천 보상(안내용): { kind, why } */
@@ -1136,11 +1139,11 @@ function reviveTick(state, data, g) {
 const lowest = (list) => list.reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a), list[0]);
 
 function pickUnitTarget(state, u) {
-  const es = state.enemies.filter(aliveE);
+  const es = state.enemies.filter((e) => aliveE(e) && !isAway(e));   // 화면 밖으로 날아간 적은 못 노림
   if (!es.length) return null;
   const st = styleOf(u);
-  if (u.diveMark?.eid != null) { const e = findE(state, u.diveMark.eid); if (aliveE(e)) return e; }
-  if (u.pinnedBy != null) { const e = findE(state, u.pinnedBy); if (aliveE(e)) return e; }
+  if (u.diveMark?.eid != null) { const e = findE(state, u.diveMark.eid); if (aliveE(e) && !isAway(e)) return e; }
+  if (u.pinnedBy != null) { const e = findE(state, u.pinnedBy); if (aliveE(e) && !isAway(e)) return e; }
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
   { const cm = commandTarget(state); if (cm && (st !== 'bruiser' || !clashOfU(state, u.uid)) && (!cm.flying || u.stats.canHitFlying || u.stats.range > 1)) return cm; }
   { const deep = es.filter((e) => (e.deepT ?? 0) > state.time); if (deep.length && st !== 'bruiser' && state.rng() < 0.6) return deep[0]; }
@@ -1223,7 +1226,7 @@ function pickMoveG(state, u, target, cfg) {
 
 /** Damage to an enemy (shield takes most of it). Returns damage dealt. */
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
-  if (!aliveE(e)) return 0;
+  if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
   if (src && src.uid != null) amount *= upMult(state, src);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (who && who.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적(독·불도)
@@ -1258,7 +1261,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   amount *= raidTakenMult(state, u);   // 레이드 저주
   const lu0 = state.dataRef?.config?.gauntlet?.lineup;
   const taken = (lu0 && styleOf(u) !== 'bruiser' && colOf(u.seat) === 0 ? lu0.exposed : 0) + (u.mods?.taken ?? 0) + buffSum(state, 'taken') + (state.collapse?.u ? gcfg(data).collapseTaken : 0) + (state.isolated?.u && styleOf(u) === 'bruiser' ? gcfg(data).isolateTaken : 0) + (state.focus === u.uid ? gcfg(data).focusTaken : 0) + (u.suppressed ? gcfg(data).supTaken : 0) + ((u.deepT ?? 0) > state.time ? gcfg(data).deepTaken : 0) + (u.stance === 'tank' ? (nativeStance(u) === 'tank' ? -35 : -25) : 0);
-  const a = Math.max(1, amount * Math.max(0.2, 1 + taken / 100) * ((u.shieldT ?? 0) > state.time ? 0.6 : 1));
+  const a = Math.max(1, amount * Math.max(0.2, 1 + taken / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
   // 막은 양 = 보호막(🧿 눌러 막기·응원 보호막 ×0.6)과 '받는 피해 −' 버프(곰 필살기·마법 방패 등)가 없었을 때와의 차이
   const negBuff = state.allyBuffs.reduce((s, b) => s + (b.stat === 'taken' && b.percent < 0 ? b.percent : 0), 0), shOn = (u.shieldT ?? 0) > state.time;
   const amtFull = info?.fullAmount ?? amount;   // 보스 필살기는 🧿 막기가 피해 자체도 줄임(bossSkill.shield) → 그만큼도 '막음'
@@ -1308,7 +1311,7 @@ function unitAct(state, data, u, g) {
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
   const hits = [];
-  let name = null, big = false, el = null;
+  let name = null, big = false, el = null, ultAfter = null;
   const row = (e) => state.enemies.filter((x) => aliveE(x) && colOf(x.seat) === colOf(e.seat));
   if (move === 'a1') {
     hits.push([t, base]);
@@ -1340,10 +1343,13 @@ function unitAct(state, data, u, g) {
     if (el === 'light') hits[0][1] *= 1.3;
   } else if (move === 'ult') {
     big = true; u.ultGauge = 0; u.ultUsed = (u.ultUsed ?? 0) + 1;
+    u.lastUltBase = base;
     const sk = teamUlt(state, data, u, t, g);
     name = sk.name;
-    hits.push([t, base * g.ultDmg]);
-    state.events.push({ type: 'ultFx', uid: u.uid, kind: sk.kind, name: sk.name, desc: sk.desc });
+    hits.push([t, base * g.ultDmg * sk.dmgMul]);
+    ultAfter = sk.after;   // 날려 보내기는 피해를 준 다음에 적용(맞는 순간엔 그 자리에 있어야 함)
+    for (const [e2, m2] of sk.hits) hits.push([e2, base * m2]);   // 딜러 필살기: 연속 베기·낙뢰·광선·회오리 피해
+    state.events.push({ type: 'ultFx', uid: u.uid, kind: sk.kind, name: sk.name, desc: sk.desc, fx: sk.fx });
   }
   // 기본기 상태 효과(독·둔화·밀치기·묶기)
   for (const fx of u.stats.effects) {
@@ -1398,6 +1404,7 @@ function unitAct(state, data, u, g) {
   if (back) { for (const h of hits) if (h[0] === t) h[1] *= g.backstab ?? 1.3; dstat(state, 'uBackstab'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
   const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => { const k = matchK(state, data, u, e); return { eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a * k.mult * aw, u, false, { eff: k.tag, crit: (back || dived) && e === t, big, cause: name ?? move })), eff: k.tag }; });
+  if (ultAfter) ultAfter();
   // 사냥 신호(늑대): 맞은 적은 잠깐 모두에게 더 아프게 맞음
   { const mk = findEffect(u, 'mark'); if (mk) for (const h of dealt) { const e = findE(state, h.eid); if (e && aliveE(e) && h.dmg > 0) { if (!(e.markLeft > 0)) state.events.push({ type: 'sig', uid: u.uid, name: '사냥 신호', eids: [e.eid], kind: 'mark' }); e.markPct = Math.max(e.markPct ?? 0, mk.percent); e.markLeft = mk.dur; } } }
   // 가시 정예: 근접으로 때리면 20%를 되돌려 받음

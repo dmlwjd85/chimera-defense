@@ -1,0 +1,78 @@
+{
+  "_설명": "역할별 필살기 설정(2026-11-29 선생님 '브루저는 제어, 딜러는 화려한 피해, 서포터는 함정·장판·깃발'). 신화급·키메라가 게이지를 채워 쓰는 팀 필살기의 새 규칙과 이름·설명·수치가 모두 여기 있음. enabled=false 로 끄면 예전 규칙 그대로(gauntlet.js의 ULTS). 키메라는 부위 동물의 기술을 번갈아 씀. 시간은 초, 퍼센트는 %.",
+  "enabled": true,
+  "boss": {
+    "_설명": "보스는 날려 보내기·구멍 함정 같은 강한 제어를 거의 받지 않음: 아주 짧게 비틀거리기만(stun), 느려짐은 절반(slowMul), 행동 게이지는 gaugeCut만큼만 깎임",
+    "launch": false, "stun": 0.5, "slowMul": 0.5, "gaugeCut": 0.3
+  },
+  "limits": {
+    "_설명": "화면이 어지럽지 않게: 큰 필살기 이펙트는 동시에 maxBigFx개까지(넘으면 가벼운 연출), 날려 보내는 적은 launchMax마리까지이며 적이 하나라도 남게 함",
+    "maxBigFx": 2, "launchMax": 3, "keepOne": true
+  },
+  "damage": {
+    "_설명": "필살기 기본 한 방(config.gauntlet.ultDmg)에 곱하는 배수. 브루저·서포터는 피해가 아니라 제어·도움이라 약하게, 딜러는 별도의 연속 피해가 붙으니 기본 그대로",
+    "bruiser": 0.3, "buffer": 0.3, "technician": 0.3, "dealer": 1
+  },
+  "species": {
+    "bear": {
+      "role": "bruiser", "kind": "taunt", "name": "곰의 일갈", "desc": "3초 동안 적이 곰만 노려요. 곰은 방패로 감싸이고 우리 모두 4초간 받는 피해 -20%",
+      "taunt": 3, "wall": 4, "teamTaken": -20, "teamDur": 4
+    },
+    "dog": {
+      "role": "bruiser", "kind": "taunt", "name": "세 머리 도발", "desc": "3초 동안 적이 케르베로스만 노려요. 자신은 방패, 가장 약한 동료 체력 25% 회복",
+      "taunt": 3, "wall": 4, "healWeak": 25
+    },
+    "bison": {
+      "role": "bruiser", "kind": "launch", "name": "대돌진", "desc": "앞줄 적 최대 3마리를 3초 동안 화면 밖으로 날려 보냄(보스는 비틀거리기만). 힘싸움도 우리 쪽으로 기움",
+      "count": 3, "away": 3, "landStun": 0.6, "clashPush": 0.4
+    },
+    "bighorn": {
+      "role": "bruiser", "kind": "wall", "name": "황금 방패 벽", "desc": "우리 모두 4초 동안 황금 방패 벽 뒤에서 받는 피해가 크게 줄고, 밀고 들어온 적은 멈칫함",
+      "wall": 4, "stopAdvance": 1.5
+    },
+    "ant": {
+      "role": "bruiser", "kind": "spears", "name": "미르미돈 창진", "desc": "앞줄 적 2초 꼼짝 못함(보스는 잠깐), 적 모두 4초 느려짐, 날쌘 적은 붙잡힘",
+      "stun": 2, "slow": 40, "slowDur": 4, "pin": 4
+    },
+    "frog": {
+      "role": "bruiser", "kind": "quake", "name": "금와의 방석 쾅", "desc": "쿵 내려앉아 앞줄 적을 1.5초 기절시키고(보스는 잠깐) 우리 기절·제압을 풀어 줌",
+      "stun": 1.5, "heal": 5
+    },
+    "tiger": {
+      "role": "dealer", "kind": "roar", "name": "산군의 포효", "desc": "적 행동 게이지가 0, 5초 동안 우리 피해 +20% (산군 전용 연출은 그대로)",
+      "extra": []
+    },
+    "wolf": {
+      "role": "dealer", "kind": "slash", "name": "펜리르 연속 베기", "desc": "한 적을 다섯 번 연달아 베고, 우리 딜러가 적 후열로 뛰어듦",
+      "slashes": 5, "slashMult": 0.3
+    },
+    "eagle": {
+      "role": "dealer", "kind": "thunder", "name": "아퀼라의 낙뢰", "desc": "하늘에서 번개 세 줄기가 서로 다른 적에게 떨어지고, 맞은 적 응원·원거리는 기절",
+      "bolts": 3, "boltMult": 0.6, "stun": 0.8
+    },
+    "crow": {
+      "role": "dealer", "kind": "beam", "name": "삼족오 관통 광선", "desc": "태양 광선이 한 줄을 꿰뚫어 그 줄의 적 모두에게 피해 + 불태움, 후열은 6초간 약점",
+      "beamMult": 0.6, "burn": 3, "burnPct": 12
+    },
+    "fox": {
+      "role": "dealer", "kind": "whirl", "name": "여우불 회오리", "desc": "여우불 회오리가 적 모두를 휘감아 피해 + 불태움, 셋은 홀려서 멈춤",
+      "whirlMult": 0.35, "burn": 3, "burnPct": 12
+    },
+    "rabbit": {
+      "role": "buffer", "kind": "pit", "name": "달 구멍 함정", "desc": "앞줄 적 최대 3마리 발밑에 달 구멍이 파여 1.6초 허우적(보스는 잠깐) 뒤 3초 느려짐, 우리 행동 게이지 +25%",
+      "count": 3, "stun": 1.6, "slow": 35, "slowDur": 3, "gauge": 0.25
+    },
+    "monkey": {
+      "role": "technician", "kind": "sticky", "name": "끈끈이 분신술", "desc": "분신들이 적 진영에 끈끈이 장판을 5초 깔아 적 모두 느려져요. 몰래 파고드는 적은 낚아챔",
+      "dur": 5, "slow": 45, "tick": 0.5
+    },
+    "rooster": {
+      "role": "buffer", "kind": "healField", "name": "새벽 치유 장판", "desc": "4초 동안 우리 진영에 빛 장판이 깔려 1초마다 체력 5% 회복, 쓰러진 동료 하나는 일어남",
+      "dur": 4, "tick": 1, "heal": 5
+    },
+    "grasshopper": {
+      "role": "buffer", "kind": "flag", "name": "축제 깃발", "desc": "깃발을 꽂아 5초 동안 우리 모두 피해 +18%, 공격 간격 -12%, 마력 +20",
+      "dur": 5, "dmg": 18, "interval": -12, "mana": 20
+    }
+  }
+}

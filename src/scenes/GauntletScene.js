@@ -20,6 +20,7 @@ import { stageProfile } from '../logic/matchup.js';
 import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD } from '../logic/battlefield.js';
 import { MidStage } from './midstage.js';
 import { SkillFX } from './skillfx.js';
+import { UltFX } from './ultfx.js';   // 역할별 필살기 화면(브루저 제어·딜러 화려한 피해·서포터 함정·장판·깃발)
 import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고(시전 막대·표식·장판)
 import { CombatClarity, summaryRows } from './clarity.js';
 import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink } from '../logic/meter.js';
@@ -128,6 +129,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
+    this.ultfx = new UltFX(this, this.D.ultimates);   // 날려 보내기·방패 벽·구멍·장판·깃발(public/data/ultimates.json)
     this.clar = new CombatClarity(this, this.cache.json.get('combatfx'), this.cache.json.get('text'));   // 숫자 = 실제 체력 변화 · 누가→누구 연결(public/data/combatfx.json)
     this.BF = bfOf(this.D.battlefield);
     this.art = this.stage.art ?? this.stage.id;
@@ -909,6 +911,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.tickFinale();
     this.sync(real * (this.slow > 0 ? 0.45 : 1) * (this.state.phase === 'fight' ? this.speed * Math.max(base, 0.8) : 1));
     this.drawClashes();
+    this.ultfx?.update();
     this.tickCommand();
     this.drawFlow();
     this.drawPortalSwirl();
@@ -1064,7 +1067,7 @@ export default class GauntletScene extends Phaser.Scene {
       v.baseX = at.x; v.baseY = at.y;
       if (v.dive && (s.phase !== 'fight' || v.dying || e.hp <= 0 || !this.stepDive(v, at, (this.realDt || 0.016) * (this.slow > 0 ? 0.45 : 1)))) v.dive = null;
       if (v.dive) v.walking = false;
-      else if (!v.dying && !this.tweens.isTweening(v.c)) {
+      else if (!v.dying && !v.away && !this.tweens.isTweening(v.c)) {
         const f = v.lunge || v.kick || v.cu || v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
         const px = v.c.x;
         v.c.x += (Math.max(70, Math.min(1210, at.x + v.ox)) - v.c.x) * f;
@@ -1288,7 +1291,8 @@ export default class GauntletScene extends Phaser.Scene {
       case 'snatch': return this.snatchFx(ev);
       case 'sold': { const p = this.posOf('u', ev.uid) ?? [320, 400]; this.floatAt(p[0], p[1] - 80, `💰+${ev.price} 팔림! 흑역사 안녕~`, '#ffd84d', 18); this.fx.burst?.('spark', p[0], p[1] - 20, 14, 0xffd84d); sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); break; }
       case 'phoenix': { const v = this.uViews.get(ev.uid); if (v) { this.fx.respawn(v.c.x, v.c.y); this.say(v.c.x, v.c.y - 120, '🔥 불사조!', 0xffb27a, { size: 20, force: true }); } this.ticker('🔥 불사조 깃털로 다시 일어남!', '#ffb27a'); break; }
-      case 'ultFx': { this.lastUlt = ev; this.ticker(`✨ ${ev.name} — ${ev.desc}`, '#ffd84d'); break; }
+      case 'ultFx': { this.lastUlt = ev; this.ultfx?.onEvent(ev); this.ticker(`✨ ${ev.name} — ${ev.desc}`, '#ffd84d'); break; }
+      case 'ultAwayBack': case 'ultResist': this.ultfx?.onEvent(ev); break;
       case 'potion': { for (const v of this.uViews.values()) this.fx.heal(v.c.x, v.c.y); break; }
       case 'grit': { this.ticker(ev.side === 'u' ? '🔥 우리 편 투지! 밀릴수록 세져요' : '🔥 적도 이를 악물었다!', ev.side === 'u' ? '#ffb27a' : '#c4a6ff'); break; }
       case 'clutch': { const v = this.uViews.get(ev.uid); if (v) { this.say(v.c.x, v.c.y - 140, `🔥 ${ev.name}!`, 0xff9f43, { size: 19, force: true, hold: 900 }); this.fx.ring(v.c.x, v.c.y + 20, 0xff9f43, 1.1, 360); if (ev.heal) for (const a of this.uViews.values()) this.fx.heal(a.c.x, a.c.y); } this.ticker(`🔥 ${ev.name} — ${ev.desc}`, '#ffb27a'); break; }

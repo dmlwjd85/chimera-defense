@@ -38,6 +38,7 @@ export function buildData(raw) {
     unitById: indexById(units), recipeById: indexById([...recipes, ...crossRecipes]),
     enemyById: indexById(enemies), stageById: indexById(stages),
     battlefield: raw.battlefield ?? null,
+    ultimates: raw.ultimates && typeof raw.ultimates === 'object' ? raw.ultimates : null,   // 역할별 필살기(public/data/ultimates.json, 없으면 예전 규칙)
     raid: raw.raid && typeof raw.raid === 'object' ? raw.raid : null,   // 보스 레이드 패턴(public/data/raid.json, 없거나 비면 지금 규칙)   // 교전 땅·성·차원문 자리(public/data/battlefield.json)
   };
 }

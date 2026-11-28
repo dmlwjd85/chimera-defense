@@ -180,3 +180,21 @@ test('상세보기: 키메라는 부위 동물 필살기를 모두 보여 줌, �
   assert.ok(titles.includes('이야기 패시브') && titles.includes('개체 특성(강점·약점)'));
   assert.equal(db.tabs[1].sections.find((s) => s.title === '개체 특성(강점·약점)').rows.length, b.traits.length);
 });
+
+test('지구본 연출: 같은 보상 화면에서는 한 번만, 다시 돌리기로 새 후보가 나오면 다시', async () => {
+  const { globeNeedsSpin, markGlobeSpun } = await import('../src/logic/globeSpin.js');
+  const st = regroupWithReward(23);
+  const o = st.offer;
+  assert.ok(o.globe, '지구본 후보');
+  assert.equal(globeNeedsSpin(o), true, '처음엔 연출');
+  markGlobeSpun(o);
+  // 먹이 카드로 갔다가 동물 카드로 돌아옴 → 연출 없이 바로 고르기
+  assert.equal(globeNeedsSpin(o), false);
+  assert.equal(globeNeedsSpin(o), false);
+  // 다시 돌리기로 새 후보
+  st.gold = 999;
+  const { rerollGlobe } = await import('../src/logic/gauntlet.js');
+  if (rerollGlobe(st, D).ok) assert.equal(globeNeedsSpin(o), true, '새 후보는 연출');
+  assert.equal(globeNeedsSpin(null), false);
+  assert.equal(globeNeedsSpin({}), false);
+});

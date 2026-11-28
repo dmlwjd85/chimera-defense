@@ -65,7 +65,8 @@ export function formationInfo(units, cfg) {
       const parts = [];
       if (M.dmg) parts.push(`공격 ${sgn(M.dmg)}%`);
       if (M.taken) parts.push(`받는 피해 ${sgn(M.taken)}%`);
-      out.lines.push({ kind: 'misplace', good: false, text: `자리 잘못 선 ${out.misplaced.length}마리: ${parts.join(' · ')}` });
+      const roles = [...new Set(seated.filter((u) => out.misplaced.includes(u.uid)).map((u) => u.role))];
+      out.lines.push({ kind: 'misplace', good: false, text: `잘못 선 ${out.misplaced.length}마리: ${parts.join(' · ')}`, detail: roles.map((r) => M.why?.[r]).filter(Boolean).join(' · ') });
     }
   }
   return out;

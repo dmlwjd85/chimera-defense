@@ -1,0 +1,56 @@
+// 정비 화면의 배치·역할 보너스 표시(2026-11-29): 왼쪽 위에 지금 적용되는 보너스·감소를 짧은 알약 모양으로, 잘못 선 동물 발밑에 작은 ⚠.
+// 계산은 src/logic/formation.js(state.formation) — 여기선 그리기만. 자리가 바뀔 때만 다시 그림.
+// 자리: 안내(💡) 줄(y 116~140)과 열 이름(🛡 1열 막기…, y≈188) 사이 띠(y 144~186)에 두 줄까지. 동물·오른쪽 판은 안 가림.
+const FONT = { fontFamily: 'sans-serif', fontStyle: 'bold' };
+const ROW_Y = [144, 166], PILL_H = 20, MAX_X = 624;
+
+function clear(scene) {
+  const f = scene._fmUi;
+  if (!f) return;
+  f.objs.forEach((o) => { if (o.scene) o.destroy(); });
+  scene._fmUi = null;
+}
+
+/** sync()에서 매 프레임 불러도 됨 — 서명(자리·줄 글자)이 같으면 아무것도 안 함. seatXY(side, seat) = 장면의 자리 좌표 */
+export function updateFormationUi(scene, seatXY) {
+  const s = scene.state;
+  const fm = s?.formation;
+  const on = s && s.phase === 'regroup' && !scene.leaving && !scene.finaleOn?.() && fm?.on && !s.duel;
+  if (!on) { clear(scene); return; }
+  const mis = fm.misplaced.map((uid) => `${uid}:${s.field.find((u) => u.uid === uid)?.seat}`).join(',');
+  const sig = `${fm.lines.map((l) => l.text).join('|')}#${mis}`;
+  if (scene._fmUi?.sig === sig) return;
+  clear(scene);
+  const objs = [];
+  const g = scene.add.graphics().setDepth(63);
+  objs.push(g);
+  // 감소 먼저, 그다음 이점(3마리), 줄 버프. 두 줄에 안 들어가면 나머지는 "+n"
+  const order = { misplace: 0, trio: 1, lane: 2 };
+  const lines = [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
+  let x = 14, row = 0, shown = 0;
+  for (const l of lines) {
+    const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '12px', color: l.good ? '#c8f5a0' : '#ffc0a8' }).setDepth(64);
+    const w = t.width + 16;
+    if (x + w > MAX_X && x > 14) { row += 1; x = 14; }
+    if (row >= ROW_Y.length) { t.destroy(); break; }
+    const y = ROW_Y[row];
+    g.fillStyle(l.good ? 0x10240f : 0x2e1410, 0.82).fillRoundedRect(x, y, w, PILL_H, 10).lineStyle(1.5, l.good ? 0x6fbf4a : 0xe0704f, 0.95).strokeRoundedRect(x, y, w, PILL_H, 10);
+    t.setPosition(x + 8, y + 3);
+    objs.push(t); shown += 1; x += w + 6;
+  }
+  if (shown < lines.length) objs.push(scene.add.text(x, ROW_Y[Math.min(row, ROW_Y.length - 1)] + 3, `+${lines.length - shown}`, { ...FONT, fontSize: '12px', color: '#d8d2c2', stroke: '#000', strokeThickness: 3 }).setDepth(64));
+  // 잘못 선 동물 발밑에 작은 느낌표(머리 위는 윗줄 동물에 겹쳐서 피함). 누르면 이유를 알려 줌
+  const mline = fm.lines.find((l) => l.kind === 'misplace');
+  for (const uid of fm.misplaced) {
+    const u = s.field.find((x2) => x2.uid === uid);
+    if (!u || u.seat == null) continue;
+    const at = seatXY('u', u.seat);
+    const bx = at.x + 56 * at.s, by = at.y + 34, r = Math.max(9, 12 * at.s);
+    g.fillStyle(0x3a1208, 0.95).fillCircle(bx, by, r).lineStyle(2, 0xff7a4a, 1).strokeCircle(bx, by, r);
+    objs.push(scene.add.text(bx, by, '!', { ...FONT, fontSize: `${Math.round(r * 1.5)}px`, color: '#ffd0a0' }).setOrigin(0.5).setDepth(64));
+    const z = scene.add.zone(bx, by, r * 2.4, r * 2.4).setDepth(65).setInteractive({ useHandCursor: true });
+    z.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); scene.toast?.(`⚠ ${u.stats.name}: ${mline?.detail ?? '자리를 바꿔 봐요'} (${mline?.text.split(': ')[1] ?? ''})`, '#ffb09a'); });
+    objs.push(z);
+  }
+  scene._fmUi = { sig, objs };
+}

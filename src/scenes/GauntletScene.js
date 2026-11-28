@@ -24,6 +24,7 @@ import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고
 import { CombatClarity, summaryRows } from './clarity.js';
 import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
+import { updateFormationUi } from './formationUi.js';
 
 // 작전 한 줄 설명(7살도 알게)
 const TACTIC_TIP = { hold: '앞에서 힘싸움', guard: '뒤 친구를 막아 줌', help: '앞 싸움을 도움', hunt: '적 뒷줄을 노림', intercept: '달려드는 적을 막음', front: '앞 친구를 응원', back: '뒤 친구에게 보호막' };
@@ -932,6 +933,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   sync(dt) {
     const s = this.state;
+    updateFormationUi(this, seatXY);   // 정비 화면: 배치·역할 보너스/감소 표시(formationUi.js)
     // 아군
     const live = new Set();
     const regroup = s.phase === 'regroup';

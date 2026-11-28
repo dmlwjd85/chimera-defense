@@ -13,6 +13,7 @@ import { FX, ambient, weather } from './fx.js';
 import { sfx, unlockAudio, isMuted, setMuted } from './sfx.js';
 import { button, style, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip } from './ui.js';
 import { mergeConfirmBox } from './widgets.js';
+import { addGuideButton, craftPrompt, afterMerge, dropWhyText } from './guideUi.js';   // 초보자 안내(영물·키메라)
 import { mergePreview, mergeResultView, needsMergeConfirm } from '../logic/merge.js';
 import { Globe, HAB_SPOT } from './globe.js';
 import { dotOn, dotify } from './dotfx.js';
@@ -2577,6 +2578,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.midUi = this.ui.slice(midStart);
     this.guideRegroup();
+    addGuideButton(this); craftPrompt(this);   // 초보자 안내: ❓ 단추 · 처음 할 수 있게 된 합치기 말풍선
     if (!s.prelude) this.tutAt('regroup');
     this.drawRewards();
     this.drawPreview();
@@ -2969,6 +2971,7 @@ export default class GauntletScene extends Phaser.Scene {
     const extra = o && (k === 'chimera' || k === 'reslime') ? `${o.bonus?.length ? ' ' + o.bonus.join('') : ''}${o.sure ? '\n✨ 실패 눈금 가득 — 이번엔 확정!' : o.fails ? `\n실패 눈금 ${o.fails}/${o.pity}` : ''}` : '';
     const label = k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
+    if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
     if (k && k !== 'swap') this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600);
   }
 
@@ -3010,6 +3013,7 @@ export default class GauntletScene extends Phaser.Scene {
     const r = moveAnimal(this.state, this.D, from, to);
     if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
     if (r.kind === 'move' || r.kind === 'swap') { sfx('click'); this.tutAt('moved'); return; }
+    afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
     else if (r.kind === 'spirit') { this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, 0xffd84d, '신화급이 깨어남'); sfx('spirit'); }

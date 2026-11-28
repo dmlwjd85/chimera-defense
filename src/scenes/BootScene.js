@@ -14,6 +14,7 @@ export default class BootScene extends Phaser.Scene {
     rotateCrumbs();
     this.add.text(640, 360, '불러오는 중...', { fontSize: '28px', color: '#ffffff', fontFamily: FONT }).setOrigin(0.5);
     this.load.json('text', 'data/text.json');
+    this.load.json('guide', 'data/guide.json');   // 영물 만들기·키메라 합성 초보자 안내 글
     for (const k of DATA_KEYS) this.load.json(k, `data/${k}.json`);
     // Optional art: everything listed in the manifest replaces the placeholder shapes.
     // Art comes bundled (assets/art-pack.json, built by tools/pack-art.mjs); the manifest is the fallback.

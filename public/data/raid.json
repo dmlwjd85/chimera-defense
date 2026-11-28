@@ -133,14 +133,14 @@
     "grass",
     "wind"
    ],
-   "hpMult": 1.4,
-   "atkMult": 1.4,
+   "hpMult": 6.427,
+   "atkMult": 3,
    "resist": [
     "fire",
     "thunder"
    ],
    "resistX": 0.8,
-   "hardHp": 1.5
+   "hardHp": 0.93
   },
   "boss_bat": {
    "element": "moon",
@@ -210,12 +210,12 @@
      }
     }
    },
-   "hpMult": 0.4,
+   "hpMult": 1.836,
    "weak": [
     "fire",
     "light"
    ],
-   "atkMult": 0.7,
+   "atkMult": 1.5,
    "resist": [
     "earth",
     "moon",
@@ -223,7 +223,7 @@
    ],
    "weakX": 2.4,
    "resistX": 0.4,
-   "hardHp": 1.7
+   "hardHp": 0.97
   },
   "boss_shadow": {
    "element": "moon",
@@ -300,12 +300,12 @@
      }
     }
    },
-   "hpMult": 0.35,
+   "hpMult": 1.607,
    "weak": [
     "fire",
     "light"
    ],
-   "atkMult": 0.7,
+   "atkMult": 1.5,
    "resist": [
     "earth",
     "moon",
@@ -314,7 +314,7 @@
    ],
    "weakX": 1.5,
    "resistX": 0.4,
-   "hardHp": 1.5
+   "hardHp": 0.84
   },
   "boss_bone": {
    "element": "earth",
@@ -491,15 +491,15 @@
      }
     }
    },
-   "hpMult": 0.16,
-   "atkMult": 0.6,
-   "weakX": 2,
+   "hpMult": 0.286,
+   "atkMult": 4.157,
+   "weakX": 1.6,
    "resist": [
     "fire",
     "earth"
    ],
-   "resistX": 0.8,
-   "hardHp": 1.8
+   "resistX": 0.88,
+   "hardHp": 2.49
   },
   "boss_lich": {
    "element": "moon",
@@ -586,17 +586,17 @@
      }
     }
    },
-   "hpMult": 0.8,
-   "atkMult": 0.7,
+   "hpMult": 1.823,
+   "atkMult": 3.636,
    "resist": [
     "moon",
     "water",
     "grass",
     "earth"
    ],
-   "weakX": 2,
-   "resistX": 0.3,
-   "hardHp": 1.5
+   "weakX": 1.4,
+   "resistX": 0.72,
+   "hardHp": 0.88
   },
   "boss_lava": {
    "element": "fire",
@@ -699,15 +699,15 @@
      }
     }
    },
-   "hpMult": 0.35,
-   "atkMult": 0.7,
+   "hpMult": 1.269,
+   "atkMult": 1.333,
    "resist": [
     "grass",
     "wind",
     "fire"
    ],
    "resistX": 0.7,
-   "hardHp": 1.6
+   "hardHp": 0.84
   },
   "boss_witch": {
    "element": "water",
@@ -792,9 +792,9 @@
      }
     }
    },
-   "hpMult": 0.22,
-   "atkMult": 0.75,
-   "hardHp": 1.6
+   "hpMult": 0.467,
+   "atkMult": 3.374,
+   "hardHp": 1.64
   },
   "boss_knight": {
    "element": "moon",
@@ -869,15 +869,16 @@
      }
     }
    },
-   "hpMult": 0.2,
-   "atkMult": 0.6,
+   "hpMult": 0.546,
+   "atkMult": 4.467,
    "resist": [
     "moon",
     "wind",
     "water"
    ],
-   "weakX": 2,
-   "hardHp": 1.7
+   "weakX": 1.4,
+   "resistX": 0.84,
+   "hardHp": 0.97
   },
   "boss_gate": {
    "element": "thunder",
@@ -956,15 +957,15 @@
      }
     }
    },
-   "hpMult": 0.14,
+   "hpMult": 0.508,
    "weak": [
     "earth"
    ],
-   "atkMult": 0.4,
+   "atkMult": 0.762,
    "weakX": 2.2,
    "resist": "water",
    "resistX": 0.8,
-   "hardHp": 1.5
+   "hardHp": 1.48
   },
   "boss_mole": {
    "element": "grass",
@@ -1140,20 +1141,20 @@
      }
     }
    },
-   "hpMult": 0.35,
+   "hpMult": 0.482,
    "weak": [
     "water",
     "earth",
     "light"
    ],
-   "atkMult": 0.55,
+   "atkMult": 1.043,
    "weakX": 2.4,
    "resist": [
     "wind",
     "moon"
    ],
    "resistX": 0.45,
-   "hardHp": 1.6
+   "hardHp": 1.14
   },
   "miniboss": {
    "taste": true

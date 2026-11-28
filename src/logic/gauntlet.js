@@ -15,6 +15,7 @@ import { spellDef, spellCost } from './spells.js';
 import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';   // 역할별 필살기(ultimates.json)
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
+import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';   // 마법 개편: 마법별 재사용 대기
@@ -320,7 +321,7 @@ function setHp(state, x, hp, kind, by, cause) {
   if (Math.abs(d) > 1e-9) hpNote(state, { side: x.eid != null ? 'e' : 'u', id: x.eid ?? x.uid, d, kind, by: refOf(by), cause });
   return d;
 }
-const healTo = (state, x, amt, by, cause, kind = 'heal') => setHp(state, x, Math.min(x.maxHp, x.hp + amt), kind, by, cause);
+const healTo = (state, x, amt, by, cause, kind = 'heal') => setHp(state, x, Math.min(x.maxHp, x.hp + amt * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
 /** 도움 효과(aid 사건)로 그려지는 회복: 장부에 적되 aid 표시(화면 숫자는 #97 도움 효과가 띄움). 반환 = 찬 체력(반올림, 이전 healU와 같음) */
 const healA = (state, x, amt, by, cause) => { const d = healTo(state, x, amt, by, cause); if (d > 1e-9) state.hpLog[state.hpLog.length - 1].aid = true; return Math.round(d); };
 /** 버프·디버프를 걸었다는 기록(체력 변화 없음) */
@@ -606,8 +607,17 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   return e;
 }
 
-function refreshMods(state, data) {
+/** 배치·역할 구성 보너스(formation.json). 정비 중엔 자리를 바꿀 때마다 새로 계산, 교전 중엔 시작할 때 값을 고정(줄이 당겨져도 갑자기 감소가 붙지 않게). 결과는 state.formation */
+function formationOf(state, data) {
+  const cfg = data.formation;
+  if (state.phase === 'fight' && state.formation && state.formation.enc === state.enc) return state.formation;
+  const units = state.field.filter((u) => !u.resting && u.seat != null).map((u) => { const role = roleFromStyle(styleOf(u)); return { uid: u.uid, seat: u.seat, role, roles: rolesOf(u, role, cfg, data.unitById, u.kind === 'chimera' ? data.recipeById?.[u.speciesId]?.role : null) }; });
+  return (state.formation = { ...formationInfo(units, cfg), enc: state.enc });
+}
+
+export function refreshMods(state, data) {
   for (const u of state.field) u.pos = 0;
+  const fm = formationOf(state, data);
   { const g = gcfg(data), on = state.star != null && state.field.some((x) => x.uid === state.star);
     for (const u of state.field) {
       const m = { ...(u.buildMods ?? {}) };
@@ -615,6 +625,7 @@ function refreshMods(state, data) {
       u.dmgK = tn?.mul ?? 1;   // 역할 균형: 종마다 곱하는 피해 배수
       if (tn) for (const k of ['hp', 'dmg', 'interval', 'taken']) if (tn[k]) m[k] = (m[k] ?? 0) + tn[k];
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
+      { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
       u.extraMods = Object.keys(m).length ? m : null;
@@ -677,7 +688,7 @@ function sub(state, data, d, g) {
   }
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
-  if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100) * d);
+  if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
   for (const b of state.allyBuffs) b.left -= d;
   state.allyBuffs = state.allyBuffs.filter((b) => b.left > 0);
   inSeq(state, () => updateSuppress(state, g));

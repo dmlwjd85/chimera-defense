@@ -19,7 +19,7 @@
    "adult": "성체 곰",
    "spirit": "웅녀"
   },
-  "baseSkillDesc": "저지 3기 2.5초, 쿨타임 8초",
+  "baseSkillDesc": "막아서기: 8초마다 앞줄 적 셋을 잠깐 멈춰 세움",
   "baseSkill": [
    {
     "type": "hold",
@@ -30,7 +30,7 @@
   ],
   "adultSkill": {
    "name": "앞발 후려치기",
-   "desc": "6초마다 막고 있는 적 전부에게 20 피해",
+   "desc": "6초마다 앞줄 적 모두를 후려침",
    "effects": [
     {
      "type": "timerSkill",
@@ -43,7 +43,7 @@
   },
   "spiritSkill": {
    "name": "겨울잠 직전",
-   "desc": "체력이 30% 아래면 5초간 받는 피해 -50%, 초당 체력 5% 회복 (쿨타임 30초)",
+   "desc": "겨울잠 직전: 체력이 30% 아래면 5초 동안 받는 피해 -50%, 체력이 차오름 (30초마다)",
    "effects": [
     {
      "type": "hpTrigger",
@@ -93,11 +93,11 @@
    "adult": "성체 호랑이",
    "spirit": "산군"
   },
-  "baseSkillDesc": "높은 단일 피해",
+  "baseSkillDesc": "한 방이 가장 셈",
   "baseSkill": [],
   "adultSkill": {
    "name": "급습",
-   "desc": "체력이 가득한 적에게 첫 타 피해 2배",
+   "desc": "급습: 체력이 가득한 적에게 첫 타 2배",
    "effects": [
     {
      "type": "bonusVs",
@@ -108,7 +108,7 @@
   },
   "spiritSkill": {
    "name": "어흥",
-   "desc": "12초마다 3타일 안의 일반 적을 2초간 뒤로 달아나게 함",
+   "desc": "어흥: 12초마다 보스가 아닌 적이 2초 동안 얼어붙음",
    "effects": [
     {
      "type": "timerSkill",
@@ -155,17 +155,18 @@
    "adult": "성체 여우",
    "spirit": "구미호"
   },
-  "baseSkillDesc": "중독 초당 6, 3초",
+  "baseSkillDesc": "독: 때린 피해의 60%가 3초에 걸쳐 더 들어감",
   "baseSkill": [
    {
     "type": "poison",
     "dps": 6,
-    "duration": 3
+    "duration": 3,
+    "pct": 60
    }
   ],
   "adultSkill": {
    "name": "홀리기",
-   "desc": "10초마다 적 1기를 2초간 뒤로 걷게 함",
+   "desc": "홀리기: 7초마다 가장 센 적 하나가 다음 한 번 제 편을 침",
    "effects": [
     {
      "type": "confuse",
@@ -177,7 +178,7 @@
   },
   "spiritSkill": {
    "name": "꼬리 부자",
-   "desc": "홀리기 대상이 3기로 늘어남",
+   "desc": "꼬리 부자: 홀리기가 셋에게 걸림",
    "effects": [
     {
      "type": "confuseTargets",
@@ -221,7 +222,7 @@
    "spirit": "옥토끼"
   },
   "nickname": "솜뭉치 토끼, 하체 토끼",
-  "baseSkillDesc": "적중한 적 이동 속도 -20%, 1.5초",
+  "baseSkillDesc": "맞은 적이 1.5초 동안 20% 느려짐",
   "baseSkill": [
    {
     "type": "slow",
@@ -231,7 +232,7 @@
   ],
   "adultSkill": {
    "name": "약 올리기",
-   "desc": "받는 공격의 20%를 피하고, 피할 때마다 한 번 반격",
+   "desc": "약 올리기: 공격을 20% 더 피하고, 피할 때마다 반격",
    "effects": [
     {
      "type": "evade",
@@ -244,7 +245,7 @@
   },
   "spiritSkill": {
    "name": "뒷발 강타",
-   "desc": "10초마다 막고 있는 적 1기를 2타일 밀어냄",
+   "desc": "뒷발 강타: 10초마다 앞줄 적 하나의 공격을 늦춤",
    "effects": [
     {
      "type": "timerSkill",
@@ -291,7 +292,7 @@
    "spirit": "금계"
   },
   "nickname": "삐약이, 새벽 네 시 수탉",
-  "baseSkillDesc": "기상 나팔: 2타일 안의 아군 공격 간격 -8%",
+  "baseSkillDesc": "기상 나팔: 친구들이 8% 빨리 침",
   "baseSkill": [
    {
     "type": "haste",
@@ -301,7 +302,7 @@
   ],
   "adultSkill": {
    "name": "꼬끼오",
-   "desc": "웨이브 시작 10초간 모든 아군 공격 간격 -20%",
+   "desc": "꼬끼오: 교전이 시작되면 10초 동안 모두 20% 빨리 침",
    "effects": [
     {
      "type": "waveStartBuff",
@@ -313,7 +314,7 @@
   },
   "spiritSkill": {
    "name": "새벽 네 시",
-   "desc": "20초마다 쓰러진 아군 1마리의 남은 재등장 시간을 절반으로",
+   "desc": "새벽 네 시: 20초마다 모두의 체력 15% 회복",
    "effects": [
     {
      "type": "timerSkill",
@@ -358,11 +359,17 @@
    "spirit": "삼족오"
   },
   "nickname": "깍깍이, 반짝이 수집가 까마귀",
-  "baseSkillDesc": "돌 떨어뜨리기: 먼 적에게 높은 단일 피해",
-  "baseSkill": [],
+  "baseSkillDesc": "쪼고 또 쪼기: 같은 적을 이어서 치면 피해 +6%씩 (최대 +30%)",
+  "baseSkill": [
+   {
+    "type": "sameTargetStack",
+    "per": 6,
+    "max": 30
+   }
+  ],
   "adultSkill": {
    "name": "반짝이 줍기",
-   "desc": "처치 골드 +1",
+   "desc": "반짝이 줍기: 까마귀가 쓰러뜨리면 금화 +1",
    "effects": [
     {
      "type": "goldBonus",
@@ -372,7 +379,7 @@
   },
   "spiritSkill": {
    "name": "물병 채우기",
-   "desc": "같은 적을 때릴수록 피해 +10%씩 (최대 +50%)",
+   "desc": "물병 채우기: 같은 적을 이어서 치면 +10%씩 (최대 +50%)",
    "effects": [
     {
      "type": "sameTargetStack",
@@ -416,7 +423,7 @@
    "spirit": "파란 소 베이브"
   },
   "nickname": "송아지 들소, 어깨 들소",
-  "baseSkillDesc": "저지 3기 2.5초, 쿨타임 8초",
+  "baseSkillDesc": "막아서기: 8초마다 앞줄 적 셋을 잠깐 멈춰 세움",
   "baseSkill": [
    {
     "type": "hold",
@@ -427,7 +434,7 @@
   ],
   "adultSkill": {
    "name": "들이받기",
-   "desc": "저지를 시작할 때 대상에게 25 피해",
+   "desc": "들이받기: 힘싸움을 시작하며 들이받고 한 발 앞서 감",
    "effects": [
     {
      "type": "holdBurst",
@@ -437,7 +444,7 @@
   },
   "spiritSkill": {
    "name": "떼 지어 달리기",
-   "desc": "20초마다 길 위의 일반 적 전부에게 40 피해",
+   "desc": "떼 지어 달리기: 20초마다 적 모두를 들이받음",
    "effects": [
     {
      "type": "timerSkill",
@@ -484,7 +491,7 @@
    "spirit": "펜리르"
   },
   "nickname": "멍멍 늑대, 보름달 늑대",
-  "baseSkillDesc": "우두머리: 2타일 안의 아군 피해 +10%",
+  "baseSkillDesc": "우두머리: 친구들 피해 +10%",
   "baseSkill": [
    {
     "type": "aura",
@@ -494,7 +501,7 @@
   ],
   "adultSkill": {
    "name": "사냥 신호",
-   "desc": "늑대가 때린 적은 3초간 받는 피해 +15%",
+   "desc": "사냥 신호: 늑대에게 맞은 적은 3초 동안 모두에게 15% 더 아프게 맞음",
    "effects": [
     {
      "type": "mark",
@@ -505,7 +512,7 @@
   },
   "spiritSkill": {
    "name": "하울링",
-   "desc": "15초마다 4초간 모든 아군 공격 간격 -20%",
+   "desc": "하울링: 15초마다 4초 동안 모두 20% 빨리 침",
    "effects": [
     {
      "type": "timerSkill",
@@ -553,11 +560,11 @@
    "spirit": "아퀼라"
   },
   "nickname": "솜털 독수리, 그늘 독수리",
-  "baseSkillDesc": "깃털 날리기: 먼 적 하나에 큰 피해. 가끔 급강하로 주변 적까지(광역)",
+  "baseSkillDesc": "느리지만 가장 큰 한 방. 가끔 급강하로 한 줄을 휩쓺",
   "baseSkill": [],
   "adultSkill": {
    "name": "사냥꾼",
-   "desc": "비행 적에게 피해 +50%",
+   "desc": "사냥꾼: 나는 적에게 피해 +50%",
    "effects": [
     {
      "type": "bonusVs",
@@ -568,7 +575,7 @@
   },
   "spiritSkill": {
    "name": "큰 날개",
-   "desc": "급강하 범위가 반경 2로 넓어짐",
+   "desc": "큰 날개: 급강하가 더 넓게 휩쓺",
    "effects": [
     {
      "type": "text"
@@ -610,7 +617,7 @@
    "spirit": "황금 양"
   },
   "nickname": "뿔 없는 양, 뿔만 큰 양",
-  "baseSkillDesc": "박치기: 4번째 공격마다 대상을 1타일 밀어냄",
+  "baseSkillDesc": "박치기: 네 번째 공격마다 적을 밀쳐 공격을 늦춤",
   "baseSkill": [
    {
     "type": "knockback",
@@ -621,7 +628,7 @@
   ],
   "adultSkill": {
    "name": "정면충돌",
-   "desc": "밀려난 적은 1초간 기절",
+   "desc": "정면충돌: 밀쳐진 적은 1초 기절",
    "effects": [
     {
      "type": "knockbackStun",
@@ -631,7 +638,7 @@
   },
   "spiritSkill": {
    "name": "뿔 자랑",
-   "desc": "12초마다 막고 있는 적 전부를 2타일 밀어냄",
+   "desc": "뿔 자랑: 12초마다 앞줄 적 모두를 밀쳐 냄",
    "effects": [
     {
      "type": "timerSkill",
@@ -678,7 +685,7 @@
    "spirit": "금와"
   },
   "nickname": "올챙이, 방석 개구리",
-  "baseSkillDesc": "혀 낚시: 6초마다 3타일 안의 적 1기를 끌어와 붙잡음",
+  "baseSkillDesc": "혀 낚시: 뒷줄을 노리고 뛰어드는 적을 낚아챔",
   "baseSkill": [
    {
     "type": "pull",
@@ -688,7 +695,7 @@
   ],
   "adultSkill": {
    "name": "몸 부풀리기",
-   "desc": "체력이 50% 아래면 8초간 막기 수 +2, 받는 피해 -30% (쿨타임 20초)",
+   "desc": "몸 부풀리기: 체력이 절반 아래면 8초 동안 받는 피해 -30% (20초마다)",
    "effects": [
     {
      "type": "hpTrigger",
@@ -705,7 +712,7 @@
   },
   "spiritSkill": {
    "name": "방석 착지",
-   "desc": "12초마다 반경 2의 적을 1.5초 기절",
+   "desc": "방석 착지: 12초마다 앞줄 적을 1.5초 기절",
    "effects": [
     {
      "type": "timerSkill",
@@ -752,7 +759,7 @@
    "spirit": "티토노스"
   },
   "nickname": "콧노래 베짱이, 전국 투어 베짱이",
-  "baseSkillDesc": "노래: 2타일 안의 아군 공격 간격 -10%",
+  "baseSkillDesc": "노래: 친구들이 10% 빨리 침",
   "baseSkill": [
    {
     "type": "haste",
@@ -762,22 +769,19 @@
   ],
   "adultSkill": {
    "name": "앙코르",
-   "desc": "노래가 3타일까지 닿고 스킬 쿨타임도 -10%",
+   "desc": "앙코르: 교전이 시작되면 10초 동안 모두 피해 +15%",
    "effects": [
     {
-     "type": "hasteRadiusSet",
-     "radius": 3
-    },
-    {
-     "type": "songCd",
-     "percent": -10,
-     "radius": 3
+     "type": "waveStartBuff",
+     "stat": "dmg",
+     "percent": 15,
+     "dur": 10
     }
    ]
   },
   "spiritSkill": {
    "name": "전국 투어",
-   "desc": "15초마다 5초간 모든 아군 피해 +20%",
+   "desc": "전국 투어: 15초마다 5초 동안 모두 피해 +20%",
    "effects": [
     {
      "type": "timerSkill",
@@ -828,7 +832,7 @@
    "spirit": "미르미돈"
   },
   "nickname": "일개미, 곳간지기",
-  "baseSkillDesc": "영차: 저지 2기 2초, 쿨타임 8초",
+  "baseSkillDesc": "영차: 8초마다 앞줄 적 둘을 잠깐 멈춰 세움",
   "baseSkill": [
    {
     "type": "hold",
@@ -839,7 +843,7 @@
   ],
   "adultSkill": {
    "name": "곳간 채우기",
-   "desc": "처치 골드 +1",
+   "desc": "곳간 채우기: 개미가 쓰러뜨리면 금화 +1",
    "effects": [
     {
      "type": "goldBonus",
@@ -849,7 +853,7 @@
   },
   "spiritSkill": {
    "name": "개미 군단",
-   "desc": "18초마다 길 위의 일반 적 전부에게 30 피해",
+   "desc": "개미 군단: 18초마다 개미 떼가 적 모두를 뭄",
    "effects": [
     {
      "type": "timerSkill",
@@ -896,7 +900,7 @@
    "spirit": "케르베로스"
   },
   "nickname": "마을 지킴이, 황구",
-  "baseSkillDesc": "물고 늘어지기: 저지 2기 2.5초, 쿨타임 8초",
+  "baseSkillDesc": "물고 늘어지기: 8초마다 앞줄 적 둘을 잠깐 멈춰 세움",
   "baseSkill": [
    {
     "type": "hold",
@@ -907,7 +911,7 @@
   ],
   "adultSkill": {
    "name": "으르렁",
-   "desc": "3번째 공격마다 대상을 1타일 밀어냄",
+   "desc": "으르렁: 세 번째 공격마다 적을 밀쳐 공격을 늦춤",
    "effects": [
     {
      "type": "knockback",
@@ -919,7 +923,7 @@
   },
   "spiritSkill": {
    "name": "세 머리 포효",
-   "desc": "12초마다 3타일 안의 일반 적을 2초간 뒤로 달아나게 함",
+   "desc": "세 머리 포효: 12초마다 보스가 아닌 적이 2초 동안 얼어붙음",
    "effects": [
     {
      "type": "timerSkill",
@@ -966,7 +970,7 @@
    "spirit": "손오공"
   },
   "nickname": "재주꾼, 나무 타기 선수",
-  "baseSkillDesc": "두 손 던지기: 열매를 한 번에 두 개 던짐",
+  "baseSkillDesc": "두 손 던지기: 한 번에 두 적을 맞힘",
   "baseSkill": [
    {
     "type": "multiShot",
@@ -975,7 +979,7 @@
   ],
   "adultSkill": {
    "name": "나무 타기",
-   "desc": "받는 공격의 20%를 피함",
+   "desc": "나무 타기: 공격을 20% 더 피함",
    "effects": [
     {
      "type": "evade",
@@ -985,7 +989,7 @@
   },
   "spiritSkill": {
    "name": "여의봉",
-   "desc": "12초마다 반경 2의 적을 1.5초 기절",
+   "desc": "여의봉: 12초마다 앞줄 적을 1.5초 기절",
    "effects": [
     {
      "type": "timerSkill",

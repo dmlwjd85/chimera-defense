@@ -15,8 +15,9 @@ test('each stage has its own attack set: young 1, teen 2, adult 2+element, mythi
   assert.deepEqual(movesOf(mk(s, 'tiger', 'adult'), D.config), ['a1', 'a2', 'el']);
   assert.deepEqual(movesOf(mk(s, 'bear', 'spirit'), D.config), ['a1', 'a2', 'el', 'ult']);
   assert.deepEqual(movesOf(mk(s, 'tiger', 'spirit'), D.config), ['a1', 'a2', 'el'], '산군은 전용 필살기(어흥) 연출이 따로 있음');
-  assert.equal(a2Of(mk(s, 'bear', 'teen'), D.config).name, '몸통박치기');
-  assert.equal(a2Of(mk(s, 'fox', 'teen'), D.config).name, '2연사');
+  // 2026-11-29: 종마다 다른 특기(a2BySpecies)
+  assert.equal(a2Of(mk(s, 'bear', 'teen'), D.config).name, '앞발 휘두르기');
+  assert.equal(a2Of(mk(s, 'fox', 'teen'), D.config).name, '여우불');
 });
 
 test('moves are random but follow the situation; the ultimate fires when the gauge is full', () => {

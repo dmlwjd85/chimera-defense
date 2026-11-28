@@ -84,8 +84,8 @@ export function hitDamage(state, u, e) {
   }
   const v = flags(u).variance;
   if (v) dmg *= 1 + (v[0] + state.rng() * (v[1] - v[0])) / 100;
-  const st = findEffect(u, 'sameTargetStack');
-  if (st) dmg *= 1 + Math.min(st.max, st.per * (u.sameTargetN ?? 0)) / 100;
+  // 같은 표적 쌓기: 여럿이면(까마귀 기본 + 신화급) 가장 큰 것
+  { const sts = effectsOf(u, 'sameTargetStack'); if (sts.length) dmg *= 1 + Math.max(...sts.map((st) => Math.min(st.max, st.per * (u.sameTargetN ?? 0)))) / 100; }
   const ar = flags(u).afterRest;
   if (ar?.dmg && u.afterRestLeft > 0) dmg *= 1 + ar.dmg / 100;
   if (ar?.firstHit && u.firstHitReady) dmg *= ar.firstHit;

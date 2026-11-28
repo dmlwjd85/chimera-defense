@@ -1,10 +1,10 @@
 // 초보자 안내 화면(2026-11-29): 영물 만들기·키메라 합성.
 //  ① 처음 할 수 있게 된 순간 말풍선 + 손가락(한 번만)  ② ❓ 도움말 4쪽(그림 + 조합 미리보기)  ③ 못 합치는 까닭·모자란 재료
 // 글은 public/data/guide.json, 규칙은 src/logic/guide.js. 기존 화면 파일에는 연결 한 줄씩만 둠.
-import { button, style, speciesImage, panel } from './ui.js';
+import { button, style, speciesImage, panel, hideTip } from './ui.js';
 import { writeSave } from '../logic/meta.js';
 import { guideT, nextPrompt, craftOptions, swapReason, previewPair, classTable, nameOf } from '../logic/guide.js';
-import { geneChance, className, classOf, chromoOf } from '../logic/genes.js';
+import { className, classOf, chromoOf } from '../logic/genes.js';
 
 const DEPTH = 3100;
 const GOOD = '#9cff6b', WARN = '#ffb27a', GOLD = '#ffd84d', SOFT = '#d8d2c2';
@@ -24,6 +24,7 @@ const unitList = (s) => [...(s.field ?? []), ...(s.bench ?? [])].filter(Boolean)
 export function openGuideHelp(scene, page = 0) {
   if (scene.modalOpen) return false;
   scene.modalOpen = true;
+  hideTip(scene);   // 누른 단추의 말풍선이 창 위에 남지 않게
   const T = guideTextOf(scene), D = scene.D, s = scene.state;
   const TOTAL = 4;
   const frame = [], pageObjs = [];
@@ -60,7 +61,7 @@ export function openGuideHelp(scene, page = 0) {
       txt(250, 300, T('p2.mat', { name: nm(exA) }), 20, '#ffffff').setOrigin(0.5);
       txt(520, 300, T('p2.mat', { name: nm(exA) }), 20, '#ffffff').setOrigin(0.5);
       txt(860, 306, T('p2.res', { name: D.unitById[exA].stageNames.spirit }), 22, GOLD, { fontStyle: 'bold' }).setOrigin(0.5);
-      ['p2.l1', 'p2.l2', 'p2.l3', 'p2.l4', 'p2.l5', 'p2.l6'].forEach((k, i) => txt(170, 352 + i * 46, T(k), 21, i === 4 ? WARN : i === 5 ? '#cfe8ff' : '#f4f1e8', { wordWrap: { width: 940 } }));
+      ['p2.l1', 'p2.l2', 'p2.l3', 'p2.l4', 'p2.l5', 'p2.l6'].forEach((k, i) => txt(170, 350 + i * 45, T(k), 22, i === 4 ? WARN : i === 5 ? '#cfe8ff' : '#f4f1e8', { wordWrap: { width: 940 } }));
     },
     // 3쪽: 키메라 합성
     () => {
@@ -73,13 +74,12 @@ export function openGuideHelp(scene, page = 0) {
       txt(250, 272, T('p3.mat', { name: nm(exA) }), 18, '#ffffff').setOrigin(0.5);
       txt(450, 272, T('p3.mat', { name: nm(exB) }), 18, '#ffffff').setOrigin(0.5);
       const W = { wordWrap: { width: 470 } };
-      txt(150, 304, T('p3.h1'), 22, GOLD, { fontStyle: 'bold' });
-      txt(150, 338, T('p3.c1'), 18, '#9fe0a0', W); txt(150, 428, T('p3.c2'), 18, '#e8a0ff', W);
-      txt(670, 304, T('p3.h2'), 22, GOLD, { fontStyle: 'bold' });
-      txt(670, 338, T('p3.c3'), 18, '#cfe8ff', W); txt(670, 428, T('p3.c4'), 18, '#ffe6b0', W);
-      txt(150, 506, T('p3.h3'), 22, GOLD, { fontStyle: 'bold' });
-      txt(150, 536, T('p3.c5'), 17, '#f4f1e8', { wordWrap: { width: 980 } });
-      txt(150, 586, T('p3.c6'), 17, '#8fd3ff', { wordWrap: { width: 980 } });
+      txt(150, 300, T('p3.h1'), 22, GOLD, { fontStyle: 'bold' });
+      txt(150, 332, T('p3.c1'), 19, '#9fe0a0', W); txt(150, 424, T('p3.c2'), 19, '#e8a0ff', W);
+      txt(670, 300, T('p3.h2'), 22, GOLD, { fontStyle: 'bold' });
+      txt(670, 332, T('p3.c3'), 19, '#cfe8ff', W); txt(670, 424, T('p3.c4'), 19, '#ffe6b0', W);
+      txt(150, 498, T('p3.h3'), 22, GOLD, { fontStyle: 'bold' });
+      txt(150, 530, T('p3.c5'), 18, '#f4f1e8', { wordWrap: { width: 980 } });
     },
     // 4쪽: 조합 미리보기 (동물 둘을 누르면 확률·결과·모자란 것)
     () => previewPage(),
@@ -98,7 +98,7 @@ export function openGuideHelp(scene, page = 0) {
     ids.forEach((m, i) => {
       const x = 150 + stepX * (i + 0.5), y = 218;
       const ring = add(scene.add.graphics().setDepth(DEPTH + 2));
-      const nameT = txt(x, y + 36, m.name, 13, '#ffffff').setOrigin(0.5, 0);
+      const nameT = txt(x, y + 36, m.name, 14, '#ffffff').setOrigin(0.5, 0);
       sprite(m.id, 'adult', x, y - 6, 52);
       add(scene.add.text(x + 21, y - 30, m.cls.icon, style(13)).setOrigin(0.5).setDepth(DEPTH + 4));
       const zone = add(scene.add.zone(x, y + 8, stepX - 2, 76).setInteractive({ useHandCursor: true }).setDepth(DEPTH + 5));
@@ -138,9 +138,11 @@ export function openGuideHelp(scene, page = 0) {
       // 지금 가진 동물로 할 수 있는 것
       ptxt(150, 498, T('p4.can'), 19, GOLD, { fontStyle: 'bold' });
       const U = unitList(s), byId = (id) => U.find((u) => u.uid === id);
-      const lines = [];
+      const lines = [], seen = new Set();
       for (const o of craftOptions(s, D)) {
         const A = byId(o.a), B = byId(o.b);
+        const sig = `${o.kind}:${[A.speciesId ?? A.parts, B.speciesId ?? B.parts].map(String).sort().join('+')}`;
+        if (seen.has(sig)) continue; seen.add(sig);
         if (o.kind === 'spirit') lines.push(T('p4.canSpirit', { name: nameOf(A, D) }));
         else if (o.kind === 'chimera') lines.push(T('p4.canChimera', { a: nameOf(A, D), b: nameOf(B, D), chance: o.chance }));
         else if (o.kind === 'reslime') lines.push(T('p4.canReslime', { chance: o.chance }));
@@ -193,13 +195,14 @@ export function openGuideHelp(scene, page = 0) {
 export function addGuideButton(scene) {
   const T = guideTextOf(scene);
   const b = button(scene, 64, 128, 104, 32, T('help.button'), () => openGuideHelp(scene, 0), { depth: 62, size: 15, fill: 0x2a3a6a, stroke: 0x8fd3ff, tip: T('help.tip') });
-  scene.slots.push(b.bg, b.zone, b.text);   // 정비 화면을 다시 그릴 때 같이 지워짐
+  scene.slots.push(b);   // 정비 화면을 다시 그릴 때 같이 지워짐
   return b;
 }
 
 // ---------- ① 처음 안내 말풍선 + 손가락 ----------
 function drawBubble(scene, live) {
   const T = guideTextOf(scene);
+  live.objs?.forEach((o) => scene.tweens.killTweensOf(o));
   const objs = [];
   const mk = (o) => { objs.push(o); scene.addUi(o); return o; };
   const W = 560, X = 40, Y = 150;
@@ -225,7 +228,7 @@ function drawBubble(scene, live) {
 
 function dismiss(scene) {
   const live = scene.guideLive; scene.guideLive = null;
-  live?.objs?.forEach((o) => { try { o.destroy(); } catch { /* 이미 지워짐 */ } });
+  live?.objs?.forEach((o) => { try { scene.tweens.killTweensOf(o); o.destroy(); } catch { /* 이미 지워짐 */ } });
   live?.timer?.remove?.();
 }
 

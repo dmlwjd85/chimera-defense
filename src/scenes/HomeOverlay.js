@@ -2,8 +2,7 @@
 // 연전 중이면 한 번 물어보고(이번 판은 진 것으로 정리 — 찾은 도감은 남음) 처음 화면으로.
 import Phaser from 'phaser';
 import { button, style } from './ui.js';
-
-const HIDE = new Set(['Boot', 'Title', 'Opening']);
+import { homeBtnVisible, leaveHome } from '../logic/homeBtn.js';
 
 export default class HomeOverlay extends Phaser.Scene {
   constructor() { super({ key: 'HomeOverlay', active: false }); }
@@ -21,7 +20,7 @@ export default class HomeOverlay extends Phaser.Scene {
 
   update() {
     const keys = this.activeKeys();
-    const show = keys.length > 0 && !keys.some((k) => HIDE.has(k));
+    const show = homeBtnVisible(keys);
     this.btn.setVisible(show);
     if (!show) this.closeAsk();
     // 다른 장면이 새로 켜져도 늘 맨 위
@@ -48,8 +47,7 @@ export default class HomeOverlay extends Phaser.Scene {
 
   leave(g = null) {
     if (g?.quitHome) { g.quitHome(); return; }
-    for (const k of this.activeKeys()) this.scene.stop(k);
-    this.scene.start('Title');
-    this.scene.bringToTop();
+    // start('Title')은 이 장면(🏠 오버레이)까지 꺼서, 다음 판부터 버튼이 사라짐. run은 처음 화면만 켠다.
+    leaveHome(this.scene, this.activeKeys());
   }
 }

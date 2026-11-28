@@ -79,3 +79,46 @@ test('마법: 모든 마법에 마력 소모량이 숫자로 있고, 화면 글�
   const src = (await import('node:fs')).readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
   assert.match(src, /마력 \$\{mp\}/, '전투 마법 단추에 마력 숫자');
 });
+
+// ---- 자동 추천 배치: 역할 자리를 꼭 지킴 ----
+test('추천 배치: 앞줄은 브루저만, 딜러·서포터는 뒷줄(1열에 서지 않음) — 무작위 덱 600개', async () => {
+  const { recommendSeats, baseStyle, colOf } = await import('../src/logic/gauntlet.js');
+  const ids = D.units.map((u) => u.id);
+  let seed = 7; const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let t = 0; t < 600; t++) {
+    const n = 2 + Math.floor(rnd() * 5), pick = [];
+    while (pick.length < n) pick.push(ids[Math.floor(rnd() * ids.length)]);
+    const st = createGauntlet(D, 'forest-1', t, { pool: pick, startUnits: 6 });
+    st.phase = 'regroup';
+    assert.ok(recommendSeats(st, D).ok);
+    const label = st.field.map((u) => `${baseStyle(u)}@${colOf(st.seats.indexOf(u.uid))}`).join(' ');
+    const seated = st.seats.filter((x) => x != null);
+    assert.equal(seated.length, st.field.length, `모두 앉음: ${label}`);
+    assert.equal(new Set(seated).size, seated.length, '한 칸에 한 마리');
+    const bru = st.field.filter((u) => baseStyle(u) === 'bruiser');
+    for (const u of st.field) {
+      const col = colOf(st.seats.indexOf(u.uid)), sty = baseStyle(u);
+      if (sty !== 'bruiser') assert.notEqual(col, 0, `딜러·서포터가 앞줄에 섬: ${label}`);
+      if (sty === 'support') assert.ok(col >= 1, label);
+    }
+    // 브루저는 앞줄 3칸이 찰 때까지 앞줄에
+    const inFront = bru.filter((u) => colOf(st.seats.indexOf(u.uid)) === 0).length;
+    assert.equal(inFront, Math.min(3, bru.length), `브루저 앞줄: ${label}`);
+  }
+});
+
+test('추천 배치: 딜러 넷이어도 앞줄로 밀려 나가지 않고 2·3열을 씀', async () => {
+  const { recommendSeats, colOf, baseStyle } = await import('../src/logic/gauntlet.js');
+  const dealers = D.units.filter((u) => ['skirm', 'ranged'].includes(baseStyle({ kind: 'base', speciesId: u.id, stats: { role: u.role, range: u.range ?? 1 } }))).map((u) => u.id);
+  const st = createGauntlet(D, 'forest-1', 3, { pool: [dealers[0], dealers[0], dealers[0], dealers[0], dealers[1] ?? dealers[0]], startUnits: 6 });
+  st.phase = 'regroup'; recommendSeats(st, D);
+  for (const u of st.field) assert.ok(colOf(st.seats.indexOf(u.uid)) >= 1, '딜러는 뒷줄');
+});
+
+test('추천 배치: 다시 눌러도 같은 자리(흔들리지 않음)', async () => {
+  const { recommendSeats } = await import('../src/logic/gauntlet.js');
+  const st = createGauntlet(D, 'forest-1', 4, { startUnits: 6 });
+  st.phase = 'regroup'; recommendSeats(st, D);
+  const a = [...st.seats]; recommendSeats(st, D);
+  assert.deepEqual(st.seats, a);
+});

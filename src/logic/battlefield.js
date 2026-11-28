@@ -24,6 +24,16 @@ export function fightLaneY(bf, art) {
   return laneFeet(b, art).map((f) => f - b.foot);
 }
 
+/** 줄별로 적 쪽으로 나오는 정도(px): 위 줄이 앞으로 살짝 나와 비스듬한 대형(윗칸이 아랫칸 뒤에 가려지지 않게). lane 0=위 */
+export function laneForward(bf, lane) {
+  const f = bfOf(bf).formation?.forward;
+  const v = Array.isArray(f) ? f[Math.max(0, Math.min(f.length - 1, lane ?? 1))] : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+
+/** 우리 쪽(side 'u')은 오른쪽(적 쪽)으로, 적은 왼쪽으로 — 줄 대형 x 보정 */
+export const sideForward = (bf, side, lane) => (side === 'u' ? 1 : -1) * laneForward(bf, lane);
+
 /** 같은 라인 안에서 위아래로 비켜 설 수 있는 폭(다른 라인을 넘지 않게) */
 export function laneSpread(bf, art) {
   const f = laneFeet(bf, art);

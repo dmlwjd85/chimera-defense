@@ -2528,7 +2528,7 @@ export default class GauntletScene extends Phaser.Scene {
   onLose(ev) {
     sfx('lose');
     const s = this.state;
-    if (s.phase === 'ended') this.fx.banner(s.endless ? `♾ ${s.wins}층에서 끝!` : s.daily ? '일일 도전 실패 — 다시 할 수 있어요' : s.hard ? '패배 — 하드는 여기서 끝' : '패배 — 생명이 다함', '#ff8a7a', ev.why ? `💡 ${ev.why.why}` : '');
+    if (s.phase === 'ended') this.fx.banner(s.endless ? `♾ ${s.wins}층에서 끝!` : s.daily ? '일일 도전 실패 — 다시 할 수 있어요' : s.tier === 'god' ? '패배 — 신계는 여기서 끝' : s.tier === 'hardcore' ? '패배 — 하드코어는 여기서 끝' : s.hard ? '패배 — 하드는 여기서 끝' : '패배 — 생명이 다함', '#ff8a7a', ev.why ? `💡 ${ev.why.why}` : '');
     else { this.fx.banner('후퇴…', '#ff8a7a', `성문이 맞음 · 생명 ${ev.life} 남음`); this.cameras.main.shake(260, 0.008); }
   }
 

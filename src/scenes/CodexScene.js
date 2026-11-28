@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { button, title, style, panel, unitToken, speciesImage } from './ui.js';
 import { enemyPortraitFlip } from './rigs.js';
 import { ULTS, tuneOf, gcfg } from '../logic/gauntlet.js';
+import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
@@ -170,7 +171,7 @@ export default class CodexScene extends Phaser.Scene {
     add(this.add.text(560, 144, `${m.flag ?? ''} ${m.land ?? ''}  ·  📜 ${m.source ?? ''}`, style(18, '#cfe8ff')));
     add(this.add.text(560, 186, '📖 옛이야기', style(18, '#ffe6b0')));
     add(this.add.text(560, 214, T.mythStory?.[u.id] ?? u.spiritCodex, style(17, '#f4f1e8', { wordWrap: { width: 560 }, lineSpacing: 6 })));
-    const ult = ULTS[u.id];
+    const ult = ultInfo(D, u.id) ?? ULTS[u.id];
     if (ult) { add(this.add.text(560, 360, '✨ 필살기', style(18, '#ffe6b0'))); add(this.add.text(560, 388, `${ult.name}`, style(22, '#ffd84d'))); add(this.add.text(560, 420, `👉 ${ult.desc}`, style(16, '#9cff6b', { wordWrap: { width: 560 } }))); }
     const tn = tuneOf({ kind: 'base', speciesId: u.id }, gcfg(D));
     if (tn) { add(this.add.text(560, 480, `👍 잘하는 것  ${tn.pro}`, style(16, '#7CFC9A', { wordWrap: { width: 560 } }))); add(this.add.text(560, 514, `👎 약한 것  ${tn.con}`, style(16, '#ffb27a', { wordWrap: { width: 560 } }))); }

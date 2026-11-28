@@ -27,8 +27,10 @@ export class RaidFx {
 
   patName(ev) {
     const s = this.sc.state;
-    const boss = ev.taste ? s.stage?.boss : ev.boss;
-    return this.T(`raid.pat.${boss}.${ev.pid}`);
+    // 맛보기 기술(미니보스·졸개)은 사건에 boss = 그 적 id가 실려 와서 이름 열쇠가 없음 → 그 스테이지 보스 이름으로 찾고, 그래도 없으면 쉬운 한글(영어 열쇠 글자가 화면에 나오지 않게)
+    const tries = [ev.taste ? s.stage?.boss : ev.boss, s.stage?.boss, ev.boss];
+    for (const b of tries) { const k = `raid.pat.${b}.${ev.pid}`, v = this.T(k); if (b && v !== k) return v; }
+    return this.T('raid.pat.unknown');
   }
 
   label(key, x, y, text, color = '#ffffff', size = 14, depth = DEPTH + 2) {
@@ -157,7 +159,7 @@ export class RaidFx {
       case 'raidInterruptPt': { const p = at('e', ev.eid), rc = this.castRects.find((q) => q.eid === ev.eid); if (p) sc.floatAt(rc ? rc.x + rc.w / 2 : p[0], rc ? rc.y + rc.h + 14 : p[1] - 110, T('raid.cast.pts', { pts: ev.pts, need: ev.need }), '#ffe066', 14); return true; }
       case 'raidInterrupt': { const p = at('e', ev.eid); if (p) { sc.fx.impact?.(p[0], p[1] - 160, 0xffe066, 1.4); } sc.ticker(T('raid.interrupt', { name }), '#ffe066'); sfx('evolve'); return true; }
       case 'raidCastDone': { sc.ticker(T('raid.castDone', { name }), '#ff6b5a'); sc.cameras.main.shake(220, 0.01); if (ev.uid != null) { const p = at('u', ev.uid); if (p) sc.fx.impact?.(p[0], p[1] - 10, 0xff3b3b, 1.5); } sfx('slam'); return true; }
-      case 'raidLearned': sc.registry.set('raidLearned', { ...(sc.registry.get('raidLearned') ?? {}), [`${ev.boss}:${ev.pid}`]: true }); sc.ticker(T('raid.learned', { name: T(`raid.pat.${ev.boss}.${ev.pid}`) }), '#9cff6b'); return true;
+      case 'raidLearned': sc.registry.set('raidLearned', { ...(sc.registry.get('raidLearned') ?? {}), [`${ev.boss}:${ev.pid}`]: true }); sc.ticker(T('raid.learned', { name: this.patName(ev) }), '#9cff6b'); return true;
       case 'raidMark': sc.ticker(ev.taste ? T('raid.taste', { name }) : T('raid.mark', { name }), '#ff9f1a'); sfx('hold'); try { navigator.vibrate?.(60); } catch { /* 없음 */ } return true;
       case 'raidMarkHit': { const p = at('u', ev.uid); if (p) { sc.fx.impact?.(p[0], p[1] - 10, ev.shield ? 0x8fd3ff : 0xff9f1a, 1.3); if (ev.shield) sc.floatAt(p[0], p[1] - 130, T('raid.markSafe'), '#8fd3ff', 18); else if (ev.guard) sc.floatAt(p[0], p[1] - 130, T('raid.guard'), '#ffe066', 16); } return true; }
       case 'raidShield': sc.ticker(T(ev.mode === 'lanes' ? 'raid.shield.lanes' : 'raid.shield.distinct', { name, need: ev.need }), '#d2b4ff'); sfx('shield'); return true;

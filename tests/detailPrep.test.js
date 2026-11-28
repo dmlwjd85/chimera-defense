@@ -136,3 +136,47 @@ test('데려가기 목록: 6마리까지 보이고(예전엔 3마리), 6마리�
   st.field.forEach((u) => { u.kind = 'chimera'; u.parts = ['bear', 'tiger']; });
   assert.equal(M.legendCandidates(st).length, st.field.length);
 });
+
+// ---- 동물 상세보기 ----
+test('상세보기: 모든 동물·단계·키메라에 능력치와 기술 설명이 있고, 안 열린 건 잠금으로 표시', async () => {
+  const { animalDetail } = await import('../src/logic/detail.js');
+  const st = createGauntlet(D, 'forest-1', 9, { startUnits: 6 });
+  for (const sp of D.units) {
+    for (const stage of ['young', 'teen', 'adult', 'spirit']) {
+      const { makeUnit } = await import('../src/logic/battle.js');
+      const u = makeUnit(st, D, { kind: 'base', speciesId: sp.id, stage, parts: null, traits: [] });
+      u.hp = u.maxHp ?? u.stats.hp;
+      const d = animalDetail(u, D);
+      assert.equal(d.name, sp.stageNames[stage]);
+      assert.ok(d.stats.maxHp > 0 && d.stats.atk > 0 && d.stats.spd > 0, `${sp.id}/${stage} 능력치`);
+      const rows = d.tabs.flatMap((t) => t.sections.flatMap((s) => s.rows));
+      assert.ok(rows.every((r) => r.name && r.desc), `${sp.id}/${stage} 빈 설명 없음`);
+      const ult = d.tabs[0].sections.find((s) => s.title === '필살기').rows[0];
+      assert.equal(!!ult.locked, stage !== 'spirit', `${sp.id}/${stage} 필살기 잠금`);
+      const born = d.tabs[1].sections[0].rows;
+      assert.equal(born.length, 3);
+      assert.equal(!!born[1].locked, !(stage === 'adult' || stage === 'spirit'));
+      assert.equal(!!born[2].locked, stage !== 'spirit');
+      assert.match(born[0].desc, /./);
+      if (stage === 'spirit') assert.ok(ult.desc.length > 4 && !ult.locked);
+    }
+  }
+});
+
+test('상세보기: 키메라는 부위 동물 필살기를 모두 보여 줌, 특성·패시브·종 특색도 나옴', async () => {
+  const { animalDetail } = await import('../src/logic/detail.js');
+  const { makeUnit } = await import('../src/logic/battle.js');
+  const { rollTraits } = await import('../src/logic/traits.js');
+  const st = createGauntlet(D, 'forest-1', 9, { startUnits: 6 });
+  const r = D.recipes.find((x) => !x.auto) ?? D.recipes[0];
+  const c = makeUnit(st, D, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts], traits: [] });
+  const dc = animalDetail(c, D);
+  const rows = dc.tabs[0].sections.find((s) => s.title === '필살기').rows;
+  assert.ok(rows.length >= 2, '필살기 줄(번갈아 쓴다는 설명 + 부위별)');
+  assert.ok(rows.slice(1).some((x) => x.name.includes(D.unitById[r.parts[0]].name)));
+  const b = makeUnit(st, D, { kind: 'base', speciesId: 'bear', stage: 'adult', parts: null, traits: rollTraits('bear', D, () => 0.1) });
+  const db = animalDetail(b, D);
+  const titles = db.tabs[1].sections.map((s) => s.title);
+  assert.ok(titles.includes('이야기 패시브') && titles.includes('개체 특성(강점·약점)'));
+  assert.equal(db.tabs[1].sections.find((s) => s.title === '개체 특성(강점·약점)').rows.length, b.traits.length);
+});

@@ -2416,7 +2416,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.meterRunNames.set(root, name);
       this.meterRunNames.set(+u.uid, name);
       // 옛 번호(자라기 전)에도 지금 이름을 남겨, 이번 교전 줄이 '?'로 안 뜨게
-      if (root !== +u.uid) this.meterNames.set(root, this.meterNames.get(root) ?? name);
+      if (root !== +u.uid) this.meterNames.set(root, name);
     }
   }
   meterLookup(uid) {
@@ -2547,7 +2547,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.clearUi();
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {
-      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving) this.openMeter(); }); }
+      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
     }
     this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear();
     this.cmdMark?.objs.forEach((o) => o.destroy()); this.cmdMark = null; this.cmdArmed = false; this.cmdG?.clear();

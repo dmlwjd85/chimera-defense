@@ -44,6 +44,32 @@ export function meterMerge(into, m, keyOf = (uid) => uid) {
   return into;
 }
 
+/** 미터 번호 → 이름. 숫자·문자 키를 모두 보고, 자라서 번호가 바뀐 동물은 별칭(root)으로 이어 찾음.
+ *  예전에는 정비 때 먹이를 먹여 번호가 바뀌면 이번 교전 줄이 '?'·'👑 ?'로 나왔다. */
+export function meterNameOf(uid, ctx = {}) {
+  if (uid == null || Number.isNaN(+uid)) return ctx.fallback ?? '이름 없음';
+  const id = +uid;
+  const fromMap = (m) => {
+    if (!m) return null;
+    if (typeof m.get === 'function') return m.get(id) ?? m.get(uid) ?? m.get(String(id)) ?? null;
+    return m[id] ?? m[uid] ?? m[String(id)] ?? null;
+  };
+  const named = (u) => u?.stats?.name || u?.name || null;
+  let name = fromMap(ctx.names) ?? fromMap(ctx.runNames);
+  if (name) return name;
+  const list = (ctx.units ?? []).filter(Boolean);
+  const direct = list.find((u) => u.uid === id || u.uid === uid || u.uid === String(id) || +u.uid === id);
+  if (named(direct)) return named(direct);
+  const root = ctx.root ?? ((x) => x);
+  const rid = root(id);
+  const linked = list.find((u) => root(+u.uid) === rid || root(+u.uid) === id);
+  if (named(linked)) return named(linked);
+  const spId = direct?.speciesId ?? linked?.speciesId;
+  const sp = spId && ctx.data?.unitById?.[spId];
+  if (sp?.name) return sp.name;
+  return ctx.fallback ?? '이름 없음';
+}
+
 /** 줄 목록(넣은 피해 많은 순). nameOf(uid) → 이름. 아무것도 안 한 동물은 뺌 */
 export function meterRows(m, nameOf = (uid) => String(uid)) {
   return Object.entries(m.units).map(([uid, r]) => ({ uid: +uid, name: nameOf(+uid), ...r }))

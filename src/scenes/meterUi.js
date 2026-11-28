@@ -66,7 +66,13 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
   const close = () => { [...parts, ...body].forEach((o) => o.destroy()); parts.length = 0; body = []; onClose?.(); };
   const X = 230, Y = 96, W = 820, H = 520;
   const dim = add(sc.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(depth).setInteractive());
-  dim.on('pointerdown', (p, x, y, ev) => ev?.stopPropagation?.());
+  dim.on('pointerdown', (p, x, y, ev) => {
+    ev?.stopPropagation?.();
+    const wx = p.worldX, wy = p.worldY;
+    // 카드 안(탭·닫기)은 그대로 두고, 바깥 어두운 곳을 누르면 닫음. 정비에서 동물을 눌러 상세보기로 갈 수 있게.
+    if (wx >= X && wx <= X + W && wy >= Y && wy <= Y + H) return;
+    close();
+  });
   const g = add(sc.add.graphics().setDepth(depth + 1));
   g.fillStyle(0x0d141d, 0.97).fillRoundedRect(X, Y, W, H, 16).lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(X, Y, W, H, 16);
   add(sc.add.text(X + 24, Y + 16, `📊 ${T('meter.cardTitle')}`, tf(24, '#ffe2b8')).setDepth(depth + 2));

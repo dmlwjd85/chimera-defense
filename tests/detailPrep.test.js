@@ -198,3 +198,72 @@ test('지구본 연출: 같은 보상 화면에서는 한 번만, 다시 돌리�
   assert.equal(globeNeedsSpin(null), false);
   assert.equal(globeNeedsSpin({}), false);
 });
+
+test('미터 이름: 번호만 달라도, 맵 키가 문자여도, 자라서 번호가 바뀌어도 ?가 아님', async () => {
+  const { meterNameOf, meterLink, meterRows, newMeter, meterAddRow } = await import('../src/logic/meter.js');
+  const { makeUnit } = await import('../src/logic/battle.js');
+  const { takeReward } = await import('../src/logic/gauntlet.js');
+  const names = new Map([[1, '강아지']]);
+  assert.equal(meterNameOf(1, { names }), '강아지');
+  assert.equal(meterNameOf('1', { names }), '강아지');
+  const objNames = { 1: '강아지' };
+  assert.equal(meterNameOf(1, { names: objNames }), '강아지');
+  // 자라서 1 → 7, 이번 교전 줄은 옛 번호 1
+  const st = createGauntlet(D, 'forest-1', 9, { startUnits: 3 });
+  const dog = st.field.find((u) => u.speciesId === 'dog') ?? st.field[0];
+  const prev = st.field.map((u) => ({ uid: u.uid, speciesId: u.speciesId }));
+  const oldId = dog.uid, oldName = dog.stats.name;
+  st.phase = 'regroup';
+  st.offer = { food: true, taken: null };
+  assert.ok(takeReward(st, D, 'food', oldId).ok);
+  const grown = [...st.field, ...st.bench].find((u) => u && u.speciesId === dog.speciesId);
+  assert.ok(grown, '자란 동물이 있음');
+  assert.notEqual(grown.uid, oldId);
+  const alias = new Map();
+  const root = meterLink(alias, prev, st.field.filter(Boolean).map((u) => ({ uid: u.uid, speciesId: u.speciesId })));
+  const name = meterNameOf(oldId, { names: new Map(), root, units: [...st.field, ...st.bench], data: D });
+  assert.notEqual(name, '?');
+  assert.notEqual(name, '이름 없음');
+  assert.ok(name.includes(grown.stats.name) || name === oldName || name === D.unitById[dog.speciesId].name, name);
+  // 신화급·키메라 이름
+  const spirit = makeUnit(st, D, { kind: 'base', speciesId: 'dog', stage: 'spirit', parts: null, traits: [] });
+  assert.equal(meterNameOf(spirit.uid, { units: [spirit], data: D }), spirit.stats.name);
+  assert.ok(spirit.stats.name.length > 1 && spirit.stats.name !== '?');
+  const rec = D.recipes.find((r) => !r.auto) ?? D.recipes[0];
+  const chim = makeUnit(st, D, { kind: 'chimera', speciesId: rec.id, stage: 'adult', parts: [...rec.parts], traits: [] });
+  assert.equal(meterNameOf(chim.uid, { units: [chim], data: D }), chim.stats.name);
+  assert.ok(chim.stats.name.length > 1 && chim.stats.name !== '?');
+});
+
+test('미터 이름: 한 교전을 치른 뒤 모든 줄에 실제 이름이 있음(? 없음)', async () => {
+  const { newMeter, meterPull, meterRows, meterNameOf, meterLeaders } = await import('../src/logic/meter.js');
+  const st = createGauntlet(D, 'forest-1', 11, { startUnits: 3 });
+  st.charging = false;
+  const seen = new Map();
+  let n = 0;
+  while (st.phase === 'fight' && n++ < 3000) {
+    for (const u of [...st.field, ...st.bench].filter(Boolean)) if (u.stats?.name) seen.set(+u.uid, u.stats.name);
+    tickGauntlet(st, D, 0.1); st.events.length = 0;
+  }
+  const m = newMeter(); meterPull(m, st.hpLog);
+  const nameOf = (uid) => meterNameOf(uid, { names: seen, units: [...st.field, ...st.bench], data: D });
+  const rows = meterRows(m, nameOf);
+  assert.ok(rows.length >= 1, '기록이 있음');
+  for (const r of rows) {
+    assert.notEqual(r.name, '?', `${r.uid} 이름이 ?`);
+    assert.notEqual(r.name, '이름 없음', `${r.uid} 이름 없음`);
+    assert.ok(r.name && r.name.length > 1, `${r.uid} 빈 이름`);
+  }
+  const lead = meterLeaders(m);
+  if (lead.dmg != null) {
+    const top = nameOf(lead.dmg);
+    assert.notEqual(top, '?');
+    assert.notEqual(top, '이름 없음');
+  }
+});
+
+test('상세보기: 기술 탭 단추와 본문 제목이 겹치지 않음', async () => {
+  const { PY, TAB_Y, TAB_H, CY, tabBottom } = await import('../src/logic/detailLayout.js');
+  assert.ok(CY - tabBottom() >= 24, `본문이 탭 아래 ${CY - tabBottom()}px뿐`);
+  assert.ok(TAB_Y - PY >= 40, '탭이 창 제목 아래');
+});

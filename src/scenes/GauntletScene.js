@@ -29,7 +29,7 @@ import { SkillFX } from './skillfx.js';
 import { UltFX } from './ultfx.js';   // 역할별 필살기 화면(브루저 제어·딜러 화려한 피해·서포터 함정·장판·깃발)
 import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고(시전 막대·표식·장판)
 import { CombatClarity, summaryRows } from './clarity.js';
-import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink } from '../logic/meter.js';
+import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, meterNameOf } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 
 // 작전 한 줄 설명(7살도 알게)
@@ -2423,31 +2423,54 @@ export default class GauntletScene extends Phaser.Scene {
 
   // ---------- 딜 미터기(2026-11-28) — 계산은 logic/meter.js(장부 읽기만), 그림은 meterUi.js ----------
   meterRoster() { return [...this.state.field, ...this.state.bench].filter(Boolean).map((u) => ({ uid: u.uid, speciesId: u.speciesId ?? u.kind })); }
+  meterUnits() { return [...(this.state?.field ?? []), ...(this.state?.bench ?? [])].filter(Boolean); }
+  /** 출전·대기 동물의 이름을 번호 장부에 적음. 자란 뒤에는 옛 번호도 별칭으로 이어 찾게 함 */
+  meterRemember() {
+    this.meterNames ??= new Map(); this.meterRunNames ??= new Map(); this.meterAlias ??= new Map();
+    this.meterRoot = meterLink(this.meterAlias, this.meterPrev ?? [], this.meterRoster());
+    const list = this.meterUnits();
+    for (const u of list) {
+      const name = u.stats?.name ?? this.D?.unitById?.[u.speciesId]?.name;
+      if (!name || u.uid == null) continue;
+      this.meterNames.set(+u.uid, name);
+      const root = this.meterRoot(+u.uid);
+      this.meterRunNames.set(root, name);
+      this.meterRunNames.set(+u.uid, name);
+      // 옛 번호(자라기 전)에도 지금 이름을 남겨, 이번 교전 줄이 '?'로 안 뜨게
+      if (root !== +u.uid) this.meterNames.set(root, name);
+    }
+  }
+  meterLookup(uid) {
+    return meterNameOf(uid, { names: this.meterNames, runNames: this.meterRunNames, root: this.meterRoot, units: this.meterUnits(), data: this.D, fallback: '이름 없음' });
+  }
   meterStart() {
     this.meterEnc = newMeter(this.state.hpN ?? 0);
     this.meterRun ??= newMeter(this.state.hpN ?? 0);
-    this.meterNames ??= new Map(); this.meterRunNames ??= new Map(); this.meterAlias ??= new Map();
-    // 정비 중에 자란 동물(새 번호)은 판 전체 기록에서 같은 줄로
-    this.meterRoot = meterLink(this.meterAlias, this.meterPrev ?? [], this.meterRoster());
-    this.meterName = (uid) => this.meterNames.get(uid) ?? this.state.field.find((u) => u?.uid === uid)?.stats?.name ?? '?';
-    this.meterRunName = (uid) => this.meterRunNames.get(uid) ?? this.meterName(uid);
+    this.meterRemember();
+    this.meterName = (uid) => this.meterLookup(uid);
+    this.meterRunName = (uid) => this.meterLookup(uid);
   }
   meterRead() {
     if (!this.meterEnc) this.meterStart();
     meterPull(this.meterEnc, this.state.hpLog);
-    for (const uid of Object.keys(this.meterEnc.units)) { const u = this.state.field.find((x) => x?.uid === +uid); if (u) { this.meterNames.set(+uid, u.stats.name); this.meterRunNames.set(this.meterRoot(+uid), u.stats.name); } }
+    this.meterRemember();
   }
   meterEnd() {
     if (!this.meterEnc) return;
+    this.meterRemember();
     meterMerge(this.meterRun, this.meterEnc, this.meterRoot);
     this.meterLast = this.meterEnc; this.meterEnc = null; this.meterPending = true;
     this.meterPrev = this.meterRoster();
+    this.meterRemember();   // 방금 명단을 별칭 기준으로 한 번 더
   }
+  /** 전투 기록 창 닫기(상세보기가 가려지거나 대신 찍히지 않게) */
+  closeMeter() { if (typeof this.meterCard === 'function') { this.meterCard(); this.meterCard = null; } }
   /** 이번 교전 항목 1등 uid */
   meterTop(k) { const m = this.meterEnc ?? this.meterLast; return m ? meterLeaders(m)[k] ?? null : null; }
   /** 기록 카드(이번 교전 · 이번 판 전체) */
   openMeter() {
     if (this.meterCard || !this.meterLast) return;
+    this.meterRemember();
     const T = this.registry.get('T') ?? ((k) => k);
     this.meterCard = showMeterCard(this, {
       tabs: [{ label: T('meter.enc'), meter: this.meterLast }, { label: T('meter.run'), meter: this.meterRun, nameOf: this.meterRunName }],
@@ -2539,12 +2562,13 @@ export default class GauntletScene extends Phaser.Scene {
 
   showRegroup() {
     if (this.leaving || this.state.phase !== 'regroup') return;
+    this.meterRemember();   // 정비 중 자라면 이름·별칭을 바로 이음
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대
     const s = this.state, D = this.D;
     this.clearUi();
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {
-      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving) this.openMeter(); }); }
+      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
     }
     this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear();
     this.cmdMark?.objs.forEach((o) => o.destroy()); this.cmdMark = null; this.cmdArmed = false; this.cmdG?.clear();
@@ -2928,6 +2952,7 @@ export default class GauntletScene extends Phaser.Scene {
   openDetail(uid) {
     const u = [...(this.state?.field ?? []), ...(this.state?.bench ?? [])].find((x) => x && x.uid === uid);
     if (!u || this.leaving) return;
+    this.closeMeter();
     this.menuObjs?.forEach((o) => o.destroy()); this.menuObjs = null;
     sfx('click');
     showAnimalDetail(this, u, this.D);
@@ -2935,6 +2960,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 정비 때 동물을 누르면 작은 메뉴: 부활(금화) · 태세(신화급·키메라) · 놓아주기 */
   unitMenu(u, v) {
+    this.closeMeter();
     this.menuObjs?.forEach((o) => o.destroy());
     const s = this.state, x = Math.max(90, Math.min(560, v.c.x)), items = [];
     let y = v.c.y - 120;

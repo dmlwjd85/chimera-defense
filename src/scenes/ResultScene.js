@@ -5,7 +5,8 @@ import { buildData } from '../logic/data.js';
 import { writeSave, unlockGauge, setLegend, legendShown } from '../logic/meta.js';
 import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
-import { showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
+import { showMeterCard } from './meterUi.js';
+import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
 
 const ACH = { firstSummon: '첫 소환', firstSpirit: '첫 영물', firstChimera: '첫 키메라', allRecipes: '레시피 7개 모두 발견', flawlessBoss: '무결점 보스 처치' };
 
@@ -89,7 +90,7 @@ export default class ResultScene extends Phaser.Scene {
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)
     if (d.meter?.run) {
       const T = this.registry.get('T') ?? ((k) => k), names = d.meter.names ?? {};
-      const open = () => { if (this.meterCard) return; this.meterCard = showMeterCard(this, { tabs: [{ label: T('meter.run'), meter: d.meter.run, nameOf: (uid) => d.meter.runNames?.[uid] ?? names[uid] ?? '?' }, ...(d.meter.last ? [{ label: T('meter.last'), meter: d.meter.last }] : [])], nameOf: (uid) => names[uid] ?? '?', depth: 4500, onClose: () => { this.meterCard = null; } }); };
+      const open = () => { if (this.meterCard) return; this.meterCard = showMeterCard(this, { tabs: [{ label: T('meter.run'), meter: d.meter.run, nameOf: (uid) => meterNameOf(uid, { names: d.meter.runNames ?? names, runNames: d.meter.runNames, fallback: '이름 없음' }) }, ...(d.meter.last ? [{ label: T('meter.last'), meter: d.meter.last }] : [])], nameOf: (uid) => meterNameOf(uid, { names, runNames: d.meter.runNames, fallback: '이름 없음' }), depth: 4500, onClose: () => { this.meterCard = null; } }); };
       button(this, 1150, 40, 200, 40, T('meter.button'), open, { size: 16, fill: 0x24303f });
     }
     this.input.keyboard.on('keydown-R', retry);

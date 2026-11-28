@@ -327,10 +327,10 @@ export class UltFX {
         const us = s.field.filter((u) => !u.down && !u.resting).map((u) => sc.uViews.get(u.uid)).filter(ok);
         if (!us.length) continue;
         const cx = us.reduce((a, v) => a + v.c.x, 0) / us.length, cy = us.reduce((a, v) => a + feet(v), 0) / us.length;
-        g.fillStyle(0x9cff9a, 0.16 * k).fillEllipse(cx, cy, 420, 190); g.lineStyle(4, 0xfff2a8, 0.7 * k).strokeEllipse(cx, cy, 420, 190); g.lineStyle(2, 0x9cff9a, 0.6 * k).strokeEllipse(cx, cy, 370, 160);
+        g.fillStyle(0x9cff9a, 0.05 * k).fillEllipse(cx, cy, 420, 190); g.lineStyle(2, 0xfff2a8, 0.4 * k).strokeEllipse(cx, cy, 420, 190);   // 전투 화면을 가리지 않게 아주 옅은 테두리만(선생님 '초록 타원이 캐릭터를 가림')
         for (const v of us) {
           const y = feet(v);
-          g.lineStyle(3, 0xfff2a8, 0.85 * k).strokeEllipse(v.c.x, y, 78 + Math.sin(now / 160) * 6, 24);
+          g.lineStyle(2, 0xfff2a8, 0.55 * k).strokeEllipse(v.c.x, y, 78 + Math.sin(now / 160) * 6, 24);
           if (now - (this.healAt.get(v.c) ?? 0) > 420) { this.healAt.set(v.c, now); this.K.emit('light', 'cross', 'rise', v.c.x + Phaser.Math.Between(-18, 18), y - 8, 1, 2); }
         }
       } else if (z.kind === 'flag') {

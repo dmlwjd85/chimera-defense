@@ -7,6 +7,7 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
+import { spendMsg } from '../logic/spendMsg.js';
 import { duelData, myDuelDeck, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
@@ -2544,7 +2545,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!s.prelude) {
       // 치료(2026-11-27): 이긴 뒤 저절로는 조금만 차고, 나머지는 금화로. 다친 만큼 값
       const pc = healCost(s, D, s.field), used = pc <= 0;
-      const pb = this.addUi(button(this, 770, 452, 170, 34, used ? '🩹 다 나음' : `🩹 모두 치료 💰${pc}`, () => { const r = healUnits(s, D); if (!r.ok) { this.toast(r.reason === 'gold' ? '금화가 모자람' : '다친 동물이 없음'); return; } sfx('heal'); this.goldText?.setText(`💰 ${s.gold}`); this.toast(`🩹 ${r.n}마리 체력 가득 (💰${r.cost})`, '#9cff6b'); this.showRegroup(); }, { depth: 2002, size: 14, fill: 0x1d4a3a, stroke: 0x9cff6b, tip: '싸우고 나면 체력이 조금만 차요. 금화로 출전 동물 모두 가득 채움(다친 만큼 값)' }));
+      const pb = this.addUi(button(this, 770, 452, 170, 34, used ? '🩹 다 나음' : `🩹 모두 치료 💰${pc}`, () => { const r = healUnits(s, D); if (!r.ok) { this.toast(spendMsg('healAll', r.reason)); return; } sfx('heal'); this.goldText?.setText(`💰 ${s.gold}`); this.toast(`🩹 ${r.n}마리 체력 가득 (💰${r.cost})`, '#9cff6b'); this.showRegroup(); }, { depth: 2002, size: 14, fill: 0x1d4a3a, stroke: 0x9cff6b, tip: '싸우고 나면 체력이 조금만 차요. 금화로 출전 동물 모두 가득 채움(다친 만큼 값)' }));
       pb.setEnabled(!used && s.gold >= pc);
       // 부상·보름달 안내
       const hurt = s.field.filter((u) => u.resting);
@@ -2590,7 +2591,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s.prelude) return;
     add(this.add.text(684, 184, o?.taken ? `보상 ✔${o.bought ? ` (+${o.bought})` : ''}` : o?.bought ? '하나 더 고르기' : '보상 1개', style(18, '#ffffff')).setDepth(2001));
     // 금화로 하나 더
-    if (o?.taken) { const c = extraCost(s, D); const bb = add(button(this, 1150, 192, 170, 34, this.textures.exists('icon-coin') ? `     ${c} 하나 더` : `💰${c} 하나 더`, () => { const r = buyExtraReward(s, D); if (!r.ok) { this.toast('금화가 모자람'); return; } sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); this.drawRewards(); }, { depth: 2003, size: 14, fill: s.gold >= c ? 0x5a4a14 : 0x333333, stroke: 0xffd84d })); bb.setEnabled(s.gold >= c); if (this.textures.exists('icon-coin')) add(pixIcon(this, 'coin', 1150 - 52, 192, 28).setDepth(2004)); }
+    if (o?.taken) { const c = extraCost(s, D), canMore = (o.bought ?? 0) < (gcfg(D).extraMax ?? 2); const bb = add(button(this, 1150, 192, 170, 34, this.textures.exists('icon-coin') ? `     ${c} 하나 더` : `💰${c} 하나 더`, () => { const r = buyExtraReward(s, D); if (!r.ok) { this.toast(spendMsg('extra', r.reason)); return; } sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); this.drawRewards(); }, { depth: 2003, size: 14, fill: canMore && s.gold >= c ? 0x5a4a14 : 0x333333, stroke: 0xffd84d })); bb.setEnabled(canMore && s.gold >= c); if (this.textures.exists('icon-coin')) add(pixIcon(this, 'coin', 1150 - 52, 192, 28).setDepth(2004)); }
     if (!o) return;
     if (o.taken) this.tutAt('reward');
     const y = 214, w = 180;
@@ -2731,7 +2732,7 @@ export default class GauntletScene extends Phaser.Scene {
         hideTip(this);
         const r = rerollGlobe(s, D, this.globeKeep);
         if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.cameras.main.flash(80, 255, 240, 200); } else this.spinGlobe(); }
-        else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : '이번엔 더 못 돌려요', '#ff8a7a');
+        else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
       }, { depth: 2004, size: 13, fill: 0x2b2410, stroke: 0xf2b544, tip: `다른 친구를 다시 뽑아요 · 📌 고정한 친구는 남아요 · 남은 ${left}번 · 돌릴수록 비싸져요` }));
       if (!can) b.setEnabled(false);
     }
@@ -2870,11 +2871,11 @@ export default class GauntletScene extends Phaser.Scene {
     this.menuObjs?.forEach((o) => o.destroy());
     const s = this.state, x = Math.max(90, Math.min(560, v.c.x)), items = [];
     let y = v.c.y - 120;
-    if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(r.reason === 'gold' ? '금화 부족 — 후보와 바꿔도 돼요' : '못 함'); else { this.toast(`🩹 ${u.stats.name} 다 나음!`, '#9cff6b'); sfx('heal'); } }]);
-    else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`🩹 체력 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : r.reason === 'gold' ? '금화가 모자람' : '못 함', r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) sfx('heal'); }]);
+    if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(spendMsg('treat', r.reason)); else { this.toast(`🩹 ${u.stats.name} 다 나음!`, '#9cff6b'); sfx('heal'); } }]);
+    else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`🩹 체력 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : spendMsg('heal', r.reason), r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) sfx('heal'); }]);
     if (canStance(u)) items.push([`${STANCE_NAME[u.prefStance] ?? '자동'} 태세`, () => cyclePrefStance(s, u.uid)]);
     if (this.save?.advanced && buildSet(u)) { const B = u.build ? BUILDS[u.build] : null; items.push([`🔧 ${B ? `${B.icon} ${B.name}` : '추천'}`, () => { const r = cycleBuild(s, this.D, u.uid); if (r.ok) { const nb = r.build ? BUILDS[r.build] : null; this.toast(nb ? `${u.stats.name} ${nb.icon} ${nb.name} — ${nb.tip}` : `${u.stats.name} 추천 역할`, '#c4a6ff'); if (this.save) { this.save.builds ??= {}; if (r.build) this.save.builds[u.speciesId] = r.build; else delete this.save.builds[u.speciesId]; } } }]); }
-    if (s.field.includes(u)) items.push([`🔨 단련 💰${trainCost(s, this.D, u)}`, () => { const r = trainUnit(s, this.D, u.uid); this.toast(r.ok ? `🔨 ${u.stats.name} 피해 +${gcfg(this.D).trainDmg}% (${r.n}번째)` : r.reason === 'gold' ? '금화가 모자람' : '더는 단련 못 함(3번까지)', r.ok ? '#ffd84d' : '#ffffff'); }]);
+    if (s.field.includes(u)) items.push([`🔨 단련 💰${trainCost(s, this.D, u)}`, () => { const r = trainUnit(s, this.D, u.uid); this.toast(r.ok ? `🔨 ${u.stats.name} 피해 +${gcfg(this.D).trainDmg}% (${r.n}번째)` : spendMsg('train', r.reason), r.ok ? '#ffd84d' : '#ffffff'); }]);
     items.push([s.star === u.uid ? '⭐ 주인공 해제' : '⭐ 주인공', () => { setStar(s, this.D, u.uid); this.toast(s.star === u.uid ? `⭐ ${u.stats.name} 주인공! 혼자 세지고 동료는 조금 약해짐` : '주인공 해제', '#ffd84d'); }]);
     const tc = (s.tLevel ?? 2) > 0 && tacticOf(u, gcfg(this.D));
     if (tc) items.push([`작전 ${TACTIC_LABEL[tc]}`, () => { const r = cycleTactic(s, this.D, u.uid); if (r.ok) { this.toast(`${u.stats.name} ${TACTIC_LABEL[r.tactic]} — ${TACTIC_TIP[r.tactic]}`, '#9cff6b'); this.tutAt('tactic'); } }]);

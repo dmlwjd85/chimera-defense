@@ -463,8 +463,10 @@ export function shopOffers(save, data, rng = Math.random) {
   save.shop = { items: items.map((x) => ({ ...x, sold: false })) };
   return save.shop;
 }
+/** 새로 진열 값(2026-11-29: 글자는 5, 실제는 8이라 5~7이면 눌러도 조용히 안 되던 것을 한 곳으로) */
+export const SHOP_REROLL_COST = 8;
 export function rerollShop(save, data, rng = Math.random) {
-  const cost = 8;
+  const cost = SHOP_REROLL_COST;
   if ((save.pouch ?? 0) < cost) return { ok: false, reason: 'gold' };
   save.pouch -= cost; save.shop = null; shopOffers(save, data, rng);
   return { ok: true, cost };

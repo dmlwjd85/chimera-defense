@@ -224,7 +224,8 @@ export function computeMods(state, data) {
 }
 
 // ---- derived numbers used by combat ----
-export const effDamage = (u) => u.stats.damage * Math.max(0.1, 1 + (u.mods?.dmg ?? 0) / 100);
+// dmgK: 연전에서 종마다 곱하는 피해 배수(역할 균형, gauntlet.speciesTune.mul). 더하는 보너스(유물·단련)와 달리 곱이라 역할 사이 차이가 끝까지 유지됨
+export const effDamage = (u) => u.stats.damage * (u.dmgK ?? 1) * Math.max(0.1, 1 + (u.mods?.dmg ?? 0) / 100);
 export const effInterval = (u) => u.stats.interval * Math.max(0.25, 1 + (u.mods?.interval ?? 0) / 100);
 export const effRange = (u) => Math.max(1, u.stats.range + (u.mods?.range ?? 0));
 export const effBlock = (u) => (u.stats.flyer ? 0 : Math.max(0, u.stats.block + (u.mods?.block ?? 0)));

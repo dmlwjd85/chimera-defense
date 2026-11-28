@@ -58,7 +58,7 @@ export function formationInfo(units, cfg) {
     if (!e || out.counts[role] < (t.min ?? 3)) continue;
     out.trios.push(role);
     const parts = [];
-    if (e.taken) { for (const u of seated) add(u.uid, 'taken', e.taken, 'trio'); parts.push(`받는 피해 ${sgn(e.taken)}%`); }
+    if (e.taken) { for (const u of seated) if (has(u, role)) add(u.uid, 'taken', e.taken, 'trio'); parts.push(`받는 피해 ${sgn(e.taken)}%`); }   // 그 역할을 가진 동물만(브루저 3이면 브루저만, 하이브리드 포함)
     if (e.dmg) { for (const u of seated) if (has(u, role)) add(u.uid, 'dmg', e.dmg, 'trio'); parts.push(`공격력 ${sgn(e.dmg)}%`); }
     if (e.interval) { for (const u of seated) if (has(u, role)) add(u.uid, 'interval', e.interval, 'trio'); parts.push(`빠르기 +${Math.abs(e.interval)}%`); }
     if (e.heal) { out.heal += e.heal; parts.push(`회복 ${sgn(e.heal)}%`); }

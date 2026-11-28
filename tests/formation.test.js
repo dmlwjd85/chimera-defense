@@ -43,10 +43,11 @@ test('한 줄에 세 역할이 골고루 서면 그 줄만 버프(두 역할뿐�
   assert.deepEqual(two.lanes, []);
 });
 
-test('브루저 3 = 아군 전체 받는 피해 감소 · 딜러 3 = 딜러 공격력·빠르기 · 서포터 3 = 회복·마력 회복', () => {
+test('브루저 3 = 브루저만 받는 피해 감소 · 딜러 3 = 딜러 공격력·빠르기 · 서포터 3 = 회복·마력 회복', () => {
   const br = formationInfo([U(1, S(0, 0), 'bruiser'), U(2, S(0, 1), 'bruiser'), U(3, S(0, 2), 'bruiser'), U(4, S(1, 1), 'dealer')], cfg);
   assert.deepEqual(br.trios, ['bruiser']);
-  for (const id of [1, 2, 3, 4]) assert.equal(br.byUid[id].taken, cfg.trio.bruiser.taken);
+  for (const id of [1, 2, 3]) assert.equal(br.byUid[id].taken, cfg.trio.bruiser.taken);
+  assert.equal(br.byUid[4], undefined);   // 딜러는 브루저 3 이점을 안 받음
   assert.equal(br.counts.bruiser, 3); assert.match(br.lines[0].text, /^브루저 3: 받는 피해 /); assert.equal(br.byUid[1].taken, cfg.trio.bruiser.taken);
   const dl = formationInfo([U(1, S(1, 0), 'dealer'), U(2, S(1, 1), 'dealer'), U(3, S(1, 2), 'dealer'), U(4, S(0, 1), 'bruiser')], cfg);
   assert.deepEqual(dl.trios, ['dealer']);
@@ -57,7 +58,7 @@ test('브루저 3 = 아군 전체 받는 피해 감소 · 딜러 3 = 딜러 공�
   // 두 마리뿐이면 없음 · 4마리여도 같은 값(3마리 이상 기준)
   assert.deepEqual(formationInfo([U(1, S(0, 0), 'bruiser'), U(2, S(0, 1), 'bruiser')], cfg).trios, []);
   const four = formationInfo([0, 1, 2, 3].map((i) => U(i + 1, S(i === 3 ? 1 : 0, i % 3), 'bruiser')), cfg);
-  assert.equal(four.byUid[1].taken, cfg.trio.bruiser.taken);
+  assert.equal(four.byUid[1].taken, cfg.trio.bruiser.taken);   // 4마리여도 같은 값, 브루저만
 });
 
 test('꺼짐(on=false)이거나 설정이 없으면 아무 일도 없음', () => {

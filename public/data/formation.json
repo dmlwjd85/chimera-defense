@@ -40,7 +40,7 @@
     "taken": -5
   },
   "trio": {
-    "note": "한 역할이 min마리 이상이면 이점. bruiser = 아군 전체 받는 피해 감소 · dealer = 딜러 공격력·빠르기 · support = 아군 회복량·마력 회복",
+    "note": "한 역할이 min마리 이상이면 이점. bruiser = 그 역할(브루저·겸직 포함) 받는 피해 감소 · dealer = 딜러 공격력·빠르기 · support = 아군 회복량·마력 회복",
     "min": 3,
     "bruiser": {
       "taken": -6

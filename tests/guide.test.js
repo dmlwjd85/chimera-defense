@@ -207,3 +207,15 @@ test('본 안내는 저장에 남고 옛 저장은 그대로 (guideSeen 새 칸�
   assert.deepEqual(again.guideSeen, { spirit: true }); assert.equal(again.essence, 77); assert.equal(again.guideOff, true);
   assert.equal(nextPrompt(st([base('fox', 'adult'), base('fox', 'adult')]), D, again.guideSeen), null);
 });
+
+test('합치기 결과에 확률·실패 눈금이 실려 와서 화면 글이 비지 않음 (moveAnimal)', () => {
+  const s = createGauntlet(D, 'forest-1', 5);
+  s.phase = 'regroup'; s.rng = () => 0.999;   // 굴림 실패
+  const [a, b] = s.field;
+  for (const [u, sp] of [[a, 'fox'], [b, 'crow']]) { u.speciesId = sp; u.stage = 'adult'; u.kind = 'base'; u.stats = { ...u.stats, name: sp }; }
+  const r = moveAnimal(s, D, { where: 'seat', index: a.seat }, { where: 'seat', index: b.seat });
+  assert.equal(r.kind, 'weak');
+  assert.ok(Number.isFinite(r.chance) && r.chance > 0 && r.chance < 100, `chance ${r.chance}`);
+  assert.equal(r.fails, 1);
+  assert.equal(s.genePity['crow+fox'], 1);
+});

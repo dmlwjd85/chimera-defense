@@ -1,8 +1,9 @@
 // 스테이지 사이 상점(2026-11-26): 주머니 금화로 다음 연전 준비물을 삼.
 // 유물 2 · 먹이 꾸러미 · 부활 깃털 · 훈련. 산 것은 다음 스테이지를 시작할 때 들고 감.
 import { button, style } from './ui.js';
-import { shopOffers, buyShop, rerollShop, writeSave } from '../logic/meta.js';
+import { shopOffers, buyShop, rerollShop, writeSave, SHOP_REROLL_COST } from '../logic/meta.js';
 import { sfx } from './sfx.js';
+import { spendMsg } from '../logic/spendMsg.js';
 
 export function showShop(scene, data, save, storage, onClose = () => {}) {
   const objs = [];
@@ -24,15 +25,15 @@ export function showShop(scene, data, save, storage, onClose = () => {}) {
       add(scene.add.text(x + w / 2, y + 112, it.desc, style(13, it.sold ? '#666666' : '#d8d2c2', { wordWrap: { width: w - 24 }, align: 'center' })).setOrigin(0.5, 0).setDepth(3002));
       const b = add(button(scene, x + w / 2, y + h - 22, 150, 32, it.sold ? '산 것 ✔' : `💰 ${it.price}`, () => {
         const r = buyShop(save, data, i);
-        if (!r.ok) { const m = { gold: '금화가 모자라요', full: '더는 못 들고 가요(2개까지)' }[r.reason] ?? '못 사요'; scene.toast ? scene.toast(m) : null; return; }
+        if (!r.ok) { const m = spendMsg('shop', r.reason); scene.toast ? scene.toast(m) : null; return; }
         sfx('coin'); writeSave(storage, save); paint();
       }, { depth: 3003, size: 15, fill: it.sold ? 0x333333 : (save.pouch ?? 0) >= it.price ? 0x5a4a14 : 0x3a3020, stroke: 0xffd84d }));
       b.setEnabled(!it.sold && (save.pouch ?? 0) >= it.price);
     });
     const prep = save.prep;
     add(scene.add.text(200, 612, `🎒 챙긴 것: ${prep ? [...(prep.relics ?? []).map((id) => data.relicById[id]?.icon ?? '✨'), ...(prep.food ? [`🍖×${prep.food}`] : []), ...(prep.feathers ? [`🪶×${prep.feathers}`] : []), ...(prep.gene ? ['🧪유전자 물약'] : [])].join(' ') || '없음' : '없음'}`, style(16, '#9cff6b')).setDepth(3002));
-    const rb = add(button(scene, 880, 616, 150, 38, '🔄 새로 진열 💰5', () => { if (rerollShop(save, data).ok) { sfx('click'); writeSave(storage, save); paint(); } }, { depth: 3003, size: 14 }));
-    rb.setEnabled((save.pouch ?? 0) >= 5);
+    const rb = add(button(scene, 880, 616, 150, 38, `🔄 새로 진열 💰${SHOP_REROLL_COST}`, () => { const r = rerollShop(save, data); if (r.ok) { sfx('click'); writeSave(storage, save); paint(); } else if (scene.toast) scene.toast(spendMsg('shopReroll', r.reason)); }, { depth: 3003, size: 14 }));
+    rb.setEnabled((save.pouch ?? 0) >= SHOP_REROLL_COST);
     add(button(scene, 1050, 616, 120, 38, '닫기', close, { depth: 3003, size: 16 }));
   };
   paint();

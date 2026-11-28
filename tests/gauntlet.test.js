@@ -134,10 +134,11 @@ test('마법은 교전 중에 누를 수 있음', () => {
   assert.equal(castG(st, D, 'meteor').ok, false, '쿨다운');
 });
 
-test('봇이 1스테이지 노멀을 대체로 깸, 별·하드 보상 정산', () => {
-  let clear = 0;
-  for (let i = 1; i <= 6; i++) { const st = autoRun(createGauntlet(D, 'forest-1', i * 101, {}), D); if (st.result === 'clear') clear++; }
-  assert.ok(clear >= 4, `클리어 ${clear}/6`);
+test('봇이 1스테이지 노멀 보스까지 대체로 감, 별·하드 보상 정산', () => {
+  // 2026-11-29 '확 어렵게': 보스는 상성 맞춘 덱으로 약 50%라 기본 덱 봇은 보스에서 자주 짐 → 보스 교전까지는 대체로 가는지만 봄
+  let reach = 0;
+  for (let i = 1; i <= 6; i++) { const st = autoRun(createGauntlet(D, 'forest-1', i * 101, {}), D); if (st.result === 'clear' || st.enc >= st.plan.length - 1) reach++; }
+  assert.ok(reach >= 4, `보스까지 ${reach}/6`);
   const st = autoRun(createGauntlet(D, 'forest-1', 202, { hard: true }), D);
   const g = starGoals(st, D);
   assert.equal(g.gauntlet, true);

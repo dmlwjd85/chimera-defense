@@ -31,7 +31,7 @@ export function updateFormationUi(scene, seatXY) {
   // 감소 먼저, 그다음 이점(3마리), 줄 버프. 두 줄에 안 들어가면 나머지는 "+n"
   const order = { misplace: 0, trio: 1, lane: 2 };
   const lines = [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
-  let x = 14, row = 0, shown = 0;
+  let x = 14, row = 0, shown = 0, ex = 14, er = 0;
   for (const l of lines) {
     const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '12px', color: l.good ? '#c8f5a0' : '#ffc0a8' }).setDepth(64);
     const w = t.width + 16;
@@ -40,9 +40,9 @@ export function updateFormationUi(scene, seatXY) {
     const y = ROW_Y[row];
     g.fillStyle(l.good ? 0x10240f : 0x2e1410, 0.82).fillRoundedRect(x, y, w, PILL_H, 10).lineStyle(1.5, l.good ? 0x6fbf4a : 0xe0704f, 0.95).strokeRoundedRect(x, y, w, PILL_H, 10);
     t.setPosition(x + 8, y + 3);
-    objs.push(t); shown += 1; x += w + 6;
+    objs.push(t); shown += 1; x += w + 6; ex = x; er = row;
   }
-  if (shown < lines.length) objs.push(scene.add.text(x, ROW_Y[Math.min(row, ROW_Y.length - 1)] + 3, `+${lines.length - shown}`, { ...FONT, fontSize: '12px', color: '#d8d2c2', stroke: '#000', strokeThickness: 3 }).setDepth(64));
+  if (shown < lines.length) objs.push(scene.add.text(ex, ROW_Y[er] + 3, `+${lines.length - shown}`, { ...FONT, fontSize: '12px', color: '#d8d2c2', stroke: '#000', strokeThickness: 3 }).setDepth(64));
   // 잘못 선 동물 발밑에 작은 느낌표(머리 위는 윗줄 동물에 겹쳐서 피함). 누르면 이유를 알려 줌
   const mline = fm.lines.find((l) => l.kind === 'misplace');
   for (const uid of fm.misplaced) {

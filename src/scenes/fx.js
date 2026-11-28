@@ -8,6 +8,7 @@ const PFX_PIVOT = { 'hit-spark': [0.43, 0.56], 'blunt-hit': [0.5, 0.53], 'crit-h
 // Uses textures fx-* (tools/gen_bg.py). Every call is cheap: emitters are created once and `explode`d.
 import Phaser from 'phaser';
 import { FONT } from '../text.js';
+import { isGreen } from '../logic/battlefield.js';
 
 const PRESETS = {
   spark: { tex: 'fx-spark', speed: { min: 90, max: 220 }, lifespan: 260, scale: { start: 0.6, end: 0 }, rotate: { min: 0, max: 360 }, blendMode: 'ADD' },
@@ -115,8 +116,11 @@ export class FX {
 
   ring(x, y, color = 'white', size = 1, dur = 380) {
     if (!this.ok) return;
-    const r = this.scene.add.image(x, y, 'fx-ring').setDepth(1590).setBlendMode('ADD').setTint(TINT[color] ?? color).setScale(0.1).setAlpha(0.95);
-    this.scene.tweens.add({ targets: r, scaleX: size, scaleY: size * 0.55, alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
+    const tint = TINT[color] ?? color;
+    // 초록 회복 고리(2026-11-29 선생님 "초록 타원이 캐릭터를 진하게 가림"): 흐리게·납작하게·몸 뒤(땅 위)로 — 발밑 바닥에만 은은히 번짐(battlefield.json healFx)
+    const H = isGreen(tint) ? (this.scene.BF?.healFx ?? { ringAlpha: 0.3, ringFlat: 0.34, ringSize: 0.8, depth: 90 }) : null;
+    const r = this.scene.add.image(x, y, 'fx-ring').setDepth(H ? (H.depth ?? 90) : 1590).setBlendMode('ADD').setTint(tint).setScale(0.1).setAlpha(H ? (H.ringAlpha ?? 0.3) : 0.95);
+    this.scene.tweens.add({ targets: r, scaleX: size * (H ? H.ringSize ?? 0.8 : 1), scaleY: size * (H ? (H.ringSize ?? 0.8) * (H.ringFlat ?? 0.34) : 0.55), alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
   }
 
   /**

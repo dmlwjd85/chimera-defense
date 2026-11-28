@@ -219,6 +219,7 @@
   "raid.cast.hard": "못 끊음 — 맞을 준비!",
   "raid.cast.pts": "끊기 {pts}/{need}",
   "raid.interrupt": "✋ {name} 끊었다!",
+  "raid.pat.unknown": "보스 기술",
   "raid.castDone": "💥 {name}!",
   "raid.mark": "🎯 {name} — 표식 친구를 눌러 🧿 막아요",
   "raid.markSafe": "🧿 막았다!",

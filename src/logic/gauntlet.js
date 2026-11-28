@@ -2036,7 +2036,8 @@ export function moveAnimal(state, data, from, to) {
   prep(r.unit);
   r.unit.hp = r.unit.maxHp;
   refreshMods(state, data);
-  return { ok: true, kind: r.kind, unit: r.unit };
+  // 확률·실패 눈금·기적·확정 여부도 화면에 넘김(실패 글에 '성공 undefined%'가 뜨던 것 고침, 2026-11-29)
+  return { ok: true, kind: r.kind, unit: r.unit, chance: r.chance, fails: r.fails, miracle: r.miracle, king: r.king, sure: r.sure, retry: r.retry };
 }
 
 // ---------- 빈 라인: 뚫린 길과 매복 (2026-11-27) ----------

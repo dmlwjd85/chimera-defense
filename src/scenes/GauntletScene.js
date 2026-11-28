@@ -576,7 +576,7 @@ export default class GauntletScene extends Phaser.Scene {
     const it = this.tickQ?.shift();
     if (!it) { this.tickOn = false; return; }
     this.tickOn = true;
-    const t = this.add.text(640, 128, it[0], style(26, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 } })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
+    const t = this.add.text(640, 128, it[0], style(26, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 160, ease: 'Back.out' });
     this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, y: 112, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
   }

@@ -58,3 +58,14 @@ test('레이드 난이도 덮어쓰기(tiers)가 가리키는 기술 이름은 �
     }
   }
 });
+
+test('보스 하드·하드코어 그림도 규격을 지키고, 전투가 쓰는 모든 동작(걷기·맞기·쓰러짐·필살기)을 에러 없이 돌린다', async () => {
+  const { validateDot } = await import('../src/rig/dotData.js');
+  const { DotInstance } = await import('../src/rig/DotInstance.js');
+  for (const st of stages) for (const suf of ['', '_t1', '_t2']) {
+    const key = st.boss + suf, mv = json(`dotm/en_${key}.dot.json`);
+    assert.deepEqual(validateDot(mv), [], `en_${key} 규격`);
+    const inst = new DotInstance(mv, { stage: 'adult', scale: 1, motion: 'move' });
+    for (const m of ['idle', 'move', 'attack', 'skill', 'hit', 'down']) { inst.play(m); for (let i = 0; i < 40; i++) inst.update(0.05); assert.ok(inst.getPose().frame != null, `en_${key} ${m}`); }
+  }
+});

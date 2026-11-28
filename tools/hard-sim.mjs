@@ -3,16 +3,19 @@
 //  node tools/hard-sim.mjs run  [--runs=40] [--stage=...] [--deck=best|worst|starter] [--seats=random] [--set=...]
 //  --set 예: config.gauntlet.enemyHp=26,raid.bosses.boss_boar.hpMult=1.6,formation.on=false (데이터를 읽은 뒤 덮어씀, 파일은 안 바꿈)
 //  --seats=random : 정비 때마다 자리를 아무렇게나 섞음(배치·역할 보너스를 '안 쓴' 플레이)
-//  보스: 그 난이도로 스테이지를 시작해(적 마릿수·정예·배율 그대로) 앞 교전은 생명 99로 치르고, 보스 첫 도전(생명 1) 승률을 잼.
+//  보스: tools/boss-sim.mjs와 같은 방식 — 앞 교전은 보통 난이도·생명 99로 키우고, 보스 교전만 그 난이도(호위 마릿수·배율·기술 강화 포함)로 첫 도전(생명 1).
 //  신계 주간 규칙은 주마다 바뀌므로 빼고 잼.
+//  --cache=폴더 : 보스 직전 상태를 저장·재사용(보스 값 조정 때만).
 //  스테이지마다 따로 프로세스를 띄워 나란히 돌림(--jobs=8). 결과는 한 줄 JSON.
 import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { serialize, deserialize } from 'node:v8';
 import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadRaw } from './sim.mjs';
 import { buildData } from '../src/logic/data.js';
-import { createGauntlet, tickGauntlet, tapShield, fighters, laneOf, botPick, botRegroup, nextEncounter, useRally, castG, refreshMods } from '../src/logic/gauntlet.js';
-import { raidTap } from '../src/logic/raid.js';
+import { planEncounters, createGauntlet, tickGauntlet, tapShield, fighters, laneOf, botPick, botRegroup, nextEncounter, useRally, castG, refreshMods } from '../src/logic/gauntlet.js';
+import { raidTap, tierKey } from '../src/logic/raid.js';
 import { makeRng } from '../src/logic/rng.js';
 import { bestDeck } from '../src/logic/matchup.js';
 
@@ -52,8 +55,8 @@ function step(st, D) {
 const spellsFor = (D, stageId) => (D.config.spells?.list ?? []).slice(0, 1 + D.stages.findIndex((s) => s.id === stageId)).map((s) => s.id);
 
 /** 보스 직전 상태(앞 교전은 보통 난이도·생명 99) */
-function snapshot(D, stageId, deck, seed, random, tier = 'normal') {
-  const st = createGauntlet(D, stageId, seed, { pool: deck, spells: spellsFor(D, stageId), hard: tier !== 'normal', tier: tier === 'hardcore' || tier === 'god' ? tier : null, godRule: 'none' });
+function snapshot(D, stageId, deck, seed, random) {
+  const st = createGauntlet(D, stageId, seed, { pool: deck, spells: spellsFor(D, stageId) });
   const sr = makeRng(seed + 17);
   if (random) shuffleSeats(st, D, sr);
   st.life = 99;
@@ -72,10 +75,14 @@ function snapshot(D, stageId, deck, seed, random, tier = 'normal') {
   const { rng, dataRef, ...rest } = st;
   return structuredClone(rest);
 }
-function fightFrom(snap, D, seed, tier) {
+export function fightFrom(snap, D, seed, tier) {
   const st = structuredClone(snap);
   st.rng = makeRng(seed); st.dataRef = D;
   st.hard = tier !== 'normal'; st.tier = tier === 'hardcore' || tier === 'god' ? tier : null; st.life = 1;
+  if (st.tier === 'god') st.godRule = 'none';   // 신계 주간 규칙은 주마다 바뀌므로 빼고 잼
+  // 보스 교전의 적 구성(호위 마릿수)은 그 난이도 것으로 바꿔 끼움
+  const last = st.plan.length - 1;
+  st.plan[last] = planEncounters(st.stage, D, makeRng(seed), tierKey(st))[last];
   nextEncounter(st, D);
   let g = 0;
   while (st.phase === 'fight' && g++ < 2000) step(st, D);
@@ -110,11 +117,13 @@ function one(mode, stageId) {
     const R = D.raid.bosses[D.stageById[stageId].boss];
     const out = { stage: stageId, boss: D.stageById[stageId].boss };
     for (const dk of ['good', 'bad']) {
-      for (const t of tiers) {
-        let w = 0, n = 0;
-        for (let i = 1; i <= runs; i++) { const s = snapshot(D, stageId, R[dk], i * 7919, random, t); if (!s) continue; n++; w += fightFrom(s, D, 1000 + i * 31, t) ? 1 : 0; }
-        out[`${t}.${dk}`] = Math.round((w / Math.max(1, n)) * 100);
-      }
+      // --cache=폴더 : 보스 직전 상태를 저장해 두고 다시 씀(보스 값만 바꿔 볼 때 빠름. 앞 교전 값을 바꿨으면 폴더를 새로)
+      const cdir = arg('cache', null), cf = cdir && `${cdir}/${stageId}.${dk}.${runs}${random ? '.rand' : ''}.bin`;
+      let snaps;
+      if (cf && existsSync(cf)) snaps = deserialize(readFileSync(cf));
+      else { snaps = []; for (let i = 1; i <= runs; i++) { const s = snapshot(D, stageId, R[dk], i * 7919, random); if (s) snaps.push(s); } if (cf) { mkdirSync(cdir, { recursive: true }); writeFileSync(cf, serialize(snaps)); } }
+      for (const t of tiers) { let w = 0; snaps.forEach((s, i) => { w += fightFrom(s, D, 1000 + i * 31, t) ? 1 : 0; }); out[`${t}.${dk}`] = Math.round((w / Math.max(1, snaps.length)) * 100); }
+      out[`n.${dk}`] = snaps.length;
     }
     return out;
   }

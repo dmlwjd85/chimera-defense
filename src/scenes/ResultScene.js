@@ -3,6 +3,7 @@ import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { writeSave, unlockGauge, setLegend } from '../logic/meta.js';
+import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
 
@@ -21,8 +22,23 @@ export default class ResultScene extends Phaser.Scene {
     const r = d.report, save = this.registry.get('save'), storage = this.registry.get('storage');
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
-    title(this, 640, 70, r.clear ? '클리어!' : '패배', 56).setColor(r.clear ? '#7CFC9A' : '#ff6b6b');
-    this.add.text(640, 118, `${D.stageById[d.stageId]?.name ?? ''}${d.tier === 'god' ? ' · ⚡ 신계' : d.tier === 'hardcore' ? ' · 하드코어' : d.hard ? ' · 하드' : ''}`, style(16, '#cfd6e6')).setOrigin(0.5);
+    const E = r.endless, DY = r.daily;
+    title(this, 640, 70, E ? `♾ ${E.floor}층` : r.clear ? (DY ? '일일 도전 성공!' : '클리어!') : DY ? '일일 도전 실패' : '패배', 56).setColor(E ? '#9fe0ff' : r.clear ? '#7CFC9A' : '#ff6b6b');
+    this.add.text(640, 118, E ? `무제한 도전 · ${D.stageById[E.stageId]?.name ?? ''}까지` : DY ? `☀ ${DAILY_RULES[DY.rule]?.name ?? ''} · ${D.stageById[d.stageId]?.name ?? ''}` : `${D.stageById[d.stageId]?.name ?? ''}${d.tier === 'god' ? ' · ⚡ 신계' : d.tier === 'hardcore' ? ' · 하드코어' : d.hard ? ' · 하드' : ''}`, style(16, '#cfd6e6')).setOrigin(0.5);
+    // 무제한 도전: 기록 · 일일 도전: 오늘 성과
+    if (E) {
+      const t = this.add.text(640, 158, E.isNew ? `🏆 새 기록! (전 ${E.prev}층)` : `내 최고 ${E.best}층`, style(E.isNew ? 30 : 22, E.isNew ? '#ffd84d' : '#cfd6e6', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
+      if (E.isNew) { t.setScale(0.3); this.tweens.add({ targets: t, scale: 1, duration: 500, ease: 'Back.out' }); }
+    }
+    if (DY && !r.clear) this.add.text(640, 150, `오늘 ${DY.tries}번째 도전 · 몇 번이든 다시 할 수 있어요`, style(15, '#aabbcc')).setOrigin(0.5);
+    if (DY && r.clear && DY.streak > 1) this.add.text(640, 236, `🔥 ${DY.streak}일 연속`, style(16, '#ffb86b')).setOrigin(0.5);
+    // 왜 졌나 + 바꿔 볼 것(2026-11-28)
+    if (!r.clear && d.why) {
+      const wy = E ? 192 : 176;
+      panel(this, 290, wy - 6, 700, 62, { alpha: 0.9 });
+      this.add.text(640, wy + 12, `💡 ${d.why.why}`, style(17, '#ffd6a8')).setOrigin(0.5);
+      this.add.text(640, wy + 38, `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
+    }
 
     // 별
     if (r.clear) {
@@ -63,7 +79,7 @@ export default class ResultScene extends Phaser.Scene {
     }
 
     // 버튼 셋
-    const retry = () => this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null });
+    const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
     button(this, 330, 650, 200, 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
     button(this, 550, 650, 200, 56, '↻ 다시', retry, { size: 22 });
     button(this, 770, 650, 200, 56, `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, fill: 0x5a4a14, stroke: 0xffd84d });

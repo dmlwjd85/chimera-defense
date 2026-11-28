@@ -216,7 +216,9 @@ export function settleRun(save, state, data) {
   const cfg = data.config, ec = cfg.essence;
   const stageId = state.stage.id;
   const clear = state.result === 'clear';
-  const rec = (save.stages[stageId] ??= { cleared: false, bestWave: 0 });
+  // 무제한·일일 도전은 스테이지 기록(클리어·별·난이도 왕관)을 건드리지 않음 — 버리는 기록 칸에 적음
+  const special = state.special ?? null;
+  const rec = special ? { cleared: true, hard: true, hardcore: true, god: true, bestWave: 0, stars: 0 } : (save.stages[stageId] ??= { cleared: false, bestWave: 0 });
   const wasClear = { normal: !!rec.cleared, hard: !!rec.hard, hardcore: !!rec.hardcore, god: !!rec.god };   // 첫 클리어 조각 보너스용(아래에서 기록이 바뀌기 전)
   const waves = state.wavesCleared ?? 0;
   const lines = [];
@@ -312,6 +314,25 @@ export function settleRun(save, state, data) {
     shards = r + w + c + f;
     shardLines = [['들고 있던 유물', r], ['이긴 교전', w], ['클리어', c], ['첫 클리어', f]].filter((x) => x[1] > 0);
   }
+  // 무제한 도전: 유물은 세지 않고(끝없이 쌓여서) 이긴 층 per개마다 1 + 새 기록 덤. 기록 저장
+  let endless = null, daily = null;
+  if (special === 'endless') {
+    const E = sc.endless ?? { per: 2, record: 5 }, floor = state.wins ?? 0, prev = save.endless?.best ?? 0, isNew = floor > prev;
+    const w = Math.floor(floor / (E.per ?? 2)), b = isNew && floor >= 5 ? E.record ?? 0 : 0;
+    shards = w + b;
+    shardLines = [['이긴 층', w], ['새 기록', b]].filter((x) => x[1] > 0);
+    save.endless = { best: Math.max(prev, floor), runs: (save.endless?.runs ?? 0) + 1, last: floor, bestStage: isNew ? state.stage.id : save.endless?.bestStage ?? state.stage.id };
+    endless = { floor, best: save.endless.best, prev, isNew, stageId: state.stage.id };
+  }
+  // 일일 도전: 그날 처음 깨면 조각 덤. 몇 번이든 다시 할 수 있지만 덤은 하루 한 번
+  if (special === 'daily') {
+    const day = state.daily?.day ?? 0, d0 = save.daily?.day === day ? save.daily : { day, tries: 0, cleared: false, best: 0 };
+    const first = clear && !d0.cleared, bonus = first ? data.config.gauntlet?.daily?.shards ?? 12 : 0;
+    if (bonus) { shards += bonus; (shardLines ??= []).push(['일일 도전', bonus]); }
+    if (first) save.dailyStreak = { day, n: save.dailyStreak?.day === day - 1 ? (save.dailyStreak.n ?? 0) + 1 : 1 };
+    save.daily = { day, tries: d0.tries + 1, cleared: d0.cleared || clear, best: Math.max(d0.best ?? 0, state.wins ?? 0) };
+    daily = { day, clear, first, bonus, rule: state.daily?.rule ?? null, tries: save.daily.tries, streak: save.dailyStreak?.day === day ? save.dailyStreak.n : 0 };
+  }
   // 하드: 에센스·유물 조각을 더 줌, 하드로 깨면 왕관 기록
   if (state.hard) {
     const ge = data.config.gauntlet ?? {};
@@ -333,7 +354,7 @@ export function settleRun(save, state, data) {
     }
   }
   save.shards = (save.shards ?? 0) + shards;
-  return { legendShards, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { endless, daily, special, legendShards, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

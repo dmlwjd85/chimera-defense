@@ -37,6 +37,10 @@ export function gcfg(data) {
     stagger: 0.15, enemyHp: 20, enemyAtk: 1.5, bossHp: 4, bossAtk: 1, growth: 0.05, atkGrowth: 0.04, squash: 0.55, summonCap: 2, bossBase: 6000, bossTune: { boss_bone: { hp: 0.45, atk: 0.55 } }, minionHp: 0.5, summonerHp: 0.7, bossSquad: 3, healMult: 0.3, hardHp: 1, lossRevive: 80, mvpGrow: true, stageHpPow: 0.5, stageAtkPow: 0.4, zeroAttack: 4, zeroInterval: 1.3,
     backMelee: 0.5, frontRanged: 0.75, taunt: 2, startStage: 'young', manaRegen: 0.6,
     hardEssence: 1.5, hardShards: 2, lowStars: 5,
+    // 지휘·지구본 찜·무제한 도전·일일 도전(2026-11-28)
+    command: { on: true, uses: 2, dur: 6, cd: 2, bonus: 15 }, globeWish: 2,
+    endless: { first: [0, 1, 3, 5, 8, 11], pick: [5, 8, 11], segHp: 0.12, segAtk: 0.08, loopTier: ['normal', 'hard', 'hardcore', 'god'] },
+    daily: { tier: 'hard', shards: 12 },
     clashRate: 0.5, clashNoise: 1, clashLean: 0.6, clashBoss: 0.6, gangMax: 2, gangPower: 0.5, charge: 1.1, protectCd: 3,
     // 적 역할(우리와 같은 문법): bruiser 힘겨루기 / skirm 뒷줄 노리고 치고 빠지기 / ranged 뒤에서 쏨 / support 자기 편 거들기
     enemyRole: { normal: 'bruiser', tough: 'bruiser', zombie: 'bruiser', swarm: 'bruiser', skeleton: 'bruiser', miniboss: 'bruiser',
@@ -207,6 +211,52 @@ export function godRuleOf(ms) { const keys = Object.keys(GOD_RULES); const week 
 export const weekKey = (ms) => `w${Math.floor((ms / 86400000 + 3) / 7)}`;
 const rule = (state, k) => state.godRule === k;
 
+/**
+ * 일일 도전(2026-11-28 "일일도전도 추가해줘(특별한 미션, 어려운)"): 날마다 스테이지 하나 + 특별한 미션 하나. 한 번 지면 끝(하드 바탕), 적은 날짜로 정해져 모두 같음.
+ * 미션은 신계 규칙과 같은 자리(state.godRule)에 실림.
+ */
+export const DAILY_RULES = {
+  trio: { name: '삼총사', desc: '처음 세 마리로 끝까지 — 새 친구를 뽑을 수 없음' },
+  bare: { name: '맨몸', desc: '유물을 얻을 수 없음 — 들고 온 유물도 두고 감' },
+  famine: { name: '흉년', desc: '먹이가 없음 — 합치거나 활약해야 자람' },
+  rush: { name: '번개 작전', desc: '교전 시간이 절반 — 못 끝내면 남은 체력으로 판정' },
+  giants: { name: '거인의 날', desc: '적이 모두 🛡 벽 — 힘싸움으로 밀어야 함' },
+  swarm: { name: '날쌘 날', desc: '적 ⚔ 돌파꾼이 두 배로 자주 뒷줄을 노림' },
+  glass: { name: '유리의 날', desc: '양쪽 다 피해 1.5배 — 먼저 맞으면 짐' },
+};
+/** 한국 시간 기준 날짜 번호(자정에 바뀜) */
+export const dayKey = (ms) => Math.floor((ms + 9 * 3600000) / 86400000);
+/** 오늘의 도전: 미션·스테이지·시드. open = 고를 수 있는 스테이지 수(깬 데까지) */
+export function dailyOf(ms, data, open = 12) {
+  const day = dayKey(ms), keys = Object.keys(DAILY_RULES), stages = data.stages.filter((x) => x.boss && x.id !== 'arena');
+  const n = Math.max(1, Math.min(stages.length, open));
+  const mix = (day * 2654435761) >>> 0;
+  return { day, rule: keys[day % keys.length], stageId: stages[(mix >>> 7) % n].id, seed: 100000 + (mix % 900000) };
+}
+
+
+/**
+ * 지휘: 표적 찍기(2026-11-28 "교전 중 지휘 버튼 하나"). 적 하나를 찍으면 dur초 동안 힘싸움 중이 아닌 우리 동물이 그 적부터 치고,
+ * 그 적이 받는 피해 +bonus%. 교전마다 uses번, 한 번 쓰면 cd초 뒤에 다시.
+ */
+export const commandLeft = (state, data) => { const C = gcfg(data).command; return C?.on && !state.duel ? Math.max(0, C.uses + (eco(state, data, 'cmdPlus') ?? 0) - (state.cmdUsed ?? 0)) : 0; };
+export const commandTarget = (state) => { const c = state.cmd; if (!c || state.time >= c.until) return null; const e = findE(state, c.eid); return aliveE(e) ? e : null; };
+export function commandFocus(state, data, eid) {
+  const C = gcfg(data).command;
+  if (!C?.on || state.duel) return fail('off');
+  if (state.phase !== 'fight' || state.charging) return fail('notFight');
+  const e = findE(state, eid);
+  if (!aliveE(e)) return fail('noTarget');
+  if (commandLeft(state, data) <= 0) return fail('noUses');
+  if (state.time < (state.cmdAt ?? -99) + C.cd) return fail('cd');
+  state.cmdUsed = (state.cmdUsed ?? 0) + 1; state.cmdAt = state.time;
+  state.cmd = { eid, until: state.time + C.dur };
+  dstat(state, 'command');
+  state.events.push({ type: 'command', eid, dur: C.dur, left: commandLeft(state, data) });
+  say(state, `🎯 ${e.name}부터!`);
+  return { ok: true, left: commandLeft(state, data) };
+}
+
 /** 손맛: 빨간 화살표로 노려진 우리 동물을 톡 누르면 1.2초 보호막(한 번 노릴 때 한 번, 교전마다 3번까지) */
 export function tapShield(state, uid) {
   if (state.phase !== 'fight') return fail('noFight');
@@ -341,6 +391,23 @@ export function planEncounters(stage, data, rng, tier = 'normal') {
   return moveMiniboss(out, data);   // 미니보스 자리: raid.json common.minibossAt(없으면 그대로)
 }
 
+/**
+ * 무제한 스테이지 도전(2026-11-28): 스테이지 1부터 차례로, 스테이지마다 교전 몇 개(마지막은 보스)만 뽑아 끝없이 이어 감.
+ * 스테이지를 넘을 때마다 적 체력·공격이 곱으로 세지고(segHp·segAtk), 12스테이지를 다 돌면 다음 바퀴(loop): 적 마릿수가 난이도 사다리만큼 늚.
+ * 계획 칸: { ...교전, stageId, gi(그 스테이지에서 몇 번째 교전이었나 — 적 성장에 씀), loop, seg }
+ */
+export const endlessStages = (data) => data.stages.filter((x) => x.boss && x.id !== 'arena');
+export function endlessSegment(state, data, seg) {
+  const E = gcfg(data).endless, stages = endlessStages(data);
+  const loop = Math.floor(seg / stages.length), stage = stages[seg % stages.length];
+  const tier = E.loopTier[Math.min(loop, E.loopTier.length - 1)];
+  const full = planEncounters(stage, data, state.rng, tier), last = full.length - 1;
+  const pick = [...new Set((seg === 0 ? E.first : E.pick).map((i) => Math.min(i, last)))];
+  return pick.map((i) => ({ ...full[i], stageId: stage.id, gi: i, loop, seg }));
+}
+/** 무제한 도전에서 지금 몇 층인가(1부터) · 이긴 층 수 */
+export const endlessFloor = (state) => (state.enc ?? 0) + 1;
+
 function balanceRoles(ids, stage, data, rng, g) {
   const role = (id) => roleOfEnemy(g, id, data.enemyById[id]);
   const pool = [...new Set(stage.waves.flatMap((w) => Object.keys(w.mix)))].filter((id) => data.enemyById[id] && !data.enemyById[id].boss);
@@ -375,7 +442,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   if (!stage) throw new Error('createGauntlet: unknown stage ' + stageId);
   const cfg = data.config, g = gcfg(data);
   const state = {
-    mode: 'gauntlet', stage, rng: makeRng(seed), hard: !!opts.hard || !!opts.tier, tier: opts.tier ?? null, godWeek: opts.tier === 'god' ? weekKey(Date.now()) : null, godRule: opts.tier === 'god' ? opts.godRule ?? godRuleOf(Date.now()) : null, phase: 'fight', result: null,
+    mode: 'gauntlet', stage, rng: makeRng(seed), hard: !!opts.hard || !!opts.tier, tier: opts.tier ?? null, godWeek: opts.tier === 'god' ? weekKey(Date.now()) : null, godRule: opts.daily ? opts.daily.rule : opts.tier === 'god' ? opts.godRule ?? godRuleOf(Date.now()) : null, special: opts.endless ? 'endless' : opts.daily ? 'daily' : null, endless: !!opts.endless, daily: opts.daily ? { ...opts.daily } : null, phase: 'fight', result: null,
     enc: 0, encTime: 0, time: 0, actGap: 0, life: opts.hard ? 1 : g.life, field: [], bench: Array(cfg.benchSize + (opts.benchBonus ?? 0)).fill(null),
     seats: Array(SEATS).fill(null), enemies: [], eSeats: Array(SEATS).fill(null), nextUid: 1, nextEid: 1, events: [], log: [],
     known: { recipes: new Set(opts.known?.recipes ?? []), failed: new Set(opts.known?.failed ?? []) },
@@ -390,7 +457,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.maxLife = state.life;
   state.mana = Math.min(cfg.spells?.max ?? 0, state.mana + (eco(state, data, 'manaStart') ?? 0));
   state.gold += eco(state, data, 'startGold') ?? 0;   // 특성 '씨앗 주머니'
-  state.plan = opts.plan ?? planEncounters(stage, data, state.rng, tierKey(state));
+  state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
   if (opts.duel) { state.duel = { ...opts.duel }; state.life = state.maxLife = 99; }
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
@@ -412,7 +479,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.field = units;
   state.seats = autoSeat(state, units);
   // 상점에서 미리 산 것: 유물(바로 지님) · 먹이(가장 어린 동물이 한 단계) · 깃털(첫 부활 공짜)
-  for (const id of opts.prep?.relics ?? []) if (data.relicById[id] && !state.relics.includes(id)) state.relics.push(id);
+  if (!rule(state, 'bare')) for (const id of opts.prep?.relics ?? []) if (data.relicById[id] && !state.relics.includes(id)) state.relics.push(id);
   for (let i = 0; i < (opts.prep?.food ?? 0); i++) { const kid = state.field.filter((u) => u.kind === 'base' && NEXT[u.stage]).sort((a, b) => (a.stage === 'young' ? 0 : 1) - (b.stage === 'young' ? 0 : 1))[0]; if (kid) grow(state, data, kid); }
   state.feathers = opts.prep?.feathers ?? 0;
   state.genePotion = opts.prep?.gene ?? 0; state.genePity = { ...(opts.genePity ?? {}) }; state.moonNow = false;
@@ -435,6 +502,7 @@ const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge 
 /** Put the encounter's enemies on their seats. */
 export function startEncounter(state, data) {
   const g = gcfg(data), spec = state.plan[state.enc];
+  if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
   for (const id of spec.ids) addEnemy(state, data, id, spec.wave, spec.seats?.[id] ?? null);
   raidEncStart(state, data);   // 보스 레이드 패턴(raid.json, 비면 아무것도 안 함)
@@ -442,7 +510,7 @@ export function startEncounter(state, data) {
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.clashes = []; state.clBook = {};
-  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
+  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
   for (const u of state.field) { u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(가위바위보): 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽. 유리한 쪽 피해 +adv%
@@ -454,7 +522,7 @@ export function startEncounter(state, data) {
   { const mc = data.config.genes?.miracle; if (mc) for (const u of state.field) if (u.stats?.cross && !u.resting && state.rng() < mc.wobble) { u.wobbly = true; state.events.push({ type: 'wobble', uid: u.uid }); say(state, `${u.stats.name} 흐물흐물…`); } }
   // 적 무리 성향(숨김): 돌파형·철벽형·섞임
   // 무리 성향은 숨기지만 적 구성을 보면 짐작 가능: 돌파꾼(⚔)이 많으면 돌파형, 브루저(🛡)가 많으면 철벽형(20%는 엉뚱하게)
-  state.tLevel = state.hard ? 2 : (g.tacticLevel?.[state.stage.id] ?? 2);
+  state.tLevel = state.hard || state.endless ? 2 : (g.tacticLevel?.[state.stage.id] ?? 2);
   state.lesson = state.tLevel === 1 ? g.lessons?.[state.stage.id]?.[state.enc] ?? null : null;
   state.lessonShown = false;
   // 배우는 단계(0·1)에서는 모두 앞라인 작전으로 시작(직접 바꾸거나 수업 버튼을 누르기 전까지)
@@ -474,7 +542,7 @@ export function startEncounter(state, data) {
   pairUp(state, g);
   state.hadTank = { u: fighters(state).some((u) => styleOf(u) === 'bruiser'), e: state.enemies.some((e) => aliveE(e) && e.style === 'bruiser') };
   // 벽 없음: 우리 쪽에 브루저(탱 태세 포함)가 하나도 없이 시작하면 처음부터 진형 붕괴 상태(적 브루저가 그냥 밀고 들어옴)
-  if (!state.hadTank.u && state.hadTank.e && !fighters(state).some(canStance)) { state.collapse.u = true; state.events.push({ type: 'collapse', side: 'u', noWall: true }); }
+  if (!state.hadTank.u && state.hadTank.e && !fighters(state).some(canStance)) { state.collapse.u = true; state.noWall = true; state.events.push({ type: 'collapse', side: 'u', noWall: true }); }
   refreshMods(state, data);
   state.events.push({ type: 'encStart', enc: state.enc, boss: spec.boss });
   return g;
@@ -490,7 +558,9 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   // 웨이브 성장 대신 교전 번호로 성장(1교전 1배 → 마지막 1+growth×(N-1)배).
   // 길 디펜스용 숫자(튼튼한 적 5배, 보스 200배)는 차이가 너무 커서 0.6제곱으로 눌러 씀.
   const e = makeEnemy(id, 1, state.stage, data, state.nextEid++);
-  const up = 1 + g.growth * state.enc, upA = 1 + g.atkGrowth * state.enc;
+  const here = state.plan?.[state.enc], gi = here?.gi ?? state.enc, sg = here?.seg ?? 0;   // 무제한 도전: 그 스테이지에서의 교전 번호 · 몇 번째 스테이지째인가
+  // 무제한 도전은 키운 동물·유물을 그대로 들고 다음 스테이지로 가므로, 스테이지를 넘을 때마다 적이 곱으로 세짐
+  const up = (1 + g.growth * gi) * Math.pow(1 + (g.endless?.segHp ?? 0), sg), upA = (1 + g.atkGrowth * gi) * Math.pow(1 + (g.endless?.segAtk ?? 0), sg);
   const sm = Math.pow(state.stage.mult ?? 1, g.stageHpPow) * (data.config.difficulty?.enemyHp ?? 1);
   const pack = def.spawnCount > 1 ? def.spawnCount * 0.8 : 1;
   const hp = def.boss ? 30 * Math.pow((def.miniboss || def.hp < 3000 ? def.hp : g.bossBase) / 30, g.squash) * g.bossHp * (def.pattern?.type === 'summon' ? g.summonerHp : 1) * (g.bossTune?.[id]?.hp ?? 1) : 30 * Math.pow((def.hp * pack) / 30, g.squash) * g.enemyHp;
@@ -1058,6 +1128,8 @@ function pickUnitTarget(state, u) {
   const st = styleOf(u);
   if (u.diveMark?.eid != null) { const e = findE(state, u.diveMark.eid); if (aliveE(e)) return e; }
   if (u.pinnedBy != null) { const e = findE(state, u.pinnedBy); if (aliveE(e)) return e; }
+  // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
+  { const cm = commandTarget(state); if (cm && (st !== 'bruiser' || !clashOfU(state, u.uid)) && (!cm.flying || u.stats.canHitFlying || u.stats.range > 1)) return cm; }
   { const deep = es.filter((e) => (e.deepT ?? 0) > state.time); if (deep.length && st !== 'bruiser' && state.rng() < 0.6) return deep[0]; }
   if (st === 'bruiser') {
     const c = clashOfU(state, u.uid); const e = c && findE(state, c.eid); if (e && aliveE(e)) return e;
@@ -1140,6 +1212,7 @@ function pickMoveG(state, u, target, cfg) {
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e)) return 0;
   if (src && src.uid != null) amount *= upMult(state, src);
+  if (src && src.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적
   let a = amount * (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1) * (state.collapse?.e ? 1 + gcfg(data).collapseTaken / 100 : 1) * (e.suppressed ? 1 + (gcfg(data).supTaken + (eco(state, data, 'supPlus') ?? 0)) / 100 : 1) * ((e.deepT ?? 0) > state.time ? 1 + gcfg(data).deepTaken / 100 : 1);
   if (e.raid) a *= raidHitMult(state, e, src);   // 보호막·껍질·숨기(raid.js)
   // 보호막(보스 보호막 ×0.3, 방패 정예 ×0.65)이 막은 양: 장부에 따로(화면 파란 '막음')
@@ -1512,16 +1585,38 @@ function checkEnd(state, data, g) {
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
   if (!eAlive) return endEncounter(state, data, true);
   if (!uAlive) return endEncounter(state, data, false);
-  if (state.encTime >= g.timeLimit && !raidHoldTime(state, data)) {   // 보스 교전은 시간 판정 대신 광포화(raid.json)
+  if (state.encTime >= g.timeLimit * (rule(state, 'rush') ? 0.5 : 1) && !raidHoldTime(state, data)) {   // 보스 교전은 시간 판정 대신 광포화(raid.json)
     const frac = (list, hp, max) => { const m = list.reduce((s, x) => s + max(x), 0); return m ? list.reduce((s, x) => s + hp(x), 0) / m : 0; };
     const us = unitsIn(state).filter((u) => u && !u.resting), es = state.enemies;
     const a = frac(us, (u) => (u.down ? 0 : u.hp), (u) => u.maxHp), b = frac(es, (e) => e.hp, (e) => e.maxHp);
-    state.events.push({ type: 'timeUp', ally: a, enemy: b });
+    state.events.push({ type: 'timeUp', ally: a, enemy: b }); state.timeUp = true;
     endEncounter(state, data, a > b);
   }
 }
 
 // ---------- after an encounter ----------
+/**
+ * 왜 졌나 + 바꿔 볼 것(2026-11-28 "지면 왜 졌나 한 줄"): 그 교전에서 실제로 일어난 일 가운데 가장 큰 것 하나.
+ * { key, why, tip }
+ */
+export function lossWhy(state, data) {
+  const g = gcfg(data), spec = state.plan?.[state.enc], fc = g.formation;
+  const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
+  const W = (key, why, tip) => ({ key, why, tip });
+  if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 맨 앞줄에 세워요');
+  if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
+  if (fc && state.form?.adv < 0) {
+    const want = Object.keys(fc.beats).find((k) => fc.beats[k] === state.form.e), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = { wall: '브루저 셋', rush: '돌격 딜러 셋', camp: '원거리·응원 셋' }[want];
+    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)} 진형이 이겨요 — ${need} 이상` : '진형을 바꿔 봐요');
+  }
+  if (state.routed?.u) return W('rout', '적 브루저가 빈 줄로 들어와 뒷줄이 무너졌어요', '브루저가 없는 줄을 막거나, 브루저를 가운데 줄에');
+  if (spec?.boss && (state.dstat?.bossSlam ?? 0) > (state.encStat?.bossSlam ?? 0) && (state.taps ?? 0) === 0) return W('boss', '보스 필살기를 그대로 맞았어요', '빨간 고리가 뜨면 그 줄 친구를 톡 눌러 🧿 막아요');
+  if (mine < 6 && mine <= foes - 2) return W('few', `수가 모자랐어요 (우리 ${mine} : 적 ${foes})`, '보상에서 🌍 지구본으로 친구를 더 데려와요');
+  if (state.isolated?.u) return W('back', '뒷줄이 먼저 쓰러졌어요', '브루저 작전을 🛡 지키기로, 빨간 화살표가 뜬 친구는 톡');
+  if (state.collapse?.u) return W('wall', '앞줄 브루저가 먼저 쓰러졌어요', '힘싸움을 톡 눌러 응원하고, 응원 동물을 뒤에 세워요');
+  return W('weak', '힘이 모자랐어요', '🍖 먹이로 키우고 같은 동물끼리 합쳐요 · ⭐ 별자리 나무');
+}
+
 function endEncounter(state, data, win) {
   const g = gcfg(data), spec = state.plan[state.enc];
   state.lastWin = win;
@@ -1541,12 +1636,13 @@ function endEncounter(state, data, win) {
     state.wins += 1;
     state.gold += g.goldWin + g.goldPerEnc * state.enc + (eco(state, data, 'goldWin') ?? 0);
     state.events.push({ type: 'encWin', enc: state.enc, boss: spec.boss });
-    if (spec.boss) { state.phase = 'ended'; state.result = 'clear'; state.wavesCleared = state.stage.waves.length; return; }
+    if (spec.boss && !state.endless) { state.phase = 'ended'; state.result = 'clear'; state.wavesCleared = state.stage.waves.length; return; }
   } else {
     state.losses += 1; state.life -= 1;
     state.gold += g.goldLose;
-    state.events.push({ type: 'encLose', enc: state.enc, life: state.life });
-    if (state.life <= 0 || state.hard) { state.life = Math.max(0, state.life); state.phase = 'ended'; state.result = 'lose'; state.wavesCleared = Math.round((state.enc * state.stage.waves.length) / state.plan.length); return; }
+    state.why = lossWhy(state, data);   // 왜 졌나 + 바꿔 볼 것(한 줄)
+    state.events.push({ type: 'encLose', enc: state.enc, life: state.life, why: state.why });
+    if (state.life <= 0 || state.hard) { state.life = Math.max(0, state.life); state.phase = 'ended'; state.result = 'lose'; state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length); return; }
   }
   // 정비: 회복은 조금만(나머지는 금화로 치료). 쓰러진 동물은 부상 — 몇 교전 쉬거나, 치료비를 내거나, 후보와 바꿈
   const inj = cbCfg(state)?.injury;
@@ -1603,7 +1699,8 @@ function endEncounter(state, data, win) {
   }
   // 지면 그 교전은 넘어감(보스는 다시)
   if (win || !spec.boss) state.enc += 1;
-  state.wavesCleared = Math.round((state.enc * state.stage.waves.length) / state.plan.length);
+  if (state.endless && state.enc >= state.plan.length) state.plan.push(...endlessSegment(state, data, (state.plan.at(-1).seg ?? 0) + 1));   // 다음 스테이지 구간
+  state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length);
   state.phase = 'regroup';
   // 노멀에서 지면 보상은 그대로 고름(죽음의 소용돌이 방지), 활약상 성장은 이겼을 때만
   state.offer = rollRewards(state, data);
@@ -1612,14 +1709,37 @@ function endEncounter(state, data, win) {
 
 /** Three rewards to pick one from: new animal from the deck, food (grow one), relic. */
 /** 지구본 후보 3마리(같은 종 쏠림 방지). avoid = 되도록 빼고 뽑을 종(다시 돌리기 때 지금 후보) */
-function pickGlobe(state, data, avoid = []) {
+/**
+ * 지구본에서 그 종이 나올 무게(2026-11-28 "운을 길들이는 재미"): 이미 많은 종은 덜 나오고(쏠림 방지),
+ * 정든 동물은 조금 더(단계당 favor.perLevel%), 찜한 동물은 globeWish배.
+ */
+export function globeWeights(state, data, avoid = []) {
   let pool = state.pool.filter((id) => data.unitById[id]);
   if (pool.filter((id) => !avoid.includes(id)).length >= 3) pool = pool.filter((id) => !avoid.includes(id));
   const counts = {};
   for (const u of [...state.field, ...state.bench]) if (u?.kind === 'base') counts[u.speciesId] = (counts[u.speciesId] ?? 0) + 1;
-  const left = pool.map((id) => [id, 1 / (1 + 0.6 * (counts[id] ?? 0))]);
+  const fv = data.config.favor?.perLevel ?? 0, wish = gcfg(data).globeWish ?? 1;
+  return pool.map((id) => [id, (1 / (1 + 0.6 * (counts[id] ?? 0))) * (1 + (fv * (state.favor?.[id] ?? 0)) / 100) * (state.wish === id ? wish : 1), counts[id] ?? 0]);
+}
+/** 다음 지구본의 후보 셋 안에 들 확률(%) — 무게대로 셋을 겹치지 않게 뽑을 때의 정확한 값 */
+export function globeOdds(state, data) {
+  const W = globeWeights(state, data);
+  const inc = Object.fromEntries(W.map(([id]) => [id, 0]));
+  const walk = (left, p, k) => { if (k === 0 || !left.length) return; const tot = left.reduce((a, [, w]) => a + w, 0); left.forEach(([id, w], i) => { const q = p * (w / tot); inc[id] += q; walk([...left.slice(0, i), ...left.slice(i + 1)], q, k - 1); }); };
+  walk(W.map(([id, w]) => [id, w]), 1, 3);
+  return W.map(([id, , have]) => ({ id, pct: Math.round(inc[id] * 100), have, favor: state.favor?.[id] ?? 0, wish: state.wish === id }));
+}
+/** 찜: 덱 동물 하나를 골라 두면 지구본에 더 잘 나옴(다시 누르면 풂). 한 번에 하나 */
+export function setWish(state, data, speciesId) {
+  if (!state.pool.includes(speciesId)) return fail('notInDeck');
+  state.wish = state.wish === speciesId ? null : speciesId;
+  return { ok: true, wish: state.wish };
+}
+
+function pickGlobe(state, data, avoid = [], n = 3) {
+  const left = globeWeights(state, data, avoid).map(([id, w]) => [id, w]);
   const picks = [];
-  while (picks.length < 3 && left.length) {
+  while (picks.length < n && left.length) {
     let t = state.rng() * left.reduce((a, [, v]) => a + v, 0);
     let i = left.findIndex(([, v]) => (t -= v) < 0); if (i < 0) i = 0;
     picks.push(left.splice(i, 1)[0][0]);
@@ -1629,7 +1749,7 @@ function pickGlobe(state, data, avoid = []) {
 
 /** 지구본 다시 돌리기 값(2026-11-27 "지구본 다시 돌리기 추가금 더 내고"): 처음 globeReroll, 돌릴 때마다 +globeRerollUp */
 export const globeRerollCost = (state, data) => { const g = gcfg(data); return g.globeReroll + g.globeRerollUp * (state.offer?.rerolls ?? 0); };
-export function rerollGlobe(state, data) {
+export function rerollGlobe(state, data, keep = null) {
   const o = state.offer, g = gcfg(data);
   if (state.phase !== 'regroup' || !o?.globe) return fail('noOffer');
   if (o.taken || o.dropped === 'globe') return fail('taken');
@@ -1637,19 +1757,18 @@ export function rerollGlobe(state, data) {
   const cost = globeRerollCost(state, data);
   if (state.gold < cost) return fail('gold');
   state.gold -= cost; o.rerolls = (o.rerolls ?? 0) + 1;
-  o.globe = pickGlobe(state, data, o.globe.map((c) => c.speciesId));
-  state.events.push({ type: 'globeReroll', cost });
+  // 고정(keep = 후보 번호): 그 친구는 그대로 두고 나머지 둘만 새로
+  const held = keep != null ? o.globe[keep] ?? null : null;
+  if (held) { const fresh = pickGlobe(state, data, o.globe.map((c) => c.speciesId), 2); o.globe = o.globe.map((c, i) => (i === keep ? c : fresh.shift() ?? c)); }
+  else o.globe = pickGlobe(state, data, o.globe.map((c) => c.speciesId));
+  state.events.push({ type: 'globeReroll', cost, keep: held ? keep : null });
   return { ok: true, cost };
 }
 
 export function rollRewards(state, data) {
-  const pool = state.pool.filter((id) => data.unitById[id]);
-  const counts = {};
-  for (const u of [...state.field, ...state.bench]) if (u?.kind === 'base') counts[u.speciesId] = (counts[u.speciesId] ?? 0) + 1;
-  // 같은 종 쏠림 방지: 이미 많은 종은 덜 나옴
-  const w = pool.map((id) => 1 / (1 + 0.6 * (counts[id] ?? 0)));
+  // 같은 종 쏠림 방지 · 정들기 · 찜: globeWeights
   const picks = [];
-  const left = pool.map((id, i) => [id, w[i]]);
+  const left = globeWeights(state, data).map(([id, w]) => [id, w]);
   while (picks.length < 3 && left.length) {
     let t = state.rng() * left.reduce((s, [, v]) => s + v, 0);
     let i = left.findIndex(([, v]) => (t -= v) < 0); if (i < 0) i = 0;
@@ -1665,6 +1784,8 @@ export function rollRewards(state, data) {
   };
   // 하드: 보상 선택지 2개(하나는 막힘)
   if (state.hard) { const ks = ['globe', 'food', 'relic'].filter((k) => o[k]); o.dropped = ks[Math.floor(state.rng() * ks.length)]; }
+  // 일일 미션: 삼총사(새 친구 없음) · 맨몸(유물 없음) · 흉년(먹이 없음) — 그 보상이 막힘
+  { const ban = rule(state, 'trio') ? 'globe' : rule(state, 'bare') ? 'relic' : rule(state, 'famine') ? 'food' : null; if (ban) o.dropped = ban; }
   return o;
 }
 
@@ -2175,6 +2296,11 @@ export function autoRun(state, data, pick = null) {
       tickGauntlet(state, data, 0.5);
       state.events.length = 0;
       if (state.rally) useRally(state, data);   // 사람은 버튼을 누름
+      if (!state.noCommandBot && !commandTarget(state) && state.encTime > 2 && commandLeft(state, data) > 0) {   // 표적 찍기: 치유·뒷줄 → 약한 적
+        const es = state.enemies.filter(aliveE), heal = es.filter((e) => e.heal), back = es.filter((e) => e.style === 'support' || e.style === 'ranged');
+        const t = heal.length ? lowest(heal) : back.length ? lowest(back) : es.length ? lowest(es) : null;
+        if (t) commandFocus(state, data, t.eid);
+      }
       if (state.bossWarn) for (const u of fighters(state).filter((x) => laneOf(x.seat) === state.bossWarn.lane)) tapShield(state, u.uid);   // 예고된 라인은 눌러서 막음
       for (const m of state.raidMarks ?? []) tapShield(state, m.uid);   // 레이드 표식도 누름
       { const c = state.enemies.find((e) => aliveE(e) && e.raid?.cast?.need != null); if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(state, data); } }   // 보라 막대는 한 번만 톡

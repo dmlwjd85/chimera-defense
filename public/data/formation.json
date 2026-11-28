@@ -1,0 +1,27 @@
+{
+  "on": true,
+  "note": "2026-11-29 배치·역할 구성 보너스. 수치는 모두 % (공격 dmg·받는 피해 taken·공격 간격 interval은 음수가 빨라짐/덜 맞음). on=false 면 예전 규칙 그대로. 계산은 src/logic/formation.js",
+  "roleNames": { "bruiser": "브루저", "dealer": "딜러", "support": "서포터" },
+  "laneNames": ["윗줄", "가운데줄", "아랫줄"],
+  "misplace": {
+    "note": "자리를 잘못 서면 능력치 감소. badCols = 그 역할에게 나쁜 열(0 = 1열 앞 · 1 = 2열 · 2 = 3열 뒤)",
+    "dmg": -12,
+    "taken": 10,
+    "bad": { "bruiser": [2], "dealer": [0], "support": [0] },
+    "why": { "bruiser": "브루저는 앞에서 막아야 해요", "dealer": "딜러는 앞줄이 위험해요", "support": "서포터는 앞줄이 위험해요" }
+  },
+  "lane": {
+    "note": "한 줄(위·가운데·아래)에 minAnimals마리 이상, 서로 다른 역할이 minRoles가지 이상이면 그 줄 동물 모두 살짝 버프",
+    "minAnimals": 3,
+    "minRoles": 3,
+    "dmg": 6,
+    "taken": -6
+  },
+  "trio": {
+    "note": "한 역할이 min마리 이상이면 이점. bruiser = 아군 전체 받는 피해 감소 · dealer = 딜러 공격력·빠르기 · support = 아군 회복량·마력 회복",
+    "min": 3,
+    "bruiser": { "taken": -8 },
+    "dealer": { "dmg": 8, "interval": -5 },
+    "support": { "heal": 15, "mana": 15 }
+  }
+}

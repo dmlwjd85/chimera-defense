@@ -30,8 +30,8 @@ export class MidStage {
   busy() {
     const now = this.sc.time.now;
     const out = this.live.filter((l) => l.until > now).map((l) => l.rect);
-    // 힘싸움 막대(화면 위 띠)는 피해서
-    for (const b of this.sc.clashBars ?? []) out.push({ x0: b.x - 80, x1: b.x + 80, y0: b.y - 34, y1: b.y + 14 });
+    // 힘싸움 막대(화면 오른쪽 가장자리 판)는 피해서
+    for (const b of this.sc.clashBars ?? []) out.push({ x0: b.x - (b.hw ?? 80), x1: b.x + (b.hw ?? 80), y0: b.y - (b.hh ?? 34), y1: b.y + (b.hh ?? 14) });
     // 보스 시전 막대 판도 피해서(2026-11-28 "안가리게")
     for (const r of this.sc.raidFx?.castRects ?? []) out.push({ x0: r.x - 6, x1: r.x + r.w + 6, y0: r.y - 6, y1: r.y + r.h + 6 });
     // 왼쪽 위 실시간 딜 미터 판도 피해서

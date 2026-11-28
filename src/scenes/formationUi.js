@@ -4,6 +4,10 @@
 const FONT = { fontFamily: 'sans-serif', fontStyle: 'bold' };
 const ROW_Y = [144, 166], PILL_H = 20, MAX_X = 624;
 
+const ROLE_ICON = { bruiser: '🛡', dealer: '⚔', support: '✚' };
+/** 하이브리드(영물·키메라)면 두 역할 아이콘('🛡✚'), 아니면 null → 이름표가 예전 아이콘을 그대로 씀 */
+export const hybridIcons = (state, uid) => { const r = state?.formation?.on ? state.formation.roles?.[uid] : null; return r && r.length > 1 ? r.map((x) => ROLE_ICON[x] ?? '').join('') : null; };
+
 function clear(scene) {
   const f = scene._fmUi;
   if (!f) return;

@@ -109,3 +109,57 @@ test('formation.json을 끄면 보너스·감소가 하나도 안 붙음', () =>
   assert.deepEqual(st.formation.lines, []);
   assert.deepEqual(st.formation.byUid, {});
 });
+
+// ---- 하이브리드 포지션(영물·키메라) ----
+import { rolesOf } from '../src/logic/formation.js';
+const H = (uid, seat, ...roles) => ({ uid, seat, role: roles[0], roles });
+
+test('영물은 formation.json 표의 둘째 역할을, 키메라는 재료 동물의 역할을 겸함(그 밖은 한 역할)', () => {
+  const cfgD = D.formation, byId = D.unitById;
+  assert.deepEqual(rolesOf({ kind: 'base', stage: 'spirit', speciesId: 'bear' }, 'bruiser', cfgD, byId), ['bruiser', 'support']);
+  assert.deepEqual(rolesOf({ kind: 'base', stage: 'adult', speciesId: 'bear' }, 'bruiser', cfgD, byId), ['bruiser']);
+  assert.deepEqual(rolesOf({ kind: 'weak', stage: 'adult', parts: ['bear', 'rabbit'] }, 'dealer', cfgD, byId), ['dealer']);
+  // 곰(브루저) + 토끼(응원) 키메라
+  assert.deepEqual(rolesOf({ kind: 'chimera', speciesId: 'x', parts: ['bear', 'rabbit'] }, 'bruiser', cfgD, byId), ['bruiser', 'support']);
+  // 호랑이(딜러) + 늑대(딜러): 재료가 같으면 레시피 역할(브루저)이 둘째, 레시피도 같으면 한 역할
+  assert.deepEqual(rolesOf({ kind: 'chimera', speciesId: 'x', parts: ['tiger', 'wolf'] }, 'dealer', cfgD, byId, 'bruiser'), ['dealer', 'bruiser']);
+  assert.deepEqual(rolesOf({ kind: 'chimera', speciesId: 'x', parts: ['tiger', 'wolf'] }, 'dealer', cfgD, byId, 'technician'), ['dealer']);
+  // 직접 지정과 끄기
+  assert.deepEqual(rolesOf({ kind: 'chimera', speciesId: 'k', parts: ['tiger', 'wolf'] }, 'dealer', { hybrid: { chimera: { k: ['dealer', 'support'] } } }, byId), ['dealer', 'support']);
+  assert.deepEqual(rolesOf({ kind: 'base', stage: 'spirit', speciesId: 'bear' }, 'bruiser', { hybrid: { on: false } }, byId), ['bruiser']);
+  // 영물 표는 15종 모두 있고, 첫째 역할과 다른 값
+  for (const id of Object.keys(byId)) assert.ok(['bruiser', 'dealer', 'support'].includes(cfgD.hybrid.spirit[id]), id);
+});
+
+test('하이브리드: 역할 3마리 셈에 두 역할 모두 세고, 줄 골고루에도 두 역할이 들어감', () => {
+  // 브루저 2 + (브루저·서포터 겸) 1 → 브루저 3, 서포터 1
+  const f = formationInfo([U(1, S(0, 0), 'bruiser'), U(2, S(0, 1), 'bruiser'), H(3, S(0, 2), 'bruiser', 'support')], cfg);
+  assert.equal(f.counts.bruiser, 3); assert.equal(f.counts.support, 1); assert.deepEqual(f.trios, ['bruiser']);
+  assert.deepEqual(f.roles[3], ['bruiser', 'support']);
+  // 한 줄에 브루저 + (딜러·서포터 겸) + 딜러 → 세 역할이 모임
+  const lane = formationInfo([U(1, S(0, 1), 'bruiser'), H(2, S(1, 1), 'dealer', 'support'), U(3, S(2, 1), 'dealer')], cfg);
+  assert.deepEqual(lane.lanes, [1]);
+  // 겸직이 아니면 두 역할뿐이라 골고루 아님
+  assert.deepEqual(formationInfo([U(1, S(0, 1), 'bruiser'), U(2, S(1, 1), 'dealer'), U(3, S(2, 1), 'dealer')], cfg).lanes, []);
+});
+
+test('하이브리드: 두 역할 중 하나라도 맞는 자리면 감소 없음, 둘 다 나쁜 자리면 감소', () => {
+  // 딜러+브루저 겸: 앞줄(딜러엔 나쁨, 브루저엔 좋음) → 감소 없음
+  assert.deepEqual(formationInfo([H(1, S(0, 0), 'dealer', 'bruiser')], cfg).misplaced, []);
+  // 브루저+서포터 겸: 3열(브루저엔 나쁨, 서포터엔 좋음) → 없음
+  assert.deepEqual(formationInfo([H(1, S(2, 0), 'bruiser', 'support')], cfg).misplaced, []);
+  // 딜러+서포터 겸: 앞줄은 둘 다 나쁨 → 감소
+  assert.deepEqual(formationInfo([H(1, S(0, 0), 'dealer', 'support')], cfg).misplaced, [1]);
+  // 한 역할 딜러는 같은 자리에서 감소
+  assert.deepEqual(formationInfo([U(1, S(0, 0), 'dealer')], cfg).misplaced, [1]);
+});
+
+test('전투 연결: 영물이 앞줄(브루저 자리)에 서도 겸직이면 감소가 안 붙고, 이름표 아이콘용 roles가 state.formation에 있음', () => {
+  const st = setup([['tiger', 'spirit'], ['bear']]);
+  G.recommendSeats(st, D);
+  const tiger = st.field.find((u) => u.speciesId === 'tiger');
+  const to = st.seats.findIndex((x, i) => x == null && colOf(i) === 0);
+  G.moveAnimal(st, D, { where: 'seat', index: st.seats.indexOf(tiger.uid) }, { where: 'seat', index: to });
+  assert.deepEqual(st.formation.roles[tiger.uid], ['dealer', 'bruiser']);
+  assert.deepEqual(st.formation.misplaced, []);
+});

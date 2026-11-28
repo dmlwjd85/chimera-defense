@@ -14,7 +14,7 @@ import { eco, rollOffer, chooseRelic } from './relics.js';
 import { spellDef, spellCost } from './spells.js';
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
-import { formationInfo, roleFromStyle } from './formation.js';
+import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit } from './raid.js';
 
@@ -605,7 +605,7 @@ function addEnemy(state, data, id, wave, seatWant = null) {
 function formationOf(state, data) {
   const cfg = data.formation;
   if (state.phase === 'fight' && state.formation && state.formation.enc === state.enc) return state.formation;
-  const units = state.field.filter((u) => !u.resting && u.seat != null).map((u) => ({ uid: u.uid, seat: u.seat, role: roleFromStyle(styleOf(u)) }));
+  const units = state.field.filter((u) => !u.resting && u.seat != null).map((u) => { const role = roleFromStyle(styleOf(u)); return { uid: u.uid, seat: u.seat, role, roles: rolesOf(u, role, cfg, data.unitById, u.kind === 'chimera' ? data.recipeById?.[u.speciesId]?.role : null) }; });
   return (state.formation = { ...formationInfo(units, cfg), enc: state.enc });
 }
 

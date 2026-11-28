@@ -229,10 +229,11 @@ export function rankDot(scene, mv, tint) {
     const img = g.getImageData(0, 0, cv.width, cv.height), px = img.data;
     const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
     const map = new Map();
+    const mixO = scene.cache.json.get('battlefield')?.enemyLook?.outlineMix ?? 0.3;   // 테두리는 원래 어두운 외곽선에 등급 색을 살짝만 섞음(진하지 않게, 2026-11-29)
     for (const h of mv.palette ?? []) {
       const r = parseInt(h.slice(1, 3), 16), gg = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
       const k = (r << 16) | (gg << 8) | b;
-      if (Math.abs(r - 0x29) + Math.abs(gg - 0x1a) + Math.abs(b - 0x1f) < 24) map.set(k, [tr * 0.62, tg * 0.62, tb * 0.62]);   // 외곽선(#291a1f) → 등급 색 테두리(몸 색·눈은 그대로)
+      if (Math.abs(r - 0x29) + Math.abs(gg - 0x1a) + Math.abs(b - 0x1f) < 24) map.set(k, [0x29 + (tr * 0.62 - 0x29) * mixO, 0x1a + (tg * 0.62 - 0x1a) * mixO, 0x1f + (tb * 0.62 - 0x1f) * mixO]);   // 외곽선(#291a1f) → 등급 색 테두리(몸 색·눈은 그대로)
     }
     for (let i = 0; i < px.length; i += 4) {
       if (!px[i + 3]) continue;

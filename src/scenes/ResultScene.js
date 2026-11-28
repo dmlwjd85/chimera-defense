@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { writeSave, unlockGauge, setLegend } from '../logic/meta.js';
+import { writeSave, unlockGauge, setLegend, legendShown } from '../logic/meta.js';
 import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
@@ -60,13 +60,14 @@ export default class ResultScene extends Phaser.Scene {
     if (r.legends?.length) {
       const cur = save.legend;
       this.add.text(640, y, `⭐ 이 친구를 다음 스테이지에도 데려갈까요? (한 마리만, 어른으로 출전)${cur ? `  · 지금: ${cur.name}` : ''}`, style(16, '#ffd84d')).setOrigin(0.5);
-      const list = r.legends.slice(0, 3);
-      const btns = list.map((c, i) => button(this, 640 - (list.length - 1) * 110 + i * 220, y + 40, 200, 40, `데려가기: ${c.name}`, () => {
+      const list = legendShown(r.legends), perRow = 3;   // 6마리까지(한 줄 3개, 두 줄)
+      const pos = (i) => { const row = Math.floor(i / perRow), inRow = Math.min(perRow, list.length - row * perRow); return [640 - (inRow - 1) * 110 + (i % perRow) * 220, y + 40 + row * 48]; };
+      const btns = list.map((c, i) => button(this, ...pos(i), 200, 40, `데려가기: ${c.name}`, () => {
         setLegend(save, c); writeSave(storage, save);
         btns.forEach((b, k) => b.set(k === i ? `✔ ${list[k].name} 함께 감` : `데려가기: ${list[k].name}`));
         this.cameras.main.flash(200, 255, 230, 150);
       }, { size: 15, fill: 0x4a3d14, stroke: 0xffd84d }));
-      y += 96;
+      y += 96 + (list.length > perRow ? 48 : 0);
     }
 
     // 해금 게이지

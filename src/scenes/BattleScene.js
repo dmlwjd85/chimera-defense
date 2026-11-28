@@ -250,7 +250,7 @@ export default class BattleScene extends Phaser.Scene {
       const d = spellDef(this.data2, id), x = col(i), y = row(i);
       const ring = this.add.graphics().setDepth(2);
       const icon = this.add.text(x, y - 1, d.icon, style(16)).setOrigin(0.5).setDepth(3);
-      const cost = this.add.text(x + 11, y + 12, `${spellCost(this.state, this.data2, d)}`, style(10, '#9fd8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3);
+      const cost = this.add.text(x + 11, y + 12, `${spellCost(this.state, this.data2, d)}`, style(12, '#9fd8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3);
       this.add.text(x - 15, y - 17, KEYS[i], style(9, '#8899aa')).setDepth(3);
       const z = this.add.zone(x, y, 30, 36).setInteractive({ useHandCursor: true }).setDepth(4);
       z.on('pointerover', () => showTip(this, `${d.icon} ${d.name} · ${KIND_NAME[d.kind]} · 마력 ${spellCost(this.state, this.data2, d)}\n“${d.tale}”\n· ${d.desc}`, x, y - 60));

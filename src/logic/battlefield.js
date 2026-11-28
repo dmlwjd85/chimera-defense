@@ -24,6 +24,16 @@ export function fightLaneY(bf, art) {
   return laneFeet(b, art).map((f) => f - b.foot);
 }
 
+/** 줄별로 적 쪽으로 나오는 정도(px): 위 줄이 앞으로 살짝 나와 비스듬한 대형(윗칸이 아랫칸 뒤에 가려지지 않게). lane 0=위 */
+export function laneForward(bf, lane) {
+  const f = bfOf(bf).formation?.forward;
+  const v = Array.isArray(f) ? f[Math.max(0, Math.min(f.length - 1, lane ?? 1))] : 0;
+  return Number.isFinite(v) ? v : 0;
+}
+
+/** 우리 쪽(side 'u')은 오른쪽(적 쪽)으로, 적은 왼쪽으로 — 줄 대형 x 보정 */
+export const sideForward = (bf, side, lane) => (side === 'u' ? 1 : -1) * laneForward(bf, lane);
+
 /** 같은 라인 안에서 위아래로 비켜 설 수 있는 폭(다른 라인을 넘지 않게) */
 export function laneSpread(bf, art) {
   const f = laneFeet(bf, art);
@@ -83,3 +93,29 @@ export function labelBar(full) {
     ? { h: LABEL_BAR.full, y: LABEL_BAR.fullY, gy: LABEL_BAR.gaugeFullY }
     : { h: LABEL_BAR.compact, y: LABEL_BAR.compactY, gy: LABEL_BAR.gaugeCompactY };
 }
+
+/** 적 겉모습(2026-11-29): 힘(power)이 클수록 조금 크고 붉게. 값은 public/data/battlefield.json enemyLook.
+ *  in = { rank 0~3, elite 문자열|null, tier 'hard'|'hardcore'|'god'|null, hard 불리언, maxHp, medianHp(같은 교전 적 체력 가운데값), boss } */
+export function enemyLookOf(look, e = {}) {
+  const L = look ?? {};
+  const pMax = L.powerMax ?? 1.6;
+  const rank = (L.rank ?? [0, 0.4, 0.7, 1])[Math.max(0, Math.min(3, e.rank ?? 0))] ?? 0;
+  const elite = e.elite ? (L.elite ?? 0.5) : 0;
+  const tier = e.tier ? (L.tier?.[e.tier] ?? L.tier?.hard ?? 0) : e.hard ? (L.tier?.hard ?? 0) : 0;
+  const hpR = e.medianHp > 0 && e.maxHp > 0 ? Math.log2(e.maxHp / e.medianHp) : 0;
+  const hp = Math.max(0, Math.min(L.hp?.cap ?? 1.5, hpR)) * (L.hp?.perDoubling ?? 0.35);
+  const power = Math.max(0, Math.min(pMax, rank + elite + tier + hp));
+  const k = power / pMax;
+  const maxScale = e.boss ? (L.bossMaxScale ?? 1.05) : (L.maxScale ?? 1.16);
+  return { power, scale: 1 + (maxScale - 1) * k, tintMix: (L.tintMax ?? 0.3) * k };
+}
+
+/** 흰색(0xffffff)에서 color 쪽으로 mix(0~1)만큼 물들인 틴트 색 */
+export function tintToward(color, mix) {
+  const m = Math.max(0, Math.min(1, mix));
+  const ch = (sh) => Math.round(255 + (((color >> sh) & 255) - 255) * m);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+/** 색이 초록 계열인가(회복·유리 표시 고리를 흐리게 하려고) */
+export const isGreen = (c) => { if (typeof c !== 'number') return false; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > 150 && g > r + 25 && g > b + 25; };

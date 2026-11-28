@@ -150,6 +150,9 @@ export function legendCandidates(state) {
   return [...state.field, ...state.bench].filter((u) => u && (u.kind === 'chimera' || (u.kind === 'base' && u.stage === 'spirit')))
     .map((u) => ({ kind: u.kind, speciesId: u.speciesId, parts: u.parts ? [...u.parts] : null, traits: (u.traits ?? []).map((t) => ({ ...t, locked: false })), name: u.stats.name }));
 }
+/** 데려가기 목록에 한 번에 보이는 최대 마릿수(2026-11-29: 3 → 6, 출전 최대와 같게) */
+export const LEGEND_SHOW_MAX = 6;
+export const legendShown = (list) => (list ?? []).slice(0, LEGEND_SHOW_MAX);
 export function setLegend(save, card) { save.legend = card ? { ...card } : null; return true; }
 
 /** 해금 게이지: { pts, level, need, pending } — need = base + step × level */
@@ -463,8 +466,10 @@ export function shopOffers(save, data, rng = Math.random) {
   save.shop = { items: items.map((x) => ({ ...x, sold: false })) };
   return save.shop;
 }
+/** 새로 진열 값(2026-11-29: 글자는 5, 실제는 8이라 5~7이면 눌러도 조용히 안 되던 것을 한 곳으로) */
+export const SHOP_REROLL_COST = 8;
 export function rerollShop(save, data, rng = Math.random) {
-  const cost = 8;
+  const cost = SHOP_REROLL_COST;
   if ((save.pouch ?? 0) < cost) return { ok: false, reason: 'gold' };
   save.pouch -= cost; save.shop = null; shopOffers(save, data, rng);
   return { ok: true, cost };

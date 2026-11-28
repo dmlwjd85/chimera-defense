@@ -18,6 +18,10 @@
   "rare": 2,
   "epic": 3,
   "perEnc": 3,
+  "endless": {
+   "per": 2,
+   "record": 5
+  },
   "relicMult": {
    "normal": 1,
    "hard": 1.5,

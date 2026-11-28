@@ -11,6 +11,7 @@ const OFF = buildData({ ...loadRaw(), raid: {} });
 
 function fp(D, id, seed, hard) {
   const st = createGauntlet(D, id, seed * 7919, { hard, spells: ['meteor', 'wall'] });
+  st.noCommandBot = true;   // 지휘(표적 찍기, 2026-11-28)는 사람이 누르는 것 — 예전 결과와 견줄 때는 봇이 안 씀
   autoRun(st, D);
   return [id, seed, hard, st.result, st.enc, st.downs, st.life, Math.round(st.time * 100)].join(',');
 }

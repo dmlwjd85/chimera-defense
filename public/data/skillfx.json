@@ -240,34 +240,34 @@
   "ults": {
     "_설명": "필살기(종 = 키메라는 그때 쓰는 부위 동물). theme 색, release 터지는 모양, word 화면에 크게 뜨는 소리 글자, count 표적·입자 수",
     "bear": {
-      "theme": "earth",
-      "release": "quake",
+      "theme": "fire",
+      "release": "u_taunt",
       "aura": "gold",
-      "word": "쿠웅!",
+      "word": "으르렁!",
       "count": 6
     },
     "bison": {
       "theme": "earth",
-      "release": "stampede",
+      "release": "u_launch",
       "word": "우다다다!",
       "count": 5
     },
     "dog": {
       "theme": "fire",
-      "release": "guardHeal",
+      "release": "u_taunt",
       "word": "왈왈왈!",
       "count": 3
     },
     "ant": {
       "theme": "amber",
-      "release": "swarm",
+      "release": "u_spears",
       "word": "와글와글!",
       "count": 26
     },
     "frog": {
       "theme": "water",
-      "release": "rain",
-      "word": "쏴아아!",
+      "release": "u_quake",
+      "word": "쿵!",
       "count": 30
     },
     "tiger": {
@@ -278,55 +278,55 @@
     },
     "fox": {
       "theme": "foxfire",
-      "release": "wisps",
+      "release": "u_whirl",
       "word": "홀려라~",
       "count": 9
     },
     "rabbit": {
       "theme": "moon",
-      "release": "moon",
+      "release": "u_pit",
       "word": "쿵덕쿵덕!",
       "count": 8
     },
     "rooster": {
       "theme": "light",
-      "release": "dawn",
+      "release": "u_heal",
       "word": "꼬끼오!",
       "count": 12
     },
     "crow": {
-      "theme": "shadow",
-      "release": "feathers",
+      "theme": "gold",
+      "release": "u_beam",
       "word": "까아악!",
       "count": 16
     },
     "wolf": {
       "theme": "moon",
-      "release": "howl",
+      "release": "u_slash",
       "word": "아우우~",
       "count": 4
     },
     "eagle": {
       "theme": "thunder",
-      "release": "skybolt",
+      "release": "u_thunder",
       "word": "콰과광!",
       "count": 4
     },
     "bighorn": {
       "theme": "gold",
-      "release": "wall",
+      "release": "u_wall",
       "word": "탕!",
       "count": 3
     },
     "grasshopper": {
       "theme": "sound",
-      "release": "notes",
+      "release": "u_flag",
       "word": "랄랄라♪",
       "count": 14
     },
     "monkey": {
-      "theme": "wind",
-      "release": "clones",
+      "theme": "amber",
+      "release": "u_sticky",
       "word": "얍얍얍!",
       "count": 3
     },
@@ -433,7 +433,7 @@
     }
   },
   "releases": {
-    "_설명": "터지는 모양마다 걸리는 시간(travel: 쏘고 나서 맞을 때까지)",
+    "_설명": "터지는 모양마다 걸리는 시간(travel: 쏘고 나서 맞을 때까지) · u_* 는 역할별 필살기(2026-11-29)",
     "quake": {
       "travel": 260
     },
@@ -484,6 +484,45 @@
     },
     "pillar": {
       "travel": 200
+    },
+    "u_taunt": {
+      "travel": 160
+    },
+    "u_launch": {
+      "travel": 300
+    },
+    "u_wall": {
+      "travel": 200
+    },
+    "u_spears": {
+      "travel": 260
+    },
+    "u_quake": {
+      "travel": 240
+    },
+    "u_pit": {
+      "travel": 240
+    },
+    "u_sticky": {
+      "travel": 300
+    },
+    "u_heal": {
+      "travel": 200
+    },
+    "u_flag": {
+      "travel": 200
+    },
+    "u_slash": {
+      "travel": 520
+    },
+    "u_thunder": {
+      "travel": 420
+    },
+    "u_beam": {
+      "travel": 160
+    },
+    "u_whirl": {
+      "travel": 380
     }
   },
   "number": {

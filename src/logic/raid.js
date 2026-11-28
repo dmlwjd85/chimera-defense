@@ -460,6 +460,13 @@ export function raidUlt(state, data, id) {
   if (id === 'frog') for (const u of state.field) { u.raidPoison = 0; u.raidCurse = 0; }
 }
 
+/** 마법(되돌이 바람)으로 보스 시전 끊기 +pts. 끊을 막대가 있었으면 true */
+export function raidSpellCut(state, data, pts) {
+  let hit = false;
+  for (const e of state.enemies.filter((x) => alive(x) && x.raid?.cast?.need != null)) { addPts(state, data, e, pts, 'spell'); hit = true; }
+  return hit;
+}
+
 /** 손조작: 보라 시전 막대를 누르면 응원 톡 1번을 써서 끊기 +1 */
 export function raidTap(state, data) {
   if (state.phase !== 'fight') return { ok: false, reason: 'noFight' };

@@ -54,7 +54,7 @@ test('신화급·키메라는 일반보다 크고 화려함', () => {
 test('계획: 키메라 필살기는 쓴 부위 모양 + 둘째 부위 색', () => {
   const u = { kind: 'chimera', parts: ['fox', 'tiger'], stats: {} };
   const p = planFx(cfg, { u, move: 'ult', kind: 'fox', units: D.unitById });
-  assert.equal(p.release, 'wisps'); assert.equal(p.theme, 'foxfire'); assert.equal(p.theme2, 'thunder'); assert.equal(p.tier, 'chimera');
+  assert.equal(p.release, 'u_whirl'); assert.equal(p.theme, 'foxfire'); assert.equal(p.theme2, 'thunder'); assert.equal(p.tier, 'chimera');
   assert.ok(p.banner);
 });
 

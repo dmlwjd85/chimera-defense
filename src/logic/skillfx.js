@@ -1,7 +1,9 @@
 // 스킬 이펙트 계획(순수 함수, 시험 가능). 값은 public/data/skillfx.json 한 곳에 둠.
 // 장면(src/scenes/skillfx.js)은 여기서 받은 계획대로 도트 입자·모양을 그리기만 함.
 
-export const RELEASES = ['quake', 'stampede', 'guardHeal', 'swarm', 'rain', 'roar', 'wisps', 'moon', 'dawn', 'feathers', 'howl', 'skybolt', 'wall', 'notes', 'clones', 'slam', 'pillar'];
+import { ULT_RELEASES } from './ultimates.js';
+
+export const RELEASES = ['quake', 'stampede', 'guardHeal', 'swarm', 'rain', 'roar', 'wisps', 'moon', 'dawn', 'feathers', 'howl', 'skybolt', 'wall', 'notes', 'clones', 'slam', 'pillar', ...ULT_RELEASES];   // 뒤쪽 13개: 역할별 필살기(ultimates.json)
 
 /** '#rrggbb' → 0xrrggbb */
 export const hex = (s) => (typeof s === 'number' ? s : parseInt(String(s).replace('#', ''), 16) || 0);

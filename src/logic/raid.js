@@ -22,6 +22,14 @@ export function raidElement(data, id) {
   return R.element;
 }
 
+/** raid.json 보스 한 마리의 기술에서 불려 나오는 적 id들(enemy·spawn 글자 칸을 모두 훑음: 난이도 덮어쓰기 tiers·단계 phaseMods 포함) */
+export function raidSummonIds(bossId, data) {
+  const out = new Set(), R = data?.raid?.bosses?.[bossId];
+  const walk = (o) => { if (!o || typeof o !== 'object') return; for (const [k, v] of Object.entries(o)) { if ((k === 'enemy' || k === 'spawn') && typeof v === 'string' && data?.enemyById?.[v]) out.add(v); walk(v); } };
+  walk(R);
+  return out;
+}
+
 const TIER_CHAIN = { normal: [], hard: ['hard'], hardcore: ['hard', 'hardcore'], god: ['hard', 'hardcore', 'god'] };
 export const tierKey = (state) => (state.tier === 'god' ? 'god' : state.tier ? 'hardcore' : state.hard ? 'hard' : 'normal');
 const alive = (x) => x && x.hp > 0;

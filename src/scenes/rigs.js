@@ -5,6 +5,7 @@ import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
+import { raidSummonIds } from '../logic/raid.js';
 
 /** Queue every rig JSON in Boot's preload. */
 export function preloadRigs(scene) {
@@ -186,6 +187,8 @@ export function stageEnemyIds(stage, data) {
   for (const w of stage?.waves ?? []) { for (const id of Object.keys(w.mix ?? {})) ids.add(id); for (const id of w.extra ?? []) ids.add(id); }
   if (stage?.boss) ids.add(stage.boss);
   for (const id of [...ids]) { const p = data?.enemyById?.[id]?.pattern; if (p?.enemy) ids.add(p.enemy); }
+  // 보스 레이드가 불러내는 졸개·장판에서 나오는 적(raid.json의 enemy·spawn)도 같이 — 안 불러오면 예전 조각 그림으로 나옴(모든 난이도)
+  for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
   // 새 보스는 아직 전용 그림이 없어 기존 그림(skin)에 색만 입힘 → 그 그림 시트도 불러옴
   for (const id of [...ids]) { const sk = data?.enemyById?.[id]?.skin; if (sk) ids.add(sk); }
   // 보스 단계 그림(하드·하드코어)도 같이(시트 둘뿐)

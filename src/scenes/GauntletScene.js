@@ -17,7 +17,7 @@ import { mergePreview, mergeResultView, needsMergeConfirm } from '../logic/merge
 import { Globe, HAB_SPOT } from './globe.js';
 import { dotOn, dotify } from './dotfx.js';
 import { stageProfile } from '../logic/matchup.js';
-import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD, sideForward } from '../logic/battlefield.js';
+import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD, sideForward, enemyLookOf, tintToward } from '../logic/battlefield.js';
 import { MidStage } from './midstage.js';
 import { SkillFX } from './skillfx.js';
 import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고(시전 막대·표식·장판)
@@ -691,7 +691,8 @@ export default class GauntletScene extends Phaser.Scene {
     const shadow = this.add.ellipse(0, 34, size * 2, 16, 0x000000, e.flying ? 0.15 : 0.35).setVisible(!!this.BF.unitShadows);
     const ring = this.add.ellipse(0, 34, size * 2.4, 24).setStrokeStyle(3, 0xff6b5a, 0);
     const top = -(px * 0.7) - 6;
-    const rankRing = e.rank ? this.add.ellipse(0, 36, size * 2.2, 20).setStrokeStyle(3, gcfg(this.D).ranks[e.rank].tint, 0.9).setFillStyle(gcfg(this.D).ranks[e.rank].tint, 0.15) : null;
+    const EL = this.BF.enemyLook ?? {};   // 겉모습 설정(battlefield.json enemyLook): 테두리는 얇고 연하게
+    const rankRing = e.rank ? this.add.ellipse(0, 36, size * 2.2, 20).setStrokeStyle(EL.ringWidth ?? 1, gcfg(this.D).ranks[e.rank].tint, EL.ringAlpha ?? 0.45).setFillStyle(gcfg(this.D).ranks[e.rank].tint, EL.ringFill ?? 0.06) : null;
     const bw = e.boss ? 110 : 66;
     const barBg = this.add.rectangle(0, 48, bw, 8, 0x000000);
     const bar = this.add.rectangle(-bw / 2, 48, bw, 8, e.boss ? 0xff6b5a : 0x9b6cf0).setOrigin(0, 0.5);
@@ -705,9 +706,14 @@ export default class GauntletScene extends Phaser.Scene {
     const name = this.add.text(0, 67, `${STYLE_ICON[e.style] ?? ''}${this.D.config.elements.defs[e.element]?.icon ?? ''} ${e.name ?? def.name}${e.elite ? ' ' + ELITE[e.elite] : ''}`, style(e.boss ? 15 : 12, e.boss ? '#ffcccc' : rankCol ?? '#d8ccff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     const tag = this.add.text(0, top, '', style(12, '#c4a6ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 1);
     // 난이도 후광: 몸 뒤에 은은하게 숨쉬는 빛(하드 붉은 · 하드코어 보라 · 신계 금빛). 보스는 더 크게
-    const halo = TIER ? this.add.ellipse(0, -px * 0.32, px * (e.boss ? 1.25 : 1.0), px * (e.boss ? 1.25 : 1.0), TIER.glow, 0.18).setBlendMode(Phaser.BlendModes.ADD) : null;
-    if (halo) this.tweens.add({ targets: halo, alpha: { from: 0.18, to: 0.42 }, scale: { from: 0.92, to: 1.08 }, duration: 900 + (e.eid % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    const tierRing = TIER ? this.add.ellipse(0, 36, size * 2.3, 20).setStrokeStyle(2, TIER.c, 0.85) : null;
+    const HA = EL.haloAlpha ?? [0.06, 0.16];
+    const halo = TIER ? this.add.ellipse(0, -px * 0.32, px * (e.boss ? 1.25 : 1.0), px * (e.boss ? 1.25 : 1.0), TIER.glow, HA[0]).setBlendMode(Phaser.BlendModes.ADD) : null;
+    if (halo) this.tweens.add({ targets: halo, alpha: { from: HA[0], to: HA[1] }, scale: { from: 0.92, to: 1.08 }, duration: 900 + (e.eid % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    const tierRing = TIER ? this.add.ellipse(0, 36, size * 2.3, 20).setStrokeStyle(EL.ringWidth ?? 1, TIER.c, EL.ringAlpha ?? 0.45) : null;
+    // 크기·색: 등급·정예·난이도·체력이 높을수록 조금 크고 붉게(강한 적이 한눈에). 보스는 크기 변화가 아주 작음
+    const alive = this.state.enemies.filter((x) => !x.boss && x.hp > 0).map((x) => x.maxHp).sort((a, b) => a - b), median = alive.length ? alive[alive.length >> 1] : e.maxHp;
+    const look = enemyLookOf(EL, { rank: e.rank ?? 0, elite: e.elite ?? null, tier: this.state.tier ?? null, hard: !!this.state.hard, maxHp: e.maxHp, medianHp: median, boss: !!e.boss });
+    if (look.tintMix > 0.01 && rig?.view && !rig.ranked && !e.tint && !R) rig.view.tint = tintToward(parseInt((EL.tintColor ?? '#ff8f7a').slice(1), 16), look.tintMix);
     c.add([halo, shadow, tierRing, rankRing, ring, holder, barBg, bar, gBg, gBar, name, tag].filter(Boolean));
     holder.y = 34;
     rig?.inst.play('idle', { loop: true });
@@ -718,7 +724,7 @@ export default class GauntletScene extends Phaser.Scene {
     c.on('pointerout', () => this.hoverLabel('e' + e.eid, false));
     c.on('pointerup', () => { if (this.state?.phase === 'fight') this.peekLabel('e' + e.eid); });
     this.tweens.add({ targets: c, x: at.x, alpha: 1, duration: 420, ease: 'Cubic.out' });
-    return { c, rig, holder, body, bar, barBg, gBg, gBar, ring, name, tag, ox: 0, oy: 0, z: 1, lastHp: e.hp, eid: e.eid, px, size, entering: true, lunge: null, cu: null };
+    return { c, rig, holder, body, bar, barBg, gBg, gBar, ring, name, tag, ox: 0, oy: 0, z: 1, lastHp: e.hp, eid: e.eid, px, size, entering: true, lunge: null, cu: null, look };
   }
 
   /** 교전 중 이름표(2026-11-27 선생님 "교전 중엔 이름표 줄이거나 누를 때만 보이게"): 평소엔 이름 글자를 숨기고 체력바만 얇게. 올리거나 누르면 잠깐 전부. 정비는 지금처럼 전부. */
@@ -1078,7 +1084,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
       }
       const peekE = this.labelOpen('e' + e.eid);
-      v.c.setScale(at.s * v.z).setDepth(v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
+      v.c.setScale(at.s * v.z * (v.look?.scale ?? 1)).setDepth(v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
       if (!v.dying && e.hp > 0) this.applyLabel(v, peekE);
       if ((v.lean || v.c.angle) && !v.dying && !(s.phase === 'fight' && cl) && !this.tweens.isTweening(v.c)) { v.lean = 0; v.c.setAngle(0); }
       { const fr = this.clar ? this.clar.decorate(v, this.clar.frac('e' + e.eid, e), s.phase === 'fight' && e.hp > 0 && (e.shieldLeft > 0 || e.elite === 'shield'), this.realDt || 0.016) : e.hp / e.maxHp;
@@ -1648,7 +1654,7 @@ export default class GauntletScene extends Phaser.Scene {
     const now = this.time.now;
     v.healFlash = now + 420;
     v.healAcc = (v.healAcc ?? 0) + Math.max(0, amt);
-    this.fx.burst?.('rise', v.c.x, v.c.y + 10, 5, 0x7dff9a);
+    this.fx.burst?.('rise', v.c.x, v.c.y + 34, this.BF.healFx?.riseCount ?? 3, 0x7dff9a);   // 발밑에서 올라옴(몸 한가운데를 덮지 않게)
     for (let i = 0; i < 3; i++) this.time.delayedCall(i * 90, () => { if (v.c.scene) this.pop(v.c.x - 22 + i * 22 + (Math.random() - 0.5) * 8, v.c.y - 30 - i * 8, '✚', '#7dff9a', 13, 34, 160); });
     if (now - (v.healNumAt ?? -1e9) < 700) return;
     v.healNumAt = now;

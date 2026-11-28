@@ -49,6 +49,9 @@ export const STRIKE = {
   cheese_thief: 'drop', thunderbird: 'dive', phoenix: 'dive', fox: 'foxfire', frog: 'bubble', bullfrog: 'bubble', rooster: 'song', grasshopper: 'song',
 };
 
+/** 색이 초록 계열인가(회복·유리 표시 고리를 흐리게 하려고) */
+export const isGreen = (c) => { if (typeof c !== 'number') return false; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > 150 && g > r + 25 && g > b + 25; };
+
 export class FX {
   /** 도트 이펙트 한 번 재생(pixelfx 시트). 도트 1칸 = 화면 2px(DOT_PX)로 캐릭터와 같은 크기. 없으면 false. */
   pfx(name, x, y, opts = {}) {
@@ -115,8 +118,11 @@ export class FX {
 
   ring(x, y, color = 'white', size = 1, dur = 380) {
     if (!this.ok) return;
-    const r = this.scene.add.image(x, y, 'fx-ring').setDepth(1590).setBlendMode('ADD').setTint(TINT[color] ?? color).setScale(0.1).setAlpha(0.95);
-    this.scene.tweens.add({ targets: r, scaleX: size, scaleY: size * 0.55, alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
+    const tint = TINT[color] ?? color;
+    // 초록 회복 고리(2026-11-29 선생님 "초록 타원이 캐릭터를 진하게 가림"): 흐리게·납작하게·몸 뒤(땅 위)로 — 발밑 바닥에만 은은히 번짐(battlefield.json healFx)
+    const H = isGreen(tint) ? (this.scene.BF?.healFx ?? { ringAlpha: 0.3, ringFlat: 0.34, ringSize: 0.8, depth: 90 }) : null;
+    const r = this.scene.add.image(x, y, 'fx-ring').setDepth(H ? (H.depth ?? 90) : 1590).setBlendMode('ADD').setTint(tint).setScale(0.1).setAlpha(H ? (H.ringAlpha ?? 0.3) : 0.95);
+    this.scene.tweens.add({ targets: r, scaleX: size * (H ? H.ringSize ?? 0.8 : 1), scaleY: size * (H ? (H.ringSize ?? 0.8) * (H.ringFlat ?? 0.34) : 0.55), alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
   }
 
   /**

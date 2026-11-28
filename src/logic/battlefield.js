@@ -93,3 +93,26 @@ export function labelBar(full) {
     ? { h: LABEL_BAR.full, y: LABEL_BAR.fullY, gy: LABEL_BAR.gaugeFullY }
     : { h: LABEL_BAR.compact, y: LABEL_BAR.compactY, gy: LABEL_BAR.gaugeCompactY };
 }
+
+/** 적 겉모습(2026-11-29): 힘(power)이 클수록 조금 크고 붉게. 값은 public/data/battlefield.json enemyLook.
+ *  in = { rank 0~3, elite 문자열|null, tier 'hard'|'hardcore'|'god'|null, hard 불리언, maxHp, medianHp(같은 교전 적 체력 가운데값), boss } */
+export function enemyLookOf(look, e = {}) {
+  const L = look ?? {};
+  const pMax = L.powerMax ?? 1.6;
+  const rank = (L.rank ?? [0, 0.4, 0.7, 1])[Math.max(0, Math.min(3, e.rank ?? 0))] ?? 0;
+  const elite = e.elite ? (L.elite ?? 0.5) : 0;
+  const tier = e.tier ? (L.tier?.[e.tier] ?? L.tier?.hard ?? 0) : e.hard ? (L.tier?.hard ?? 0) : 0;
+  const hpR = e.medianHp > 0 && e.maxHp > 0 ? Math.log2(e.maxHp / e.medianHp) : 0;
+  const hp = Math.max(0, Math.min(L.hp?.cap ?? 1.5, hpR)) * (L.hp?.perDoubling ?? 0.35);
+  const power = Math.max(0, Math.min(pMax, rank + elite + tier + hp));
+  const k = power / pMax;
+  const maxScale = e.boss ? (L.bossMaxScale ?? 1.05) : (L.maxScale ?? 1.16);
+  return { power, scale: 1 + (maxScale - 1) * k, tintMix: (L.tintMax ?? 0.3) * k };
+}
+
+/** 흰색(0xffffff)에서 color 쪽으로 mix(0~1)만큼 물들인 틴트 색 */
+export function tintToward(color, mix) {
+  const m = Math.max(0, Math.min(1, mix));
+  const ch = (sh) => Math.round(255 + (((color >> sh) & 255) - 255) * m);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}

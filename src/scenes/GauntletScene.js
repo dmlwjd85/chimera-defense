@@ -9,6 +9,9 @@ import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createG
 import { spellDef, spellCost } from '../logic/spells.js';
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
 import { SpellFX } from './spellfx.js';
+import { spendMsg } from '../logic/spendMsg.js';
+import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(정비 메뉴 · 전투 중 꾹 누르기)
+import { globeNeedsSpin, markGlobeSpun } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
@@ -450,7 +453,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.muteBtn = button(this, 770, 662, 52, 48, isMuted() ? '🔇' : '🔊', () => { setMuted(!isMuted()); unlockAudio(); this.muteBtn.set(isMuted() ? '🔇' : '🔊'); sfx('click'); }, { depth: 1802, size: 18, tip: '소리 켜기/끄기' });
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
     this.spellBtns = (s.spells ?? []).slice(-3).map((id, i) => {
-      const def = spellDef(this.D, id), mp = spellCost(s, this.D, def);   // 마력 소모량을 단추에 숫자로(유물·특성으로 줄면 그 값)
+      const def = spellDef(this.D, id);
+      const mp = spellCost(s, this.D, def);   // 마력 소모량(#110과 같은 spellCost, 유물·특성으로 줄면 그 값)
       const x = 990 + i * 96, glow = this.add.graphics().setDepth(1801);
       return { id, def, x, glow, label: '', btn: button(this, x, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
@@ -675,10 +679,19 @@ export default class GauntletScene extends Phaser.Scene {
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; this.dropUnit(v); });
     c.on('pointerover', () => this.hoverLabel('u' + u.uid, true));
     c.on('pointerout', () => this.hoverLabel('u' + u.uid, false));
+    // 전투 중 꾹 누르기(0.45초)·오른쪽 클릭 → 상세보기(전투는 멈춤). 짧게 누르면 예전처럼 보호막
+    c.on('pointerdown', (p) => {
+      if (this.modalOpen || this.state?.phase !== 'fight') return;
+      if (p.rightButtonDown?.()) { v.lpFired = true; this.openDetail(u.uid); return; }
+      v.lp?.remove(); v.lp = this.time.delayedCall(450, () => { v.lp = null; v.lpFired = true; this.openDetail(u.uid); });
+    });
+    c.on('pointerout', () => { v.lp?.remove(); v.lp = null; });
     c.on('pointerup', (p) => {
+      v.lp?.remove(); v.lp = null;
+      if (v.lpFired) { v.lpFired = false; return; }
       if (v.dragging || this.modalOpen) return;
       if (this.pickFood) { this.feed(u.uid); return; }
-      if (this.state?.phase === 'fight') { this.peekLabel('u' + u.uid); const r = tapShield(this.state, u.uid); if (!r.ok && r.reason === 'noTaps') this.toast('보호막은 교전마다 3번'); return; }
+      if (this.state?.phase === 'fight') { if (!GauntletScene.detailHinted) { GauntletScene.detailHinted = true; this.toast('💡 동물을 꾹 누르면 기술·능력치를 볼 수 있어요 (전투는 멈춰요)', '#9fe0ff'); } this.peekLabel('u' + u.uid); const r = tapShield(this.state, u.uid); if (!r.ok && r.reason === 'noTaps') this.toast('보호막은 교전마다 3번'); return; }
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
       if (this.state?.phase === 'regroup' && Math.hypot(p.upX - p.downX, p.upY - p.downY) < 8) this.unitMenu(u, v);
     });
@@ -924,7 +937,7 @@ export default class GauntletScene extends Phaser.Scene {
     const k = this.slow > 0 ? 0.25 : 1;
     // 기본 속도 늦춤(2026-11-27): 전투 시계 전체를 viewTempo배로(밸런스는 그대로, 한 수 한 수가 보이게). ×1.5 · ×2는 그 위에 곱함
     const base = gcfg(this.D).viewTempo ?? 1;
-    const dt = this.state.phase === 'fight' && !(this.paused > 0) && !this.lessonHold && !this.leaving ? real * this.speed * base * k : 0;
+    const dt = this.state.phase === 'fight' && !(this.paused > 0) && !this.lessonHold && !this.detailHold && !this.leaving ? real * this.speed * base * k : 0;
     const fightNow = this.state.phase === 'fight';
     if (fightNow && !this.meterWas) this.meterStart();
     if (dt > 0) tickGauntlet(this.state, this.D, dt);
@@ -2588,7 +2601,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!s.prelude) {
       // 치료(2026-11-27): 이긴 뒤 저절로는 조금만 차고, 나머지는 금화로. 다친 만큼 값
       const pc = healCost(s, D, s.field), used = pc <= 0;
-      const pb = this.addUi(button(this, 770, 452, 170, 34, used ? '🩹 다 나음' : `🩹 모두 치료 💰${pc}`, () => { const r = healUnits(s, D); if (!r.ok) { this.toast(r.reason === 'gold' ? '금화가 모자람' : '다친 동물이 없음'); return; } sfx('heal'); this.goldText?.setText(`💰 ${s.gold}`); this.toast(`🩹 ${r.n}마리 체력 가득 (💰${r.cost})`, '#9cff6b'); this.showRegroup(); }, { depth: 2002, size: 14, fill: 0x1d4a3a, stroke: 0x9cff6b, tip: '싸우고 나면 체력이 조금만 차요. 금화로 출전 동물 모두 가득 채움(다친 만큼 값)' }));
+      const pb = this.addUi(button(this, 770, 452, 170, 34, used ? '🩹 다 나음' : `🩹 모두 치료 💰${pc}`, () => { const r = healUnits(s, D); if (!r.ok) { this.toast(spendMsg('healAll', r.reason)); return; } sfx('heal'); this.goldText?.setText(`💰 ${s.gold}`); this.toast(`🩹 ${r.n}마리 체력 가득 (💰${r.cost})`, '#9cff6b'); this.showRegroup(); }, { depth: 2002, size: 14, fill: 0x1d4a3a, stroke: 0x9cff6b, tip: '싸우고 나면 체력이 조금만 차요. 금화로 출전 동물 모두 가득 채움(다친 만큼 값)' }));
       pb.setEnabled(!used && s.gold >= pc);
       // 부상·보름달 안내
       const hurt = s.field.filter((u) => u.resting);
@@ -2635,7 +2648,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s.prelude) return;
     add(this.add.text(684, 184, o?.taken ? `보상 ✔${o.bought ? ` (+${o.bought})` : ''}` : o?.bought ? '하나 더 고르기' : '보상 1개', style(18, '#ffffff')).setDepth(2001));
     // 금화로 하나 더
-    if (o?.taken) { const c = extraCost(s, D); const bb = add(button(this, 1150, 192, 170, 34, this.textures.exists('icon-coin') ? `     ${c} 하나 더` : `💰${c} 하나 더`, () => { const r = buyExtraReward(s, D); if (!r.ok) { this.toast('금화가 모자람'); return; } sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); this.drawRewards(); }, { depth: 2003, size: 14, fill: s.gold >= c ? 0x5a4a14 : 0x333333, stroke: 0xffd84d })); bb.setEnabled(s.gold >= c); if (this.textures.exists('icon-coin')) add(pixIcon(this, 'coin', 1150 - 52, 192, 28).setDepth(2004)); }
+    if (o?.taken) { const c = extraCost(s, D), canMore = (o.bought ?? 0) < (gcfg(D).extraMax ?? 2); const bb = add(button(this, 1150, 192, 170, 34, !canMore ? '하나 더 다 씀 ✔' : this.textures.exists('icon-coin') ? `     ${c} 하나 더` : `💰${c} 하나 더`, () => { const r = buyExtraReward(s, D); if (!r.ok) { this.toast(spendMsg('extra', r.reason)); return; } sfx('coin'); this.goldText?.setText(`💰 ${s.gold}`); this.drawRewards(); }, { depth: 2003, size: 14, fill: canMore && s.gold >= c ? 0x5a4a14 : 0x333333, stroke: 0xffd84d })); bb.setEnabled(canMore && s.gold >= c); if (canMore && this.textures.exists('icon-coin')) add(pixIcon(this, 'coin', 1150 - 52, 192, 28).setDepth(2004)); }
     if (!o) return;
     if (o.taken) this.tutAt('reward');
     const y = 214, w = 180;
@@ -2710,7 +2723,8 @@ export default class GauntletScene extends Phaser.Scene {
   /** 지구본 카드를 누르면: 화면 가운데 큰 지구본으로 다가가(클로즈업) 빙글빙글 → 첫 후보의 대륙·사는 곳에 핀 → 망원경 빛 → 고르기 카드 */
   spinGlobe() {
     const s = this.state, first = s.offer?.globe?.[0] && this.D.unitById[s.offer.globe[0].speciesId];
-    if (!first || this.globeSpin) { this.showGlobe(); return; }
+    if (!first || this.globeSpin || !globeNeedsSpin(s.offer)) { this.showGlobe(); return; }   // 이미 한 번 봤으면(먹이 갔다가 돌아옴) 바로 고르기
+    markGlobeSpun(s.offer);
     this.globeSpin = true; sfx('summon');
     const CN = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' }, HN = { forest: '숲', field: '들판', village: '마을', plains: '초원', mountain: '산', wetland: '습지' };
     const objs = [];
@@ -2776,7 +2790,7 @@ export default class GauntletScene extends Phaser.Scene {
         hideTip(this);
         const r = rerollGlobe(s, D, this.globeKeep);
         if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.cameras.main.flash(80, 255, 240, 200); } else this.spinGlobe(); }
-        else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : '이번엔 더 못 돌려요', '#ff8a7a');
+        else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
       }, { depth: 2004, size: 13, fill: 0x2b2410, stroke: 0xf2b544, tip: `다른 친구를 다시 뽑아요 · 📌 고정한 친구는 남아요 · 남은 ${left}번 · 돌릴수록 비싸져요` }));
       if (!can) b.setEnabled(false);
     }
@@ -2910,16 +2924,26 @@ export default class GauntletScene extends Phaser.Scene {
     if (this.hidePrev) this.prevUi.forEach((m) => m.setVisible?.(false));   // 지구본 확률 줄이 그 자리를 씀
   }
 
+  /** 동물 상세보기 창(기술·필살기·타고난 스킬·특성·능력치). 전투 중이면 닫을 때까지 멈춤 */
+  openDetail(uid) {
+    const u = [...(this.state?.field ?? []), ...(this.state?.bench ?? [])].find((x) => x && x.uid === uid);
+    if (!u || this.leaving) return;
+    this.menuObjs?.forEach((o) => o.destroy()); this.menuObjs = null;
+    sfx('click');
+    showAnimalDetail(this, u, this.D);
+  }
+
   /** 정비 때 동물을 누르면 작은 메뉴: 부활(금화) · 태세(신화급·키메라) · 놓아주기 */
   unitMenu(u, v) {
     this.menuObjs?.forEach((o) => o.destroy());
     const s = this.state, x = Math.max(90, Math.min(560, v.c.x)), items = [];
     let y = v.c.y - 120;
-    if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(r.reason === 'gold' ? '금화 부족 — 후보와 바꿔도 돼요' : '못 함'); else { this.toast(`🩹 ${u.stats.name} 다 나음!`, '#9cff6b'); sfx('heal'); } }]);
-    else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`🩹 체력 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : r.reason === 'gold' ? '금화가 모자람' : '못 함', r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) sfx('heal'); }]);
+    items.push(['📖 상세 보기', () => this.openDetail(u.uid)]);
+    if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(spendMsg('treat', r.reason)); else { this.toast(`🩹 ${u.stats.name} 다 나음!`, '#9cff6b'); sfx('heal'); } }]);
+    else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`🩹 체력 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : spendMsg('heal', r.reason), r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) sfx('heal'); }]);
     if (canStance(u)) items.push([`${STANCE_NAME[u.prefStance] ?? '자동'} 태세`, () => cyclePrefStance(s, u.uid)]);
     if (this.save?.advanced && buildSet(u)) { const B = u.build ? BUILDS[u.build] : null; items.push([`🔧 ${B ? `${B.icon} ${B.name}` : '추천'}`, () => { const r = cycleBuild(s, this.D, u.uid); if (r.ok) { const nb = r.build ? BUILDS[r.build] : null; this.toast(nb ? `${u.stats.name} ${nb.icon} ${nb.name} — ${nb.tip}` : `${u.stats.name} 추천 역할`, '#c4a6ff'); if (this.save) { this.save.builds ??= {}; if (r.build) this.save.builds[u.speciesId] = r.build; else delete this.save.builds[u.speciesId]; } } }]); }
-    if (s.field.includes(u)) items.push([`🔨 단련 💰${trainCost(s, this.D, u)}`, () => { const r = trainUnit(s, this.D, u.uid); this.toast(r.ok ? `🔨 ${u.stats.name} 피해 +${gcfg(this.D).trainDmg}% (${r.n}번째)` : r.reason === 'gold' ? '금화가 모자람' : '더는 단련 못 함(3번까지)', r.ok ? '#ffd84d' : '#ffffff'); }]);
+    if (s.field.includes(u)) items.push([`🔨 단련 💰${trainCost(s, this.D, u)}`, () => { const r = trainUnit(s, this.D, u.uid); this.toast(r.ok ? `🔨 ${u.stats.name} 피해 +${gcfg(this.D).trainDmg}% (${r.n}번째)` : spendMsg('train', r.reason), r.ok ? '#ffd84d' : '#ffffff'); }]);
     items.push([s.star === u.uid ? '⭐ 주인공 해제' : '⭐ 주인공', () => { setStar(s, this.D, u.uid); this.toast(s.star === u.uid ? `⭐ ${u.stats.name} 주인공! 혼자 세지고 동료는 조금 약해짐` : '주인공 해제', '#ffd84d'); }]);
     const tc = (s.tLevel ?? 2) > 0 && tacticOf(u, gcfg(this.D));
     if (tc) items.push([`작전 ${TACTIC_LABEL[tc]}`, () => { const r = cycleTactic(s, this.D, u.uid); if (r.ok) { this.toast(`${u.stats.name} ${TACTIC_LABEL[r.tactic]} — ${TACTIC_TIP[r.tactic]}`, '#9cff6b'); this.tutAt('tactic'); } }]);

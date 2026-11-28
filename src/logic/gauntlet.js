@@ -434,12 +434,16 @@ export function prefersFront(u) {
   return u.stats.role !== 'buffer' || u.stats.range <= 1;
 }
 
+const STRICT_COLS = { bruiser: [0, 1, 2], skirm: [1, 2, 0], ranged: [1, 2, 0], support: [2, 1, 0] };
+const strictOrder = (style) => (STRICT_COLS[style] ?? STRICT_COLS.skirm).flatMap((c) => LANE_ORDER.map((l) => c * 3 + l));
 /** 추천 배치: 브루저 1열, 딜러 2열, 응원·원거리 3열(넘치면 옆 열). 9칸에 6마리 */
 export function autoSeat(state, units) {
   const seats = Array(SEATS).fill(null);
   const put = (u, order) => { const i = order.find((k) => seats[k] == null); if (i == null) return false; seats[i] = u.uid; u.seat = i; return true; };
-  for (const st of ['bruiser', 'support', 'skirm', 'ranged']) for (const u of units.filter((x) => baseStyle(x) === st)) put(u, seatOrder(st));
-  for (const u of units) if (!seats.includes(u.uid)) put(u, seatOrder('skirm'));
+  // 자리 꼭 지키기(2026-11-29): 딜러·서포터는 1열(앞줄)로 넘치지 않고 2·3열만 씀(6마리까지 2·3열 6칸에 다 들어감).
+  // 브루저만 앞줄 3칸을 먼저 쓰고, 넘치면 2열로. 칸이 모자랄 때만 마지막으로 앞줄.
+  for (const st of ['bruiser', 'support', 'skirm', 'ranged']) for (const u of units.filter((x) => baseStyle(x) === st)) put(u, strictOrder(st));
+  for (const u of units) if (!seats.includes(u.uid)) put(u, strictOrder('skirm'));
   return seats;
 }
 

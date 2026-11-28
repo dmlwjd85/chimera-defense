@@ -1,0 +1,122 @@
+// 동물 상세보기 내용(2026-11-29): 누르면 그 동물이 가진 기술·필살기·고유 스킬·패시브·특성과 능력치를 쉬운 말로 보여 줌.
+// 화면(그림)과 따로 둔 순수 함수라 시험할 수 있음. 숫자는 모두 데이터(config·units·lore·traits)에서 읽음 — 여기서 지어내지 않음.
+import { statLine, styleOf, tuneOf, gcfg, ULTS } from './gauntlet.js';
+import { movesOf, a2Of, ultName } from './moves.js';
+import { traitView } from './traits.js';
+
+export const STAGE_LABEL = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
+export const STYLE_LABEL = {
+  bruiser: '🛡 브루저 — 앞줄에서 막아 줘요',
+  skirm: '⚔ 딜러 — 뒤를 노리며 때려요',
+  ranged: '🏹 원거리 딜러 — 멀리서 쏴요',
+  support: '✚ 서포터 — 동료를 도와요',
+};
+const ROLE_LABEL = { bruiser: '맷집', dealer: '딜러', technician: '기술', buffer: '응원', weak: '슬라임' };
+
+/** 기본2(성장기부터) 한 줄 설명 — config.moves.a2ByRole / a2BySpecies 의 수치를 풀어 씀 */
+export function a2Text(a2) {
+  if (!a2) return '';
+  const p = [];
+  if (a2.hits) p.push(`${a2.hits}번 연달아 때림`);
+  if (a2.aoe) p.push('주변 적도 같이 맞음');
+  if (a2.stun) p.push(`${a2.stun}초 기절`);
+  if (a2.push) p.push('적을 밀어 공격을 늦춤');
+  if (a2.healAlly) p.push(`동료 체력 ${a2.healAlly}% 회복`);
+  if (a2.poison) p.push(`독(피해의 ${a2.poison}%를 3초에 걸쳐)`);
+  if (a2.mark) p.push(`${a2.mark.dur}초 동안 받는 피해 +${a2.mark.percent}%`);
+  if (a2.slow) p.push(`${a2.slow.dur}초 동안 ${a2.slow.percent}% 느려짐`);
+  if (a2.buff) p.push(`${a2.buff.dur}초 동안 동료들이 빨라짐`);
+  return `${a2.name ?? '기본2'}: 공격력 ×${a2.mult}${p.length ? ' · ' + p.join(' · ') : ''}`;
+}
+
+/** 속성 기술 설명(불·물·바람…) */
+export function elementText(def) {
+  if (!def) return '';
+  if (def.burnPct) return `${def.name} 속성: 맞은 적이 ${def.dur}초 동안 불에 탐`;
+  if (def.slow) return `${def.name} 속성: 맞은 적이 ${def.dur}초 동안 ${def.slow}% 느려짐`;
+  if (def.push) return `${def.name} 속성: 맞은 적을 밀어냄`;
+  if (def.stun) return `${def.name} 속성: 맞은 적이 ${def.stun}초 기절`;
+  if (def.chain) return `${def.name} 속성: 번개가 옆의 적 ${def.chain}마리에게 옮겨 감`;
+  if (def.curse) return `${def.name} 속성: ${def.dur}초 동안 받는 피해 +${def.curse}%`;
+  if (def.root) return `${def.name} 속성: 맞은 적이 ${def.root}초 동안 뿌리에 묶임`;
+  if (def.delay) return `${def.name} 속성: 맞은 적의 다음 행동이 ${def.delay}초 늦어짐`;
+  return `${def.name} 속성 기술`;
+}
+
+const partName = (data, id) => data.unitById[id]?.name ?? id;
+
+/**
+ * 한 마리의 상세. 반환:
+ * { name, stageLabel, styleLabel, elem, stats:{hp,maxHp,atk,spd,def,dodge,range,block}, tabs:[{ key, title, sections:[{ icon, title, rows:[{ name, desc, locked? }] }] }] }
+ * 필살기·고유 스킬은 아직 못 쓰는 단계면 locked(🔒)로 보여 주고, 언제 열리는지 적음.
+ */
+export function animalDetail(u, data) {
+  const cfg = data.config, g = gcfg(data), st = u.stats ?? {};
+  const kind = u.kind;
+  const sl = statLine(u, data);
+  const elDef = st.element ? cfg.elements?.defs?.[st.element] : null;
+  const moves = movesOf(u, cfg, true);
+  const stageKey = kind === 'chimera' ? '키메라' : kind === 'weak' ? '슬라임' : STAGE_LABEL[u.stage] ?? u.stage;
+  const sp = kind === 'base' ? data.unitById[u.speciesId] : null;
+
+  // ── 탭 1: 기술(싸울 때 쓰는 공격)
+  const skills = [];
+  skills.push({ name: '기본 공격', desc: `${st.range > 1 ? `멀리서 쏴요(사거리 ${st.range})` : '가까이서 때려요'} · 공격력 ${sl.atk} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
+  const a2 = a2Of(u, cfg);
+  if (kind !== 'weak') {
+    if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
+    else skills.push({ name: '기본 기술', desc: `${a2?.name ?? ''} — 성장기가 되면 쓸 수 있어요`.trim(), locked: true });
+    if (st.element) {
+      if (moves.includes('el')) skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elementText(elDef)}`.trim() });
+      else skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elDef?.name ?? ''} 속성 — 성체가 되면 쓸 수 있어요`.trim(), locked: true });
+    }
+  }
+  const ultRows = [];
+  if (kind !== 'weak') {
+    const gauge = cfg.moves?.ult?.gauge ?? 100;
+    if (moves.includes('ult')) {
+      const ids = kind === 'chimera' ? (u.parts ?? []) : [u.speciesId];
+      const lines = ids.map((id) => ({ id, U: ULTS[id] })).filter((x) => x.U);
+      if (kind === 'chimera') {
+        ultRows.push({ name: ultName(u, cfg), desc: `싸울 때마다 부위 동물의 기술을 번갈아 써요 · 게이지(${gauge})가 차면 다음 공격이 필살기` });
+        for (const x of lines) ultRows.push({ name: `  ↳ ${partName(data, x.id)}의 ${x.U.name}`, desc: x.U.desc });
+      } else {
+        const U = ULTS[u.speciesId];
+        ultRows.push({ name: U?.name ?? ultName(u, cfg), desc: `${U?.desc ?? '큰 피해를 줘요'} · 때리고 맞고 처치할수록 게이지가 차고, 가득 차면 다음 공격이 필살기` });
+      }
+    } else {
+      ultRows.push({ name: '필살기', desc: '신화급이나 키메라가 되면 쓸 수 있어요 (게이지가 차면 자동으로 나가요)', locked: true });
+    }
+  }
+  const tab1 = { key: 'moves', title: '⚔ 기술', sections: [{ icon: '⚔', title: '싸울 때 쓰는 기술', rows: skills }, ...(ultRows.length ? [{ icon: '💥', title: '필살기', rows: ultRows }] : [])] };
+
+  // ── 탭 2: 타고난 힘(고유 스킬·패시브·특성·특색)
+  const born = [];
+  if (kind === 'base' && sp) {
+    born.push({ name: '기본 스킬', desc: sp.baseSkillDesc });
+    const adult = u.stage === 'adult' || u.stage === 'spirit';
+    born.push({ name: sp.adultSkill?.name ?? '성체 스킬', desc: adult ? sp.adultSkill?.desc : `성체가 되면 깨어나요 — ${sp.adultSkill?.desc ?? ''}`, locked: !adult });
+    const spirit = u.stage === 'spirit';
+    born.push({ name: sp.spiritSkill?.name ?? '신화급 스킬', desc: spirit ? sp.spiritSkill?.desc : `신화급으로 합성하면 깨어나요 — ${sp.spiritSkill?.desc ?? ''}`, locked: !spirit });
+  } else if (kind === 'chimera') {
+    born.push({ name: st.name ?? '키메라', desc: (st.skills ?? [])[0] ?? '' });
+  } else if (kind === 'weak') {
+    born.push({ name: '슬라임', desc: '합성에 실패해 태어났어요. 약하지만 구경거리라 팔면 금화를 많이 줘요' });
+  }
+  const passives = [];
+  if (kind === 'base') { const p = data.lore?.passives?.[u.speciesId]; if (p) passives.push({ name: p.name, desc: `${p.desc}${p.source ? ` (${p.source})` : ''}` }); }
+  const traits = (u.traits ?? []).map((t) => { const v = traitView(t, data); return { name: `${v.tone === 'weak' ? '👎 ' : v.tone === 'flip' ? '🔄 ' : '👍 '}${v.name}`, desc: v.desc }; });
+  const tn = tuneOf(u, g);
+  const sections2 = [{ icon: '✨', title: '타고난 스킬', rows: born.filter((r) => r.desc) }];
+  if (passives.length) sections2.push({ icon: '📜', title: '이야기 패시브', rows: passives });
+  if (traits.length) sections2.push({ icon: '🧬', title: '개체 특성(강점·약점)', rows: traits });
+  if (tn) sections2.push({ icon: '🐾', title: '종 특색', rows: [{ name: '👍 장점', desc: tn.pro }, { name: '👎 단점', desc: tn.con }] });
+  const tab2 = { key: 'born', title: '✨ 타고난 힘', sections: sections2 };
+
+  return {
+    name: st.name ?? '?', stageLabel: stageKey, styleLabel: STYLE_LABEL[styleOf(u)] ?? '', roleLabel: ROLE_LABEL[st.role] ?? '',
+    elem: elDef ? `${elDef.icon} ${elDef.name}` : '', legend: !!u.legend, star: false,
+    stats: { hp: Math.round(u.hp ?? u.maxHp ?? st.hp), maxHp: sl.hp, atk: sl.atk, spd: sl.spd, def: sl.def, dodge: sl.dodge, range: st.range, block: st.block },
+    tabs: [tab1, tab2],
+  };
+}

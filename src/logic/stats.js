@@ -51,6 +51,14 @@ const tempoU = (data) => data.config.tempo?.unit ?? 1;
 const tempoD = (data) => data.config.tempo?.unitDamage ?? tempoU(data);
 const round2 = (v) => Math.round(v * 100) / 100;
 
+/** 신화급 등급 정의(spiritGrade.js와 같은 규칙: 등급이 안 적혔으면 defaultGrade). 꺼져 있으면 null */
+function spiritGradeDef(inst, data) {
+  const c = data.config.spiritGrade;
+  if (!c || c.on === false || !Array.isArray(c.grades)) return null;
+  const g = Math.max(1, Math.min(c.grades.length, Math.round(+inst.grade || c.defaultGrade || 2)));
+  return c.grades.find((x) => x.g === g) ?? null;
+}
+
 function baseStats(inst, data) {
   const sp = data.unitById[inst.speciesId];
   const m = data.config.stageMult[inst.stage];
@@ -58,9 +66,11 @@ function baseStats(inst, data) {
   const adult = inst.stage === 'adult' || inst.stage === 'spirit';
   const spirit = inst.stage === 'spirit';
   const skillLine = (s) => `${s.name}: ${s.desc}`;
+  const gr = spirit ? spiritGradeDef(inst, data) : null;   // 신화급 등급(config.spiritGrade): 체력·피해 배수, 필살기 게이지 배수
   return {
     name: sp.stageNames[inst.stage],
-    hp: Math.round(sp.hp * m.damage), damage: round1(sp.damage * damageBoost(sp, data.config) * m.damage * tempoD(data)),
+    hp: Math.round(sp.hp * m.damage * (gr?.hp ?? 1)), damage: round1(sp.damage * damageBoost(sp, data.config) * m.damage * tempoD(data) * (gr?.dmg ?? 1)),
+    ...(gr ? { grade: gr.g, gradeName: gr.name, gradeColor: gr.color, ultCharge: gr.ult ?? 1 } : {}),
     interval: round2(sp.interval * tempoU(data)), range: sp.range, aoeRadius: sp.aoeRadius, block: sp.block, respawn: sp.respawn,
     effects: [...scaleEffects(sp.baseSkill, m), ...(adult ? copyAll(sp.adultSkill.effects) : []), ...(spirit ? copyAll(sp.spiritSkill.effects) : [])],
     skills: [sp.baseSkillDesc, ...(adult ? [skillLine(sp.adultSkill)] : []), ...(spirit ? [skillLine(sp.spiritSkill)] : [])],

@@ -3,6 +3,7 @@
 import { statLine, styleOf, tuneOf, gcfg, ULTS } from './gauntlet.js';
 import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
+import { gradeOfUnit, gradeDef, gradePips, gradeCfg } from './spiritGrade.js';
 
 export const STAGE_LABEL = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
 export const STYLE_LABEL = {
@@ -108,6 +109,16 @@ export function animalDetail(u, data) {
   const traits = (u.traits ?? []).map((t) => { const v = traitView(t, data); return { name: `${v.tone === 'weak' ? '👎 ' : v.tone === 'flip' ? '🔄 ' : '👍 '}${v.name}`, desc: v.desc }; });
   const tn = tuneOf(u, g);
   const sections2 = [{ icon: '✨', title: '타고난 스킬', rows: born.filter((r) => r.desc) }];
+  // 신화급 등급(반딧불~은하수): 지금 등급의 힘과 다음 등급을 얻는 길
+  const gN = gradeOfUnit(u, data), gD = gN ? gradeDef(data, gN) : null;
+  if (gD) {
+    const pct = (x) => Math.round((x - 1) * 100);
+    const power = [gD.hp !== 1 ? `체력 ${pct(gD.hp) > 0 ? '+' : ''}${pct(gD.hp)}%` : null, gD.dmg !== 1 ? `공격 ${pct(gD.dmg) > 0 ? '+' : ''}${pct(gD.dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';
+    const next = gradeDef(data, gN + 1);
+    const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: `${gD.desc} — ${power}` }];
+    rows.push(next ? { name: `다음: ${next.name} 등급`, desc: '이 동물에게 정을 붙이고, 별자리 나무를 밝히면(성장 가지 \'영물의 기품\') 신화급이 될 때 더 높은 등급이 잘 나와요' } : { name: '가장 높은 등급', desc: '은하수는 아주 드물어요. 도감에 기록돼요' });
+    sections2.splice(1, 0, { icon: '💫', title: '신화급 등급', rows });   // 타고난 스킬 바로 아래
+  }
   if (passives.length) sections2.push({ icon: '📜', title: '이야기 패시브', rows: passives });
   if (traits.length) sections2.push({ icon: '🧬', title: '개체 특성(강점·약점)', rows: traits });
   if (tn) sections2.push({ icon: '🐾', title: '종 특색', rows: [{ name: '👍 장점', desc: tn.pro }, { name: '👎 단점', desc: tn.con }] });
@@ -116,6 +127,7 @@ export function animalDetail(u, data) {
   return {
     name: st.name ?? '?', stageLabel: stageKey, styleLabel: STYLE_LABEL[styleOf(u)] ?? '', roleLabel: ROLE_LABEL[st.role] ?? '',
     elem: elDef ? `${elDef.icon} ${elDef.name}` : '', legend: !!u.legend, star: false,
+    grade: gD ? { g: gN, name: gD.name, color: gD.color, pips: gradePips(gN, gradeCfg(data).grades.length) } : null,
     stats: { hp: Math.round(u.hp ?? u.maxHp ?? st.hp), maxHp: sl.hp, atk: sl.atk, spd: sl.spd, def: sl.def, dodge: sl.dodge, range: st.range, block: st.block },
     tabs: [tab1, tab2],
   };

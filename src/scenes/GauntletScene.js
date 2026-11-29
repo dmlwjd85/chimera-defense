@@ -14,7 +14,7 @@ import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: �
 import { SpellFX } from './spellfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
 import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(정비 메뉴 · 전투 중 꾹 누르기)
-import { globeNeedsSpin, markGlobeSpun } from '../logic/globeSpin.js';
+import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurrent, endGlobeSpinSession } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
@@ -129,7 +129,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   create(d) {
-    this.events.once('shutdown', () => { dropMotionSheets(this); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
+    this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
     this.duelIn = d?.duel ?? null;
@@ -141,7 +141,7 @@ export default class GauntletScene extends Phaser.Scene {
     Object.assign(this, { meterEnc: null, meterRun: null, meterLast: null, meterNames: null, meterRunNames: null, meterAlias: null, meterPrev: null, meterWas: false, meterPending: false, meterCard: null, fleeIds: null });   // 판마다 새로
     if (d?.keep) Object.assign(this, d.keep);   // 무제한 도전: 스테이지를 넘어가도 딜 미터 기록은 이어짐
     Object.assign(this, { speed: 1, slow: 0, uViews: new Map(), eViews: new Map(), ui: [], leaving: false, state: null, mode: null });
-    Object.assign(this, { cmdArmed: false, cmdMark: null, cmdLab: null, cmdTapAt: null, globeKeep: null, hidePrev: false, prevUi: null });   // 장면 객체는 다시 쓰이므로 판마다 비움
+    Object.assign(this, { cmdArmed: false, cmdMark: null, cmdLab: null, cmdTapAt: null, globeKeep: null, hidePrev: false, prevUi: null, globeSpin: false, globeSpinSess: null, globeSpinObjs: null, finishGlobeSpin: null, bigGlobe: null });   // 장면 객체는 다시 쓰이므로 판마다 비움
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
@@ -971,6 +971,7 @@ export default class GauntletScene extends Phaser.Scene {
     const real = Math.min(delta / 1000, 0.1);
     this.realDt = real;
     this.rewardGlobe?.update(real); this.bigGlobe?.update(real);
+    if (this.globeSpin && (this.globeSpinLeft ?? 0) > 0) { this.globeSpinLeft -= real; if (this.globeSpinLeft <= 0) this.finishGlobeSpin?.(); }
     this.tickSangun(real);
     if (this.paused > 0) this.paused -= real;
     if (this.slow > 0) this.slow -= real;
@@ -2649,7 +2650,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   // ---------- 정비 ----------
-  clearUi() { this.ui.forEach((o) => o.destroy()); this.ui = []; this.slots?.forEach((o) => o.destroy()); this.slots = []; this.dropMeat(); this.rewardActive = null; this.midUi = null; this.globePick = null; this.relicPick = null; }
+  clearUi() { this.stopGlobeSpin?.(true); this.ui.forEach((o) => o.destroy()); this.ui = []; this.slots?.forEach((o) => o.destroy()); this.slots = []; this.dropMeat(); this.rewardActive = null; this.midUi = null; this.globePick = null; this.relicPick = null; }
 
   addUi(o) { this.ui.push(o); return o; }
 
@@ -2837,16 +2838,54 @@ export default class GauntletScene extends Phaser.Scene {
     this.tweens.add({ targets: m, x: toX, y: toY - 40, scale: m.scale * 0.5, angle: 360, duration: 320, ease: 'Quad.in', onComplete: () => { this.fx.burst?.('spark', toX, toY - 40, 10, 0xffc9a0); m.destroy(); } });
   }
 
+  /** 지구본 연출 덮개·타이머를 지움. immediate면 페이드 없이 바로 지움(정비 화면을 닫거나 새 연출을 시작할 때) */
+  stopGlobeSpin(immediate = true) {
+    endGlobeSpinSession(this.globeSpinSess);
+    this.globeSpinSess = null;
+    this.finishGlobeSpin = null;
+    this.globeSpin = false;
+    this.globeSpinLeft = 0;
+    this.globeSpinCleanup = null;   // 이전에 예약해 둔 지우기는 더 이상 안 씀(새 연출의 그림을 지워 버리지 않게)
+    const G = this.bigGlobe, objs = this.globeSpinObjs ?? [];
+    objs.forEach((o) => { try { o.disableInteractive?.(); } catch { /* */ } });   // 페이드 동안에도 다시 돌리기·고르기가 눌리게
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      if (this.globeSpinCleanup === cleanup) this.globeSpinCleanup = null;
+      objs.forEach((o) => { try { o.destroy(); } catch { /* already gone */ } });
+      if (G && !G.dead) { try { G.destroy(); } catch { /* already gone */ } }
+      if (this.bigGlobe === G) this.bigGlobe = null;
+      if (this.globeSpinObjs === objs) this.globeSpinObjs = [];
+    };
+    for (const o of [...objs, G, ...(G?.objs ?? [])]) if (o) this.tweens.killTweensOf(o);
+    if (immediate || !G || G.dead) cleanup();
+    else {
+      this.globeSpinCleanup = cleanup;
+      const fade = [...objs, ...G.objs].filter((o) => o && o.scene);
+      if (fade.length) this.tweens.add({ targets: fade, alpha: 0, duration: 260, onComplete: cleanup });
+      else cleanup();
+      this.time.delayedCall(500, () => { if (this.globeSpinCleanup === cleanup) cleanup(); });   // 페이드가 안 끝나도 덮개가 남지 않게
+    }
+  }
+
   /** 지구본 카드를 누르면: 화면 가운데 큰 지구본으로 다가가(클로즈업) 빙글빙글 → 첫 후보의 대륙·사는 곳에 핀 → 망원경 빛 → 고르기 카드 */
   spinGlobe() {
     const s = this.state, first = s.offer?.globe?.[0] && this.D.unitById[s.offer.globe[0].speciesId];
-    if (!first || this.globeSpin || !globeNeedsSpin(s.offer)) { this.showGlobe(); return; }   // 이미 한 번 봤으면(먹이 갔다가 돌아옴) 바로 고르기
+    if (!first || !globeNeedsSpin(s.offer)) { this.showGlobe(); return; }   // 이미 한 번 봤으면(먹이 갔다가 돌아옴) 바로 고르기
     markGlobeSpun(s.offer);
-    this.globeSpin = true; sfx('summon');
+    // 이전 연출의 타이머·덮개를 먼저 지움(건너뛴 뒤 바로 다시 돌리면, 이전 '끝' 타이머가 새 연출을 닫고 덮개가 남는 일이 있었음)
+    this.stopGlobeSpin(true);
+    const sess = this.globeSpinSess = beginGlobeSpinSession(null);
+    const gen = sess.gen;
+    this.globeSpin = true;
+    this.globeSpinLeft = 2.9;
+    sfx('summon');
     const CN = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' }, HN = { forest: '숲', field: '들판', village: '마을', plains: '초원', mountain: '산', wetland: '습지' };
     const objs = [];
     const shade = this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0).setDepth(3000).setInteractive();
     objs.push(shade);
+    this.globeSpinObjs = objs;
     this.tweens.add({ targets: shade, fillAlpha: 0.78, duration: 260 });
     const G = new Globe(this, 640, 330, 170, this.registry.get('raw').globe, { depth: 3001, speed: 30 });
     this.bigGlobe = G;
@@ -2854,24 +2893,26 @@ export default class GauntletScene extends Phaser.Scene {
     const R0 = G.R; G.R = 30;
     const rest = G.objs.filter((q) => q !== G.g && q !== G.over && q !== G.label);
     rest.forEach((q) => q.setAlpha?.(0));
-    this.tweens.add({ targets: G, R: R0, duration: 460, ease: 'Back.out', onUpdate: () => G.draw() });
+    this.tweens.add({ targets: G, R: R0, duration: 460, ease: 'Back.out', onUpdate: () => { if (!G.dead) G.draw(); } });
     this.tweens.add({ targets: rest, alpha: 1, duration: 460 });
     const cap = this.add.text(640, 560, '빙글빙글… 어디의 친구일까?', style(24, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3005);
     objs.push(cap);
     const done = () => {
-      if (!this.globeSpin) return;
-      this.globeSpin = false;
-      this.tweens.add({ targets: [...objs, ...G.objs], alpha: 0, duration: 260, onComplete: () => { objs.forEach((o) => o.destroy()); G.destroy(); if (this.bigGlobe === G) this.bigGlobe = null; } });
+      if (!isGlobeSpinCurrent(this.globeSpinSess, gen)) return;
+      this.finishGlobeSpin = null;
+      this.stopGlobeSpin(false);
       if (this.state?.phase === 'regroup') this.showGlobe();
     };
+    this.finishGlobeSpin = done;
     shade.on('pointerdown', done);   // 누르면 건너뛰기
-    this.time.delayedCall(480, () => {
+    sess.timers.push(this.time.delayedCall(480, () => {
+      if (!isGlobeSpinCurrent(this.globeSpinSess, gen) || G.dead) return;
       G.spinTo(first.continent, HAB_SPOT[`${first.continent}:${first.habitat}`], 900, { cont: CN[first.continent] ?? '', hab: HN[first.habitat] ?? '' }, {
-        onStop: () => { cap.setText(`${CN[first.continent] ?? ''}!`); this.cameras.main.flash(90, 255, 250, 220); sfx('hold'); },
-        onPin: () => { cap.setText(`📍 ${CN[first.continent] ?? ''} · ${HN[first.habitat] ?? ''} — 친구들이 보여요!`); sfx('coin'); this.fx.ring?.(640, 330, 0xffe066, 2.2, 520); },
+        onStop: () => { if (!isGlobeSpinCurrent(this.globeSpinSess, gen) || !cap.scene) return; cap.setText(`${CN[first.continent] ?? ''}!`); this.cameras.main.flash(90, 255, 250, 220); sfx('hold'); },
+        onPin: () => { if (!isGlobeSpinCurrent(this.globeSpinSess, gen) || !cap.scene) return; cap.setText(`📍 ${CN[first.continent] ?? ''} · ${HN[first.habitat] ?? ''} — 친구들이 보여요!`); sfx('coin'); this.fx.ring?.(640, 330, 0xffe066, 2.2, 520); },
       });
-    });
-    this.time.delayedCall(2900, done);
+    }));
+    sess.timers.push(this.time.delayedCall(2900, done));
   }
 
   showGlobe() {

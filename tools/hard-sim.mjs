@@ -64,7 +64,7 @@ export function profileOpts(D) {
 const spellsFor = (D, stageId) => (D.config.spells?.list ?? []).slice(0, 1 + D.stages.findIndex((s) => s.id === stageId)).map((s) => s.id);
 
 /** 보스 직전 상태(앞 교전은 보통 난이도·생명 99) */
-function snapshot(D, stageId, deck, seed, random) {
+export function snapshot(D, stageId, deck, seed, random) {
   const st = createGauntlet(D, stageId, seed, { pool: deck, spells: spellsFor(D, stageId), ...profileOpts(D) });
   const sr = makeRng(seed + 17);
   if (random) shuffleSeats(st, D, sr);

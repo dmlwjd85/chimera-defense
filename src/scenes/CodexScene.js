@@ -5,7 +5,10 @@ import { ULTS, tuneOf, gcfg } from '../logic/gauntlet.js';
 import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
+import { gradeDef, gradePips, gradeCollection, gradeCfg, GRADE_MAX } from '../logic/spiritGrade.js';   // 신화급 등급 도감
+import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
+import { doneLabel } from '../logic/doneState.js';
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -108,7 +111,7 @@ export default class CodexScene extends Phaser.Scene {
     const lv = st.level ?? 0;
     add(this.add.text(230, 596, `💗 정 붙이기 ${'♥'.repeat(lv)}${'♡'.repeat(f.max - lv)}  — ${u.name} 소환 확률 무게 +${lv * f.perLevel}%`, style(14, '#ff9fbf')));
     const close = () => { objs.forEach((o) => o.destroy()); fb.destroy(); cb.destroy(); this.detail = null; };
-    const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? '가득 참' : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
+    const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? doneLabel('정 붙이기') : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
       const r = buyFavor(S, D, u.id);
       if (!r.ok) return;
       writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id });
@@ -134,6 +137,10 @@ export default class CodexScene extends Phaser.Scene {
       if (!got) tok.list.forEach((o) => o.setTint?.(0x000000));
       this.add.text(c.x + 96, c.y + 8, got ? `🌟 ${u.stageNames.spirit}` : '🌟 ???', style(19, got ? '#ffd84d' : '#7f8c99', { stroke: '#000', strokeThickness: 3 }));
       this.add.text(c.x + c.w - 10, c.y + 10, m ? `${m.flag} ${got ? m.land : '???'}` : '', style(12, '#cfd8dc')).setOrigin(1, 0);
+      // 등급 기록(종마다 가장 높은 등급): 그림 아래 ◆ 점과 등급 이름
+      const best = S.codex.spiritGrades?.[u.id] ?? 0, bd = best ? gradeDef(D, best) : null;
+      if (gradeCfg(D)) this.add.text(c.x + 48, c.y + c.h - 14, bd ? `${gradePips(best)}${best >= GRADE_MAX ? ' ' + DONE_MARK : ''}` : got ? '◇◇◇◇◇' : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+      if (bd) { g.lineStyle(2, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.9).strokeCircle(c.x + 48, c.y + 52, 41); }
       if (got) {
         const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.showMyth(u));
         this.add.text(c.x + c.w - 8, c.y + c.h - 18, '그림으로 보기 ▸', style(11, '#ffd84d')).setOrigin(1, 0);
@@ -145,7 +152,11 @@ export default class CodexScene extends Phaser.Scene {
         this.add.text(c.x + 96, c.y + 64, m ? `${m.flag} 어느 ${m.source.endsWith('신화') ? '신화' : '이야기'} 속 짐승…` : '', style(12, '#6f7f8f'));
       }
     });
-    this.add.text(640, 632, `깨운 신화급 ${made.size} / ${D.units.length}`, style(15, '#ffd84d')).setOrigin(0.5);
+    const gc = gradeCfg(D) ? gradeCollection(S, D) : null;
+    // 모음 줄은 마지막 칸 아래(예전엔 y 632에 고정이라 넷째 줄 칸 위에 겹쳤음)
+    const last = this.cell(D.units.length - 1, 3, 385, 122), sumY = last.y + last.h + 22;
+    this.add.text(640, sumY, `깨운 신화급 ${made.size} / ${D.units.length}${gc ? `  ·  ${gc.got >= gc.total ? doneLabel('등급 모음') : `등급 모음 ◆${gc.got} / ${gc.total}`}  ·  은하수 ${gc.top}` : ''}`, style(15, '#ffd84d')).setOrigin(0.5);
+    if (gc) this.add.text(640, sumY + 24, gradeCfg(D).grades.map((x) => `${x.name}`).join(' < ') + '   (정을 붙이고 별자리 나무를 밝힐수록 높은 등급이 잘 나와요)', style(12, '#aab4be')).setOrigin(0.5);
   }
 
   /** 신화급 자세히(7살도 알게): 큰 그림 · 성체 둘 → 신화급 그림식 · 나라 · 짧은 옛이야기 · 필살기(무엇을 도와주나) · 좋은 점/약한 점 */
@@ -166,6 +177,8 @@ export default class CodexScene extends Phaser.Scene {
     add(this.add.text(275, 520, '+', style(34, '#ffffff')).setOrigin(0.5));
     add(this.add.text(388, 520, '→', style(34, '#ffd84d')).setOrigin(0.5));
     add(this.add.text(330, 600, `어른 ${u.name} 둘을 겹치면!`, style(16, '#ffe9a8')).setOrigin(0.5));
+    { const best = this.save.codex.spiritGrades?.[u.id] ?? 0, bd = best ? gradeDef(D, best) : null;
+      if (gradeCfg(D)) add(this.add.text(330, 632, bd ? `가장 높은 등급: ✦ ${bd.name} ${gradePips(best)}` : '아직 등급 기록이 없어요', style(15, bd ? bd.color : '#8fa1b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5)); }
     // 오른쪽: 이름·나라·이야기·필살기·장단점
     add(this.add.text(560, 90, `🌟 ${u.stageNames.spirit}`, style(36, '#ffd84d', { stroke: '#2a1a08', strokeThickness: 6 })));
     add(this.add.text(560, 144, `${m.flag ?? ''} ${m.land ?? ''}  ·  📜 ${m.source ?? ''}`, style(18, '#cfe8ff')));

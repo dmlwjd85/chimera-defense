@@ -15,7 +15,7 @@ const BASE = {
   save: { shards: 0, talentPoints: 3, talentBuyable: false, essence: 0, soulPet: 'dog', favor: null, unlock: false, pouch: 0 },
   field: { count: 6, young: 0, mixed: 1, merge: null, misplaced: 0, counts: { bruiser: 2, dealer: 2, support: 2 }, lanes: 1, trios: ['dealer'] },
   match: null, spells: { n: 1, casts: 2, mana: 10, max: 100, pick: { name: '☄별똥별', when: '적이 몰릴 때' } }, cmd: { used: 1, left: 2 },
-  fm: D.formation, fav: { dmg: 4 },
+  fm: D.formation, fav: { dmg: 4, chance: 4 },
 };
 const base = (over = {}) => {
   const out = { ...BASE, ...over };
@@ -60,7 +60,7 @@ test('에센스로 정 붙이기: 소울펫 먼저, 값·단계가 문구에 들
   const favor = { id: 'dog', name: '강아지', lv: 1, cost: 15, soul: true };
   const l = pickHints(base({ save: { essence: 40, favor } }), H);
   assert.equal(l[0].id, 'favorSoul');
-  assert.match(l[0].text, /정을 붙여 보세요/); assert.match(l[0].text, /♥1→♥2/); assert.match(l[0].text, /💠15/); assert.match(l[0].text, /강아지/);
+  assert.match(l[0].text, /정을 붙여 보세요/); assert.match(l[0].text, /♥1→♥2/); assert.match(l[0].text, /💠15/); assert.match(l[0].text, /강아지/); assert.match(l[0].text, /피해·체력 \+4%, 나올 확률 \+4%/); assert.ok(l[0].text.length <= 80);
   assert.equal(l[0].btn.scene, 'Deck'); assert.equal(l[0].btn.args.sel, 'dog');
   // 소울펫이 아니면 우선순위 낮은 문구
   const d = pickHints(base({ save: { essence: 40, favor: { ...favor, soul: false } } }), H);

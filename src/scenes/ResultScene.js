@@ -7,6 +7,8 @@ import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';
 import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
+import { VIEW, shopView, doneLabel } from '../logic/doneState.js';
+import { DONE_BTN } from './doneUi.js';
 
 const ACH = { firstSummon: '첫 소환', firstSpirit: '첫 영물', firstChimera: '첫 키메라', allRecipes: '레시피 7개 모두 발견', flawlessBoss: '무결점 보스 처치' };
 
@@ -87,7 +89,7 @@ export default class ResultScene extends Phaser.Scene {
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
     button(this, 330, 650, 200, 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
     button(this, 550, 650, 200, 56, '↻ 다시', retry, { size: 22 });
-    button(this, 770, 650, 200, 56, `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, fill: 0x5a4a14, stroke: 0xffd84d });
+    { const sv = shopView(save); button(this, 770, 650, 200, 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
     button(this, 990, 650, 200, 56, '📋 자세히', () => this.details(r), { size: 20 });
     if (r.pouchIn) this.add.text(640, 600, `💰 남은 금화 ${r.pouchIn} → 주머니(${r.pouch}) · 다음 스테이지에 들고 가거나 상점에서 써요`, style(15, '#ffd84d')).setOrigin(0.5);
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)
@@ -132,6 +134,8 @@ export default class ResultScene extends Phaser.Scene {
     let y = 146 + (r.lines?.length ?? 0) * 26;
     if (r.gauge) { add(this.add.text(85, y, `🎁 해금 게이지 +${r.gauge.gain}`, style(18, '#9cff6b'))); y += 28; r.gauge.parts.forEach(([t, v]) => { add(this.add.text(95, y, `${t} +${v}`, style(14, '#cfe8ff'))); y += 22; }); }
     const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `업적: ${ACH[a]}`)];
+    // 신화급 등급 새 기록(도감 등급 모음)
+    for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
     for (const l of r.legendShards ?? []) finds.unshift(l.done ? `✨ 전설 레시피 공개! ${D.recipeByPair?.[l.key]?.name ?? ''} = ${l.key.split('+').map((p) => D.unitById[p]?.name ?? p).join(' + ')}` : `🧩 전설 그림자 조각 +1 (${l.n}/${l.need}) — 누구의 그림자일까?`);
     finds.slice(0, 5).forEach((t, i) => add(this.add.text(95, y + 10 + i * 22, t, style(14, '#d7bde2'))));
     add(panel(this, 660, 80, 560, 520)).setDepth?.(4001);

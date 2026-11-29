@@ -38,7 +38,7 @@
     },
     {
       "id": "favorSoul", "pri": 85,
-      "text": "에센스 💠{essence}로 {name}에게 정을 붙여 보세요 (♥{lv}→♥{next}, 💠{cost}). 소울펫은 정마다 피해·체력 +{dmg}%",
+      "text": "에센스 💠{essence}로 {name}에게 정을 붙여 보세요 (♥{lv}→♥{next}, 💠{cost}). 정마다 피해·체력 +{dmg}%, 나올 확률 +{chance}%",
       "btn": { "label": "💗 정 붙이기", "scene": "Deck" }
     },
     {

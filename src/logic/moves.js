@@ -70,7 +70,7 @@ export function chargeUlt(u, cfg, kind, amount = 1, ownUlt = false) {
   const m = M(cfg);
   if (!m || !movesOf(u, cfg, ownUlt).includes('ult')) return;
   const add = kind === 'hit' ? m.ult.perHit : kind === 'kill' ? m.ult.perKill : kind === 'hurt' ? m.ult.perHurtPct * amount : 0;
-  u.ultGauge = Math.min(m.ult.gauge, (u.ultGauge ?? 0) + add);
+  u.ultGauge = Math.min(m.ult.gauge, (u.ultGauge ?? 0) + add * (u.stats?.ultCharge ?? 1));   // 신화급 등급(별빛 이상)은 더 빨리 참
 }
 
 /** Tick move cooldowns. */

@@ -2,6 +2,7 @@
 //  node tools/companion-sim.mjs story [--runs=24] [--stage=forest-1,...] [--tiers=normal,hard] [--set=...]
 //    보스 첫 도전(앞 교전은 보통 난이도로 키움). 덱마다 그대로 / 신화 한 마리로 바꿈(+myth)
 //    good = 보스 상성 맞춘 덱, bad = 안 맞춘 덱. bad+myth = "약한 덱 + 신화 한 마리"
+//  --grade=1~5 : 신화급 등급(반딧불~은하수, 기본은 달빛 2)
 //  node tools/companion-sim.mjs run [--runs=24] [--stage=...] : 스테이지 처음부터 끝까지(노멀).
 //    starter = 기본 덱, starter+myth = 기본 덱인데 첫 교전부터 신화 한 마리, best = 상성 맞춘 덱
 //  node tools/companion-sim.mjs duel [--runs=40] --stage=spirit:bear,chimera:bear_tiger : 덱 대결(3판 2선승, 기본 대표 덱)
@@ -42,7 +43,7 @@ const RANK = { young: 0, teen: 1, adult: 2, spirit: 3 };
 function addMyth(st, D) {
   const cand = st.field.filter((u) => u.kind === 'base' && u.stage !== 'spirit').sort((a, b) => (RANK[b.stage] - RANK[a.stage]) || ((b.stats.role === 'bruiser') - (a.stats.role === 'bruiser')));
   if (!cand.length) return null;
-  const n = swapUnit(st, D, cand[0], { kind: 'base', speciesId: cand[0].speciesId, stage: 'spirit', traits: cand[0].traits });
+  const n = swapUnit(st, D, cand[0], { kind: 'base', speciesId: cand[0].speciesId, stage: 'spirit', traits: cand[0].traits, ...(arg('grade', '') ? { grade: +arg('grade') } : {}) });
   st.mythUid = n.uid;
   return n;
 }
@@ -166,7 +167,7 @@ function one(mode, stageId) {
   if (mode === 'duel') {
     // 같은 덱끼리 약 50%로 맞춘 기본 덱(새 저장의 대표 덱)으로 잼. --one=동행(spirit:bear, chimera:bear_tiger …)
     const [kind, cid] = stageId.split(':');
-    const comp = { kind, id: cid };
+    const comp = { kind, id: cid, ...(kind === 'spirit' && arg('grade', '') ? { grade: +arg('grade') } : {}) };
     const good = myDuelDeck(defaultSave(D), D), weak = good.slice(0, 3);
     const foe = { deck: good, plan: 'front' };
     const cases = {

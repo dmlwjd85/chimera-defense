@@ -26,7 +26,11 @@ const chimList = (data) => [...data.recipes, ...(data.crossRecipes ?? [])];   //
 /** 동행 후보(2026-11-29): 싱글에서 한 번이라도 태어난 신화급(도감 spirits)과 키메라(도감 recipes) — 해금한 것만 */
 export function myCompanions(save, data) {
   const out = [];
-  for (const id of save?.codex?.spirits ?? []) if (data.unitById[id] && !out.some((c) => c.kind === 'spirit' && c.id === id)) out.push({ kind: 'spirit', id, name: data.unitById[id].stageNames?.spirit ?? data.unitById[id].name });
+  const gc = data.config.spiritGrade && data.config.spiritGrade.on !== false ? data.config.spiritGrade : null;
+  for (const id of save?.codex?.spirits ?? []) if (data.unitById[id] && !out.some((c) => c.kind === 'spirit' && c.id === id)) {
+    const grade = gc ? Math.max(1, Math.min(gc.grades.length, save.codex.spiritGrades?.[id] || gc.defaultGrade || 2)) : null;   // 도감에 남은 그 종 최고 등급
+    out.push({ kind: 'spirit', id, grade, gradeName: grade ? gc.grades.find((x) => x.g === grade)?.name ?? null : null, name: data.unitById[id].stageNames?.spirit ?? data.unitById[id].name });
+  }
   for (const id of save?.codex?.recipes ?? []) { const r = data.recipeById?.[id]; if (r && companionInst(data, { kind: 'chimera', id }) && !out.some((c) => c.kind === 'chimera' && c.id === id)) out.push({ kind: 'chimera', id, name: r.name }); }
   return out;
 }
@@ -36,14 +40,14 @@ export function duelCompanion(save, data) {
   if (!c) return null;
   return myCompanions(save, data).find((x) => x.kind === c.kind && x.id === c.id) ?? null;
 }
-/** 덱(+동행) → 코드(예: K1-0A2B-...). 동행이 있으면 K2 + 종류 1자 + 번호 2자. 해금 안 한 동물은 못 넣음 */
+/** 덱(+동행) → 코드(예: K1-0A2B-...). 동행이 있으면 K2 + 종류 1자 + 번호 2자 + 신화급 등급 1자. 해금 안 한 동물은 못 넣음 */
 export function encodeDeck(deck, plan, data, companion = null) {
   const pi = PLANS.indexOf(plan) < 0 ? 0 : PLANS.indexOf(plan);
   let body = 'K' + (companion ? '2' : '1') + ABC[pi];
   if (companion) {
     const list = companion.kind === 'chimera' ? chimList(data) : data.units, ci = list.findIndex((x) => x.id === companion.id);
     if (ci < 0 || ci >= N * N) throw new Error('unknown companion ' + companion.id);
-    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N];
+    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N] + ABC[companion.kind === 'spirit' ? Math.max(0, Math.min(9, +companion.grade || 0)) : 0];
   }
   for (const u of deck) {
     const si = data.units.findIndex((x) => x.id === u.id);
@@ -64,9 +68,10 @@ export function decodeDeck(code, data) {
   if (s[1] === '2') {
     const k = ABC.indexOf(body[3]), ci = ABC.indexOf(body[4]) * N + ABC.indexOf(body[5]);
     const x = k === 1 ? chimList(data)[ci] : k === 0 ? data.units[ci] : null;
-    companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id } : null;
+    const gr = ABC.indexOf(body[6]);
+    companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id, ...(k === 0 && gr > 0 ? { grade: Math.min(5, gr) } : {}) } : null;
     if (!companion || !companionInst(data, companion)) return { error: '모르는 동행이 들어 있어요' };
-    i = 6;
+    i = 7;
   }
   const deck = [];
   for (; i + 2 <= body.length - 1; i += 3) {
@@ -86,13 +91,13 @@ export function duelData(data, foe) {
   const g = data.config.gauntlet ?? {};
   const enemyById = { ...data.enemyById }, enemyRole = { ...(g.enemyRole ?? {}) };
   const C = companionCfg(data);
-  const list = [...foe.deck, ...(foe.companion && companionInst(data, foe.companion) ? [{ id: foe.companion.id, stage: foe.companion.kind === 'chimera' ? 'chimera' : 'spirit', build: null, companion: true }] : [])];
+  const list = [...foe.deck, ...(foe.companion && companionInst(data, foe.companion) ? [{ id: foe.companion.id, stage: foe.companion.kind === 'chimera' ? 'chimera' : 'spirit', build: null, companion: true, grade: foe.companion.grade ?? null }] : [])];
   const ids = list.map((u, i) => {
-    const chim = u.stage === 'chimera', id = `foe${i}_${u.id}`, a = chim ? data.recipeById[u.id] : data.unitById[u.id], p = previewStats(data, u.id, u.stage, u.build);
+    const chim = u.stage === 'chimera', id = `foe${i}_${u.id}`, a = chim ? data.recipeById[u.id] : data.unitById[u.id], p = previewStats(data, u.id, u.stage, u.build, u.grade ?? null);
     const style = baseStyle(chim ? { kind: 'chimera', speciesId: u.id, stats: a } : { kind: 'base', speciesId: u.id, stats: a, build: u.build });
     const hk = u.companion ? 1 + (C.hp ?? 0) / 100 : 1, dk = u.companion ? 1 + (C.dmg ?? 0) / 100 : 1;
     const name = chim ? a.name : u.stage === 'spirit' ? a.stageNames?.spirit ?? a.name : a.name;
-    enemyById[id] = { id, name, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * DUEL.cpuBonus * hk), attack: Math.round(p.atk * DUEL.cpuBonus * dk),
+    enemyById[id] = { id, name, grade: u.grade ?? null, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * DUEL.cpuBonus * hk), attack: Math.round(p.atk * DUEL.cpuBonus * dk),
       interval: Math.round((1 / Math.max(0.1, p.spd)) * 100) / 100, speed: 1, gold: 0, leak: 1, flying: false, spawnCount: 1, blockSlots: 1,
       heal: style === 'support' ? { every: 3, percent: 6, radius: 3 } : null, boss: false, scaleWithWave: false, holdFactor: 1, slowFactor: 1, color: a.color, desc: '', codex: '' };
     enemyRole[id] = style;

@@ -1,6 +1,7 @@
 import { makeRng } from './rng.js';
 import { tickMana, castSpell } from './spells.js';
 import { tickSoul } from './soul.js';
+import { gradeCfg, rollGrade } from './spiritGrade.js';
 import { pairKey } from './data.js';
 import { summonCost, waveReward, sellPrice, skipGold } from './economy.js';
 import { newRollCtx, rollSummon, advanceRollCtx, ownedSpecies } from './roulette.js';
@@ -13,6 +14,7 @@ import { eco, rollOffer, chooseRelic } from './relics.js';
 import { spawnDepth } from './arena.js';
 import { assignSlots, intoGate, sendOut, musterOut } from './muster.js';
 import { rollTraits, inheritEvolve, inheritSpirit, inheritChimera, inheritWeak } from './traits.js';
+import { slimeCfg, failTier, slimeNick, slimeTier } from './slime.js';
 
 const fail = (reason) => ({ ok: false, reason });
 const freeSlot = (state) => state.bench.indexOf(null);
@@ -34,6 +36,7 @@ export function createBattle(data, stageId, seed = 1, opts = {}) {
     finds: { recipes: [], flops: [], species: [], bonds: [] }, seenSpecies: new Set(opts.seenSpecies ?? []), seenBonds: new Set(opts.seenBonds ?? []),
   };
   state.favor = { ...(opts.favor ?? {}) };
+  state.spiritPity = opts.spiritPity ?? 0;
   state.pool = opts.pool ? [...opts.pool] : null;
   state.spells = [...(opts.spells ?? [])];
   state.soul = opts.soul && data.unitById[opts.soul.id] ? { ...opts.soul } : null;
@@ -292,11 +295,21 @@ export function merge(state, data, fromRef, toRef) {
     const r = data.recipeByPair[pairKey(...parts)];
     inst = kind === 'chimera' ? { uid: 0, kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts] } : { uid: 0, kind: 'weak', speciesId: null, stage: 'adult', parts: [...parts], king };
   } else inst = mergeUnits(from, to, data, 0, kind);
+  // 슬라임 반전: 등급(같은 짝 슬라임끼리 또 실패하면 한 등급 위) · 뻘하게 웃긴 별명(slime.json)
+  let tease = null;
+  if (kind === 'weak' && slimeCfg(data)) {
+    inst.slimeTier = parts ? failTier(from, to) : 0;
+    if (inst.slimeTier >= 1) inst.king = true;
+    const [pa, pb] = (inst.parts ?? []).map((p) => data.unitById[p]?.name ?? p);
+    tease = slimeNick(data, makeRng(state.nextUid * 7919 + (state.genePity ? Object.keys(state.genePity).length : 0) + 13), pa ?? '', pb ?? '');
+    if (tease) inst.nick = tease.nick;
+  }
   if (kind === 'evolve') inst.traits = inheritEvolve(to.traits, from.traits);
   else if (kind === 'spirit') inst.traits = inheritSpirit(to.traits, from.traits);
   else if (kind === 'chimera') inst.traits = inheritChimera(to.traits, from.traits);
   else if (kind === 'weak') { const w = inheritWeak(to.traits, from.traits, data, state.rng); const always = eco(state, data, 'alwaysReversal'); inst.traits = always ? w.traits.map((t) => ({ ...t, flipped: true })) : w.traits; inst.reversal = w.reversal || !!always; }
   if (kind === 'evolve' || kind === 'spirit') inst.white = !!to.white;
+  if (kind === 'spirit' && gradeCfg(data)) inst.grade = rollGrade(state, data, to.speciesId, !!(to.white || from.white));   // 신화급 등급 굴림(정·특성·흰 털)
   const unit = makeUnit(state, data, inst);
   if ((from.soul || to.soul) && kind !== 'weak') { unit.soul = true; unit.soulKills = (from.soulKills ?? 0) + (to.soulKills ?? 0); }
   const onField = toRef.where === 'field';
@@ -325,7 +338,7 @@ export function merge(state, data, fromRef, toRef) {
     }
   }
   state.events.push({ type: 'merge', kind, uid: unit.uid, chance, geneFail, miracle, king, sure, retry: !!parts });
-  return { ok: true, kind, unit, chance, geneFail, miracle, king, sure, retry: !!parts, fails: odds ? state.genePity?.[odds.key] ?? 0 : 0 };
+  return { ok: true, kind, unit, chance, geneFail, miracle, king, sure, retry: !!parts, tease, tier: kind === 'weak' ? slimeTier(unit) : null, fails: odds ? state.genePity?.[odds.key] ?? 0 : 0 };
 }
 
 /** Swap two units (bench or field) without merging. */

@@ -50,7 +50,7 @@ export default class DuelScene extends Phaser.Scene {
     if (comp) {
       const inst = companionInst(D, comp);
       const tok = add(unitToken(this, { ...inst, stats: {} }, D)); tok.setPosition(112, 420).setScale(0.85);
-      add(this.add.text(160, 396, `${comp.kind === 'chimera' ? '🧬 키메라' : '✨ 신화급'} ${comp.name}`, style(17, '#ffffff')));
+      add(this.add.text(160, 396, `${comp.kind === 'chimera' ? '🧬 키메라' : `✨ 신화급${comp.gradeName ? ` · ${comp.gradeName}` : ''}`} ${comp.name}`, style(17, '#ffffff')));
       add(this.add.text(160, 422, '덱과 따로 출전 · 혼자 다 하면 힘이 빠져요', style(12, '#c9b8e8')));
     } else add(this.add.text(84, 404, comps.length ? '비어 있어요 — ▶ 를 눌러 고르세요' : '아직 없어요 — 스토리에서 신화급·키메라를 만들어 보세요', style(14, '#a89cc0')));
     const cycle = (d) => { const i = comp ? comps.findIndex((c) => c.kind === comp.kind && c.id === comp.id) : -1; const n = comps[(i + d + comps.length + (i < 0 && d < 0 ? 1 : 0)) % comps.length]; S.duel.companion = n ? { kind: n.kind, id: n.id } : null; this.save(); this.paint(last); sfx('click'); };

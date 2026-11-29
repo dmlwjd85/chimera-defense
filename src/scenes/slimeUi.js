@@ -88,6 +88,12 @@ export function onCopy(scene, ev) {
   sfx('evolve');
 }
 
+/** 조각이 다 쓰러짐: 그 슬라임은 쓰러진 것(다시 안 뭉침) */
+export function onGone(scene, ev) {
+  const p = scene.posOf('u', ev.uid); if (!p) return;
+  scene.floatAt(p[0], p[1] - 90, '조각이 다 쓰러짐…', '#b0bec5', 14, 1);
+}
+
 /** 다시 뭉침(교전 끝) */
 export function onReform(scene, ev) {
   const p = scene.posOf('u', ev.uid); if (!p) return;

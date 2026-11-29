@@ -36,7 +36,7 @@ import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, m
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
 import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
-import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, slimeCard } from './slimeUi.js';   // 슬라임 반전
+import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, onGone, slimeCard } from './slimeUi.js';   // 슬라임 반전
 
 // 작전 한 줄 설명(7살도 알게)
 const TACTIC_TIP = { hold: '앞에서 힘싸움', guard: '뒤 친구를 막아 줌', help: '앞 싸움을 도움', hunt: '적 뒷줄을 노림', intercept: '달려드는 적을 막음', front: '앞 친구를 응원', back: '뒤 친구에게 보호막' };
@@ -1556,6 +1556,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'slimeSwallow': onSwallow(this, ev); break;
       case 'slimeCopy': onCopy(this, ev); break;
       case 'slimeReform': onReform(this, ev); break;
+      case 'slimeGone': onGone(this, ev); break;
       // 종마다 다른 특색(2026-11-29): 기술 이름을 외치고 효과가 닿는 적에게 짧은 표시
       case 'sig': {
         const v = this.uViews.get(ev.uid); if (!v) break;

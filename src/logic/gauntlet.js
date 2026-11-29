@@ -552,7 +552,7 @@ export function startEncounter(state, data) {
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
-  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
+  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   for (const u of state.field) { u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(가위바위보): 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽. 유리한 쪽 피해 +adv%
@@ -914,7 +914,13 @@ export function recommendSeats(state, data) {
   return { ok: true };
 }
 /** 응원 톡: 교전 중 힘싸움 막대를 누르면 우리 브루저 쪽으로 조금 밀림(교전마다 8번, 0.35초 간격) */
-export function cheerClash(state, uid, data = null) {
+/**
+ * 응원(톡톡) — 타이밍 놀이(2026-11-29 "힘싸움 게이지 타이밍 맞춰 누르는 미니게임처럼, 조금 도움 되는 정도로 · 구경하기 심심하지 않게").
+ * 화면이 막대 아래 바늘이 좌우로 오가는 줄을 보여 주고, 누른 순간 바늘이 과녁 안이면 quality = 'perfect' · 'good' · 'miss'.
+ * 미는 양(gauntlet.cheerTiming): 완벽 0.08 · 좋아 0.045 · 빗나감 0.015. 예전(누를 때마다 0.07)보다 평균이 낮거나 비슷해 승부를 뒤집지는 않음.
+ * quality를 안 주면(봇·예전 호출) 'good'.
+ */
+export function cheerClash(state, uid, data = null, quality = 'good') {
   if (state.phase !== 'fight') return fail('noFight');
   const c = clashOfU(state, uid);
   if (!c) return fail('noClash');
@@ -922,9 +928,12 @@ export function cheerClash(state, uid, data = null) {
   if (state.time - (state.cheerAt ?? -9) < 0.35) return fail('cooldown');
   state.cheers = (state.cheers ?? 0) + 1; state.cheerAt = state.time;
   const extra = data ? eco(state, data, 'cheerTaps') ?? 0 : 0;
-  c.push = Math.min(0.95, c.push + 0.07 * (extra ? 1.5 : 1));
-  state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers });
-  return { ok: true, left: 8 + extra - state.cheers };
+  const T = { perfect: 0.08, good: 0.045, miss: 0.015, ...(data ? gcfg(data).cheerTiming ?? {} : {}) };
+  const q = T[quality] != null ? quality : 'good';
+  c.push = Math.min(0.95, c.push + T[q] * (extra ? 1.5 : 1));
+  state.cheerQ ??= { perfect: 0, good: 0, miss: 0 }; state.cheerQ[q] = (state.cheerQ[q] ?? 0) + 1;
+  state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers, q });
+  return { ok: true, left: 8 + extra - state.cheers, q };
 }
 /** 이번 교전의 승패 요인(정비 화면용): 좋은 것 ✔ / 나쁜 것 ✘ 가장 큰 셋 */
 export function encFactors(state, data) {
@@ -1001,7 +1010,7 @@ function teamUlt(state, data, u, t, g) {
     case 'tiger': for (const e of es) e.gauge = Math.max(0, (e.gauge ?? 0) - T(1)); buff('dmg', Pc(20), T(5)); aid(state, 'buff', u, us, { stat: 'dmg', dur: T(5) }); break;
     case 'fox': for (const e of [...es].sort(() => state.rng() - 0.5).slice(0, 3)) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, T(2)); break;
     case 'rabbit': for (const x of us) x.gauge = Math.min(1, (x.gauge ?? 0) + T(0.5)); buff('taken', -Pc(15), T(4)); aid(state, 'haste', u, us); aid(state, 'buff', u, us, { stat: 'taken', dur: T(4) }); break;
-    case 'rooster': { const d = state.field.find((x) => x.down && !x.resting); if (d && (u.ultRevive ?? 0) < 1) { u.ultRevive = (u.ultRevive ?? 0) + 1; d.down = false; setHp(state, d, d.maxHp * T(0.4), 'revive', u, U.name); state.events.push({ type: 'revive', uid: d.uid }); } aid(state, 'heal', u, us, { amts: us.map((x) => healA(state, x, x.maxHp * T(0.15), u, U.name)) }); break; }
+    case 'rooster': { const d = state.field.find((x) => x.down && !x.resting && !piecesAlive(state, x)); if (d && (u.ultRevive ?? 0) < 1) { u.ultRevive = (u.ultRevive ?? 0) + 1; d.down = false; setHp(state, d, d.maxHp * T(0.4), 'revive', u, U.name); state.events.push({ type: 'revive', uid: d.uid }); } aid(state, 'heal', u, us, { amts: us.map((x) => healA(state, x, x.maxHp * T(0.15), u, U.name)) }); break; }
     case 'crow': for (const e of es.filter((x) => x.style === 'ranged' || x.style === 'support')) e.curseLeft = T(6); break;
     case 'wolf': { const back = es.filter((x) => x.style === 'ranged' || x.style === 'support'); for (const x of us.filter((y) => styleOf(y) === 'skirm')) { const v = lowest(back.length ? back : es); if (v) { x.pinnedBy = null; x.deepT = state.time + T(2); x.deepEid = v.eid; x.gauge = Math.min(1, (x.gauge ?? 0) + T(1)); } } break; }
     case 'eagle': for (const e of es.filter((x) => x.style === 'ranged' || x.style === 'support')) { if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, T(3)); e.shieldLeft = 0; } break;
@@ -1180,7 +1189,7 @@ const aid = (state, kind, from, to, x = {}) => { const ids = (Array.isArray(to) 
 export const canReviveSkill = (u) => !!u && canStance(u) && baseStyle(u) === 'support';
 function reviveTick(state, data, g) {
   const R = g.reviveSkill; if (!R) return;
-  const d = unitsIn(state).find((x) => x && x.down && !x.resting && state.time - (x.downAt ?? -99) >= R.delay);
+  const d = unitsIn(state).find((x) => x && x.down && !x.resting && !piecesAlive(state, x) && state.time - (x.downAt ?? -99) >= R.delay);   // 조각이 싸우는 중인 슬라임은 아직 안 쓰러진 셈(살리기 대상 아님)
   if (!d) return;
   const by = fighters(state).find((u) => canReviveSkill(u) && (u.reviveUsed ?? 0) < R.perEnc && !(u.stunLeft > 0));
   if (!by) return;
@@ -1363,7 +1372,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   u.hp -= a;
   chargeUlt(u, data.config, 'hurt', (a / u.maxHp) * 100, true);
   if (u.hp <= 0 && !state.phoenixUsed && state.dataRef && eco(state, state.dataRef, 'phoenix')) { state.phoenixUsed = true; u.hp = 0; setHp(state, u, u.maxHp * 0.3, 'revive', u, 'phoenix'); state.events.push({ type: 'phoenix', uid: u.uid }); say(state, `${u.stats.name} 불사조 깃털로 일어남!`); return a; }
-  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeSplit(state, data, u); }
+  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeLastPiece(state, data, u, slimeSplit(state, data, u)); }
   return a;
 }
 
@@ -1784,6 +1793,23 @@ function slimeSplit(state, data, u) {
   return kids;
 }
 
+/**
+ * 조각이 다 쓰러지면 그 슬라임은 쓰러진 것(2026-11-29 선생님 "쪼개진 슬라임이 다 죽으면 그건 죽은걸로 처리").
+ * 엄마는 쪼개질 때 이미 쓰러짐(down)이라, 살아 있는 조각이 하나도 없으면 교전이 끝나도 다시 뭉치지 않고 다른 동물처럼 부상·치료 규칙을 따름.
+ */
+/** 이 슬라임(엄마)의 조각이 아직 살아 싸우는 중인가 */
+const piecesAlive = (state, u) => u.kind === 'weak' && !u.splitGen && state.field.some((x) => x.splitRoot === u.uid && aliveU(x));
+
+function slimeLastPiece(state, data, u, kids) {
+  if (!u.splitGen || kids.length) return;
+  const root = u.splitRoot;
+  if (state.field.some((x) => x.splitRoot === root && aliveU(x))) return;
+  const r = state.field.find((x) => x.uid === root);
+  state.events.push({ type: 'slimeGone', uid: u.uid, root });
+  if (r) say(state, `${r.stats.name} 조각이 다 쓰러짐`);
+  dstat(state, 'slimeGone');
+}
+
 /** 꿀꺽: 대기가 찼으면 체력이 hpPct% 이하인 적(보스·중간 보스 빼고)을 삼켜 없애고 체력 회복. 표적 먼저, 없으면 앞줄 적 */
 function slimeSwallow(state, data, u, t) {
   const sw = gradeOf(u, data)?.swallow;
@@ -1851,6 +1877,7 @@ function slimeRegroup(state, data, win) {
   for (const k of kids) if (aliveU(k)) back[k.splitRoot] = (back[k.splitRoot] ?? 0) + (k.hp / Math.max(1, k.maxHp)) * (k.splitHp ?? 0.5);
   for (const k of kids) { const i = state.seats.indexOf(k.uid); if (i >= 0) state.seats[i] = null; }
   state.field = state.field.filter((u) => !u.splitGen);
+  // 살아 남은 조각이 있는 슬라임만 다시 뭉침(조각이 다 쓰러졌으면 back에 없음 → 엄마는 쓰러진 채로 아래 부상 규칙)
   for (const [root, frac] of Object.entries(back)) {
     const r = state.field.find((u) => u.uid === +root);
     if (!r || !r.down || frac <= 0) continue;

@@ -8,6 +8,7 @@ import { DEPTH, PX, PY, PW, PH, TAB_Y, TAB_H, CX, CY, CW, CH } from '../logic/de
 
 /** u: 전투/정비의 동물. opts.onClose: 닫힐 때 불림 */
 export function showAnimalDetail(scene, u, data, opts = {}) {
+  sfx('menuOpen');
   if (scene.detailObjs) closeDetail(scene);
   const d = animalDetail(u, data);
   const objs = [], add = (o) => { objs.push(o); return o; };
@@ -96,6 +97,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
 }
 
 export function closeDetail(scene) {
+  sfx('menuClose');
   scene.detailOff?.(); scene.detailOff = null;
   scene.detailObjs?.forEach((o) => o.destroy?.());
   scene.detailObjs = null; scene.detailHold = false; scene.modalOpen = !!scene.detailPrevModal;

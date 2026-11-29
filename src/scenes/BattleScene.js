@@ -16,7 +16,7 @@ import { unitRig, enemyRig, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropM
 import { FX, ambient, weather, STRIKE } from './fx.js';
 import { Globe, HAB_SPOT } from './globe.js';
 import { soundOf, ELEM_SOUND } from './onomato.js';
-import { sfx, unlockAudio, isMuted, setMuted } from './sfx.js';
+import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted } from './sfx.js';
 import { button, panel, style, unitToken, silhouette, hex, COLORS, chip, showTip, hideTip, relicIcon } from './ui.js';
 
 import { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, xToTile, benchSlotX, benchSlotPos, LANE_Y, LANE_SCALE, laneAt, DOCK_Y, SIDE_L, SIDE_R, SIDE_TOP } from './layout.js';
@@ -296,13 +296,14 @@ export default class BattleScene extends Phaser.Scene {
     this.tweens.add({ targets: t, scale: 1, duration: 220, ease: 'Back.out' });
     this.tweens.add({ targets: t, alpha: 0, y: t.y - 24, delay: 900, duration: 350, onComplete: () => t.destroy() });
     switch (d.effect) {
-      case 'meteor': fx.line(px + 260, -20, px, PATH_Y, 0xffb347, 14, 320); this.time.delayedCall(200, () => { fx.shockwave(px, PATH_Y, 0xff7a1a, 3, 3); fx.burst('bigFlare', px, PATH_Y, 1, 0xffd08a); fx.burst('spark', px, PATH_Y, 30, 0xffb347); cam.shake(320, 0.012); cam.flash(160, 255, 200, 120); }); sfx('bigKill'); break;
-      case 'chain': { let lx = 640, ly = -10; for (const eid of ev.eids) { const v = at(eid); if (!v) continue; fx.line(lx, ly, v.lastX, v.lastY, 0xfff27a, 6, 260); fx.hit(v.lastX, v.lastY, 0xfff27a, true); lx = v.lastX; ly = v.lastY; } cam.flash(140, 255, 255, 200); sfx('bolt'); break; }
-      case 'wall': for (let k = -2; k <= 2; k++) { fx.burst('leaf', px + k * 26, PATH_Y + 10, 8, 0x58c070); fx.pillar?.(px + k * 26, PATH_Y + 30, 0x3d8b4a); } fx.ring(px, PATH_Y, 0x58c070, 2, 500); sfx('skill'); break;
-      case 'guard': for (const [, v] of this.unitViews ?? []) { fx.bubbleShield(v.x ?? v.lastX, (v.y ?? v.lastY) - 10, 0xfff3b0); fx.heal(v.x ?? v.lastX, v.y ?? v.lastY); } cam.flash(200, 255, 245, 190); sfx('evolve'); break;
-      case 'drum': for (const [, v] of this.unitViews ?? []) fx.burst('note', v.x ?? v.lastX, (v.y ?? v.lastY) - 30, 4, 0xffd84d); fx.shockwave(250, PATH_Y, 0xffd84d, 3, 3); cam.shake(200, 0.005); sfx('skill'); break;
-      case 'hourglass': for (const eid of ev.eids) { const v = at(eid); if (v) fx.burst('snow', v.lastX, v.lastY, 6, 0xe8d9a0); } cam.flash(260, 230, 220, 160); sfx('skill'); break;
-      case 'gust': fx.stampede?.(PATH_Y); for (const eid of ev.eids) { const v = at(eid); if (v) fx.burst('puff', v.lastX, v.lastY, 5, 0xdfefff); } cam.shake(260, 0.008); sfx('skill'); break;
+      case 'meteor': fx.line(px + 260, -20, px, PATH_Y, 0xffb347, 14, 320); this.time.delayedCall(200, () => { fx.shockwave(px, PATH_Y, 0xff7a1a, 3, 3); fx.burst('bigFlare', px, PATH_Y, 1, 0xffd08a); fx.burst('spark', px, PATH_Y, 30, 0xffb347); cam.shake(320, 0.012); cam.flash(160, 255, 200, 120); }); sfx('meteor'); break;
+      case 'chain': { let lx = 640, ly = -10; for (const eid of ev.eids) { const v = at(eid); if (!v) continue; fx.line(lx, ly, v.lastX, v.lastY, 0xfff27a, 6, 260); fx.hit(v.lastX, v.lastY, 0xfff27a, true); lx = v.lastX; ly = v.lastY; } cam.flash(140, 255, 255, 200); sfx('chain'); break; }
+      case 'wall': for (let k = -2; k <= 2; k++) { fx.burst('leaf', px + k * 26, PATH_Y + 10, 8, 0x58c070); fx.pillar?.(px + k * 26, PATH_Y + 30, 0x3d8b4a); } fx.ring(px, PATH_Y, 0x58c070, 2, 500); sfx('wall'); break;
+      case 'guard': for (const [, v] of this.unitViews ?? []) { fx.bubbleShield(v.x ?? v.lastX, (v.y ?? v.lastY) - 10, 0xfff3b0); fx.heal(v.x ?? v.lastX, v.y ?? v.lastY); } cam.flash(200, 255, 245, 190); sfx('guard'); break;
+      case 'drum': for (const [, v] of this.unitViews ?? []) fx.burst('note', v.x ?? v.lastX, (v.y ?? v.lastY) - 30, 4, 0xffd84d); fx.shockwave(250, PATH_Y, 0xffd84d, 3, 3); cam.shake(200, 0.005); sfx('drum'); break;
+      case 'hourglass': for (const eid of ev.eids) { const v = at(eid); if (v) fx.burst('snow', v.lastX, v.lastY, 6, 0xe8d9a0); } cam.flash(260, 230, 220, 160); sfx('hourglass'); break;
+      case 'gust': fx.stampede?.(PATH_Y); for (const eid of ev.eids) { const v = at(eid); if (v) fx.burst('puff', v.lastX, v.lastY, 5, 0xdfefff); } cam.shake(260, 0.008); sfx('gust'); break;
+      case 'snare': sfx('snare'); break;
       default: break;
     }
   }
@@ -1804,7 +1805,7 @@ export default class BattleScene extends Phaser.Scene {
           if (ev.kind === 'chimera') { this.cameras.main.flash(250, 180, 120, 255); sfx('chimera'); this.fx.chimera(mx, my); this.fx.banner(`${this.state.field.concat(this.state.bench).find((x) => x && x.uid === ev.uid)?.stats.name ?? '키메라'} 탄생!`, '#d7bde2', '키메라 합성 성공'); }
           // 진화 빛은 변신(startMorph)이 모았다가 터지는 순간(0.45초)에 맞춰 한 번에. 화면 전체 번쩍임은 색이 확 바뀌어 보여서 뺌(2026-11-26)
           if (ev.kind === 'evolve') { this.time.delayedCall(450, () => this.fx.evolve(mx, my, false)); sfx('evolve'); }
-          if (ev.kind === 'spirit') { this.spiritDrama(ev.uid); sfx('spirit'); this.time.delayedCall(450, () => this.fx.evolve(mx, my, true)); }
+          if (ev.kind === 'spirit') { const su = this.state.field.concat(this.state.bench).find((x) => x && x.uid === ev.uid); this.spiritDrama(ev.uid); sfxSpirit(su?.grade); this.time.delayedCall(450, () => this.fx.evolve(mx, my, true)); }
           if (this.tutorialStep === 2 && (ev.kind === 'evolve' || ev.kind === 'spirit')) this.tutorialStep = 3;
           if (this.tutorialStep === 3 && (ev.kind === 'chimera' || ev.kind === 'weak')) this.endTutorial();
           break;

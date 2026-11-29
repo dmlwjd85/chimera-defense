@@ -1,0 +1,12 @@
+These sound files were rendered from plinkfx 0.3.0
+(https://github.com/maximilianfeix/plinkfx).
+
+plinkfx LICENSE-SOUNDS (package 0.3.0):
+
+The sounds in plinkfx are dedicated to the public domain under CC0 1.0 Universal.
+
+This covers the sound definitions and every audio file rendered from them,
+by the gallery, the CLI or your own code.
+Use them in any project, commercial or not. No credit needed.
+
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/

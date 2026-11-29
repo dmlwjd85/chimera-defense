@@ -713,8 +713,10 @@ export default class GauntletScene extends Phaser.Scene {
     const TIER = this.state.tier ? (this.state.tier === 'god' ? { c: 0xffd84d, glow: 0xffe9a0 } : { c: 0xc04aff, glow: 0xe0a0ff }) : this.state.hard ? { c: 0xff3b2e, glow: 0xff8a6a } : null;
     if (e.boss) e.lookTier = this.state.tier ? 2 : this.state.hard ? 1 : 0;
     if (R0) e.rankTint = R0.tint; else if (TIER && !e.boss) e.rankTint = TIER.c;
-    const rig = def?.animal ? unitRig(this, { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen', uid: e.eid }, holder, UNIT_SCALE * this.sizeFix({ kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' })) : enemyRig(this, e, holder, px, UNIT_SCALE);
-    if (def?.animal) rig?.inst.setFacing?.(-1);
+    // 친구 덱의 동행 키메라는 키메라 그림으로
+    const look = def?.chimera ? { kind: 'chimera', speciesId: def.chimera.id, parts: def.chimera.parts, stage: 'adult' } : def?.animal ? { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' } : null;
+    const rig = look ? unitRig(this, { ...look, uid: e.eid }, holder, UNIT_SCALE * this.sizeFix(look)) : enemyRig(this, e, holder, px, UNIT_SCALE);
+    if (look) rig?.inst.setFacing?.(-1);
     if (rig && !rig.dot && dotOn()) dotify(this, holder);
     const body = rig ? null : this.add.rectangle(0, -size / 2, size, size, hex(def.color));
     if (body) holder.add(body);

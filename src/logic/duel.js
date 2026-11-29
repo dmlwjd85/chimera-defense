@@ -1,6 +1,6 @@
 // 덱 대결(1안, 2026-11-27): 내 대표 덱을 짧은 코드로 나누고, 친구 덱 코드를 넣으면 그 덱(컴퓨터가 움직임)과 3판 2선승으로 싸움.
 // 서버 없이 코드만 주고받음. 덱은 싱글 스토리에서 해금한 동물만, 출전 단계는 종 레벨(성장기까지)만큼.
-import { previewStats, baseStyle, BUILDS, SEATS, seatOrder } from './gauntlet.js';
+import { previewStats, baseStyle, BUILDS, SEATS, seatOrder, companionInst } from './gauntlet.js';
 import { levelsOf, rosterPool } from './meta.js';
 import { deckOf } from './soul.js';
 
@@ -21,9 +21,29 @@ export function myDuelDeck(save, data) {
 }
 
 const sum = (s) => [...s].reduce((a, c) => a + ABC.indexOf(c) * 7 + 3, 0) % ABC.length;
-/** 덱 → 코드(예: K1-0A2B-...). 해금 안 한 동물은 못 넣음 */
-export function encodeDeck(deck, plan, data) {
-  let body = 'K' + '1' + ABC[PLANS.indexOf(plan) < 0 ? 0 : PLANS.indexOf(plan)];
+const N = ABC.length;
+/** 동행 후보(2026-11-29): 싱글에서 한 번이라도 태어난 신화급(도감 spirits)과 키메라(도감 recipes) — 해금한 것만 */
+export function myCompanions(save, data) {
+  const out = [];
+  for (const id of save?.codex?.spirits ?? []) if (data.unitById[id] && !out.some((c) => c.kind === 'spirit' && c.id === id)) out.push({ kind: 'spirit', id, name: data.unitById[id].stageNames?.spirit ?? data.unitById[id].name });
+  for (const id of save?.codex?.recipes ?? []) { const r = data.recipeById?.[id]; if (r && companionInst(data, { kind: 'chimera', id }) && !out.some((c) => c.kind === 'chimera' && c.id === id)) out.push({ kind: 'chimera', id, name: r.name }); }
+  return out;
+}
+/** 지금 고른 동행(해금 목록에 없으면 null — 저장값이 낡아도 안전) */
+export function duelCompanion(save, data) {
+  const c = save?.duel?.companion;
+  if (!c) return null;
+  return myCompanions(save, data).find((x) => x.kind === c.kind && x.id === c.id) ?? null;
+}
+/** 덱(+동행) → 코드(예: K1-0A2B-...). 동행이 있으면 K2 + 종류 1자 + 번호 2자. 해금 안 한 동물은 못 넣음 */
+export function encodeDeck(deck, plan, data, companion = null) {
+  const pi = PLANS.indexOf(plan) < 0 ? 0 : PLANS.indexOf(plan);
+  let body = 'K' + (companion ? '2' : '1') + ABC[pi];
+  if (companion) {
+    const list = companion.kind === 'chimera' ? data.recipes : data.units, ci = list.findIndex((x) => x.id === companion.id);
+    if (ci < 0 || ci >= N * N) throw new Error('unknown companion ' + companion.id);
+    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N];
+  }
   for (const u of deck) {
     const si = data.units.findIndex((x) => x.id === u.id);
     if (si < 0) throw new Error('unknown animal ' + u.id);
@@ -32,31 +52,46 @@ export function encodeDeck(deck, plan, data) {
   body += ABC[sum(body)];
   return body.match(/.{1,4}/g).join('-');
 }
-/** 코드 → { deck, plan } 또는 { error } */
+/** 코드 → { deck, plan, companion } 또는 { error } (예전 K1 코드도 그대로 읽음) */
 export function decodeDeck(code, data) {
   const s = String(code ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  if (s.length < 4 || s[0] !== 'K' || s[1] !== '1') return { error: '코드가 아니에요' };
+  if (s.length < 4 || s[0] !== 'K' || (s[1] !== '1' && s[1] !== '2')) return { error: '코드가 아니에요' };
   const body = s.slice(0, -1), chk = s.slice(-1);
   if (ABC[sum(body)] !== chk) return { error: '코드 글자가 하나 틀렸어요' };
   const plan = PLANS[ABC.indexOf(body[2])] ?? 'front';
+  let i = 3, companion = null;
+  if (s[1] === '2') {
+    const k = ABC.indexOf(body[3]), ci = ABC.indexOf(body[4]) * N + ABC.indexOf(body[5]);
+    const x = k === 1 ? data.recipes[ci] : k === 0 ? data.units[ci] : null;
+    companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id } : null;
+    if (!companion || !companionInst(data, companion)) return { error: '모르는 동행이 들어 있어요' };
+    i = 6;
+  }
   const deck = [];
-  for (let i = 3; i + 2 < body.length + 0 && i + 2 <= body.length - 1 + 1; i += 3) {
+  for (; i + 2 <= body.length - 1; i += 3) {
     const u = data.units[ABC.indexOf(body[i])], st = STAGES[ABC.indexOf(body[i + 1])], b = BUILD_KEYS[ABC.indexOf(body[i + 2])];
     if (!u || !st || b === undefined) return { error: '모르는 동물이 들어 있어요' };
     deck.push({ id: u.id, stage: st, build: b });
   }
   if (deck.length < 3 || deck.length > 6) return { error: '동물 수가 맞지 않아요' };
-  return { deck, plan };
+  return { deck, plan, companion };
 }
+
+/** 동행 보정 값(config.companion) */
+export const companionCfg = (data) => data.config.companion ?? {};
 
 /** 대결용 데이터: 친구 동물을 '적' 칸에 세우는 가짜 적 정의와 대결장 스테이지를 더한 사본 */
 export function duelData(data, foe) {
   const g = data.config.gauntlet ?? {};
   const enemyById = { ...data.enemyById }, enemyRole = { ...(g.enemyRole ?? {}) };
-  const ids = foe.deck.map((u, i) => {
-    const id = `foe${i}_${u.id}`, a = data.unitById[u.id], p = previewStats(data, u.id, u.stage, u.build);
-    const style = baseStyle({ kind: 'base', speciesId: u.id, stats: a, build: u.build });
-    enemyById[id] = { id, name: a.name, animal: u.id, stage: u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * DUEL.cpuBonus), attack: Math.round(p.atk * DUEL.cpuBonus),
+  const C = companionCfg(data);
+  const list = [...foe.deck, ...(foe.companion && companionInst(data, foe.companion) ? [{ id: foe.companion.id, stage: foe.companion.kind === 'chimera' ? 'chimera' : 'spirit', build: null, companion: true }] : [])];
+  const ids = list.map((u, i) => {
+    const chim = u.stage === 'chimera', id = `foe${i}_${u.id}`, a = chim ? data.recipeById[u.id] : data.unitById[u.id], p = previewStats(data, u.id, u.stage, u.build);
+    const style = baseStyle(chim ? { kind: 'chimera', speciesId: u.id, stats: a } : { kind: 'base', speciesId: u.id, stats: a, build: u.build });
+    const hk = u.companion ? 1 + (C.hp ?? 0) / 100 : 1, dk = u.companion ? 1 + (C.dmg ?? 0) / 100 : 1;
+    const name = chim ? a.name : u.stage === 'spirit' ? a.stageNames?.spirit ?? a.name : a.name;
+    enemyById[id] = { id, name, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * DUEL.cpuBonus * hk), attack: Math.round(p.atk * DUEL.cpuBonus * dk),
       interval: Math.round((1 / Math.max(0.1, p.spd)) * 100) / 100, speed: 1, gold: 0, leak: 1, flying: false, spawnCount: 1, blockSlots: 1,
       heal: style === 'support' ? { every: 3, percent: 6, radius: 3 } : null, boss: false, scaleWithWave: false, holdFactor: 1, slowFactor: 1, color: a.color, desc: '', codex: '' };
     enemyRole[id] = style;

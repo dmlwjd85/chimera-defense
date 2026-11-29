@@ -1,4 +1,6 @@
 {
+ "solo": {"on": false, "share": 0.4, "k": 1.0, "min": 0.55, "after": 3, "lonely": 0, "lonelyMax": 0, "hitCap": 0},
+ "companion": {"hp": 0, "dmg": 0, "taken": 0},
  "pathLength": 12,
  "maxDeployed": 6,
  "benchSize": 3,

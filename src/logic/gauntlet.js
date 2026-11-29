@@ -140,7 +140,8 @@ export function statLine(u, data) {
 }
 /** 덱 화면용: 종·단계·빌드의 기본 수치(전투 덤 제외) */
 export function previewStats(data, speciesId, stage = 'young', build = null) {
-  const u = makeUnit({ nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }, data, { kind: 'base', speciesId, stage, parts: null, traits: [] });
+  const r = stage === 'chimera' ? data.recipeById?.[speciesId] : null;   // 동행 키메라: stage 'chimera'
+  const u = makeUnit({ nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }, data, r ? { kind: 'chimera', speciesId, stage: 'adult', parts: [...r.parts], traits: [] } : { kind: 'base', speciesId, stage, parts: null, traits: [] });
   u.build = build; applyBuild(u);
   const m = { ...(u.extraMods ?? {}) };
   const tn = tuneOf(u, gcfg(data));
@@ -448,6 +449,15 @@ export function autoSeat(state, units) {
   return seats;
 }
 
+/** 동행 카드 { kind: 'spirit' | 'chimera', id } → 유닛 꼴. 모르는 동물·레시피면 null */
+export function companionInst(data, c) {
+  if (!c) return null;
+  if (c.kind === 'spirit' && data.unitById[c.id]) return { kind: 'base', speciesId: c.id, stage: 'spirit', parts: null, traits: [] };
+  const r = c.kind === 'chimera' ? data.recipeById?.[c.id] : null;
+  if (r && r.parts?.every((p) => data.unitById[p])) return { kind: 'chimera', speciesId: c.id, stage: 'adult', parts: [...r.parts], traits: [] };
+  return null;
+}
+
 /** New run of one stage. opts: battleOptions(...) plus { hard }. */
 export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   const stage = data.stageById[stageId];
@@ -487,6 +497,9 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
       : { kind: 'base', speciesId: legend.speciesId, stage: 'adult', parts: null, traits: (legend.traits ?? []).map((t) => ({ ...t })) };
     if (data.unitById[inst.speciesId] || data.recipeById?.[inst.speciesId]) { const u = prep(makeUnit(state, data, inst)); u.legend = true; units.push(u); }
   }
+  // 동행(덱 대결, 2026-11-29 선생님 "해금한 신화나 키메라급 한마리는 동행"): 덱 6마리와 따로 한 마리 더. 힘은 config.companion 보정
+  { const inst = opts.companion ? companionInst(data, opts.companion) : null;
+    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; units.push(u); } }
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
@@ -585,7 +598,7 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   const atk = 5 * Math.pow((atk0 * (def.spawnCount > 1 ? def.spawnCount * 0.5 : 1)) / 5, g.squash) * (def.boss ? g.bossAtk * (g.bossTune?.[id]?.atk ?? 1) : g.enemyAtk);
   e.attack = Math.max(1, Math.round(atk * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * upA * (TM?.atk ?? 1)));
   // 대결: 친구 동물은 계산한 수치 그대로(스테이지 배율·성장 없음)
-  if (def.raw) { e.hp = e.maxHp = def.hp; e.attack = def.attack; e.interval = def.interval; e.animal = def.animal; e.animalStage = def.stage; }
+  if (def.raw) { e.hp = e.maxHp = def.hp; e.attack = def.attack; e.interval = def.interval; e.animal = def.animal; e.animalStage = def.stage; if (def.chimera) e.chimera = { ...def.chimera }; if (def.companion) e.companion = true; }
   if (e.heal) e.heal = { ...e.heal, percent: e.heal.percent * g.healMult };
   e.interval = e.interval || g.zeroInterval;
   Object.assign(e, { skin: def.skin, tint: def.tint, seat, gauge: state.rng() * 0.3, name: def.name, ranged, style, element: enemyElement(data, state.stage, id, state.rng()), shieldLeft: 0, patternT: def.pattern?.every ?? 0, healT: def.heal?.every ?? 0, burnDps: 0, burnLeft: 0, curseLeft: 0, pos: 0 });
@@ -627,6 +640,7 @@ export function refreshMods(state, data) {
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
       { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
+      if (u.companion) { const C = data.config.companion ?? {}; for (const k of ['hp', 'dmg', 'taken']) if (C[k]) m[k] = (m[k] ?? 0) + C[k]; }   // 동행 보정
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
@@ -1241,9 +1255,22 @@ function pickMoveG(state, u, target, cfg) {
 }
 
 /** Damage to an enemy (shield takes most of it). Returns damage dealt. */
+/** 큰 한 마리: 신화급·키메라·동행 */
+export const isBig = (u) => !!u && (u.stage === 'spirit' || u.kind === 'chimera' || !!u.companion);
+/** 한 마리 독식 막기(2026-11-29 선생님 "한마리에 전부 몰살당하거나 전멸시키면 재미 없으니까", "신화만 뜨우면 끝?! 아니지"):
+ *  큰 한 마리가 이번 교전 피해의 share를 넘게 혼자 넣으면, 넘은 몫 × k만큼 그 동물 피해가 줄어듦(min까지).
+ *  동료가 쓰러질수록(lonely) 기가 꺾임. 값은 config.solo. 동료가 잘 싸우면 몫이 낮아 거의 안 줄어듦 → 덱을 잘 짜야 신화도 산다 */
+export function soloMult(state, data, who, book, key, allies) {
+  const S = data.config.solo;
+  if (!S?.on || !isBig(who) || (state.encTime ?? 0) < (S.after ?? 0)) return 1;
+  let tot = 0; for (const r of Object.values(book ?? {})) tot += r.dmg;
+  const share = tot > 0 ? (book[key]?.dmg ?? 0) / tot : 0;
+  const down = allies ? allies.filter((x) => x !== who && x.down).length : 0;
+  return Math.max(S.min ?? 0.5, (1 - (S.k ?? 0) * Math.max(0, share - (S.share ?? 1))) * (1 - Math.min(S.lonelyMax ?? 0, down * (S.lonely ?? 0)) / 100));
+}
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
-  if (src && src.uid != null) amount *= upMult(state, src);
+  if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (who && who.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적(독·불도)
   let a = amount * (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1) * (state.collapse?.e ? 1 + gcfg(data).collapseTaken / 100 : 1) * (e.suppressed ? 1 + (gcfg(data).supTaken + (eco(state, data, 'supPlus') ?? 0)) / 100 : 1) * ((e.deepT ?? 0) > state.time ? 1 + gcfg(data).deepTaken / 100 : 1);
@@ -1275,9 +1302,13 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   amount *= 1 - ((state.grit?.u ?? 0) > 0 ? (cb?.grit?.taken ?? 0) * (state.grit.u / (cb?.grit?.uMax || 1)) : 0) / 100;
   { const c = clutchOf(state, u); if (c?.taken) amount *= 1 + c.taken / 100; }
   amount *= raidTakenMult(state, u);   // 레이드 저주
+  if (src && src.eid != null && src.companion) amount *= soloMult(state, data, src, state.eBook, src.eid, state.enemies.map((x) => ({ down: !aliveE(x) })));   // 친구 덱 동행도 똑같이
   const lu0 = state.dataRef?.config?.gauntlet?.lineup;
   const taken = (lu0 && styleOf(u) !== 'bruiser' && colOf(u.seat) === 0 ? lu0.exposed : 0) + (u.mods?.taken ?? 0) + buffSum(state, 'taken') + (state.collapse?.u ? gcfg(data).collapseTaken : 0) + (state.isolated?.u && styleOf(u) === 'bruiser' ? gcfg(data).isolateTaken : 0) + (state.focus === u.uid ? gcfg(data).focusTaken : 0) + (u.suppressed ? gcfg(data).supTaken : 0) + ((u.deepT ?? 0) > state.time ? gcfg(data).deepTaken : 0) + (u.stance === 'tank' ? (nativeStance(u) === 'tank' ? -35 : -25) : 0);
-  const a = Math.max(1, amount * Math.max(0.2, 1 + taken / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
+  let a = Math.max(1, amount * Math.max(0.2, 1 + taken / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
+  // 한 방 상한(config.solo.hitCap): 적 한 번 공격으로 최대 체력의 hitCap보다 많이 잃지 않음 → 센 적·보스도 한 방에 우리 편을 쓸어버리지 못함
+  { const cap = data.config.solo?.on ? data.config.solo.hitCap : null; if (cap && src && src.eid != null) a = Math.min(a, Math.max(1, u.maxHp * cap)); }
+  if (state.duel && src && src.eid != null) { const r = ((state.eBook ??= {})[src.eid] ??= { dmg: 0 }); r.dmg += Math.min(a, Math.max(0, u.hp)); }
   // 막은 양 = 보호막(🧿 눌러 막기·응원 보호막 ×0.6)과 '받는 피해 −' 버프(곰 필살기·마법 방패 등)가 없었을 때와의 차이
   const negBuff = state.allyBuffs.reduce((s, b) => s + (b.stat === 'taken' && b.percent < 0 ? b.percent : 0), 0), shOn = (u.shieldT ?? 0) > state.time;
   const amtFull = info?.fullAmount ?? amount;   // 보스 필살기는 🧿 막기가 피해 자체도 줄임(bossSkill.shield) → 그만큼도 '막음'
@@ -1781,6 +1812,7 @@ function endEncounter(state, data, win) {
   }
   state.dmgLast = state.dmgWave;
   state.dmgWave = {};
+  state.eBook = {};
   // 성장 약초: 이긴 교전 두 번마다 가장 어린 동물이 먹이 한 그릇
   if (win && eco(state, data, 'halfFeed')) {
     state.herb = (state.herb ?? 0) + 0.5;
@@ -1995,6 +2027,14 @@ export function legendCheck(state, data) {
   }
 }
 
+/** 한 마리를 다른 꼴(단계·키메라)로 바꿔 끼움 — 자리·작전은 그대로. 시험·봇 도구용(tools/companion-sim.mjs) */
+export function swapUnit(state, data, old, inst) {
+  const n = prep(makeUnit(state, data, { traits: [], parts: null, ...inst }));
+  if (old.companion) n.companion = true;
+  replace(state, old, n);
+  refreshMods(state, data);
+  return n;
+}
 function replace(state, old, n) {
   if (n.tactic == null && old.tactic != null) n.tactic = old.tactic;
   if (old.trained) n.trained = old.trained;

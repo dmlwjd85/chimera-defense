@@ -115,9 +115,19 @@ export function animalDetail(u, data) {
   const gN = isChim ? gradeOfChimera(u, data) : gradeOfUnit(u, data), gD = gN ? gradeDef(data, gN) : null;
   if (gD) {
     const pct = (x) => Math.round((x - 1) * 100);
-    const bonus = isChim ? (chimeraCfg(data)?.statBonus ?? 1) : 1;
-    const hp = gD.hp * bonus, dmg = gD.dmg * bonus;
-    const power = [hp !== 1 ? `체력 ${pct(hp) > 0 ? '+' : ''}${pct(hp)}%` : null, dmg !== 1 ? `공격 ${pct(dmg) > 0 ? '+' : ''}${pct(dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : null].filter(Boolean).join(' · ') || (isChim ? '보통 키메라의 힘' : '보통 신화급의 힘');
+    let power;
+    if (isChim) {
+      const bonus = chimeraCfg(data)?.statBonus ?? 1;
+      const hp = gD.hp * bonus, dmg = gD.dmg * bonus;
+      power = [hp !== 1 ? `체력 ${pct(hp) > 0 ? '+' : ''}${pct(hp)}%` : null, dmg !== 1 ? `공격 ${pct(dmg) > 0 ? '+' : ''}${pct(dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 키메라의 힘';
+    } else {
+      // 체력은 같은 종 성체와 견줘 보여 줌(2026-11-29 '반딧불을 성체와 비슷한 체력으로'), 공격·필살기는 예전 신화급 대비
+      const sp = data.unitById?.[u.speciesId], am = data.config?.stageMult?.adult;
+      const adultHp = sp && am ? Math.round(sp.hp * am.damage) : null;
+      power = [st.hp && adultHp ? `체력 ${st.hp}(성체 ${adultHp})` : gD.hp !== 1 ? `체력 ${pct(gD.hp) > 0 ? '+' : ''}${pct(gD.hp)}%` : null,
+        gD.dmg !== 1 ? `공격 ${pct(gD.dmg) > 0 ? '+' : ''}${pct(gD.dmg)}%` : null,
+        gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';
+    }
     const next = gradeDef(data, gN + 1);
     const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: `${gD.desc} — ${power}` }];
     rows.push(next

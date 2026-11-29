@@ -13,11 +13,12 @@ const D = loadData();
 const C = gradeCfg(D);
 const mean = (pct) => pct.reduce((s, p, i) => s + p * (i + 1), 0) / 100;
 
-test('신화급 등급: 5단계 이름·색·배수, 달빛(2) = 예전 힘, 위로 갈수록 셈', () => {
+test('신화급 등급: 5단계 이름·색·배수, 모두 예전 신화급보다 약함(은하수 ≈ 예전), 위로 갈수록 셈', () => {
   assert.equal(C.grades.length, 5);
   assert.deepEqual(C.grades.map((g) => g.name), ['반딧불', '달빛', '햇빛', '별빛', '은하수']);
   assert.equal(C.defaultGrade, 1);   // 2026-11-29: 등급 없는 신화급도 반딧불
-  const g2 = C.grades[1]; assert.equal(g2.hp, 1); assert.equal(g2.dmg, 1);
+  assert.ok(C.grades[4].hp <= 1 && C.grades[4].hp >= 0.9);   // 은하수 ≈ 예전 신화급, 넘지 않음
+  assert.ok(C.grades[0].hp <= 0.6);   // 반딧불은 확실히 약하게(하드 승률 약 47%)
   for (let i = 1; i < 5; i++) { assert.ok(C.grades[i].hp > C.grades[i - 1].hp); assert.ok(C.grades[i].dmg > C.grades[i - 1].dmg); assert.ok(C.grades[i].ult >= C.grades[i - 1].ult); }
   assert.ok(C.grades[0].hp < 1);   // 처음엔 약한 영물
   assert.equal(new Set(C.grades.map((g) => g.color)).size, 5);

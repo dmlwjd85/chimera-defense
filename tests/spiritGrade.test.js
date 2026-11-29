@@ -18,7 +18,7 @@ test('신화급 등급: 5단계 이름·색·배수, 모두 예전 신화급보�
   assert.deepEqual(C.grades.map((g) => g.name), ['반딧불', '달빛', '햇빛', '별빛', '은하수']);
   assert.equal(C.defaultGrade, 1);   // 2026-11-29: 등급 없는 신화급도 반딧불
   assert.ok(C.grades[4].hp <= 1 && C.grades[4].hp >= 0.9);   // 은하수 ≈ 예전 신화급, 넘지 않음
-  assert.ok(C.grades[0].hp <= 0.6);   // 반딧불은 확실히 약하게(하드 승률 약 47%)
+  assert.ok(C.grades[0].dmg <= 0.6 && C.grades[0].ult < 1);   // 반딧불은 기술 쪽(공격·필살기)이 약함
   for (let i = 1; i < 5; i++) { assert.ok(C.grades[i].hp > C.grades[i - 1].hp); assert.ok(C.grades[i].dmg > C.grades[i - 1].dmg); assert.ok(C.grades[i].ult >= C.grades[i - 1].ult); }
   assert.ok(C.grades[0].hp < 1);   // 처음엔 약한 영물
   assert.equal(new Set(C.grades.map((g) => g.color)).size, 5);
@@ -95,7 +95,7 @@ test('필살기 게이지: 햇빛 이상은 더 빨리 참', () => {
   const u2 = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 2 });
   const u5 = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 5 });
   chargeUlt(u2, D.config, 'hit', 1, true); chargeUlt(u5, D.config, 'hit', 1, true);
-  if (u2.ultGauge > 0) assert.ok(Math.abs(u5.ultGauge / u2.ultGauge - C.grades[4].ult) < 1e-9);
+  if (u2.ultGauge > 0) assert.ok(Math.abs(u5.ultGauge / u2.ultGauge - C.grades[4].ult / C.grades[1].ult) < 1e-9);
 });
 
 test('합성: 성체 둘 → 신화급이 등급을 갖고 태어나고, 판 기록에 최고 등급이 남음', () => {
@@ -172,4 +172,13 @@ test('한 번만 되돌리기: 지금 저장의 모든 신화급 등급을 반�
   // 새로 시작한 저장도 되돌리지 않음
   const fresh = defaultSave(); fresh.codex.spiritGrades = { fox: 4 }; mem.set(SAVE_KEY, JSON.stringify(fresh));
   assert.equal(loadSave(storage).codex.spiritGrades.fox, 4);
+});
+
+test('반딧불 체력은 모든 종에서 같은 종 성체와 비슷하거나 많음(2026-11-29 선생님), 공격은 성체보다 아주 세지 않음', () => {
+  for (const sp of D.units) {
+    const a = unitStats({ kind: 'base', speciesId: sp.id, stage: 'adult', parts: null }, D);
+    for (let g = 1; g <= 5; g++) assert.ok(unitStats({ kind: 'base', speciesId: sp.id, stage: 'spirit', parts: null, grade: g }, D).hp >= a.hp, `${sp.id} ${g}`);
+    const s1 = unitStats({ kind: 'base', speciesId: sp.id, stage: 'spirit', parts: null, grade: 1 }, D);
+    assert.ok(s1.hp <= a.hp * 1.05, sp.id);   // 비슷하게(5% 안)
+  }
 });

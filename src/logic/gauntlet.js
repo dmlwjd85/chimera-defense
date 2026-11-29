@@ -526,7 +526,7 @@ export function startEncounter(state, data) {
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
-  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
+  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   for (const u of state.field) { u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(가위바위보): 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽. 유리한 쪽 피해 +adv%
@@ -881,7 +881,13 @@ export function recommendSeats(state, data) {
   return { ok: true };
 }
 /** 응원 톡: 교전 중 힘싸움 막대를 누르면 우리 브루저 쪽으로 조금 밀림(교전마다 8번, 0.35초 간격) */
-export function cheerClash(state, uid, data = null) {
+/**
+ * 응원(톡톡) — 타이밍 놀이(2026-11-29 "힘싸움 게이지 타이밍 맞춰 누르는 미니게임처럼, 조금 도움 되는 정도로 · 구경하기 심심하지 않게").
+ * 화면이 막대 아래 바늘이 좌우로 오가는 줄을 보여 주고, 누른 순간 바늘이 과녁 안이면 quality = 'perfect' · 'good' · 'miss'.
+ * 미는 양(gauntlet.cheerTiming): 완벽 0.08 · 좋아 0.045 · 빗나감 0.015. 예전(누를 때마다 0.07)보다 평균이 낮거나 비슷해 승부를 뒤집지는 않음.
+ * quality를 안 주면(봇·예전 호출) 'good'.
+ */
+export function cheerClash(state, uid, data = null, quality = 'good') {
   if (state.phase !== 'fight') return fail('noFight');
   const c = clashOfU(state, uid);
   if (!c) return fail('noClash');
@@ -889,9 +895,12 @@ export function cheerClash(state, uid, data = null) {
   if (state.time - (state.cheerAt ?? -9) < 0.35) return fail('cooldown');
   state.cheers = (state.cheers ?? 0) + 1; state.cheerAt = state.time;
   const extra = data ? eco(state, data, 'cheerTaps') ?? 0 : 0;
-  c.push = Math.min(0.95, c.push + 0.07 * (extra ? 1.5 : 1));
-  state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers });
-  return { ok: true, left: 8 + extra - state.cheers };
+  const T = { perfect: 0.08, good: 0.045, miss: 0.015, ...(data ? gcfg(data).cheerTiming ?? {} : {}) };
+  const q = T[quality] != null ? quality : 'good';
+  c.push = Math.min(0.95, c.push + T[q] * (extra ? 1.5 : 1));
+  state.cheerQ ??= { perfect: 0, good: 0, miss: 0 }; state.cheerQ[q] = (state.cheerQ[q] ?? 0) + 1;
+  state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers, q });
+  return { ok: true, left: 8 + extra - state.cheers, q };
 }
 /** 이번 교전의 승패 요인(정비 화면용): 좋은 것 ✔ / 나쁜 것 ✘ 가장 큰 셋 */
 export function encFactors(state, data) {

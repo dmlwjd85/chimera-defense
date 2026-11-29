@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { createGauntlet, companionInst, isBig, soloMult, bigTaken, swapUnit, tickGauntlet, autoRun } from '../src/logic/gauntlet.js';
+import { createGauntlet, companionInst, isBig, soloMult, bigTaken, swapUnit, tickGauntlet, autoRun, teamPace } from '../src/logic/gauntlet.js';
 import { defaultSave } from '../src/logic/meta.js';
 import { myDuelDeck, myCompanions, duelCompanion, encodeDeck, decodeDeck, duelData, DUEL } from '../src/logic/duel.js';
 
@@ -79,10 +79,13 @@ test('독식 막기: 큰 한 마리가 교전 피해를 혼자 많이 넣을수�
   assert.ok(isBig(big) && !isBig(b));
   st.encTime = 10;
   const book = { [big.uid]: { dmg: 30 }, [b.uid]: { dmg: 70 } };
-  assert.equal(soloMult(st, D, big, book, big.uid, st.field), 1, '몫이 적으면 그대로');
+  const pace = teamPace(D, big, st.field);
+  assert.ok(pace < 1, `동료가 어리면 발맞춤으로 덜 셈 ${pace}`);
+  assert.equal(soloMult(st, D, big, book, big.uid, st.field), pace, '몫이 적으면 몫 감소는 없음');
+  assert.equal(teamPace(D, big, st.field.map((u) => (u === big ? u : { ...u, stage: 'adult' }))), 1, '동료가 성체면 제힘');
   book[big.uid].dmg = 300;
   const m = soloMult(st, D, big, book, big.uid, st.field);
-  assert.ok(m < 1 && m >= S.min, `몫이 크면 줄어듦 ${m}`);
+  assert.ok(m < pace && m >= S.min, `몫이 크면 더 줄어듦 ${m}`);
   assert.equal(soloMult(st, D, b, { [b.uid]: { dmg: 999 } }, b.uid, st.field), 1, '보통 동물은 안 줄어듦');
   // 동료가 쓰러질수록 더 맞음(외로움)
   const t0 = bigTaken(st, D, big);
@@ -104,4 +107,22 @@ test('한 방 상한: 적 한 번 공격으로 최대 체력의 hitCap보다 많
     st.events.length = 0;
   }
   for (const n of st.hpLog ?? []) if (n.side === 'u' && n.by?.side === 'e') assert.ok(-n.d <= st.field.find((u) => u.uid === n.id).maxHp * cap + 1);
+});
+
+test('동행 신화급은 도감에 남은 그 종 최고 등급으로 나오고, 코드에도 등급이 담김', () => {
+  const s = saveWith(['bear']);
+  const gc = D.config.spiritGrade;
+  if (!gc || gc.on === false) return;
+  assert.equal(myCompanions(s, D)[0].grade, gc.defaultGrade, '기록이 없으면 기본 등급');
+  s.codex.spiritGrades = { bear: 5 };
+  const c = myCompanions(s, D)[0];
+  assert.equal(c.grade, 5); assert.ok(c.gradeName);
+  const deck = myDuelDeck(s, D);
+  const back = decodeDeck(encodeDeck(deck, 'front', D, c), D);
+  assert.equal(back.companion.grade, 5);
+  const st = createGauntlet(D, 'forest-1', 3, { companion: c });
+  const u = st.field.find((x) => x.companion);
+  assert.equal(u.grade, 5);
+  const plain = createGauntlet(D, 'forest-1', 3, { companion: { kind: 'spirit', id: 'bear' } }).field.find((x) => x.companion);
+  assert.ok(u.stats.hp > plain.stats.hp, '은하수가 더 튼튼');
 });

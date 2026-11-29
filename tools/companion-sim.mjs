@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { serialize, deserialize } from 'node:v8';
 import { fileURLToPath } from 'node:url';
 import { dataWith } from './hard-sim.mjs';
-import { planEncounters, createGauntlet, tickGauntlet, tapShield, fighters, laneOf, botPick, botRegroup, nextEncounter, useRally, castG, swapUnit, autoRun } from '../src/logic/gauntlet.js';
+import { planEncounters, createGauntlet, tickGauntlet, tapShield, fighters, laneOf, botPick, botRegroup, nextEncounter, useRally, castG, swapUnit, autoRun, moveAnimal } from '../src/logic/gauntlet.js';
 import { raidTap, tierKey } from '../src/logic/raid.js';
 import { makeRng } from '../src/logic/rng.js';
 import { bestDeck } from '../src/logic/matchup.js';
@@ -23,6 +23,7 @@ const argv = process.argv.slice(2);
 const arg = (k, d) => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
 function step(st, D) {
+  if (st.phase === 'fight' && Object.keys(st.dmgWave ?? {}).length) st.simBook = Object.fromEntries(Object.entries(st.dmgWave).map(([k, r]) => [k, { dmg: r.dmg }]));
   tickGauntlet(st, D, 0.5);
   for (const ev of st.events) if (ev.type === 'down' && st.mythUid != null && ev.uid === st.mythUid) st.mythDown = true;
   st.events.length = 0;
@@ -44,8 +45,17 @@ function addMyth(st, D) {
   st.mythUid = n.uid;
   return n;
 }
+/** 대기석 동물을 빈 자리로(최대 6마리) — 실제 사람처럼 꽉 채워 싸움(--fill=1) */
+function fillField(st, D) {
+  for (let i = 0; i < st.bench.length; i++) {
+    if (!st.bench[i] || st.bench[i].resting || st.field.length >= (D.config.maxDeployed ?? 6)) continue;
+    const seat = st.seats.findIndex((x) => x == null);
+    if (seat < 0) break;
+    moveAnimal(st, D, { where: 'bench', index: i }, { where: 'seat', index: seat });
+  }
+}
 function topShare(st) {
-  const book = Object.keys(st.dmgWave ?? {}).length ? st.dmgWave : st.dmgLast ?? {};
+  const book = st.simBook ?? st.dmgLast ?? {};
   const v = Object.values(book).map((r) => r.dmg), t = v.reduce((a, b) => a + b, 0);
   return t > 0 ? Math.max(...v) / t : 0;
 }
@@ -73,11 +83,14 @@ function bossFight(snap, D, seed, tier, myth) {
   if (st.tier === 'god') st.godRule = 'none';
   const last = st.plan.length - 1;
   st.plan[last] = planEncounters(st.stage, D, makeRng(seed), tierKey(st))[last];
+  if (arg('fill', '') === '1') fillField(st, D);
   if (myth) addMyth(st, D);
   nextEncounter(st, D);
   let g = 0;
   while (st.phase === 'fight' && g++ < 2000) step(st, D);
-  return { win: !!st.lastWin, top: topShare(st), mythDown: !!st.mythDown };
+  const book = st.simBook ?? {};
+  let tot = 0; for (const r of Object.values(book)) tot += r.dmg;
+  return { win: !!st.lastWin, top: topShare(st), mythDown: !!st.mythDown, mythShare: myth && tot ? (book[st.mythUid]?.dmg ?? 0) / tot : 0 };
 }
 
 function fullRun(D, stageId, seed, deckMode, myth) {
@@ -90,7 +103,7 @@ function fullRun(D, stageId, seed, deckMode, myth) {
   while (st.phase !== 'ended' && guard++ < 200) {
     let g = 0;
     while (st.phase === 'fight' && g++ < 4000) step(st, D);
-    tops.push(topShare(st));
+    tops.push(topShare(st)); st.simBook = null;
     if (st.phase !== 'regroup') break;
     if (st.offer && !st.offer.taken) botPick(st, D);
     botRegroup(st, D);
@@ -132,10 +145,10 @@ function one(mode, stageId) {
         return a;
       })();
       for (const myth of [false, true]) {
-        let w = 0, top = 0, md = 0;
-        snaps.forEach((s, i) => { const r = bossFight(s, D, 1000 + i * 31, t, myth); w += r.win; top += r.top; md += r.mythDown; });
+        let w = 0, top = 0, md = 0, ms = 0;
+        snaps.forEach((s, i) => { const r = bossFight(s, D, 1000 + i * 31, t, myth); w += r.win; top += r.top; md += r.mythDown; ms += r.mythShare; });
         const n = Math.max(1, snaps.length), k = `${t}.${dk}${myth ? '+myth' : ''}`;
-        out[k] = Math.round((w / n) * 100); out[`${k}.top`] = Math.round((top / n) * 100); if (myth) out[`${k}.mythDown`] = Math.round((md / n) * 100);
+        out[k] = Math.round((w / n) * 100); out[`${k}.top`] = Math.round((top / n) * 100); if (myth) { out[`${k}.mythDown`] = Math.round((md / n) * 100); out[`${k}.mythShare`] = Math.round((ms / n) * 100); }
       }
     }
     return out;

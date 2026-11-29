@@ -640,6 +640,7 @@ export function refreshMods(state, data) {
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
       { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
+      { const S = data.config.solo; if (S?.on && isBig(u)) for (const k of ['hp', 'dmg']) if (S[k]) m[k] = (m[k] ?? 0) + S[k]; }   // 큰 한 마리 기본 보정(config.solo.hp·dmg)
       if (u.companion) { const C = data.config.companion ?? {}; for (const k of ['hp', 'dmg', 'taken']) if (C[k]) m[k] = (m[k] ?? 0) + C[k]; }   // 동행 보정
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
       u.extraMods = Object.keys(m).length ? m : null;
@@ -1268,6 +1269,13 @@ export function soloMult(state, data, who, book, key, allies) {
   const down = allies ? allies.filter((x) => x !== who && x.down).length : 0;
   return Math.max(S.min ?? 0.5, (1 - (S.k ?? 0) * Math.max(0, share - (S.share ?? 1))) * (1 - Math.min(S.lonelyMax ?? 0, down * (S.lonely ?? 0)) / 100));
 }
+/** 큰 한 마리가 더 맞음(config.solo.taken: 적이 가장 센 놈을 노림) + 동료가 쓰러질수록 더(lonelyTaken, lonelyMax까지) */
+export function bigTaken(state, data, u) {
+  const S = data.config.solo;
+  if (!S?.on || !isBig(u)) return 0;
+  const down = state.field.filter((x) => x !== u && x.down && !x.resting).length;
+  return (S.taken ?? 0) + Math.min(S.lonelyMax ?? 0, down * (S.lonelyTaken ?? 0));
+}
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
   if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
@@ -1305,7 +1313,8 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   if (src && src.eid != null && src.companion) amount *= soloMult(state, data, src, state.eBook, src.eid, state.enemies.map((x) => ({ down: !aliveE(x) })));   // 친구 덱 동행도 똑같이
   const lu0 = state.dataRef?.config?.gauntlet?.lineup;
   const taken = (lu0 && styleOf(u) !== 'bruiser' && colOf(u.seat) === 0 ? lu0.exposed : 0) + (u.mods?.taken ?? 0) + buffSum(state, 'taken') + (state.collapse?.u ? gcfg(data).collapseTaken : 0) + (state.isolated?.u && styleOf(u) === 'bruiser' ? gcfg(data).isolateTaken : 0) + (state.focus === u.uid ? gcfg(data).focusTaken : 0) + (u.suppressed ? gcfg(data).supTaken : 0) + ((u.deepT ?? 0) > state.time ? gcfg(data).deepTaken : 0) + (u.stance === 'tank' ? (nativeStance(u) === 'tank' ? -35 : -25) : 0);
-  let a = Math.max(1, amount * Math.max(0.2, 1 + taken / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
+  const bigT = bigTaken(state, data, u);
+  let a = Math.max(1, amount * Math.max(0.2, 1 + (taken + bigT) / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
   // 한 방 상한(config.solo.hitCap): 적 한 번 공격으로 최대 체력의 hitCap보다 많이 잃지 않음 → 센 적·보스도 한 방에 우리 편을 쓸어버리지 못함
   { const cap = data.config.solo?.on ? data.config.solo.hitCap : null; if (cap && src && src.eid != null) a = Math.min(a, Math.max(1, u.maxHp * cap)); }
   if (state.duel && src && src.eid != null) { const r = ((state.eBook ??= {})[src.eid] ??= { dmg: 0 }); r.dmg += Math.min(a, Math.max(0, u.hp)); }

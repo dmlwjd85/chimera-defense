@@ -817,6 +817,9 @@ function updateStances(state, data, d, g) {
     if (u.prefStance) sc[u.prefStance] += g.stancePref;
     sc[nativeStance(u)] += g.stanceNative;
     const pick = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
+    // 힘싸움 중인 탱 태세는 그 힘싸움이 끝날 때까지 유지(2026-11-29 "다음 웨이브로 가면 힘싸움 게이지가 없어지거나 바뀜" — 신화·키메라가 태세를 오가며 막대가 사라졌다 생김)
+    //  단, 거의 지고(밀림 −0.6 아래) 체력도 30% 아래면 물러나 응원으로 바꿀 수 있음
+    if (pick !== u.stance && u.stance === 'tank') { const c0 = clashOfU(state, u.uid); if (c0 && !(pick === 'support' && c0.push < -0.6 && u.hp / u.maxHp < 0.3)) continue; }
     if (pick !== u.stance) {
       if (u.stance === 'tank') { const c = clashOfU(state, u.uid); if (c) { state.clashes = state.clashes.filter((x) => x !== c); state.events.push({ type: 'clashEnd', uid: c.uid, eid: c.eid }); } }
       u.stance = pick;

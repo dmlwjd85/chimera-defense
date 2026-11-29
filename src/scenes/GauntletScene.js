@@ -171,8 +171,12 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.drawLandmarks();
     // 가장자리 비네트
-    const v = this.add.graphics().setDepth(1500);
-    for (let i = 0; i < 10; i++) { v.lineStyle(40, 0x000000, 0.06 + i * 0.012); v.strokeRect(-20 + i * 14, -20 + i * 14, 1320 - i * 28, 760 - i * 28); }
+    // (2026-11-29 "전투 화면 위쪽과 오른쪽에 반투명한 검은 픽셀들"): 예전엔 두꺼운 테두리 10겹을 겹쳐 그려 14px 줄무늬가 보였음 → 끊김 없는 그라데이션 띠로
+    const v = this.add.graphics().setDepth(1500), VW = 70, VA = 0.42;
+    v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, VA, VA, 0, 0).fillRect(0, 0, 1280, VW);
+    v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, VA, VA).fillRect(0, 720 - VW, 1280, VW);
+    v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, VA, 0, VA, 0).fillRect(0, 0, VW, 720);
+    v.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, VA, 0, VA).fillRect(1280 - VW, 0, VW, 720);
     try { ambient(this, st, this.portalAt); } catch { /* */ }
     try { weather(this, this.D.config.climates?.[st.climate]); } catch { /* */ }
     this.dim = this.add.rectangle(640, 360, 1280, 720, 0x000000, 1).setAlpha(0).setDepth(900);
@@ -1163,8 +1167,26 @@ export default class GauntletScene extends Phaser.Scene {
     const seen = new Set();
     const calmFocus = (s.clashes ?? []).reduce((a, b) => (!a || Math.abs(b.push) > Math.abs(a.push) ? b : a), null);
     const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) };   // 힘싸움 막대 판(화면 오른쪽 가장자리) 자리·크기
-    // 막대 줄 번호: 라인(위→아래) 다음 번호 순
-    const rowOf = new Map([...(s.clashes ?? [])].sort((a, b) => (laneOf(s.field.find((x) => x.uid === a.uid)?.seat ?? 1) - laneOf(s.field.find((x) => x.uid === b.uid)?.seat ?? 1)) || a.uid - b.uid).map((c, i) => [c.uid, i]));
+    // 막대 줄: 우리 브루저마다 교전 안에서 자리를 고정(2026-11-29 "힘싸움 게이지가 없어지거나 바뀜").
+    //  처음 붙은 순서(같은 때면 라인 위→아래)로 빈 줄을 받고, 힘싸움이 끝나도 잠깐(결과 글씨와 함께) 남았다가 비움 → 다른 막대가 자리를 옮기지 않음
+    const slots = (this.clashSlots ??= new Map());   // uid → { row, k, eid, until(끝나고 남는 시각) }
+    const live = new Set((s.clashes ?? []).map((c) => c.uid));
+    if (s.phase === 'fight') {
+      for (const c of [...(s.clashes ?? [])].sort((a, b) => (laneOf(s.field.find((x) => x.uid === a.uid)?.seat ?? 1) - laneOf(s.field.find((x) => x.uid === b.uid)?.seat ?? 1)) || a.uid - b.uid)) {
+        const sl = slots.get(c.uid);
+        if (sl) { sl.until = null; sl.eid = c.eid; continue; }
+        const used = new Set([...slots.values()].map((x) => x.row)); let row = 0; while (used.has(row)) row++;
+        slots.set(c.uid, { row, k: 0.5, eid: c.eid, until: null });
+      }
+      for (const [uid, sl] of slots) if (!live.has(uid)) {
+        if (sl.until == null) {   // 방금 끝남: 왜 끝났는지 한 마디
+          const u = s.field.find((x) => x.uid === uid), e = s.enemies.find((x) => x.eid === sl.eid);
+          sl.msg = !u || u.down ? '쓰러짐…' : !e || e.hp <= 0 ? '이겼다!' : (e.awayLeft ?? 0) > 0 ? '날려 보냄!' : '물러남';
+          sl.until = this.time.now + (sl.msg === '날려 보냄!' ? 2600 : 1300);   // 날아간 적이 돌아와 다시 붙으면 같은 줄로 이어짐
+        } else if (this.time.now > sl.until) slots.delete(uid);
+      }
+    } else slots.clear();
+    const rowOf = new Map([...slots].map(([uid, sl]) => [uid, sl.row]));
     let worst = null;
     if (s.phase === 'fight') for (const c of s.clashes ?? []) {
       const u = s.field.find((x) => x.uid === c.uid);
@@ -1194,6 +1216,7 @@ export default class GauntletScene extends Phaser.Scene {
       //  가운데 싸움판은 손에 안 가림. 자리는 라인·번호 순으로 고정(끝나는 교전이 있어도 줄이 덜 흔들리게). 손가락(👉)이 가장 밀리는 막대를 가리킴
       const n = rowOf.get(c.uid) ?? 0, x = P.cx, y = P.y0 + n * P.gap, w = P.barW;
       const k = (c.push + 1) / 2, kp = Math.round(k * 100), pulse = 0.5 + 0.5 * Math.sin(this.time.now / 140);
+      { const sl = slots.get(c.uid); if (sl) sl.k = k; }
       g.fillStyle(0x0b0f1c, 0.72).fillRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10);
       g.lineStyle(2, 0xffd84d, 0.3 + 0.35 * pulse).strokeRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10);
       g.fillStyle(0x000000, 0.8).fillRoundedRect(x - w / 2 - 2, y - 7, w + 4, 20, 7);
@@ -1217,6 +1240,18 @@ export default class GauntletScene extends Phaser.Scene {
       t.m.setPosition(x, y + 24).setText(left > 0 ? `톡톡 ${left}번` : (c.push > 0.3 ? '우리가 민다!' : c.push < -0.3 ? '밀린다…' : '팽팽!')).setAlpha(0.75 + 0.25 * pulse);
       if (left > 0 && (!worst || c.push < worst.c.push)) worst = { c, y };
     }
+    // 끝난 막대: 자리를 지키며 흐리게 + 결과 한 마디(1.3초)
+    for (const [uid, sl] of slots) {
+      if (sl.until == null) continue;
+      const x = P.cx, y = P.y0 + sl.row * P.gap, w = P.barW, a = Math.max(0, Math.min(1, (sl.until - this.time.now) / 500));
+      g.fillStyle(0x0b0f1c, 0.5 * a).fillRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10);
+      g.fillStyle(0xffd84d, 0.45 * a).fillRoundedRect(x - w / 2, y - 5, Math.max(2, w * sl.k), 16, 6);
+      g.fillStyle(0x9b6cf0, 0.45 * a).fillRoundedRect(x - w / 2 + w * sl.k, y - 5, Math.max(2, w * (1 - sl.k)), 16, 6);
+      let gt = (this.clashGhostT ??= new Map()).get(uid);
+      if (!gt) { gt = this.add.text(0, 0, '', style(14, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1401); this.clashGhostT.set(uid, gt); }
+      gt.setPosition(x, y + 24).setText(sl.msg).setColor(sl.msg === '이겼다!' || sl.msg === '날려 보냄!' ? '#ffd84d' : '#ff9f9f').setAlpha(a);
+    }
+    for (const [uid, gt] of this.clashGhostT ?? []) if (!slots.get(uid) || slots.get(uid).until == null) { gt.destroy(); this.clashGhostT.delete(uid); }
     // 손가락: 가장 밀리는 막대 왼쪽에서 콕콕(가리키는 모양). 응원을 다 썼거나 막대가 없으면 숨김
     { if (!this.clashFinger?.scene) this.clashFinger = this.add.text(0, 0, '👉', style(38)).setOrigin(1, 0.5).setDepth(1402);
       const f = this.clashFinger;

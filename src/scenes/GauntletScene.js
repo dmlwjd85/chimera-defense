@@ -33,6 +33,7 @@ import { CombatClarity, summaryRows } from './clarity.js';
 import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, meterNameOf } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
+import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
 
 // 작전 한 줄 설명(7살도 알게)
 const TACTIC_TIP = { hold: '앞에서 힘싸움', guard: '뒤 친구를 막아 줌', help: '앞 싸움을 도움', hunt: '적 뒷줄을 노림', intercept: '달려드는 적을 막음', front: '앞 친구를 응원', back: '뒤 친구에게 보호막' };
@@ -673,9 +674,23 @@ export default class GauntletScene extends Phaser.Scene {
       rainbow.setPosition(0, 34).setScale(1, 0.3);
       this.tweens.add({ targets: rainbow, alpha: { from: 1, to: 0.45 }, yoyo: true, duration: 700, repeat: -1 });
     }
+    // 신화급 등급: 발밑 등급 색 고리(햇빛 이상은 반짝임, 은하수는 빙글 도는 별가루). 이름도 등급 색
+    let gring = null;
+    const gd = u.stats?.grade ? gradeDef(this.D, u.stats.grade) : null;
+    if (gd) {
+      const gc = hex(gd.color);
+      gring = this.add.graphics();
+      gring.lineStyle(gd.g >= 4 ? 4 : 3, gc, 0.95).strokeEllipse(0, 0, 88, 26);
+      if (gd.g >= 3) gring.lineStyle(2, 0xffffff, 0.5).strokeEllipse(0, 0, 76, 20);
+      if (gd.g >= 5) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; gring.fillStyle(i % 2 ? 0xffffff : gc, 0.95).fillCircle(Math.cos(a) * 44, Math.sin(a) * 13, 2.5); }
+      gring.setPosition(0, 34);
+      if (gd.g >= 4) this.tweens.add({ targets: gring, alpha: { from: 1, to: 0.5 }, yoyo: true, duration: gd.g >= 5 ? 520 : 800, repeat: -1 });
+      if (gd.g >= 5) this.tweens.add({ targets: gring, scaleX: { from: 1, to: 1.08 }, yoyo: true, duration: 900, repeat: -1 });
+      name.setColor(gd.color);
+    }
     // 진화까지 먹이(정비 때만): 🍖●○ 성체까지
     const meal = this.add.text(0, 85, '', style(13, '#ffc9a0', { stroke: '#000', strokeThickness: 3, backgroundColor: '#00000066', padding: { x: 4, y: 1 } })).setOrigin(0.5);
-    c.add([shadow, rainbow, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
+    c.add([shadow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
     c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); v.dragging = true; this.showDropHint(v, x, y); });
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; this.dropUnit(v); });
@@ -3043,7 +3058,9 @@ export default class GauntletScene extends Phaser.Scene {
     // 염색체 합성: 키메라는 성공 확률, 강이 다르면 '안 섞임'을 미리 보여 줌
     // 같은 강 = 🧬 염색체 확률, 다른 강 = 🌈 기적 확률. 도움 아이콘(🧪📓🌟🌕)과 실패 눈금(n/5, 다 차면 확정)
     const extra = o && (k === 'chimera' || k === 'reslime') ? `${o.bonus?.length ? ' ' + o.bonus.join('') : ''}${o.sure ? '\n✨ 실패 눈금 가득 — 이번엔 확정!' : o.fails ? `\n실패 눈금 ${o.fails}/${o.pity}` : ''}` : '';
-    const label = k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
+    // 신화급: 등급 확률(정·특성·흰 털로 오름)
+    const sgo = k === 'spirit' ? this.spiritOddsFor(from, to) : null;
+    const label = k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 별빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
     if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
     if (k && k !== 'swap') this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600);
@@ -3067,7 +3084,8 @@ export default class GauntletScene extends Phaser.Scene {
       const resultName = result.unknown
         ? (result.chance != null ? T('merge.chance', { chance: result.chance }) : T('merge.resultUnknown'))
         : ((result.name ?? (preview.textKey === 'merge.weakKnown' ? T('merge.weakKnown') : T('merge.resultUnknown'))) + (result.chance != null ? `\n${T('merge.chance', { chance: result.chance })}` : ''));
-      const warn = preview.kind === 'spirit' ? T('merge.spiritConfirm') : T('merge.confirmWarn');
+      const sgo = preview.kind === 'spirit' ? this.spiritOddsFor(from, to) : null;
+      const warn = preview.kind === 'spirit' ? T('merge.spiritConfirm') + (sgo ? `\n등급 확률: ${oddsLine(this.D, sgo)}` : '') : T('merge.confirmWarn');
       mergeConfirmBox(this, {
         data: this.D, from: a, to: b, result,
         fromName: a.stats.name, toName: b.stats.name,
@@ -3083,6 +3101,13 @@ export default class GauntletScene extends Phaser.Scene {
     this.applyDrop(from, to);
   }
 
+  /** 합치기 전 신화급 등급 확률(받는 쪽 종, 둘 중 하나라도 흰 털이면 +1) */
+  spiritOddsFor(from, to) {
+    const at = (r) => (r.where === 'seat' ? this.state.field.find((u) => u.uid === this.state.seats[r.index]) : this.state.bench[r.index]);
+    const a = at(from), b = at(to);
+    return a && b ? gradeOdds(this.state, this.D, b.speciesId, !!(a.white || b.white)) : null;
+  }
+
   applyDrop(from, to) {
     const r = moveAnimal(this.state, this.D, from, to);
     if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
@@ -3090,7 +3115,7 @@ export default class GauntletScene extends Phaser.Scene {
     afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
-    else if (r.kind === 'spirit') { this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, 0xffd84d, '신화급이 깨어남'); sfx('spirit'); }
+    else if (r.kind === 'spirit') { const gd = gradeDef(this.D, r.unit.grade); this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${gradePips(gd.g)}  ${gd.name} 등급 신화급이 깨어남!` : '신화급이 깨어남'); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfx('spirit'); }
     else if (r.kind === 'chimera' && r.miracle) { this.fx.chimera(at.x, at.y); this.cameras.main.flash(300, 255, 200, 255); this.birthCut(r.unit, 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)`); sfx('spirit'); }
     else if (r.kind === 'chimera') { this.fx.chimera(at.x, at.y); this.birthCut(r.unit, 0xc77dff, r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '실패를 딛고 마침내!' : '새 이야기가 태어남'); sfx('chimera'); }
     else if (r.kind === 'weak') {

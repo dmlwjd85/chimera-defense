@@ -1,4 +1,5 @@
 import { spellsUnlocked } from './spells.js';
+import { migrateSpiritGrades, settleSpiritGrades } from './spiritGrade.js';
 import { deckOf } from './soul.js';
 // Outside-the-run progress (plan ch.10): essence, unlocks, species levels, codex, hints, achievements, local save.
 export const SAVE_KEY = 'chimera-defense-save-v1';
@@ -7,7 +8,7 @@ export function defaultSave() {
   return {
     version: 1, essence: 0,
     unlocks: { startGold: 0, bench: 0 },
-    codex: { units: [], recipes: [], failedPairs: [], enemies: [], bonds: [], spirits: [], legends: [] },
+    codex: { units: [], recipes: [], failedPairs: [], enemies: [], bonds: [], spirits: [], spiritGrades: {}, legends: [] },
     hintShards: 0, hints: {},
     speciesXp: {},
     stages: {},
@@ -26,7 +27,9 @@ export function loadSave(storage) {
     const s = JSON.parse(raw);
     migrateTalents(s);
     const d = defaultSave();
-    return { ...d, ...s, unlocks: { ...d.unlocks, ...s.unlocks }, codex: { ...d.codex, ...s.codex }, settings: { ...d.settings, ...s.settings } };
+    const out = { ...d, ...s, unlocks: { ...d.unlocks, ...s.unlocks }, codex: { ...d.codex, ...s.codex }, settings: { ...d.settings, ...s.settings } };
+    migrateSpiritGrades(out);   // 등급 전에 깨운 신화급 → 도감에 달빛(2등급)으로
+    return out;
   } catch { return defaultSave(); }
 }
 
@@ -106,6 +109,7 @@ export function battleOptions(save, data, stageId = null) {
     pouch: save.pouch ?? 0,
     prep: save.prep ?? null,
     genePity: { ...(save.genePity ?? {}) },
+    spiritPity: save.spiritPity ?? 0,   // 신화급 등급: 별빛 밑 연속 횟수(판을 넘어 이어짐)
     foundRelics: [...(save.codex.relics ?? [])],
   };
 }
@@ -263,6 +267,7 @@ export function settleRun(save, state, data) {
   addUniq(save.codex.bonds, state.finds.bonds);
   addUniq(save.codex.enemies, [...(state.seenEnemies ?? [])]);
   addUniq((save.codex.spirits ??= []), state.finds.spirits ?? []);
+  const spiritGrades = settleSpiritGrades(save, state);   // 신화급 등급: 종마다 최고 등급(도감 모음)
   addUniq((save.codex.flips ??= []), state.finds.flips ?? []);
   addUniq((save.codex.miracles ??= []), state.finds.miracles ?? []);
   addUniq((save.codex.relics ??= []), state.relics ?? []);   // 한 번 얻은 유물은 어느 스테이지에서나 나옴   // 기적의 키메라(강이 다른 짝)
@@ -357,7 +362,7 @@ export function settleRun(save, state, data) {
     }
   }
   save.shards = (save.shards ?? 0) + shards;
-  return { endless, daily, special, legendShards, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { endless, daily, special, legendShards, spiritGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

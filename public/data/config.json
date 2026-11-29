@@ -1,4 +1,7 @@
 {
+ "duel": {"cpuBonus": 1.95, "note": "2026-11-29 덱 대결: 컴퓨터가 움직이는 친구 덱 보정. 예전 1.6은 지금 게임에서 같은 덱끼리 내가 100% 이겨서, 봇 40판 기준 약 50%가 되게 1.95"},
+ "solo": {"on": true, "share": 0.35, "k": 3, "min": 0.4, "after": 3, "taken": 45, "lonely": 12, "lonelyTaken": 12, "lonelyMax": 48, "hitCap": 0.8, "hp": -30, "dmg": -15, "pace": {"base": 0.6, "per": 0.2, "taken": 0}},
+ "companion": {"cap": 1.8, "hp": 0, "dmg": 0, "taken": 0, "ult": 0.6, "skillEvery": 1.6, "ccDur": 0.5, "foe": 1.8, "solo": {"share": 0.22, "k": 3, "min": 0.3}},
  "pathLength": 12,
  "maxDeployed": 6,
  "benchSize": 3,

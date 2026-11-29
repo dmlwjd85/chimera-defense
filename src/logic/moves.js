@@ -70,7 +70,7 @@ export function chargeUlt(u, cfg, kind, amount = 1, ownUlt = false) {
   const m = M(cfg);
   if (!m || !movesOf(u, cfg, ownUlt).includes('ult')) return;
   const add = kind === 'hit' ? m.ult.perHit : kind === 'kill' ? m.ult.perKill : kind === 'hurt' ? m.ult.perHurtPct * amount : 0;
-  u.ultGauge = Math.min(m.ult.gauge, (u.ultGauge ?? 0) + add * (u.stats?.ultCharge ?? 1));   // 신화급 등급(햇빛 이상)은 더 빨리 참
+  u.ultGauge = Math.min(m.ult.gauge, (u.ultGauge ?? 0) + add * (u.stats?.ultCharge ?? 1) * (u.companion ? cfg.companion?.ult ?? 1 : 1));   // 동행은 필살기가 덜 자주(config.companion.ult)   // 신화급 등급(햇빛 이상)은 더 빨리 참
 }
 
 /** Tick move cooldowns. */

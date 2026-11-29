@@ -6,6 +6,7 @@ import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
 import { raidSummonIds } from '../logic/raid.js';
+import { gradeOf, slimeTier } from '../logic/slime.js';   // 슬라임 등급 몸 색(slime.json grades[].body)
 
 /** Queue every rig JSON in Boot's preload. */
 export function preloadRigs(scene) {
@@ -135,7 +136,7 @@ export function unitRig(scene, unit, parent, scale = 0.17) {
 
 /** 슬라임·자동 키메라 동작 시트 이름: 덱(pool)에 든 종끼리 짝이 되는 자동 키메라 + 슬라임. */
 export function poolExtraIds(pool, recipes = []) {
-  const ids = ['slime'], u = [...new Set(pool)].sort(), has = new Set(u);
+  const ids = ['slime', 'slime_king'], u = [...new Set(pool)].sort(), has = new Set(u);
   for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) ids.push(`auto_${u[i]}_${u[j]}`);
   // 이야기 키메라(recipes.json): 두 재료가 다 덱에 있으면 그 시트도
   for (const r of recipes ?? []) if (r.parts?.every((p) => has.has(p))) ids.push(r.id);
@@ -144,31 +145,38 @@ export function poolExtraIds(pool, recipes = []) {
 
 /** 슬라임 시트를 두 부모 색으로 물들인 복사본(회색 얼룩: 그림 왼쪽 반 = 첫 부모, 오른쪽 반 = 둘째 부모). 없으면 null. */
 export function slimeDot(scene, unit) {
-  const mv = scene.cache.json.get('dotM-slime');
+  // 왕 슬라임 이상(등급 1·2): 왕관 쓴 근엄한 왕슬라임 시트(tools/gen_king_slime.py), 없으면 보통 슬라임 시트
+  const D0 = scene.D ?? scene.data2;
+  const kingMv = D0?.slime && slimeTier(unit) >= 1 ? scene.cache.json.get('dotM-slime_king') : null;
+  const mv = kingMv && scene.textures.exists(kingMv.sheet) ? kingMv : scene.cache.json.get('dotM-slime');
   if (!dotArtOn() || !mv || !scene.textures.exists(mv.sheet) || unit.parts?.length !== 2) return null;
   const D = scene.D ?? scene.data2;
   const cols = unit.parts.map((p) => D?.unitById?.[p]?.color ?? '#888888');
-  const key = `${mv.sheet}-${cols.join('-').replace(/#/g, '')}`;
+  // 등급 몸 색: 보통은 원래 회녹색, 왕은 금빛, 신화급은 보랏빛(얼룩 = 두 부모 색은 그대로)
+  const tier = D?.slime ? slimeTier(unit) : 0, body = tier > 0 ? gradeOf(unit, D)?.body : null;
+  const key = `${mv.sheet}-${cols.join('-').replace(/#/g, '')}${body ? '-g' + body.slice(1) : ''}`;
   if (!scene.textures.exists(key)) {
     const src = scene.textures.get(mv.sheet).getSourceImage();
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
     const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
     const img = g.getImageData(0, 0, cv.width, cv.height), px = img.data;
     // 얼룩 색 = 팔레트에서 채도가 거의 없는 중간 밝기 회색(몸은 회녹색, 외곽선은 짙음)
-    const spot = new Map();
+    const spot = new Map(), bodyPx = new Map();
     for (const h of mv.palette ?? []) {
       const r = parseInt(h.slice(1, 3), 16), gg = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
       const lum = (r * 299 + gg * 587 + b * 114) / 1000;
       if (Math.max(r, gg, b) - Math.min(r, gg, b) < 16 && lum > 95 && lum < 225) spot.set((r << 16) | (gg << 8) | b, lum / 170);
+      else if (body && gg >= r && gg >= b && lum > 60 && lum < 215) bodyPx.set((r << 16) | (gg << 8) | b, lum / 150);   // 몸(초록 기운) → 등급 색
     }
+    const bc = body ? [parseInt(body.slice(1, 3), 16), parseInt(body.slice(3, 5), 16), parseInt(body.slice(5, 7), 16)] : null;
     const rgb = cols.map((c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]);
     for (const r of Object.values(mv.rects)) {
       const [x0, y0, w, h, lx] = r, mid = x0 - lx;   // 기준점(몸 가운데) x
       for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
         const i = (y * cv.width + x) * 4;
         if (!px[i + 3]) continue;
-        const k = spot.get((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]);
-        if (k == null) continue;
+        const id = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2], k = spot.get(id);
+        if (k == null) { const kb = bc && bodyPx.get(id); if (kb) { px[i] = Math.min(255, bc[0] * kb); px[i + 1] = Math.min(255, bc[1] * kb); px[i + 2] = Math.min(255, bc[2] * kb); } continue; }
         const c = rgb[x < mid ? 0 : 1];
         px[i] = Math.min(255, c[0] * k); px[i + 1] = Math.min(255, c[1] * k); px[i + 2] = Math.min(255, c[2] * k);
       }

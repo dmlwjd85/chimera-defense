@@ -33,6 +33,7 @@ import { CombatClarity, summaryRows } from './clarity.js';
 import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, meterNameOf } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
+import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, slimeCard } from './slimeUi.js';   // 슬라임 반전
 
 // 작전 한 줄 설명(7살도 알게)
 const TACTIC_TIP = { hold: '앞에서 힘싸움', guard: '뒤 친구를 막아 줌', help: '앞 싸움을 도움', hunt: '적 뒷줄을 노림', intercept: '달려드는 적을 막음', front: '앞 친구를 응원', back: '뒤 친구에게 보호막' };
@@ -640,7 +641,9 @@ export default class GauntletScene extends Phaser.Scene {
   makeUnitView(u) {
     const c = this.add.container(0, 0);
     const sub = this.add.container(0, 30);
-    const rig = unitRig(this, u, sub, UNIT_SCALE * this.sizeFix(u));
+    // 슬라임: 쪼개진 조각은 작게(세대마다 ×0.78), 변신하면 따라 한 적의 모습
+    const kidK = u.splitGen ? Math.pow(0.78, u.splitGen) : 1;
+    const rig = (u.copy && disguiseRig(this, u, sub, UNIT_SCALE * kidK)) || unitRig(this, u, sub, UNIT_SCALE * this.sizeFix(u) * kidK);
     if (rig && !rig.dot && dotOn()) dotify(this, sub);
     const tok = rig ? sub : unitToken(this, u, this.D);
     const top = rig?.dot ? Math.max(-150, Math.min(-60, 30 + Math.round(rig.view.topY()))) : -70;
@@ -675,7 +678,8 @@ export default class GauntletScene extends Phaser.Scene {
     }
     // 진화까지 먹이(정비 때만): 🍖●○ 성체까지
     const meal = this.add.text(0, 85, '', style(13, '#ffc9a0', { stroke: '#000', strokeThickness: 3, backgroundColor: '#00000066', padding: { x: 4, y: 1 } })).setOrigin(0.5);
-    c.add([shadow, rainbow, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
+    const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
+    c.add([shadow, slimeGlow, rainbow, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
     c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); v.dragging = true; this.showDropHint(v, x, y); });
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; this.dropUnit(v); });
@@ -697,7 +701,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
       if (this.state?.phase === 'regroup' && Math.hypot(p.upX - p.downX, p.upY - p.downY) < 8) this.unitMenu(u, v);
     });
-    const v = { c, rig, tok, bar, barBg, gBar, gBg, name, tag, ring, top, aura, pref, tac, stat, meal, key: `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}`, ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
+    const v = { c, rig, tok, bar, barBg, gBar, gBg, name, tag, ring, top, aura, pref, tac, stat, meal, key: `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`, ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
     rig?.inst.play('idle', { loop: true });
     return v;
   }
@@ -989,9 +993,10 @@ export default class GauntletScene extends Phaser.Scene {
       if (at.bench && !regroup) continue;
       live.add(u.uid);
       let v = this.uViews.get(u.uid);
-      const key = `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}`;
+      const key = `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`;
+      const was = v && v.key !== key ? [v.c.x, v.c.y] : null;   // 변신·변신 풀림: 그 자리에서 그림만 바꿈
       if (v && v.key !== key) { v.c.destroy(); v = null; }
-      if (!v) { v = this.makeUnitView(u); this.uViews.set(u.uid, v); v.c.setPosition(at.x, at.y); }
+      if (!v) { v = this.makeUnitView(u); this.uViews.set(u.uid, v); v.c.setPosition(...(was ?? [at.x, at.y])); splitArrive(this, v, u.uid); }
       this.stepOffsets(v, this.realDt || 0.016);
       if (s.phase !== 'fight') { v.lunge = v.kick = v.cu = v.dash = null; v.ox = v.oy = 0; v.z = 1; }
       // 승리 포즈(2026-11-27 "흔들지 말고 위아래로 점프"): 제자리에서 통통 세 번
@@ -1494,6 +1499,10 @@ export default class GauntletScene extends Phaser.Scene {
       case 'encWin': this.onWin(ev); break;
       case 'encLose': this.onLose(ev); break;
       case 'command': this.commandFx(ev); break;
+      case 'slimeSplit': onSplit(this, ev); break;
+      case 'slimeSwallow': onSwallow(this, ev); break;
+      case 'slimeCopy': onCopy(this, ev); break;
+      case 'slimeReform': onReform(this, ev); break;
       // 종마다 다른 특색(2026-11-29): 기술 이름을 외치고 효과가 닿는 적에게 짧은 표시
       case 'sig': {
         const v = this.uViews.get(ev.uid); if (!v) break;
@@ -3087,7 +3096,7 @@ export default class GauntletScene extends Phaser.Scene {
     const r = moveAnimal(this.state, this.D, from, to);
     if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
     if (r.kind === 'move' || r.kind === 'swap') { sfx('click'); this.tutAt('moved'); return; }
-    afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내
+    if (!(r.kind === 'weak' && r.tease)) afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내(슬라임 이름 카드가 있으면 카드가 닫힌 뒤)
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
     else if (r.kind === 'spirit') { this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, 0xffd84d, '신화급이 깨어남'); sfx('spirit'); }
@@ -3096,7 +3105,8 @@ export default class GauntletScene extends Phaser.Scene {
     else if (r.kind === 'weak') {
       this.fx.weak(at.x, at.y); sfx('weak');
       const pity = gcfg(this.D) && this.D.config.genes?.miracle?.pity;
-      this.toast(r.king ? `👑 슬라임끼리 뭉쳐 ${r.unit.stats.name}! (조금 더 단단함)` : `🫠 실패 (성공 ${r.chance}%) → ${r.unit.stats.name}${pity ? `  · 실패 눈금 ${Math.min(r.fails, pity)}/${pity}` : ''}`, '#c9f27a');
+      if (r.tease) slimeCard(this, r, pity && !r.king ? `실패 눈금 ${Math.min(r.fails, pity)}/${pity}` : '', () => afterMerge(this, r));   // 뻘한 이름 + 살짝 놀림 + 반전 힌트(slime.json), 닫히면 초보자 안내
+      else this.toast(r.king ? `👑 슬라임끼리 뭉쳐 ${r.unit.stats.name}! (조금 더 단단함)` : `🫠 실패 (성공 ${r.chance}%) → ${r.unit.stats.name}${pity ? `  · 실패 눈금 ${Math.min(r.fails, pity)}/${pity}` : ''}`, '#c9f27a');
     }
   }
 

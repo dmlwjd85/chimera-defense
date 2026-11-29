@@ -7,9 +7,19 @@ import { writeSave } from '../logic/meta.js';
 import { myDuelDeck, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion } from '../logic/duel.js';
 import { companionInst } from '../logic/gauntlet.js';
 import { sfx } from './sfx.js';
+import { queueMotionSheets } from './rigs.js';
 
 export default class DuelScene extends Phaser.Scene {
   constructor() { super('Duel'); }
+
+  // 덱·동행 초상화용 도트 시트(아직 안 불러온 것만). 실패해도 글자 표시로 넘어감
+  preload() {
+    try {
+      const D = buildData(this.registry.get('raw')), S = this.registry.get('save');
+      const ids = [...myDuelDeck(S, D).map((u) => u.id), ...myCompanions(S, D).flatMap((c) => c.kind === 'chimera' ? [c.id, ...(D.recipeById[c.id]?.parts ?? [])] : [c.id])];
+      queueMotionSheets(this, ids);
+    } catch (e) { console.warn('duel sheets', e); }
+  }
 
   create(d) {
     this.D = buildData(this.registry.get('raw'));

@@ -7,6 +7,7 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
+import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
 import { SpellFX } from './spellfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
@@ -3131,9 +3132,12 @@ export default class GauntletScene extends Phaser.Scene {
     this.tutShow?.('');
     const report = settleRun(this.save, s, this.D);
     const candidates = s.result === 'clear' ? carryCandidates(s, this.D) : [];
+    // 패배 힌트(2026-11-29): 저장된 상태(방금 늘어난 조각·에센스 포함)로 '다음에 바꿔 볼 것' 고르기. 실패해도 결과 화면은 그대로
+    let hints = null;
+    if (s.result === 'lose' && !s.quit) { try { hints = pickHints(hintContext(s, this.D, this.save, { stageId: this.stageId, special: s.special ?? null, tier: s.tier, why: s.why, cmdLeft: commandLeft(s, this.D) }), this.D.hints, Math.floor(Date.now() / 1000)); } catch (err) { console.warn('hints', err); } }
     if (candidates.length && !s.special) setCarry(this.save, this.D, this.stageId, candidates[0]);
     writeSave(this.registry.get('storage'), this.save);
-    this.time.delayedCall(s.result === 'clear' ? 2600 + Math.max(0, this.finaleLeft() - 1150) : 1600, () => this.scene.start('Result', { report, candidates, special: s.special ?? null, dailyIn: this.bootData?.daily ?? null, why: s.result === 'lose' && !s.quit ? s.why ?? null : null, stageId: this.stageId, wave: Math.min(s.enc + 1, s.plan.length), total: s.plan.length, life: s.life, gauntlet: true, hard: s.hard, tier: s.tier, meter: this.meterRun ? { run: this.meterRun, last: this.meterLast, names: Object.fromEntries(this.meterNames ?? []), runNames: Object.fromEntries(this.meterRunNames ?? []) } : null }));
+    this.time.delayedCall(s.result === 'clear' ? 2600 + Math.max(0, this.finaleLeft() - 1150) : 1600, () => this.scene.start('Result', { report, candidates, special: s.special ?? null, dailyIn: this.bootData?.daily ?? null, why: s.result === 'lose' && !s.quit ? s.why ?? null : null, hints, stageId: this.stageId, wave: Math.min(s.enc + 1, s.plan.length), total: s.plan.length, life: s.life, gauntlet: true, hard: s.hard, tier: s.tier, meter: this.meterRun ? { run: this.meterRun, last: this.meterLast, names: Object.fromEntries(this.meterNames ?? []), runNames: Object.fromEntries(this.meterRunNames ?? []) } : null }));
   }
 }
 

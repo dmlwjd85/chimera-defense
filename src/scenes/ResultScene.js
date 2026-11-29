@@ -80,6 +80,9 @@ export default class ResultScene extends Phaser.Scene {
       }
     }
 
+    // 지면 힌트(2026-11-29): 내 상태에 맞는 다음 행동 1~2줄(문구·기준은 public/data/hints.json)
+    if (!r.clear && d.hints?.length) this.showHints(d, d.hints, 424);
+
     // 버튼 셋
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
     button(this, 330, 650, 200, 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
@@ -95,6 +98,26 @@ export default class ResultScene extends Phaser.Scene {
     }
     this.input.keyboard.on('keydown-R', retry);
     this.input.keyboard.on('keydown-ESC', () => this.scene.start('Title'));
+  }
+
+  /** 패배 힌트 칸: 줄마다 짧은 글 + (있으면) 그 화면으로 가는 단추. 버튼 줄(y 650)·남은 금화 줄(y 600) 위에 둠 */
+  showHints(d, list, y0) {
+    const D = this.D, save = this.registry.get('save'), storage = this.registry.get('storage');
+    const rowH = 54, h = 38 + list.length * rowH;
+    panel(this, 150, y0, 980, h, { alpha: 0.9 });
+    this.add.text(176, y0 + 10, '💡 다음엔 이렇게 해 봐요', style(15, '#ffd84d'));
+    const go = (b) => {
+      const a = b.args ?? {};
+      if (b.shop) return showShop(this, D, save, storage, () => this.scene.restart(d));
+      if (b.scene === 'Deck') return this.scene.start('Deck', { stageId: a.stageId ?? null, sel: a.sel });
+      if (b.scene === 'Talent') return this.scene.start('Talent', { back: 'StageSelect' });
+      return this.scene.start(b.scene);
+    };
+    list.forEach((hnt, i) => {
+      const ty = y0 + 38 + i * rowH;
+      this.add.text(176, ty, hnt.text, style(16, '#e8f0ff', { wordWrap: { width: hnt.btn ? 730 : 920 }, lineSpacing: 3 }));
+      if (hnt.btn) button(this, 1020, ty + 20, 190, 36, hnt.btn.label, () => go(hnt.btn), { size: 15, fill: 0x2e5a3a, stroke: 0x9cff6b });
+    });
   }
 
   /** 자세한 내역: 에센스 줄, 종 경험치, 주인공, 새로 찾은 것 */

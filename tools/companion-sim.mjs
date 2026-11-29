@@ -178,7 +178,9 @@ function one(mode, stageId) {
       'weak3+comp': () => [weak, foe, comp],
     };
     const out = { comp: stageId };
+    const only = arg('cases', '') ? arg('cases').split(',') : null;
     for (const [k, f] of Object.entries(cases)) {
+      if (only && !only.includes(k)) continue;
       let w = 0, top = 0;
       for (let i = 1; i <= runs; i++) { const [m, fo, c] = f(); const r = duelOnce(D, m, fo, i * 131, c); w += r.win; top += r.top; }
       out[k] = Math.round((w / runs) * 100);

@@ -452,6 +452,19 @@ export function autoSeat(state, units) {
   return seats;
 }
 
+/** 동행 힘 상한(config.companion.cap): 동행 한 마리의 힘(체력 × 초당 피해)이 덱 평균 한 마리의 cap배를 넘으면
+ *  체력·피해를 같은 비율로 눌러 cap배로 맞춤. 신화급 등급이 높으면 상한도 그 등급 피해 배수만큼 높음 → 등급 차이는 남고, 산군 같은 센 종도 혼자 다 못 함 */
+const powerOf = (st) => (st?.hp ?? 0) * (st?.damage ?? 0) / Math.max(0.1, st?.interval ?? 1);
+export function companionScale(data, comp, deck, grade = null) {
+  const C = data.config.companion ?? {};
+  if (!C.cap || !deck?.length) return 1;
+  const avg = deck.reduce((a, x) => a + powerOf(x), 0) / deck.length;
+  const gc = data.config.spiritGrade && data.config.spiritGrade.on !== false ? data.config.spiritGrade : null;
+  const gk = grade && gc ? gc.grades.find((x) => x.g === grade)?.dmg ?? 1 : 1;
+  const own = powerOf(comp), lim = avg * C.cap * gk;
+  return own > lim && own > 0 ? Math.sqrt(lim / own) : 1;
+}
+
 /** 동행 카드 { kind: 'spirit' | 'chimera', id } → 유닛 꼴. 모르는 동물·레시피면 null */
 export function companionInst(data, c) {
   if (!c) return null;
@@ -502,7 +515,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   }
   // 동행(덱 대결, 2026-11-29 선생님 "해금한 신화나 키메라급 한마리는 동행"): 덱 6마리와 따로 한 마리 더. 힘은 config.companion 보정
   { const inst = opts.companion ? companionInst(data, opts.companion) : null;
-    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; units.push(u); } }
+    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); } }
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
@@ -644,10 +657,12 @@ export function refreshMods(state, data) {
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
       { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
-      { const S = data.config.solo; if (S?.on && isBig(u)) for (const k of ['hp', 'dmg']) if (S[k]) m[k] = (m[k] ?? 0) + S[k]; }   // 큰 한 마리 기본 보정(config.solo.hp·dmg)
-      if (u.companion) { const C = data.config.companion ?? {}; for (const k of ['hp', 'dmg', 'taken']) if (C[k]) m[k] = (m[k] ?? 0) + C[k]; }   // 동행 보정
       if (u.kind === 'weak') { const up = (u.copy?.power ?? 0) + growPct(state, data, u); if (up) { m.hp = (m.hp ?? 0) + up; m.dmg = (m.dmg ?? 0) + up; } }   // 슬라임: 변신한 힘 + 자람
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
+      // 큰 한 마리 보정(config.solo.hp·dmg)과 동행 보정(config.companion): 다른 덤(덱 대결 체력 ×6 등)에 곱해서 — 더하면 묻혀 버림
+      { const S = data.config.solo, C = data.config.companion ?? {}, mul = (k) => (S?.on && isBig(u) ? 1 + (S[k] ?? 0) / 100 : 1) * (u.companion ? (1 + (C[k] ?? 0) / 100) * (u.compK ?? 1) : 1);
+        for (const k of ['hp', 'dmg']) { const f = mul(k); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
+        if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken; }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;
@@ -1271,7 +1286,7 @@ export const isBig = (u) => !!u && (u.stage === 'spirit' || u.kind === 'chimera'
  *  큰 한 마리가 이번 교전 피해의 share를 넘게 혼자 넣으면, 넘은 몫 × k만큼 그 동물 피해가 줄어듦(min까지).
  *  동료가 쓰러질수록(lonely) 기가 꺾임. 값은 config.solo. 동료가 잘 싸우면 몫이 낮아 거의 안 줄어듦 → 덱을 잘 짜야 신화도 산다 */
 export function soloMult(state, data, who, book, key, allies) {
-  const S = data.config.solo;
+  const S = who?.companion && data.config.solo ? { ...data.config.solo, ...(data.config.companion?.solo ?? {}) } : data.config.solo;   // 동행은 더 빨리 줄어듦(config.companion.solo)
   if (!S?.on || !isBig(who) || (state.encTime ?? 0) < (S.after ?? 0)) return 1;
   let tot = 0; for (const r of Object.values(book ?? {})) tot += r.dmg;
   const share = tot > 0 ? (book[key]?.dmg ?? 0) / tot : 0;
@@ -1712,13 +1727,15 @@ function sigTick(state, data, u, d, g) {
 }
 
 function timerSkills(state, data, u, d) {
-  for (const fx of u.stats.effects) {
+  for (let fx of u.stats.effects) {
     if (fx.type !== 'timerSkill') continue;
     const k = 'ts:' + fx.name;
     u.skillT[k] = (u.skillT[k] ?? fx.every * (0.4 + state.rng() * 0.4)) - d;
     if (u.skillT[k] > 0) continue;
-    u.skillT[k] = fx.every;
+    const CC = u.companion ? data.config.companion ?? {} : {};   // 동행: 시간 기술은 더 드물게(skillEvery배), 얼리기·기절은 짧게(ccDur배)
+    u.skillT[k] = fx.every * (CC.skillEvery ?? 1);
     const es = state.enemies.filter(aliveE), front = frontTargets(es);
+    if (CC.ccDur && fx.dur) fx = { ...fx, dur: fx.dur * CC.ccDur };
     const amt = (fx.amount ?? 0) * SCALE_AMT(u, data);
     const hits = [];
     switch (fx.action) {

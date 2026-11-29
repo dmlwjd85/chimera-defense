@@ -1,6 +1,7 @@
-// Sound effects. Only clear (승리 징글, 음이 올라감) plays a Kenney CC0 file in public/assets/sfx/ (2026-11-27: 파일 음높이를 재 보니 evolve 344→301Hz·lose·boss는 내려가고 click은 236Hz 둔탁 → 모두 밝은 합성음으로).
-// Battle roles (hit, slam, shoot, kill, magic, skill, shield, heal) use the original WebAudio synth (same recipes as before PR #62).
-// Every other effect — and any file role that fails to load — is also synthesized.
+// Sound effects. Named sounds may play a file from public/data/sfx.json (plinkfx CC0 drafts in public/assets/sfx/plink/).
+// If the file is missing or fails to load, the WebAudio synth below plays instead.
+// Kenney mapping (SOUND_FILES) stays as a second fallback — today only clear → win.
+// Battle roles that fall back to synth keep the old MIN_GAP-only behaviour (#97). File plays use the overlap cap too.
 let ctx = null, master = null, bus = null, noiseBuf = null;
 const last = {};
 const recent = {};   // name -> start times of the last few plays (for the overlap limit)
@@ -40,11 +41,33 @@ export function setMuted(m) { muted = m; try { localStorage.setItem('chimera-mut
 export const SOUND_FILES = {
   clear: { files: ['win'] },
 };
+/** File map from public/data/sfx.json (plinkfx drafts). Empty until applySfxConfig runs or the file is fetched. */
+export let SFX_MAP = {};
+export function applySfxConfig(cfg) {
+  const next = {};
+  const sounds = cfg && (cfg.sounds || cfg);
+  if (!sounds || typeof sounds !== 'object') { SFX_MAP = next; return SFX_MAP; }
+  const dir = (cfg && cfg.dir) ? String(cfg.dir).replace(/^\/|\/$/g, '') : 'plink';
+  for (const [name, d] of Object.entries(sounds)) {
+    if (!d || typeof d !== 'object') continue;
+    const files = (d.files || []).map((f) => {
+      const s = String(f).replace(/\.(ogg|mp3)$/i, '');
+      return s.includes('/') ? s : `${dir}/${s}`;
+    }).filter(Boolean);
+    if (!files.length) continue;
+    next[name] = { files, db: (typeof d.db === 'number' && isFinite(d.db) ? d.db : 0) };
+  }
+  SFX_MAP = next;
+  loadStarted = false;   // allow a later loadAll() to pick up new files
+  return SFX_MAP;
+}
 const FILE_BASE = 'assets/sfx/';
 const buffers = {};        // 'dir/file' -> AudioBuffer (only when loaded and decoded)
 const rotate = {};         // name -> index of the variant played last
 let loadStarted = false;
+let mapStarted = false;
 const dbg = () => (typeof window !== 'undefined' && window.__sfxDebug ? (window.__sfxPlays ??= {}) : null);
+export const SFX_PLAYS = [];   // headless/browser log of names actually started (tests and tools/sfx-count.mjs)
 
 function fetchBuf(url) {
   return new Promise((res, rej) => {
@@ -55,33 +78,56 @@ function fetchBuf(url) {
     x.send();
   });
 }
-async function loadFile(dir, file) {
-  const key = `${dir}/${file}`;
+async function loadFile(file) {
+  const key = file;
+  if (buffers[key]) return;
   for (const ext of ['ogg', 'mp3']) {
     try {
-      const raw = await fetchBuf(`${FILE_BASE}${file}.${ext}`);
+      const raw = await fetchBuf(encodeURI(`${FILE_BASE}${file}.${ext}`));
       buffers[key] = await new Promise((res, rej) => ctx.decodeAudioData(raw, res, rej));
       return;
     } catch { /* try the next format, then give up quietly (synth stays) */ }
   }
 }
-function loadAll() {
-  if (loadStarted || !ctx) return;
-  loadStarted = true;
+function listMappedFiles() {
   const seen = new Set();
-  for (const d of Object.values(SOUND_FILES)) for (const f of d.files) { if (!seen.has(f)) { seen.add(f); loadFile('', f); } }
+  for (const d of Object.values(SOUND_FILES)) for (const f of d.files) seen.add(f);
+  for (const d of Object.values(SFX_MAP)) for (const f of d.files) seen.add(f);
+  return [...seen];
+}
+function startFileLoads() {
+  if (!ctx) return;
+  loadStarted = true;
+  for (const f of listMappedFiles()) loadFile(f);
+}
+function fetchSfxMap() {
+  if (mapStarted || typeof window === 'undefined') return;
+  mapStarted = true;
+  fetch(encodeURI('data/sfx.json')).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)))).then((cfg) => {
+    applySfxConfig(cfg);
+    loadStarted = false;
+    startFileLoads();
+  }).catch(() => { /* keep Kenney + synth */ startFileLoads(); });
+}
+function loadAll() {
+  if (!ctx) return;
+  fetchSfxMap();
+  if (loadStarted) return;
+  startFileLoads();
 }
 /** AudioBuffer to play for `name`, rotating through variants; null when no file is loaded (-> synth). */
-function pickBuffer(name) {
-  const d = SOUND_FILES[name];
+function pickFrom(d, rotKey) {
   if (!d) return null;
   const n = d.files.length;
   for (let k = 1; k <= n; k++) {
-    const i = ((rotate[name] ?? -1) + k) % n;
-    const b = buffers[`/${d.files[i]}`];
-    if (b) { rotate[name] = i; return { b, file: d.files[i] }; }
+    const i = ((rotate[rotKey] ?? -1) + k) % n;
+    const b = buffers[d.files[i]];
+    if (b) { rotate[rotKey] = i; return { b, file: d.files[i], db: d.db ?? 0 }; }
   }
   return null;
+}
+function pickBuffer(name) {
+  return pickFrom(SFX_MAP[name], name + ':map') || pickFrom(SOUND_FILES[name], name + ':kenney');
 }
 function playBuffer(b, db) {
   const t = ctx.currentTime;
@@ -184,6 +230,34 @@ const SOUNDS = {
   lose: () => { [[76, 0], [72, 0.22], [69, 0.44]].forEach(([n, t]) => tone('triangle', N(n), N(n), 0.3, 0.09, t)); tone('sine', N(72), N(72), 0.6, 0.06, 0.72, { vib: 5, vibDepth: 5 }); tone('sine', N(76), N(76), 0.6, 0.05, 0.72); },
   skill: () => SOUNDS.magic(),
   bait: () => { tone('sine', 700, 1000, 0.1, 0.12); tone('sine', 1000, 1400, 0.1, 0.1, 0.08); },
+  // New names (plinkfx drafts). Synth aliases so a missing file never goes silent.
+  hurt: () => SOUNDS.hit(),
+  meteor: () => SOUNDS.bigKill(),
+  chain: () => SOUNDS.bolt(),
+  wall: () => SOUNDS.skill(),
+  drum: () => SOUNDS.skill(),
+  guard: () => SOUNDS.evolve(),
+  hourglass: () => SOUNDS.skill(),
+  snare: () => SOUNDS.magic(),
+  gust: () => SOUNDS.skill(),
+  spirit1: () => SOUNDS.spirit(),
+  spirit2: () => SOUNDS.spirit(),
+  spirit3: () => SOUNDS.spirit(),
+  spirit4: () => SOUNDS.spirit(),
+  spirit5: () => SOUNDS.spirit(),
+  kingSlime: () => SOUNDS.weak(),
+  slimeSplit: () => SOUNDS.weak(),
+  slimeReform: () => SOUNDS.evolve(),
+  swallow: () => SOUNDS.hit(),
+  slimeCopy: () => SOUNDS.evolve(),
+  slimeGone: () => SOUNDS.down(),
+  crown: () => SOUNDS.note(),
+  companion: () => SOUNDS.summon(),
+  menuOpen: () => SOUNDS.click(),
+  menuClose: () => SOUNDS.click(),
+  done: () => SOUNDS.coin(),
+  train: () => SOUNDS.evolve(),
+  page: () => SOUNDS.click(),
 };
 
 /**
@@ -191,29 +265,50 @@ const SOUNDS = {
  * Battle synths (SYNTH_ONLY): old MIN_GAP only, no overlap cap, no pitch jitter, `db` ignored (exact old sound).
  */
 export function sfx(name, db = 0) {
-  if (muted || !SOUNDS[name]) return;
+  if (muted || !SOUNDS[name]) {
+    if (typeof window !== 'undefined' && window.__sfxLog) window.__sfxLog.push({ name, skipped: muted ? 'mute' : 'unknown' });
+    return;
+  }
   const c = ensure();
-  if (!c || c.state !== 'running') return;
+  if (!c) {
+    // Node / no AudioContext: record the call so tests and the count tool can see it.
+    if (!muted) SFX_PLAYS.push(name);
+    return;
+  }
+  if (c.state !== 'running') return;   // browser audio still locked — do not count as a play
   loadAll();
   const now = c.currentTime;
   if (now - (last[name] ?? -9) < (MIN_GAP[name] ?? 0.03)) return;
-  if (!SYNTH_ONLY.has(name)) {
+  const p = pickBuffer(name);
+  // File plays (including frequent battle roles) share the overlap cap so many hits do not pile up.
+  // Synth fallback for SYNTH_ONLY keeps the old MIN_GAP-only path (#97).
+  if (p || !SYNTH_ONLY.has(name)) {
     const r = (recent[name] ??= []).filter((t) => now - t < OVERLAP_WINDOW);
     recent[name] = r;
     if (r.length >= OVERLAP_MAX) return;
     r.push(now);
   }
   last[name] = now;
+  SFX_PLAYS.push(name);
   const dd = dbg(); if (dd) ((dd.__t ??= {})[name] ??= []).push(+now.toFixed(3));
-  const lvl = SYNTH_ONLY.has(name) ? 0 : (typeof db === 'number' && isFinite(db) ? db : 0);
+  if (typeof window !== 'undefined' && window.__sfxLog) window.__sfxLog.push({ name, file: !!(p && p.file), fileName: p?.file });
+  const callDb = (typeof db === 'number' && isFinite(db) ? db : 0);
+  const fileDb = (p && typeof p.db === 'number' ? p.db : 0);
+  const lvl = SYNTH_ONLY.has(name) && !p ? 0 : (callDb + fileDb);
   try {
-    const p = pickBuffer(name);
     if (p) { playBuffer(p.b, lvl); if (dd) { (dd[name] ??= { file: 0, synth: 0, files: {} }).file++; dd[name].files[p.file] = (dd[name].files[p.file] ?? 0) + 1; } return; }
     const prev = bus;
     if (lvl) { bus = ctx.createGain(); bus.gain.value = Math.pow(10, lvl / 20); bus.connect(master); }
     try { SOUNDS[name](); } finally { bus = prev; }
     if (dd) (dd[name] ??= { file: 0, synth: 0, files: {} }).synth++;
   } catch { /* ignore audio errors */ }
+}
+
+/** Play the spirit-grade birth sound (1 반딧불 … 5 은하수). Unknown/missing grade uses the generic spirit synth/file. */
+export function sfxSpirit(grade) {
+  const g = Math.round(+grade);
+  if (g >= 1 && g <= 5) return sfx('spirit' + g);
+  return sfx('spirit');
 }
 
 export const SOUND_NAMES = Object.keys(SOUNDS);

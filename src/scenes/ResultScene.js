@@ -7,6 +7,8 @@ import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';
 import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
+import { VIEW, shopView, doneLabel } from '../logic/doneState.js';
+import { DONE_BTN } from './doneUi.js';
 
 const ACH = { firstSummon: '첫 소환', firstSpirit: '첫 영물', firstChimera: '첫 키메라', allRecipes: '레시피 7개 모두 발견', flawlessBoss: '무결점 보스 처치' };
 
@@ -87,7 +89,7 @@ export default class ResultScene extends Phaser.Scene {
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
     button(this, 330, 650, 200, 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
     button(this, 550, 650, 200, 56, '↻ 다시', retry, { size: 22 });
-    button(this, 770, 650, 200, 56, `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, fill: 0x5a4a14, stroke: 0xffd84d });
+    { const sv = shopView(save); button(this, 770, 650, 200, 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
     button(this, 990, 650, 200, 56, '📋 자세히', () => this.details(r), { size: 20 });
     if (r.pouchIn) this.add.text(640, 600, `💰 남은 금화 ${r.pouchIn} → 주머니(${r.pouch}) · 다음 스테이지에 들고 가거나 상점에서 써요`, style(15, '#ffd84d')).setOrigin(0.5);
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)

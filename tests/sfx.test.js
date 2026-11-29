@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SOUND_FILES, SOUND_NAMES, SFX_MAP, applySfxConfig, sfx, sfxSpirit, SFX_PLAYS } from '../src/scenes/sfx.js';
+import { SOUND_FILES, SOUND_NAMES, SFX_MAP, applySfxConfig, sfx, sfxSpirit, SFX_PLAYS, DECODE_PARALLEL, createLoadQueue } from '../src/scenes/sfx.js';
 
 const KENNEY_ROLES = ['clear'];
 const SYNTH_ROLES = ['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal'];
@@ -100,4 +100,41 @@ test('sfx: newly silent moments now have a call', () => {
   const detail = read('animalDetail.js');
   assert.match(detail, /sfx\('menuOpen'\)/);
   assert.match(detail, /sfx\('menuClose'\)/);
+});
+
+test('sfx: decode queue starts only one file at a time, even if 53 are requested', async () => {
+  assert.equal(DECODE_PARALLEL, 1);
+  let current = 0, max = 0, started = 0;
+  const release = [];
+  const load = () => {
+    current++; started++;
+    max = Math.max(max, current);
+    return new Promise((res) => { release.push(() => { current--; res(); }); });
+  };
+  const q = createLoadQueue(load, 1);
+  for (let i = 0; i < 53; i++) q.want('f' + i);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(started, 1, 'must not start all decodes at once');
+  assert.equal(q.active, 1);
+  assert.equal(q.queued, 52);
+  assert.equal(max, 1);
+  release[0]();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(started, 2);
+  assert.equal(max, 1);
+  assert.equal(q.active, 1);
+  // urgent file jumps the queue
+  q.want('hit-now', true);
+  release[1]();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(started, 3);
+  assert.equal(max, 1);
+});
+
+test('sfx: ui.js imports unlockAudio and sfx so every button click can run', () => {
+  const src = readFileSync(new URL('../src/scenes/ui.js', import.meta.url), 'utf8');
+  assert.match(src, /import\s*\{[^}]*unlockAudio[^}]*\}\s*from\s*['\"]\.\/sfx\.js['\"]/);
+  assert.match(src, /import\s*\{[^}]*\bsfx\b[^}]*\}\s*from\s*['\"]\.\/sfx\.js['\"]/);
+  assert.match(src, /unlockAudio\(\)/);
+  assert.match(src, /sfx\('click'\)/);
 });

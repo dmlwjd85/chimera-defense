@@ -151,3 +151,11 @@ test('힘싸움 중인 신화급은 그 힘싸움이 끝날 때까지 탱 태세
   }
   assert.equal(stanceDrops, 0, `태세를 바꾸느라 끊긴 힘싸움 ${stanceDrops} / 끝난 힘싸움 ${ends}`);
 });
+
+test('응원 타이밍: 완벽 > 좋아 > 빗나감, 한 교전 8번을 모두 완벽으로 눌러도 힘싸움을 혼자 끝내지는 못함', () => {
+  const push = (q) => { const st = setup([['bear', 'adult'], ['fox', 'adult']]); tough(st); tick(st, 2.5); const c = st.clashes[0]; assert.ok(c, '힘싸움이 생김'); const p0 = c.push; st.cheerAt = -9; const r = G.cheerClash(st, c.uid, D, q); assert.ok(r.ok && r.q === q); return c.push - p0; };
+  const P = push('perfect'), Gd = push('good'), M = push('miss');
+  assert.ok(P > Gd && Gd > M && M > 0, `${P} > ${Gd} > ${M}`);
+  assert.ok(P * 8 < 1, `완벽 여덟 번(${(P * 8).toFixed(2)})으로도 한 번 이기기(밀기 1)에 못 미침`);
+  assert.equal(G.cheerClash(setup([['bear', 'adult']]), 999, D, 'perfect').ok, false);
+});

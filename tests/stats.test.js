@@ -29,8 +29,10 @@ test('chimera and weak chimera', () => {
   // 치즈 도둑(여우+까마귀)은 강이 다른 '기적의 키메라' → 체력·피해 +15%
   assert.deepEqual([c.hp, c.damage, c.range, c.block, eff(c, 'poison').dps, c.cross], [Math.round(D.config.chimeraHpRatio * (D.unitById.fox.hp + D.unitById.crow.hp) * D.config.stageMult.adult.damage * 1.15), Math.round(43.2 * 1.15 * 10) / 10, 4, 1, 10, true]);
   const w = unitStats({ uid: 3, kind: 'weak', speciesId: null, stage: 'adult', parts: ['fox', 'bear'] }, D);
-  assert.deepEqual([w.damage, w.hp, w.interval, w.range, w.block, w.respawn, w.effects.length], [7, 55, 1.2, 1, 1, 8, 0]);
-  assert.ok(w.name.endsWith('슬라임'), w.name);
+  // 슬라임 반전(slime.json): 보통 슬라임은 체력 ×grades[0].hp, 피해 ×grades[0].dmg (예전 7 · 55)
+  const g0 = D.slime.grades[0];
+  assert.deepEqual([w.damage, w.hp, w.interval, w.range, w.block, w.respawn, w.effects.length], [Math.round(7 * g0.dmg * 10) / 10, Math.round(55 * g0.hp), 1.2, 1, 1, 8, 0]);
+  assert.ok(w.name.endsWith('슬라임'), w.name);   // 별명이 없으면 예전 이름
 });
 
 test('does not mutate data and rejects unknown kinds', () => {

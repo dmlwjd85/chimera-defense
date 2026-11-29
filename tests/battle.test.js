@@ -61,7 +61,9 @@ test('merges update bench and discoveries', () => {
   s.bench[2] = add(s, 'bear', 'adult'); s.bench[5] = add(s, 'tiger', 'adult');
   const flop = B.merge(s, D, { where: 'bench', index: 2 }, { where: 'bench', index: 5 });
   assert.deepEqual([flop.kind, flop.geneFail, flop.chance], ['weak', true, 46]);
-  assert.ok(flop.unit.stats.name.endsWith('슬라임'));
+  // 실패 슬라임은 뻘하게 웃긴 별명 + 놀리는 한마디(slime.json)
+  assert.ok(flop.unit.nick && flop.unit.stats.name.includes(flop.unit.nick), flop.unit.stats.name);
+  assert.ok(flop.tease?.tease, '놀리는 한마디');
 });
 
 test('empty field leaks wave 1, then lose at low life', () => {

@@ -186,7 +186,7 @@ export function computeMods(state, data) {
   const syns = activeSynergies(state, data);
   const bondDmg = (eco(state, data, 'bondDmg') ?? 0) * bonds.filter((b) => b.bond.kind !== 'clash').length;
   const few = eco(state, data, 'fewBuff');
-  const fewOn = few && state.field.length <= few[0];
+  const fewOn = few && state.field.filter((o) => !o.splitGen).length <= few[0];   // 쪼개진 슬라임 조각은 머릿수에서 뺌
   const clim = cfg.climates?.[state.stage.climate];
   const climSide = (el, c, a, b, n) => (c.strong?.includes(el) ? a : c.weak?.includes(el) ? b : n);
   for (const u of state.field) u.roleAura = false;

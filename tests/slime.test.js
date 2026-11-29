@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadData } from './helpers.js';
+import { createGauntlet, tickGauntlet, fighters, refreshMods, commandFocus, slimeCopy, gcfg } from '../src/logic/gauntlet.js';
+import { makeUnit } from '../src/logic/battle.js';
+import { slimeTier, gradeOf, failTier, slimeNick, canSwallow, copyPower, splitShare, maxGens } from '../src/logic/slime.js';
+import { unitStats } from '../src/logic/stats.js';
+import { makeRng } from '../src/logic/rng.js';
+
+const D = loadData();
+const S = D.slime;
+
+/** 연전 첫 교전에 슬라임 하나를 앞줄 가운데(1번 칸)에 세움 */
+function withSlime(inst = {}, opts = {}) {
+  const st = createGauntlet(D, 'forest-1', 7, { startUnits: 3, ...opts });
+  const sl = makeUnit(st, D, { kind: 'weak', speciesId: null, stage: 'adult', parts: ['bear', 'tiger'], traits: [], ...inst });
+  Object.assign(sl, { gauge: 0, skillT: {}, statusT: {}, ultGauge: 0, temp: [], copyTried: false, swallowAt: -99 });
+  const old = st.seats[1]; if (old != null) { st.field = st.field.filter((u) => u.uid !== old); }
+  st.seats[1] = sl.uid; sl.seat = 1; st.field.push(sl);
+  refreshMods(st, D);
+  return { st, sl };
+}
+
+test('슬라임 등급: 보통·왕·신화급, 역전은 한 등급 위, 같은 짝 슬라임끼리 또 실패하면 한 등급 위', () => {
+  assert.equal(S.grades.map((g) => g.name).join(','), '슬라임,왕 슬라임,신화급 슬라임');
+  assert.equal(slimeTier({ kind: 'weak' }), 0);
+  assert.equal(slimeTier({ kind: 'weak', king: true }), 1);
+  assert.equal(slimeTier({ kind: 'weak', king: true, reversal: true }), 2);
+  assert.equal(slimeTier({ kind: 'weak', slimeTier: 2, reversal: true }), 2, '최대 신화급');
+  assert.equal(slimeTier({ kind: 'base' }), -1);
+  assert.equal(failTier({ kind: 'weak' }, { kind: 'weak' }), 1);
+  assert.equal(failTier({ kind: 'weak', slimeTier: 1 }, { kind: 'weak', slimeTier: 1 }), 2);
+  assert.equal(failTier({ kind: 'weak', slimeTier: 1 }, { kind: 'base' }), 1, '슬라임 + 부모 성체: 그대로');
+  // 높은 등급일수록 더 끈질김: 세대·몫·재생이 줄지 않음
+  for (let i = 1; i < S.grades.length; i++) {
+    const a = S.grades[i - 1], b = S.grades[i];
+    assert.ok(b.gens >= a.gens && b.keep >= a.keep && b.regen >= a.regen && b.copy.power > a.copy.power && b.copy.share > a.copy.share, b.id);
+  }
+  assert.equal(S.grades[0].swallow, null, '보통 슬라임은 못 삼킴');
+});
+
+test('별명과 놀리는 한마디: 부모 이름이 들어가고, 이름에 별명이 붙음', () => {
+  const n = slimeNick(D, makeRng(3), '곰', '호랑이');
+  assert.ok(n.nick && !n.nick.includes('{') && n.tease && !n.tease.includes('{'));
+  const w = unitStats({ kind: 'weak', stage: 'adult', parts: ['bear', 'tiger'], nick: '말랑한 실수', slimeTier: 2, king: true }, D);
+  assert.equal(w.name, '신화급 말랑한 실수');
+  assert.equal(w.slimeTier, 2);
+  const kid = unitStats({ kind: 'weak', stage: 'adult', parts: ['bear', 'tiger'], nick: '출렁이', splitGen: 1, splitHp: 0.5, splitDmg: 0.6 }, D);
+  const full = unitStats({ kind: 'weak', stage: 'adult', parts: ['bear', 'tiger'], nick: '출렁이' }, D);
+  assert.ok(kid.name.startsWith('꼬마 '));
+  assert.equal(kid.hp, Math.round(full.hp * 0.5 / 1) || 1);
+  assert.deepEqual(kid.continents, [], '조각은 대륙 시너지를 세지 않음');
+});
+
+test('쓰러지면 둘로 쪼개져 빈 칸에서 또 싸우고, 세대 제한이 있으며, 교전이 끝나면 다시 뭉침', () => {
+  const { st, sl } = withSlime();
+  assert.equal(maxGens(st, D, sl), S.grades[0].gens);
+  const n0 = fighters(st).length;
+  sl.hp = 1; st.charging = false;
+  // 적이 칠 때까지 돌림
+  for (let i = 0; i < 400 && !sl.down; i++) { tickGauntlet(st, D, 0.05); }
+  assert.ok(sl.down, '엄마 슬라임 쓰러짐');
+  const kids = st.field.filter((u) => u.splitGen === 1);
+  assert.equal(kids.length, S.split.children, '둘로 쪼개짐');
+  const sh = splitShare(st, D, sl);
+  for (const k of kids) {
+    assert.ok(st.seats.includes(k.uid), '빈 칸에 섬');
+    assert.ok(Math.abs(k.stats.hp - Math.max(1, Math.round(sl.stats.hp * sh.hp))) <= 1, '체력 몫');
+    assert.equal(k.splitRoot, sl.uid);
+  }
+  assert.ok(fighters(st).length >= n0 - 1 + 1, '조각이 싸움에 들어감');
+  // 보통 슬라임은 1세대만: 조각이 쓰러져도 더 안 쪼개짐
+  const k0 = kids[0]; k0.hp = 1;
+  for (let i = 0; i < 600 && !k0.down && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05);
+  assert.equal(st.field.filter((u) => u.splitGen === 2).length, 0, '세대 제한');
+  // 교전 끝까지
+  for (let i = 0; i < 4000 && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05);
+  assert.equal(st.field.filter((u) => u.splitGen).length, 0, '조각은 교전이 끝나면 사라짐');
+  assert.ok(!st.seats.some((uid) => uid != null && !st.field.some((u) => u.uid === uid)), '빈 칸 정리');
+});
+
+test('신화급은 2세대까지, 살아 있는 조각은 maxLive를 넘지 않음', () => {
+  const { st, sl } = withSlime({ slimeTier: 2, king: true });
+  assert.equal(maxGens(st, D, sl), 2);
+  st.charging = false;
+  const live = () => st.field.filter((u) => u.splitGen && !u.down).length;
+  let most = 0;
+  for (let i = 0; i < 3000 && st.phase === 'fight'; i++) {
+    for (const u of st.field) if (u.kind === 'weak' && !u.down) u.hp = Math.min(u.hp, 2);
+    tickGauntlet(st, D, 0.05); most = Math.max(most, live());
+  }
+  assert.ok(most <= S.split.maxLive, `동시에 ${most}`);
+});
+
+test('삼키기: 약해진 졸병은 꿀꺽, 보스·체력 많은 적은 안 됨, 대기가 있음', () => {
+  const sw = S.grades[2].swallow;
+  assert.equal(canSwallow(sw, { hp: 10, maxHp: 100 }), true);
+  assert.equal(canSwallow(sw, { hp: 90, maxHp: 100 }), false);
+  assert.equal(canSwallow(sw, { hp: 1, maxHp: 100, boss: true }), false, '보스는 못 삼킴');
+  assert.equal(canSwallow(null, { hp: 1, maxHp: 100 }), false);
+  const { st, sl } = withSlime({ slimeTier: 2, king: true });
+  st.charging = false;
+  const e = st.enemies.find((x) => !x.boss); e.hp = 1;
+  sl.gauge = 99;
+  let ate = null;
+  for (let i = 0; i < 200 && !ate; i++) { tickGauntlet(st, D, 0.05); ate = st.events.find((x) => x.type === 'slimeSwallow'); }
+  assert.ok(ate, '삼킴');
+  assert.ok(sl.swallowAt > st.time, '대기');
+});
+
+test('변신: 🎯 찍은 적으로(지정), 등급마다 따라 하는 힘이 다르고 보스는 줄어듦, 교전이 끝나면 풀림', () => {
+  const { st, sl } = withSlime({ slimeTier: 2, king: true });
+  const g = gcfg(D);
+  st.charging = false; st.encTime = g.charge + 0.2;
+  const e = st.enemies[st.enemies.length - 1];
+  const hp0 = sl.maxHp;
+  const r = commandFocus(st, D, e.eid);
+  if (r.ok) assert.equal(sl.copy?.eid, e.eid, '찍은 적으로 변신');
+  else slimeCopy(st, D, sl, e);
+  assert.equal(sl.copy.id, e.id);
+  assert.ok(sl.maxHp > hp0, '힘을 조금 받음');
+  assert.equal(copyPower(D, sl, e), S.grades[2].copy.power);
+  assert.equal(copyPower(D, sl, { boss: true }), Math.round(S.grades[2].copy.power * S.transform.bossCap / 100), '보스는 능력 상한');
+  assert.ok(copyPower(D, { kind: 'weak' }, e) < copyPower(D, sl, e), '보통 슬라임은 조금만');
+  // 자동 변신: 안 찍으면 transform.at초 뒤 가장 센 졸병
+  const b = withSlime();
+  b.st.charging = false;
+  for (let i = 0; i < 200 && !b.sl.copy; i++) tickGauntlet(b.st, D, 0.05);
+  assert.ok(b.sl.copy, '자동 변신');
+  for (let i = 0; i < 4000 && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05);
+  assert.equal(sl.copy, null, '교전이 끝나면 풀림');
+});
+
+test('특성 슬라임 가지: 몫·세대·삼키기 대기·자람이 바뀜', () => {
+  const { st, sl } = withSlime({ slimeTier: 1, king: true }, { talents: ['j2', 'j3', 'j5', 'j4'] });
+  assert.equal(maxGens(st, D, sl), S.grades[1].gens + 1);
+  assert.ok(Math.abs(splitShare(st, D, sl).hp - (S.grades[1].keep + 6) / 100) < 1e-9);
+  sl.slimeGrow = 3; const before = sl.maxHp; refreshMods(st, D);
+  assert.ok(sl.maxHp > before, '자람');
+  const base = withSlime({ slimeTier: 1, king: true });
+  assert.ok(gradeOf(sl, D) === S.grades[1] && base.sl.maxHp < sl.maxHp);
+});

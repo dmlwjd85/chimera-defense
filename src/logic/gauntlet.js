@@ -18,7 +18,8 @@ import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
-import { spellCdLeft, spellStartCd } from './magic.js';   // 마법 개편: 마법별 재사용 대기
+import { spellCdLeft, spellStartCd } from './magic.js';
+import { slimeCfg, gradeOf, maxGens, splitShare, swallowCd, canSwallow, copyPower, growPct } from './slime.js';   // 슬라임 반전(slime.json)   // 마법 개편: 마법별 재사용 대기
 
 // 3×3 자리: seat = 열×3 + 라인. 열 0 = 1열(브루저), 1 = 2열(딜러), 2 = 3열(응원·원거리). 라인 0 위 · 1 가운데 · 2 아래
 export const SEATS = 9;
@@ -262,6 +263,8 @@ export function commandFocus(state, data, eid) {
   dstat(state, 'command');
   state.events.push({ type: 'command', eid, dur: C.dur, left: commandLeft(state, data) });
   say(state, `🎯 ${e.name}부터!`);
+  // 슬라임 변신 지정: 아직 변신 안 한 슬라임은 찍은 적의 모습으로
+  if (slimeCfg(data)) for (const u of fighters(state)) if (u.kind === 'weak' && !u.copyTried) slimeCopy(state, data, u, e);
   return { ok: true, left: commandLeft(state, data) };
 }
 
@@ -524,7 +527,7 @@ export function startEncounter(state, data) {
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.encStat = { ...(state.dstat ?? {}) };
-  for (const u of state.field) { u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+  for (const u of state.field) { u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(가위바위보): 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽. 유리한 쪽 피해 +adv%
   { const fc = g.formation; if (fc) { const fu = formOf(state.field.filter((u) => !u.resting).map((u) => styleOf(u))), fe = formOf(state.enemies.map((e) => e.style)); const adv = fc.beats[fu] === fe ? 1 : fc.beats[fe] === fu ? -1 : 0; state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
@@ -628,6 +631,7 @@ export function refreshMods(state, data) {
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
       { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
+      if (u.kind === 'weak') { const up = (u.copy?.power ?? 0) + growPct(state, data, u); if (up) { m.hp = (m.hp ?? 0) + up; m.dmg = (m.dmg ?? 0) + up; } }   // 슬라임: 변신한 힘 + 자람
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
@@ -795,6 +799,7 @@ function sub(state, data, d, g) {
       state.actGap = g.stagger;
     }
   }
+  if (slimeCfg(data)) slimeTick(state, data, d, g);
   if (state.time - (state.modsAt ?? -9) > 0.5) { state.modsAt = state.time; refreshMods(state, data); }
   checkEnd(state, data, g);
 }
@@ -1289,7 +1294,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   u.hp -= a;
   chargeUlt(u, data.config, 'hurt', (a / u.maxHp) * 100, true);
   if (u.hp <= 0 && !state.phoenixUsed && state.dataRef && eco(state, state.dataRef, 'phoenix')) { state.phoenixUsed = true; u.hp = 0; setHp(state, u, u.maxHp * 0.3, 'revive', u, 'phoenix'); state.events.push({ type: 'phoenix', uid: u.uid }); say(state, `${u.stats.name} 불사조 깃털로 일어남!`); return a; }
-  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); }
+  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeSplit(state, data, u); }
   return a;
 }
 
@@ -1316,6 +1321,7 @@ function unitAct(state, data, u, g) {
   const t = pickUnitTarget(state, u);
   u.gauge = 0;
   if (!t) return;
+  if (u.kind === 'weak' && slimeSwallow(state, data, u, t)) return;   // 꿀꺽: 약해진 적을 통째로 삼킴(보스 빼고)
   const move = pickMoveG(state, u, t, cfg);
   const melee = u.stats.range <= 1;
   const st = styleOf(u);
@@ -1677,6 +1683,113 @@ function timerSkills(state, data, u, d) {
   }
 }
 
+// ---------- 슬라임 반전(2026-11-29, slime.json) ----------
+/** 쓰러진 슬라임이 둘로 쪼개져 빈 칸에서 또 싸움. 세대 수·몫은 등급과 특성, 한 번에 살아 있는 조각은 split.maxLive까지 */
+function slimeSplit(state, data, u) {
+  const c = slimeCfg(data);
+  if (!c || u.kind !== 'weak' || state.phase !== 'fight') return [];
+  const gen = (u.splitGen ?? 0) + 1;
+  if (gen > maxGens(state, data, u)) return [];
+  const live = state.field.filter((x) => x.splitGen && aliveU(x)).length;
+  const room = Math.min(c.split?.children ?? 2, (c.split?.maxLive ?? 4) - live);
+  if (room <= 0) return [];
+  // 가까운 빈 칸부터: 같은 줄(열) → 옆 줄, 같은 라인 먼저
+  const free = [...Array(SEATS).keys()].filter((i) => state.seats[i] == null || !state.field.some((x) => x.uid === state.seats[i]))
+    .sort((a, b) => (Math.abs(colOf(a) - colOf(u.seat)) * 3 + Math.abs(laneOf(a) - laneOf(u.seat))) - (Math.abs(colOf(b) - colOf(u.seat)) * 3 + Math.abs(laneOf(b) - laneOf(u.seat))));
+  const sh = splitShare(state, data, u), kids = [];
+  for (let i = 0; i < room && i < free.length; i++) {
+    const inst = { kind: 'weak', speciesId: null, stage: 'adult', parts: [...u.parts], king: !!u.king, reversal: !!u.reversal, slimeTier: u.slimeTier ?? (u.king ? 1 : 0), nick: u.nick ?? null, traits: [],
+      splitGen: gen, splitHp: (u.splitHp ?? 1) * sh.hp, splitDmg: (u.splitDmg ?? 1) * sh.dmg, splitRoot: u.splitRoot ?? u.uid };
+    const k = prep(makeUnit(state, data, inst));
+    Object.assign(k, { seat: free[i], gauge: 0.4 + i * 0.2, temp: [], skillT: {}, stance: null, ultUsed: 0, ultRevive: 0, reviveUsed: 0, cleanseAt: -99, copyTried: !!u.copyTried, swallowAt: state.time + 1.5, slimeGrow: u.slimeGrow ?? 0 });
+    if (u.copy) { k.copy = { ...u.copy, el0: k.stats.element ?? null, range0: k.stats.range }; applyCopyStats(data, k); }
+    state.seats[free[i]] = k.uid; state.field.push(k); kids.push(k.uid);
+  }
+  if (!kids.length) return [];
+  refreshMods(state, data);
+  state.events.push({ type: 'slimeSplit', uid: u.uid, kids, gen });
+  say(state, `${u.stats.name} 쪼개짐! ×${kids.length}`);
+  dstat(state, 'slimeSplit');
+  return kids;
+}
+
+/** 꿀꺽: 대기가 찼으면 체력이 hpPct% 이하인 적(보스·중간 보스 빼고)을 삼켜 없애고 체력 회복. 표적 먼저, 없으면 앞줄 적 */
+function slimeSwallow(state, data, u, t) {
+  const sw = gradeOf(u, data)?.swallow;
+  if (!sw || state.time < (u.swallowAt ?? -99)) return false;
+  const e = [t, ...state.enemies.filter((x) => x !== t && colOf(x.seat) === 0)].find((x) => aliveE(x) && !isAway(x) && canSwallow(sw, x));
+  if (!e) return false;
+  u.swallowAt = state.time + swallowCd(state, data, u);
+  hurtEnemy(state, data, e, e.hp * 20 + 1, u, false, { kind: 'hit', cause: 'swallow', big: true });
+  healTo(state, u, u.maxHp * (sw.heal ?? 0) / 100, u, '꿀꺽');
+  state.events.push({ type: 'slimeSwallow', uid: u.uid, eid: e.eid, ate: e.hp <= 0 });
+  say(state, `${u.stats.name}: 꿀꺽! ${e.name}`);
+  dstat(state, 'slimeSwallow');
+  return true;
+}
+
+/** 변신: 적 한 마리 모습을 따라 함. 능력은 등급 copy(power %·속성·사거리), 보스는 transform.bossCap%만 */
+function applyCopyStats(data, u) {
+  const cp = gradeOf(u, data)?.copy, c = u.copy;
+  if (!cp || !c) return;
+  if (cp.element && c.element) u.stats.element = c.element;
+  if (cp.range && c.ranged) { u.stats.range = Math.max(u.stats.range, data.config.flyingMinRange ?? 3); u.stats.canHitFlying = u.stats.range >= (data.config.flyingMinRange ?? 3); }
+}
+export function slimeCopy(state, data, u, e) {
+  if (!slimeCfg(data) || u.kind !== 'weak' || u.copyTried || !aliveE(e)) return false;
+  const cp = gradeOf(u, data)?.copy;
+  if (!cp) return false;
+  u.copyTried = true;
+  u.copy = { id: e.id, eid: e.eid, boss: !!e.boss, name: e.name, power: copyPower(data, u, e), share: cp.share ?? 0, element: e.element ?? null, ranged: !!e.ranged || (e.range ?? 1) > 1,
+    lookTier: e.lookTier ?? 0, rankTint: e.rankTint ?? null, el0: u.stats.element ?? null, range0: u.stats.range, canHit0: u.stats.canHitFlying };
+  applyCopyStats(data, u);
+  refreshMods(state, data);
+  state.events.push({ type: 'slimeCopy', uid: u.uid, eid: e.eid, id: e.id, boss: !!e.boss, power: u.copy.power });
+  say(state, `${u.stats.name}: ${e.name}(으)로 변신!`);
+  dstat(state, 'slimeCopy');
+  return true;
+}
+function undoCopy(u) {
+  if (!u.copy) return;
+  u.stats.element = u.copy.el0; u.stats.range = u.copy.range0; if (u.copy.canHit0 != null) u.stats.canHitFlying = u.copy.canHit0;
+  u.copy = null;
+}
+
+/** 교전 중: 말랑 재생(등급 regen %/초) · 변신(돌진이 끝나고 transform.at초 뒤, 안 찍었으면 가장 센 적 — 보스보다 졸병 먼저) */
+function slimeTick(state, data, d, g) {
+  const c = slimeCfg(data);
+  for (const u of fighters(state)) {
+    if (u.kind !== 'weak') continue;
+    const rg = gradeOf(u, data)?.regen ?? 0;
+    if (rg > 0 && u.hp < u.maxHp) healTo(state, u, u.maxHp * rg / 100 * d, u, '말랑 재생', 'regen');
+  }
+  if (!c.transform || state.charging || state.encTime < (g.charge ?? 0) + (c.transform.at ?? 3)) return;
+  const want = fighters(state).filter((u) => u.kind === 'weak' && !u.copyTried);
+  if (!want.length) return;
+  const es = state.enemies.filter(aliveE);
+  const pick = [...es].sort((a, b) => (a.boss ? 1 : 0) - (b.boss ? 1 : 0) || b.maxHp - a.maxHp)[0];
+  for (const u of want) if (pick) slimeCopy(state, data, u, pick); else u.copyTried = true;
+}
+
+/** 교전 끝: 살아 있는 조각이 엄마 슬라임으로 다시 뭉침(조각 체력 몫만큼 되살아남), 변신이 풀리고, 이기면 슬라임이 자람 */
+function slimeRegroup(state, data, win) {
+  if (!state.field.some((u) => u.kind === 'weak')) return;
+  for (const u of state.field) undoCopy(u);
+  const kids = state.field.filter((u) => u.splitGen);
+  const back = {};
+  for (const k of kids) if (aliveU(k)) back[k.splitRoot] = (back[k.splitRoot] ?? 0) + (k.hp / Math.max(1, k.maxHp)) * (k.splitHp ?? 0.5);
+  for (const k of kids) { const i = state.seats.indexOf(k.uid); if (i >= 0) state.seats[i] = null; }
+  state.field = state.field.filter((u) => !u.splitGen);
+  for (const [root, frac] of Object.entries(back)) {
+    const r = state.field.find((u) => u.uid === +root);
+    if (!r || !r.down || frac <= 0) continue;
+    r.down = false; r.hp = Math.max(1, Math.round(r.maxHp * Math.min(1, frac)));
+    state.events.push({ type: 'slimeReform', uid: r.uid, pct: Math.round(Math.min(1, frac) * 100) });
+    say(state, `${r.stats.name} 다시 뭉침!`);
+  }
+  if (win && slimeCfg(data)) for (const u of state.field) if (u.kind === 'weak' && !u.resting && !u.down) u.slimeGrow = Math.min(slimeCfg(data).grow?.max ?? 5, (u.slimeGrow ?? 0) + 1);
+}
+
 function checkEnd(state, data, g) {
   raidBossDown(state);
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
@@ -1717,6 +1830,7 @@ export function lossWhy(state, data) {
 function endEncounter(state, data, win) {
   const g = gcfg(data), spec = state.plan[state.enc];
   state.lastWin = win;
+  slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득
   if (state.duel) {
     if (win) state.wins += 1; else state.losses += 1;
@@ -2053,7 +2167,7 @@ export function moveAnimal(state, data, from, to) {
   r.unit.hp = r.unit.maxHp;
   refreshMods(state, data);
   // 확률·실패 눈금·기적·확정 여부도 화면에 넘김(실패 글에 '성공 undefined%'가 뜨던 것 고침, 2026-11-29)
-  return { ok: true, kind: r.kind, unit: r.unit, chance: r.chance, fails: r.fails, miracle: r.miracle, king: r.king, sure: r.sure, retry: r.retry };
+  return { ok: true, kind: r.kind, unit: r.unit, chance: r.chance, fails: r.fails, miracle: r.miracle, king: r.king, sure: r.sure, retry: r.retry, tease: r.tease ?? null, tier: r.tier ?? null };
 }
 
 // ---------- 빈 라인: 뚫린 길과 매복 (2026-11-27) ----------

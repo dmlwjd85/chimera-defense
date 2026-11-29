@@ -3,6 +3,8 @@ import { button, title, style, panel } from './ui.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
 import { unlockAudio } from './sfx.js';
 import { showDebug } from './debug.js';
+import { buildData } from '../logic/data.js';
+import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
 
 // 제목 화면 메뉴만 쓰는 갈색(나무·가죽) 버튼 + 금빛 테두리. 다른 화면 공통 버튼은 그대로
 const WOOD = { fill: 0x7a5230, stroke: 0xd4b06a, color: '#fff3d6' };
@@ -13,6 +15,8 @@ export default class TitleScene extends Phaser.Scene {
 
   create() {
     const save = this.registry.get('save');
+    const data = buildData(this.registry.get('raw'));
+    const uv = unlocksView(save, data);
     this.cameras.main.setBackgroundColor('#141a21');
     // 제목 배경: B7-C2 맞대결 포스터(제목 화면만). 없으면 예전 배경 → 그것도 없으면 도형 배경
     // (bg-title은 해금·결과·도감·스테이지 선택·덱·재능 화면이 흐린 배경으로 계속 씀)
@@ -30,7 +34,7 @@ export default class TitleScene extends Phaser.Scene {
     button(this, 740, 686, 165, 49, '시작', go, { size: 25, ...START });
     button(this, 907, 686, 125, 40, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: 15, ...WOOD, tip: '오프닝 다시 보기' });
     button(this, 1042, 686, 125, 40, '도감', () => this.scene.start('Codex'), { size: 18, ...WOOD });
-    button(this, 1177, 686, 125, 40, '강화', () => this.scene.start('Unlock'), { size: 18, ...WOOD });
+    button(this, 1177, 686, 125, 40, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? 15 : 18, ...WOOD, ...(uv === VIEW.DONE ? { fill: 0x5a4a38 } : {}) });
     // 무릉도원(2026-11-27): 도감 동물이 거니는 동산
     button(this, 1110, 590, 260, 40, '🍑 무릉도원', () => this.scene.start('Garden'), { size: 18, ...WOOD, tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼

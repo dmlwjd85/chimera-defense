@@ -6,6 +6,7 @@ import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
+import { doneLabel } from '../logic/doneState.js';
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -108,7 +109,7 @@ export default class CodexScene extends Phaser.Scene {
     const lv = st.level ?? 0;
     add(this.add.text(230, 596, `💗 정 붙이기 ${'♥'.repeat(lv)}${'♡'.repeat(f.max - lv)}  — ${u.name} 소환 확률 무게 +${lv * f.perLevel}%`, style(14, '#ff9fbf')));
     const close = () => { objs.forEach((o) => o.destroy()); fb.destroy(); cb.destroy(); this.detail = null; };
-    const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? '가득 참' : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
+    const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? doneLabel('정 붙이기') : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
       const r = buyFavor(S, D, u.id);
       if (!r.ok) return;
       writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id });

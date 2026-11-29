@@ -6,6 +6,7 @@ import { talentState, buyTalent, resetTalents, writeSave, talentPoints, talentPo
 /** 등급만큼 쌓인 값으로 설명을 바꿈: '브루저 체력 +6%' × 2등급 → '브루저 체력 +12%' */
 export const scaledDesc = (desc, rank) => (rank <= 1 ? desc : desc.replace(/\d+(\.\d+)?/, (m) => String(+(parseFloat(m) * rank).toFixed(1))));
 import { sfx } from './sfx.js';
+import { VIEW, talentsView, doneLabel } from '../logic/doneState.js';
 
 /** 스킬트리: 판이 끝나면 남는 유물 조각으로 여러 갈래의 특성을 차례로 찍는다. */
 export default class TalentScene extends Phaser.Scene {
@@ -35,7 +36,7 @@ export default class TalentScene extends Phaser.Scene {
     this.layer.removeAll(true);
     const { D, save } = this;
     this.shardText.setText(`💎 조각 ${save.shards ?? 0}`);
-    this.pointText.setText(`⭐ 밝힌 별 ${talentPoints(save)} / ${talentPointsMax(D)}`);
+    this.pointText.setText(`⭐ 밝힌 별 ${talentPoints(save)} / ${talentPointsMax(D)}${talentsView(save, D) === VIEW.DONE ? '  ' + doneLabel() : ''}`);
     const g = this.add.graphics(); this.layer.add(g);
     D.talents.branches.forEach((b, bi) => {
       const N = D.talents.branches.length, cw = Math.min(290, 1220 / N), x = 640 - (N * cw) / 2 + cw * (bi + 0.5), col = Phaser.Display.Color.HexStringToColor(b.color).color;
@@ -58,7 +59,7 @@ export default class TalentScene extends Phaser.Scene {
         // 등급 점: 칸 오른쪽 위 테두리에 걸쳐서(이름과 안 겹치게)
         const pips = this.add.graphics();
         for (let k = 0; k < max; k++) { const px = x + nw - 14 - (max - 1 - k) * 13, py = y - 34; pips.fillStyle(0x0b1016, 1).fillCircle(px, py, 6); pips.fillStyle(k < rank ? col : 0x2a3648, 1).fillCircle(px, py, 4.5); pips.lineStyle(1.5, k < rank ? 0xffffff : 0x55667a, k < rank ? 0.9 : 0.8).strokeCircle(px, py, 4.5); }
-        const cost = this.add.text(x - nw + 38, y + 25, full ? '✔ 끝' : `💎${st.cost}`, style(11, full ? '#7CFC9A' : st.ok ? '#e0c3ff' : '#9aa7b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+        const cost = this.add.text(x - nw + 38, y + 25, full ? doneLabel() : `💎${st.cost}`, style(11, full ? '#7CFC9A' : st.ok ? '#e0c3ff' : '#9aa7b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
         const z = this.add.zone(x, y, nw * 2, 68).setInteractive({ useHandCursor: st.ok });
         const next = full ? '' : `\n다음 ${rank + 1}등급: ${scaledDesc(n.desc, rank + 1)} · 💎${st.cost}`;
         z.on('pointerover', () => showTip(this, `${n.name}  (${rank}/${max}등급)\n${n.tale}${owned ? `\n· 지금: ${scaledDesc(n.desc, rank)}` : ''}${next}${full ? '\n(끝까지 밝힘)' : st.ok ? '\n(누르면 밝히기)' : st.reason === 'locked' ? '\n(아래 별부터 밝혀야 함)' : '\n(조각 부족)'}`, x, y - 40));

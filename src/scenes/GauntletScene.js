@@ -680,6 +680,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (gd) {
       const gc = hex(gd.color);
       gring = this.add.graphics();
+      gring.fillStyle(gc, gd.g >= 4 ? 0.3 : 0.2).fillEllipse(0, 0, 88, 26);   // 자리 고리와 헷갈리지 않게 안을 등급 색으로 은은히
       gring.lineStyle(gd.g >= 4 ? 4 : 3, gc, 0.95).strokeEllipse(0, 0, 88, 26);
       if (gd.g >= 3) gring.lineStyle(2, 0xffffff, 0.5).strokeEllipse(0, 0, 76, 20);
       if (gd.g >= 5) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; gring.fillStyle(i % 2 ? 0xffffff : gc, 0.95).fillCircle(Math.cos(a) * 44, Math.sin(a) * 13, 2.5); }
@@ -3063,7 +3064,7 @@ export default class GauntletScene extends Phaser.Scene {
     const label = k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 별빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
     if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
-    if (k && k !== 'swap') this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600);
+    if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
   }
 
   dropUnit(v) {

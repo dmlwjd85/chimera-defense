@@ -4,6 +4,7 @@ import { loadSave } from '../logic/meta.js';
 import { preloadRigs } from './rigs.js';
 import { rotateCrumbs } from './debug.js';
 import { PFX } from './fx.js';
+import { applySfxConfig } from './sfx.js';
 
 const DATA_KEYS = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'globe', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'hints', 'slime'];
 
@@ -37,6 +38,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.json('sangunUlt', 'data/sangun_ult.json');
     this.load.json('skillfx', 'data/skillfx.json');   // 신화급·키메라 스킬 이펙트 설정
     this.load.json('combatfx', 'data/combatfx.json');   // 전투 숫자·연결 이펙트(누가→누구에게 공격·회복·버프)
+    this.load.json('sfxmap', 'data/sfx.json');   // 효과음 파일 매핑(없거나 실패하면 합성음)
     for (const layer of ['char', 'under', 'over']) {
       this.load.atlas(`sangun-ult-${layer}`, `assets/fx/sangun-ult/${layer}.png`, `assets/fx/sangun-ult/${layer}.json`);
     }
@@ -51,6 +53,7 @@ export default class BootScene extends Phaser.Scene {
     const raw = {};
     for (const k of DATA_KEYS) raw[k] = this.cache.json.get(k) ?? null;
     this.registry.set('raw', raw);
+    try { applySfxConfig(this.cache.json.get('sfxmap')); } catch { /* 매핑이 없으면 합성음 */ }
     let storage = null;
     try { storage = window.localStorage; } catch { storage = null; }
     this.registry.set('storage', storage);

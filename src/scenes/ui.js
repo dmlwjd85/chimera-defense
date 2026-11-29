@@ -31,7 +31,7 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   let enabled = true;
   zone.on('pointerover', () => { if (enabled) draw(true); if (opts.tip) showTip(scene, opts.tip, x, y - h / 2 - 8); });
   zone.on('pointerout', () => { draw(false, enabled); hideTip(scene); });
-  zone.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); if (enabled) { scene.tweens.add({ targets: text, scale: { from: 0.92, to: 1 }, duration: 120 }); onClick(); } });
+  zone.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); if (enabled) { unlockAudio(); sfx('click'); scene.tweens.add({ targets: text, scale: { from: 0.92, to: 1 }, duration: 120 }); onClick(); } });
   const api = {
     bg: g, text, zone,
     set(label2) { text.setText(label2); return api; },

@@ -54,7 +54,7 @@ export function onSplit(scene, ev) {
   (scene.splitFrom ??= new Map());
   for (const k of ev.kids ?? []) scene.splitFrom.set(k, { x: p[0], y: p[1] });
   scene.say(p[0], p[1] - 100, ev.gen > 1 ? '또 쪼개짐!' : '쪼개짐!', col, { size: 18, hold: 520, pri: 2, force: true });
-  sfx('weak');
+  sfx('slimeSplit');
 }
 
 /** sync에서 조각 그림을 처음 만들 때: 엄마 자리에서 작게 시작해 통 커지며 튀어나옴 */
@@ -75,7 +75,7 @@ export function onSwallow(scene, ev) {
   scene.fx.ring?.(a[0], a[1] + 24, 'green', 1.2, 420);
   scene.fx.burst?.('puff', a[0], a[1] + 10, 6, col);
   scene.floatAt(a[0], a[1] - 140, '꿀꺽!', '#' + col.toString(16).padStart(6, '0'), 24, 2);   // 말풍선 줄 서기(say)에 밀리지 않게 바로 띄움
-  sfx('hit');
+  sfx('swallow');
 }
 
 /** 변신: 연기 펑 + '○○ 흉내!' (그림은 sync가 key로 새로 만듦) */
@@ -85,19 +85,21 @@ export function onCopy(scene, ev) {
   scene.fx.burst?.('puff', p[0], p[1] + 10, 14, 0xffffff);
   scene.fx.burst?.('star', p[0], p[1] - 30, 5, 0xffe066);
   scene.say(p[0], p[1] - 120, `펑! ${name} 흉내${ev.boss ? ' (보스는 겉모습만 크게)' : ''}`, 0xffe9a8, { size: 17, hold: 900, pri: 2, force: true });
-  sfx('evolve');
+  sfx('slimeCopy');
 }
 
 /** 조각이 다 쓰러짐: 그 슬라임은 쓰러진 것(다시 안 뭉침) */
 export function onGone(scene, ev) {
   const p = scene.posOf('u', ev.uid); if (!p) return;
   scene.floatAt(p[0], p[1] - 90, '조각이 다 쓰러짐…', '#b0bec5', 14, 1);
+  sfx('slimeGone');
 }
 
 /** 다시 뭉침(교전 끝) */
 export function onReform(scene, ev) {
   const p = scene.posOf('u', ev.uid); if (!p) return;
   scene.floatAt(p[0], p[1] - 90, `다시 뭉침! ❤${ev.pct}%`, '#9cff6b', 15, 2);
+  sfx('slimeReform');
 }
 
 /** 합성 실패 → 슬라임 이름 카드: 뻘한 이름 + 살짝 놀림 + 반전 힌트. 누르거나 3.2초 뒤 닫힘 */

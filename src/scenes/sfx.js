@@ -32,7 +32,7 @@ function ensure() {
 }
 
 /** Call from any user gesture so browsers allow sound. */
-export function unlockAudio() { const c = ensure(); if (c && c.state === 'suspended') c.resume(); }
+export function unlockAudio() { try { const c = ensure(); if (c && c.state === 'suspended') c.resume()?.catch?.(() => {}); } catch { /* 소리를 못 켜도 게임은 계속 */ } }
 export function isMuted() { return muted; }
 export function setMuted(m) { muted = m; try { localStorage.setItem('chimera-mute', m ? '1' : '0'); } catch { /* ignore */ } }
 

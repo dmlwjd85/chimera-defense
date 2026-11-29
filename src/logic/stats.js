@@ -1,5 +1,6 @@
 import { gradeOf, slimeTier } from './slime.js';
 import { autoTint } from './genes.js';
+import { chimeraGradeMult } from './chimeraGrade.js';
 const STATUS_FIELD = { slow: 'percent', aura: 'percent', haste: 'percent', poison: 'dps' };
 const MODIFIERS = new Set(['confuseTargets', 'aoeRadiusSet', 'knockbackStun', 'respawnHalf', 'hasteRadiusSet', 'text']);
 
@@ -86,15 +87,18 @@ function chimeraStats(inst, data) {
   const m = data.config.stageMult.adult;
   // 기적의 키메라(강이 다른 짝): 능력치 +statUp%
   const up = r.cross ? 1 + (data.config.genes?.miracle?.statUp ?? 0) / 100 : 1;
+  const gr = chimeraGradeMult(inst, data);   // 키메라 등급(영물 표 배수 × 키메라 보정). 꺼져 있으면 예전 값
+  const hk = gr?.hp ?? 1, dk = gr?.dmg ?? 1;
   return {
     name: r.name,
-    hp: Math.round(data.config.chimeraHpRatio * (a.hp + b.hp) * m.damage * up),
-    damage: round1(r.damage * ((damageBoost(a, data.config) + damageBoost(b, data.config)) / 2) * m.damage * tempoD(data) * up),
+    hp: Math.round(data.config.chimeraHpRatio * (a.hp + b.hp) * m.damage * up * hk),
+    damage: round1(r.damage * ((damageBoost(a, data.config) + damageBoost(b, data.config)) / 2) * m.damage * tempoD(data) * up * dk),
     interval: round2(r.interval * tempoU(data)), range: r.range, aoeRadius: r.aoeRadius,
     block: r.block ?? Math.max(a.block, b.block), respawn: Math.max(a.respawn, b.respawn),
     effects: scaleEffects(r.effects, m), skills: [r.desc], skillTales: [{ name: r.name, tale: data.tales?.recipes?.[r.id] ?? r.codex ?? '', desc: r.desc }],
     element: r.element ?? null, continents: uniq([a.continent, b.continent]), habitats: uniq([a.habitat, b.habitat]), color: r.color, image: r.image ?? null, role: r.role, flyer: !!r.flyer,
     look: r.auto ? r.look : null, lookTint: r.auto ? autoTint(r, data) : null, cross: !!r.cross,
+    ...(gr ? { grade: gr.g, gradeName: gr.name, gradeColor: gr.color, ultCharge: gr.ult ?? 1, gradeKind: 'chimera' } : {}),
   };
 }
 

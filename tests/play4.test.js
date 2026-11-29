@@ -224,3 +224,16 @@ test('일일 도전 정산: 그날 처음 깨면 조각 덤 한 번, 스테이�
   const e = done(105, true);
   assert.equal(e.daily.streak, 1, '하루 거르면 다시 1');
 });
+
+test('역전 찬스를 안 쓴 채 교전이 끝나면 기회도 사라지고 rallyGone이 나감(무제한 도전 포함)', () => {
+  for (const opts of [{}, { endless: true }]) {
+    const st = G.createGauntlet(D, 'forest-1', 7, opts);
+    tick(st, 2);
+    st.rally = { until: st.time + 99 }; st.events.length = 0;
+    for (const e of st.enemies) e.hp = 0;
+    G.tickGauntlet(st, D, 0.1);
+    assert.equal(st.rally, null);
+    assert.ok(st.events.some((e) => e.type === 'rallyGone'));
+    assert.notEqual(st.phase, 'fight');
+  }
+});

@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { button, title, style, panel } from './ui.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
-import { unlockAudio } from './sfx.js';
+import { migrateChimeraGrades } from '../logic/chimeraGrade.js';
+import { unlockAudio, sfx } from './sfx.js';
 import { showDebug } from './debug.js';
 import { buildData } from '../logic/data.js';
 import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
@@ -16,6 +17,7 @@ export default class TitleScene extends Phaser.Scene {
   create() {
     const save = this.registry.get('save');
     const data = buildData(this.registry.get('raw'));
+    if (migrateChimeraGrades(save, data)) writeSave(this.registry.get('storage'), save);   // 옛 키메라 등급 추정은 데이터가 있을 때 한 번만
     const uv = unlocksView(save, data);
     this.cameras.main.setBackgroundColor('#141a21');
     // 제목 배경: B7-C2 맞대결 포스터(제목 화면만). 없으면 예전 배경 → 그것도 없으면 도형 배경
@@ -30,7 +32,7 @@ export default class TitleScene extends Phaser.Scene {
     else { title(this, 591, 64, '키메라', 72).setDepth(5); title(this, 591, 150, '디펜스', 72).setDepth(5); }
     showDebug(this, null);
     // 부제('지구의 심장을 지켜라…')는 선생님 결정(2026-11-26)으로 제목 화면에서 뺌
-    const go = () => this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' });
+    const go = () => { unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
     button(this, 740, 686, 165, 49, '시작', go, { size: 25, ...START });
     button(this, 907, 686, 125, 40, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: 15, ...WOOD, tip: '오프닝 다시 보기' });
     button(this, 1042, 686, 125, 40, '도감', () => this.scene.start('Codex'), { size: 18, ...WOOD });
@@ -58,7 +60,7 @@ export default class TitleScene extends Phaser.Scene {
       else { this.confirmReset = true; reset.set('한 번 더 누르면 초기화'); }
     }, { size: 13, fill: 0x5c1f1f });
     this.add.text(20, 20, '조작: 스페이스 소환 · 1/2 배속 · P 일시정지', style(13, '#c8d0d8', { stroke: '#0b0f14', strokeThickness: 3 })).setOrigin(0, 0.5);
-    this.input.keyboard.once('keydown-SPACE', () => { unlockAudio(); go(); });
+    this.input.keyboard.once('keydown-SPACE', () => { go(); });
     this.input.on('pointerdown', unlockAudio);
     // 최근 오류 기록(멈춤 점검용): 누르면 지움
     let errs = []; try { errs = JSON.parse(localStorage.getItem('chimera-defense-errors') || '[]'); } catch { /* */ }

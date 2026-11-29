@@ -8,6 +8,7 @@ import { DEPTH, PX, PY, PW, PH, TAB_Y, TAB_H, CX, CY, CW, CH } from '../logic/de
 
 /** u: 전투/정비의 동물. opts.onClose: 닫힐 때 불림 */
 export function showAnimalDetail(scene, u, data, opts = {}) {
+  sfx('menuOpen');
   if (scene.detailObjs) closeDetail(scene);
   const d = animalDetail(u, data);
   const objs = [], add = (o) => { objs.push(o); return o; };
@@ -28,7 +29,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   const tok = add(unitToken(scene, u, scene.D ?? data)).setDepth(DEPTH + 2).setPosition(lx, PY + 108).setScale(1.9);
   void tok;
   // 신화급 등급 배지(역할 설명 아래 빈 줄): ✦ 햇빛 등급 ◆◆◆◇◇ — 그림 위에 두면 동그란 테두리에 겹쳐서 아래로
-  if (d.grade) add(scene.add.text(lx, PY + 296, `✦ ${d.grade.name} 등급  ${d.grade.pips}`, style(16, d.grade.color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0b1020cc', padding: { x: 10, y: 3 } })).setOrigin(0.5).setDepth(DEPTH + 3));
+  if (d.grade) add(scene.add.text(lx, PY + 296, `${d.grade.kind === 'chimera' ? '🧬' : '✦'} ${d.grade.name} 등급  ${d.grade.pips}`, style(16, d.grade.color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0b1020cc', padding: { x: 10, y: 3 } })).setOrigin(0.5).setDepth(DEPTH + 3));
   add(scene.add.text(lx, PY + 196, `${d.legend ? '⭐ ' : ''}${d.name}`, style(26, '#ffe9a8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 228, `${d.stageLabel}${d.roleLabel ? ' · ' + d.roleLabel : ''}${d.elem ? ' · ' + d.elem : ''}`, style(16, '#cfe8ff')).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 254, d.styleLabel, style(15, '#9cff6b', { wordWrap: { width: 270 }, align: 'center' })).setOrigin(0.5, 0).setDepth(DEPTH + 2));
@@ -96,6 +97,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
 }
 
 export function closeDetail(scene) {
+  sfx('menuClose');
   scene.detailOff?.(); scene.detailOff = null;
   scene.detailObjs?.forEach((o) => o.destroy?.());
   scene.detailObjs = null; scene.detailHold = false; scene.modalOpen = !!scene.detailPrevModal;

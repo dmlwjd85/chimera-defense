@@ -1,6 +1,7 @@
 import { PATH_Y, PATH_H, tileToX, xToTile, laneAt, SKY_TOP, SKY_BOTTOM } from './layout.js';
 import { deploy, moveUnit, recall, sell, merge, swap } from '../logic/battle.js';
 import { mergeKind, needsMergeConfirm, mergeResultView } from '../logic/merge.js';
+import { previewChimeraGrade, chimeraGradeLine } from '../logic/chimeraGrade.js';
 import { confirmBox, choiceBox, mergeConfirmBox, showRange, hideRange, highlightRing } from './widgets.js';
 import { inheritEvolve, inheritSpirit, inheritChimera, inheritWeak, traitView } from '../logic/traits.js';
 import { effRange } from '../logic/mods.js';
@@ -126,7 +127,10 @@ export function attachInput(scene) {
           const resultName = result.unknown
             ? (result.chance != null ? T('merge.chance', { chance: result.chance }) : T('merge.resultUnknown'))
             : ((result.name ?? (p.textKey === 'merge.weakKnown' ? T('merge.weakKnown') : T('merge.resultUnknown'))) + (result.chance != null ? `\n${T('merge.chance', { chance: result.chance })}` : ''));
-          const warn = kind === 'spirit' ? T('merge.spiritConfirm') : T('merge.confirmWarn');
+          const parts = (from.parts?.length === 2 ? from.parts : null) ?? (to.parts?.length === 2 ? to.parts : null) ?? (from.speciesId && to.speciesId ? [from.speciesId, to.speciesId] : null);
+          const cgp = (kind === 'chimera' || kind === 'reslime') && parts ? previewChimeraGrade(s, data, parts) : null;
+          const warn = (kind === 'spirit' ? T('merge.spiritConfirm') : T('merge.confirmWarn')) + (cgp ? `\n등급: ${chimeraGradeLine(data, cgp)}` : '');
+
           mergeConfirmBox(scene, {
             data, from, to, result,
             fromName: from.stats.name, toName: to.stats.name,

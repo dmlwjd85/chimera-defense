@@ -1,5 +1,6 @@
 import { spellsUnlocked } from './spells.js';
 import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
+import { migrateChimeraGrades, settleChimeraGrades } from './chimeraGrade.js';
 import { deckOf } from './soul.js';
 // Outside-the-run progress (plan ch.10): essence, unlocks, species levels, codex, hints, achievements, local save.
 export const SAVE_KEY = 'chimera-defense-save-v1';
@@ -8,7 +9,7 @@ export function defaultSave() {
   return {
     version: 1, essence: 0,
     unlocks: { startGold: 0, bench: 0 },
-    codex: { units: [], recipes: [], failedPairs: [], enemies: [], bonds: [], spirits: [], spiritGrades: {}, legends: [] },
+    codex: { units: [], recipes: [], failedPairs: [], enemies: [], bonds: [], spirits: [], spiritGrades: {}, chimeraGrades: {}, legends: [] },
     spiritGradeReset: GRADE_RESET,   // 새 저장은 이미 반딧불 기준(되돌리기 안 함)
     hintShards: 0, hints: {},
     speciesXp: {},
@@ -31,6 +32,7 @@ export function loadSave(storage) {
     const d = defaultSave();
     const out = { ...d, ...s, unlocks: { ...d.unlocks, ...s.unlocks }, codex: { ...d.codex, ...s.codex }, settings: { ...d.settings, ...s.settings } };
     migrateSpiritGrades(out, null, gradeReset);   // 등급 전에 깨운 신화급 → 반딧불, 그리고 모든 등급을 반딧불로 한 번만(2026-11-29)
+    out.codex.chimeraGrades ??= {};   // 옛 저장: 칸만 만들고, 재료로 추정은 데이터가 있을 때 migrateChimeraGrades
     return out;
   } catch { return defaultSave(); }
 }
@@ -89,6 +91,7 @@ export function setCarry(save, data, stageId, inst) {
 
 /** Options for createBattle from the save. */
 export function battleOptions(save, data, stageId = null) {
+  migrateChimeraGrades(save, data);   // 등급 없는 옛 키메라 → 재료 영물 등급으로 추정(한 번만 적음)
   const u = data.config.unlocks;
   const idx = stageId ? data.stages.findIndex((s) => s.id === stageId) : 0;
   const carry = stageId ? save.carry?.[stageId] ?? null : null;
@@ -112,6 +115,7 @@ export function battleOptions(save, data, stageId = null) {
     prep: save.prep ?? null,
     genePity: { ...(save.genePity ?? {}) },
     spiritPity: save.spiritPity ?? 0,   // 신화급 등급: 햇빛 밑 연속 횟수(판을 넘어 이어짐)
+    spiritGrades: { ...(save.codex.spiritGrades ?? {}) },   // 키메라가 재료 종의 도감 영물 등급을 이어받음
     foundRelics: [...(save.codex.relics ?? [])],
   };
 }
@@ -270,6 +274,7 @@ export function settleRun(save, state, data) {
   addUniq(save.codex.enemies, [...(state.seenEnemies ?? [])]);
   addUniq((save.codex.spirits ??= []), state.finds.spirits ?? []);
   const spiritGrades = settleSpiritGrades(save, state);   // 신화급 등급: 종마다 최고 등급(도감 모음)
+  const chimeraGrades = settleChimeraGrades(save, state);   // 키메라 등급: 레시피마다 최고 등급
   addUniq((save.codex.flips ??= []), state.finds.flips ?? []);
   addUniq((save.codex.miracles ??= []), state.finds.miracles ?? []);
   addUniq((save.codex.relics ??= []), state.relics ?? []);   // 한 번 얻은 유물은 어느 스테이지에서나 나옴   // 기적의 키메라(강이 다른 짝)
@@ -364,7 +369,7 @@ export function settleRun(save, state, data) {
     }
   }
   save.shards = (save.shards ?? 0) + shards;
-  return { endless, daily, special, legendShards, spiritGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

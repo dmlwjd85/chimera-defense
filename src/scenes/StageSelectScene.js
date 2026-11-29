@@ -8,6 +8,7 @@ import { soulGaps, soulSig } from '../logic/soul.js';
 import { DAILY_RULES, dailyOf, endlessStages } from '../logic/gauntlet.js';
 import { VIEW, talentsView, shopView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
+import { sfx, unlockAudio } from './sfx.js';
 
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
 const BOSS_ROLE = {
@@ -86,7 +87,7 @@ export default class StageSelectScene extends Phaser.Scene {
         this.add.text(x + 12, y + 90, c.road.theme, style(11, '#667788', { wordWrap: { width: W - 24 } }));
       }
       const z = this.add.zone(x + W / 2, y + H / 2, W, H).setInteractive({ useHandCursor: !!c.st });
-      z.on('pointerdown', () => this.pick(i, c));
+      z.on('pointerdown', () => { unlockAudio(); sfx('page'); this.pick(i, c); });
     });
 
     panel(this, X0, 494, 4 * W + 3 * GX, 132, { alpha: 0.95 });
@@ -115,7 +116,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const close = () => { parts.forEach((o) => o.destroy()); this.chal = null; };
     this.chal = parts;
     const shade = add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.72).setDepth(100).setInteractive());
-    shade.on('pointerdown', close);
+    shade.on('pointerdown', () => { sfx('menuClose'); close(); });
     const box = add(this.add.graphics().setDepth(101));
     box.fillStyle(0x141a2e, 1).fillRoundedRect(150, 110, 980, 500, 18).lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(150, 110, 980, 500, 18);
     add(this.add.zone(640, 360, 980, 500).setInteractive().setDepth(101));   // 상자 안을 눌러도 안 닫힘

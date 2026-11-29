@@ -31,7 +31,11 @@ export function myCompanions(save, data) {
     const grade = gc ? Math.max(1, Math.min(gc.grades.length, save.codex.spiritGrades?.[id] || gc.defaultGrade || 2)) : null;   // 도감에 남은 그 종 최고 등급
     out.push({ kind: 'spirit', id, grade, gradeName: grade ? gc.grades.find((x) => x.g === grade)?.name ?? null : null, name: data.unitById[id].stageNames?.spirit ?? data.unitById[id].name });
   }
-  for (const id of save?.codex?.recipes ?? []) { const r = data.recipeById?.[id]; if (r && companionInst(data, { kind: 'chimera', id }) && !out.some((c) => c.kind === 'chimera' && c.id === id)) out.push({ kind: 'chimera', id, name: r.name }); }
+  for (const id of save?.codex?.recipes ?? []) { const r = data.recipeById?.[id]; if (r && companionInst(data, { kind: 'chimera', id }) && !out.some((c) => c.kind === 'chimera' && c.id === id)) {
+    const cgOn = data.config.chimeraGrade && data.config.chimeraGrade.on !== false;
+    const grade = gc && cgOn ? Math.max(1, Math.min(gc.grades.length, save.codex.chimeraGrades?.[id] || gc.defaultGrade || 1)) : null;
+    out.push({ kind: 'chimera', id, grade, gradeName: grade ? gc.grades.find((x) => x.g === grade)?.name ?? null : null, name: r.name });
+  } }
   return out;
 }
 /** 지금 고른 동행(해금 목록에 없으면 null — 저장값이 낡아도 안전) */
@@ -47,7 +51,7 @@ export function encodeDeck(deck, plan, data, companion = null) {
   if (companion) {
     const list = companion.kind === 'chimera' ? chimList(data) : data.units, ci = list.findIndex((x) => x.id === companion.id);
     if (ci < 0 || ci >= N * N) throw new Error('unknown companion ' + companion.id);
-    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N] + ABC[companion.kind === 'spirit' ? Math.max(0, Math.min(9, +companion.grade || 0)) : 0];
+    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N] + ABC[Math.max(0, Math.min(9, +companion.grade || 0))];   // 등급 1자(신화급·키메라). 없으면 0. 읽을 때 최대 5
   }
   for (const u of deck) {
     const si = data.units.findIndex((x) => x.id === u.id);
@@ -69,7 +73,7 @@ export function decodeDeck(code, data) {
     const k = ABC.indexOf(body[3]), ci = ABC.indexOf(body[4]) * N + ABC.indexOf(body[5]);
     const x = k === 1 ? chimList(data)[ci] : k === 0 ? data.units[ci] : null;
     const gr = ABC.indexOf(body[6]);
-    companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id, ...(k === 0 && gr > 0 ? { grade: Math.min(5, gr) } : {}) } : null;
+    companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id, ...(gr > 0 ? { grade: Math.min(5, gr) } : {}) } : null;   // 예전 키메라 코드는 등급 칸이 0이라 필드 없음
     if (!companion || !companionInst(data, companion)) return { error: '모르는 동행이 들어 있어요' };
     i = 7;
   }

@@ -4,8 +4,8 @@
 //    good = 보스 상성 맞춘 덱, bad = 안 맞춘 덱. bad+myth = "약한 덱 + 신화 한 마리"
 //  node tools/companion-sim.mjs run [--runs=24] [--stage=...] : 스테이지 처음부터 끝까지(노멀).
 //    starter = 기본 덱, starter+myth = 기본 덱인데 첫 교전부터 신화 한 마리, best = 상성 맞춘 덱
-//  node tools/companion-sim.mjs duel [--runs=40] [--stage=...] : 덱 대결(3판 2선승)
-//    같은 덱끼리 / 내 덱+동행 vs 친구 덱 / 약한 덱+동행 vs 좋은 덱 / 내 덱 vs 친구 덱+동행
+//  node tools/companion-sim.mjs duel [--runs=40] --stage=spirit:bear,chimera:bear_tiger : 덱 대결(3판 2선승, 기본 대표 덱)
+//    같은 덱끼리 / 내 덱+동행 / 친구 덱+동행 / 둘 다 동행 / 3마리+동행 vs 6마리
 //  결과 줄마다 JSON. 숫자 = 승률 %, top = 그 판에서 가장 많이 때린 한 마리의 피해 몫(평균 %), mythDown = 신화가 쓰러진 판 %
 import { spawn } from 'node:child_process';
 import { cpus } from 'node:os';
@@ -17,7 +17,8 @@ import { planEncounters, createGauntlet, tickGauntlet, tapShield, fighters, lane
 import { raidTap, tierKey } from '../src/logic/raid.js';
 import { makeRng } from '../src/logic/rng.js';
 import { bestDeck } from '../src/logic/matchup.js';
-import { duelData, DUEL } from '../src/logic/duel.js';
+import { duelData, DUEL, myDuelDeck } from '../src/logic/duel.js';
+import { defaultSave } from '../src/logic/meta.js';
 
 const argv = process.argv.slice(2);
 const arg = (k, d) => argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -163,24 +164,23 @@ function one(mode, stageId) {
     return out;
   }
   if (mode === 'duel') {
-    const R = D.raid.bosses[D.stageById[stageId].boss];
-    const mk = (ids, stage) => ids.slice(0, 6).map((id) => ({ id, stage, build: null }));
-    const good = mk(R.good, arg('dstage', 'young')), weak = mk(R.bad, 'young');
+    // 같은 덱끼리 약 50%로 맞춘 기본 덱(새 저장의 대표 덱)으로 잼. --one=동행(spirit:bear, chimera:bear_tiger …)
+    const [kind, cid] = stageId.split(':');
+    const comp = { kind, id: cid };
+    const good = myDuelDeck(defaultSave(D), D), weak = good.slice(0, 3);
     const foe = { deck: good, plan: 'front' };
-    const cK = arg('kind', 'spirit');
-    const compG = pickCompanion(D, good, cK), compW = pickCompanion(D, weak, cK);
     const cases = {
       'same': () => [good, foe, null],
-      'mine+comp': () => [good, foe, compG],
-      'weak+comp': () => [weak, foe, compW],
-      'weak': () => [weak, foe, null],
-      'foe+comp': () => [good, { ...foe, companion: compG }, null],
+      'mine+comp': () => [good, foe, comp],
+      'foe+comp': () => [good, { ...foe, companion: comp }, null],
+      'both+comp': () => [good, { ...foe, companion: comp }, comp],
+      'weak3+comp': () => [weak, foe, comp],
     };
-    const out = { stage: stageId, comp: `${cK}:${compG.id}` };
+    const out = { comp: stageId };
     for (const [k, f] of Object.entries(cases)) {
       let w = 0, top = 0;
       for (let i = 1; i <= runs; i++) { const [m, fo, c] = f(); const r = duelOnce(D, m, fo, i * 131, c); w += r.win; top += r.top; }
-      out[k] = Math.round((w / runs) * 100); out[`${k}.top`] = Math.round((top / runs) * 100);
+      out[k] = Math.round((w / runs) * 100);
     }
     return out;
   }

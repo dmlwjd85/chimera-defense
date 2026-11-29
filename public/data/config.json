@@ -1,6 +1,6 @@
 {
- "solo": {"on": false, "share": 0.4, "k": 1.0, "min": 0.55, "after": 3, "lonely": 0, "lonelyMax": 0, "hitCap": 0},
- "companion": {"hp": 0, "dmg": 0, "taken": 0},
+ "solo": {"on": true, "share": 0.35, "k": 2.5, "min": 0.45, "after": 3, "taken": 35, "lonely": 12, "lonelyTaken": 12, "lonelyMax": 48, "hitCap": 0.8, "hp": -30, "dmg": -10, "pace": {"base": 0.6, "per": 0.2, "taken": 0}},
+ "companion": {"hp": -40, "dmg": -30, "taken": 0},
  "pathLength": 12,
  "maxDeployed": 6,
  "benchSize": 3,

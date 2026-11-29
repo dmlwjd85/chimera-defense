@@ -1267,14 +1267,25 @@ export function soloMult(state, data, who, book, key, allies) {
   let tot = 0; for (const r of Object.values(book ?? {})) tot += r.dmg;
   const share = tot > 0 ? (book[key]?.dmg ?? 0) / tot : 0;
   const down = allies ? allies.filter((x) => x !== who && x.down).length : 0;
-  return Math.max(S.min ?? 0.5, (1 - (S.k ?? 0) * Math.max(0, share - (S.share ?? 1))) * (1 - Math.min(S.lonelyMax ?? 0, down * (S.lonely ?? 0)) / 100));
+  return Math.max(S.min ?? 0.5, (1 - (S.k ?? 0) * Math.max(0, share - (S.share ?? 1))) * (1 - Math.min(S.lonelyMax ?? 0, down * (S.lonely ?? 0)) / 100) * teamPace(data, who, allies));
+}
+const PACE_RANK = { young: 0, teen: 1, adult: 2, spirit: 3 };
+/** 발맞춤(config.solo.pace): 동료들이 아직 어리면 큰 한 마리도 제힘을 다 못 냄. 동료 평균 단계(어린 0·성장기 1·성체 2·신화 3)로
+ *  base + per × 평균, 최대 1. 동료를 함께 키워야 신화가 산다 */
+export function teamPace(data, who, allies) {
+  const P = data.config.solo?.pace;
+  if (!P || !allies) return 1;
+  const mates = allies.filter((x) => x && x !== who && !x.resting && x.stats);
+  if (!mates.length) return P.base ?? 1;
+  const avg = mates.reduce((a, x) => a + (x.kind === 'chimera' ? 2 : x.kind === 'weak' ? 1 : PACE_RANK[x.stage] ?? 1), 0) / mates.length;
+  return Math.min(1, (P.base ?? 1) + (P.per ?? 0) * avg);
 }
 /** 큰 한 마리가 더 맞음(config.solo.taken: 적이 가장 센 놈을 노림) + 동료가 쓰러질수록 더(lonelyTaken, lonelyMax까지) */
 export function bigTaken(state, data, u) {
   const S = data.config.solo;
   if (!S?.on || !isBig(u)) return 0;
   const down = state.field.filter((x) => x !== u && x.down && !x.resting).length;
-  return (S.taken ?? 0) + Math.min(S.lonelyMax ?? 0, down * (S.lonelyTaken ?? 0));
+  return (S.taken ?? 0) + Math.min(S.lonelyMax ?? 0, down * (S.lonelyTaken ?? 0)) + (1 - teamPace(data, u, state.field)) * (S.pace?.taken ?? 0);
 }
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음

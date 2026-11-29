@@ -1933,6 +1933,8 @@ export function lossWhy(state, data) {
 
 function endEncounter(state, data, win) {
   const g = gcfg(data), spec = state.plan[state.enc];
+  // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
+  if (state.rally) { state.rally = null; state.events.push({ type: 'rallyGone' }); }
   state.lastWin = win;
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득

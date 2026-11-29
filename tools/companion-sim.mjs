@@ -7,6 +7,7 @@
 //    starter = 기본 덱, starter+myth = 기본 덱인데 첫 교전부터 신화 한 마리, best = 상성 맞춘 덱
 //  node tools/companion-sim.mjs duel [--runs=40] --stage=spirit:bear,chimera:bear_tiger : 덱 대결(3판 2선승, 기본 대표 덱)
 //    같은 덱끼리 / 내 덱+동행 / 친구 덱+동행 / 둘 다 동행 / 3마리+동행 vs 6마리
+//  --seed0=k : 덱 대결 씨앗 묶음 바꾸기(여러 개를 나눠 돌려 판 수 늘릴 때)
 //  결과 줄마다 JSON. 숫자 = 승률 %, top = 그 판에서 가장 많이 때린 한 마리의 피해 몫(평균 %), mythDown = 신화가 쓰러진 판 %
 import { spawn } from 'node:child_process';
 import { cpus } from 'node:os';
@@ -129,7 +130,7 @@ function duelOnce(D, mine, foe, seed, myComp = null) {
     spells: [], plan: dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: dd.foePlan }, companion: myComp,
   });
   autoRun(st, dd.data);
-  return { win: st.wins > st.losses, top: topShare(st) };
+  return { win: st.wins > st.losses, top: topShare(st), gw: st.wins, gl: st.losses };
 }
 
 function one(mode, stageId) {
@@ -181,9 +182,9 @@ function one(mode, stageId) {
     const only = arg('cases', '') ? arg('cases').split(',') : null;
     for (const [k, f] of Object.entries(cases)) {
       if (only && !only.includes(k)) continue;
-      let w = 0, top = 0;
-      for (let i = 1; i <= runs; i++) { const [m, fo, c] = f(); const r = duelOnce(D, m, fo, i * 131, c); w += r.win; top += r.top; }
-      out[k] = Math.round((w / runs) * 100);
+      let w = 0, top = 0, gw = 0, gl = 0; const s0 = +arg('seed0', 0);
+      for (let i = 1; i <= runs; i++) { const [m, fo, c] = f(); const r = duelOnce(D, m, fo, i * 131 + s0 * 100003, c); w += r.win; top += r.top; gw += r.gw; gl += r.gl; }
+      out[k] = Math.round((w / runs) * 100); out[`${k}.n`] = runs; out[`${k}.w`] = w; out[`${k}.games`] = Math.round((gw / Math.max(1, gw + gl)) * 100);
     }
     return out;
   }

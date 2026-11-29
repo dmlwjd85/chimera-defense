@@ -465,6 +465,12 @@ export function companionScale(data, comp, deck, grade = null) {
   return own > lim && own > 0 ? Math.sqrt(lim / own) : 1;
 }
 
+/** 동행 몫: 동행을 데려간 쪽 덱 동물의 체력·피해 % (config.companion.deck, 종마다 따로는 deckBy[종 또는 키메라 id] = 같은 %로 둘 다) */
+export function companionDeckCut(data, speciesId) {
+  const C = data.config.companion ?? {}, by = C.deckBy?.[speciesId];
+  return by != null ? { hp: by, dmg: by } : C.deck ?? null;
+}
+
 /** 동행 카드 { kind: 'spirit' | 'chimera', id } → 유닛 꼴. 모르는 동물·레시피면 null */
 export function companionInst(data, c) {
   if (!c) return null;
@@ -515,7 +521,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   }
   // 동행(덱 대결, 2026-11-29 선생님 "해금한 신화나 키메라급 한마리는 동행"): 덱 6마리와 따로 한 마리 더. 힘은 config.companion 보정
   { const inst = opts.companion ? companionInst(data, opts.companion) : null;
-    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); } }
+    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); state.hasCompanion = inst.speciesId; } }
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
@@ -663,7 +669,10 @@ export function refreshMods(state, data) {
       // 큰 한 마리 보정(config.solo.hp·dmg)과 동행 보정(config.companion): 다른 덤(덱 대결 체력 ×6 등)에 곱해서 — 더하면 묻혀 버림
       { const S = data.config.solo, C = data.config.companion ?? {}, mul = (k) => (S?.on && isBig(u) ? 1 + (S[k] ?? 0) / 100 : 1) * (u.companion ? (1 + (C[k] ?? 0) / 100) * (u.compK ?? 1) : 1);
         for (const k of ['hp', 'dmg']) { const f = mul(k); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
-        if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken; }
+        if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken;
+        // 동행 몫(2026-11-29 선생님 "동행 없는 같은 덱 상대로 60% 안쪽"): 동행을 데려간 쪽 덱 동물은 힘을 조금 나눠 씀(config.companion.deck) — 몸 하나 더의 덤을 메움
+        { const dk = state.hasCompanion ? companionDeckCut(data, state.hasCompanion) : null;
+          if (!u.companion && dk) for (const k of ['hp', 'dmg']) if (dk[k]) m[k] = (100 + (m[k] ?? 0)) * (1 + dk[k] / 100) - 100; } }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;
@@ -1759,7 +1768,8 @@ function timerSkills(state, data, u, d) {
     switch (fx.action) {
       case 'damageHeld': for (const e of front) hits.push({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, amt, u, false, { big: true, cause: fx.name })) }); break;
       case 'damageAll': for (const e of es) hits.push({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, amt, u, false, { big: true, cause: fx.name })) }); break;
-      case 'flee': for (const e of es) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, fx.dur ?? 2); noteStatus(state, 'debuff', u, es.filter((e) => !e.boss), 'stun', fx.name, fx.dur ?? 2); break;
+      case 'flee': { const tg = u.companion && CC.fleeFront ? front : es;   // 동행 산군 어흥은 앞줄 적만(config.companion.fleeFront) — 적 전체를 얼리면 덱 대결이 한쪽으로 쏠림
+        for (const e of tg) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, fx.dur ?? 2); noteStatus(state, 'debuff', u, tg.filter((e) => !e.boss), 'stun', fx.name, fx.dur ?? 2); break; }
       case 'stunRadius': for (const e of front) e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? 0.5 : fx.dur ?? 1.5); noteStatus(state, 'debuff', u, front, 'stun', fx.name, fx.dur ?? 1.5); break;
       case 'pushHeld': for (const e of front.slice(0, fx.count ?? 1)) e.gauge = 0; noteStatus(state, 'debuff', u, front.slice(0, fx.count ?? 1), 'push', fx.name, 1); break;
       case 'allyBuff': state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur }); noteStatus(state, 'buff', u, fighters(state), fx.stat === 'taken' ? 'shield' : fx.stat === 'dmg' ? 'atk' : 'haste', fx.name, fx.dur); break;

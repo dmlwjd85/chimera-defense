@@ -126,3 +126,21 @@ test('동행 신화급은 도감에 남은 그 종 최고 등급으로 나오고
   const plain = createGauntlet(D, 'forest-1', 3, { companion: { kind: 'spirit', id: 'bear' } }).field.find((x) => x.companion);
   assert.ok(u.stats.hp > plain.stats.hp, '은하수가 더 튼튼');
 });
+
+test('동행 몫(config.companion.deck): 동행을 데려간 쪽 덱 동물만 체력·피해가 그 비율만큼 줄고, 친구 쪽도 같은 규칙', () => {
+  const s = saveWith(['bear']);
+  const deck = myDuelDeck(s, D);
+  const C = D.config.companion ?? {};
+  const D2 = { ...D, config: { ...D.config, companion: { ...C, deck: { hp: -20, dmg: -20 }, deckBy: { tiger: -30 } } } };
+  const mk = (data, comp) => { const dd = duelData(data, { deck, plan: 'front' }); const st = createGauntlet(dd.data, 'arena', 7, { pool: deck.map((u) => u.id), plan: dd.plan, duel: { hpMul: DUEL.hpMul, need: 2, foePlan: dd.foePlan }, companion: comp }); return st; };
+  const hpOf = (st) => st.field.filter((u) => !u.companion).map((u) => u.maxHp);
+  const none = hpOf(mk(D2, null)), withC = hpOf(mk(D2, { kind: 'spirit', id: 'bear' }));
+  withC.forEach((h, i) => assert.ok(Math.abs(h / none[i] - 0.8) < 0.02, `덱 동물 체력 80% (${h} / ${none[i]})`));
+  // 친구 덱: 동행이 있으면 덱 동물 체력이 같은 비율로
+  const f0 = duelData(D2, { deck, plan: 'front' }), f1 = duelData(D2, { deck, plan: 'front', companion: { kind: 'spirit', id: 'bear' } });
+  const hp = (dd) => Object.values(dd.data.enemyById).filter((e) => e.raw && !e.companion && e.id.startsWith('foe')).map((e) => e.hp);
+  hp(f1).forEach((h, i) => assert.ok(Math.abs(h / hp(f0)[i] - 0.8) < 0.02));
+  // 종마다 따로(deckBy): 산군 동행이면 −30%
+  const withT = hpOf(mk(D2, { kind: 'spirit', id: 'tiger' }));
+  withT.forEach((h, i) => assert.ok(Math.abs(h / none[i] - 0.7) < 0.02, `산군 동행 덱 체력 70% (${h} / ${none[i]})`));
+});

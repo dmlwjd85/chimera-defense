@@ -449,9 +449,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.hudEnc = this.add.text(64, 14, '', style(24, '#ffffff')).setDepth(1801);   // 왼쪽 위 🏠 자리 비움
     this.hudInfo = this.add.text(1256, 18, '', style(16, '#f4f1e8')).setOrigin(1, 0).setDepth(1801);
     this.hudMode = this.add.text(s.duel ? 420 : s.endless ? 330 : 250, 20, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(14, s.endless ? '#9fe0ff' : s.daily ? '#ffd84d' : s.hard ? '#ff8a7a' : '#9fe0a0', { backgroundColor: '#1f2a4a', padding: { x: 10, y: 3 } })).setDepth(1801);
-    this.timeBg = this.add.rectangle(640, 66, 900, 10, 0x0d1222).setDepth(1801);
-    this.timeBar = this.add.rectangle(190, 66, 900, 10, 0x8fd3ff).setOrigin(0, 0.5).setDepth(1802);
-    this.timeText = this.add.text(1100, 58, '', style(15, '#cfe8ff')).setDepth(1802);
+    // 교전 타이머(2026-11-29 "타이머 잘 안 보이는데"): 굵은 막대 + 테두리 + 큰 ⏱ 글씨. 남은 시간에 따라 하늘 → 노랑(20초) → 빨강(10초, 깜빡임)
+    this.timeBg = this.add.rectangle(630, 67, 884, 16, 0x05070d).setStrokeStyle(2, 0xcfe8ff, 0.55).setDepth(1801);
+    this.timeBar = this.add.rectangle(190, 67, 880, 12, 0x8fd3ff).setOrigin(0, 0.5).setDepth(1802);
+    this.timeText = this.add.text(1082, 67, '', style(22, '#ffffff', { stroke: '#000', strokeThickness: 5, backgroundColor: '#0d1222cc', padding: { x: 8, y: 1 } })).setOrigin(0, 0.5).setDepth(1803);
     // 흐름 막대: 남은 체력 합계로 누가 이기고 있는지(가운데 기준 왼쪽 우리·오른쪽 적)
     this.flowG = this.add.graphics().setDepth(1801);
     this.flowL = this.add.text(330, 78, '', style(14, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 0).setDepth(1802);
@@ -510,7 +511,9 @@ export default class GauntletScene extends Phaser.Scene {
     const fight = s.phase === 'fight';
     const lim = g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
     this.timeBar.setVisible(fight).setScale(Math.max(0, left / lim), 1); this.timeBg.setVisible(fight);
-    this.timeText.setVisible(fight).setText(`0:${String(Math.ceil(left)).padStart(2, '0')}`);
+    { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
+      this.timeBar.setFillStyle(warn ? 0xff5a4a : mid ? 0xffd84d : 0x8fd3ff, blink ? 0.55 : 1);
+      this.timeText.setVisible(fight).setText(`⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`).setColor(warn ? '#ff8a7a' : mid ? '#ffe066' : '#ffffff').setScale(warn && blink ? 1.12 : 1); }
     this.logText.setVisible(fight && !this.calm() && !this.meterHud?.open).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
     this.meterHud?.setVisible(fight);
     this.liveMeter?.setVisible(fight && this.save?.meterLive !== false);

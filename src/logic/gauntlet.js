@@ -1761,7 +1761,8 @@ function timerSkills(state, data, u, d) {
     switch (fx.action) {
       case 'damageHeld': for (const e of front) hits.push({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, amt, u, false, { big: true, cause: fx.name })) }); break;
       case 'damageAll': for (const e of es) hits.push({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, amt, u, false, { big: true, cause: fx.name })) }); break;
-      case 'flee': for (const e of es) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, fx.dur ?? 2); noteStatus(state, 'debuff', u, es.filter((e) => !e.boss), 'stun', fx.name, fx.dur ?? 2); break;
+      case 'flee': { const tg = u.companion && CC.fleeFront ? front : es;   // 동행 산군 어흥은 앞줄 적만(config.companion.fleeFront) — 적 전체를 얼리면 덱 대결이 한쪽으로 쏠림
+        for (const e of tg) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, fx.dur ?? 2); noteStatus(state, 'debuff', u, tg.filter((e) => !e.boss), 'stun', fx.name, fx.dur ?? 2); break; }
       case 'stunRadius': for (const e of front) e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? 0.5 : fx.dur ?? 1.5); noteStatus(state, 'debuff', u, front, 'stun', fx.name, fx.dur ?? 1.5); break;
       case 'pushHeld': for (const e of front.slice(0, fx.count ?? 1)) e.gauge = 0; noteStatus(state, 'debuff', u, front.slice(0, fx.count ?? 1), 'push', fx.name, 1); break;
       case 'allyBuff': state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur }); noteStatus(state, 'buff', u, fighters(state), fx.stat === 'taken' ? 'shield' : fx.stat === 'dmg' ? 'atk' : 'haste', fx.name, fx.dur); break;

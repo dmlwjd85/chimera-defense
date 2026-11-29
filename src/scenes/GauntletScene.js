@@ -36,6 +36,7 @@ import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, m
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
 import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
+import { previewChimeraGrade, chimeraGradeLine } from '../logic/chimeraGrade.js';   // 키메라 등급
 import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, onGone, slimeCard } from './slimeUi.js';   // 슬라임 반전
 
 // 작전 한 줄 설명(7살도 알게)
@@ -692,16 +693,20 @@ export default class GauntletScene extends Phaser.Scene {
       rainbow.setPosition(0, 34).setScale(1, 0.3);
       this.tweens.add({ targets: rainbow, alpha: { from: 1, to: 0.45 }, yoyo: true, duration: 700, repeat: -1 });
     }
-    // 신화급 등급: 발밑 등급 색 고리(별빛 이상은 반짝임, 은하수는 빙글 도는 별가루). 이름도 등급 색
+    // 신화급·키메라 등급: 발밑 등급 색 고리(별빛 이상은 반짝임, 은하수는 빙글 도는 별가루). 키메라는 조금 더 넓고 앞쪽에 ◆ 배지로 구별
     let gring = null;
     const gd = u.stats?.grade ? gradeDef(this.D, u.stats.grade) : null;
     if (gd) {
-      const gc = hex(gd.color);
+      const gc = hex(gd.color), chim = u.kind === 'chimera', ew = chim ? 96 : 88, eh = chim ? 28 : 26;
       gring = this.add.graphics();
-      gring.fillStyle(gc, gd.g >= 4 ? 0.3 : 0.2).fillEllipse(0, 0, 88, 26);   // 자리 고리와 헷갈리지 않게 안을 등급 색으로 은은히
-      gring.lineStyle(gd.g >= 4 ? 4 : 3, gc, 0.95).strokeEllipse(0, 0, 88, 26);
-      if (gd.g >= 3) gring.lineStyle(2, 0xffffff, 0.5).strokeEllipse(0, 0, 76, 20);
-      if (gd.g >= 5) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; gring.fillStyle(i % 2 ? 0xffffff : gc, 0.95).fillCircle(Math.cos(a) * 44, Math.sin(a) * 13, 2.5); }
+      gring.fillStyle(gc, gd.g >= 4 ? 0.3 : 0.2).fillEllipse(0, 0, ew, eh);   // 자리 고리와 헷갈리지 않게 안을 등급 색으로 은은히
+      gring.lineStyle(gd.g >= 4 ? 4 : 3, gc, 0.95).strokeEllipse(0, 0, ew, eh);
+      if (gd.g >= 3) gring.lineStyle(2, 0xffffff, 0.5).strokeEllipse(0, 0, ew - 12, eh - 6);
+      if (gd.g >= 5) for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; gring.fillStyle(i % 2 ? 0xffffff : gc, 0.95).fillCircle(Math.cos(a) * (ew / 2), Math.sin(a) * (eh / 2), 2.5); }
+      if (chim) {   // 키메라 구별: 고리 앞(아래)에 작은 ◆
+        gring.fillStyle(gc, 1).fillTriangle(0, eh / 2 + 7, -6, eh / 2 + 1, 6, eh / 2 + 1);
+        gring.fillStyle(0xffffff, 0.9).fillTriangle(0, eh / 2 - 1, -5, eh / 2 + 4, 5, eh / 2 + 4);
+      }
       gring.setPosition(0, 34);
       if (gd.g >= 4) this.tweens.add({ targets: gring, alpha: { from: 1, to: 0.5 }, yoyo: true, duration: gd.g >= 5 ? 520 : 800, repeat: -1 });
       if (gd.g >= 5) this.tweens.add({ targets: gring, scaleX: { from: 1, to: 1.08 }, yoyo: true, duration: 900, repeat: -1 });
@@ -3135,7 +3140,10 @@ export default class GauntletScene extends Phaser.Scene {
     const extra = o && (k === 'chimera' || k === 'reslime') ? `${o.bonus?.length ? ' ' + o.bonus.join('') : ''}${o.sure ? '\n✨ 실패 눈금 가득 — 이번엔 확정!' : o.fails ? `\n실패 눈금 ${o.fails}/${o.pity}` : ''}` : '';
     // 신화급: 등급 확률(정·특성·흰 털로 오름)
     const sgo = k === 'spirit' ? this.spiritOddsFor(from, to) : null;
-    const label = k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 햇빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
+    const cgp = (k === 'chimera' || k === 'reslime') ? this.chimeraGradeFor(from, to) : null;
+    const cgl = cgp ? `\n등급: ${chimeraGradeLine(this.D, cgp)}` : '';
+    const label = k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 햇빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + extra + cgl : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra + cgl : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
+
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
     if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
     if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
@@ -3160,7 +3168,9 @@ export default class GauntletScene extends Phaser.Scene {
         ? (result.chance != null ? T('merge.chance', { chance: result.chance }) : T('merge.resultUnknown'))
         : ((result.name ?? (preview.textKey === 'merge.weakKnown' ? T('merge.weakKnown') : T('merge.resultUnknown'))) + (result.chance != null ? `\n${T('merge.chance', { chance: result.chance })}` : ''));
       const sgo = preview.kind === 'spirit' ? this.spiritOddsFor(from, to) : null;
-      const warn = preview.kind === 'spirit' ? T('merge.spiritConfirm') + (sgo ? `\n등급 확률: ${oddsLine(this.D, sgo)}` : '') : T('merge.confirmWarn');
+      const cgp = (preview.kind === 'chimera' || preview.kind === 'reslime') ? this.chimeraGradeFor(from, to) : null;
+      const warn = preview.kind === 'spirit' ? T('merge.spiritConfirm') + (sgo ? `\n등급 확률: ${oddsLine(this.D, sgo)}` : '') : T('merge.confirmWarn') + (cgp ? `\n등급: ${chimeraGradeLine(this.D, cgp)}` : '');
+
       mergeConfirmBox(this, {
         data: this.D, from: a, to: b, result,
         fromName: a.stats.name, toName: b.stats.name,
@@ -3183,6 +3193,15 @@ export default class GauntletScene extends Phaser.Scene {
     return a && b ? gradeOdds(this.state, this.D, b.speciesId, !!(a.white || b.white)) : null;
   }
 
+  /** 합치기 전 키메라 등급 미리보기(재료 두 종의 영물 등급 평균 올림, 슬라임 다시 합성이면 슬라임 짝) */
+  chimeraGradeFor(from, to) {
+    const at = (r) => (r.where === 'seat' ? this.state.field.find((u) => u.uid === this.state.seats[r.index]) : this.state.bench[r.index]);
+    const a = at(from), b = at(to);
+    if (!a || !b) return null;
+    const parts = (a.parts?.length === 2 ? a.parts : null) ?? (b.parts?.length === 2 ? b.parts : null) ?? (a.speciesId && b.speciesId ? [a.speciesId, b.speciesId] : null);
+    return parts ? previewChimeraGrade(this.state, this.D, parts) : null;
+  }
+
   applyDrop(from, to) {
     const r = moveAnimal(this.state, this.D, from, to);
     if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
@@ -3191,8 +3210,8 @@ export default class GauntletScene extends Phaser.Scene {
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
     else if (r.kind === 'spirit') { const gd = gradeDef(this.D, r.unit.grade); this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${gradePips(gd.g)}  ${gd.name} 등급 신화급이 깨어남!` : '신화급이 깨어남'); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfx('spirit'); }
-    else if (r.kind === 'chimera' && r.miracle) { this.fx.chimera(at.x, at.y); this.cameras.main.flash(300, 255, 200, 255); this.birthCut(r.unit, 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)`); sfx('spirit'); }
-    else if (r.kind === 'chimera') { this.fx.chimera(at.x, at.y); this.birthCut(r.unit, 0xc77dff, r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '실패를 딛고 마침내!' : '새 이야기가 태어남'); sfx('chimera'); }
+    else if (r.kind === 'chimera' && r.miracle) { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.cameras.main.flash(300, 255, 200, 255); this.birthCut(r.unit, gd ? hex(gd.color) : 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)${gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급` : ''}`); sfx('spirit'); }
+    else if (r.kind === 'chimera') { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '실패를 딛고 마침내!' : '새 이야기가 태어남') + (gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급` : '')); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfx('chimera'); }
     else if (r.kind === 'weak') {
       this.fx.weak(at.x, at.y); sfx('weak');
       const pity = gcfg(this.D) && this.D.config.genes?.miracle?.pity;

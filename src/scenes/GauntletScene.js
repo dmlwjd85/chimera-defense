@@ -469,11 +469,13 @@ export default class GauntletScene extends Phaser.Scene {
     this.cmdG = this.add.graphics().setDepth(1490);
     this.muteBtn = button(this, 770, 662, 52, 48, isMuted() ? '🔇' : '🔊', () => { setMuted(!isMuted()); unlockAudio(); this.muteBtn.set(isMuted() ? '🔇' : '🔊'); sfx('click'); }, { depth: 1802, size: 18, tip: '소리 켜기/끄기' });
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
-    this.spellBtns = (s.spells ?? []).slice(-3).map((id, i) => {
+    // 배운 마법은 모두 단추로(2026-11-29 검수: 예전엔 마지막 3개만 보여 마법 8종 중 앞의 것들을 못 썼음). 4개 이상이면 2줄 작은 단추
+    const sp = s.spells ?? [], many = sp.length > 3;
+    this.spellBtns = sp.slice(0, 8).map((id, i) => {
       const def = spellDef(this.D, id);
       const mp = spellCost(s, this.D, def);   // 마력 소모량(#110과 같은 spellCost, 유물·특성으로 줄면 그 값)
-      const x = 990 + i * 96, glow = this.add.graphics().setDepth(1801);
-      return { id, def, x, glow, label: '', btn: button(this, x, 662, 90, 52, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
+      const x = many ? 962 + (i % 4) * 88 : 990 + i * 96, y = many ? 643 + Math.floor(i / 4) * 38 : 662, w = many ? 84 : 90, h = many ? 34 : 52, glow = this.add.graphics().setDepth(1801);
+      return { id, def, x, y, w, h, glow, label: '', btn: button(this, x, y, w, h, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: many ? 11 : 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
     this.manaText = this.add.text(990 - 50, 612, '', style(12, '#8fd3ff')).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);
@@ -525,8 +527,8 @@ export default class GauntletScene extends Phaser.Scene {
       b.glow.clear();
       if (fight && !why && spellWhy(s, this.D, b.id)) {
         const k = 0.5 + 0.5 * Math.sin(this.time.now / 260);
-        b.glow.lineStyle(3, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - 47, 662 - 28, 94, 56, 12);
-        b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - 45, 662 - 26, 90, 52, 11);
+        b.glow.lineStyle(3, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - b.w / 2 - 2, b.y - b.h / 2 - 2, b.w + 4, b.h + 4, Math.min(12, b.h / 2));
+        b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, Math.min(11, b.h / 2));
       }
     }
     this.speedBtn.setVisible(fight);
@@ -809,6 +811,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   startFightView() {
+    this.closeMeter?.();   // 전투 기록 창이 열린 채 교전이 시작되지 않게(2026-11-29 전투 검수)
     const s = this.state, spec = s.plan[s.enc];
     this.clar?.reset();
     this.clearUi();
@@ -1573,8 +1576,8 @@ export default class GauntletScene extends Phaser.Scene {
       case 'aid': (this.aidQ ??= []).push(ev); break;   // 필살기 컷이 끝난 뒤에 보여 줌(컷 뒤에 묻히지 않게)
       case 'reviveSkill': (this.aidQ ??= []).push(ev); break;
       case 'timeUp': this.fx.banner('시간 끝!', '#ffd84d', `남은 체력 ${Math.round(ev.ally * 100)}% : ${Math.round(ev.enemy * 100)}%`); break;
-      case 'encWin': this.onWin(ev); break;
-      case 'encLose': this.onLose(ev); break;
+      case 'encWin': this.mid?.clearKind?.('guide'); this.onWin(ev); break;
+      case 'encLose': this.mid?.clearKind?.('guide'); this.onLose(ev); break;
       case 'command': this.commandFx(ev); break;
       case 'slimeSplit': onSplit(this, ev); break;
       case 'slimeSwallow': onSwallow(this, ev); break;

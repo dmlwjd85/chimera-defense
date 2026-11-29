@@ -9,6 +9,7 @@
 //  --cache=폴더 : 보스 직전 상태를 저장·재사용(보스 값 조정 때만).
 //  --profile=maxed : 다 키운 사람(모든 종 정 5단계 + 별자리 나무 전부). 기본은 새로 시작한 사람(정·특성 없음). 신화급 등급 점수가 달라짐(2026-11-29)
 //  결과에 신화급 수·등급 분포(sg.덱 = [반딧불,달빛,햇빛,별빛,은하수] 마릿수, 보스 직전 상태 기준)도 붙임
+//  --slimes=3:1/1/2 : 등급을 마리마다(왕·왕·신화급) · --slimeTalents=max : 별자리 나무 슬라임 가지만 끝까지 찍은 셈
 //  --slimes=2:0 : 보스 교전 직전에 출전 동물 2마리를 등급 0(보통) 슬라임으로 바꿔 잼(1 왕 · 2 신화급 · -1 그냥 빼기). 슬라임 반전 균형 보기(2026-11-29)
 //  스테이지마다 따로 프로세스를 띄워 나란히 돌림(--jobs=8). 결과는 한 줄 JSON.
 import { spawn } from 'node:child_process';
@@ -103,14 +104,17 @@ export function fightFrom(snap, D, seed, tier) {
 
 /** 출전 동물 n마리를 그 자리의 슬라임으로(부모 = 그 동물 + 옆 동물). 앞줄·브루저는 남기고 뒤에서부터 바꿈 */
 function toSlimes(st, D, spec) {
-  const [n, tier] = spec.split(':').map(Number);
+  const [ns, ts = '0'] = spec.split(':'), n = Number(ns), tiers = ts.split('/').map(Number);   // 3:1/1/2 = 왕·왕·신화급
+  if (arg('slimeTalents', '') === 'max') { const b = D.talents.branches.find((x) => x.id === 'slime'); if (b) for (const nd of b.nodes) for (let k = 0; k < (nd.max ?? D.talents.maxRank ?? 1); k++) st.talents.push(nd.id); }
   const seated = st.seats.map((uid) => st.field.find((u) => u.uid === uid)).filter((u) => u && u.kind === 'base');
   const pick = [...seated].sort((a, b) => b.seat - a.seat).slice(0, n);
-  for (const u of pick) {
+  for (const [ix, u] of pick.entries()) {
+    const tier = tiers[ix % tiers.length];
     if (tier < 0) { st.seats[u.seat] = null; st.field = st.field.filter((x) => x !== u); continue; }   // -1: 그냥 빼기(비교용 — 실패로 두 마리를 잃고 아무것도 안 남은 셈)
     const mate = seated.find((x) => x !== u && x.speciesId !== u.speciesId) ?? u;
     const sl = makeUnit(st, D, { kind: 'weak', speciesId: null, stage: 'adult', parts: [u.speciesId, mate.speciesId], traits: [], slimeTier: tier, king: tier >= 1 });
     Object.assign(sl, { seat: u.seat, gauge: 0, skillT: {}, statusT: {}, ultGauge: 0, temp: [], tactic: null, elCd: 0 });
+    sl.slimeGrow = Number(arg('slimeGrow', 0));   // --slimeGrow=N: 그동안 N번 이겨 자란 슬라임
     st.seats[u.seat] = sl.uid; st.field = st.field.filter((x) => x !== u); st.field.push(sl);
   }
   refreshMods(st, D);

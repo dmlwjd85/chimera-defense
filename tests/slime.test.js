@@ -182,3 +182,73 @@ test('조각이 하나라도 살아 있으면 다시 뭉침(남은 조각 체력
   assert.equal(ev.pct, Math.round(Math.min(1, frac) * 100));
   assert.ok(!sl.resting, '부상 아님');
 });
+
+// ---- 2026-11-29 선생님: 되살리기로 슬라임 본체는 못 살림 · 기술 부활은 교전마다 1번 · 쪼개지면 자리 랜덤 · 조각 몫은 등급마다 ----
+import { skillRevivable, canReviveSkill, castG } from '../src/logic/gauntlet.js';
+
+test('기술 되살리기: 슬라임(본체·조각)은 못 살리고, 한 교전에 모두 합쳐 reviveCap(1)번까지', () => {
+  const { st, sl } = withSlime();
+  const cap = gcfg(D).reviveCap ?? 1;
+  assert.equal(cap, 1);
+  assert.equal(skillRevivable(st, D, sl), false, '슬라임 본체');
+  assert.equal(skillRevivable(st, D, { kind: 'weak', splitGen: 1 }), false, '조각');
+  const other = st.field.find((u) => u.kind === 'base');
+  assert.equal(skillRevivable(st, D, other), true);
+  st.skillRevives = cap;
+  assert.equal(skillRevivable(st, D, other), false, '횟수 다 씀');
+  // 실제 전투: 지원 동물 둘이 있어도 되살리기는 1번만, 슬라임은 대상 아님
+  const sup = D.units.map((x) => x.id).map((id) => makeUnit(st, D, { kind: 'base', speciesId: id, stage: 'spirit', parts: null, traits: [] })).filter((u) => canReviveSkill(u)).slice(0, 2);
+  assert.ok(sup.length >= 1, '지원 동물 있음');
+  st.skillRevives = 0; st.charging = false;
+  const free = [...Array(9).keys()].filter((i) => st.seats[i] == null);
+  for (const [i, u] of sup.entries()) { Object.assign(u, { gauge: 0, skillT: {}, statusT: {}, ultGauge: 0, temp: [], seat: free[i] }); st.seats[free[i]] = u.uid; st.field.push(u); }
+  refreshMods(st, D);
+  const downs = st.field.filter((u) => u.kind === 'base' && !sup.includes(u)).slice(0, 2);
+  for (const u of [sl, ...downs]) { u.hp = 0; u.down = true; u.downAt = st.time - 5; }
+  let revs = [];
+  for (let i = 0; i < 200 && st.phase === 'fight'; i++) {
+    for (const u of sup) u.hp = u.maxHp;
+    for (const e of st.enemies) e.hp = e.maxHp;
+    tickGauntlet(st, D, 0.05);
+    revs.push(...st.events.filter((e) => e.type === 'reviveSkill'));
+    st.events.length = 0;
+  }
+  const seen = new Set(revs.map((e) => e.to));
+  assert.equal(seen.size, 1, `되살린 수 ${seen.size}`);
+  assert.ok(!seen.has(sl.uid), '슬라임 본체는 안 살아남');
+  assert.ok((st.skillRevives ?? 0) <= 1);
+});
+
+test('보호 마법(쓰러진 동물 복귀)도 되살리기 횟수에 들어가고 슬라임은 안 일으킴', () => {
+  const { st, sl } = withSlime();
+  const def = (D.config.spells?.list ?? []).find((s) => s.effect === 'guard');
+  if (!def) return;
+  st.charging = false;
+  const downs = st.field.filter((u) => u.kind === 'base').slice(0, 2);
+  for (const u of [sl, ...downs]) { u.hp = 0; u.down = true; }
+  st.spells = [...new Set([...(st.spells ?? []), def.id])]; st.mana = 999; st.encTime = 99;
+  const r = castG(st, D, def.id);
+  assert.ok(r?.ok, JSON.stringify(r));
+  assert.equal(sl.down, true, '슬라임은 그대로 쓰러짐');
+  assert.equal(downs.filter((u) => !u.down).length, 1, '쓰러진 동물 하나만 복귀');
+});
+
+test('쪼개지면 빈 칸 아무 데나(늘 가장 가까운 칸이 아님), 조각 몫은 등급이 높을수록 큼', () => {
+  const seatsSeen = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const st = createGauntlet(D, 'forest-1', seed, { startUnits: 3 });
+    const sl = makeUnit(st, D, { kind: 'weak', speciesId: null, stage: 'adult', parts: ['bear', 'tiger'], traits: [] });
+    Object.assign(sl, { gauge: 0, skillT: {}, statusT: {}, ultGauge: 0, temp: [], copyTried: true, swallowAt: -99 });
+    const old = st.seats[1]; if (old != null) st.field = st.field.filter((u) => u.uid !== old);
+    st.seats[1] = sl.uid; sl.seat = 1; st.field.push(sl); refreshMods(st, D);
+    st.charging = false; sl.hp = 1;
+    for (let i = 0; i < 400 && !sl.down; i++) tickGauntlet(st, D, 0.05);
+    for (const k of st.field.filter((u) => u.splitRoot === sl.uid)) seatsSeen.add(k.seat);
+  }
+  assert.ok(seatsSeen.size >= 4, `조각이 선 칸 종류 ${[...seatsSeen]}`);
+  const g = S.grades;
+  for (let i = 1; i < g.length; i++) assert.ok(g[i].keep > g[i - 1].keep && g[i].dmgKeep > g[i - 1].dmgKeep, g[i].id);
+  const st = createGauntlet(D, 'forest-1', 3, { startUnits: 3 });
+  const sh = [0, 1, 2].map((t) => splitShare(st, D, { kind: 'weak', slimeTier: t, king: t >= 1 }).hp);
+  assert.ok(sh[0] < sh[1] && sh[1] < sh[2], `몫 ${sh}`);
+});

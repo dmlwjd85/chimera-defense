@@ -7,6 +7,8 @@
 //  신계 주간 규칙은 주마다 바뀌므로 빼고 잼.
 //  --decks=good,bad,starter : 잴 덱(기본 good,bad)
 //  --cache=폴더 : 보스 직전 상태를 저장·재사용(보스 값 조정 때만).
+//  --profile=maxed : 다 키운 사람(모든 종 정 5단계 + 별자리 나무 전부). 기본은 새로 시작한 사람(정·특성 없음). 신화급 등급 점수가 달라짐(2026-11-29)
+//  결과에 신화급 수·등급 분포(sg.덱 = [반딧불,달빛,별빛,햇빛,은하수] 마릿수, 보스 직전 상태 기준)도 붙임
 //  스테이지마다 따로 프로세스를 띄워 나란히 돌림(--jobs=8). 결과는 한 줄 JSON.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -53,11 +55,17 @@ function step(st, D) {
   if (st.mana >= 40 && st.spells.length) castG(st, D, st.spells[0]);
 }
 
+/** --profile=maxed: 모든 종 정 5 + 별자리 나무 모든 별 끝 등급 */
+export function profileOpts(D) {
+  if (arg('profile', '') !== 'maxed') return {};
+  const talents = D.talents.branches.flatMap((b) => b.nodes.flatMap((n) => Array(n.max ?? D.talents.maxRank ?? 1).fill(n.id)));
+  return { talents, favor: Object.fromEntries(D.units.map((u) => [u.id, D.config.favor?.max ?? 5])) };
+}
 const spellsFor = (D, stageId) => (D.config.spells?.list ?? []).slice(0, 1 + D.stages.findIndex((s) => s.id === stageId)).map((s) => s.id);
 
 /** 보스 직전 상태(앞 교전은 보통 난이도·생명 99) */
 function snapshot(D, stageId, deck, seed, random) {
-  const st = createGauntlet(D, stageId, seed, { pool: deck, spells: spellsFor(D, stageId) });
+  const st = createGauntlet(D, stageId, seed, { pool: deck, spells: spellsFor(D, stageId), ...profileOpts(D) });
   const sr = makeRng(seed + 17);
   if (random) shuffleSeats(st, D, sr);
   st.life = 99;
@@ -94,7 +102,7 @@ export function fightFrom(snap, D, seed, tier) {
 function fullRun(D, stageId, seed, deckMode, random) {
   const all = D.units.map((u) => u.id), stg = D.stageById[stageId];
   const pool = deckMode === 'best' ? bestDeck(stg, D, all) : deckMode === 'worst' ? bestDeck(stg, D, all, 6, true) : undefined;
-  const st = createGauntlet(D, stageId, seed, { spells: spellsFor(D, stageId), pool });
+  const st = createGauntlet(D, stageId, seed, { spells: spellsFor(D, stageId), pool, ...profileOpts(D) });
   const sr = makeRng(seed + 17);
   if (random) shuffleSeats(st, D, sr);
   let guard = 0;
@@ -125,6 +133,7 @@ function one(mode, stageId) {
       else { snaps = []; for (let i = 1; i <= runs; i++) { const s = snapshot(D, stageId, dk === 'starter' ? undefined : R[dk], i * 7919, random); if (s) snaps.push(s); } if (cf) { mkdirSync(cdir, { recursive: true }); writeFileSync(cf, serialize(snaps)); } }
       for (const t of tiers) { let w = 0; snaps.forEach((s, i) => { w += fightFrom(s, D, 1000 + i * 31, t) ? 1 : 0; }); out[`${t}.${dk}`] = Math.round((w / Math.max(1, snaps.length)) * 100); }
       out[`n.${dk}`] = snaps.length;
+      { const sg = [0, 0, 0, 0, 0]; for (const s of snaps) for (const u of [...s.field, ...s.bench]) if (u && u.kind === 'base' && u.stage === 'spirit') sg[(u.stats?.grade ?? 2) - 1]++; out[`sg.${dk}`] = sg; }
     }
     return out;
   }

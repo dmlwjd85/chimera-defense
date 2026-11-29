@@ -27,6 +27,8 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   const lx = PX + 164;
   const tok = add(unitToken(scene, u, scene.D ?? data)).setDepth(DEPTH + 2).setPosition(lx, PY + 108).setScale(1.9);
   void tok;
+  // 신화급 등급 배지(그림 위): ✦ 별빛 ◆◆◆◇◇
+  if (d.grade) add(scene.add.text(lx, PY + 30, `✦ ${d.grade.name}  ${d.grade.pips}`, style(16, d.grade.color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0b1020cc', padding: { x: 10, y: 3 } })).setOrigin(0.5).setDepth(DEPTH + 3));
   add(scene.add.text(lx, PY + 196, `${d.legend ? '⭐ ' : ''}${d.name}`, style(26, '#ffe9a8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 228, `${d.stageLabel}${d.roleLabel ? ' · ' + d.roleLabel : ''}${d.elem ? ' · ' + d.elem : ''}`, style(16, '#cfe8ff')).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 254, d.styleLabel, style(15, '#9cff6b', { wordWrap: { width: 270 }, align: 'center' })).setOrigin(0.5, 0).setDepth(DEPTH + 2));

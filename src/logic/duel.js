@@ -22,6 +22,7 @@ export function myDuelDeck(save, data) {
 
 const sum = (s) => [...s].reduce((a, c) => a + ABC.indexOf(c) * 7 + 3, 0) % ABC.length;
 const N = ABC.length;
+const chimList = (data) => [...data.recipes, ...(data.crossRecipes ?? [])];   // 동행 키메라 번호(이야기·자동·기적 순)
 /** 동행 후보(2026-11-29): 싱글에서 한 번이라도 태어난 신화급(도감 spirits)과 키메라(도감 recipes) — 해금한 것만 */
 export function myCompanions(save, data) {
   const out = [];
@@ -40,7 +41,7 @@ export function encodeDeck(deck, plan, data, companion = null) {
   const pi = PLANS.indexOf(plan) < 0 ? 0 : PLANS.indexOf(plan);
   let body = 'K' + (companion ? '2' : '1') + ABC[pi];
   if (companion) {
-    const list = companion.kind === 'chimera' ? data.recipes : data.units, ci = list.findIndex((x) => x.id === companion.id);
+    const list = companion.kind === 'chimera' ? chimList(data) : data.units, ci = list.findIndex((x) => x.id === companion.id);
     if (ci < 0 || ci >= N * N) throw new Error('unknown companion ' + companion.id);
     body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N];
   }
@@ -62,7 +63,7 @@ export function decodeDeck(code, data) {
   let i = 3, companion = null;
   if (s[1] === '2') {
     const k = ABC.indexOf(body[3]), ci = ABC.indexOf(body[4]) * N + ABC.indexOf(body[5]);
-    const x = k === 1 ? data.recipes[ci] : k === 0 ? data.units[ci] : null;
+    const x = k === 1 ? chimList(data)[ci] : k === 0 ? data.units[ci] : null;
     companion = x ? { kind: k === 1 ? 'chimera' : 'spirit', id: x.id } : null;
     if (!companion || !companionInst(data, companion)) return { error: '모르는 동행이 들어 있어요' };
     i = 6;

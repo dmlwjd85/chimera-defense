@@ -13,7 +13,7 @@ import { SpellFX } from './spellfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
 import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(정비 메뉴 · 전투 중 꾹 누르기)
 import { globeNeedsSpin, markGlobeSpun } from '../logic/globeSpin.js';
-import { duelData, myDuelDeck, DUEL } from '../logic/duel.js';
+import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { sfx, unlockAudio, isMuted, setMuted } from './sfx.js';
@@ -112,7 +112,7 @@ export default class GauntletScene extends Phaser.Scene {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
       const pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
-      if (d?.duel) { queueMotionSheets(this, myDuelDeck(this.registry.get('save'), data).map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDuelDeck(this.registry.get('save'), data).map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
+      if (d?.duel) { { const cs = [duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); queueMotionSheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } queueMotionSheets(this, myDuelDeck(this.registry.get('save'), data).map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDuelDeck(this.registry.get('save'), data).map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
       else {
       queueMotionSheets(this, pool);
       queueMotionSheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
@@ -281,7 +281,7 @@ export default class GauntletScene extends Phaser.Scene {
     const seed = Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
     this.state = createGauntlet(this.D, 'arena', seed, {
       pool: mine.map((x) => x.id), levels: Object.fromEntries(mine.map((x) => [x.id, x.stage === 'teen' ? teenAt : 1])), builds: Object.fromEntries(mine.filter((x) => x.build).map((x) => [x.id, x.build])),
-      spells: [], plan: this.dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: this.dd.foePlan, code: this.duelIn.code, name: this.duelIn.name }, prelude: true,
+      spells: [], plan: this.dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: this.dd.foePlan, code: this.duelIn.code, name: this.duelIn.name }, prelude: true, companion: duelCompanion(this.save, this.D),
     });
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
     this.drawHud();
@@ -662,7 +662,7 @@ export default class GauntletScene extends Phaser.Scene {
     const bar = this.add.rectangle(-33, 48, 66, 8, 0x7ddc6f).setOrigin(0, 0.5);
     const gBg = this.add.rectangle(0, 55, 66, 4, 0x000000).setOrigin(0.5);
     const gBar = this.add.rectangle(-33, 55, 66, 4, 0x8fd3ff).setOrigin(0, 0.5);
-    const name = this.add.text(0, 67, `${u.legend ? '⭐' : ''}${STYLE_ICON[styleOf(u)] ?? ''}${this.D.config.elements.defs[u.stats.element]?.icon ?? ''} ${u.stats.name}`, style(12, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    const name = this.add.text(0, 67, `${u.legend ? '⭐' : ''}${u.companion ? '🤝' : ''}${STYLE_ICON[styleOf(u)] ?? ''}${this.D.config.elements.defs[u.stats.element]?.icon ?? ''} ${u.stats.name}`, style(12, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     const tag = this.add.text(0, top - 24, '', style(12, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 1);
     // 기적의 키메라: 발밑 무지개 고리(빙글빙글)
     let rainbow = null;
@@ -714,9 +714,9 @@ export default class GauntletScene extends Phaser.Scene {
     if (e.boss) e.lookTier = this.state.tier ? 2 : this.state.hard ? 1 : 0;
     if (R0) e.rankTint = R0.tint; else if (TIER && !e.boss) e.rankTint = TIER.c;
     // 친구 덱의 동행 키메라는 키메라 그림으로
-    const look = def?.chimera ? { kind: 'chimera', speciesId: def.chimera.id, parts: def.chimera.parts, stage: 'adult' } : def?.animal ? { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' } : null;
-    const rig = look ? unitRig(this, { ...look, uid: e.eid }, holder, UNIT_SCALE * this.sizeFix(look)) : enemyRig(this, e, holder, px, UNIT_SCALE);
-    if (look) rig?.inst.setFacing?.(-1);
+    const art = def?.chimera ? { kind: 'chimera', speciesId: def.chimera.id, parts: def.chimera.parts, stage: 'adult' } : def?.animal ? { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' } : null;
+    const rig = art ? unitRig(this, { ...art, uid: e.eid }, holder, UNIT_SCALE * this.sizeFix(art)) : enemyRig(this, e, holder, px, UNIT_SCALE);
+    if (art) rig?.inst.setFacing?.(-1);
     if (rig && !rig.dot && dotOn()) dotify(this, holder);
     const body = rig ? null : this.add.rectangle(0, -size / 2, size, size, hex(def.color));
     if (body) holder.add(body);
@@ -736,7 +736,7 @@ export default class GauntletScene extends Phaser.Scene {
     const R = e.rank ? gcfg(this.D).ranks[e.rank] : null;
     if (R && rig?.view && !rig.ranked) rig.view.tint = R.tint;   // 전용 등급 시트가 없을 때만 몸 전체에 색
     const rankCol = R ? '#' + R.tint.toString(16).padStart(6, '0') : null;
-    const name = this.add.text(0, 67, `${STYLE_ICON[e.style] ?? ''}${this.D.config.elements.defs[e.element]?.icon ?? ''} ${e.name ?? def.name}${e.elite ? ' ' + ELITE[e.elite] : ''}`, style(e.boss ? 15 : 12, e.boss ? '#ffcccc' : rankCol ?? '#d8ccff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    const name = this.add.text(0, 67, `${e.companion ? '🤝' : ''}${STYLE_ICON[e.style] ?? ''}${this.D.config.elements.defs[e.element]?.icon ?? ''} ${e.name ?? def.name}${e.elite ? ' ' + ELITE[e.elite] : ''}`, style(e.boss ? 15 : 12, e.boss ? '#ffcccc' : rankCol ?? '#d8ccff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     const tag = this.add.text(0, top, '', style(12, '#c4a6ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 1);
     // 난이도 후광: 몸 뒤에 은은하게 숨쉬는 빛(하드 붉은 · 하드코어 보라 · 신계 금빛). 보스는 더 크게
     const HA = EL.haloAlpha ?? [0.06, 0.16];
@@ -1056,7 +1056,7 @@ export default class GauntletScene extends Phaser.Scene {
         const st = s.phase === 'fight' ? u.stance : null, col = STANCE_COL[st] ?? 0xffffff;
         v.aura.setStrokeStyle(3, col, st ? 0.9 : 0).setFillStyle(col, st ? 0.18 + 0.08 * Math.sin(this.time.now / 160) : 0);
         v.pref.setText(rgUi ? `${STANCE_NAME[u.prefStance] ?? '자동'}` : st ? STANCE_NAME[st] : '');
-        const want = `${hybridIcons(s, u.uid) ?? STYLE_ICON[styleOf(u)] ?? ''}${this.D.config.elements.defs[u.stats.element]?.icon ?? ''} ${u.stats.name}`;   // 영물·키메라는 두 역할 아이콘
+        const want = `${u.companion ? '🤝' : ''}${hybridIcons(s, u.uid) ?? STYLE_ICON[styleOf(u)] ?? ''}${this.D.config.elements.defs[u.stats.element]?.icon ?? ''} ${u.stats.name}`;   // 영물·키메라는 두 역할 아이콘
         if (v.name.text !== want) v.name.setText(want);
       }
       if (v.rig) {

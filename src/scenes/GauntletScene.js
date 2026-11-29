@@ -141,6 +141,7 @@ export default class GauntletScene extends Phaser.Scene {
     Object.assign(this, { meterEnc: null, meterRun: null, meterLast: null, meterNames: null, meterRunNames: null, meterAlias: null, meterPrev: null, meterWas: false, meterPending: false, meterCard: null, fleeIds: null });   // 판마다 새로
     if (d?.keep) Object.assign(this, d.keep);   // 무제한 도전: 스테이지를 넘어가도 딜 미터 기록은 이어짐
     Object.assign(this, { speed: 1, slow: 0, uViews: new Map(), eViews: new Map(), ui: [], leaving: false, state: null, mode: null });
+    this.rallyUi = null;   // 무제한 도전은 같은 장면을 다시 열어 이어 가므로 지난 판 버튼을 들고 오지 않게
     Object.assign(this, { cmdArmed: false, cmdMark: null, cmdLab: null, cmdTapAt: null, globeKeep: null, hidePrev: false, prevUi: null });   // 장면 객체는 다시 쓰이므로 판마다 비움
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
@@ -581,6 +582,8 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 역전 찬스: 크게 밀릴 때 한 번, 화면 가운데 큰 버튼(누르면 역전의 함성) */
+  hideRally() { this.rallyUi?.forEach((o) => o.destroy()); this.rallyUi = null; }
+
   showRally() {
     this.rallyUi?.forEach((o) => o.destroy());
     const ring = this.add.circle(640, 520, 74, 0xffd84d, 0.25).setStrokeStyle(5, 0xffd84d, 1).setDepth(1900);
@@ -814,6 +817,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   startFightView() {
+    this.hideRally();
     this.closeMeter?.();   // 전투 기록 창이 열린 채 교전이 시작되지 않게(2026-11-29 전투 검수)
     const s = this.state, spec = s.plan[s.enc];
     this.clar?.reset();
@@ -1437,7 +1441,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'grit': { this.ticker(ev.side === 'u' ? '🔥 우리 편 투지! 밀릴수록 세져요' : '🔥 적도 이를 악물었다!', ev.side === 'u' ? '#ffb27a' : '#c4a6ff'); break; }
       case 'clutch': { const v = this.uViews.get(ev.uid); if (v) { this.say(v.c.x, v.c.y - 140, `🔥 ${ev.name}!`, 0xff9f43, { size: 19, force: true, hold: 900 }); this.fx.ring(v.c.x, v.c.y + 20, 0xff9f43, 1.1, 360); if (ev.heal) for (const a of this.uViews.values()) this.fx.heal(a.c.x, a.c.y); } this.ticker(`🔥 ${ev.name} — ${ev.desc}`, '#ffb27a'); break; }
       case 'rallyReady': this.showRally(); break;
-      case 'rallyGone': this.rallyUi?.forEach((o) => o.destroy()); this.rallyUi = null; break;
+      case 'rallyGone': this.hideRally(); break;
       case 'rally': {
         this.rallyUi?.forEach((o) => o.destroy()); this.rallyUi = null;
         this.cameras.main.flash(220, 255, 230, 120); this.cameras.main.shake(260, 0.012);
@@ -2665,6 +2669,7 @@ export default class GauntletScene extends Phaser.Scene {
   addUi(o) { this.ui.push(o); return o; }
 
   showRegroup() {
+    this.hideRally();   // 남은 역전 버튼이 정비 화면에 남지 않게
     if (this.leaving || this.state.phase !== 'regroup') return;
     this.meterRemember();   // 정비 중 자라면 이름·별칭을 바로 이음
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대

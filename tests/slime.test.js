@@ -140,3 +140,45 @@ test('특성 슬라임 가지: 몫·세대·삼키기 대기·자람이 바뀜',
   const base = withSlime({ slimeTier: 1, king: true });
   assert.ok(gradeOf(sl, D) === S.grades[1] && base.sl.maxHp < sl.maxHp);
 });
+
+/** 교전 끝 처리만: 적을 모두 없애 이긴 것으로 끝냄 */
+function winNow(st) { for (const e of st.enemies) e.hp = 0; for (let i = 0; i < 50 && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05); }
+
+test('조각이 다 쓰러지면 그 슬라임은 쓰러진 것: 다시 안 뭉치고 다른 동물처럼 부상', () => {
+  const { st, sl } = withSlime();
+  st.charging = false;
+  sl.hp = 1;
+  for (let i = 0; i < 400 && !sl.down; i++) tickGauntlet(st, D, 0.05);
+  const kids = st.field.filter((u) => u.splitRoot === sl.uid);
+  assert.equal(kids.length, S.split.children);
+  kids[0].hp = 0; kids[0].down = true;   // 한 조각은 이미 쓰러짐
+  // 나머지 조각은 실제로 적에게 맞아 쓰러지게: 다른 동물·적은 버티게 두고 조각만 체력 1
+  for (let i = 0; i < 3000 && !kids[1].down && st.phase === 'fight'; i++) {
+    for (const u of st.field) if (u.splitRoot !== sl.uid && u.uid !== sl.uid && !u.down) u.hp = u.maxHp;
+    for (const e of st.enemies) e.hp = e.maxHp;
+    if (!kids[1].down) kids[1].hp = Math.min(kids[1].hp, 1);
+    tickGauntlet(st, D, 0.05);
+  }
+  assert.ok(kids[1].down && st.phase === 'fight', '마지막 조각이 교전 중에 쓰러짐');
+  assert.ok(st.events.some((e) => e.type === 'slimeGone' && e.root === sl.uid) || st.dstat?.slimeGone > 0, '다 쓰러짐 알림');
+  winNow(st);
+  assert.ok(!st.events.some((e) => e.type === 'slimeReform' && e.uid === sl.uid), '다시 안 뭉침');
+  assert.ok(sl.resting && sl.hp <= 1, '쓰러진 동물과 같은 처리(부상·쉬기)');
+  assert.equal(st.field.filter((u) => u.splitGen).length, 0);
+});
+
+test('조각이 하나라도 살아 있으면 다시 뭉침(남은 조각 체력 몫만큼)', () => {
+  const { st, sl } = withSlime();
+  st.charging = false;
+  sl.hp = 1;
+  for (let i = 0; i < 400 && !sl.down; i++) tickGauntlet(st, D, 0.05);
+  const kids = st.field.filter((u) => u.splitRoot === sl.uid);
+  kids[0].hp = 0; kids[0].down = true;
+  kids[1].hp = kids[1].maxHp;
+  const frac = (kids[1].hp / kids[1].maxHp) * kids[1].splitHp;
+  winNow(st);
+  const ev = st.events.find((e) => e.type === 'slimeReform' && e.uid === sl.uid);
+  assert.ok(ev, '다시 뭉침');
+  assert.equal(ev.pct, Math.round(Math.min(1, frac) * 100));
+  assert.ok(!sl.resting, '부상 아님');
+});

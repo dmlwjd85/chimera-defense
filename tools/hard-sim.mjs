@@ -5,6 +5,7 @@
 //  --seats=random : 정비 때마다 자리를 아무렇게나 섞음(배치·역할 보너스를 '안 쓴' 플레이)
 //  보스: tools/boss-sim.mjs와 같은 방식 — 앞 교전은 보통 난이도·생명 99로 키우고, 보스 교전만 그 난이도(호위 마릿수·배율·기술 강화 포함)로 첫 도전(생명 1).
 //  신계 주간 규칙은 주마다 바뀌므로 빼고 잼.
+//  --decks=good,bad,starter : 잴 덱(기본 good,bad)
 //  --cache=폴더 : 보스 직전 상태를 저장·재사용(보스 값 조정 때만).
 //  스테이지마다 따로 프로세스를 띄워 나란히 돌림(--jobs=8). 결과는 한 줄 JSON.
 import { spawn } from 'node:child_process';
@@ -116,12 +117,12 @@ function one(mode, stageId) {
     const tiers = arg('tiers', 'normal,hard,hardcore,god').split(',');
     const R = D.raid.bosses[D.stageById[stageId].boss];
     const out = { stage: stageId, boss: D.stageById[stageId].boss };
-    for (const dk of ['good', 'bad']) {
+    for (const dk of arg('decks', 'good,bad').split(',')) {   // starter = 새로 시작한 사람의 기본 덱(config.roster.starter)
       // --cache=폴더 : 보스 직전 상태를 저장해 두고 다시 씀(보스 값만 바꿔 볼 때 빠름. 앞 교전 값을 바꿨으면 폴더를 새로)
       const cdir = arg('cache', null), cf = cdir && `${cdir}/${stageId}.${dk}.${runs}${random ? '.rand' : ''}.bin`;
       let snaps;
       if (cf && existsSync(cf)) snaps = deserialize(readFileSync(cf));
-      else { snaps = []; for (let i = 1; i <= runs; i++) { const s = snapshot(D, stageId, R[dk], i * 7919, random); if (s) snaps.push(s); } if (cf) { mkdirSync(cdir, { recursive: true }); writeFileSync(cf, serialize(snaps)); } }
+      else { snaps = []; for (let i = 1; i <= runs; i++) { const s = snapshot(D, stageId, dk === 'starter' ? undefined : R[dk], i * 7919, random); if (s) snaps.push(s); } if (cf) { mkdirSync(cdir, { recursive: true }); writeFileSync(cf, serialize(snaps)); } }
       for (const t of tiers) { let w = 0; snaps.forEach((s, i) => { w += fightFrom(s, D, 1000 + i * 31, t) ? 1 : 0; }); out[`${t}.${dk}`] = Math.round((w / Math.max(1, snaps.length)) * 100); }
       out[`n.${dk}`] = snaps.length;
     }

@@ -13,7 +13,8 @@ test('fox by stage', () => {
   assert.equal('percent' in eff(y, 'poison'), false);
   assert.deepEqual([t.hp, t.damage, eff(t, 'poison').dps, eff(t, 'confuse')], [77, 9.8, 6.6, undefined]);
   assert.deepEqual([a.hp, a.damage, eff(a, 'confuse').targets, a.skills.length], [99, 12.6, 1, 2]);
-  assert.deepEqual([s.hp, s.damage, eff(s, 'poison').dps, eff(s, 'confuse').targets, s.skills.length], [176, 22.4, 9, 3, 3]);
+  // 신화급 바탕 176·22.4에 등급 배수: 등급이 안 적힌 신화급은 반딧불 ×0.48(2026-11-29 '좀 더 약하게')
+  assert.deepEqual([s.hp, s.damage, eff(s, 'poison').dps, eff(s, 'confuse').targets, s.skills.length], [84, 10.8, 9, 3, 3]);
   assert.equal(s.effects.filter((e) => ['confuse', 'confuseTargets', 'text'].includes(e.type)).length, 1);
 });
 

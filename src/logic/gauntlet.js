@@ -498,7 +498,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   for (let i = 0; i < (opts.prep?.food ?? 0); i++) { const kid = state.field.filter((u) => u.kind === 'base' && NEXT[u.stage]).sort((a, b) => (a.stage === 'young' ? 0 : 1) - (b.stage === 'young' ? 0 : 1))[0]; if (kid) grow(state, data, kid); }
   state.feathers = opts.prep?.feathers ?? 0;
   state.genePotion = opts.prep?.gene ?? 0; state.genePity = { ...(opts.genePity ?? {}) }; state.moonNow = false;
-  state.spiritPity = opts.spiritPity ?? 0;   // 신화급 등급: 별빛 밑 연속 횟수
+  state.spiritPity = opts.spiritPity ?? 0;   // 신화급 등급: 햇빛 밑 연속 횟수
   if (state.relics.length) refreshMods(state, data);
   // 첫 교전도 정비 화면부터(자리·작전을 먼저 보고 출발): prelude
   if (opts.prelude) { state.phase = 'regroup'; state.prelude = true; state.offer = null; refreshMods(state, data); state.events.push({ type: 'regroup', prelude: true }); return state; }

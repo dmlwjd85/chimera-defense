@@ -27,7 +27,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   const lx = PX + 164;
   const tok = add(unitToken(scene, u, scene.D ?? data)).setDepth(DEPTH + 2).setPosition(lx, PY + 108).setScale(1.9);
   void tok;
-  // 신화급 등급 배지(역할 설명 아래 빈 줄): ✦ 별빛 등급 ◆◆◆◇◇ — 그림 위에 두면 동그란 테두리에 겹쳐서 아래로
+  // 신화급 등급 배지(역할 설명 아래 빈 줄): ✦ 햇빛 등급 ◆◆◆◇◇ — 그림 위에 두면 동그란 테두리에 겹쳐서 아래로
   if (d.grade) add(scene.add.text(lx, PY + 296, `✦ ${d.grade.name} 등급  ${d.grade.pips}`, style(16, d.grade.color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0b1020cc', padding: { x: 10, y: 3 } })).setOrigin(0.5).setDepth(DEPTH + 3));
   add(scene.add.text(lx, PY + 196, `${d.legend ? '⭐ ' : ''}${d.name}`, style(26, '#ffe9a8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 228, `${d.stageLabel}${d.roleLabel ? ' · ' + d.roleLabel : ''}${d.elem ? ' · ' + d.elem : ''}`, style(16, '#cfe8ff')).setOrigin(0.5).setDepth(DEPTH + 2));

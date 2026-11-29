@@ -12,11 +12,11 @@ export function gradeDef(data, g) {
   return c.grades.find((x) => x.g === g) ?? null;
 }
 
-/** 이 동물의 등급(신화급만). 예전 저장·동행처럼 등급이 안 적힌 신화급은 defaultGrade(달빛 = 예전 힘) */
+/** 이 동물의 등급(신화급만). 예전 저장·동행처럼 등급이 안 적힌 신화급은 defaultGrade(반딧불) */
 export function gradeOfUnit(u, data) {
   const c = gradeCfg(data);
   if (!c || !u || u.kind !== 'base' || u.stage !== 'spirit') return null;
-  const g = Math.round(+u.grade || c.defaultGrade || 2);
+  const g = Math.round(+u.grade || c.defaultGrade || 1);
   return Math.max(1, Math.min(c.grades.length, g));
 }
 
@@ -43,7 +43,7 @@ export function gradeOdds(state, data, speciesId, white = false) {
   const P = c.pity, n = state?.spiritPity ?? 0;
   const sure = !!P && n >= P.after;
   if (sure) {
-    // 별빛 밑으로 after번 연달아 → 이번엔 별빛(below) 이상 확정: 아래 등급 몫을 지우고 남은 칸을 비율대로 100으로
+    // 햇빛 밑으로 after번 연달아 → 이번엔 햇빛(below) 이상 확정: 아래 등급 몫을 지우고 남은 칸을 비율대로 100으로
     pct = pct.map((v, i) => (i + 1 < P.below ? 0 : v));
     const tot = pct.reduce((a, b) => a + b, 0) || 1;
     pct = roundTo100(pct.map((v) => (v * 100) / tot));
@@ -60,7 +60,7 @@ function roundTo100(xs) {
   return fl;
 }
 
-/** 등급 굴림(판 상태의 rng). 별빛 밑 연속 횟수(spiritPity)와 이번 판 최고 등급(finds.spiritGrades)도 갱신 */
+/** 등급 굴림(판 상태의 rng). 햇빛 밑 연속 횟수(spiritPity)와 이번 판 최고 등급(finds.spiritGrades)도 갱신 */
 export function rollGrade(state, data, speciesId, white = false) {
   const o = gradeOdds(state, data, speciesId, white);
   if (!o) return null;
@@ -74,13 +74,24 @@ export function rollGrade(state, data, speciesId, white = false) {
   return g;
 }
 
-/** 저장 옮기기: 등급이 생기기 전에 깨운 신화급(codex.spirits)은 달빛(defaultGrade)으로 도감에 적음. 이미 있으면 그대로. 반환: 새로 적은 수 */
-export function migrateSpiritGrades(save, data = null) {
-  const def = gradeCfg(data)?.defaultGrade ?? 2;
+/** 한 번만 하는 등급 되돌리기 판(2026-11-29 선생님 "현재 영물등급 반딧불로 모두 수정"). 숫자를 올리면 다음 읽을 때 한 번 더 함 */
+export const GRADE_RESET = 1;
+
+/**
+ * 저장 옮기기. ① 등급이 생기기 전에 깨운 신화급(codex.spirits)은 defaultGrade(반딧불)로 도감에 적음.
+ * ② reset이면(저장의 spiritGradeReset < GRADE_RESET) 도감의 모든 등급을 반딧불(1)로 한 번만 맞추고 표시를 남김.
+ * 동물·카드·도감 칸(어떤 종을 깨웠는지)은 건드리지 않음. 반환: 새로 적거나 바꾼 수
+ */
+export function migrateSpiritGrades(save, data = null, reset = false) {
+  const def = gradeCfg(data)?.defaultGrade ?? 1;
   const codex = (save.codex ??= {});
   const rec = (codex.spiritGrades ??= {});
   let n = 0;
   for (const id of codex.spirits ?? []) if (!(rec[id] >= 1)) { rec[id] = def; n++; }
+  if (reset) {
+    for (const id of Object.keys(rec)) if (rec[id] !== 1) { rec[id] = 1; n++; }
+    save.spiritGradeReset = GRADE_RESET;
+  }
   return n;
 }
 
@@ -106,7 +117,7 @@ export function gradeCollection(save, data) {
 /** 등급 점 '◆◆◇◇◇' */
 export const gradePips = (g, max = GRADE_MAX) => '◆'.repeat(Math.max(0, g)) + '◇'.repeat(Math.max(0, max - g));
 
-/** 합치기 전 한 줄 확률: '반딧불 70 · 달빛 25 · 별빛 5' (0%는 뺌) */
+/** 합치기 전 한 줄 확률: '반딧불 70 · 달빛 25 · 햇빛 5' (0%는 뺌) */
 export function oddsLine(data, o) {
   if (!o) return '';
   const c = gradeCfg(data);

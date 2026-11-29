@@ -98,7 +98,8 @@ export function duelData(data, foe) {
     const style = baseStyle(chim ? { kind: 'chimera', speciesId: u.id, stats: a } : { kind: 'base', speciesId: u.id, stats: a, build: u.build });
     const So = data.config.solo?.on ? data.config.solo : null;   // 큰 한 마리 보정도 똑같이(내 쪽과 같은 규칙)
     const ck = u.companion ? companionScale(data, { hp: p.hp, damage: p.atk, interval: 1 / Math.max(0.1, p.spd) }, deckStats, u.grade) : 1;   // 동행 힘 상한
-    const hk = u.companion ? (1 + (C.hp ?? 0) / 100) * (1 + (So?.hp ?? 0) / 100) * ck : 1, dk = u.companion ? (1 + (C.dmg ?? 0) / 100) * (1 + (So?.dmg ?? 0) / 100) * ck : 1;
+    const fk = u.companion ? (C.foe ?? 1) : 1;   // 친구 동행은 스킬 없이 능력치만 → 그만큼 메워 줌(config.companion.foe)
+    const hk = u.companion ? (1 + (C.hp ?? 0) / 100) * (1 + (So?.hp ?? 0) / 100) * ck * fk : 1, dk = u.companion ? (1 + (C.dmg ?? 0) / 100) * (1 + (So?.dmg ?? 0) / 100) * ck * fk : 1;
     const name = chim ? a.name : u.stage === 'spirit' ? a.stageNames?.spirit ?? a.name : a.name;
     enemyById[id] = { id, name, grade: u.grade ?? null, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * cpu * hk), attack: Math.round(p.atk * cpu * dk),
       interval: Math.round((1 / Math.max(0.1, p.spd)) * 100) / 100, speed: 1, gold: 0, leak: 1, flying: false, spawnCount: 1, blockSlots: 1,

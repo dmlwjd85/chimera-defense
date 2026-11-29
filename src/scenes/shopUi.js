@@ -4,6 +4,7 @@ import { button, style } from './ui.js';
 import { shopOffers, buyShop, rerollShop, writeSave, SHOP_REROLL_COST } from '../logic/meta.js';
 import { sfx } from './sfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
+import { doneLabel } from '../logic/doneState.js';
 
 export function showShop(scene, data, save, storage, onClose = () => {}) {
   const objs = [];
@@ -23,7 +24,7 @@ export function showShop(scene, data, save, storage, onClose = () => {}) {
       add(scene.add.text(x + w / 2, y + 36, it.icon, style(40)).setOrigin(0.5).setDepth(3002).setAlpha(it.sold ? 0.4 : 1));
       add(scene.add.text(x + w / 2, y + 80, it.name, style(19, it.sold ? '#777777' : '#ffffff')).setOrigin(0.5).setDepth(3002));
       add(scene.add.text(x + w / 2, y + 112, it.desc, style(13, it.sold ? '#666666' : '#d8d2c2', { wordWrap: { width: w - 24 }, align: 'center' })).setOrigin(0.5, 0).setDepth(3002));
-      const b = add(button(scene, x + w / 2, y + h - 22, 150, 32, it.sold ? '산 것 ✔' : `💰 ${it.price}`, () => {
+      const b = add(button(scene, x + w / 2, y + h - 22, 150, 32, it.sold ? doneLabel() : `💰 ${it.price}`, () => {
         const r = buyShop(save, data, i);
         if (!r.ok) { const m = spendMsg('shop', r.reason); scene.toast ? scene.toast(m) : null; return; }
         sfx('coin'); writeSave(storage, save); paint();

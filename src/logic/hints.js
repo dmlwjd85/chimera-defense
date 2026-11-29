@@ -115,7 +115,7 @@ export function hintContext(state, data, save, extra = {}) {
     spells: { n: spellList.length, casts: state.spellCasts ?? 0, mana: Math.round(state.mana ?? 0), max: data.config.spells?.max ?? 100, pick: sd ? { name: `${sd.icon ?? ''}${sd.name}`.trim(), when: sd.when ?? sd.role ?? '' } : null },
     cmd: { used: state.cmdUsed ?? 0, left: extra.cmdLeft ?? 0 },
     fm: data.formation ?? null,
-    fav: { dmg: data.config.soul?.favorDmg ?? 0 },
+    fav: { dmg: data.config.soul?.favorDmg ?? 0, chance: data.config.favor?.perLevel ?? 0 },
   };
 }
 
@@ -129,7 +129,7 @@ const CHECKS = {
     if (!k || !k.total || !k.counters.length || !(k.good === 0 || k.bad >= need)) return null;
     return { textKey: k.boss ? 'textBoss' : 'text', vars: { el: `${k.icon}${k.name}`, counters: k.counters.join('·'), foe: k.boss ?? '적' }, btnArgs: { stageId: c.stageId } };
   },
-  favorSoul: (c) => (c.save.favor?.soul ? { vars: { essence: c.save.essence, name: c.save.favor.name, lv: c.save.favor.lv, next: c.save.favor.lv + 1, cost: c.save.favor.cost, dmg: c.fav.dmg }, btnArgs: { stageId: c.stageId, sel: c.save.favor.id } } : null),
+  favorSoul: (c) => (c.save.favor?.soul ? { vars: { essence: c.save.essence, name: c.save.favor.name, lv: c.save.favor.lv, next: c.save.favor.lv + 1, cost: c.save.favor.cost, dmg: c.fav.dmg, chance: c.fav.chance }, btnArgs: { stageId: c.stageId, sel: c.save.favor.id } } : null),
   mergeAvail: (c) => (c.field.mixed === 0 && c.field.merge && c.enc >= 1 ? { vars: { a: c.field.merge.a, b: c.field.merge.b, what: '' }, whatKind: c.field.merge.kind } : null),
   spellUnused: (c) => (c.spells.n > 0 && c.spells.casts === 0 && c.spells.pick && c.enc >= 1 ? { vars: { spell: c.spells.pick.name, when: c.spells.pick.when } } : null),
   spellMana: (c, cfg) => (c.spells.n > 0 && c.spells.casts > 0 && c.spells.pick && c.spells.mana >= c.spells.max * (cfg.thresholds?.unusedManaPct ?? 70) / 100 ? { vars: { mana: c.spells.mana, spell: c.spells.pick.name, when: c.spells.pick.when } } : null),

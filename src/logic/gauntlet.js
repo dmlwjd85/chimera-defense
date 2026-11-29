@@ -465,6 +465,12 @@ export function companionScale(data, comp, deck, grade = null) {
   return own > lim && own > 0 ? Math.sqrt(lim / own) : 1;
 }
 
+/** 동행 몫: 동행을 데려간 쪽 덱 동물의 체력·피해 % (config.companion.deck, 종마다 따로는 deckBy[종 또는 키메라 id] = 같은 %로 둘 다) */
+export function companionDeckCut(data, speciesId) {
+  const C = data.config.companion ?? {}, by = C.deckBy?.[speciesId];
+  return by != null ? { hp: by, dmg: by } : C.deck ?? null;
+}
+
 /** 동행 카드 { kind: 'spirit' | 'chimera', id } → 유닛 꼴. 모르는 동물·레시피면 null */
 export function companionInst(data, c) {
   if (!c) return null;
@@ -515,7 +521,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   }
   // 동행(덱 대결, 2026-11-29 선생님 "해금한 신화나 키메라급 한마리는 동행"): 덱 6마리와 따로 한 마리 더. 힘은 config.companion 보정
   { const inst = opts.companion ? companionInst(data, opts.companion) : null;
-    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); state.hasCompanion = true; } }
+    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); state.hasCompanion = inst.speciesId; } }
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
@@ -665,7 +671,8 @@ export function refreshMods(state, data) {
         for (const k of ['hp', 'dmg']) { const f = mul(k); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
         if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken;
         // 동행 몫(2026-11-29 선생님 "동행 없는 같은 덱 상대로 60% 안쪽"): 동행을 데려간 쪽 덱 동물은 힘을 조금 나눠 씀(config.companion.deck) — 몸 하나 더의 덤을 메움
-        if (!u.companion && state.hasCompanion && C.deck) for (const k of ['hp', 'dmg']) if (C.deck[k]) m[k] = (100 + (m[k] ?? 0)) * (1 + C.deck[k] / 100) - 100; }
+        { const dk = state.hasCompanion ? companionDeckCut(data, state.hasCompanion) : null;
+          if (!u.companion && dk) for (const k of ['hp', 'dmg']) if (dk[k]) m[k] = (100 + (m[k] ?? 0)) * (1 + dk[k] / 100) - 100; } }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;

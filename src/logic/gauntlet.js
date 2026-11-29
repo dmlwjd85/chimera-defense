@@ -142,7 +142,7 @@ export function statLine(u, data) {
 /** 덱 화면용: 종·단계·빌드의 기본 수치(전투 덤 제외) */
 export function previewStats(data, speciesId, stage = 'young', build = null, grade = null) {
   const r = stage === 'chimera' ? data.recipeById?.[speciesId] : null;   // 동행 키메라: stage 'chimera'
-  const u = makeUnit({ nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }, data, r ? { kind: 'chimera', speciesId, stage: 'adult', parts: [...r.parts], traits: [] } : { kind: 'base', speciesId, stage, parts: null, traits: [], ...(grade ? { grade } : {}) });
+  const u = makeUnit({ nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }, data, r ? { kind: 'chimera', speciesId, stage: 'adult', parts: [...r.parts], traits: [], ...(grade ? { grade } : {}) } : { kind: 'base', speciesId, stage, parts: null, traits: [], ...(grade ? { grade } : {}) });
   u.build = build; applyBuild(u);
   const m = { ...(u.extraMods ?? {}) };
   const tn = tuneOf(u, gcfg(data));
@@ -470,7 +470,7 @@ export function companionInst(data, c) {
   if (!c) return null;
   if (c.kind === 'spirit' && data.unitById[c.id]) return { kind: 'base', speciesId: c.id, stage: 'spirit', parts: null, traits: [], ...(c.grade ? { grade: c.grade } : {}) };   // 동행 신화급 등급 = 도감의 그 종 최고 등급
   const r = c.kind === 'chimera' ? data.recipeById?.[c.id] : null;
-  if (r && r.parts?.every((p) => data.unitById[p])) return { kind: 'chimera', speciesId: c.id, stage: 'adult', parts: [...r.parts], traits: [] };
+  if (r && r.parts?.every((p) => data.unitById[p])) return { kind: 'chimera', speciesId: c.id, stage: 'adult', parts: [...r.parts], traits: [], ...(c.grade ? { grade: c.grade } : {}) };
   return null;
 }
 
@@ -486,7 +486,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
     known: { recipes: new Set(opts.known?.recipes ?? []), failed: new Set(opts.known?.failed ?? []) },
     levels: { ...(opts.levels ?? {}) }, builds: { ...(opts.builds ?? {}) }, allyBuffs: [], kills: 0, relics: [], relicOffer: null, talents: [...(opts.talents ?? [])],
     finds: { recipes: [], flops: [], species: [], bonds: [] }, foundRelics: new Set(opts.foundRelics ?? []), seenSpecies: new Set(opts.seenSpecies ?? []), seenBonds: new Set(opts.seenBonds ?? []),
-    favor: { ...(opts.favor ?? {}) }, pool: opts.pool ? [...opts.pool] : data.config.roster?.starter ?? data.units.map((u) => u.id),
+    favor: { ...(opts.favor ?? {}) }, spiritGrades: { ...(opts.spiritGrades ?? {}) }, pool: opts.pool ? [...opts.pool] : data.config.roster?.starter ?? data.units.map((u) => u.id),
     spells: [...(opts.spells ?? [])], soul: opts.soul && data.unitById[opts.soul.id] ? { ...opts.soul } : null,
     dmgWave: {}, dmgRun: {}, mana: cfg.spells?.start ?? 0, spellCd: 0, weakBonus: cfg.weakBonus ?? 30, downs: 0, wins: 0, losses: 0,
     summonCount: 0, offer: null, seenEnemies: new Set(), gold: opts.pouch ?? 0, extraBuys: 0, revives: 0, collapse: { u: false, e: false },

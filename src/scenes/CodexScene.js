@@ -6,6 +6,7 @@ import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { gradeDef, gradePips, gradeCollection, gradeCfg, GRADE_MAX } from '../logic/spiritGrade.js';   // 신화급 등급 도감
+import { chimeraGradeCollection, chimeraCfg, migrateChimeraGrades } from '../logic/chimeraGrade.js';
 import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
@@ -18,6 +19,7 @@ export default class CodexScene extends Phaser.Scene {
 
   create(d) {
     this.data2 = buildData(this.registry.get('raw'));
+    migrateChimeraGrades(this.registry.get('save'), this.data2);
     this.save = this.registry.get('save');
     this.tab = d?.tab ?? 'units';
     this.cameras.main.setBackgroundColor('#141a21');
@@ -264,8 +266,13 @@ export default class CodexScene extends Phaser.Scene {
       this.add.text(c.x + 85, c.y + 34, parts, style(13, '#aabbcc'));
       this.add.text(c.x + 85, c.y + 56, cross && !known ? `강이 달라 거의 안 되지만… 이야기의 힘이 있어요. 출처: ${r.source}` : known ? r.desc : `출처: ${r.source}`, style(11, '#dddddd', { wordWrap: { width: 290 } }));
       if (known && r.codex) this.add.text(c.x + 85, c.y + 94, `"${r.codex}"`, style(11, '#c0c0c0', { wordWrap: { width: 290 } }));
+      // 키메라 등급: 그림 아래 ◆ 점(은하수면 ✔). 영물과 같은 점, 앞에 🧬로 구별
+      const best = S.codex.chimeraGrades?.[r.id] ?? 0, bd = best ? gradeDef(D, best) : null;
+      if (chimeraCfg(D)) this.add.text(c.x + 40, c.y + c.h - 12, known ? (bd ? `🧬${gradePips(best)}${best >= GRADE_MAX ? ' ' + DONE_MARK : ''}` : '🧬◇◇◇◇◇') : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     });
-    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} — 슬라임을 만들 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
+    const cc = chimeraCfg(D) ? chimeraGradeCollection(S, D) : null;
+    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} — 슬라임을 만들 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
+
   }
 
   /** 강점·약점: 종마다 타고나는 강점 3 · 약점 3. 약점이 각성(신화급·역전 각성)으로 뒤집히면 무엇이 되는지는 한 번 본 뒤에만 보임. */

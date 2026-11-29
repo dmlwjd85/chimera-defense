@@ -1,6 +1,6 @@
 // 오프라인 실행용 서비스 워커: 처음 열 때 게임 파일을 저장해 두고, 이후엔 인터넷 없이도 실행.
 // 페이지·데이터·그림은 네트워크 먼저(끊기면 저장본), 이름에 해시가 붙은 코드 파일만 저장본 먼저.
-const CACHE = 'chimera-v2';   // 2026-11-29 영물 등급 체력·기술 조정 배포: 예전 저장본 한 번 비우기
+const CACHE = 'chimera-v3';   // 2026-11-29 키메라 등급 배포: 예전 저장본 한 번 비우기
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './assets/art-pack.json', './assets/manifest.json'];
 
 self.addEventListener('install', (e) => {

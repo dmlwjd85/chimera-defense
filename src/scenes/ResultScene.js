@@ -136,6 +136,7 @@ export default class ResultScene extends Phaser.Scene {
     const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `업적: ${ACH[a]}`)];
     // 신화급 등급 새 기록(도감 등급 모음)
     for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
+    for (const x of r.chimeraGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }
     for (const l of r.legendShards ?? []) finds.unshift(l.done ? `✨ 전설 레시피 공개! ${D.recipeByPair?.[l.key]?.name ?? ''} = ${l.key.split('+').map((p) => D.unitById[p]?.name ?? p).join(' + ')}` : `🧩 전설 그림자 조각 +1 (${l.n}/${l.need}) — 누구의 그림자일까?`);
     finds.slice(0, 5).forEach((t, i) => add(this.add.text(95, y + 10 + i * 22, t, style(14, '#d7bde2'))));
     add(panel(this, 660, 80, 560, 520)).setDepth?.(4001);

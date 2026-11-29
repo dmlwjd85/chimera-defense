@@ -2,6 +2,7 @@ import { makeRng } from './rng.js';
 import { tickMana, castSpell } from './spells.js';
 import { tickSoul } from './soul.js';
 import { gradeCfg, rollGrade } from './spiritGrade.js';
+import { chimeraCfg, rollChimeraGrade, recordChimeraGrade } from './chimeraGrade.js';
 import { pairKey } from './data.js';
 import { summonCost, waveReward, sellPrice, skipGold } from './economy.js';
 import { newRollCtx, rollSummon, advanceRollCtx, ownedSpecies } from './roulette.js';
@@ -37,6 +38,7 @@ export function createBattle(data, stageId, seed = 1, opts = {}) {
   };
   state.favor = { ...(opts.favor ?? {}) };
   state.spiritPity = opts.spiritPity ?? 0;
+  state.spiritGrades = { ...(opts.spiritGrades ?? {}) };   // 도감 영물 등급(키메라가 재료 등급을 이어받을 때)
   state.pool = opts.pool ? [...opts.pool] : null;
   state.spells = [...(opts.spells ?? [])];
   state.soul = opts.soul && data.unitById[opts.soul.id] ? { ...opts.soul } : null;
@@ -310,6 +312,10 @@ export function merge(state, data, fromRef, toRef) {
   else if (kind === 'weak') { const w = inheritWeak(to.traits, from.traits, data, state.rng); const always = eco(state, data, 'alwaysReversal'); inst.traits = always ? w.traits.map((t) => ({ ...t, flipped: true })) : w.traits; inst.reversal = w.reversal || !!always; }
   if (kind === 'evolve' || kind === 'spirit') inst.white = !!to.white;
   if (kind === 'spirit' && gradeCfg(data)) inst.grade = rollGrade(state, data, to.speciesId, !!(to.white || from.white));   // 신화급 등급 굴림(정·특성·흰 털)
+  if (kind === 'chimera' && chimeraCfg(data) && inst.parts) {
+    inst.grade = rollChimeraGrade(state, data, inst.parts);   // 키메라 등급: 재료 두 종의 영물 등급 평균 올림(+1 기회)
+    recordChimeraGrade(state, inst.speciesId, inst.grade);
+  }
   const unit = makeUnit(state, data, inst);
   if ((from.soul || to.soul) && kind !== 'weak') { unit.soul = true; unit.soulKills = (from.soulKills ?? 0) + (to.soulKills ?? 0); }
   const onField = toRef.where === 'field';

@@ -133,14 +133,15 @@
     "grass",
     "wind"
    ],
-   "hpMult": 6.427,
-   "atkMult": 3,
+   "hpMult": 2.6,
+   "atkMult": 1.5,
    "resist": [
     "fire",
     "thunder"
    ],
    "resistX": 0.8,
-   "hardHp": 0.93
+   "hardAtk": 1.5,
+   "hardHp": 3
   },
   "boss_bat": {
    "element": "moon",

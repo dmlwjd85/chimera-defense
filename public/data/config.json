@@ -1529,5 +1529,15 @@
       [3, 12, 30, 37, 18]
     ],
     "pity": {"below": 3, "after": 5}
+  },
+  "chimeraGrade": {
+    "note": "2026-11-29 선생님 '키메라도 등급 만들어주고'. 키메라는 성체 둘을 합쳐 태어나므로, 재료 두 종의 도감 영물 등급(없으면 반딧불)을 이어받음. 등급 = 두 재료 등급의 평균을 올림. 재료에 은하수가 있거나 정·특성이 높으면(평균 정 highFavor 이상, 또는 영물의 기품 highTalent 이상, 또는 밝힌 별 highStars 이상) boostChance 확률로 +1(최대 은하수). 이름·색·체력·공격·필살기 배수는 spiritGrade.grades와 같음. statBonus는 같은 등급 영물보다 덜하지 않게 곱하는 키메라 보정(체력 합이 비슷한 짝이 같은 등급 영물과 비슷한 체력이 되도록 1.27, 시뮬로 재확인). 숫자는 여기서만 고치면 됨.",
+    "on": true,
+    "defaultGrade": 1,
+    "statBonus": 1.27,
+    "boostChance": 0.5,
+    "highFavor": 4,
+    "highTalent": 2,
+    "highStars": 40
   }
 }

@@ -26,8 +26,9 @@ test('bear hold count and modifiers', () => {
 });
 
 test('chimera and weak chimera', () => {
-  const c = unitStats({ uid: 2, kind: 'chimera', speciesId: 'cheese_thief', stage: 'adult', parts: ['fox', 'crow'] }, D);
-  // 치즈 도둑(여우+까마귀)은 강이 다른 '기적의 키메라' → 체력·피해 +15%
+  const off = { ...D, config: { ...D.config, chimeraGrade: { ...(D.config.chimeraGrade ?? {}), on: false } } };
+  const c = unitStats({ uid: 2, kind: 'chimera', speciesId: 'cheese_thief', stage: 'adult', parts: ['fox', 'crow'] }, off);
+  // 치즈 도둑(여우+까마귀)은 강이 다른 '기적의 키메라' → 체력·피해 +15%(등급 규칙 끈 예전 값)
   assert.deepEqual([c.hp, c.damage, c.range, c.block, eff(c, 'poison').dps, c.cross], [Math.round(D.config.chimeraHpRatio * (D.unitById.fox.hp + D.unitById.crow.hp) * D.config.stageMult.adult.damage * 1.15), Math.round(43.2 * 1.15 * 10) / 10, 4, 1, 10, true]);
   const w = unitStats({ uid: 3, kind: 'weak', speciesId: null, stage: 'adult', parts: ['fox', 'bear'] }, D);
   // 슬라임 반전(slime.json): 보통 슬라임은 체력 ×grades[0].hp, 피해 ×grades[0].dmg (예전 7 · 55)

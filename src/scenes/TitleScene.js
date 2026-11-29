@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { button, title, style, panel } from './ui.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
+import { migrateChimeraGrades } from '../logic/chimeraGrade.js';
 import { unlockAudio } from './sfx.js';
 import { showDebug } from './debug.js';
 import { buildData } from '../logic/data.js';
@@ -16,6 +17,7 @@ export default class TitleScene extends Phaser.Scene {
   create() {
     const save = this.registry.get('save');
     const data = buildData(this.registry.get('raw'));
+    if (migrateChimeraGrades(save, data)) writeSave(this.registry.get('storage'), save);   // 옛 키메라 등급 추정은 데이터가 있을 때 한 번만
     const uv = unlocksView(save, data);
     this.cameras.main.setBackgroundColor('#141a21');
     // 제목 배경: B7-C2 맞대결 포스터(제목 화면만). 없으면 예전 배경 → 그것도 없으면 도형 배경

@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { FONT } from '../text.js';
 import { slimeDot, dotDataFor } from './rigs.js';
 import { autoTint } from '../logic/genes.js';
+import { unlockAudio, sfx } from './sfx.js';
 
 export const COLORS = { bg: 0x141a21, panel: 0x1f2a36, line: 0x3b4b5e, accent: 0xffb35c, good: 0x58d68d, bad: 0xf0883e, flip: 0x5dade2, gold: 0xffd84d };
 export const hex = (h) => Phaser.Display.Color.HexStringToColor(h ?? '#888888').color;
@@ -31,7 +32,7 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   let enabled = true;
   zone.on('pointerover', () => { if (enabled) draw(true); if (opts.tip) showTip(scene, opts.tip, x, y - h / 2 - 8); });
   zone.on('pointerout', () => { draw(false, enabled); hideTip(scene); });
-  zone.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); if (enabled) { unlockAudio(); sfx('click'); scene.tweens.add({ targets: text, scale: { from: 0.92, to: 1 }, duration: 120 }); onClick(); } });
+  zone.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); if (enabled) { try { unlockAudio(); sfx('click'); } catch { /* 소리 오류가 단추를 막지 않게 */ } scene.tweens.add({ targets: text, scale: { from: 0.92, to: 1 }, duration: 120 }); onClick(); } });
   const api = {
     bg: g, text, zone,
     set(label2) { text.setText(label2); return api; },

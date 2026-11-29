@@ -26,7 +26,8 @@ function ensure() {
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  loadAll();   // start loading the sound files right away (until they arrive, the synth plays)
+  loadAll();   // fetch the map; files decode one at a time in the background (synth plays until ready)
+  loadQ.pump();
   return ctx;
 }
 
@@ -58,14 +59,48 @@ export function applySfxConfig(cfg) {
     next[name] = { files, db: (typeof d.db === 'number' && isFinite(d.db) ? d.db : 0) };
   }
   SFX_MAP = next;
-  loadStarted = false;   // allow a later loadAll() to pick up new files
+  prefetchStarted = false;   // new files can join the idle queue; do not decode them all at once
   return SFX_MAP;
 }
 const FILE_BASE = 'assets/sfx/';
 const buffers = {};        // 'dir/file' -> AudioBuffer (only when loaded and decoded)
 const rotate = {};         // name -> index of the variant played last
-let loadStarted = false;
 let mapStarted = false;
+let prefetchStarted = false;
+export const DECODE_PARALLEL = 1;   // 첫 탭에서 53개를 한꺼번에 풀지 않음(태블릿 버벅임, #132)
+
+/** Serial decode queue. `load(file)` may return a promise. Only `parallel` files run at once. */
+export function createLoadQueue(load, parallel = DECODE_PARALLEL) {
+  const q = [], seen = new Set(), inflight = new Set();
+  const pump = () => {
+    while (inflight.size < parallel && q.length) {
+      const f = q.shift();
+      if (inflight.has(f)) continue;
+      inflight.add(f);
+      Promise.resolve().then(() => load(f)).catch(() => {}).finally(() => { inflight.delete(f); pump(); });
+    }
+  };
+  return {
+    want(file, urgent = false) {
+      if (!file) return;
+      if (!seen.has(file)) {
+        seen.add(file);
+        if (urgent) q.unshift(file); else q.push(file);
+      } else if (urgent) {
+        const i = q.indexOf(file);
+        if (i > 0) { q.splice(i, 1); q.unshift(file); }
+      }
+      pump();
+    },
+    pump,
+    get active() { return inflight.size; },
+    get queued() { return q.length; },
+    get started() { return seen.size; },
+  };
+}
+
+const loadQ = createLoadQueue(async (file) => { if (ctx) await loadFile(file); });
+export const sfxLoadQueue = loadQ;
 const dbg = () => (typeof window !== 'undefined' && window.__sfxDebug ? (window.__sfxPlays ??= {}) : null);
 export const SFX_PLAYS = [];   // headless/browser log of names actually started (tests and tools/sfx-count.mjs)
 
@@ -95,25 +130,25 @@ function listMappedFiles() {
   for (const d of Object.values(SFX_MAP)) for (const f of d.files) seen.add(f);
   return [...seen];
 }
-function startFileLoads() {
-  if (!ctx) return;
-  loadStarted = true;
-  for (const f of listMappedFiles()) loadFile(f);
+function scheduleIdlePrefetch() {
+  if (prefetchStarted || !ctx) return;
+  prefetchStarted = true;
+  const kick = () => { for (const f of listMappedFiles()) loadQ.want(f, false); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(kick, { timeout: 1200 });
+  else setTimeout(kick, 0);
 }
 function fetchSfxMap() {
   if (mapStarted || typeof window === 'undefined') return;
   mapStarted = true;
   fetch(encodeURI('data/sfx.json')).then((r) => (r.ok ? r.json() : Promise.reject(new Error('http ' + r.status)))).then((cfg) => {
     applySfxConfig(cfg);
-    loadStarted = false;
-    startFileLoads();
-  }).catch(() => { /* keep Kenney + synth */ startFileLoads(); });
+    scheduleIdlePrefetch();
+  }).catch(() => { /* keep Kenney + synth */ scheduleIdlePrefetch(); });
 }
 function loadAll() {
   if (!ctx) return;
   fetchSfxMap();
-  if (loadStarted) return;
-  startFileLoads();
+  scheduleIdlePrefetch();
 }
 /** AudioBuffer to play for `name`, rotating through variants; null when no file is loaded (-> synth). */
 function pickFrom(d, rotKey) {
@@ -127,7 +162,10 @@ function pickFrom(d, rotKey) {
   return null;
 }
 function pickBuffer(name) {
-  return pickFrom(SFX_MAP[name], name + ':map') || pickFrom(SOUND_FILES[name], name + ':kenney');
+  const mapped = SFX_MAP[name], kenney = SOUND_FILES[name];
+  if (mapped) for (const f of mapped.files) loadQ.want(f, true);
+  if (kenney) for (const f of kenney.files) loadQ.want(f, true);
+  return pickFrom(mapped, name + ':map') || pickFrom(kenney, name + ':kenney');
 }
 function playBuffer(b, db) {
   const t = ctx.currentTime;

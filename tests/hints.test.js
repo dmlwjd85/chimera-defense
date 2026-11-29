@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { hintContext, pickHints } from '../src/logic/hints.js';
+import { hintContext, pickHints, josa } from '../src/logic/hints.js';
 import { defaultSave } from '../src/logic/meta.js';
 import * as G from '../src/logic/gauntlet.js';
 
@@ -142,4 +142,12 @@ test('진짜 판 상태: 맨 처음 판이 져도 오류 없이 1~2줄이 나오
   assert.equal(l2[0].id, 'talentFirst');
   // 일일·무제한은 덱 화면에 스테이지를 넘기지 않음
   assert.equal(hintContext(s, D, save, { stageId: 'forest-1', special: 'daily' }).stageId, null);
+});
+
+test('조사: 받침에 따라 은/는 · 이/가 · 을/를', () => {
+  assert.equal(josa('우람멧돼지은(는) 땅'), '우람멧돼지는 땅');
+  assert.equal(josa('땅 대왕은(는)'), '땅 대왕은');
+  assert.equal(josa('곰이(가) 늑대을(를)'), '곰이 늑대를');
+  assert.equal(josa('💧은(는)'), '💧는');
+  assert.match(pickHints(base({ match: { el: 'earth', icon: '⛰', name: '땅', good: 0, bad: 2, total: 3, boss: '우람멧돼지', counters: ['💧물'] } }), H)[0].text, /^우람멧돼지는 /);
 });

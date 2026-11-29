@@ -6,7 +6,12 @@ import { mergeKind } from './merge.js';
 import { mcfg, elemMult } from './matchup.js';
 import { spellDef } from './spells.js';
 
-const fill = (text, vars) => String(text ?? '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
+/** 받침에 따라 조사 고르기: 은(는)·이(가)·을(를) — 앞 글자가 한글이 아니면 받침 없는 쪽 */
+export function josa(text) {
+  const has = (ch) => { const c = ch.charCodeAt(0) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+  return text.replace(/(\S)(은\(는\)|이\(가\)|을\(를\))/g, (m, ch, j) => ch + (has(ch) ? j[0] : j[2]));
+}
+const fill = (text, vars) => josa(String(text ?? '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m)));
 const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
 /** 지금 찍을 수 있는 특성(별)이 있나: 있으면 가장 싼 값 */

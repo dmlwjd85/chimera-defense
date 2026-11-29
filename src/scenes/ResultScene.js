@@ -81,7 +81,7 @@ export default class ResultScene extends Phaser.Scene {
     }
 
     // 지면 힌트(2026-11-29): 내 상태에 맞는 다음 행동 1~2줄(문구·기준은 public/data/hints.json)
-    if (!r.clear && d.hints?.length) this.showHints(d, d.hints, 436);
+    if (!r.clear && d.hints?.length) this.showHints(d, d.hints, 424);
 
     // 버튼 셋
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));

@@ -136,6 +136,22 @@ test('큰뿔양: 성체는 박치기로 밀치면 기절', () => {
   assert.ok(evs.some((e) => e.type === 'sig' && e.kind === 'push' && e.name.includes('기절') && e.uid === of(st, 'bighorn').uid));
 });
 
+test('힘싸움 중인 신화급은 그 힘싸움이 끝날 때까지 탱 태세를 지킴(막대가 사라졌다 생기지 않게)', () => {
+  let ends = 0, stanceDrops = 0;
+  for (const seed of [3, 7, 11]) {
+    const st = setup([['bear', 'spirit'], ['bison', 'spirit'], ['wolf', 'spirit'], ['rabbit', 'spirit']], 'stage-6', seed);
+    tough(st);
+    let t = 0;
+    while (st.phase === 'fight' && t < 30) {
+      const before = new Map(st.field.map((u) => [u.uid, u.stance]));
+      G.tickGauntlet(st, D, 0.1); t += 0.1;
+      for (const ev of st.events) if (ev.type === 'clashEnd') { ends++; const u = st.field.find((x) => x.uid === ev.uid); if (u && !u.down && before.get(u.uid) === 'tank' && u.stance !== 'tank' && u.hp / u.maxHp >= 0.3) stanceDrops++; }
+      st.events.length = 0;
+    }
+  }
+  assert.equal(stanceDrops, 0, `태세를 바꾸느라 끊긴 힘싸움 ${stanceDrops} / 끝난 힘싸움 ${ends}`);
+});
+
 test('응원 타이밍: 완벽 > 좋아 > 빗나감, 한 교전 8번을 모두 완벽으로 눌러도 힘싸움을 혼자 끝내지는 못함', () => {
   const push = (q) => { const st = setup([['bear', 'adult'], ['fox', 'adult']]); tough(st); tick(st, 2.5); const c = st.clashes[0]; assert.ok(c, '힘싸움이 생김'); const p0 = c.push; st.cheerAt = -9; const r = G.cheerClash(st, c.uid, D, q); assert.ok(r.ok && r.q === q); return c.push - p0; };
   const P = push('perfect'), Gd = push('good'), M = push('miss');

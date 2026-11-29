@@ -45,16 +45,16 @@ export class MidStage {
     return now - (this.sc.lastCutIn ?? -9999) < 1250 || !!this.sc.fx?._banner;
   }
 
-  place(w, h, want, make, life) {
+  place(w, h, want, make, life, kind = null) {
     const at = this.blocked() ? null : midPlace({ rows: this.rows, w, h, want, busy: this.busy() });
-    if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, expire: this.sc.time.now + 1600 }); return false; }
+    if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);
     const until = this.sc.time.now + life;
-    this.live.push({ rect: at, until, objs });
+    this.live.push({ rect: at, until, objs, kind });
     for (const o of objs) { o.setDepth?.(DEPTH + (o.__z ?? 0)); }
     // 나타남: 살짝 커지며(번짐 없음) → 머묾 → 위로 조금 뜨며 사라짐
     this.sc.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 120 });
-    this.sc.time.delayedCall(life - 220, () => this.sc.tweens.add({ targets: objs, alpha: 0, y: '-=10', duration: 220, onComplete: () => objs.forEach((o) => o.destroy()) }));
+    this.sc.time.delayedCall(life - 220, () => { const on = objs.filter((o) => o.active); if (on.length) this.sc.tweens.add({ targets: on, alpha: 0, y: '-=10', duration: 220, onComplete: () => on.forEach((o) => o.destroy()) }); });
     return true;
   }
 
@@ -63,7 +63,7 @@ export class MidStage {
     this.live = this.live.filter((l) => l.until > now);
     if (!this.wait.length) return;
     const w = this.wait; this.wait = [];
-    for (const it of w) if (it.expire > now) this.place(it.w, it.h, it.want, it.make, it.life);
+    for (const it of w) if (it.expire > now) this.place(it.w, it.h, it.want, it.make, it.life, it.kind);
   }
 
   /** 도트 느낌 판: 진한 2px 테두리 + 색 2px 안쪽 테두리(둥글림·그림자 번짐 없음) */
@@ -190,7 +190,21 @@ export class MidStage {
       const g = this.panel(at.x, at.y, w, h, 0xffe27a, 0xb8860b);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '17px', color: '#0d1222' }).setOrigin(0.5);
       return [g, t];
-    }, 3400);
+    }, 3400, 'guide');
+  }
+
+  /** 큰 글자 띠(배너)가 뜰 때: 그 높이에 걸친 말풍선·안내를 치움(겹침 방지, 2026-11-29 전투 검수) */
+  clearBand(y0, y1) {
+    const hit = (l) => l.rect && l.rect.y1 > y0 && l.rect.y0 < y1;
+    for (const l of this.live) if (hit(l)) l.objs.forEach((o) => o.active && o.destroy());
+    this.live = this.live.filter((l) => !hit(l));
+  }
+
+  /** 교전이 끝날 때: 남은 💡 안내(힘싸움 요령 등)를 치움 — '승리!'·'후퇴…' 큰 글자와 겹치지 않게(2026-11-29 검수) */
+  clearKind(kind) {
+    for (const l of this.live) if (l.kind === kind) l.objs.forEach((o) => o.active && o.destroy());
+    this.live = this.live.filter((l) => l.kind !== kind);
+    this.wait = this.wait.filter((w) => w.kind !== kind);
   }
 
   clear() { for (const l of this.live) l.objs.forEach((o) => o.destroy()); this.live = []; this.wait = []; }

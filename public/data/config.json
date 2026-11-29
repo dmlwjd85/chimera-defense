@@ -845,7 +845,7 @@
     "heal": 40,
     "shield": 40,
     "dur": 6,
-    "desc": "아군 체력 40% 회복, 쓰러진 동물 바로 복귀, 6초간 받는 피해 -40%",
+    "desc": "아군 체력 40% 회복, 쓰러진 동물 하나 복귀(교전당 1번·슬라임 제외), 6초간 받는 피해 -40%",
     "stage": "stage-4",
     "tale": "따스한 빛이 내려 쓰러진 벗도 털고 일어났지요."
    },
@@ -1491,6 +1491,8 @@
   }
  },
   "gauntlet": {
+    "reviveCap": 1,
+    "reviveCapNote": "2026-11-29 선생님 \"스킬 부활이 전투에서 2번 이상은 나오지 않게\": 한 교전에서 기술 되살리기(지원 동물 되살리기·수탉 필살기·보호 마법)는 모두 합쳐 이 횟수까지. 슬라임(본체·조각)은 기술로 못 살림",
     "relicBan": ["earth_bless", "golden_acorn", "interest", "coupon", "feed_bag", "lucky_star", "twin_egg", "phoenix_down", "continent_oath", "harmony", "rampart", "herald"],
     "command": {"on": true, "uses": 2, "dur": 6, "cd": 2, "bonus": 15, "note": "2026-11-28 지휘(표적 찍기): 교전마다 uses번, dur초 동안 다 같이 그 적부터, 그 적이 받는 피해 +bonus%"},
     "globeWish": 2,

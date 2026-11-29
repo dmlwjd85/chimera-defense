@@ -524,6 +524,8 @@ export class FX {
     const sc = this.scene, now = sc.time.now;
     if (now - (sc.lastCutIn ?? -9999) < 3500) return false;
     sc.lastCutIn = now;
+    this._banner?.forEach((o) => { sc.tweens.killTweensOf(o); o.destroy(); }); this._banner = null;   // 앞에 떠 있던 큰 글자 띠는 치움(겹침 방지)
+    sc.mid?.clearBand?.(105, 275);
     const c = sc.add.container(0, 0).setDepth(1900);
     const band = sc.add.graphics();
     band.fillStyle(0x05080c, 0.82).fillPoints([{ x: -40, y: 150 }, { x: 1320, y: 110 }, { x: 1320, y: 230 }, { x: -40, y: 270 }], true);
@@ -621,7 +623,11 @@ export class FX {
   /** Big text that slides in, holds and fades. */
   banner(text, color = '#ffffff', sub = '') {
     const s = this.scene;
+    // 마법·필살기 컷인(같은 하늘 띠)이 떠 있으면 끝난 뒤에 띄움 — 둘이 겹쳐 글자가 안 읽히던 문제(2026-11-29 전투 검수)
+    const wait = (s.lastCutIn ?? -1e9) + 1180 - s.time.now;
+    if (wait > 0) { s.time.delayedCall(wait, () => this.banner(text, color, sub)); return; }
     this._banner?.forEach((o) => { s.tweens.killTweensOf(o); o.destroy(); });
+    s.mid?.clearBand?.(150, 250 + (sub ? 6 : 0));   // 같은 높이에 떠 있던 말풍선·안내는 치움
     const bg = s.add.rectangle(640, 200, 1280, 92, 0x000000, 0.45).setDepth(2400).setScale(1, 0);
     const t = s.add.text(640, 194, text, { fontFamily: FONT, fontSize: '46px', color, stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5).setDepth(2401).setAlpha(0).setX(500);
     const st = sub ? s.add.text(640, 232, sub, { fontFamily: FONT, fontSize: '18px', color: '#dddddd' }).setOrigin(0.5).setDepth(2401).setAlpha(0) : null;

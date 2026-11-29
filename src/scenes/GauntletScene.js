@@ -807,6 +807,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   startFightView() {
+    this.closeMeter?.();   // 전투 기록 창이 열린 채 교전이 시작되지 않게(2026-11-29 전투 검수)
     const s = this.state, spec = s.plan[s.enc];
     this.clar?.reset();
     this.clearUi();
@@ -1571,8 +1572,8 @@ export default class GauntletScene extends Phaser.Scene {
       case 'aid': (this.aidQ ??= []).push(ev); break;   // 필살기 컷이 끝난 뒤에 보여 줌(컷 뒤에 묻히지 않게)
       case 'reviveSkill': (this.aidQ ??= []).push(ev); break;
       case 'timeUp': this.fx.banner('시간 끝!', '#ffd84d', `남은 체력 ${Math.round(ev.ally * 100)}% : ${Math.round(ev.enemy * 100)}%`); break;
-      case 'encWin': this.onWin(ev); break;
-      case 'encLose': this.onLose(ev); break;
+      case 'encWin': this.mid?.clearKind?.('guide'); this.onWin(ev); break;
+      case 'encLose': this.mid?.clearKind?.('guide'); this.onLose(ev); break;
       case 'command': this.commandFx(ev); break;
       case 'slimeSplit': onSplit(this, ev); break;
       case 'slimeSwallow': onSwallow(this, ev); break;

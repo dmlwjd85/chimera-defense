@@ -36,8 +36,8 @@ export function spellWhy(state, data, id) {
       const buffed = state.allyBuffs.some((b) => b.stat === 'dmg' && b.src == null && b.left > 0);
       return !buffed && us.length >= 3 && (es.some((e) => e.boss) || nonBoss.length >= 5) ? '큰 싸움이에요' : null;
     }
-    case 'guard': {
-      const down = (state.field ?? []).filter((u) => u.down && !u.resting).length, low = us.filter((u) => u.hp < u.maxHp * 0.4).length;
+    case 'guard': {   // 쓰러진 친구는 살릴 수 있는 친구만 셈(슬라임 빼고, 한 교전 되살리기 횟수 안)
+      const cap = data?.config?.gauntlet?.reviveCap ?? 1, down = (state.skillRevives ?? 0) < cap ? (state.field ?? []).filter((u) => u.down && !u.resting && u.kind !== 'weak').length : 0, low = us.filter((u) => u.hp < u.maxHp * 0.4).length;
       return down >= 1 ? '쓰러진 친구가 있어요' : low >= 2 ? '위태로운 친구가 둘 이상' : null;
     }
     case 'hourglass': { const ready = es.filter((e) => (e.gauge ?? 0) > 0.65 && !(e.slowLeft > 0)).length; return nonBoss.length >= 3 && ready >= 2 ? '여럿이 한꺼번에 덮쳐요' : null; }

@@ -515,7 +515,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   }
   // 동행(덱 대결, 2026-11-29 선생님 "해금한 신화나 키메라급 한마리는 동행"): 덱 6마리와 따로 한 마리 더. 힘은 config.companion 보정
   { const inst = opts.companion ? companionInst(data, opts.companion) : null;
-    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); } }
+    if (inst) { const u = prep(makeUnit(state, data, inst)); u.companion = true; u.compK = companionScale(data, u.stats, units.map((x) => x.stats), inst.grade); units.push(u); state.hasCompanion = true; } }
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
@@ -663,7 +663,9 @@ export function refreshMods(state, data) {
       // 큰 한 마리 보정(config.solo.hp·dmg)과 동행 보정(config.companion): 다른 덤(덱 대결 체력 ×6 등)에 곱해서 — 더하면 묻혀 버림
       { const S = data.config.solo, C = data.config.companion ?? {}, mul = (k) => (S?.on && isBig(u) ? 1 + (S[k] ?? 0) / 100 : 1) * (u.companion ? (1 + (C[k] ?? 0) / 100) * (u.compK ?? 1) : 1);
         for (const k of ['hp', 'dmg']) { const f = mul(k); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
-        if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken; }
+        if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken;
+        // 동행 몫(2026-11-29 선생님 "동행 없는 같은 덱 상대로 60% 안쪽"): 동행을 데려간 쪽 덱 동물은 힘을 조금 나눠 씀(config.companion.deck) — 몸 하나 더의 덤을 메움
+        if (!u.companion && state.hasCompanion && C.deck) for (const k of ['hp', 'dmg']) if (C.deck[k]) m[k] = (100 + (m[k] ?? 0)) * (1 + C.deck[k] / 100) - 100; }
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;

@@ -41,26 +41,28 @@ export default class TalentScene extends Phaser.Scene {
     D.talents.branches.forEach((b, bi) => {
       const N = D.talents.branches.length, cw = Math.min(290, 1220 / N), x = 640 - (N * cw) / 2 + cw * (bi + 0.5), col = Phaser.Display.Color.HexStringToColor(b.color).color;
       const hw = cw / 2 - 8, nw = hw - 10;
+      // 가지가 7개 이상(슬라임 가지, 2026-11-29)이면 칸이 좁음 → 별 동그라미를 작게, 칸을 위아래로 키워 설명이 칸 안에 들어가게
+      const tight = N > 6, BH = tight ? 42 : 34, IX = tight ? 22 : 38, IR = tight ? 16 : 22, TX = tight ? 42 : 68, IY = tight ? -10 : -4;
       g.fillStyle(0x0d141d, 0.82).fillRoundedRect(x - hw, 118, hw * 2, 520, 16);
       g.lineStyle(2, col, 0.55).strokeRoundedRect(x - hw, 118, hw * 2, 520, 16);
       this.layer.add(this.add.text(x, 142, `${b.icon} ${b.name}`, style(20, b.color, { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5));
       b.nodes.forEach((n, i) => {
         const y = 580 - i * 96, st = talentState(save, D, n.id);
         const rank = st.rank ?? 0, max = st.max ?? 1, full = st.reason === 'owned', owned = rank > 0, open = st.ok || st.reason === 'shards' || owned;
-        if (i > 0) { g.lineStyle(5, owned ? col : 0x3b4b5e, owned ? 0.95 : 0.7).lineBetween(x - nw + 38, y + 34, x - nw + 38, y + 62); }
-        g.fillStyle(owned ? col : 0x1a2636, owned ? 0.14 + 0.07 * rank : 0.95).fillRoundedRect(x - nw, y - 34, nw * 2, 68, 12);
-        g.lineStyle(full ? 3 : 2, owned || open ? col : 0x3b4b5e, full ? 1 : open ? 0.9 : 0.6).strokeRoundedRect(x - nw, y - 34, nw * 2, 68, 12);
-        g.fillStyle(owned ? col : 0x0b1016, owned ? 0.9 : 1).fillCircle(x - nw + 38, y - 4, 22);
-        g.lineStyle(2.5, owned || open ? col : 0x3b4b5e, 1).strokeCircle(x - nw + 38, y - 4, 22);
-        const icon = this.add.text(x - nw + 38, y - 4, open ? n.icon : '🔒', style(21)).setOrigin(0.5).setAlpha(open ? 1 : 0.6);
-        const nm = this.add.text(x - nw + 68, y - 27, n.name, style(N > 5 ? 14 : 15, owned ? '#ffffff' : open ? '#e8eef2' : '#7f8c99')).setOrigin(0, 0);
-        const ds = this.add.text(x - nw + 68, y - 7, scaledDesc(n.desc, rank), style(11, owned ? '#eef3f5' : '#8fa1b3', { wordWrap: { width: nw * 2 - 74 }, lineSpacing: -1 })).setOrigin(0, 0);
+        if (i > 0) { g.lineStyle(5, owned ? col : 0x3b4b5e, owned ? 0.95 : 0.7).lineBetween(x - nw + IX, y + BH, x - nw + IX, y + 96 - BH); }
+        g.fillStyle(owned ? col : 0x1a2636, owned ? 0.14 + 0.07 * rank : 0.95).fillRoundedRect(x - nw, y - BH, nw * 2, BH * 2, 12);
+        g.lineStyle(full ? 3 : 2, owned || open ? col : 0x3b4b5e, full ? 1 : open ? 0.9 : 0.6).strokeRoundedRect(x - nw, y - BH, nw * 2, BH * 2, 12);
+        g.fillStyle(owned ? col : 0x0b1016, owned ? 0.9 : 1).fillCircle(x - nw + IX, y + IY, IR);
+        g.lineStyle(2.5, owned || open ? col : 0x3b4b5e, 1).strokeCircle(x - nw + IX, y + IY, IR);
+        const icon = this.add.text(x - nw + IX, y + IY, open ? n.icon : '🔒', style(tight ? 16 : 21)).setOrigin(0.5).setAlpha(open ? 1 : 0.6);
+        const nm = this.add.text(x - nw + TX, y - BH + 7, n.name, style(tight ? 13 : N > 5 ? 14 : 15, owned ? '#ffffff' : open ? '#e8eef2' : '#7f8c99')).setOrigin(0, 0);
+        const ds = this.add.text(x - nw + TX, y - BH + (tight ? 25 : 27), scaledDesc(n.desc, rank), style(tight ? 10 : 11, owned ? '#eef3f5' : '#8fa1b3', { wordWrap: { width: nw * 2 - TX - 6, useAdvancedWrap: true }, lineSpacing: -1 })).setOrigin(0, 0);
         // 등급 점(●●○)과 다음 등급 값
         // 등급 점: 칸 오른쪽 위 테두리에 걸쳐서(이름과 안 겹치게)
         const pips = this.add.graphics();
-        for (let k = 0; k < max; k++) { const px = x + nw - 14 - (max - 1 - k) * 13, py = y - 34; pips.fillStyle(0x0b1016, 1).fillCircle(px, py, 6); pips.fillStyle(k < rank ? col : 0x2a3648, 1).fillCircle(px, py, 4.5); pips.lineStyle(1.5, k < rank ? 0xffffff : 0x55667a, k < rank ? 0.9 : 0.8).strokeCircle(px, py, 4.5); }
-        const cost = this.add.text(x - nw + 38, y + 25, full ? doneLabel() : `💎${st.cost}`, style(11, full ? '#7CFC9A' : st.ok ? '#e0c3ff' : '#9aa7b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
-        const z = this.add.zone(x, y, nw * 2, 68).setInteractive({ useHandCursor: st.ok });
+        for (let k = 0; k < max; k++) { const px = x + nw - 14 - (max - 1 - k) * 13, py = y - BH; pips.fillStyle(0x0b1016, 1).fillCircle(px, py, 6); pips.fillStyle(k < rank ? col : 0x2a3648, 1).fillCircle(px, py, 4.5); pips.lineStyle(1.5, k < rank ? 0xffffff : 0x55667a, k < rank ? 0.9 : 0.8).strokeCircle(px, py, 4.5); }
+        const cost = this.add.text(x - nw + IX, y + (tight ? 19 : 25), full ? doneLabel() : `💎${st.cost}`, style(11, full ? '#7CFC9A' : st.ok ? '#e0c3ff' : '#9aa7b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+        const z = this.add.zone(x, y, nw * 2, BH * 2).setInteractive({ useHandCursor: st.ok });
         const next = full ? '' : `\n다음 ${rank + 1}등급: ${scaledDesc(n.desc, rank + 1)} · 💎${st.cost}`;
         z.on('pointerover', () => showTip(this, `${n.name}  (${rank}/${max}등급)\n${n.tale}${owned ? `\n· 지금: ${scaledDesc(n.desc, rank)}` : ''}${next}${full ? '\n(끝까지 밝힘)' : st.ok ? '\n(누르면 밝히기)' : st.reason === 'locked' ? '\n(아래 별부터 밝혀야 함)' : '\n(조각 부족)'}`, x, y - 40));
         z.on('pointerout', () => hideTip(this));

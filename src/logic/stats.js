@@ -1,3 +1,4 @@
+import { gradeOf, slimeTier } from './slime.js';
 import { autoTint } from './genes.js';
 const STATUS_FIELD = { slow: 'percent', aura: 'percent', haste: 'percent', poison: 'dps' };
 const MODIFIERS = new Set(['confuseTargets', 'aoeRadiusSet', 'knockbackStun', 'respawnHalf', 'hasteRadiusSet', 'text']);
@@ -89,13 +90,22 @@ function chimeraStats(inst, data) {
 
 function weakStats(inst, data) {
   const [a, b] = partsOf(inst, data);
+  // 슬라임 반전(slime.json): 등급마다 체력·피해 배수(반전 매력), 별명(실패 이름), 쪼개진 조각은 몫(splitHp·splitDmg)만큼
+  const g = gradeOf(inst, data), tier = slimeTier(inst);
+  const gHp = g?.hp ?? 1, gDmg = g?.dmg ?? 1, kHp = inst.splitHp ?? 1, kDmg = inst.splitDmg ?? 1;
+  const king = inst.king || tier >= 1;
+  const prefix = g ? (inst.reversal ? '역전의 ' : '') + (tier >= 2 ? '신화급 ' : inst.king ? '왕 ' : '') : (inst.reversal ? '역전의 ' : '') + (inst.king ? '왕 ' : '');
+  const plain = data.config.slimeName ? data.config.slimeName.replace('{a}', a.name).replace('{b}', b.name) : (data.config.weakNamePrefix ?? '') + a.name + b.name;
+  const name = (inst.splitGen ? '꼬마 ' : '') + prefix + (g && inst.nick ? inst.nick : plain);
   return {
-    name: data.config.slimeName ? (inst.reversal ? '역전의 ' : '') + (inst.king ? '왕 ' : '') + data.config.slimeName.replace('{a}', a.name).replace('{b}', b.name) : (inst.reversal ? '역전의 ' : data.config.weakNamePrefix) + a.name + b.name,
-    hp: Math.round(Math.min(a.hp, b.hp) * (inst.king ? data.config.genes?.miracle?.kingHp ?? 1.6 : 1)), damage: round1(Math.min(a.damage * damageBoost(a, data.config), b.damage * damageBoost(b, data.config)) * tempoD(data) * (inst.king ? data.config.genes?.miracle?.kingDmg ?? 1.3 : 1)),
+    name,
+    hp: Math.max(1, Math.round(Math.min(a.hp, b.hp) * (king ? data.config.genes?.miracle?.kingHp ?? 1.6 : 1) * gHp * kHp)), damage: round1(Math.min(a.damage * damageBoost(a, data.config), b.damage * damageBoost(b, data.config)) * tempoD(data) * (king ? data.config.genes?.miracle?.kingDmg ?? 1.3 : 1) * gDmg * kDmg),
     interval: round2(Math.max(a.interval, b.interval) * tempoU(data)), range: Math.min(a.range, b.range), aoeRadius: 0,
     block: Math.min(a.block, b.block), respawn: Math.max(a.respawn, b.respawn),
     effects: [], skills: [], skillTales: [],
-    continents: uniq([a.continent, b.continent]), habitats: uniq([a.habitat, b.habitat]), color: '#777777', image: null, role: 'weak',
+    // 쪼개진 조각은 대륙·서식지 시너지를 세지 않음(머릿수 늘리기 방지)
+    continents: inst.splitGen ? [] : uniq([a.continent, b.continent]), habitats: inst.splitGen ? [] : uniq([a.habitat, b.habitat]), color: g?.body ?? '#777777', image: null, role: 'weak',
+    slimeTier: g ? tier : null,
   };
 }
 

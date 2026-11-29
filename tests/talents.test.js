@@ -11,12 +11,12 @@ const D = loadData();
 const T = D.talents;
 const node = (id) => T.branches.flatMap((b) => b.nodes).find((n) => n.id === id);
 
-test('별자리 나무: 여섯 가지 × 다섯 별, 별마다 옛이야기·효과, 등급은 3까지(예외는 max)', () => {
-  assert.equal(T.branches.length, 6);
+test('별자리 나무: 일곱 가지 × 다섯 별, 별마다 옛이야기·효과, 등급은 3까지(예외는 max)', () => {
+  assert.equal(T.branches.length, 7);   // 슬라임 가지(2026-11-29)
   for (const b of T.branches) { assert.equal(b.nodes.length, 5); for (const n of b.nodes) assert.ok(n.tale && n.desc && (n.fx || n.eco), n.id); }
   assert.equal(T.maxRank, 3);
-  assert.equal(talentPointsMax(D), 6 * 5 * 3 - 2);   // 두 번째 함성만 1등급
-  assert.equal(new Set(T.branches.flatMap((b) => b.nodes.map((n) => n.id))).size, 30);
+  assert.equal(talentPointsMax(D), 7 * 5 * 3 - 2 - 2);   // 두 번째 함성·한 번 더 쪼개짐만 1등급
+  assert.equal(new Set(T.branches.flatMap((b) => b.nodes.map((n) => n.id))).size, 35);
 });
 
 test('아래 별부터 차례로, 등급을 올릴수록 비쌈, 되돌리면 쓴 조각이 모두 돌아옴', () => {

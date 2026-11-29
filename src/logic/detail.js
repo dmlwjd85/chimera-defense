@@ -113,7 +113,12 @@ export function animalDetail(u, data) {
   const gN = gradeOfUnit(u, data), gD = gN ? gradeDef(data, gN) : null;
   if (gD) {
     const pct = (x) => Math.round((x - 1) * 100);
-    const power = [gD.hp !== 1 ? `체력 ${pct(gD.hp) > 0 ? '+' : ''}${pct(gD.hp)}%` : null, gD.dmg !== 1 ? `공격 ${pct(gD.dmg) > 0 ? '+' : ''}${pct(gD.dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';
+    // 체력은 같은 종 성체와 견줘 보여 줌(2026-11-29 '반딧불을 성체와 비슷한 체력으로'), 공격·필살기는 예전 신화급 대비
+    const sp = data.unitById?.[u.speciesId], am = data.config?.stageMult?.adult;
+    const adultHp = sp && am ? Math.round(sp.hp * am.damage) : null;
+    const power = [st.hp && adultHp ? `체력 ${st.hp}(성체 ${adultHp})` : gD.hp !== 1 ? `체력 ${pct(gD.hp) > 0 ? '+' : ''}${pct(gD.hp)}%` : null,
+      gD.dmg !== 1 ? `공격 ${pct(gD.dmg) > 0 ? '+' : ''}${pct(gD.dmg)}%` : null,
+      gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';
     const next = gradeDef(data, gN + 1);
     const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: `${gD.desc} — ${power}` }];
     rows.push(next ? { name: `다음: ${next.name} 등급`, desc: '이 동물에게 정을 붙이고, 별자리 나무를 밝히면(성장 가지 \'영물의 기품\') 신화급이 될 때 더 높은 등급이 잘 나와요' } : { name: '가장 높은 등급', desc: '은하수는 아주 드물어요. 도감에 기록돼요' });

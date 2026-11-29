@@ -15,8 +15,8 @@ const mean = (pct) => pct.reduce((s, p, i) => s + p * (i + 1), 0) / 100;
 
 test('신화급 등급: 5단계 이름·색·배수, 달빛(2) = 예전 힘, 위로 갈수록 셈', () => {
   assert.equal(C.grades.length, 5);
-  assert.deepEqual(C.grades.map((g) => g.name), ['반딧불', '달빛', '별빛', '햇빛', '은하수']);
-  assert.equal(C.defaultGrade, 2);
+  assert.deepEqual(C.grades.map((g) => g.name), ['반딧불', '달빛', '햇빛', '별빛', '은하수']);
+  assert.equal(C.defaultGrade, 1);   // 2026-11-29: 등급 없는 신화급도 반딧불
   const g2 = C.grades[1]; assert.equal(g2.hp, 1); assert.equal(g2.dmg, 1);
   for (let i = 1; i < 5; i++) { assert.ok(C.grades[i].hp > C.grades[i - 1].hp); assert.ok(C.grades[i].dmg > C.grades[i - 1].dmg); assert.ok(C.grades[i].ult >= C.grades[i - 1].ult); }
   assert.ok(C.grades[0].hp < 1);   // 처음엔 약한 영물
@@ -28,7 +28,7 @@ test('확률표: 점수 0~10, 줄마다 합 100, 점수가 오를수록 평균 �
   let prev = 0;
   for (const row of C.odds) { assert.equal(row.reduce((a, b) => a + b, 0), 100); const m = mean(row); assert.ok(m > prev); prev = m; }
   assert.ok(C.odds[0][0] + C.odds[0][1] >= 90);   // 새로 시작한 사람은 거의 반딧불·달빛
-  assert.ok(C.odds.at(-1)[3] + C.odds.at(-1)[4] >= 50);   // 다 키우면 햇빛·은하수가 절반 이상
+  assert.ok(C.odds.at(-1)[3] + C.odds.at(-1)[4] >= 50);   // 다 키우면 별빛·은하수가 절반 이상
   assert.ok(C.odds.at(-1)[4] < 20 && C.odds.at(-1)[4] > 0);
 });
 
@@ -48,7 +48,7 @@ test('점수: 정 단계 + 영물의 기품 등급 + 밝힌 별 수 + 흰 털, �
   assert.equal(maxed.score, 10);
 });
 
-test('별빛 밑으로 5번 연달아 나오면 다음은 별빛 이상 확정', () => {
+test('햇빛 밑으로 5번 연달아 나오면 다음은 햇빛 이상 확정', () => {
   const st = { favor: {}, talents: [], spiritPity: 4, rng: () => 0 };
   assert.equal(gradeOdds(st, D, 'tiger').pity.sure, false);
   st.spiritPity = 5;
@@ -73,13 +73,14 @@ test('굴림 분포: 새로 시작하면 평균 1.4쯤, 다 키우면 3.6쯤(시
   assert.ok(maxed[5] / 20000 > 0.15 && maxed[5] / 20000 < 0.21);
 });
 
-test('능력치: 등급 배수, 등급이 안 적힌 신화급(예전 저장·동행)은 달빛 = 예전과 같음, 성체는 등급 없음', () => {
+test('능력치: 등급 배수, 등급이 안 적힌 신화급(예전 저장·동행)은 반딧불, 성체는 등급 없음', () => {
   const base = (g) => unitStats({ kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, ...(g ? { grade: g } : {}) }, D);
   const off = { ...D, config: { ...D.config, spiritGrade: undefined } };
   const old = unitStats({ kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null }, off);
-  assert.equal(base().hp, old.hp); assert.equal(base().damage, old.damage); assert.equal(base().grade, 2);
-  assert.equal(base(2).hp, old.hp);
-  assert.ok(base(1).hp < old.hp && base(5).hp > base(4).hp);
+  assert.equal(base().hp, base(1).hp); assert.equal(base().damage, base(1).damage); assert.equal(base().grade, 1);
+  for (let g = 1; g <= 5; g++) assert.equal(base(g).hp, Math.round(old.hp * C.grades[g - 1].hp));
+  for (let g = 2; g <= 5; g++) assert.ok(base(g).hp > base(g - 1).hp && base(g).damage > base(g - 1).damage);   // 위 등급일수록 셈
+  assert.ok(base(1).hp < old.hp);   // 반딧불은 예전 신화급보다 확실히 약함(2026-11-29 '좀 더 약하게')
   assert.equal(base(5).hp, Math.round(old.hp * C.grades[4].hp));
   assert.equal(base(5).ultCharge, C.grades[4].ult);
   assert.equal(old.grade, undefined);
@@ -88,7 +89,7 @@ test('능력치: 등급 배수, 등급이 안 적힌 신화급(예전 저장·�
   assert.equal(gradeOfUnit({ kind: 'base', stage: 'adult' }, D), null);
 });
 
-test('필살기 게이지: 별빛 이상은 더 빨리 참', () => {
+test('필살기 게이지: 햇빛 이상은 더 빨리 참', () => {
   const st = createBattle(D, 'forest-1', 1);
   const u2 = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 2 });
   const u5 = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 5 });
@@ -107,22 +108,22 @@ test('합성: 성체 둘 → 신화급이 등급을 갖고 태어나고, 판 기
   assert.equal(st.finds.spiritGrades.fox, m.unit.grade);
 });
 
-test('저장 옮기기: 등급 전에 깨운 신화급은 도감에 달빛(2), 이미 있는 기록·데이터는 그대로', () => {
+test('저장 옮기기: 등급 전에 깨운 신화급은 도감에 반딧불(1), 이미 있는 기록·데이터는 그대로', () => {
   const s = { codex: { spirits: ['tiger', 'fox'], spiritGrades: { fox: 4 } } };
   assert.equal(migrateSpiritGrades(s, D), 1);
-  assert.deepEqual(s.codex.spiritGrades, { fox: 4, tiger: 2 });
+  assert.deepEqual(s.codex.spiritGrades, { fox: 4, tiger: 1 });
   assert.equal(migrateSpiritGrades(s, D), 0);
   // 예전 저장(등급 칸 없음)을 읽으면 자동으로 옮겨지고 나머지는 하나도 안 사라짐
   const mem = new Map();
   const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
-  const old = defaultSave(); delete old.codex.spiritGrades; old.codex.spirits = ['wolf']; old.essence = 77; old.talents = ['f1']; old.favor = { wolf: 3 };
+  const old = defaultSave(); delete old.codex.spiritGrades; delete old.spiritGradeReset; old.codex.spirits = ['wolf']; old.essence = 77; old.talents = ['f1']; old.favor = { wolf: 3 };
   mem.set(SAVE_KEY, JSON.stringify(old));
   const got = loadSave(storage);
-  assert.deepEqual(got.codex.spiritGrades, { wolf: 2 });
+  assert.deepEqual(got.codex.spiritGrades, { wolf: 1 });
   assert.equal(got.essence, 77); assert.deepEqual(got.talents, ['f1']); assert.deepEqual(got.favor, { wolf: 3 }); assert.deepEqual(got.codex.spirits, ['wolf']);
 });
 
-test('판 정리: 종마다 더 높은 등급만 도감에, 별빛 밑 연속 횟수는 다음 판으로 이어짐', () => {
+test('판 정리: 종마다 더 높은 등급만 도감에, 햇빛 밑 연속 횟수는 다음 판으로 이어짐', () => {
   const save = defaultSave(); save.codex.spiritGrades = { fox: 3 };
   const out = settleSpiritGrades(save, { finds: { spiritGrades: { fox: 2, tiger: 4 } }, spiritPity: 2 });
   assert.deepEqual(save.codex.spiritGrades, { fox: 3, tiger: 4 });
@@ -141,13 +142,33 @@ test('판 정리: 종마다 더 높은 등급만 도감에, 별빛 밑 연속 �
 
 test('보여 주기: 등급 점, 확률 한 줄, 상세보기 등급 칸', () => {
   assert.equal(gradePips(3), '◆◆◆◇◇');
-  assert.equal(oddsLine(D, { pct: [70, 25, 5, 0, 0] }), '반딧불 70% · 달빛 25% · 별빛 5%');
+  assert.equal(oddsLine(D, { pct: [70, 25, 5, 0, 0] }), '반딧불 70% · 달빛 25% · 햇빛 5%');
   const st = createBattle(D, 'forest-1', 1);
   const u = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 4 });
   const d = animalDetail(u, D);
-  assert.equal(d.grade.name, '햇빛'); assert.equal(d.grade.pips, '◆◆◆◆◇');
+  assert.equal(d.grade.name, '별빛'); assert.equal(d.grade.pips, '◆◆◆◆◇');
   const sec = d.tabs[1].sections.find((x) => x.title === '신화급 등급');
-  assert.equal(sec.title, '신화급 등급'); assert.ok(sec.rows[0].name.includes('햇빛'));
+  assert.equal(sec.title, '신화급 등급'); assert.ok(sec.rows[0].name.includes('별빛'));
   const adult = animalDetail(makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'adult', parts: null }), D);
   assert.equal(adult.grade, null);
+});
+
+test('한 번만 되돌리기: 지금 저장의 모든 신화급 등급을 반딧불로(동물·카드·도감 칸은 그대로), 그 뒤 새로 얻은 등급은 안 지움', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const old = defaultSave(); delete old.spiritGradeReset;
+  old.codex.spirits = ['fox', 'tiger', 'wolf']; old.codex.spiritGrades = { fox: 5, tiger: 3, wolf: 2 };
+  old.codex.legends = ['bear']; old.codex.units = ['fox', 'tiger']; old.essence = 12; old.spiritPity = 2;
+  mem.set(SAVE_KEY, JSON.stringify(old));
+  const got = loadSave(storage);
+  assert.deepEqual(got.codex.spiritGrades, { fox: 1, tiger: 1, wolf: 1 });
+  assert.equal(got.spiritGradeReset, 1);
+  assert.deepEqual(got.codex.spirits, ['fox', 'tiger', 'wolf']); assert.deepEqual(got.codex.legends, ['bear']); assert.deepEqual(got.codex.units, ['fox', 'tiger']);
+  assert.equal(got.essence, 12); assert.equal(got.spiritPity, 2);
+  // 되돌린 뒤 새로 은하수를 얻고 저장 → 다시 읽어도 그대로(두 번 되돌리지 않음)
+  got.codex.spiritGrades.fox = 5; writeSave(storage, got);
+  assert.equal(loadSave(storage).codex.spiritGrades.fox, 5);
+  // 새로 시작한 저장도 되돌리지 않음
+  const fresh = defaultSave(); fresh.codex.spiritGrades = { fox: 4 }; mem.set(SAVE_KEY, JSON.stringify(fresh));
+  assert.equal(loadSave(storage).codex.spiritGrades.fox, 4);
 });

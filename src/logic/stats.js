@@ -55,7 +55,7 @@ const round2 = (v) => Math.round(v * 100) / 100;
 function spiritGradeDef(inst, data) {
   const c = data.config.spiritGrade;
   if (!c || c.on === false || !Array.isArray(c.grades)) return null;
-  const g = Math.max(1, Math.min(c.grades.length, Math.round(+inst.grade || c.defaultGrade || 2)));
+  const g = Math.max(1, Math.min(c.grades.length, Math.round(+inst.grade || c.defaultGrade || 1)));
   return c.grades.find((x) => x.g === g) ?? null;
 }
 

@@ -1,5 +1,5 @@
 import { spellsUnlocked } from './spells.js';
-import { migrateSpiritGrades, settleSpiritGrades } from './spiritGrade.js';
+import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
 import { deckOf } from './soul.js';
 // Outside-the-run progress (plan ch.10): essence, unlocks, species levels, codex, hints, achievements, local save.
 export const SAVE_KEY = 'chimera-defense-save-v1';
@@ -9,6 +9,7 @@ export function defaultSave() {
     version: 1, essence: 0,
     unlocks: { startGold: 0, bench: 0 },
     codex: { units: [], recipes: [], failedPairs: [], enemies: [], bonds: [], spirits: [], spiritGrades: {}, legends: [] },
+    spiritGradeReset: GRADE_RESET,   // 새 저장은 이미 반딧불 기준(되돌리기 안 함)
     hintShards: 0, hints: {},
     speciesXp: {},
     stages: {},
@@ -26,9 +27,10 @@ export function loadSave(storage) {
     if (!raw) return defaultSave();
     const s = JSON.parse(raw);
     migrateTalents(s);
+    const gradeReset = (+s.spiritGradeReset || 0) < GRADE_RESET;   // 합치기 전에 봐야 함(새 저장 기본값이 덮으면 안 됨)
     const d = defaultSave();
     const out = { ...d, ...s, unlocks: { ...d.unlocks, ...s.unlocks }, codex: { ...d.codex, ...s.codex }, settings: { ...d.settings, ...s.settings } };
-    migrateSpiritGrades(out);   // 등급 전에 깨운 신화급 → 도감에 달빛(2등급)으로
+    migrateSpiritGrades(out, null, gradeReset);   // 등급 전에 깨운 신화급 → 반딧불, 그리고 모든 등급을 반딧불로 한 번만(2026-11-29)
     return out;
   } catch { return defaultSave(); }
 }
@@ -109,7 +111,7 @@ export function battleOptions(save, data, stageId = null) {
     pouch: save.pouch ?? 0,
     prep: save.prep ?? null,
     genePity: { ...(save.genePity ?? {}) },
-    spiritPity: save.spiritPity ?? 0,   // 신화급 등급: 별빛 밑 연속 횟수(판을 넘어 이어짐)
+    spiritPity: save.spiritPity ?? 0,   // 신화급 등급: 햇빛 밑 연속 횟수(판을 넘어 이어짐)
     foundRelics: [...(save.codex.relics ?? [])],
   };
 }

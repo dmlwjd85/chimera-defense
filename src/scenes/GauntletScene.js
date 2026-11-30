@@ -1103,6 +1103,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (u.down && v.downAt == null) { v.downAt = this.time.now; if (s.phase === 'fight') { this.fx.burst?.('puff', v.c.x, v.c.y + 34, 4, 0xc9b48a); this.say(v.c.x, v.c.y - 110, '털썩!', 0xff8a7a, { size: 16, hold: 420, pri: 0 }); } }
       if (!u.down) v.downAt = null;
       v.c.setAlpha(u.down ? (this.time.now - v.downAt < 1100 ? 1 : 0.35) : u.resting ? 0.5 : 1);
+      // 살리지 못한 채(부상·쉬는 중) 교전에 들어가면 아예 안 보이게(2026-11-30 "투명한 채로 전투에 참가하더라"). 정비 때는 흐리게 보여 치료할 수 있음
+      { const hide = u.resting && s.phase !== 'regroup'; if (hide && !v.hidRest) { v.hidRest = true; v.c.setVisible(false); } else if (!hide && v.hidRest) { v.hidRest = false; v.c.setVisible(true); } }   // 필살기 연출이 잠깐 숨기는 것과 겹치지 않게 바뀔 때만
       if (v.aura) {
         const st = s.phase === 'fight' ? u.stance : null, col = STANCE_COL[st] ?? 0xffffff;
         v.aura.setStrokeStyle(3, col, st ? 0.9 : 0).setFillStyle(col, st ? 0.18 + 0.08 * Math.sin(this.time.now / 160) : 0);

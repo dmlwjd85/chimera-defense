@@ -237,3 +237,25 @@ test('역전 찬스를 안 쓴 채 교전이 끝나면 기회도 사라지고 ra
     assert.notEqual(st.phase, 'fight');
   }
 });
+
+test('유물은 15개까지: 가득이면 하나를 내려놓아야 받고, 무제한 도전은 스테이지를 넘어도 유물이 이어짐', () => {
+  const st = G.createGauntlet(D, 'forest-1', 7, { endless: true });
+  const all = Object.keys(D.relicById);
+  st.relics = all.slice(0, 15);
+  st.phase = 'regroup'; st.offer = G.rollRewards(st, D); st.offer.dropped = null;
+  const want = st.offer.relic?.find((id) => !st.relics.includes(id)) ?? null;
+  if (want) {
+    assert.equal(G.relicsFull(st, D), true);
+    assert.equal(G.takeReward(st, D, 'relic', want).reason, 'relicFull');
+    const r = G.takeReward(st, D, 'relic', want, st.relics[0]);
+    assert.ok(r.ok); assert.equal(st.relics.length, 15); assert.ok(st.relics.includes(want)); assert.ok(!st.relics.includes(all[0]));
+  }
+  // 스테이지를 넘어도 유물 그대로
+  const st2 = G.createGauntlet(D, 'forest-1', 7, { endless: true });
+  st2.relics = all.slice(0, 5);
+  const E = G.gcfg(D).endless;
+  for (let i = 0; i < E.first.length; i++) { tick(st2, 1.5); for (const e of st2.enemies) e.hp = 0; G.tickGauntlet(st2, D, 0.1); st2.events.length = 0; if (st2.offer) st2.offer.taken = 'food'; if (i < E.first.length - 1) G.nextEncounter(st2, D); }
+  G.nextEncounter(st2, D);
+  assert.equal(st2.stage.id, 'forest-2');
+  assert.deepEqual(st2.relics, all.slice(0, 5));
+});

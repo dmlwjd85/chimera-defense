@@ -7,7 +7,7 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
-import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
@@ -142,6 +142,7 @@ export default class GauntletScene extends Phaser.Scene {
     Object.assign(this, { meterEnc: null, meterRun: null, meterLast: null, meterNames: null, meterRunNames: null, meterAlias: null, meterPrev: null, meterWas: false, meterPending: false, meterCard: null, fleeIds: null });   // 판마다 새로
     if (d?.keep) Object.assign(this, d.keep);   // 무제한 도전: 스테이지를 넘어가도 딜 미터 기록은 이어짐
     Object.assign(this, { speed: 1, slow: 0, uViews: new Map(), eViews: new Map(), ui: [], leaving: false, state: null, mode: null });
+    this.relicStripKey = null; this.relicStrip = [];   // 무제한 도전: 장면을 다시 열면 유물 줄을 새로 그림(예전엔 지난 key가 남아 유물이 사라진 것처럼 보였음)
     this.rallyUi = null;   // 무제한 도전은 같은 장면을 다시 열어 이어 가므로 지난 판 버튼을 들고 오지 않게
     Object.assign(this, { cmdArmed: false, cmdMark: null, cmdLab: null, cmdTapAt: null, globeKeep: null, hidePrev: false, prevUi: null, globeSpin: false, globeSpinSess: null, globeSpinObjs: null, finishGlobeSpin: null, bigGlobe: null });   // 장면 객체는 다시 쓰이므로 판마다 비움
     this.cameras.main.setBackgroundColor('#0b0d12');
@@ -494,8 +495,8 @@ export default class GauntletScene extends Phaser.Scene {
     if (!ids.length) return;
     const x0 = Math.max(352, (this.hudMode?.x ?? 250) + (this.hudMode?.width ?? 80) + 18);
     this.relicStrip.push(this.add.text(x0, 27, '💎', style(15)).setOrigin(0, 0.5).setDepth(1801));
-    ids.slice(0, 14).forEach((id, i) => {
-      const r = this.D.relicById[id], x = x0 + 34 + i * 30;
+    ids.slice(0, 15).forEach((id, i) => {
+      const r = this.D.relicById[id], x = x0 + 34 + i * 29;
       const ic = relicIcon(this, r, x, 27, 26).setDepth(1802);
       const z = this.add.zone(x, 27, 28, 30).setInteractive({ useHandCursor: true }).setDepth(1803);
       z.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); this.relicDetail(r); });
@@ -3010,11 +3011,43 @@ export default class GauntletScene extends Phaser.Scene {
     this.subUi(this.add.text(684, 604, '×숫자 = 데리고 있는 수(많을수록 덜 나옴) · ♥ = 정든 동물', style(11, '#8899aa')).setDepth(2001));
   }
 
+  /** 유물이 가득(15개)일 때: 새 유물 대신 내려놓을 하나를 고름 */
+  pickRelicDrop(newId) {
+    const s = this.state, D = this.D, nr = D.relicById[newId], parts = [];
+    const add = (o) => { parts.push(o); return o; };
+    const close = () => { parts.forEach((o) => o.destroy()); };
+    add(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.78).setDepth(3000).setInteractive());
+    const box = add(this.add.graphics().setDepth(3001));
+    box.fillStyle(0x141a2e, 1).fillRoundedRect(240, 120, 800, 470, 16).lineStyle(2, 0xc4a6ff, 0.9).strokeRoundedRect(240, 120, 800, 470, 16);
+    add(this.add.text(640, 152, `💎 유물은 ${relicMax(D)}개까지 — 하나를 내려놓아요`, style(22, '#ffe2b8')).setOrigin(0.5).setDepth(3002));
+    add(relicIcon(this, nr, 300, 206, 44).setDepth(3002));
+    add(this.add.text(332, 192, `새로 받을 유물: ${nr.name}`, style(16, '#c4a6ff')).setDepth(3002));
+    add(this.add.text(332, 214, relicSimple(nr).split('\n')[0], style(13, '#ffe9a8', { wordWrap: { width: 660 } })).setDepth(3002));
+    s.relics.forEach((id, i) => {
+      const r = D.relicById[id]; if (!r) return;
+      const x = 300 + (i % 5) * 150, y = 270 + Math.floor(i / 5) * 92;
+      const g = add(this.add.graphics().setDepth(3002));
+      g.fillStyle(0x1f1733, 1).fillRoundedRect(x - 10, y - 30, 140, 80, 10).lineStyle(2, 0x6a5a9a, 0.9).strokeRoundedRect(x - 10, y - 30, 140, 80, 10);
+      add(relicIcon(this, r, x + 18, y + 2, 34).setDepth(3003));
+      add(this.add.text(x + 40, y - 18, r.name, style(13, '#ffffff', { wordWrap: { width: 86 } })).setDepth(3003));
+      const z = add(this.add.zone(x + 60, y + 10, 140, 80).setInteractive({ useHandCursor: true }).setDepth(3004));
+      z.on('pointerover', () => g.clear().fillStyle(0x3a1f2a, 1).fillRoundedRect(x - 10, y - 30, 140, 80, 10).lineStyle(3, 0xff8a7a, 1).strokeRoundedRect(x - 10, y - 30, 140, 80, 10));
+      z.on('pointerout', () => g.clear().fillStyle(0x1f1733, 1).fillRoundedRect(x - 10, y - 30, 140, 80, 10).lineStyle(2, 0x6a5a9a, 0.9).strokeRoundedRect(x - 10, y - 30, 140, 80, 10));
+      z.on('pointerdown', () => {
+        const res = takeReward(s, D, 'relic', newId, id);
+        close();
+        if (res.ok) { sfx('magic'); this.relicStripNew = true; this.toast(`💎 ${r.name} 내려놓고 ${nr.name} 받음`, '#c4a6ff'); this.rewardActive = null; this.drawRewards(); this.updateHud(); }
+        else this.toast('못 바꿈');
+      });
+    });
+    add(button(this, 640, 560, 180, 40, '그만두기', close, { depth: 3005, size: 15 }));
+  }
+
   showRelics() {
     const s = this.state, D = this.D;
     this.sub?.forEach((x) => x.destroy()); this.sub = [];
     this.midUi?.forEach((m) => m.setVisible?.(false)); this.recText?.setVisible(false);
-    this.subUi(this.add.text(684, 344, '하나 고르기 — 누가 무엇을 받는지 그림으로', style(14, '#c4a6ff')).setDepth(2001));
+    this.subUi(this.add.text(684, 344, relicsFull(s, D) ? `💎 ${s.relics.length}/${relicMax(D)} 가득 — 받으면 가진 유물 하나를 내려놓아요` : `하나 고르기 — 누가 무엇을 받는지 그림으로 · 💎 ${s.relics?.length ?? 0}/${relicMax(D)}`, style(14, relicsFull(s, D) ? '#ffb86b' : '#c4a6ff')).setDepth(2001));
     s.offer.relic.forEach((id, i) => {
       const r = D.relicById[id], x = 684 + i * 192, y = 368;
       const g = this.subUi(this.add.graphics().setDepth(2001));
@@ -3023,7 +3056,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.subUi(this.add.text(x + 62, y + 12, r.name, style(15, '#ffffff', { wordWrap: { width: 112 } })).setDepth(2002));
       this.subUi(this.add.text(x + 12, y + 62, relicSimple(r), style(13, '#ffe9a8', { wordWrap: { width: 160 }, lineSpacing: 2 })).setDepth(2002));
       const z = this.subUi(this.add.zone(x + 90, y + 55, 180, 100).setInteractive({ useHandCursor: true }).setDepth(2003));
-      z.on('pointerdown', () => { const res = takeReward(s, D, 'relic', id); if (res.ok) { sfx('magic'); this.relicStripNew = true; this.toast(`💎 ${r.name} — 이번 판 끝까지 효과! 위쪽 💎 줄에서 다시 볼 수 있어요`, '#c4a6ff'); this.rewardActive = null; this.drawRewards(); this.updateHud(); this.tutAt('relic'); } });
+      z.on('pointerdown', () => { if (relicsFull(s, D)) { this.pickRelicDrop(id); return; } const res = takeReward(s, D, 'relic', id); if (res.ok) { sfx('magic'); this.relicStripNew = true; this.toast(`💎 ${r.name} — 이번 판 끝까지 효과! 위쪽 💎 줄에서 다시 볼 수 있어요`, '#c4a6ff'); this.rewardActive = null; this.drawRewards(); this.updateHud(); this.tutAt('relic'); } });
       const more = this.subUi(this.add.text(x + 172, y + 112, '자세히 ▸', style(12, '#c4a6ff', { backgroundColor: '#0d1222', padding: { x: 4, y: 1 } })).setOrigin(1, 1).setDepth(2004).setInteractive({ useHandCursor: true }));
       more.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); this.relicDetail(r); });
     });

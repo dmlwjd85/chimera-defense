@@ -95,6 +95,7 @@ async function checkNewVersion() {
 /** 새로 받기: 서비스 워커 갱신 → 저장해 둔 파일 지우기 → 다시 켜기(저장 기록은 localStorage라 안 지워짐) */
 async function hardUpdate(btn) {
   try { btn.set('🔄 받는 중…'); } catch { /* */ }
+  try { sessionStorage.setItem('chimera-updating', '1'); } catch { /* 로딩 화면 안내만 못 함 */ }
   try {
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if (reg) { await reg.update().catch(() => {}); reg.waiting?.postMessage?.('skip'); }

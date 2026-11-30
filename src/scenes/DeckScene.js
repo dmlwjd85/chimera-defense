@@ -8,6 +8,8 @@ import { previewStats, BUILDS, BUILD_SETS, tuneOf, gcfg } from '../logic/gauntle
 import { levelsOf } from '../logic/meta.js';
 import { showBossCard } from './raidfx.js';   // 보스 레이드 카드12
 import { doneLabel } from '../logic/doneState.js';
+import { startStage } from './StoryScene.js';
+import { storyPool } from '../logic/stageStory.js';
 
 const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 딜러', technician: '🎯 기술', buffer: '🎺 응원' };
 
@@ -133,6 +135,15 @@ export default class DeckScene extends Phaser.Scene {
       }, { size: 15, fill: 0x3a2a5a, stroke: 0xc4a6ff, tip: B ? B.tip : '이 동물에게 맞는 역할' }));
       if (B) add(this.add.text(990, 64, B.tip, style(12, '#c4a6ff')).setOrigin(0.5, 0));
     }
-    if (this.stageId) this.btns.push(button(this, 1140, 676, 200, 44, '▶ 출발', () => this.scene.start('Gauntlet', { stageId: this.stageId }), { size: 17, fill: 0x3a7bd5 }));
+    if (this.stageId) this.btns.push(button(this, 1140, 676, 200, 44, '▶ 출발', () => startStage(this, this.stageId), { size: 17, fill: 0x3a7bd5 }));
+    // 🔒 사연 칸: 이 판에 꼭 함께 가는 동물(덱 맨 앞 칸). 덱이 가득이면 맨 끝 친구가 쉼
+    if (this.stageId) {
+      const sp = storyPool(deck, D, this.stageId, sc.deckSize);
+      if (sp.story.length) {
+        const nm = (ids) => ids.map((id) => D.unitById[id]?.name ?? id).join(' · ');
+        const guest = sp.story.filter((id) => !unlocked.includes(id));
+        add(this.add.text(640, 676, `🔒 사연 친구 ${nm(sp.story)} — 꼭 함께 가요 (체력·공격 +${cfg.gauntlet?.storyBuff ?? 10}%)${guest.length ? ` · ${nm(guest)}: 이 판만 손님` : ''}${sp.rest.length ? `\n덱이 가득이라 ${nm(sp.rest)}은(는) 이번 판에 쉬어요` : ''}`, style(13, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 10, y: 5 } })).setOrigin(0.5));
+      }
+    }
   }
 }

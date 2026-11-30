@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
+import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
 import { globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
@@ -121,7 +122,8 @@ export default class GauntletScene extends Phaser.Scene {
     try {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
-      const pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
+      let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
+      if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { { const cs = [duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); queueMotionSheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } queueMotionSheets(this, myDuelDeck(this.registry.get('save'), data).map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDuelDeck(this.registry.get('save'), data).map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
       else {
       queueMotionSheets(this, pool);
@@ -290,7 +292,10 @@ export default class GauntletScene extends Phaser.Scene {
       if (!this.clashBars?.length) return;
       const hit = this.clashBars.find((b) => Math.abs(px - b.x) < (b.hw ?? 95) && Math.abs(py - b.y) < (b.hh ?? 34))
         ?? this.clashBars.find((b) => [b.u, b.e].some((w) => w && Math.abs(px - w.c.x) < 55 && py > w.c.y - 90 && py < w.c.y + 45));
-      if (hit) { const q = this.cheerQuality(hit.uid), r = cheerClash(this.state, hit.uid, this.D, q); if (r.ok) this.cheerZones?.set(hit.uid, 0.15 + Math.random() * 0.7); else if (r.reason === 'noCheers') this.toast('응원은 교전마다 8번'); }
+      if (hit) {
+        // 결정타 순간(막대가 finisher.at 이상)에는 과녁을 넓게: 바늘이 빗나가도 '좋아!'로 침
+        const c0 = (this.state.clashes ?? []).find((c) => c.uid === hit.uid), fin = gcfg(this.D).finisher;
+        const q0 = this.cheerQuality(hit.uid), q = fin && c0 && c0.push >= fin.at && q0 === 'miss' ? 'good' : q0, r = cheerClash(this.state, hit.uid, this.D, q); if (r.ok) this.cheerZones?.set(hit.uid, 0.15 + Math.random() * 0.7); else if (r.reason === 'noCheers') this.toast('응원은 교전마다 8번'); }
     });
   }
 
@@ -317,7 +322,12 @@ export default class GauntletScene extends Phaser.Scene {
     const seed = daily ? daily.seed : Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
     const bag = daily ? { pouch: 0, prep: null } : takeOutForRun(this.save, this.D);
     writeSave(this.registry.get('storage'), this.save);
-    this.state = createGauntlet(this.D, this.stageId, seed, { ...battleOptions(this.save, this.D, this.stageId), hard, tier, pouch: bag.pouch, prep: bag.prep, prelude: true, endless, daily: daily ? { rule: daily.rule, day: daily.day } : null });
+    const bo = battleOptions(this.save, this.D, this.stageId);
+    // 사연 판(보통 스테이지): 사연 동물이 덱 맨 앞 칸에 꼭 서고(못 만난 동물은 손님), 체력·공격 +storyBuff%
+    const sp = !endless && !daily ? storyPool(bo.pool ?? [], this.D, this.stageId, this.D.config.soul?.deckSize ?? 6) : null;
+    if (sp?.story.length) { bo.pool = sp.pool; bo.story = sp.story; }
+    this.state = createGauntlet(this.D, this.stageId, seed, { ...bo, hard, tier, pouch: bag.pouch, prep: bag.prep, prelude: true, endless, daily: daily ? { rule: daily.rule, day: daily.day } : null });
+    if (sp?.story.length) this.time.delayedCall(1500, () => this.toast(`📖 사연 친구 ${sp.story.map((id) => this.D.unitById[id].name).join(' · ')} 합류 · 체력·공격 +${gcfg(this.D).storyBuff ?? 10}%`, '#ffe27a'));
     // 도전 안내는 출전 준비 화면의 상자에(showRegroup)
     if (bag.pouch || bag.prep) this.time.delayedCall(900, () => this.toast(`🎒 들고 옴: 💰${this.state.gold}${bag.prep?.relics?.length ? ` · 유물 ${bag.prep.relics.length}` : ''}${bag.prep?.food ? ` · 🍖${bag.prep.food}` : ''}${bag.prep?.feathers ? ` · 🪶${bag.prep.feathers}` : ''}`, '#ffd84d'));
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D,
@@ -1303,6 +1313,19 @@ export default class GauntletScene extends Phaser.Scene {
       }
       t.m.setPosition(x, y + 42).setText(left > 0 ? `금빛일 때 톡! · ${left}번` : (c.push > 0.3 ? '우리가 민다!' : c.push < -0.3 ? '밀린다…' : '팽팽!')).setAlpha(0.8 + 0.2 * pulse).setFontSize(14);
       if (left > 0 && (!worst || c.push < worst.c.push)) worst = { c, y };
+      // 결정타 순간(2026-11-30): 거의 다 밀었을 때 "마지막 한 번!" — 톡 하면 바로 날려 보냄
+      { const finAt = gcfg(this.D).finisher?.at;
+        if (finAt != null && left > 0 && c.push >= finAt) {
+          t.m.setText('💥 마지막 한 번! 톡').setFontSize(17);
+          g.lineStyle(5, 0xff5a3c, 0.55 + 0.45 * pulse).strokeRoundedRect(x - P.w / 2 - 3, y - P.h / 2 - 3, P.w + 6, P.h + 6, 12);
+          if (!c.finTold) { c.finTold = true; this.slow = Math.max(this.slow ?? 0, 0.4); sfx('hold'); this.floatAt(x - 30, y - 62, '마지막 한 번!', '#fff3b0', 26); this.fx.ring?.(x, y, 0xff8a5a, 1.8, 420); }
+        } else if (finAt != null && c.push < finAt - 0.15) c.finTold = false; }
+      // 뻘한 표정(2026-11-30): 밀리는 쪽은 땀 뻘뻘·울상, 미는 쪽은 콧김
+      { t.eu ??= this.add.text(0, 0, '', style(26)).setOrigin(0.5).setDepth(1399); t.ee ??= this.add.text(0, 0, '', style(26)).setOrigin(0.5).setDepth(1399);
+        const face = (p) => (p < -0.7 ? '😖' : p < -0.35 ? '💦' : p > 0.35 ? '😤' : '');
+        const wob = Math.sin(this.time.now / 70 + c.uid) * 3;
+        t.eu.setText(face(c.push)).setPosition(v.c.x - 34 + (c.push < -0.35 ? wob : 0), v.c.y - 96 + (c.push > 0.35 ? wob : 0));
+        t.ee.setText(face(-c.push)).setPosition(ev.c.x + 34 + (c.push > 0.35 ? wob : 0), ev.c.y - 96 + (c.push < -0.35 ? wob : 0)); }
     }
     // 끝난 막대: 자리를 지키며 흐리게 + 결과 한 마디(1.3초)
     for (const [uid, sl] of slots) {
@@ -1325,7 +1348,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.cheerNowT.setVisible(!!N); if (N) this.cheerNowT.setPosition(P.cx - P.w / 2 - 10, N.y + 24).setScale(1 + 0.08 * Math.sin(this.time.now / 60));
       if (N) f.setVisible(false);
       else if (worst) { const bob = Math.abs(Math.sin(this.time.now / 170)) * 11; f.setVisible(true).setPosition(P.cx - P.w / 2 - 18 - bob, worst.y + 2); } else f.setVisible(false); }
-    for (const [uid, t] of this.clashTexts) if (!seen.has(uid)) { t.n.destroy(); t.p.destroy(); t.l.destroy(); t.r.destroy(); t.m.destroy(); this.clashTexts.delete(uid); }
+    for (const [uid, t] of this.clashTexts) if (!seen.has(uid)) { t.n.destroy(); t.p.destroy(); t.l.destroy(); t.r.destroy(); t.m.destroy(); t.eu?.destroy(); t.ee?.destroy(); this.clashTexts.delete(uid); }
   }
 
   enemyDeath(v, e) {
@@ -1579,14 +1602,20 @@ export default class GauntletScene extends Phaser.Scene {
       case 'gang': { const e = this.eViews.get(ev.eid); if (e) this.say(e.c.x, e.c.y - 110, '같이 덤벼!', 0xc4a6ff, { size: 16, hold: 480 }); break; }
       case 'clashWin': { { const u = s.field.find((x) => x.uid === ev.uid); if (u) this.ticker(`💪 ${u.stats.name} 힘싸움 승리!`, '#ffd84d'); }
         const e = this.eViews.get(ev.eid), a = this.uViews.get(ev.uid);
-        if (e) { e.kick = { t: 0, dur: 0.42, px: 84 }; this.fx.impact(e.c.x - 20, e.c.y - 20, 0xffd84d, 1.3); this.knockDown(e); }
+        if (e) { e.kick = { t: 0, dur: ev.finisher ? 0.6 : 0.42, px: ev.finisher ? 190 : 84 }; this.fx.impact(e.c.x - 20, e.c.y - 20, 0xffd84d, ev.finisher ? 2 : 1.3); this.knockDown(e); this.floatAt(e.c.x + 20, e.c.y - 150, '😵', '#ffffff', 30); }
+        if (ev.finisher) {   // 결정타: 멀리 날아가 뒤에 선 적과 쿵
+          this.slow = Math.max(this.slow ?? 0, 0.35); this.cameras.main.flash(120, 255, 240, 190); try { navigator.vibrate?.([20, 40, 30]); } catch { /* 없음 */ }
+          if (e) this.say(e.c.x - 40, e.c.y - 170, '날려 버렸다!!', 0xfff3b0, { size: 26, force: true });
+          const b = ev.finisher.bump != null ? this.eViews.get(ev.finisher.bump) : null;
+          if (b) this.time.delayedCall(220, () => { if (!b.c?.scene) return; b.kick = { t: 0, dur: 0.3, px: 40 }; this.fx.impact(b.c.x - 20, b.c.y - 20, 0xffffff, 1.2); this.floatAt(b.c.x, b.c.y - 130, '쿵! 💫', '#ffe9a0', 22); sfx('slam'); });
+        }
         if (a) { a.lunge = { t: 0, dur: 0.3, reach: 36 }; a.rig?.inst.play(a.rig.inst.anims.attack2 ? 'attack2' : 'attack'); this.say(a.c.x + 30, a.c.y - 120, '밀어붙이기!', 0xffd84d, { size: 20 }); }
         this.spot([a, e], 480);
         this.cameras.main.shake(160, 0.005); sfx('slam'); break;
       }
       case 'clashLose': { { const u = s.field.find((x) => x.uid === ev.uid); if (u) this.ticker(`😣 ${u.stats.name} 힘싸움에서 밀림`, '#ff8a7a'); }
         const e = this.eViews.get(ev.eid), a = this.uViews.get(ev.uid);
-        if (a) { a.kick = { t: 0, dur: 0.42, px: -80 }; this.fx.impact(a.c.x + 20, a.c.y - 20, 0xff6b5a, 1.2); this.say(a.c.x, a.c.y - 120, '밀렸다!', 0xff8a7a, { size: 18 }); this.knockDown(a); }
+        if (a) { a.kick = { t: 0, dur: 0.42, px: -80 }; this.fx.impact(a.c.x + 20, a.c.y - 20, 0xff6b5a, 1.2); this.say(a.c.x, a.c.y - 120, '밀렸다!', 0xff8a7a, { size: 18 }); this.knockDown(a); this.floatAt(a.c.x - 20, a.c.y - 156, '😵 털썩', '#ffd0c8', 22); }
         if (e) { e.lunge = { t: 0, dur: 0.3, reach: -36 }; e.rig?.inst.play('attack'); }
         this.cameras.main.shake(140, 0.004); sfx('slam'); break;
       }
@@ -3450,8 +3479,12 @@ export default class GauntletScene extends Phaser.Scene {
     let hints = null;
     if (s.result === 'lose' && !s.quit) { try { hints = pickHints(hintContext(s, this.D, this.save, { stageId: this.stageId, special: s.special ?? null, tier: s.tier, why: s.why, cmdLeft: commandLeft(s, this.D) }), this.D.hints, Math.floor(Date.now() / 1000)); } catch (err) { console.warn('hints', err); } }
     if (candidates.length && !s.special) setCarry(this.save, this.D, this.stageId, candidates[0]);
+    // 사연 판을 처음 깸: 사연 동물과 정이 들고(♥), 승리 컷신을 본 뒤 결과 화면으로
+    const storyFavor = s.result === 'clear' && !s.special ? storyReward(this.save, this.D, this.stageId) : [];
+    const outro = s.result === 'clear' && !s.special && storyPending(this.save, this.D, this.stageId, 'outro');
+    const toResult = (data) => (outro ? this.scene.start('Story', { stageId: this.stageId, parts: ['outro'], favor: storyFavor, next: ['Result', data] }) : this.scene.start('Result', data));
     writeSave(this.registry.get('storage'), this.save);
-    this.time.delayedCall(s.result === 'clear' ? 2600 + Math.max(0, this.finaleLeft() - 1150) : 1600, () => this.scene.start('Result', { report, candidates, special: s.special ?? null, dailyIn: this.bootData?.daily ?? null, why: s.result === 'lose' && !s.quit ? s.why ?? null : null, hints, stageId: this.stageId, wave: Math.min(s.enc + 1, s.plan.length), total: s.plan.length, life: s.life, gauntlet: true, hard: s.hard, tier: s.tier, meter: this.meterRun ? { run: this.meterRun, last: this.meterLast, names: Object.fromEntries(this.meterNames ?? []), runNames: Object.fromEntries(this.meterRunNames ?? []) } : null }));
+    this.time.delayedCall(s.result === 'clear' ? 2600 + Math.max(0, this.finaleLeft() - 1150) : 1600, () => toResult({ report, candidates, special: s.special ?? null, dailyIn: this.bootData?.daily ?? null, why: s.result === 'lose' && !s.quit ? s.why ?? null : null, hints, stageId: this.stageId, wave: Math.min(s.enc + 1, s.plan.length), total: s.plan.length, life: s.life, gauntlet: true, hard: s.hard, tier: s.tier, meter: this.meterRun ? { run: this.meterRun, last: this.meterLast, names: Object.fromEntries(this.meterNames ?? []), runNames: Object.fromEntries(this.meterRunNames ?? []) } : null }));
   }
 }
 

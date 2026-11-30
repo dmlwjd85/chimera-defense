@@ -503,6 +503,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.gold += eco(state, data, 'startGold') ?? 0;   // 특성 '씨앗 주머니'
   state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
   if (opts.duel) { state.duel = { ...opts.duel }; state.life = state.maxLife = 99; }
+  state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
   const lvStage = (id) => { const lv = state.levels[id] ?? 1; return lv >= g.growLv.adult ? 'adult' : lv >= g.growLv.teen ? 'teen' : g.startStage; };
@@ -662,6 +663,8 @@ export function refreshMods(state, data) {
       u.dmgK = tn?.mul ?? 1;   // 역할 균형: 종마다 곱하는 피해 배수
       if (tn) for (const k of ['hp', 'dmg', 'interval', 'taken']) if (tn[k]) m[k] = (m[k] ?? 0) + tn[k];
       if (u.trained) m.dmg = (m.dmg ?? 0) + u.trained * g.trainDmg;
+      // 사연 동물(2026-11-30 "해당 스테이지에서 그 동물을 뽑으면 10프로 버프"): 그 판의 주인공 종은 체력·피해 +storyBuff%
+      if (u.kind === 'base' && state.storyAnimals?.includes(u.speciesId)) { const sb = g.storyBuff ?? 10; m.dmg = (m.dmg ?? 0) + sb; m.hp = (m.hp ?? 0) + sb; }
       { const f = fm.byUid[u.uid]; if (f) for (const k of ['dmg', 'taken', 'interval']) if (f[k]) m[k] = (m[k] ?? 0) + f[k]; }
       if (state.duel) m.hp = (m.hp ?? 0) + (state.duel.hpMul - 1) * 100;
       if (u.kind === 'weak') { const up = (u.copy?.power ?? 0) + growPct(state, data, u); if (up) { m.hp = (m.hp ?? 0) + up; m.dmg = (m.dmg ?? 0) + up; } }   // 슬라임: 변신한 힘 + 자람
@@ -940,7 +943,10 @@ export function cheerClash(state, uid, data = null, quality = 'good') {
   const extra = data ? eco(state, data, 'cheerTaps') ?? 0 : 0;
   const T = { perfect: 0.08, good: 0.045, miss: 0.015, ...(data ? gcfg(data).cheerTiming ?? {} : {}) };
   const q = T[quality] != null ? quality : 'good';
-  c.push = Math.min(0.95, c.push + T[q] * (extra ? 1.5 : 1));
+  // 결정타(2026-11-30 "힘싸움 게이지 좀 더 살리기"): 막대가 finisher.at 이상일 때 톡 하면(빗나감 빼고) 바로 밀어붙여 끝냄 — 이긴 적 뒤에 선 적도 부딪혀 잠깐 비틀
+  const fin = data ? gcfg(data).finisher ?? null : null;
+  if (fin && c.push >= fin.at && q !== 'miss') { c.finisher = true; c.push = 1.5; }
+  else c.push = Math.min(0.95, c.push + T[q] * (extra ? 1.5 : 1));
   state.cheerQ ??= { perfect: 0, good: 0, miss: 0 }; state.cheerQ[q] = (state.cheerQ[q] ?? 0) + 1;
   state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers, q });
   return { ok: true, left: 8 + extra - state.cheers, q };
@@ -1198,7 +1204,15 @@ function updateClashes(state, data, d, g) {
       c.push = 0;
       const a = hurtEnemy(state, data, e, effDamage(u) * g.clashBonus * matchK(state, data, u, e).mult, u, false, { big: true, cause: 'clash' });
       if (aliveE(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, (e.boss ? g.clashStun * 0.4 : g.clashStun) + (eco(state, data, 'clashStun') ?? 0)); e.gauge = 0; }
-      dstat(state, 'clashW'); state.events.push({ type: 'clashWin', uid: u.uid, eid: e.eid, dmg: Math.round(a) });
+      let fin2 = null;
+      if (c.finisher) {   // 결정타: 날아간 적이 같은 줄 뒤에 선 적과 부딪힘(잠깐 비틀)
+        c.finisher = false;
+        const behind = state.enemies.filter((x) => aliveE(x) && x !== e && laneOf(x.seat) === laneOf(e.seat) && colOf(x.seat) > colOf(e.seat)).sort((p, q2) => colOf(p.seat) - colOf(q2.seat))[0];
+        if (behind) behind.stunLeft = Math.max(behind.stunLeft ?? 0, (g.finisher?.stun ?? 0.3) * (behind.boss ? 0.4 : 1));
+        fin2 = { bump: behind?.eid ?? null };
+        dstat(state, 'finisher');
+      }
+      dstat(state, 'clashW'); state.events.push({ type: 'clashWin', uid: u.uid, eid: e.eid, dmg: Math.round(a), ...(fin2 ? { finisher: fin2 } : {}) });
       say(state, `${u.stats.name} 힘겨루기 승! → ${e.name} ${Math.round(a)}`);
     } else if (c.push <= -1) {
       c.push = 0;

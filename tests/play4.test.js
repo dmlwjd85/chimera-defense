@@ -275,3 +275,36 @@ test('지구본 추천: 비었거나 약한 열을 채우는 후보를 고름', 
   assert.equal(globeAdvice(st2, D).col, 2);
   assert.equal(globeAdvice({ field: [], bench: [], offer: { globe: [] } }, D), null);
 });
+
+test('결정타: 막대가 80% 이상일 때 톡 하면 바로 이기고, 뒤에 선 적이 잠깐 비틀', () => {
+  const D = loadData();
+  const st = G.createGauntlet(D, 'forest-2', 77, { pool: ['dog', 'bighorn', 'fox', 'rabbit', 'crow', 'rooster'], levels: Object.fromEntries(D.units.map((u) => [u.id, 6])) });
+  G.nextEncounter?.(st, D);
+  let c = null, guard = 0;
+  while (st.phase === 'fight' && (!c || st.charging) && guard++ < 4000) { G.tickGauntlet(st, D, 0.05); st.events.length = 0; c = (st.clashes ?? [])[0] ?? null; }
+  assert.ok(c, '힘싸움이 붙음');
+  const e = st.enemies.find((x) => x.eid === c.eid);
+  e.hp = e.maxHp = 99999;
+  c.push = 0.5; st.cheerAt = -9;
+  assert.equal(G.cheerClash(st, c.uid, D, 'perfect').ok, true);
+  assert.ok(c.push <= 0.95 && !c.finisher, '80% 아래에서는 보통 응원');
+  c.push = 0.85; st.cheerAt = -9;
+  G.cheerClash(st, c.uid, D, 'miss'); assert.ok(!c.finisher, '빗나가면 결정타 아님');
+  c.push = 0.85; st.cheerAt = -9;
+  G.cheerClash(st, c.uid, D, 'good'); assert.equal(c.finisher, true);
+  st.events.length = 0; G.tickGauntlet(st, D, 0.05);
+  const win = st.events.find((x) => x.type === 'clashWin');
+  assert.ok(win?.finisher, '결정타 표시가 붙은 승리');
+});
+
+test('사연 동물: 그 판의 주인공 종은 체력·피해 +10%', () => {
+  const D = loadData();
+  const mk = (story) => G.createGauntlet(D, 'forest-1', 5, { pool: ['rooster', 'dog', 'fox'], story, levels: {} });
+  const a = mk([]), b = mk(['rooster']);
+  G.refreshMods(a, D); G.refreshMods(b, D);
+  const ua = a.field.find((u) => u.speciesId === 'rooster'), ub = b.field.find((u) => u.speciesId === 'rooster');
+  assert.ok(ub.maxHp > ua.maxHp * 1.05, `체력 ${ua.maxHp} → ${ub.maxHp}`);
+  assert.equal((ub.mods?.dmg ?? 0) - (ua.mods?.dmg ?? 0), 10);
+  const da = a.field.find((u) => u.speciesId === 'dog'), db = b.field.find((u) => u.speciesId === 'dog');
+  assert.equal(da.maxHp, db.maxHp);
+});

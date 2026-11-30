@@ -8,10 +8,10 @@ import { gradeOfChimera, chimeraCfg } from './chimeraGrade.js';
 
 export const STAGE_LABEL = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
 export const STYLE_LABEL = {
-  bruiser: '🛡 브루저 — 앞줄에서 막아 줘요',
-  skirm: '⚔ 딜러 — 뒤를 노리며 때려요',
-  ranged: '🏹 원거리 딜러 — 멀리서 쏴요',
-  support: '✚ 서포터 — 동료를 도와요',
+  bruiser: '🛡 브루저 — 1열에서 막기',
+  skirm: '⚔ 딜러 — 2열에서 때리기',
+  ranged: '🏹 원거리 딜러 — 3열에서 멀리 때리기',
+  support: '✚ 서포터 — 3열에서 응원하기',
 };
 const ROLE_LABEL = { bruiser: '맷집', dealer: '딜러', technician: '기술', buffer: '응원', weak: '슬라임' };
 

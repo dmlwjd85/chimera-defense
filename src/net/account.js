@@ -5,7 +5,7 @@ import { setSaveListener } from '../logic/meta.js';
 import { pickSource, progressOf } from '../logic/cloud.js';
 
 const UPLOAD_DELAY = 8000;   // 저장이 몰릴 때 8초에 한 번만 올림
-let cfgP = null, fb = null, user = null, timer = null, pending = null;
+let cfgP = null, fb = null, user = null, timer = null, pending = null, uploadedAt = 0, cloudProg = null;
 const watchers = new Set();
 
 /** 공개 웹 설정 읽기. apiKey·projectId가 없으면 null */
@@ -73,12 +73,16 @@ export async function uploadNow(save) {
   if (!fb || !user || !save) return false;
   const p = progressOf(save);
   await fb.store.setDoc(ref(), { save: JSON.stringify(save), at: p.at || Date.now(), stars: p.stars, cleared: p.cleared, name: shortName(user), v: 1 });
+  uploadedAt = Date.now(); cloudProg = p;
   return true;
 }
+/** 이번 실행에서 계정에 마지막으로 올린 시각(없으면 0) */
+export const lastUpload = () => uploadedAt;
 
 /** 로그인 직후: 기기·계정 기록을 비교해 할 일을 돌려줌 ('upload'면 이미 올림) */
 export async function reconcile(local) {
   const cloud = await readCloud();
+  cloudProg = cloud ? progressOf(cloud) : null;
   const act = pickSource(local, cloud);
   if (act === 'upload') await uploadNow(local);
   return { act, cloud, local: progressOf(local), remote: progressOf(cloud) };
@@ -88,6 +92,9 @@ export async function reconcile(local) {
 export function startSync() {
   setSaveListener((s) => {
     if (!user) return;
+    // 별·깬 판이 계정 기록보다 줄어든 저장(초기화·기록 사라짐)은 올리지 않음 → 계정 기록이 남아 다음 로그인 때 고를 수 있음
+    const p = progressOf(s);
+    if (cloudProg && (p.stars < cloudProg.stars || p.cleared < cloudProg.cleared)) return;
     pending = s;
     if (timer) return;
     timer = setTimeout(() => { timer = null; const x = pending; pending = null; uploadNow(x).catch(() => {}); }, UPLOAD_DELAY);

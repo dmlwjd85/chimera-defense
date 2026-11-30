@@ -259,3 +259,19 @@ test('유물은 15개까지: 가득이면 하나를 내려놓아야 받고, 무�
   assert.equal(st2.stage.id, 'forest-2');
   assert.deepEqual(st2.relics, all.slice(0, 5));
 });
+
+test('지구본 추천: 비었거나 약한 열을 채우는 후보를 고름', async () => {
+  const { globeAdvice, homeCol, COL_NAMES } = await import('../src/logic/gauntlet.js');
+  const D = (await import('../tools/sim.mjs')).loadData();
+  const mk = (id) => ({ kind: 'base', speciesId: id, stage: 'adult', stats: D.unitById[id] });
+  const ids = D.units.map((u) => u.id), byCol = (c) => ids.filter((id) => homeCol(mk(id)) === c);
+  assert.ok(byCol(0).length && byCol(1).length && byCol(2).length);
+  // 1열(막기)이 하나도 없는 팀 → 막는 후보를 추천
+  const st = { field: [mk(byCol(1)[0]), mk(byCol(2)[0])], bench: [null], offer: { globe: [{ speciesId: byCol(1)[1] }, { speciesId: byCol(0)[0] }, { speciesId: byCol(2)[1] }] } };
+  const a = globeAdvice(st, D);
+  assert.equal(a.index, 1); assert.equal(a.col, 0); assert.ok(a.why.includes(COL_NAMES[0]) && a.why.includes('비었'));
+  // 세 열이 다 있으면 마릿수가 적은 열
+  const st2 = { field: [mk(byCol(0)[0]), mk(byCol(0)[1] ?? byCol(0)[0]), mk(byCol(1)[0]), mk(byCol(1)[1]), mk(byCol(2)[0])], bench: [], offer: { globe: [{ speciesId: byCol(0)[0] }, { speciesId: byCol(2)[1] }] } };
+  assert.equal(globeAdvice(st2, D).col, 2);
+  assert.equal(globeAdvice({ field: [], bench: [], offer: { globe: [] } }, D), null);
+});

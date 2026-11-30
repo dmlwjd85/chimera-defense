@@ -1044,6 +1044,34 @@ export function mealInfo(u, data) {
   return { meals, need, left: need - meals, next: NEXT[u.stage] };
 }
 
+/** 세 열의 이름(화면 공통): 1열 막기 · 2열 때리기 · 3열 응원하기 */
+export const COL_NAMES = ['1열 막기', '2열 때리기', '3열 응원하기'];
+export const COL_ICONS = ['🛡', '⚔', '✚'];
+/** 그 동물이 설 열(0·1·2): 추천 배치(autoSeat)가 먼저 세우는 열 */
+export const homeCol = (u) => (STRICT_COLS[baseStyle(u)] ?? STRICT_COLS.skirm)[0];
+/**
+ * 지구본 후보 가운데 누구를 데려올까(2026-11-30 "추천도 해줘. 없거나 약한 라인쪽으로").
+ * 우리 편(싸우는 동물 + 대기 케이지)을 열마다 세어, 비었거나(마릿수 0) 가장 약한(힘 = 체력 × 초당 피해 합) 열을 채우는 후보를 고름.
+ * { index, col, why, cols: 후보마다 설 열, count: 열마다 마릿수 } · 후보가 없으면 null
+ */
+export function globeAdvice(state, data) {
+  const cands = state.offer?.globe ?? [];
+  if (!cands.length) return null;
+  const team = [...state.field, ...(state.bench ?? [])].filter(Boolean);
+  const count = [0, 0, 0], power = [0, 0, 0];
+  for (const u of team) { const c = homeCol(u); count[c]++; power[c] += powerOf(u.stats); }
+  const cols = cands.map((c) => homeCol({ kind: 'base', speciesId: c.speciesId, stats: data.unitById[c.speciesId] }));
+  let best = 0;
+  for (let i = 1; i < cands.length; i++) {
+    const a = cols[i], b = cols[best];
+    if (count[a] < count[b] || (count[a] === count[b] && power[a] < power[b])) best = i;
+  }
+  const col = cols[best], sp = data.unitById[cands[best].speciesId];
+  const weakest = [0, 1, 2].every((c) => c === col || count[col] < count[c] || (count[col] === count[c] && power[col] <= power[c]));
+  const why = count[col] === 0 ? `${COL_NAMES[col]} 자리가 비었어요` : weakest ? `${COL_NAMES[col]} 쪽이 가장 약해요` : `${COL_NAMES[col]} 쪽을 채워요`;
+  return { index: best, col, name: sp?.name ?? '', why, cols, count };
+}
+
 export function recommendReward(state, data) {
   const o = state.offer;
   if (!o || o.taken) return null;
@@ -1927,7 +1955,7 @@ export function lossWhy(state, data) {
   const g = gcfg(data), spec = state.plan?.[state.enc], fc = g.formation;
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
-  if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 맨 앞줄에 세워요');
+  if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
   if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
     const want = Object.keys(fc.beats).find((k) => fc.beats[k] === state.form.e), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = { wall: '브루저 셋', rush: '돌격 딜러 셋', camp: '원거리·응원 셋' }[want];

@@ -34,6 +34,8 @@ const config = {
   height: 720 * K,
   backgroundColor: '#1b1f24',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+  // 프레임 시간 고르기(smoothStep)를 끔: 켜 두면 잠깐 끊긴 뒤 그 시간을 다음 10프레임에 나눠 얹어 전투가 2~3배로 빨라졌다 돌아옴(2026-11-30)
+  fps: { smoothStep: false },
   scene: [BootScene, TitleScene, StageSelectScene, BattleScene, ResultScene, CodexScene, UnlockScene, TalentScene, OpeningScene, DeckScene, GauntletScene, DuelScene, GardenScene, HomeOverlay]
 };
 

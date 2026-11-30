@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import { button, style } from './ui.js';
 import { homeBtnVisible, leaveHome } from '../logic/homeBtn.js';
+import { saveHealth } from '../logic/meta.js';
 
 export default class HomeOverlay extends Phaser.Scene {
   constructor() { super({ key: 'HomeOverlay', active: false }); }
@@ -13,6 +14,8 @@ export default class HomeOverlay extends Phaser.Scene {
     const B = typeof __BUILD__ !== 'undefined' ? __BUILD__ : { at: 'dev', sha: '' };
     this.ver = this.add.text(1274, 716, `v ${B.at}${B.sha ? ' · ' + B.sha : ''}`, style(11, '#c8d2e0', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 1).setDepth(30).setAlpha(0.7).setInteractive();
     this.ver.on('pointerdown', () => { this.tweens.killTweensOf(this.ver); this.ver.setScale(1.6).setAlpha(1); this.tweens.add({ targets: this.ver, scale: 1, alpha: 0.7, delay: 1800, duration: 300 }); });
+    // 기기 저장이 안 될 때(자리 모자람 · 사생활 보호 모드)만 보이는 경고
+    this.saveWarn = this.add.text(640, 6, '⚠ 이 기기에 저장이 안 되고 있어요 — 저장 공간이나 사생활 보호 모드를 확인해요', style(13, '#ffe0d0', { backgroundColor: '#7a1f1fdd', padding: { x: 10, y: 4 } })).setOrigin(0.5, 0).setDepth(40).setVisible(false);
     this.ask = null;
   }
 
@@ -21,6 +24,7 @@ export default class HomeOverlay extends Phaser.Scene {
   update() {
     const keys = this.activeKeys();
     const show = homeBtnVisible(keys);
+    if (this.saveWarn.visible !== !saveHealth.ok) this.saveWarn.setVisible(!saveHealth.ok);
     this.btn.setVisible(show);
     if (!show) this.closeAsk();
     // 다른 장면이 새로 켜져도 늘 맨 위

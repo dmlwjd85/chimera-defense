@@ -2158,7 +2158,10 @@ export function buyExtraReward(state, data) {
 }
 
 /** Take one reward. kind 'globe' (arg = candidate index), 'food' (arg = uid), 'relic' (arg = relic id). */
-export function takeReward(state, data, kind, arg) {
+/** 유물 최대 개수(2026-11-30 "유물의 개수는 열다섯 개로 제한"): 가득 차면 새 유물을 받을 때 하나를 내려놓음 */
+export const relicMax = (data) => gcfg(data).relicMax ?? 15;
+export const relicsFull = (state, data) => (state.relics ?? []).length >= relicMax(data);
+export function takeReward(state, data, kind, arg, drop = null) {
   const o = state.offer;
   if (state.phase !== 'regroup' || !o) return fail('noOffer');
   if (o.taken) return fail('taken');
@@ -2194,6 +2197,14 @@ export function takeReward(state, data, kind, arg) {
   }
   if (kind === 'relic') {
     if (!o.relic?.includes(arg)) return fail('notFound');
+    // 가득 찼으면 내려놓을 유물(drop)을 골라야 받음
+    if (relicsFull(state, data)) {
+      if (!drop || !state.relics.includes(drop)) return fail('relicFull');
+      const old = data.relicById[drop];
+      state.relics.splice(state.relics.indexOf(drop), 1);
+      if (old?.eco?.life) { state.maxLife = Math.max(1, state.maxLife - old.eco.life); state.life = Math.min(state.life, state.maxLife); }
+      state.events.push({ type: 'relicDrop', id: drop });
+    }
     state.relicOffer = o.relic;
     const r = chooseRelic(state, data, arg);
     if (!r.ok) return r;

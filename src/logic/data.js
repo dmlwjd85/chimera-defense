@@ -37,6 +37,7 @@ export function buildData(raw) {
     tales: raw.tales ?? {}, talents: raw.talents ?? { branches: [], costs: [] }, talentById: Object.fromEntries((raw.talents?.branches ?? []).flatMap((b) => b.nodes.map((n, i) => [n.id, { ...n, branch: b.id, index: i }]))), relicCfg: raidRelics(raw), relicById: Object.fromEntries((raidRelics(raw).relics ?? []).map((r) => [r.id, r])),
     unitById: indexById(units), recipeById: indexById([...recipes, ...crossRecipes]),
     enemyById: indexById(enemies), stageById: indexById(stages),
+    story: raw.story && typeof raw.story === 'object' ? raw.story : null,   // 오프닝·스테이지 사연(public/data/story.json)
     battlefield: raw.battlefield ?? null,
     formation: raw.formation && typeof raw.formation === 'object' ? raw.formation : null,   // 배치·역할 구성 보너스(public/data/formation.json, 없으면 꺼짐)
     ultimates: raw.ultimates && typeof raw.ultimates === 'object' ? raw.ultimates : null,   // 역할별 필살기(public/data/ultimates.json, 없으면 예전 규칙)

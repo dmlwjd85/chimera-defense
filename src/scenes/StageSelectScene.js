@@ -9,6 +9,8 @@ import { DAILY_RULES, dailyOf, endlessStages } from '../logic/gauntlet.js';
 import { VIEW, talentsView, shopView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
 import { sfx, unlockAudio } from './sfx.js';
+import { startStage } from './StoryScene.js';
+import { storyOf } from '../logic/stageStory.js';
 
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
 const BOSS_ROLE = {
@@ -150,7 +152,7 @@ export default class StageSelectScene extends Phaser.Scene {
     this.sel.clear().lineStyle(3, 0xffd84d, 1).strokeRoundedRect(p.x - 2, p.y - 2, p.W + 4, p.H + 4, 12);
     this.detail.removeAll(true);
     this.picked = c.st?.id ?? null;
-    this.goBtn?.destroy(); this.goBtn = null;
+    this.goBtn?.destroy(); this.goBtn = null; this.storyBtn?.destroy(); this.storyBtn = null;
     const add = (o) => { this.detail.add(o); return o; };
     const x = 60, y = 504;
     const info = c.st ?? c.road;
@@ -187,7 +189,14 @@ export default class StageSelectScene extends Phaser.Scene {
     const sp = (cfg.spells?.list ?? []).find((s) => s.stage === st.id);
     if (sp) add(this.add.text(mid, y + 106, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
     if (false && i > 0 && open) add(this.add.text(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa')));
-    this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => this.scene.start('Gauntlet', { stageId: st.id }), { size: open ? 24 : 16, fill: open ? 0x3a7bd5 : 0x333333 });
+    this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, fill: open ? 0x3a7bd5 : 0x333333 });
     this.goBtn.setEnabled(open);
+    // 사연 친구(이 판에 꼭 함께 가는 동물) + 📖 사연 다시 보기
+    { const sy = storyOf(data, st.id);
+      if (sy) {
+        add(this.add.text(1130, y + 12, `📖 사연 친구 ${sy.animals.map((id) => data.unitById[id].name).join(' · ')}`, style(13, '#ffe27a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5));
+        if (open && save.storySeen?.[st.id]?.intro) { this.storyBtn?.destroy(); this.storyBtn = button(this, 1130, y + 108, 190, 28, '📖 사연 다시 보기', () => this.scene.start('Story', { stageId: st.id, parts: rec?.cleared && save.storySeen?.[st.id]?.outro ? ['intro', 'outro'] : ['intro'], replay: true, next: ['StageSelect', {}] }), { size: 13, fill: 0x4a3a1d, stroke: 0xffe27a }); }
+        else { this.storyBtn?.destroy(); this.storyBtn = null; }
+      } else { this.storyBtn?.destroy(); this.storyBtn = null; } }
   }
 }

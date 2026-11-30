@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONT, makeT } from '../text.js';
-import { loadSave } from '../logic/meta.js';
+import { loadSave, saveHealth } from '../logic/meta.js';
 import { preloadRigs } from './rigs.js';
 import { rotateCrumbs } from './debug.js';
 import { PFX } from './fx.js';
@@ -57,6 +57,9 @@ export default class BootScene extends Phaser.Scene {
     let storage = null;
     try { storage = window.localStorage; } catch { storage = null; }
     this.registry.set('storage', storage);
+    // 기기 저장 지키기: 브라우저가 공간이 모자랄 때 이 게임 기록을 먼저 지우지 않게 요청(설치한 앱·자주 쓰는 사이트는 허락됨)
+    try { navigator.storage?.persist?.().catch(() => {}); } catch { /* 없는 브라우저 */ }
+    try { storage.setItem('chimera-save-probe', '1'); storage.removeItem('chimera-save-probe'); } catch { saveHealth.ok = false; }
     this.registry.set('save', loadSave(storage));
     document.title = T('title.pageTitle');
     const q = new URLSearchParams(location.search);

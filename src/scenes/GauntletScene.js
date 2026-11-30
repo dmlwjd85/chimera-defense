@@ -7,7 +7,7 @@ import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
-import { roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
@@ -45,7 +45,7 @@ const PLAN_BTNS = [['front', '💪 앞싸움'], ['hunt', '🎯 노리기'], ['gu
 const STANCE_NAME = { tank: '🛡 탱', deal: '⚔ 딜', support: '✚ 서폿' };
 const STANCE_COL = { tank: 0xffd84d, deal: 0xff6b5a, support: 0x7ddc6f };
 const STYLE_ICON = { bruiser: '🛡', skirm: '⚔', ranged: '🏹', support: '✚' };
-const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 딜러', technician: '🎯 기술', buffer: '🎺 응원', weak: '약체' };
+const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 때리기', technician: '🎯 기술 때리기', buffer: '🎺 응원하기', weak: '약체' };
 const MERGE_NAME = { evolve: '진화', spirit: '신화급!', chimera: '키메라!', weak: '🧬 슬라임…', reslime: '🫠 다시 합성', swap: '자리 바꾸기' };
 // 자리: 0~2 앞줄, 3~5 뒷줄. 세 줄 깊이(위·가운데·아래)를 살짝 엇갈려 세움
 // 3×3 자리(seat = 열×3 + 라인): 1열 브루저 · 2열 딜러 · 3열 응원. 정비 때 칸, 교전 때는 라인별로 가운데에 모여 붙음
@@ -108,6 +108,9 @@ function relicSimple(r) {
   for (const k of Object.keys(r.eco ?? {})) if (ECO[k]) out.push(ECO[k]);
   return [...new Set(out)].slice(0, 3).join('\n') || r.desc;
 }
+
+/** 한 프레임에 흐를 수 있는 가장 긴 시간(초). 20프레임까지는 제 속도, 그보다 느리면 빨리 감지 않고 천천히 */
+const FRAME_CAP = 0.05;
 
 export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
@@ -426,7 +429,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 같은 동물을 확정으로 줘서 진화를 배우게
       const young = s.field.find((u) => u.kind === 'base' && u.stage === 'young');
       if (young && s.offer && !s.offer.taken) s.offer.globe[0] = { speciesId: young.speciesId, traits: [] };
-      next(3, '✋ 동물을 끌어서 자리를 바꿔 보세요 (🛡 브루저는 1열)', 360, 330);
+      next(3, '✋ 동물을 끌어서 자리를 바꿔 보세요 (🛡 1열 막기 · ⚔ 2열 때리기 · ✚ 3열 응원하기)', 360, 330);
     } else if (ev === 'moved' && t.step === 3) next(4, '🌐 동물 → 같은 동물을 데려와 겹치면 진화!', 774, 300);
     else if (ev === 'evolve' && t.step === 4) next(5, '좋아요! ▶ 다음', 1150, 690);
     else if (ev === 'next' && t.step === 5) next(6, '');
@@ -981,7 +984,7 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- frame ----------
   update(time, delta) {
     if (!this.state) return;
-    const real = Math.min(delta / 1000, 0.1);
+    const real = Math.min(delta / 1000, FRAME_CAP);   // 끊긴 프레임은 그만큼 흘려보냄(몰아서 따라잡지 않음)
     this.realDt = real;
     this.rewardGlobe?.update(real); this.bigGlobe?.update(real);
     if (this.globeSpin && (this.globeSpinLeft ?? 0) > 0) { this.globeSpinLeft -= real; if (this.globeSpinLeft <= 0) this.finishGlobeSpin?.(); }
@@ -1704,8 +1707,31 @@ export default class GauntletScene extends Phaser.Scene {
     }
     // 표적 찍기: 적 뒤에 치유·응원꾼이 있으면 알려 줌
     if (!s.duel && commandLeft(s, this.D) > 0 && !commandTarget(s) && s.encTime > 4 && s.enemies.some((e) => e.hp > 0 && (e.heal || e.style === 'support' || e.style === 'ranged'))) return this.guideSay('cmd', '적을 톡 누르면(또는 🎯 표적) 다 같이 그 적부터 쳐요 — 뒤에서 쏘거나 치료하는 적부터!');
-    if (s.field.some((u) => u.suppressed)) return this.guideSay('sup', '⛓ 제압당했어요 — 다음 정비 때 그 라인에 🛡 브루저를 세워요');
+    if (s.field.some((u) => u.suppressed)) return this.guideSay('sup', '⛓ 제압당했어요 — 다음 정비 때 그 라인에 🛡 브루저를 세워요');    // 관전 포인트(2026-11-30 "전투에 도움 되는 힌트로 게임의 재미를 느낄 수 있게"): 지금 벌어지는 일이 왜 그런지 한 줄씩, 한 판에 한 번만
+    const tip = this.fightTip();
+    if (tip && !(this.tipSeen ??= new Set()).has(tip[0])) {
+      const was = this.guideAny;
+      this.guideSay('tip-' + tip[0], tip[1]);
+      if (this.guideAny !== was) this.tipSeen.add(tip[0]);
+    }
   }
+  /** 지금 전투에서 눈여겨볼 것 하나: [열쇠, 글] 또는 null (힘싸움 규칙: 힘 = 때리는 힘 × 남은 체력, 1열이 아니면 약함, 이기면 ×1.5 + 비틀) */
+  fightTip() {
+    const s = this.state, cl = s.clashes ?? [];
+    const U = (c) => s.field.find((u) => u.uid === c.uid);
+    const win = cl.find((c) => c.push > 0.55);
+    if (win) return ['clashWin', `힘싸움 거의 이겼어요! 끝까지 밀면 적이 비틀 + 큰 한 방(×${gcfg(this.D).clashBonus})`];
+    const tired = cl.find((c) => c.push < -0.2 && U(c) && U(c).hp < U(c).maxHp * 0.45);
+    if (tired) return ['clashHp', '힘싸움은 남은 체력만큼 세요 — ✚ 응원하기 친구가 채워 주면 다시 밀어요'];
+    const back = cl.find((c) => U(c) && Math.floor(U(c).seat / 3) > 0);
+    if (back) return ['clashSeat', '1열이 아닌 🛡 막기 친구는 힘싸움이 약해요 — 다음 정비 때 1열로'];
+    if (cl.length >= 2 && cl.some((c) => c.push > 0.2) && cl.some((c) => c.push < -0.2)) return ['clashSplit', '한 줄은 밀고 한 줄은 밀려요 — 밀리는 쪽 막대를 톡! 해서 버텨요'];
+    const lanes = [0, 1, 2].filter((l) => !s.field.some((u) => !u.down && u.seat % 3 === l));
+    if (lanes.length && s.encTime > 3) return ['emptyLane', '한 줄을 비우면 나머지 줄 힘이 세져요 — 대신 그 줄은 뚫린 길!'];
+    if (s.encTime > 8 && s.enemies.filter((e) => e.hp > 0 && e.stunLeft > 0).length >= 2) return ['stun', '💫 비틀거리는 적은 힘도 빠져요 — 지금이 밀 때!'];
+    return null;
+  }
+
   guideRegroup() {
     const s = this.state, D = this.D;
     if (!this.guideOn()) return;
@@ -2709,10 +2735,10 @@ export default class GauntletScene extends Phaser.Scene {
         sg.lineStyle(1.5, COLC[c], 0.35).strokeEllipse(at.x, gy, w * 0.62, h * 0.62);
       }
     }
-    ['🛡 1열 막기', '⚔ 2열 딜러', '✚ 3열 응원'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, t, style(14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
+    ['🛡 1열 막기', '⚔ 2열 때리기', '✚ 3열 응원하기'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, t, style(14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
     for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.round(26 * at.s))).setOrigin(0.5).setScale(1, 0.55).setAlpha(0.35).setDepth(61)); }
-    this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '브루저 1열 · 딜러 2열 · 응원 3열' }));
+    this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
     sg.fillStyle(0x0d1222, 0.92).fillRect(0, 604, 640, 116);
     for (let i = 0; i < s.bench.length; i++) { const b = BENCH(i); sg.lineStyle(2, 0x8fd3ff, 0.6).strokeRoundedRect(b.x - 46, b.y - 46, 92, 92, 12); }
     this.slots.push(sg);
@@ -2896,7 +2922,7 @@ export default class GauntletScene extends Phaser.Scene {
   /** 지구본 카드를 누르면: 화면 가운데 큰 지구본으로 다가가(클로즈업) 빙글빙글 → 첫 후보의 대륙·사는 곳에 핀 → 망원경 빛 → 고르기 카드 */
   spinGlobe() {
     const s = this.state, first = s.offer?.globe?.[0] && this.D.unitById[s.offer.globe[0].speciesId];
-    if (!first || !globeNeedsSpin(s.offer)) { this.showGlobe(); return; }   // 이미 한 번 봤으면(먹이 갔다가 돌아옴) 바로 고르기
+    if (!first || !globeNeedsSpin(s.offer)) { this.showGlobe(); this.showGlobePop(); return; }   // 이미 한 번 봤으면(먹이 갔다가 돌아옴) 바로 고르기
     markGlobeSpun(s.offer);
     // 이전 연출의 타이머·덮개를 먼저 지움(건너뛴 뒤 바로 다시 돌리면, 이전 '끝' 타이머가 새 연출을 닫고 덮개가 남는 일이 있었음)
     this.stopGlobeSpin(true);
@@ -2925,7 +2951,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!isGlobeSpinCurrent(this.globeSpinSess, gen)) return;
       this.finishGlobeSpin = null;
       this.stopGlobeSpin(false);
-      if (this.state?.phase === 'regroup') this.showGlobe();
+      if (this.state?.phase === 'regroup') { this.showGlobe(); this.showGlobePop(); }
     };
     this.finishGlobeSpin = done;
     shade.on('pointerdown', done);   // 누르면 건너뛰기
@@ -2937,6 +2963,80 @@ export default class GauntletScene extends Phaser.Scene {
       });
     }));
     sess.timers.push(this.time.delayedCall(2900, done));
+  }
+
+  /**
+   * 지구본 후보를 화면 가운데 크게(2026-11-30 "처음 하는 사람은 어딨는지 못 찾더라"): 후보 카드 셋 + 👍 추천(비었거나 약한 열을 채우는 친구).
+   * 카드를 누르면 데려오고, 📌 고정 · 🌍 다시 돌리기 · 작게 보기(오른쪽 작은 카드로)도 여기서.
+   */
+  showGlobePop() {
+    const s = this.state, D = this.D, cands = s.offer?.globe ?? [];
+    if (!cands.length || s.offer.taken || s.phase !== 'regroup') return;
+    hideTip(this);
+    const objs = [], add = (o) => { objs.push(this.subUi(o)); return o; };
+    const close = () => { objs.forEach((o) => o.destroy?.()); };
+    add(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.72).setDepth(3000).setInteractive());
+    add(this.add.text(640, 96, '🌍 새 친구가 왔어요! 한 마리를 골라요', style(28, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
+    const adv = globeAdvice(s, D), COLC = ['#ffd84d', '#ff8a7a', '#9cff6b'];
+    const g0 = gcfg(D), left = g0.globeRerollMax - (s.offer.rerolls ?? 0), canRoll = left > 0;
+    const W = 270, H = 330, gap = 26, x0 = 640 - (cands.length * W + (cands.length - 1) * gap) / 2, y = 140;
+    cands.forEach((c, i) => {
+      const sp = D.unitById[c.speciesId], x = x0 + i * (W + gap), rec = adv?.index === i, kept = this.globeKeep === i, col = adv?.cols[i] ?? 1;
+      const g = add(this.add.graphics().setDepth(3001));
+      g.fillStyle(0x000000, 0.4).fillRoundedRect(x + 4, y + 6, W, H, 18);
+      g.fillStyle(rec ? 0x23331c : 0x2b2410, 1).fillRoundedRect(x, y, W, H, 18).lineStyle(rec ? 5 : 3, rec ? 0x9cff6b : kept ? 0xffffff : 0xf2b544, 1).strokeRoundedRect(x, y, W, H, 18);
+      g.fillStyle(0xffffff, 0.06).fillRoundedRect(x + 14, y + 16, W - 28, 150, 14);
+      const im = speciesImage(this, sp.id, s.enc >= (g0.globeTeenAt ?? 3) ? 'teen' : 'young', x + W / 2, y + 80, 170); if (im) add(im.setDepth(3002));
+      add(this.add.text(x + W / 2, y + 188, sp.name, style(26, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(3002));
+      add(this.add.text(x + W / 2, y + 224, `${COL_ICONS[col]} ${COL_NAMES[col]}`, style(18, COLC[col], { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002));
+      add(this.add.text(x + W / 2, y + 250, `우리 편 ${adv?.count[col] ?? 0}마리`, style(13, '#b8c4d2')).setOrigin(0.5).setDepth(3002));
+      add(this.add.text(x + W / 2, y + 290, String(sp.baseSkillDesc ?? ''), style(13, '#d8d2c2', { align: 'center', wordWrap: { width: W - 28 }, maxLines: 2 })).setOrigin(0.5).setDepth(3002));
+      if (rec) {
+        const tag = add(this.add.text(x + W / 2, y - 4, '👍 추천', style(18, '#0d1222', { backgroundColor: '#9cff6b', padding: { x: 12, y: 4 } })).setOrigin(0.5).setDepth(3004));
+        this.tweens.add({ targets: tag, y: y - 10, yoyo: true, repeat: -1, duration: 520, ease: 'Sine.inOut' });
+      }
+      const z = add(this.add.zone(x + W / 2, y + H / 2, W, H).setInteractive({ useHandCursor: true }).setDepth(3003));
+      z.on('pointerdown', () => {
+        const r = takeReward(s, D, 'globe', i);
+        if (!r.ok) { this.toast(r.reason === 'benchFull' ? '자리가 없음' : '못 고름'); return; }
+        sfx('summon'); this.globeKeep = null; this.rewardActive = null; this.drawRewards(); this.pointNewAnimal(sp);
+      });
+      if (canRoll) {   // 📌 고정: 다시 돌릴 때 이 친구는 남김
+        const pin = add(this.add.text(x + W - 26, y + 26, '📌', style(22)).setOrigin(0.5).setDepth(3005).setAlpha(kept ? 1 : 0.45));
+        const pz = add(this.add.zone(x + W - 26, y + 26, 52, 52).setInteractive({ useHandCursor: true }).setDepth(3006));
+        pz.on('pointerdown', () => { this.globeKeep = kept ? null : i; sfx('click'); this.showGlobe(); this.showGlobePop(); });
+        if (kept) add(this.add.text(x + W - 26, y + 52, '고정', style(12, '#0d1222', { backgroundColor: '#ffffff', padding: { x: 5, y: 1 } })).setOrigin(0.5).setDepth(3005));
+        void pin;
+      }
+    });
+    if (adv) add(this.add.text(640, y + H + 34, `👍 ${adv.name} 추천 — ${adv.why}`, style(20, '#c9f27a', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(3002));
+    const by = y + H + 86;
+    if (canRoll) {
+      const cost = globeRerollCost(s, D), can = (s.gold ?? 0) >= cost;
+      const b = add(button(this, 520, by, 250, 46, `🌍 다시 돌리기 💰${cost}`, () => {
+        const r = rerollGlobe(s, D, this.globeKeep);
+        if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.showGlobePop(); this.cameras.main.flash(80, 255, 240, 200); } else { close(); this.spinGlobe(); } }
+        else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
+      }, { depth: 3004, size: 17, fill: 0x2b2410, stroke: 0xf2b544 }));
+      if (!can) b.setEnabled(false);
+    }
+    add(button(this, canRoll ? 780 : 640, by, 200, 46, '작게 보기', () => { sfx('click'); close(); }, { depth: 3004, size: 17, fill: 0x24303f }));
+  }
+
+  /** 새로 온 동물이 어디 있는지 짚어 줌: 그 자리에 고리 + "여기!" 표시(대기 케이지면 끌어 올리라고 안내) */
+  pointNewAnimal(sp) {
+    const s = this.state;
+    const bi = s.bench.reduce((k, u, i) => (u && u.speciesId === sp.id ? i : k), -1);
+    const fu = bi < 0 ? [...s.field].reverse().find((u) => u.speciesId === sp.id) : null;
+    const at = bi >= 0 ? BENCH(bi) : fu ? seatXY('u', fu.seat) : null;
+    this.toast(bi >= 0 ? `${sp.name} 합류! 아래 대기 케이지에 있어요 — 끌어서 자리에 올려요` : `${sp.name} 합류! 바로 자리에 섰어요`, '#9cff6b');
+    if (!at) return;
+    const ring = this.add.graphics().setDepth(2990);
+    const lab = this.add.text(at.x, at.y - 84, '⬇ 새 친구 여기!', style(18, '#0d1222', { backgroundColor: '#9cff6b', padding: { x: 10, y: 4 } })).setOrigin(0.5).setDepth(2991);
+    this.addUi?.(ring); this.addUi?.(lab);
+    const st = { k: 0 };
+    this.tweens.add({ targets: st, k: 1, duration: 700, repeat: 3, onUpdate: () => { if (!ring.scene) return; ring.clear().lineStyle(5, 0x9cff6b, 1 - st.k).strokeCircle(at.x, at.y - 6, 40 + st.k * 34); }, onComplete: () => { ring.destroy(); } });
+    this.tweens.add({ targets: lab, y: at.y - 94, yoyo: true, repeat: 5, duration: 300, onComplete: () => lab.destroy() });
   }
 
   showGlobe() {
@@ -2955,7 +3055,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.subUi(this.add.text(x + 86, y + 18, sp.name, style(17, '#ffffff')).setDepth(2002));
       this.subUi(this.add.text(x + 86, y + 44, `${ROLE[sp.role] ?? ''}\n사거리 ${sp.range}`, style(12, '#d8d2c2')).setDepth(2002));
       const z = this.subUi(this.add.zone(x + 90, y + 55, 180, 110).setInteractive({ useHandCursor: true }).setDepth(2003));
-      z.on('pointerdown', () => { const r = takeReward(s, D, 'globe', i); if (r.ok) { sfx('summon'); this.globeKeep = null; this.toast(`${sp.name} 합류! 대기 케이지에 들어갔어요`, '#9cff6b'); this.rewardActive = null; this.drawRewards(); } else this.toast(r.reason === 'benchFull' ? '자리가 없음' : '못 고름'); });
+      z.on('pointerdown', () => { const r = takeReward(s, D, 'globe', i); if (r.ok) { sfx('summon'); this.globeKeep = null; this.rewardActive = null; this.drawRewards(); this.pointNewAnimal(sp); } else this.toast(r.reason === 'benchFull' ? '자리가 없음' : '못 고름'); });
       // 고정(📌): 다시 돌릴 때 이 친구는 그대로 두고 나머지 둘만 새로
       if (canRoll) {
         const pin = this.subUi(this.add.text(x + 160, y + 92, '📌', style(18)).setOrigin(0.5).setDepth(2004).setAlpha(kept ? 1 : 0.45));
@@ -2971,7 +3071,7 @@ export default class GauntletScene extends Phaser.Scene {
       const b = this.subUi(button(this, 1128, 352, 236, 28, `🌍 다시 돌리기 💰${cost}`, () => {
         hideTip(this);
         const r = rerollGlobe(s, D, this.globeKeep);
-        if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.cameras.main.flash(80, 255, 240, 200); } else this.spinGlobe(); }
+        if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.showGlobePop(); this.cameras.main.flash(80, 255, 240, 200); } else this.spinGlobe(); }
         else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
       }, { depth: 2004, size: 13, fill: 0x2b2410, stroke: 0xf2b544, tip: `다른 친구를 다시 뽑아요 · 📌 고정한 친구는 남아요 · 남은 ${left}번 · 돌릴수록 비싸져요` }));
       if (!can) b.setEnabled(false);

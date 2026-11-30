@@ -788,7 +788,7 @@ export default class BattleScene extends Phaser.Scene {
   update(time, delta) {
     { const now = performance.now(); if (now - (this.crumbAt ?? 0) > 1000) { this.crumbAt = now; crumb(this); } }
     const live = !this.paused && !this.modalOpen;
-    this.realDt = Math.min(delta / 1000, 0.1);
+    this.realDt = Math.min(delta / 1000, 0.05);
     if (this.sangunUlt) {
       if (live) this.tickSangunUlt(this.realDt);
       return;
@@ -796,7 +796,7 @@ export default class BattleScene extends Phaser.Scene {
     const stop = (this.hitStop ?? 0) > 0;
     if (stop) this.hitStop -= this.realDt;
     if ((this.slowMo ?? 0) > 0) this.slowMo -= this.realDt;
-    this.frameDt = live && !stop ? Math.min(delta / 1000, 0.1) * this.speed * ((this.slowMo ?? 0) > 0 ? 0.3 : 1) : 0;
+    this.frameDt = live && !stop ? Math.min(delta / 1000, 0.05) * this.speed * ((this.slowMo ?? 0) > 0 ? 0.3 : 1) : 0;
     this.enemyHits = new Set(this.state.events.filter((e) => e.type === 'enemyAttack').map((e) => e.eid));
     if (live && !stop) step(this.state, this.data2, this.frameDt);
     this.enemyHits = new Set([...this.enemyHits, ...this.state.events.filter((e) => e.type === 'enemyAttack').map((e) => e.eid)]);

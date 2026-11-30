@@ -1,12 +1,8 @@
 // 구글 계정 저장(Firebase) — 기기 기록과 계정 기록 중 무엇을 쓸지 정하는 규칙(화면·네트워크 없이 시험 가능)
-import { totalStars } from './meta.js';
+import { saveProgress } from './meta.js';
 
-/** 진행 정도: 별 합계, 깬 스테이지 수, 에센스 */
-export function progressOf(save) {
-  if (!save) return { stars: 0, cleared: 0, essence: 0, at: 0 };
-  const st = save.stages ?? {};
-  return { stars: totalStars(save), cleared: Object.values(st).filter((r) => r?.cleared).length, essence: save.essence ?? 0, at: +save.savedAt || 0 };
-}
+/** 진행 정도: 별 합계, 깬 스테이지 수, 에센스, 마지막 저장 시각 */
+export const progressOf = saveProgress;
 const empty = (p) => p.stars === 0 && p.cleared === 0;
 
 /**

@@ -1,3 +1,4 @@
+import { accountButton } from './accountUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel } from './ui.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
@@ -55,6 +56,7 @@ export default class TitleScene extends Phaser.Scene {
     // 🔄 업데이트(설치한 앱용): 새 버전이 올라왔는지 보고, 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
     const up = button(this, 1030, 26, 150, 32, '🔄 업데이트', () => hardUpdate(up), { size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
     checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
+    accountButton(this, 870, 26);   // 🔑 구글 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1190, 26, 150, 32, '진행 초기화', () => {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('한 번 더 누르면 초기화'); }

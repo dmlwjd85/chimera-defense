@@ -46,8 +46,17 @@ export function migrateTalents(s) {
   return back;
 }
 
+let saveListener = null;
+/** 저장할 때마다 부를 함수(구글 계정 저장이 씀). null이면 끔 */
+export function setSaveListener(fn) { saveListener = typeof fn === 'function' ? fn : null; }
+
 export function writeSave(storage, save) {
-  try { storage?.setItem(SAVE_KEY, JSON.stringify(save)); return true; } catch { return false; }
+  try {
+    if (save && typeof save === 'object') save.savedAt = Date.now();
+    storage?.setItem(SAVE_KEY, JSON.stringify(save));
+    try { saveListener?.(save); } catch { /* 계정 저장 실패는 게임을 멈추지 않음 */ }
+    return true;
+  } catch { return false; }
 }
 
 /** { level, xp, need } for accumulated species xp. Next level needs 20 × current level, max level 10. */

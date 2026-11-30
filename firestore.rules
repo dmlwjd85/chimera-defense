@@ -1,0 +1,10 @@
+rules_version = '2';
+// 키메라 디펜스 계정 저장: 자기 기록(saves/<내 uid>)만 읽고 쓸 수 있음
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+        && (request.resource == null || request.resource.data.save.size() < 900000);
+    }
+  }
+}

@@ -2,7 +2,7 @@
  {
   "id": "forest-1",
   "name": "1 · 숲 어귀",
-  "mult": 1.0,
+  "mult": 0.8,
   "zones": [
    "village",
    "field",

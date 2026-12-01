@@ -87,7 +87,7 @@ test('흡혈: 우리 돌격형이 때린 만큼 회복이 장부에 drain으로 
 });
 
 test('보호막: 눌러 막은 양은 장부에 blocked로 따로, 줄어든 숫자는 실제만큼', () => {
-  const st = runTo('forest-1', 4, 5, {});
+  const st = runTo('forest-1', 3, 5, {});   // 1스테이지가 8교전이 된 뒤(2026-12-01) 3번째 교전으로
   // 보호막(강아지 필살기·눌러 막기와 같은 shieldT)을 모두에게 5초 걸어 둠
   let once = true;
   const r = audit(st, (s) => { if (once) for (const u of s.field) if (u) u.shieldT = s.time + 5; once = false; });

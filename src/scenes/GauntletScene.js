@@ -8,7 +8,7 @@ import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOut
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
-import { globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
@@ -112,6 +112,9 @@ function relicSimple(r) {
 
 /** 한 프레임에 흐를 수 있는 가장 긴 시간(초). 20프레임까지는 제 속도, 그보다 느리면 빨리 감지 않고 천천히 */
 const FRAME_CAP = 0.05;
+
+/** 1스테이지 따라 하기에서 배우는 것(순서대로) */
+const TUT_LESSONS = [{ id: 'cheer', icon: '💪응원' }, { id: 'globe', icon: '🌍친구' }, { id: 'spell', icon: '🔮마법' }, { id: 'food', icon: '🍖먹이' }, { id: 'cmd', icon: '🎯표적' }, { id: 'evolve', icon: '🔁진화' }, { id: 'relic', icon: '💎유물' }, { id: 'chimera', icon: '🧬키메라' }];
 
 export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
@@ -246,7 +249,7 @@ export default class GauntletScene extends Phaser.Scene {
     box.fillStyle(0x141a2e, 1).fillRoundedRect(300, 70, 680, 600, 18).lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(300, 70, 680, 600, 18);
     add(this.add.text(640, 108, this.stage.name, style(30, '#ffffff')).setOrigin(0.5).setDepth(3001));
     const prof = stageProfile(this.stage, this.D);
-    add(this.add.text(640, 144, `교전 ${g.encounters}번(마지막은 보스) · 처음엔 ${g.startUnits ?? 6}마리 · ${prof.tags.join('  ')}`, style(14, '#b9b4a6')).setOrigin(0.5).setDepth(3001));
+    add(this.add.text(640, 144, `교전 ${encCount(this.stage, this.D)}번(마지막은 보스) · 처음엔 ${g.startUnits ?? 6}마리 · ${prof.tags.join('  ')}`, style(14, '#b9b4a6')).setOrigin(0.5).setDepth(3001));
     // 사다리: 노멀 → 하드 → 하드코어 → 신계 (앞 단계를 깨야 열림)
     const best = this.save.godBest?.[weekKey(Date.now())]?.[this.stageId];
     const rows = [
@@ -335,10 +338,10 @@ export default class GauntletScene extends Phaser.Scene {
       jump: (n) => { const st = this.state; st.enc = n; st.prelude = false; this.clearUi?.(); this.tutShow?.(''); this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear(); startEncounter(st, this.D); this.startFightView(); } };   // 시험용: n번째 교전으로
     this.drawHud();
     // 스테이지 1 튜토리얼: 처음 한 번, 하나씩 따라 하며 진행
-    this.tut = this.stageId === 'forest-1' && !this.save.tutorialDone && !hard && !this.special ? { step: 0 } : null;
+    this.tut = this.stageId === 'forest-1' && !this.save.tutorialDone && !hard && !this.special ? { fights: 0, regroups: 0, wait: null, learned: [] } : null;
     // 첫 교전도 정비 화면부터: 자리·작전·다음 적을 보고 ▶ 출발
     this.state.events.length = 0;
-    this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow('🐾 동물 자리를 보고 ▶ 출발!', 1170, 690); });
+    this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow('따라 해 봐요! ▶ 출발', 1170, 690, '처음 판은 하나씩 배워요'); });
   }
 
   /** 무제한 도전: 스테이지가 바뀌면 장면을 새로 열고(배경·적 그림) 하던 판을 그대로 이어 감 */
@@ -416,45 +419,151 @@ export default class GauntletScene extends Phaser.Scene {
 
   // ---------- 튜토리얼(스테이지 1) ----------
   // 단계: 0 보기 → 1 보상 고르기 → 2 다음 → 3 자리 바꾸기 → 4 같은 동물 겹쳐 진화 → 5 마법 → 6 보스
-  tutShow(text, px = null, py = null) {
+  /** 따라 하기 말풍선: 큰 한 줄 + 작은 한 줄, 👆로 누를 곳. 위쪽 띠에 배운 것(1스테이지 진행) */
+  tutShow(text, px = null, py = null, sub = '') {
     this.tutObjs?.forEach((o) => o.destroy());
     this.tutObjs = [];
     if (!text) return;
-    const t = this.add.text(640, 150, text, style(24, '#ffffff', { backgroundColor: '#1f2a4acc', padding: { x: 18, y: 10 }, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(2800);
+    // 위쪽 한 판(따라 하기): 큰 한 줄 · 작은 한 줄 · 배운 것 줄. 다른 안내와 겹치지 않게 맨 위를 가림
+    const tt = this.tut, W = 720, H = tt ? 112 : 84, x = 640 - W / 2, y = 6;
+    const g = this.add.graphics().setDepth(2799);
+    g.fillStyle(0x0d1530, 0.96).fillRoundedRect(x, y, W, H, 16).lineStyle(3, 0xffd84d, 0.9).strokeRoundedRect(x, y, W, H, 16);
+    this.tutObjs.push(g);
+    const t = this.add.text(640, y + 28, text, style(27, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(2800);
     this.tutObjs.push(t);
+    if (sub) this.tutObjs.push(this.add.text(640, y + 60, sub, style(16, '#ffe9a8')).setOrigin(0.5).setDepth(2800));
+    if (tt) {
+      const row = TUT_LESSONS.map((L) => `${tt.learned.includes(L.id) ? '✔' : tt.now === L.id ? '▶' : '·'}${L.icon}`).join('  ');
+      this.tutObjs.push(this.add.text(640, y + H - 16, row, style(13, '#9fb3c8')).setOrigin(0.5).setDepth(2800));
+    }
     this.tweens.add({ targets: t, scale: { from: 0.9, to: 1 }, duration: 260, ease: 'Back.out' });
-    if (px != null) { const h = this.add.text(px, py, '👆', style(44)).setOrigin(0.5, 0).setDepth(2801); this.tutObjs.push(h); this.tweens.add({ targets: h, y: py + 16, yoyo: true, repeat: -1, duration: 420 }); }
+    if (px != null) {
+      const ring = this.add.circle(px, py, 34).setStrokeStyle(4, 0xffe066, 1).setDepth(2801);
+      this.tweens.add({ targets: ring, scale: 1.5, alpha: 0, duration: 700, repeat: -1 });
+      const h = this.add.text(px, py + 8, '👆', style(46)).setOrigin(0.5, 0).setDepth(2802);
+      this.tutObjs.push(ring, h);
+      this.tweens.add({ targets: h, y: py + 22, yoyo: true, repeat: -1, duration: 420 });
+    }
+  }
+  tutLearn(id, msg = '') {
+    const t = this.tut; if (!t) return;
+    if (!t.learned.includes(id)) t.learned.push(id);
+    t.wait = null; t.now = null; this.lessonHold = false;
+    sfx('reveal');
+    this.tutShow(msg || '좋아요!', null, null);
+    this.time.delayedCall(2200, () => { if (this.tut === t && !t.wait) this.tutShow(''); });
   }
 
-  /** 게임 사건마다 불러서 다음 단계로. */
-  tutAt(ev) {
+  /**
+   * 1스테이지 따라 하기(2026-12-01 "1웨이브당 한 시스템씩 튜토리얼처럼 따라해보게 … 진화와 키메라를 자연스럽게"):
+   * 교전마다 하나 — 💪 응원 → 🌍 새 친구·자리 → 🔮 마법 → 🍖 먹이(성장) → 🎯 표적 → 🔁 같은 동물 겹치기(진화) → 💎 유물 → 🧬 키메라.
+   * 배울 때는 싸움이 잠깐 멈추고(lessonHold) 누를 곳을 👆로 가리킴. 2스테이지부터는 스스로(짧은 💡 힌트만).
+   */
+  tutAt(ev, arg = null) {
     const t = this.tut; if (!t) return;
-    const s = this.state;
-    const next = (n, text, px, py) => { t.step = n; this.tutShow(text, px, py); };
-    if (ev === 'fightStart' && t.step === 0) next(0, '👀 가만히 보세요. 동물들이 알아서 싸워요');
-    else if (ev === 'regroup' && t.step === 0) next(1, '🎁 보상을 하나 고르세요', 774, 300);
-    else if (ev === 'reward' && t.step === 1) next(2, '▶ 다음을 눌러요', 1150, 690);
-    else if (ev === 'next' && t.step === 2) { next(2.5, ''); }
-    else if (ev === 'regroup' && t.step === 2.5) {
-      // 같은 동물을 확정으로 줘서 진화를 배우게
-      const young = s.field.find((u) => u.kind === 'base' && u.stage === 'young');
-      if (young && s.offer && !s.offer.taken) s.offer.globe[0] = { speciesId: young.speciesId, traits: [] };
-      next(3, '✋ 동물을 끌어서 자리를 바꿔 보세요 (🛡 1열 막기 · ⚔ 2열 때리기 · ✚ 3열 응원하기)', 360, 330);
-    } else if (ev === 'moved' && t.step === 3) next(4, '🌐 동물 → 같은 동물을 데려와 겹치면 진화!', 774, 300);
-    else if (ev === 'evolve' && t.step === 4) next(5, '좋아요! ▶ 다음', 1150, 690);
-    else if (ev === 'next' && t.step === 5) next(6, '');
-    else if (ev === 'mana' && t.step === 6) next(7, '🔮 위기 땐 마법! 눌러 보세요', 990, 600);
-    else if (ev === 'cast' && t.step === 7) next(8, '');
-    // 유물 배우기(2026-11-27 "투토리얼에 유물 사용하는거 알려줘"): 진화를 배운 다음 정비에서 한 번
-    else if (ev === 'regroup' && (t.step >= 6 || s.enc >= 4) && !t.relic && s.offer?.relic && !s.offer.taken) {
-      t.relic = 'ask'; if (s.offer.dropped === 'relic') s.offer.dropped = null;
-      this.tutShow('💎 유물 카드를 눌러 하나 골라 봐요 — 이번 판 끝까지 팀 전체가 세져요', 1158, 300);
-    } else if (ev === 'relic' && t.relic === 'ask') {
-      t.relic = 'done';
-      this.tutShow('👍 유물은 따로 쓸 필요 없이 저절로 효과가 나요 · 위쪽 💎 줄을 누르면 효과를 다시 봐요', 400, 46);
-      this.time.delayedCall(5200, () => { if (t.relic === 'done') this.tutShow(''); });
+    const s = this.state, D = this.D;
+    const ask = (id, text, px, py, sub = '') => { t.wait = id; t.now = id; this.tutShow(text, px, py, sub); };
+    const card = (k) => [774, 966, 1158][['globe', 'food', 'relic'].indexOf(k)];
+    if (ev === 'fightStart' || ev === 'next') {
+      t.fights += 1;
+      this.tutShow('');
+      if (t.fights === 2 && this.spellBtns?.length) {   // 🔮 마법: 마력을 채워 주고 단추를 가리킴
+        s.mana = Math.max(s.mana ?? 0, D.config.spells?.max ?? 100);
+        this.time.delayedCall(1800, () => { if (t.wait || this.tut !== t) return; this.lessonHold = true; const b = this.spellBtns[0]; ask('spell', '🔮 마법을 눌러요', b.x, b.y - 20, '위기 땐 마법! 마력은 싸우면 다시 차요'); });
+      }
+      if (t.fights === 4) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('👀 이번엔 지켜봐요', null, null, '힘싸움 막대가 끝까지 가면 큰 한 방!'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
+      return;
     }
-    else if (ev === 'boss' && t.step >= 6) { this.tutShow('👑 보스! 브루저가 버텨야 이겨요'); this.time.delayedCall(3500, () => this.tutShow('')); }
+    if (ev === 'tick' && t.fights === 3 && !t.wait && !t.learned.includes('cmd') && !s.charging && (s.encTime ?? 0) > 1.2) {   // 🎯 표적: 돌격이 끝나면 적 하나를 가리킴
+      const e = s.enemies.find((x) => x.hp > 0 && !x.boss && this.eViews.get(x.eid)); const v = e && this.eViews.get(e.eid);
+      if (!v) return;
+      this.lessonHold = true; this.cmdArmed = true;
+      return ask('cmd', '🎯 적을 톡!', v.c.x, v.c.y - 60, '다 같이 그 적부터 때려요 (교전마다 2번)');
+    }
+    if (ev === 'clash' && t.fights === 1 && !t.learned.includes('cheer') && !t.wait) {   // 💪 응원: 첫 힘싸움에서 멈추고 막대를 가리킴
+      const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) };
+      this.lessonHold = true;
+      ask('cheer', '💪 막대가 금빛일 때 톡!', P.cx, P.y0 + 10, '힘싸움에서 우리 편을 밀어 줘요');
+      return;
+    }
+    if (ev === 'cheer' && t.wait === 'cheer') return this.tutLearn('cheer', '영차! 👍  톡은 교전마다 8번');
+    if (ev === 'cast' && t.wait === 'spell') return this.tutLearn('spell', '마법 성공! ✨');
+    if (ev === 'command' && t.wait === 'cmd') return this.tutLearn('cmd', '모두 그 적을 노려요! 🎯');
+    if (ev === 'regroup') {
+      if (t.lastRegroup === s.enc) return;   // 같은 정비에서 화면만 다시 그림
+      t.lastRegroup = s.enc; t.regroups += 1;
+      const o = s.offer;
+      if (!o || o.taken) return;
+      if (t.regroups === 1) {   // 🌍 새 친구: 비어 있는 3열을 채울 친구를 확정으로
+        const want = D.config.roster.starter.find((id) => !s.field.some((u) => u.speciesId === id) && homeCol({ kind: 'base', speciesId: id, stats: D.unitById[id] }) === 2) ?? D.config.roster.starter.find((id) => !s.field.some((u) => u.speciesId === id));
+        if (want && o.globe) o.globe[0] = { speciesId: want, traits: [] };
+        o.dropped = null;
+        return ask('globe', '🌍 새 친구를 데려와요', card('globe'), 280, '보상은 정비 때마다 하나');
+      }
+      if (t.regroups === 2) { o.dropped = null; return ask('food', '🍖 먹이 → 동물을 톡', card('food'), 280, '먹으면 자라요 (어린 → 성장기)'); }
+      if (t.regroups === 3) {   // 🔁 진화: 같은 동물을 확정으로
+        const same = [...s.field, ...s.bench].find((u) => u && u.kind === 'base' && u.stage !== 'spirit');
+        if (same && o.globe) o.globe[0] = { speciesId: same.speciesId, traits: [] };
+        o.dropped = null; t.evolveSp = same?.speciesId ?? null;
+        return ask('globe2', `🌍 ${same ? D.unitById[same.speciesId].name : '같은 동물'}을 한 마리 더`, card('globe'), 280, '같은 동물을 겹치면 진화!');
+      }
+      if (t.regroups === 4) { o.dropped = null; return ask('relic', '💎 유물을 하나 골라요', card('relic'), 280, '이번 판 내내 팀 전체가 세져요'); }
+      if (t.regroups === 5) {   // 🧬 키메라: 같은 강(새·포유류…) 어른 둘을 준비하고 첫 합성은 꼭 성공
+        const pick = this.tutChimeraPair();
+        if (pick && o.globe) {
+          o.globe[0] = { speciesId: pick.b, traits: [] }; o.dropped = null;
+          t.chimera = pick; s.tutSure = true;
+          return ask('globe3', `🌍 ${D.unitById[pick.b].name}를 데려와요`, card('globe'), 280, '다른 동물끼리 겹치면 키메라!');
+        }
+      }
+      return;
+    }
+    if (ev === 'joined') {
+      const u = arg;
+      if (t.wait === 'globe') { t.learned.push('globe'); const bi = s.bench.findIndex((x) => x === u); if (bi >= 0) { const b = BENCH(bi); return ask('place', '✋ 끌어서 빈 자리에', b.x, b.y - 40, '1열 막기 · 2열 때리기 · 3열 응원하기'); } return this.tutLearn('globe'); }
+      if (t.wait === 'globe2') {   // 같은 종·같은 단계여야 겹쳐짐: 낮은 쪽을 높은 쪽 단계로 맞춤
+        const ord = ['young', 'teen', 'adult'];
+        let tg = [...s.field, ...s.bench].find((x) => x && x !== u && x.kind === 'base' && x.speciesId === u.speciesId && x.stage !== 'spirit');
+        let nu = u;
+        if (tg && ord.indexOf(tg.stage) < ord.indexOf(nu.stage)) tg = tutorGrow(s, D, tg.uid, nu.stage);
+        else if (tg && ord.indexOf(nu.stage) < ord.indexOf(tg.stage)) nu = tutorGrow(s, D, nu.uid, tg.stage);
+        t.evo = { from: nu?.uid, to: tg?.uid };
+        const bi = s.bench.findIndex((x) => x && x.uid === nu?.uid); const b = bi >= 0 ? BENCH(bi) : null;
+        if (tg?.seat != null) this.time.delayedCall(50, () => this.showRegroup());
+        return ask('evolve', `✋ 끌어서 ${u.stats.name} 위에 겹쳐요`, b?.x ?? null, b ? b.y - 40 : null, '같은 동물 둘 → 한 단계 위로');
+      }
+      if (t.wait === 'globe3' && t.chimera) {
+        // 데려온 친구와 짝을 어른(성체)으로: 키메라는 어른끼리
+        const a0 = [...s.field, ...s.bench].find((x) => x && x.uid === t.chimera.uidA) ?? [...s.field, ...s.bench].find((x) => x && x.kind === 'base' && x.speciesId === t.chimera.a);
+        const a = a0 ? tutorGrow(s, D, a0.uid, 'adult') : null;
+        const n = tutorGrow(s, D, u.uid, 'adult');
+        t.chimera.uidA = a?.uid; t.chimera.uidB = n?.uid;
+        this.time.delayedCall(50, () => this.showRegroup());
+        this.sync?.(0);
+        const bi = s.bench.findIndex((x) => x && x.uid === n?.uid); const b = bi >= 0 ? BENCH(bi) : null;
+        return ask('chimera', `✋ ${n?.stats.name ?? ''}를 ${D.unitById[t.chimera.a].name} 위에!`, b?.x ?? null, b ? b.y - 40 : null, '둘 다 어른이 됐어요 · 첫 키메라는 꼭 성공');
+      }
+      return;
+    }
+    if (ev === 'moved' && t.wait === 'place') return this.tutLearn('globe', '자리 잡았어요! ▶ 다음');
+    if (ev === 'fed' && t.wait === 'food') return this.tutLearn('food', '쑥쑥! 먹이를 더 먹으면 어른이 돼요');
+    if (ev === 'evolve' && t.wait === 'evolve') return this.tutLearn('evolve', '진화! 더 세졌어요 ✨');
+    if (ev === 'relic' && t.wait === 'relic') return this.tutLearn('relic', '유물은 저절로 효과가 나요 · 위 💎 줄');
+    if (ev === 'chimera' && t.wait === 'chimera') { this.tutLearn('chimera', '🧬 키메라 탄생! 이제 보스까지 가 봐요'); this.save.tutorialDone = true; return; }
+    if (ev === 'boss') { this.tutShow('👑 보스! 지금까지 배운 걸 다 써요', null, null, '💪 톡 · 🔮 마법 · 🎯 표적'); this.time.delayedCall(3800, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); }
+  }
+
+  /** 따라 하기 키메라 짝: 덱에 있는 동물 A(이미 데리고 있음)와 같은 강의 B — 키메라 그림이 있는 짝을 먼저 */
+  tutChimeraPair() {
+    const s = this.state, D = this.D, cls = D.config.genes?.cls ?? {};
+    const have = [...s.field, ...s.bench].filter((u) => u && u.kind === 'base' && u.stage !== 'spirit');
+    const pool = s.pool ?? D.config.roster.starter;
+    for (const a of have) for (const b of pool) {
+      if (b === a.speciesId || !cls[b] || cls[b] !== cls[a.speciesId]) continue;
+      const key = [a.speciesId, b].sort().join('+');
+      if (D.recipeByPair?.[key]) return { a: a.speciesId, b, uidA: a.uid };
+    }
+    return null;
   }
 
   // ---------- HUD ----------
@@ -1009,7 +1118,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (fightNow && !this.meterWas) this.meterStart();
     if (dt > 0) tickGauntlet(this.state, this.D, dt);
     if (fightNow) this.meterRead();   // 장부 새 줄(사건 처리·마무리 연출보다 먼저 → 마지막 일격까지 들어감)
-    if (this.tut && this.tut.step === 6 && this.spellBtns?.length && !spellBlockG(this.state, this.D, this.spellBtns[0].id)) this.tutAt('mana');
+    if (this.tut && this.state.phase === 'fight') { this.tutAt('tick'); if ((this.state.clashes ?? []).length) this.tutAt('clash'); }
     this.drain();
     if (fightNow && this.state.phase !== 'fight') this.meterEnd();
     this.meterWas = this.state.phase === 'fight';
@@ -1531,6 +1640,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'eRally': { this.ticker('👿 적 대장의 함성! 적이 다시 일어섬', '#c4a6ff'); for (const v of this.eViews.values()) { this.fx.ring(v.c.x, v.c.y + 20, 0x9b6cf0, 1.2, 380); } this.cameras.main.flash(160, 120, 60, 200); sfx('hold'); break; }
       case 'trained': { const v = this.uViews.get(ev.uid); if (v) { this.fx.ring(v.c.x, v.c.y + 20, 0xffd84d, 1, 320); this.floatAt(v.c.x, v.c.y - 120, `🔨 단련 ${ev.n}`, '#ffd84d', 18); } sfx('train'); if (fieldTrainView(this.state, this.D) === VIEW.DONE) sfx('done'); break; }
       case 'tapCheer': {
+        this.tutAt('cheer');
         this.cheerTold = true; this.cheerFxAt = this.time.now;
         const Q = { perfect: ['완벽!', '#fff3b0', 22], good: ['좋아!', '#ffd84d', 17], miss: ['아깝다', '#aab4c4', 14] }[ev.q ?? 'good'];
         { const b = this.clashBars?.find((q) => q.uid === ev.uid); if (b) { this.floatAt(b.x, b.y - 46, Q[0], Q[1], Q[2]); if (ev.q === 'perfect') this.fx.ring(b.x, b.y + 4, 0xfff3b0, 1.3, 320); } }
@@ -1634,7 +1744,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'timeUp': this.fx.banner('시간 끝!', '#ffd84d', `남은 체력 ${Math.round(ev.ally * 100)}% : ${Math.round(ev.enemy * 100)}%`); break;
       case 'encWin': this.mid?.clearKind?.('guide'); this.onWin(ev); break;
       case 'encLose': this.mid?.clearKind?.('guide'); this.onLose(ev); break;
-      case 'command': this.commandFx(ev); break;
+      case 'command': this.commandFx(ev); this.tutAt('command'); break;
       case 'slimeSplit': onSplit(this, ev); break;
       case 'slimeSwallow': onSwallow(this, ev); break;
       case 'slimeCopy': onCopy(this, ev); break;
@@ -1705,7 +1815,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 추천 행동 안내(튜토리얼을 끄기 전까지): 전투 중·정비·보상 */
-  guideOn() { return !this.save?.guideOff; }
+  guideOn() { return !this.save?.guideOff && !(this.tut && !this.tut.learned.includes('chimera')); }   // 따라 하기 중엔 💡 안내 대신 위쪽 한 판만
   guideSay(key, text) {
     if (!this.guideOn()) return;
     this.guideAt ??= {};
@@ -2743,7 +2853,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.clearUi();
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {
-      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false) this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
+      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false && !this.tut && this.stageId !== 'forest-1') this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
     }
     this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear();
     this.cmdMark?.objs.forEach((o) => o.destroy()); this.cmdMark = null; this.cmdArmed = false; this.cmdG?.clear();
@@ -3040,6 +3150,8 @@ export default class GauntletScene extends Phaser.Scene {
         void pin;
       }
     });
+    // 따라 하기: 데려올 친구(첫 카드)를 가리킴
+    if (this.tut?.wait && String(this.tut.wait).startsWith('globe')) { const hx = x0 + W / 2, hy = y + H - 40; add(this.add.text(hx, hy, '👆', style(54)).setOrigin(0.5, 0).setDepth(3010)); add(this.add.text(hx, y - 34, '이 친구를 톡!', style(18, '#0d1222', { backgroundColor: '#ffe066', padding: { x: 10, y: 4 } })).setOrigin(0.5).setDepth(3010)); }
     if (adv) add(this.add.text(640, y + H + 34, `👍 ${adv.name} 추천 — ${adv.why}`, style(20, '#c9f27a', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(3002));
     const by = y + H + 86;
     if (canRoll) {
@@ -3057,6 +3169,7 @@ export default class GauntletScene extends Phaser.Scene {
   /** 새로 온 동물이 어디 있는지 짚어 줌: 그 자리에 고리 + "여기!" 표시(대기 케이지면 끌어 올리라고 안내) */
   pointNewAnimal(sp) {
     const s = this.state;
+    if (this.tut) { const u = [...s.bench, ...[...s.field].reverse()].find((x) => x && x.speciesId === sp.id); if (u) this.time.delayedCall(60, () => this.tutAt('joined', u)); }
     const bi = s.bench.reduce((k, u, i) => (u && u.speciesId === sp.id ? i : k), -1);
     const fu = bi < 0 ? [...s.field].reverse().find((u) => u.speciesId === sp.id) : null;
     const at = bi >= 0 ? BENCH(bi) : fu ? seatXY('u', fu.seat) : null;
@@ -3216,6 +3329,7 @@ export default class GauntletScene extends Phaser.Scene {
   feed(uid) {
     const r = takeReward(this.state, this.D, 'food', uid);
     if (!r.ok) { this.toast(r.reason === 'maxed' ? '이미 다 자라고 체력도 가득 — 다른 동물을 눌러요' : '못 먹임'); return; }
+    this.time.delayedCall(250, () => this.tutAt('fed'));
     { const q = this.posOf('u', uid); this.dropMeat(q?.[0] ?? null, q?.[1] ?? null); }
     this.rewardActive = null;
     const p = this.posOf('u', r.unit.uid);
@@ -3432,6 +3546,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!(r.kind === 'weak' && r.tease)) afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내(슬라임 이름 카드가 있으면 카드가 닫힌 뒤)
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
+    if (r.kind === 'chimera') this.time.delayedCall(200, () => this.tutAt('chimera'));
     else if (r.kind === 'spirit') { const gd = gradeDef(this.D, r.unit.grade); this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${gradePips(gd.g)}  ${gd.name} 등급 신화급이 깨어남!` : '신화급이 깨어남'); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfxSpirit(gd?.g); }
     else if (r.kind === 'chimera' && r.miracle) { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.cameras.main.flash(300, 255, 200, 255); this.birthCut(r.unit, gd ? hex(gd.color) : 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)${gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급` : ''}`); sfx('spirit'); }
     else if (r.kind === 'chimera') { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '실패를 딛고 마침내!' : '새 이야기가 태어남') + (gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급` : '')); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfx('chimera'); }
@@ -3471,7 +3586,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.time.delayedCall(2400, () => this.scene.start('Duel', { last: { win, wins: s.wins, losses: s.losses, code: s.duel.code } }));
       return;
     }
-    if (this.tut && this.tut.step >= 5) this.save.tutorialDone = true;
+    if (this.tut && this.tut.learned.includes('chimera')) this.save.tutorialDone = true;
     this.tutShow?.('');
     const report = settleRun(this.save, s, this.D);
     const candidates = s.result === 'clear' ? carryCandidates(s, this.D) : [];

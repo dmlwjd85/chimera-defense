@@ -8,13 +8,13 @@ import { makeRng } from '../src/logic/rng.js';
 const D = loadData();
 const fightOut = (st) => { let n = 0; while (st.phase === 'fight' && n++ < 2000) { tickGauntlet(st, D, 0.1); st.events.length = 0; } };
 
-test('연전: 모든 스테이지 교전 12번(데이터 한 곳), 마지막은 보스, 적 무리는 2마리에서 6마리로 천천히', () => {
+test('연전: 스테이지 교전 12번(1스테이지 따라 하기 판은 8번), 마지막은 보스, 적 무리는 2마리에서 6마리로 천천히', () => {
   const g = D.config.gauntlet;
   assert.equal(g.encounters, 12);
   assert.equal(D.stages.length, 12);
   for (const stage of D.stages) {
     const plan = planEncounters(stage, D, makeRng(3));
-    assert.equal(plan.length, g.encounters, `${stage.id} 교전 수`);
+    assert.equal(plan.length, stage.id === 'forest-1' ? 8 : g.encounters, `${stage.id} 교전 수`);
     assert.equal(plan.filter((p) => p.boss).length, 1, `${stage.id} 보스는 하나`);
     assert.equal(plan.at(-1).boss, true, `${stage.id} 마지막이 보스`);
     assert.equal(plan.at(-1).ids[0], stage.boss);

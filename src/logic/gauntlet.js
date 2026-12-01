@@ -371,8 +371,10 @@ const isRangedEnemy = (e) => e.flying || !!e.heal || e.id === 'wisp' || e.id ===
 export const tierKey = (x) => x?.tier ?? (x?.hard ? 'hard' : 'normal');
 /** 난이도별 적 무리 크기(2026-11-28 "난이도가 올라가면 상대방 인원은 6에서 9까지"): 마지막 일반 교전의 마릿수 · 보스 교전 마릿수 */
 export const squadSizes = (data, tier = 'normal') => { const g = gcfg(data); return { max: g.squadMaxTier?.[tier] ?? g.squadMax, boss: g.bossSquadTier?.[tier] ?? g.bossSquad }; };
-export function planEncounters(stage, data, rng, tier = 'normal') {
-  const g = gcfg(data), W = stage.waves.length, N = Math.min(g.encounters, W), SQ = squadSizes(data, tier);
+/** 스테이지마다 교전 수(gauntlet.encountersBy, 없으면 encounters). 2026-12-01: 1스테이지는 따라 하기 판이라 8번 */
+export const encCount = (stage, data) => { const g = gcfg(data); return g.encountersBy?.[stage?.id] ?? g.encounters; };
+export function planEncounters(stage, data, rng, tier = 'normal', count = null) {
+  const g = gcfg(data), W = stage.waves.length, N = Math.min(count ?? encCount(stage, data), W), SQ = squadSizes(data, tier);
   const out = [];
   for (let i = 0; i < N; i++) {
     const wi = N === 1 ? W - 1 : Math.round((i * (W - 1)) / (N - 1));
@@ -413,7 +415,7 @@ export function endlessSegment(state, data, seg) {
   const E = gcfg(data).endless, stages = endlessStages(data);
   const loop = Math.floor(seg / stages.length), stage = stages[seg % stages.length];
   const tier = E.loopTier[Math.min(loop, E.loopTier.length - 1)];
-  const full = planEncounters(stage, data, state.rng, tier), last = full.length - 1;
+  const full = planEncounters(stage, data, state.rng, tier, gcfg(data).encounters), last = full.length - 1;   // 무제한은 따라 하기 판(1스테이지 8교전)과 상관없이 12교전에서 고름
   const pick = [...new Set((seg === 0 ? E.first : E.pick).map((i) => Math.min(i, last)))];
   return pick.map((i) => ({ ...full[i], stageId: stage.id, gi: i, loop, seg }));
 }
@@ -2259,6 +2261,14 @@ export function takeReward(state, data, kind, arg, drop = null) {
 }
 
 /** One stage up (young → teen → adult) in place, keeping seat and traits. */
+/** 따라 하기(1스테이지)용: 그 동물을 원하는 단계까지 바로 키움. 키운 동물(새 uid)을 돌려줌 */
+export function tutorGrow(state, data, uid, stage = 'adult') {
+  let u = [...state.field, ...state.bench].find((x) => x && x.uid === uid);
+  const order = ['young', 'teen', 'adult'];
+  while (u && u.kind === 'base' && NEXT[u.stage] && order.indexOf(u.stage) < order.indexOf(stage)) u = grow(state, data, u);
+  if (u) refreshMods(state, data);
+  return u;
+}
 function grow(state, data, u) {
   const inst = { kind: 'base', speciesId: u.speciesId, stage: NEXT[u.stage], parts: null, traits: inheritEvolve(u.traits, u.traits), white: !!u.white };
   const n = prep(makeUnit(state, data, inst));

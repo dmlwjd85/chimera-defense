@@ -1,7 +1,8 @@
-// 제목 화면의 🔑 구글 로그인 버튼과 "어느 기록을 쓸까요" 창
-import { button, panel, style, modal } from './ui.js';
-import { loadConfig, signIn, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload } from '../net/account.js';
+// 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
+import { button, panel, style, modal, hideTip } from './ui.js';
+import { loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo } from '../net/account.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
+import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
 
 let settled = null;   // 이번 실행에서 기록 맞추기를 끝낸 계정(uid)
 
@@ -17,29 +18,36 @@ const fmt = (p) => `⭐ ${p.stars}  ·  깬 판 ${p.cleared}  ·  에센스 ${p.
 export const when = (at) => { if (!at) return '날짜 모름'; const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export function accountButton(scene, x, y) {
-  const b = button(scene, x, y, 150, 32, '🔑 구글 로그인', () => onTap(), { size: 13, fill: 0x2a5a2a, stroke: 0xb8f0a0, tip: '구글 아이디로 들어가면 다른 기기에서도 이어서 해요' });
+  const b = button(scene, x, y, 150, 32, '🔑 로그인', () => onTap(), { size: 13, fill: 0x2a5a2a, stroke: 0xb8f0a0, tip: '들어가면 다른 기기에서도 이어서 해요' });
   let alive = true;
   if (pendingToast) { const m = pendingToast; pendingToast = null; scene.time.delayedCall(400, () => toast(scene, m)); }
   b.setVisible(false);
   loadConfig().then((c) => { if (c && alive) b.setVisible(true); });
   const off = watchUser((u) => {
     if (!alive) return;
-    b.set(u ? `👤 ${shortName(u)}` : '🔑 구글 로그인');
+    b.set(u ? `👤 ${shortName(u)}` : '🔑 로그인');
+    if (u) closeLoginOverlay();
     if (u && settled !== u.uid) settle(scene, u);
   });
-  scene.events.once('shutdown', () => { alive = false; off(); });
+  scene.events.once('shutdown', () => { alive = false; off(); closeLoginOverlay(); });
   resume();
 
   async function onTap() {
     const u = currentUser();
     if (u) return showMine(scene, u);
-    b.set('🔑 여는 중…');
-    const r = await signIn();
-    if (!alive) return;
-    if (!r.ok && r.why !== 'redirect') {
-      b.set('🔑 구글 로그인');
-      if (r.why === 'error') modal(scene, '로그인하지 못했어요', [['잠시 뒤 다시 눌러 주세요.'], [`(${r.code ?? '알 수 없음'})`, '#8899aa']]);
-    }
+    scene.input.keyboard.enabled = false;
+    hideTip(scene);
+    openLoginOverlay({
+      onGoogle: async () => {
+        const r = await signIn();
+        if (!r.ok && r.why === 'error') return { ...r, msg: authErrorKo(r.code) };
+        return r;
+      },
+      onEmail: (email, password) => signInEmail(email, password),
+      onSignUp: (email, password, nick) => signUpEmail(email, password, nick),
+      onReset: (email) => resetPassword(email),
+      onClose: () => { if (scene.input?.keyboard) scene.input.keyboard.enabled = true; },
+    });
   }
   return b;
 }
@@ -69,9 +77,9 @@ function useCloud(scene, cloud, storage) {
 /** 최근 플레이 쪽으로 이어하기. auto = '다시 묻지 않기'로 저절로 고른 때(잠깐 알림) */
 function pickRecent(scene, r, storage, nw, auto) {
   const p = nw === 'local' ? r.local : r.remote;
-  const note = () => { if (auto && scene.scene.isActive()) toast(scene, `🕒 최근 플레이(${nw === 'local' ? '이 기기' : '구글 계정'} · ${when(p.at)})로 이어했어요`); };
+  const note = () => { if (auto && scene.scene.isActive()) toast(scene, `🕒 최근 플레이(${nw === 'local' ? '이 기기' : '계정'} · ${when(p.at)})로 이어했어요`); };
   if (nw === 'local') { uploadNow(scene.registry.get('save')).catch(() => {}); startSync(); note(); }
-  else { if (auto) pendingToast = `🕒 최근 플레이(구글 계정 · ${when(p.at)})로 이어했어요`; useCloud(scene, r.cloud, storage); }
+  else { if (auto) pendingToast = `🕒 최근 플레이(계정 · ${when(p.at)})로 이어했어요`; useCloud(scene, r.cloud, storage); }
 }
 let pendingToast = null;   // 계정 기록을 받으면 화면이 다시 열리므로, 알림은 다시 연 뒤에
 function toast(scene, msg) {
@@ -101,7 +109,7 @@ export function ask(scene, r, storage) {
   const keep = (id) => { if (remember && newer && id === newer) setAutoRecent(true); };
   const btns = [
     card(440, 'local', '📱 이 기기', r.local, '이 기기 기록으로', 0x1d4a6a, () => { keep('local'); uploadNow(scene.registry.get('save')).catch(() => {}); startSync(); }),
-    card(840, 'remote', '☁️ 구글 계정', r.remote, '계정 기록으로', 0x2a5a2a, () => { keep('remote'); useCloud(scene, r.cloud, storage); }),
+    card(840, 'remote', '☁️ 계정', r.remote, '계정 기록으로', 0x2a5a2a, () => { keep('remote'); useCloud(scene, r.cloud, storage); }),
   ];
   if (newer) {
     // 🕒 최근 플레이로 이어하기: 마지막 저장이 더 최근인 쪽을 바로 고름

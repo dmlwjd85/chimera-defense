@@ -498,10 +498,11 @@
 - **고침**: 장면을 열 때 줄 기억을 비움. 줄은 15개까지.
 - **15개 제한**(`gauntlet.relicMax` 15, `relicMax` · `relicsFull`): 가득이면 유물 고르기 화면에 "💎 15/15 가득"이 뜨고, 새 유물을 누르면 가진 유물 15개 가운데 내려놓을 하나를 고르는 창(`pickRelicDrop`). `takeReward(..., 'relic', id, drop)` — 가득인데 `drop`이 없으면 `relicFull`. 내려놓은 유물의 생명 덤은 빠짐.
 
-## 구글 로그인 · 계정 저장 (Firebase, 2026-11-30)
-사용자: "구글 아이디로 로그인 하기" → Firebase로.
-- 제목 화면 오른쪽 위 **🔑 구글 로그인**(`src/scenes/accountUi.js`). `public/data/firebase.json`(공개 웹 설정)이 비어 있으면 버튼이 안 보임.
-- Firebase 코드는 버튼을 누를 때만 불러옴(`src/net/account.js`, 첫 화면 무게 그대로). 팝업이 막히면 페이지 이동 방식.
+## 로그인 · 계정 저장 (Firebase, 2026-11-30 · 이메일 2026-12-02)
+사용자: "구글 아이디로 로그인 하기" → Firebase로. 이후 이메일·비밀번호 로그인을 같은 계정 저장에 붙임.
+- 제목 화면 오른쪽 위 **🔑 로그인**(`src/scenes/accountUi.js`). `public/data/firebase.json`(공개 웹 설정)이 비어 있으면 버튼이 안 보임.
+- 로그인 창(`src/scenes/loginOverlay.js`): 이메일·비밀번호 들어가기, 계정 만들기(별명), 비밀번호 찾기, **🔑 구글로 들어가기**. 구글은 예전처럼 팝업(막히면 페이지 이동).
+- Firebase 코드는 로그인을 누를 때만 불러옴(`src/net/account.js`, 첫 화면 무게 그대로).
 - 계정 저장: Firestore `saves/<uid>` 한 문서(진행 기록 JSON). 저장할 때마다 8초에 한 번 몰아서 올림, 창을 닫을 때도 올림(`meta.setSaveListener`).
 - 로그인할 때 기록 맞추기(`logic/cloud.js` `pickSource`): 계정이 비었으면 기기 기록을 올림, 기기가 새 판이면 계정 기록을 받음, 둘 다 진행이 있고 다르면 "어느 기록으로 할까요?" 창(별·깬 판·에센스·마지막 저장 시각).
 - 보안 규칙 `firestore.rules`: 자기 uid 문서만 읽고 씀.

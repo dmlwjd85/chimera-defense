@@ -107,7 +107,7 @@ export function migrateTalents(s) {
 }
 
 let saveListener = null;
-/** 저장할 때마다 부를 함수(구글 계정 저장이 씀). null이면 끔 */
+/** 저장할 때마다 부를 함수(계정 저장이 씀). null이면 끔 */
 export function setSaveListener(fn) { saveListener = typeof fn === 'function' ? fn : null; }
 
 export function writeSave(storage, save) {

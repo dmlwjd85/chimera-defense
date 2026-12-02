@@ -1,4 +1,4 @@
-// 구글 계정 로그인 + 계정 저장(Firebase Auth · Firestore).
+// 구글·이메일 계정 로그인 + 계정 저장(Firebase Auth · Firestore).
 // 설정값은 public/data/firebase.json(공개되어도 되는 웹 설정). 비어 있으면 로그인 기능이 꺼진 채로 둠.
 // Firebase 코드는 로그인 버튼을 처음 누를 때만 불러옴(첫 화면을 무겁게 하지 않음).
 import { setSaveListener } from '../logic/meta.js';
@@ -30,6 +30,40 @@ async function boot() {
 export const currentUser = () => user;
 export const shortName = (u) => (u?.displayName || u?.email || '').split(/[ @]/)[0].slice(0, 8);
 
+/** 가입할 때 쓸 별명: 적은 값이 있으면 그대로, 없으면 이메일 @ 앞부분(12자) */
+export function nickFrom(email, given) {
+  const n = String(given ?? '').trim();
+  if (n) return n.slice(0, 12);
+  const fromMail = String(email ?? '').split('@')[0].trim();
+  return (fromMail || '지구본지기').slice(0, 12);
+}
+
+/** Firebase Auth 오류 코드를 화면에 보여줄 한국어로 */
+export const AUTH_ERR = {
+  'auth/invalid-email': '이메일 주소를 다시 확인해 주세요',
+  'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요',
+  'auth/invalid-login-credentials': '이메일 또는 비밀번호가 맞지 않아요',
+  'auth/wrong-password': '비밀번호가 맞지 않아요',
+  'auth/user-not-found': '이 이메일로 만든 계정이 없어요',
+  'auth/email-already-in-use': '이미 이 이메일로 가입되어 있어요',
+  'auth/weak-password': '비밀번호는 6자 이상이어야 해요',
+  'auth/too-many-requests': '잠시 뒤에 다시 시도해 주세요',
+  'auth/missing-password': '비밀번호를 입력해 주세요',
+  'auth/missing-email': '이메일을 입력해 주세요',
+  'auth/network-request-failed': '인터넷 연결을 확인해 주세요',
+  'auth/user-disabled': '이 계정은 사용할 수 없어요',
+  'auth/operation-not-allowed': '지금은 이 방법으로 들어갈 수 없어요',
+  'auth/unauthorized-domain': '이 주소에서는 로그인을 열 수 없어요',
+};
+export function authErrorKo(code, fallback = '로그인하지 못했어요. 잠시 뒤 다시 해 주세요') {
+  return (code && AUTH_ERR[code]) || fallback;
+}
+
+function rememberLogin() { try { localStorage.setItem('chimera-login', '1'); } catch { /* */ } }
+function fail(e, fallback) { return { ok: false, why: 'error', code: e?.code, msg: authErrorKo(e?.code, fallback) }; }
+function looksLikeEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+function badMail() { return { ok: false, why: 'error', code: 'auth/invalid-email', msg: authErrorKo('auth/invalid-email') }; }
+
 /** 로그인 상태가 바뀔 때마다 부름(장면이 닫히면 돌려받은 함수로 끔) */
 export function watchUser(fn) { watchers.add(fn); fn(user); return () => watchers.delete(fn); }
 
@@ -50,7 +84,65 @@ export async function signIn() {
     if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') { await f.auth.signInWithRedirect(f.a, p); return { ok: false, why: 'redirect' }; }
     return { ok: false, why: e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request' ? 'cancel' : 'error', code: e?.code };
   }
-  try { localStorage.setItem('chimera-login', '1'); } catch { /* */ }
+  rememberLogin();
+  return { ok: true };
+}
+
+/** 이메일·비밀번호로 들어가기 */
+export async function signInEmail(email, password) {
+  const mail = String(email ?? '').trim();
+  if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  if (!looksLikeEmail(mail)) return badMail();
+  if (!password) return { ok: false, why: 'error', code: 'auth/missing-password', msg: authErrorKo('auth/missing-password') };
+  const f = await boot();
+  if (!f) return { ok: false, why: 'noConfig' };
+  try {
+    await f.auth.signInWithEmailAndPassword(f.a, mail, password);
+  } catch (e) { return fail(e); }
+  rememberLogin();
+  return { ok: true };
+}
+
+/** 이메일·비밀번호로 계정 만들기. 별명이 비면 이메일 앞부분을 씀 */
+export async function signUpEmail(email, password, nick) {
+  const mail = String(email ?? '').trim();
+  if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  if (!looksLikeEmail(mail)) return badMail();
+  if (!password) return { ok: false, why: 'error', code: 'auth/missing-password', msg: authErrorKo('auth/missing-password') };
+  if (String(password).length < 6) return { ok: false, why: 'error', code: 'auth/weak-password', msg: authErrorKo('auth/weak-password') };
+  const f = await boot();
+  if (!f) return { ok: false, why: 'noConfig' };
+  const name = nickFrom(mail, nick);
+  try {
+    await f.auth.createUserWithEmailAndPassword(f.a, mail, password);
+    try { await f.auth.updateProfile(f.a.currentUser, { displayName: name }); } catch { /* 별명은 못 붙여도 로그인은 됨 */ }
+    user = f.a.currentUser;
+    for (const w of watchers) w(user);
+  } catch (e) { return fail(e); }
+  rememberLogin();
+  return { ok: true };
+}
+
+/** 비밀번호 바꾸는 메일을 보냄 */
+export async function resetPassword(email) {
+  const mail = String(email ?? '').trim();
+  if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  if (!looksLikeEmail(mail)) return badMail();
+  const f = await boot();
+  if (!f) return { ok: false, why: 'noConfig' };
+  try {
+    await f.auth.sendPasswordResetEmail(f.a, mail);
+  } catch (e) { return fail(e, '메일을 보내지 못했어요'); }
+  return { ok: true };
+}
+
+/** 지금 들어간 계정을 지움(시험용). 계정 기록도 함께 지움 */
+export async function deleteAccountNow() {
+  if (!fb || !user) return { ok: false, why: 'noUser' };
+  stopSync();
+  try { await fb.store.deleteDoc(ref()); } catch { /* 기록이 없어도 계정은 지움 */ }
+  try { await fb.auth.deleteUser(fb.a.currentUser); } catch (e) { return fail(e, '계정을 지우지 못했어요'); }
+  try { localStorage.removeItem('chimera-login'); } catch { /* */ }
   return { ok: true };
 }
 
@@ -103,3 +195,6 @@ export function startSync() {
 }
 export function stopSync() { setSaveListener(null); if (timer) clearTimeout(timer); timer = null; pending = null; removeEventListener('pagehide', flush); }
 function flush() { if (pending && user) { const x = pending; pending = null; uploadNow(x).catch(() => {}); } }
+
+// 브라우저 콘솔·시험에서 계정 지우기: window.__chimeraAccount.deleteAccountNow()
+if (typeof window !== 'undefined') window.__chimeraAccount = { currentUser, shortName, signOutNow, deleteAccountNow };

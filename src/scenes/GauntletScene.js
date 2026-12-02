@@ -21,7 +21,8 @@ import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted } from './sfx.js';
-import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';   // 손맛 1단계: 진동(끌 수 있음)
+import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
+import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
 import { button, style, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip } from './ui.js';
 import { mergeConfirmBox } from './widgets.js';
 import { addGuideButton, craftPrompt, afterMerge, dropWhyText } from './guideUi.js';   // 초보자 안내(영물·키메라)
@@ -130,6 +131,7 @@ export default class GauntletScene extends Phaser.Scene {
     try {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
+      { const st0 = data.stageById?.[this.bootStage]; queueArt(this, ['bg-' + (st0?.art ?? st0?.id ?? this.bootStage)]); }   // 이 판 배경만 올림
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { { const cs = [duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); queueMotionSheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } queueMotionSheets(this, myDuelDeck(this.registry.get('save'), data).map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDuelDeck(this.registry.get('save'), data).map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
@@ -181,9 +183,12 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
   drawStage() {
     const st = this.stage, key = 'bg-' + (st.art ?? st.id);
-    if (this.textures.exists(key)) {
-      const bg = this.add.image(640, 360, key).setDisplaySize(1280, 720).setDepth(-20);
-      if (dotOn()) dotify(this, bg, false);
+    const putBg = () => { const bg = this.add.image(640, 360, key).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
+    if (this.textures.exists(key)) putBg();
+    else if (hasLazyArt(key)) {   // 미리 올린 배경과 다른 판이면(드묾) 지금 불러와 깔기
+      queueArt(this, [key]);
+      this.load.once('complete', () => { if (this.textures.exists(key) && this.sys.isActive()) putBg(); });
+      this.load.start();
     }
     const g = this.add.graphics().setDepth(-10);
     g.fillStyle(0x05060a, 0.45).fillRect(0, 0, 1280, 720);
@@ -579,9 +584,9 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state;
     const top = this.add.graphics().setDepth(1800);
     top.fillStyle(0x0d1222, 0.92).fillRect(0, 0, 1280, 54);
-    this.hudEnc = this.add.text(64, 14, '', style(24, '#ffffff')).setDepth(1801);   // 왼쪽 위 🏠 자리 비움
+    this.hudEnc = this.add.text(110, 14, '', style(24, '#ffffff')).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ 자리 비움
     this.hudInfo = this.add.text(1256, 18, '', style(16, '#f4f1e8')).setOrigin(1, 0).setDepth(1801);
-    this.hudMode = this.add.text(s.duel ? 420 : s.endless ? 330 : 250, 20, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(14, s.endless ? '#9fe0ff' : s.daily ? '#ffd84d' : s.hard ? '#ff8a7a' : '#9fe0a0', { backgroundColor: '#1f2a4a', padding: { x: 10, y: 3 } })).setDepth(1801);
+    this.hudMode = this.add.text(s.duel ? 466 : s.endless ? 376 : 296, 20, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(14, s.endless ? '#9fe0ff' : s.daily ? '#ffd84d' : s.hard ? '#ff8a7a' : '#9fe0a0', { backgroundColor: '#1f2a4a', padding: { x: 10, y: 3 } })).setDepth(1801);
     // 교전 타이머(2026-11-29 "타이머 잘 안 보이는데"): 굵은 막대 + 테두리 + 큰 ⏱ 글씨. 남은 시간에 따라 하늘 → 노랑(20초) → 빨강(10초, 깜빡임)
     this.timeBg = this.add.rectangle(630, 67, 884, 16, 0x05070d).setStrokeStyle(2, 0xcfe8ff, 0.55).setDepth(1801);
     this.timeBar = this.add.rectangle(190, 67, 880, 12, 0x8fd3ff).setOrigin(0, 0.5).setDepth(1802);
@@ -1138,6 +1143,7 @@ export default class GauntletScene extends Phaser.Scene {
     const base = gcfg(this.D).viewTempo ?? 1;
     const dt = this.state.phase === 'fight' && !(this.paused > 0) && !stopNow && !this.lessonHold && !this.detailHold && !this.leaving ? real * this.speed * base * k : 0;
     const fightNow = this.state.phase === 'fight';
+    if (fightNow !== !!this.meterWas) this.sweepTweens();   // 교전이 시작·끝날 때: 사라진 그림에 매달린 되풀이 트윈 치우기
     if (fightNow && !this.meterWas) this.meterStart();
     if (dt > 0) tickGauntlet(this.state, this.D, dt);
     if (fightNow) this.meterRead();   // 장부 새 줄(사건 처리·마무리 연출보다 먼저 → 마지막 일격까지 들어감)
@@ -2983,6 +2989,15 @@ export default class GauntletScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, y: y - 170, delay: D(420), duration: D(260), onComplete: () => t.destroy() });
     sfx('clang'); vibe([20, 30, 20]);
   }
+  /** 사라진 그림에 매달려 헛도는 되풀이 트윈 치우기(2026-12-02 최적화 점검: 오래 하면 조금씩 쌓임). 살아 있는 그림의 트윈은 건드리지 않음 */
+  sweepTweens() {
+    let n = 0;
+    for (const t of this.tweens.getTweens()) {
+      const ts = t.targets ?? [];
+      if (ts.length && ts.every((o) => o && typeof o.destroy === 'function' && o.scene === undefined && o.active === false)) { t.remove(); n++; }
+    }
+    return n;
+  }
   /** 준비 동작 길이: 맞는 때(ms, 실제 시간)에 딱 앞으로 뻗도록 그림 시계(배속·느린 템포)에 맞춤 */
   windDur(ms) { return (ms / 1000 / 0.7) * this.speed * Math.max(gcfg(this.D).viewTempo ?? 1, 0.8); }
   /** 연계 표시(손맛 2단계): 우리 편 공격이 1.6초 안에 이어지면 'n 연속!' — 오른쪽 위 한 자리(캐릭터를 가리지 않음). 그림만(규칙 영향 없음) */
@@ -3191,7 +3206,7 @@ export default class GauntletScene extends Phaser.Scene {
       } else {
         pic = add(pixIcon(this, kind === 'food' ? 'meat' : 'gem', x + 52, y + 56, 76).setDepth(2002));
         if (!on) pic.setAlpha(0.3).setTint(0x777777);
-        else if (!o.taken) this.tweens.add({ targets: pic, y: pic.y - 5, duration: 700 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        else if (!o.taken) { const tw = this.tweens.add({ targets: pic, y: pic.y - 5, duration: 700 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); pic.once('destroy', () => tw.remove()); }   // 그림이 사라지면 둥실 트윈도 끔(교전마다 2개씩 새던 것, 2026-12-02 점검)
       }
       if (act) { b.lineStyle(5, 0xffffff, 1).strokeRoundedRect(x - 2, y - 2, w + 4, 122, 13); add(this.add.text(x + w / 2, y + 112, '▼ 고르는 중', style(13, '#ffffff', { backgroundColor: '#000000aa', padding: { x: 6, y: 1 } })).setOrigin(0.5).setDepth(2004)); }
       add(this.add.text(x + 102, y + 26, title, style(19, on ? '#ffffff' : '#777777', { stroke: '#000', strokeThickness: 3 })).setDepth(2002));

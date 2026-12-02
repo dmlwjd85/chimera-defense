@@ -9,6 +9,7 @@ import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
 import { encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { queueBossFx, bossWarnMarks, bossSlamFx, bossWarnColor } from './bossfx.js';   // 보스 필살기 보스별 연출(2026-12-02)
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
@@ -140,6 +141,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
     // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
     for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
+    queueBossFx(this);
   }
 
   create(d) {
@@ -700,7 +702,9 @@ export default class GauntletScene extends Phaser.Scene {
     for (const u of s.field) {
       if (u.down || u.resting || laneOf(u.seat) !== ev.lane) continue;
       const v = this.uViews.get(u.uid); if (!v) continue;
-      const r = this.add.ellipse(v.c.x, v.c.y + 34, 110, 34, 0xff3b3b, 0.25).setStrokeStyle(4, 0xff3b3b, 1).setDepth(1400);
+      const bid = s.enemies.find((x) => x.eid === ev.eid)?.id, wc = bossWarnColor(bid);
+      const r = this.add.ellipse(v.c.x, v.c.y + 34, 110, 34, wc, 0.22).setStrokeStyle(4, wc, 1).setDepth(1400);
+      this.warnUi.push(...bossWarnMarks(this, bid, [{ x: v.c.x, y: v.c.y }]));
       this.tweens.add({ targets: r, scale: { from: 1.2, to: 0.85 }, alpha: { from: 1, to: 0.5 }, yoyo: true, repeat: -1, duration: 260 });
       this.warnUi.push(r);
     }
@@ -1665,8 +1669,11 @@ export default class GauntletScene extends Phaser.Scene {
       case 'bossWarn': this.bossWarnFx(ev); break;
       case 'bossSlam': {
         this.warnUi?.forEach((o) => o.destroy()); this.warnUi = null;
-        this.cameras.main.shake(380, 0.02); this.cameras.main.flash(140, 255, 80, 60); sfx('slam');
-        for (const h of ev.hits ?? []) { const v = this.uViews.get(h.uid); if (v) { this.fx.impact(v.c.x, v.c.y - 10, 0xff3b3b, 1.6); if (h.shield) this.floatAt(v.c.x, v.c.y - 132, '🧿', '#8fd3ff', 22); } }
+        { const e = s.enemies.find((x) => x.eid === ev.eid), bv = this.eViews.get(ev.eid);
+          const tg = (ev.hits ?? []).map((h) => this.uViews.get(h.uid)).filter(Boolean).map((v) => ({ x: v.c.x, y: v.c.y, d: v.c.depth }));
+          const own = e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
+          this.cameras.main.shake(own ? 300 : 380, own ? 0.014 : 0.02); if (!own) this.cameras.main.flash(140, 255, 80, 60); sfx('slam');
+          for (const h of ev.hits ?? []) { const v = this.uViews.get(h.uid); if (v) { if (!own) this.fx.impact(v.c.x, v.c.y - 10, 0xff3b3b, 1.6); if (h.shield) this.floatAt(v.c.x, v.c.y - 132, '🧿', '#8fd3ff', 22); } } }
         this.fx.banner?.(`💥 ${ev.name}!`, '#ff6b5a', ''); break;
       }
       case 'phase3': { this.fx.banner(`${this.D.enemyById[s.enemies.find((x) => x.eid === ev.eid)?.id]?.name ?? '보스'} 광폭화!`, '#ff3b3b', '빨라지고 더 세짐 — 필살기가 잦아짐'); this.cameras.main.shake(400, 0.015); sfx('stampede'); break; }

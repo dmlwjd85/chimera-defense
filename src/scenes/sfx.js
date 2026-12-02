@@ -8,7 +8,7 @@ const recent = {};   // name -> start times of the last few plays (for the overl
 const OVERLAP_WINDOW = 0.3, OVERLAP_MAX = 3;   // the same sound: at most 3 starts within 0.3 s
 const PITCH_JITTER = 0.08;                     // playback speed varies by +-8 %
 export const ENEMY_HIT_DB = -4;                // kept for compatibility; not applied to rolled-back battle synths
-const MIN_GAP = { hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1 };
+const MIN_GAP = { matBone: 0.06, matStone: 0.08, matGhost: 0.08, matSoft: 0.07, matMetal: 0.07, hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1 };
 // Battle synths keep the old MIN_GAP only (no 0.3 s / 3-start cap — that cap would thin out rapid hits).
 const SYNTH_ONLY = new Set(['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal']);
 let muted = false;
@@ -293,6 +293,12 @@ const SOUNDS = {
   companion: () => SOUNDS.summon(),
   menuOpen: () => SOUNDS.click(),
   menuClose: () => SOUNDS.click(),
+  // 재질 겉소리(2026-12-02 손맛 2단계): 맞는 소리 위에 살짝 얹음 — 뼈 딱 · 돌 쿵 · 넋 샤랑 · 말랑 뽀용 · 쇠 챙(밝게)
+  matBone: () => { tone('triangle', jit(1500), jit(1150), 0.045, 0.1); noise(0.03, 0.08, 0, { type: 'highpass', f: 5000 }); tone('triangle', jit(1900), jit(1500), 0.04, 0.06, 0.05); },
+  matStone: () => { tone('triangle', jit(330), jit(210), 0.12, 0.16); noise(0.1, 0.12, 0, { type: 'bandpass', f: 700, q: 1.2 }); },
+  matGhost: () => { tone('sine', jit(1100), jit(1700), 0.14, 0.07, 0, { vib: 14, vibDepth: 30 }); noise(0.12, 0.05, 0, { type: 'highpass', f: 6500 }); },
+  matSoft: () => tone('sine', jit(420), jit(260), 0.12, 0.14, 0, { vib: 16, vibDepth: 35 }),
+  matMetal: () => { tone('triangle', N(93), N(93), 0.14, 0.07); tone('sine', N(100), N(100), 0.1, 0.04, 0.01); noise(0.04, 0.06, 0, { type: 'highpass', f: 7000 }); },
   done: () => SOUNDS.coin(),
   train: () => SOUNDS.evolve(),
   page: () => SOUNDS.click(),

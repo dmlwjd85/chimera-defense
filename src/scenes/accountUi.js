@@ -1,5 +1,5 @@
 // 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
-import { button, panel, style, modal } from './ui.js';
+import { button, panel, style, modal, hideTip } from './ui.js';
 import { loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo } from '../net/account.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
 import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
@@ -36,6 +36,7 @@ export function accountButton(scene, x, y) {
     const u = currentUser();
     if (u) return showMine(scene, u);
     scene.input.keyboard.enabled = false;
+    hideTip(scene);
     openLoginOverlay({
       onGoogle: async () => {
         const r = await signIn();

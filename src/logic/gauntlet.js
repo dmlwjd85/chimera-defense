@@ -513,7 +513,17 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   // 2026-11-27 사용자 "초반엔 3마리로 시작": 덱 앞에서부터 startUnits마리만 먼저 출전, 나머지는 보상(지구본)으로 합류
   // (덱 대결은 상대와 같은 조건이라 덱 6마리 그대로, 시험용으로 opts.startUnits로 바꿀 수 있음)
   const startN = Math.max(1, Math.min(6, opts.startUnits ?? (opts.duel ? 6 : g.startUnits ?? 6)));
-  const deckIds = state.pool.filter((id) => data.unitById[id]).slice(0, legend ? startN - 1 : startN);
+  let deckIds = state.pool.filter((id) => data.unitById[id]).slice(0, legend ? startN - 1 : startN);
+  // 첫 스테이지(2026-12-02 사용자 "첫 스테이지에 무조건 막기 때리기 응원하기 한 종씩은 주고 시작"): 1열 막기·2열 때리기·3열 응원하기를 한 종씩 먼저.
+  //  덱에 없는 역할은 처음 동물(roster.starter)에서, 그래도 없으면 아무 동물에서 데려와 덱 앞에 넣음
+  if (opts.prelude && !opts.duel && !state.endless && !opts.daily && stage?.id === (data.stages?.[0]?.id ?? 'forest-1')) {   // 실제 판(장면이 prelude로 엶)만 — 시험은 덱 그대로
+    const laneOfSp = (id) => { const st = baseStyle({ kind: 'base', speciesId: id, stats: data.unitById[id], build: null }); return st === 'bruiser' ? 0 : st === 'support' ? 2 : 1; };
+    const src = [...state.pool, ...(data.config.roster?.starter ?? []), ...data.units.map((u) => u.id)].filter((id, i, a) => data.unitById[id] && a.indexOf(id) === i);
+    const pick = [0, 1, 2].map((l) => src.find((id) => laneOfSp(id) === l)).filter(Boolean);
+    const want = Math.max(pick.length, legend ? startN - 1 : startN);
+    deckIds = [...pick, ...state.pool.filter((id) => data.unitById[id] && !pick.includes(id))].slice(0, want);
+    state.pool = [...pick, ...state.pool.filter((id) => !pick.includes(id))];
+  }
   const units = deckIds.map((id) => newAnimal(state, data, id, lvStage(id)));
   // 전설 카드: 덱 한 칸을 차지하고 성체로 출전(같은 종 성체와 합치면 다시 신화급). 키메라는 키메라 그대로
   if (legend) {

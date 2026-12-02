@@ -4,7 +4,7 @@
 // 하드코어는 한 번 지면 바로 결과 화면이라 이 길이 자주 탄다.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homeBtnVisible, leaveHome, HOME_HIDE } from '../src/logic/homeBtn.js';
+import { homeBtnVisible, leaveHome, HOME_HIDE, canPause } from '../src/logic/homeBtn.js';
 
 test('처음 화면·로딩·오프닝에서는 🏠를 숨긴다', () => {
   assert.equal(homeBtnVisible(['Title']), false);
@@ -63,4 +63,14 @@ test('연전이 아닌 지도·도감에서 나가도 오버레이는 남는다'
     assert.equal(sc.overlayOn, true, keys[0]);
     assert.equal(sc.titleOn, true, keys[0]);
   }
+});
+
+test('⏸ 잠시 멈춤은 교전이 돌아가는 중에만', () => {
+  assert.equal(canPause({ phase: 'fight' }), true);
+  assert.equal(canPause({ phase: 'regroup' }), false);
+  assert.equal(canPause({ phase: 'fight', result: 'win' }), false);
+  assert.equal(canPause({ phase: 'fight', leaving: true }), false);
+  assert.equal(canPause({ phase: 'fight', modal: true }), false);
+  assert.equal(canPause({ phase: 'ended' }), false);
+  assert.equal(canPause(), false);
 });

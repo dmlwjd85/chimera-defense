@@ -26,3 +26,8 @@ export function leaveHome(sc, activeKeys) {
   sc.run('Title');
   sc.bringToTop?.();
 }
+
+/** ⏸ 잠시 멈춤을 쓸 수 있는 때: 교전이 돌아가는 중(끝났거나 나가는 중·다른 창이 떠 있으면 안 됨). */
+export function canPause({ phase, result, leaving, modal } = {}) {
+  return phase === 'fight' && !result && !leaving && !modal;
+}

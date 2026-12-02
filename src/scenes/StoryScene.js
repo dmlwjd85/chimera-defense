@@ -1,6 +1,7 @@
 // 스테이지 사연 컷신(2026-11-30): 판을 시작할 때 궁지에 몰린 사연 동물(3장), 이기면 바로잡힌 끝(2장).
 // 새 그림 없이 지금 있는 배경·도트 그림·말 띠·표정 딱지를 코드로 움직임. 글과 배정은 public/data/story.json의 stages.
 // 누르면 다음, '건너뛰기'로 바로 넘어감. 한 번 본 컷신은 자동으로 안 나오고 지도에서 📖 사연으로 다시 봄.
+import { queueArt, lazyKeys } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style, speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -23,6 +24,14 @@ const BOSS_EMOTE = { plot: '😈', pinch: '💢', end: '💫', joke: '💧' };
 
 export default class StoryScene extends Phaser.Scene {
   constructor() { super('Story'); }
+
+  // 사연 그림·배경은 이 화면이 열릴 때만 올림(lazyArt.js). preload에는 시작 값이 안 넘어와 init에서 받아 둠
+  init(d) { this.d0 = d ?? {}; }
+  preload() {
+    const id = this.d0.stageId; if (!id) return;
+    const parts = this.d0.parts ?? ['intro'];
+    queueArt(this, ['bg-' + id, ...parts.flatMap((p) => lazyKeys(`story-${id}-${p}-`))]);
+  }
 
   create(d) {
     this.d = d ?? {};

@@ -1,3 +1,4 @@
+import { isLazyArt, stashArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { FONT, makeT } from '../text.js';
 import { loadSave, saveHealth } from '../logic/meta.js';
@@ -27,7 +28,7 @@ export default class BootScene extends Phaser.Scene {
     const useArt = (pack) => {
       this.load.json('manifest', 'assets/manifest.json');
       // 묶음에서 뺀 예전 리그·한 장 그림(도트로 바뀐 종)은 따로 받지도 않음(로딩 속도)
-      this.load.once('filecomplete-json-manifest', (k, t, m) => { for (const [key, path] of Object.entries(m?.images ?? {})) { if (pack && !pack[key] && /^(rig|unit)-/.test(key)) continue; this.load.image(key, pack?.[key] ?? path); } });
+      this.load.once('filecomplete-json-manifest', (k, t, m) => { for (const [key, path] of Object.entries(m?.images ?? {})) { if (pack && !pack[key] && /^(rig|unit)-/.test(key)) continue; if (isLazyArt(key)) { stashArt(key, pack?.[key] ?? path); continue; } this.load.image(key, pack?.[key] ?? path); } });   // 사연 그림·스테이지 배경은 쓰는 화면에서만 올림(lazyArt.js)
     };
     this.load.once('filecomplete-json-artpack', (k, t, pack) => useArt(pack));
     this.load.once('loaderror', (f) => { if (f.key === 'artpack') useArt(null); });

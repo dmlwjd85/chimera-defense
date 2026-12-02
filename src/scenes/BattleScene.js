@@ -1,3 +1,4 @@
+import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { attachInput } from './BattleInput.js';
 import { buildData } from '../logic/data.js';
@@ -52,6 +53,7 @@ export default class BattleScene extends Phaser.Scene {
     try {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
+      { const st0 = data.stageById?.[d?.stageId ?? 'forest-1']; queueArt(this, ['bg-' + (st0?.art ?? st0?.id ?? 'forest-1')]); }   // 이 판 배경만 올림(lazyArt.js)
       const pool = window.__forcePool ?? battleOptions(this.registry.get('save'), data, d?.stageId ?? 'forest-1').pool ?? [];
       queueMotionSheets(this, pool);
       queueMotionSheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)

@@ -1,6 +1,6 @@
-// 제목 화면의 🔑 구글 로그인 버튼과 "어느 기록을 쓸까요" 창
+// 제목 화면의 🔑 로그인 버튼(구글 · 네이버)과 "어느 기록을 쓸까요" 창
 import { button, panel, style, modal } from './ui.js';
-import { loadConfig, signIn, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload } from '../net/account.js';
+import { loadConfig, signIn, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, naverId, providerName } from '../net/account.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
 
 let settled = null;   // 이번 실행에서 기록 맞추기를 끝낸 계정(uid)
@@ -17,31 +17,52 @@ const fmt = (p) => `⭐ ${p.stars}  ·  깬 판 ${p.cleared}  ·  에센스 ${p.
 export const when = (at) => { if (!at) return '날짜 모름'; const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export function accountButton(scene, x, y) {
-  const b = button(scene, x, y, 150, 32, '🔑 구글 로그인', () => onTap(), { size: 13, fill: 0x2a5a2a, stroke: 0xb8f0a0, tip: '구글 아이디로 들어가면 다른 기기에서도 이어서 해요' });
+  let naver = false;   // 네이버 로그인이 설정돼 있으면 '🔑 로그인' → 구글/네이버 고르기
+  const idle = () => (naver ? '🔑 로그인' : '🔑 구글 로그인');
+  const b = button(scene, x, y, 150, 32, idle(), () => onTap(), { size: 13, fill: 0x2a5a2a, stroke: 0xb8f0a0, tip: '로그인하면 다른 기기에서도 이어서 해요' });
   let alive = true;
   if (pendingToast) { const m = pendingToast; pendingToast = null; scene.time.delayedCall(400, () => toast(scene, m)); }
   b.setVisible(false);
-  loadConfig().then((c) => { if (c && alive) b.setVisible(true); });
+  loadConfig().then((c) => { if (!c || !alive) return; naver = !!naverId(c); b.setVisible(true); if (!currentUser()) b.set(idle()); });
   const off = watchUser((u) => {
     if (!alive) return;
-    b.set(u ? `👤 ${shortName(u)}` : '🔑 구글 로그인');
+    b.set(u ? `👤 ${shortName(u)}` : idle());
     if (u && settled !== u.uid) settle(scene, u);
   });
   scene.events.once('shutdown', () => { alive = false; off(); });
   resume();
 
-  async function onTap() {
-    const u = currentUser();
-    if (u) return showMine(scene, u);
+  async function go(kind) {
     b.set('🔑 여는 중…');
-    const r = await signIn();
+    const r = await signIn(kind);
     if (!alive) return;
     if (!r.ok && r.why !== 'redirect') {
-      b.set('🔑 구글 로그인');
+      b.set(idle());
       if (r.why === 'error') modal(scene, '로그인하지 못했어요', [['잠시 뒤 다시 눌러 주세요.'], [`(${r.code ?? '알 수 없음'})`, '#8899aa']]);
     }
   }
+  function onTap() {
+    const u = currentUser();
+    if (u) return showMine(scene, u);
+    if (!naver) return go('google');
+    chooser(scene, go);
+  }
   return b;
+}
+
+/** 어느 아이디로 들어갈지 고르기(구글 · 네이버) */
+function chooser(scene, go) {
+  const objs = [];
+  objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.55).setInteractive().setDepth(4000));
+  objs.push(panel(scene, 390, 210, 500, 290, { depth: 4001 }));
+  objs.push(scene.add.text(640, 250, '어느 아이디로 들어갈까요?', style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 282, '처음 고른 아이디에 기록이 저장돼요', style(14, '#aabbcc')).setOrigin(0.5).setDepth(4002));
+  const close = () => { objs.forEach((o) => o.destroy()); bs.forEach((o) => o.destroy()); };
+  const bs = [
+    button(scene, 640, 336, 340, 52, 'G  구글로 로그인', () => { close(); go('google'); }, { depth: 4003, size: 19, fill: 0x2a4a6a, stroke: 0xffffff }),
+    button(scene, 640, 400, 340, 52, 'N  네이버로 로그인', () => { close(); go('naver'); }, { depth: 4003, size: 19, fill: 0x03c75a, stroke: 0xd8ffe6 }),
+    button(scene, 640, 460, 140, 40, '닫기', close, { depth: 4003, size: 15 }),
+  ];
 }
 
 async function settle(scene, u) {
@@ -69,10 +90,11 @@ function useCloud(scene, cloud, storage) {
 /** 최근 플레이 쪽으로 이어하기. auto = '다시 묻지 않기'로 저절로 고른 때(잠깐 알림) */
 function pickRecent(scene, r, storage, nw, auto) {
   const p = nw === 'local' ? r.local : r.remote;
-  const note = () => { if (auto && scene.scene.isActive()) toast(scene, `🕒 최근 플레이(${nw === 'local' ? '이 기기' : '구글 계정'} · ${when(p.at)})로 이어했어요`); };
+  const note = () => { if (auto && scene.scene.isActive()) toast(scene, `🕒 최근 플레이(${nw === 'local' ? '이 기기' : acct()} · ${when(p.at)})로 이어했어요`); };
   if (nw === 'local') { uploadNow(scene.registry.get('save')).catch(() => {}); startSync(); note(); }
-  else { if (auto) pendingToast = `🕒 최근 플레이(구글 계정 · ${when(p.at)})로 이어했어요`; useCloud(scene, r.cloud, storage); }
+  else { if (auto) pendingToast = `🕒 최근 플레이(${acct()} · ${when(p.at)})로 이어했어요`; useCloud(scene, r.cloud, storage); }
 }
+const acct = () => `${providerName(currentUser())} 계정`;
 let pendingToast = null;   // 계정 기록을 받으면 화면이 다시 열리므로, 알림은 다시 연 뒤에
 function toast(scene, msg) {
   const t = scene.add.text(640, 676, msg + '  ·  🔑에서 바꿀 수 있어요', style(15, '#0d1222', { backgroundColor: '#ffe066', padding: { x: 12, y: 6 } })).setOrigin(0.5).setDepth(4500);
@@ -101,7 +123,7 @@ export function ask(scene, r, storage) {
   const keep = (id) => { if (remember && newer && id === newer) setAutoRecent(true); };
   const btns = [
     card(440, 'local', '📱 이 기기', r.local, '이 기기 기록으로', 0x1d4a6a, () => { keep('local'); uploadNow(scene.registry.get('save')).catch(() => {}); startSync(); }),
-    card(840, 'remote', '☁️ 구글 계정', r.remote, '계정 기록으로', 0x2a5a2a, () => { keep('remote'); useCloud(scene, r.cloud, storage); }),
+    card(840, 'remote', `☁️ ${acct()}`, r.remote, '계정 기록으로', 0x2a5a2a, () => { keep('remote'); useCloud(scene, r.cloud, storage); }),
   ];
   if (newer) {
     // 🕒 최근 플레이로 이어하기: 마지막 저장이 더 최근인 쪽을 바로 고름
@@ -118,9 +140,9 @@ export function showMine(scene, u) {
   const objs = [];
   objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.55).setInteractive().setDepth(4000));
   objs.push(panel(scene, 340, 220, 600, 290, { depth: 4001 }));
-  objs.push(scene.add.text(640, 262, `👤 ${u.displayName ?? shortName(u)}`, style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 262, `👤 ${u.displayName || shortName(u)}`, style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 300, u.email ?? '', style(14, '#aabbcc')).setOrigin(0.5).setDepth(4002));
-  objs.push(scene.add.text(640, 334, '☁️ 진행 기록이 계정에 저장돼요', style(17, '#b8f0a0')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 334, `☁️ 진행 기록이 ${providerName(u)} 계정에 저장돼요`, style(17, '#b8f0a0')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 364, `📱 기기 저장 ${when(scene.registry.get('save')?.savedAt)}${lastUpload() ? `  ·  ☁️ 계정 저장 ${when(lastUpload())}` : ''}`, style(13, '#aabbcc')).setOrigin(0.5).setDepth(4002));
   const close = () => { objs.forEach((o) => o.destroy()); bs.forEach((o) => o.destroy()); };
   const auto = scene.add.text(640, 396, '', style(14, '#ffe2b8')).setOrigin(0.5).setDepth(4002).setInteractive({ useHandCursor: true });

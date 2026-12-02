@@ -15,63 +15,63 @@
   },
   "species": {
     "bear": {
-      "role": "bruiser", "kind": "taunt", "name": "곰의 일갈", "desc": "3초 동안 적이 곰만 노려요. 곰은 방패로 감싸이고 우리 모두 4초간 받는 피해 -20%",
+      "role": "bruiser", "kind": "taunt", "name": "곰의 일갈", "desc": "3초 동안 적이 곰만 노려요. 곰은 방패를 두르고, 우리 편은 모두 4초 동안 덜 아파요(-20%).",
       "taunt": 3, "wall": 4, "teamTaken": -20, "teamDur": 4
     },
     "dog": {
-      "role": "bruiser", "kind": "taunt", "name": "세 머리 도발", "desc": "3초 동안 적이 케르베로스만 노려요. 자신은 방패, 가장 약한 동료 체력 25% 회복",
+      "role": "bruiser", "kind": "taunt", "name": "세 머리 도발", "desc": "3초 동안 적이 케르베로스만 노려요. 자기는 방패를 두르고, 가장 약한 친구의 체력을 25% 채워요.",
       "taunt": 3, "wall": 4, "healWeak": 25
     },
     "bison": {
-      "role": "bruiser", "kind": "launch", "name": "대돌진", "desc": "앞줄 적 최대 3마리를 3초 동안 화면 밖으로 날려 보냄(보스는 비틀거리기만). 힘싸움도 우리 쪽으로 기움",
+      "role": "bruiser", "kind": "launch", "name": "대돌진", "desc": "앞줄 적을 3마리까지 화면 밖으로 날려 보내요. 3초 뒤에 돌아와요(보스는 비틀거리기만). 힘싸움도 우리 쪽으로 기울어요.",
       "count": 3, "away": 3, "landStun": 0.6, "clashPush": 0.4
     },
     "bighorn": {
-      "role": "bruiser", "kind": "wall", "name": "황금 방패 벽", "desc": "우리 모두 4초 동안 황금 방패 벽 뒤에서 받는 피해가 크게 줄고, 밀고 들어온 적은 멈칫함",
+      "role": "bruiser", "kind": "wall", "name": "황금 방패 벽", "desc": "황금 방패 벽을 세워 4초 동안 우리 편이 훨씬 덜 아파요. 밀고 들어온 적은 멈칫해요.",
       "wall": 4, "stopAdvance": 1.5
     },
     "ant": {
-      "role": "bruiser", "kind": "spears", "name": "미르미돈 창진", "desc": "앞줄 적 2초 꼼짝 못함(보스는 잠깐), 적 모두 4초 느려짐, 날쌘 적은 붙잡힘",
+      "role": "bruiser", "kind": "spears", "name": "미르미돈 창진", "desc": "앞줄 적이 2초 동안 꼼짝 못 해요(보스는 잠깐). 적 모두 4초 동안 느려지고, 날쌘 적은 붙잡혀요.",
       "stun": 2, "slow": 40, "slowDur": 4, "pin": 4
     },
     "frog": {
-      "role": "bruiser", "kind": "quake", "name": "금와의 방석 쾅", "desc": "쿵 내려앉아 앞줄 적을 1.5초 기절시키고(보스는 잠깐) 우리 기절·제압을 풀어 줌",
+      "role": "bruiser", "kind": "quake", "name": "금와의 방석 쾅", "desc": "쿵 내려앉아 앞줄 적을 1.5초 기절시켜요(보스는 잠깐). 우리 편이 걸린 기절과 제압도 풀어 줘요.",
       "stun": 1.5, "heal": 5
     },
     "tiger": {
-      "role": "dealer", "kind": "roar", "name": "산군의 포효", "desc": "적 행동 게이지가 0, 5초 동안 우리 피해 +20% (산군 전용 연출은 그대로)",
+      "role": "dealer", "kind": "roar", "name": "산군의 포효", "desc": "적의 행동 게이지를 0으로 만들고, 5초 동안 우리 피해가 20% 올라요.",
       "extra": []
     },
     "wolf": {
-      "role": "dealer", "kind": "slash", "name": "펜리르 연속 베기", "desc": "한 적을 다섯 번 연달아 베고, 우리 딜러가 적 후열로 뛰어듦",
+      "role": "dealer", "kind": "slash", "name": "펜리르 연속 베기", "desc": "적 하나를 다섯 번 연달아 베고, 우리 딜러가 적 뒷줄로 뛰어들어요.",
       "slashes": 5, "slashMult": 0.3
     },
     "eagle": {
-      "role": "dealer", "kind": "thunder", "name": "아퀼라의 낙뢰", "desc": "하늘에서 번개 세 줄기가 서로 다른 적에게 떨어지고, 맞은 적 응원·원거리는 기절",
+      "role": "dealer", "kind": "thunder", "name": "아퀼라의 낙뢰", "desc": "번개 세 줄기가 서로 다른 적에게 떨어져요. 맞은 응원·원거리 적은 기절해요.",
       "bolts": 3, "boltMult": 0.6, "stun": 0.8
     },
     "crow": {
-      "role": "dealer", "kind": "beam", "name": "삼족오 관통 광선", "desc": "태양 광선이 한 줄을 꿰뚫어 그 줄의 적 모두에게 피해 + 불태움, 후열은 6초간 약점",
+      "role": "dealer", "kind": "beam", "name": "삼족오 관통 광선", "desc": "태양 광선이 한 줄을 꿰뚫어 그 줄의 적을 모두 태워요. 뒷줄 적은 6초 동안 약점이 드러나요.",
       "beamMult": 0.6, "burn": 3, "burnPct": 12
     },
     "fox": {
-      "role": "dealer", "kind": "whirl", "name": "여우불 회오리", "desc": "여우불 회오리가 적 모두를 휘감아 피해 + 불태움, 셋은 홀려서 멈춤",
+      "role": "dealer", "kind": "whirl", "name": "여우불 회오리", "desc": "여우불 회오리가 적을 모두 휘감아 태워요. 셋은 홀려서 멈춰요.",
       "whirlMult": 0.35, "burn": 3, "burnPct": 12
     },
     "rabbit": {
-      "role": "buffer", "kind": "pit", "name": "달 구멍 함정", "desc": "앞줄 적 최대 3마리 발밑에 달 구멍이 파여 1.6초 허우적(보스는 잠깐) 뒤 3초 느려짐, 우리 행동 게이지 +25%",
+      "role": "buffer", "kind": "pit", "name": "달 구멍 함정", "desc": "앞줄 적을 3마리까지 달 구멍에 빠뜨려요. 1.6초 허우적댄 뒤 3초 동안 느려져요(보스는 잠깐). 우리 행동 게이지는 25% 차요.",
       "count": 3, "stun": 1.6, "slow": 35, "slowDur": 3, "gauge": 0.25
     },
     "monkey": {
-      "role": "technician", "kind": "sticky", "name": "끈끈이 분신술", "desc": "분신들이 적 진영에 끈끈이 장판을 5초 깔아 적 모두 느려져요. 몰래 파고드는 적은 낚아챔",
+      "role": "technician", "kind": "sticky", "name": "끈끈이 분신술", "desc": "분신들이 적 진영에 끈끈이를 5초 동안 깔아 적이 모두 느려져요. 몰래 파고드는 적은 낚아채요.",
       "dur": 5, "slow": 45, "tick": 0.5
     },
     "rooster": {
-      "role": "buffer", "kind": "healField", "name": "새벽 치유 장판", "desc": "4초 동안 우리 진영에 빛 장판이 깔려 1초마다 체력 5% 회복, 쓰러진 동료 하나는 일어남",
+      "role": "buffer", "kind": "healField", "name": "새벽 치유 장판", "desc": "4초 동안 우리 진영에 빛이 깔려 1초마다 체력이 5%씩 차요. 쓰러진 친구 하나도 일으켜요.",
       "dur": 4, "tick": 1, "heal": 5
     },
     "grasshopper": {
-      "role": "buffer", "kind": "flag", "name": "축제 깃발", "desc": "깃발을 꽂아 5초 동안 우리 모두 피해 +18%, 공격 간격 -12%, 마력 +20",
+      "role": "buffer", "kind": "flag", "name": "축제 깃발", "desc": "깃발을 꽂으면 5초 동안 우리 편 모두 피해 +18%, 공격이 12% 빨라지고, 마력도 20 차요.",
       "dur": 5, "dmg": 18, "interval": -12, "mana": 20
     }
   }

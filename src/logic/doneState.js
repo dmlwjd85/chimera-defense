@@ -78,9 +78,9 @@ export function goldSpendHint(state, data) {
   const extra = extraRewardView(state, data);
   const canTrain = train === VIEW.OPEN || train === VIEW.WAIT;
   const canExtra = extra === VIEW.OPEN || extra === VIEW.WAIT;
-  if (canTrain && canExtra) return `금화가 ${gold} — 🔨 단련이나 💰 하나 더에 써 봐요`;
-  if (canTrain) return `금화가 ${gold} — 🔨 단련에 써 봐요`;
-  if (canExtra) return `금화가 ${gold} — 💰 하나 더에 써 봐요`;
+  if (canTrain && canExtra) return `금화가 ${gold} 남았어요. 🔨 단련이나 💰 하나 더에 써 봐요`;
+  if (canTrain) return `금화가 ${gold} 남았어요. 🔨 단련에 써 봐요`;
+  if (canExtra) return `금화가 ${gold} 남았어요. 💰 하나 더에 써 봐요`;
   return null;
 }
 

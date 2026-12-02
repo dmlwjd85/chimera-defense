@@ -211,7 +211,7 @@ export default class CodexScene extends Phaser.Scene {
   /** 전설 그림자 퍼즐(2026-11-28): 조각은 검은 그림자, 자리·방향을 섞어 한눈에는 누군지 모르게. 다 모이면 제자리로 맞춰지고 색과 레시피 공개 */
   legends() {
     const D = this.data2, S = this.save, L = D.config.genes?.legends ?? {}, need = D.config.genes?.legendPieces ?? 6;
-    this.add.text(60, 140, `🧩 전설 그림자 퍼즐 — 전설 짝이 될 두 동물이 한 판 안에서 함께 성체가 되면 조각 하나(판마다). ${need}조각을 모으면 레시피 공개!`, style(14, '#ffd84d', { wordWrap: { width: 1160 } }));
+    this.add.text(60, 140, `🧩 전설 그림자 퍼즐: 전설 짝이 될 두 동물을 한 판에서 둘 다 성체로 키우면 조각을 하나 얻어요(판마다 하나). ${need}조각을 모으면 조합이 밝혀져요!`, style(14, '#ffd84d', { wordWrap: { width: 1160 } }));
     Object.keys(L).forEach((key, i) => {
       const c = this.cell(i, 3, 385, 236); c.y += 34;
       const r = D.recipeByPair?.[key], n = Math.min(need, S.legendShards?.[key] ?? 0), done = (S.codex.legends ?? []).includes(key);
@@ -282,7 +282,7 @@ export default class CodexScene extends Phaser.Scene {
       if (chimeraCfg(D)) this.add.text(c.x + 40, c.y + c.h - 12, known ? (bd ? `🧬${gradePips(best)}${best >= GRADE_MAX ? ' ' + DONE_MARK : ''}` : '🧬◇◇◇◇◇') : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     });
     const cc = chimeraCfg(D) ? chimeraGradeCollection(S, D) : null;
-    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} — 슬라임을 만들 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
+    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} . 슬라임이 나올 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
 
   }
 

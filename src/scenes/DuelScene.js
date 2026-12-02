@@ -62,7 +62,7 @@ export default class DuelScene extends Phaser.Scene {
       const tok = add(unitToken(this, { ...inst, stats: {} }, D)); tok.setPosition(112, 420).setScale(0.85);
       add(this.add.text(160, 396, `${comp.kind === 'chimera' ? `🧬 키메라${comp.gradeName ? ` · ${comp.gradeName}` : ''}` : `✨ 신화급${comp.gradeName ? ` · ${comp.gradeName}` : ''}`} ${comp.name}`, style(17, '#ffffff')));
       add(this.add.text(160, 422, '덱과 따로 출전 · 혼자 다 하면 힘이 빠져요', style(12, '#c9b8e8')));
-    } else add(this.add.text(84, 404, comps.length ? '비어 있어요 — ▶ 를 눌러 고르세요' : '아직 없어요 — 스토리에서 신화급·키메라를 만들어 보세요', style(14, '#a89cc0')));
+    } else add(this.add.text(84, 404, comps.length ? '비어 있어요. ▶를 눌러 골라요' : '아직 없어요. 스토리에서 신화급이나 키메라를 만들어 봐요', style(14, '#a89cc0')));
     const cycle = (d) => { const i = comp ? comps.findIndex((c) => c.kind === comp.kind && c.id === comp.id) : -1; const n = comps[(i + d + comps.length + (i < 0 && d < 0 ? 1 : 0)) % comps.length]; S.duel.companion = n ? { kind: n.kind, id: n.id } : null; this.save(); this.paint(last); sfx('click'); };
     const bl = add(button(this, 476, 410, 40, 36, '◀', () => cycle(-1), { size: 16, fill: 0x3a2a5a })); bl.setEnabled?.(comps.length > 0);
     const br = add(button(this, 522, 410, 40, 36, '▶', () => cycle(1), { size: 16, fill: 0x3a2a5a })); br.setEnabled?.(comps.length > 0);
@@ -76,7 +76,7 @@ export default class DuelScene extends Phaser.Scene {
     // ---- 오른쪽: 친구 덱과 싸우기 ----
     add(panel(this, 650, 100, 590, 560));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
-    if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) — 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
+    if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
     add(button(this, 945, 200, 280, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));
     const foes = Object.entries(S.duel.foes ?? {}).slice(-6).reverse();
     if (!foes.length) add(this.add.text(945, 300, '아직 넣은 친구 코드가 없어요', style(15, '#8899aa')).setOrigin(0.5));

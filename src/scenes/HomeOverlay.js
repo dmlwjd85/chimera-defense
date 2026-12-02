@@ -19,7 +19,7 @@ export default class HomeOverlay extends Phaser.Scene {
     this.ver = this.add.text(1274, 716, `v ${B.at}${B.sha ? ' · ' + B.sha : ''}`, style(11, '#c8d2e0', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 1).setDepth(30).setAlpha(0.7).setInteractive();
     this.ver.on('pointerdown', () => { this.tweens.killTweensOf(this.ver); this.ver.setScale(1.6).setAlpha(1); this.tweens.add({ targets: this.ver, scale: 1, alpha: 0.7, delay: 1800, duration: 300 }); });
     // 기기 저장이 안 될 때(자리 모자람 · 사생활 보호 모드)만 보이는 경고
-    this.saveWarn = this.add.text(640, 6, '⚠ 이 기기에 저장이 안 되고 있어요 — 저장 공간이나 사생활 보호 모드를 확인해요', style(13, '#ffe0d0', { backgroundColor: '#7a1f1fdd', padding: { x: 10, y: 4 } })).setOrigin(0.5, 0).setDepth(40).setVisible(false);
+    this.saveWarn = this.add.text(640, 6, '⚠ 이 기기에 저장이 안 되고 있어요. 저장 공간이나 사생활 보호 모드를 확인해요', style(13, '#ffe0d0', { backgroundColor: '#7a1f1fdd', padding: { x: 10, y: 4 } })).setOrigin(0.5, 0).setDepth(40).setVisible(false);
     this.ask = null;
     // ⏸ 잠시 멈춤: 교전 중에만 보임
     this.pauseBtn = button(this, 80, 30, 44, 40, '❚❚', () => this.pauseGame(), { depth: 10, size: 15, fill: 0x1c2a3a });   // 도움말 풍선은 안 씀(누르면 단추가 숨어 풍선이 남음)

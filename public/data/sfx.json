@@ -1,5 +1,5 @@
 {
-  "note": "plinkfx 0.3.0로 뽑은 시안(CC0 1.0). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음(그리고 승리음은 Kenney win)으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97).",
+  "note": "plinkfx 0.3.0로 뽑은 시안(CC0 1.0). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음(그리고 승리음은 Kenney win)으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt.",
   "dir": "plink",
   "sounds": {
     "click": {
@@ -372,6 +372,111 @@
       ],
       "db": 0,
       "ko": "회피·자리잡기"
+    },
+    "voice_tiger": {
+      "files": [
+        "voice/voice_tiger"
+      ],
+      "db": -3,
+      "ko": "호랑이 울음"
+    },
+    "voice_bear": {
+      "files": [
+        "voice/voice_bear"
+      ],
+      "db": -3,
+      "ko": "곰 울음"
+    },
+    "voice_fox": {
+      "files": [
+        "voice/voice_fox"
+      ],
+      "db": -3,
+      "ko": "여우 울음"
+    },
+    "voice_rabbit": {
+      "files": [
+        "voice/voice_rabbit"
+      ],
+      "db": -3,
+      "ko": "토끼 울음"
+    },
+    "voice_rooster": {
+      "files": [
+        "voice/voice_rooster"
+      ],
+      "db": -3,
+      "ko": "수탉 울음"
+    },
+    "voice_crow": {
+      "files": [
+        "voice/voice_crow"
+      ],
+      "db": -3,
+      "ko": "까마귀 울음"
+    },
+    "voice_bison": {
+      "files": [
+        "voice/voice_bison"
+      ],
+      "db": -3,
+      "ko": "들소 울음"
+    },
+    "voice_wolf": {
+      "files": [
+        "voice/voice_wolf"
+      ],
+      "db": -3,
+      "ko": "늑대 울음"
+    },
+    "voice_eagle": {
+      "files": [
+        "voice/voice_eagle"
+      ],
+      "db": -3,
+      "ko": "독수리 울음"
+    },
+    "voice_bighorn": {
+      "files": [
+        "voice/voice_bighorn"
+      ],
+      "db": -3,
+      "ko": "큰뿔양 울음"
+    },
+    "voice_frog": {
+      "files": [
+        "voice/voice_frog"
+      ],
+      "db": -3,
+      "ko": "개구리 울음"
+    },
+    "voice_grasshopper": {
+      "files": [
+        "voice/voice_grasshopper"
+      ],
+      "db": -3,
+      "ko": "베짱이 울음"
+    },
+    "voice_ant": {
+      "files": [
+        "voice/voice_ant"
+      ],
+      "db": -3,
+      "ko": "개미 울음"
+    },
+    "voice_dog": {
+      "files": [
+        "voice/voice_dog"
+      ],
+      "db": -3,
+      "ko": "개 울음"
+    },
+    "voice_monkey": {
+      "files": [
+        "voice/voice_monkey"
+      ],
+      "db": -3,
+      "ko": "원숭이 울음"
     }
   }
 }

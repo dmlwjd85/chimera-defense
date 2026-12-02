@@ -142,7 +142,7 @@ export default class DeckScene extends Phaser.Scene {
       if (sp.story.length) {
         const nm = (ids) => ids.map((id) => D.unitById[id]?.name ?? id).join(' · ');
         const guest = sp.story.filter((id) => !unlocked.includes(id));
-        add(this.add.text(640, 676, `🔒 사연 친구 ${nm(sp.story)} — 꼭 함께 가요 (체력·공격 +${cfg.gauntlet?.storyBuff ?? 10}%)${guest.length ? ` · ${nm(guest)}: 이 판만 손님` : ''}${sp.rest.length ? `\n덱이 가득이라 ${nm(sp.rest)}은(는) 이번 판에 쉬어요` : ''}`, style(13, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 10, y: 5 } })).setOrigin(0.5));
+        add(this.add.text(640, 676, `🔒 사연 친구 ${nm(sp.story)}: 꼭 함께 가요 (체력·공격 +${cfg.gauntlet?.storyBuff ?? 10}%)${guest.length ? ` · ${nm(guest)}: 이 판만 손님` : ''}${sp.rest.length ? `\n덱이 가득이라 ${nm(sp.rest)}은(는) 이번 판에 쉬어요` : ''}`, style(13, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 10, y: 5 } })).setOrigin(0.5));
       }
     }
   }

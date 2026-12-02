@@ -6,7 +6,7 @@ const MSG = {
   train: { gold: '금화가 모자람', max: '더는 단련 못 함(3번까지)', notFound: '출전한 동물만 단련해요', _: '지금은 단련 못 해요' },
   heal: { gold: '금화가 모자람', full: '이미 체력이 가득해요', notRegroup: '정비 때만 치료해요', _: '지금은 치료 못 해요' },
   healAll: { gold: '금화가 모자람', full: '다친 동물이 없어요', notRegroup: '정비 때만 치료해요', _: '지금은 치료 못 해요' },
-  treat: { gold: '금화 부족 — 후보와 바꿔도 돼요', notDown: '쉬는 동물이 아니에요', notRegroup: '정비 때만 치료해요', _: '지금은 치료 못 해요' },
+  treat: { gold: '금화가 모자라요. 후보와 바꿔도 돼요', notDown: '쉬는 동물이 아니에요', notRegroup: '정비 때만 치료해요', _: '지금은 치료 못 해요' },
   reroll: { gold: '금화가 모자라요', max: '이번엔 더 못 돌려요', taken: '이미 골랐어요', noOffer: '지금은 돌릴 수 없어요', _: '이번엔 더 못 돌려요' },
   shop: { gold: '금화가 모자라요', full: '더는 못 들고 가요(2개까지)', notFound: '이미 팔렸어요', _: '못 사요' },
   shopReroll: { gold: '금화가 모자라요', _: '지금은 새로 못 진열해요' },

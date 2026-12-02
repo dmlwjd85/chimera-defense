@@ -72,7 +72,7 @@ test('보스 하드·하드코어 그림도 규격을 지키고, 전투가 쓰�
 
 test('패배 띠 글자는 난이도 이름을 가린다(하드/하드코어/신계를 모두 하드라고 쓰지 않음)', () => {
   const src = readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
-  assert.match(src, /패배 — 하드는 여기서 끝/);
-  assert.match(src, /패배 — 하드코어는 여기서 끝/);
-  assert.match(src, /패배 — 신계는 여기서 끝/);
+  assert.match(src, /패배… 하드는 여기까지/);
+  assert.match(src, /패배… 하드코어는 여기까지/);
+  assert.match(src, /패배… 신계는 여기까지/);
 });

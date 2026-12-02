@@ -299,6 +299,22 @@ const SOUNDS = {
   matGhost: () => { tone('sine', jit(1100), jit(1700), 0.14, 0.07, 0, { vib: 14, vibDepth: 30 }); noise(0.12, 0.05, 0, { type: 'highpass', f: 6500 }); },
   matSoft: () => tone('sine', jit(420), jit(260), 0.12, 0.14, 0, { vib: 16, vibDepth: 35 }),
   matMetal: () => { tone('triangle', N(93), N(93), 0.14, 0.07); tone('sine', N(100), N(100), 0.1, 0.04, 0.01); noise(0.04, 0.06, 0, { type: 'highpass', f: 7000 }); },
+  // 동물 울음(2026-12-02): 파일(voice/voice_<종>)이 없을 때만 쓰는 대신 소리
+  voice_tiger: () => SOUNDS.roar(),
+  voice_bear: () => SOUNDS.roar(),
+  voice_fox: () => SOUNDS.note(),
+  voice_rabbit: () => SOUNDS.note(),
+  voice_rooster: () => SOUNDS.note(),
+  voice_crow: () => SOUNDS.note(),
+  voice_bison: () => SOUNDS.roar(),
+  voice_wolf: () => SOUNDS.roar(),
+  voice_eagle: () => SOUNDS.note(),
+  voice_bighorn: () => SOUNDS.roar(),
+  voice_frog: () => SOUNDS.note(),
+  voice_grasshopper: () => SOUNDS.note(),
+  voice_ant: () => SOUNDS.note(),
+  voice_dog: () => SOUNDS.roar(),
+  voice_monkey: () => SOUNDS.note(),
   done: () => SOUNDS.coin(),
   train: () => SOUNDS.evolve(),
   page: () => SOUNDS.click(),
@@ -346,6 +362,11 @@ export function sfx(name, db = 0) {
     try { SOUNDS[name](); } finally { bus = prev; }
     if (dd) (dd[name] ??= { file: 0, synth: 0, files: {} }).synth++;
   } catch { /* ignore audio errors */ }
+}
+
+/** 곧 쓸 소리 파일을 미리 받아 둠(첫 울음이 대신 소리로 나지 않게). 소리를 내지는 않음 */
+export function warmSfx(names) {
+  try { if (!ensure()) return; loadAll(); for (const n of names ?? []) { const m = SFX_MAP[n]; if (m) for (const f of m.files) loadQ.want(f, true); } } catch { /* 못 받아도 대신 소리 */ }
 }
 
 /** Play the spirit-grade birth sound (1 반딧불 … 5 은하수). Unknown/missing grade uses the generic spirit synth/file. */

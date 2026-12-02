@@ -308,13 +308,14 @@ export function merge(state, data, fromRef, toRef) {
     if (tease) inst.nick = tease.nick;
   }
   if (kind === 'evolve') inst.traits = inheritEvolve(to.traits, from.traits);
-  else if (kind === 'spirit') inst.traits = inheritSpirit(to.traits, from.traits);
+  else if (kind === 'spirit' || kind === 'gradeUp') inst.traits = inheritSpirit(to.traits, from.traits);
   else if (kind === 'chimera') inst.traits = inheritChimera(to.traits, from.traits);
   else if (kind === 'weak') { const w = inheritWeak(to.traits, from.traits, data, state.rng); const always = eco(state, data, 'alwaysReversal'); inst.traits = always ? w.traits.map((t) => ({ ...t, flipped: true })) : w.traits; inst.reversal = w.reversal || !!always; }
-  if (kind === 'evolve' || kind === 'spirit') inst.white = !!to.white;
+  if (kind === 'evolve' || kind === 'spirit' || kind === 'gradeUp') inst.white = !!(to.white || (kind === 'gradeUp' && from.white));
   if (kind === 'spirit' && gradeCfg(data)) inst.grade = rollGrade(state, data, to.speciesId, !!(to.white || from.white));   // 신화급 등급 굴림(정·특성·흰 털)
   if (kind === 'chimera' && chimeraCfg(data) && inst.parts) {
     inst.grade = rollChimeraGrade(state, data, inst.parts);   // 키메라 등급: 재료 두 종의 영물 등급 평균 올림(+1 기회)
+    if (from.stage === 'spirit' && to.stage === 'spirit') inst.grade = Math.max(inst.grade ?? 1, Math.ceil(((+from.grade || 1) + (+to.grade || 1)) / 2));   // 영물끼리: 그 두 영물의 등급 평균 올림 이상
     recordChimeraGrade(state, inst.speciesId, inst.grade);
   }
   const unit = makeUnit(state, data, inst);
@@ -330,6 +331,7 @@ export function merge(state, data, fromRef, toRef) {
     state.known.recipes.add(unit.speciesId);
   }
   if (kind === 'spirit') { state.madeSpirit = true; (state.finds.spirits ??= []).push(unit.speciesId); }
+  if (kind === 'gradeUp') { const f = (state.finds ??= {}); f.spiritGrades ??= {}; f.spiritGrades[unit.speciesId] = Math.max(f.spiritGrades[unit.speciesId] ?? 0, unit.grade ?? 1); }   // 도감 최고 등급
   // 뒤집힌 약점(신화급·역전 슬라임) → 도감 특성 탭에 '각성하면'으로 기록
   for (const t of unit.traits ?? []) if (t.kind === 'weak' && t.flipped) (state.finds.flips ??= []).includes(t.id) || state.finds.flips.push(t.id);
   if (miracle) (state.finds.miracles ??= []).push(unit.speciesId);

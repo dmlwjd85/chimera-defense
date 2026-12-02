@@ -2754,7 +2754,7 @@ const RANK = { young: 0, teen: 1, adult: 2, spirit: 3 };
 /** 봇: 대기석 동물을 합성(진화·영물·키메라) → 대기석끼리 진화 → 더 큰 동물이면 가장 어린 출전 동물과 바꿈 */
 function botPlace(state, data, bi) {
   // 키메라 도전은 성공률 50% 이상일 때만(봇)
-  const good = (to) => { const o = mergeOddsG(state, data, { where: 'bench', index: bi }, to); return !!o && (o.kind === 'evolve' || o.kind === 'spirit' || ((o.kind === 'chimera' || o.kind === 'reslime') && o.chance >= 50)); };
+  const good = (to) => { const o = mergeOddsG(state, data, { where: 'bench', index: bi }, to); if (o?.kind === 'gradeUp' || o?.spiritPair) return false; /* 영물끼리 합성은 사람이 고름(봇 시험 기준 그대로) */ return !!o && (o.kind === 'evolve' || o.kind === 'spirit' || ((o.kind === 'chimera' || o.kind === 'reslime') && o.chance >= 50)); };
   for (let i = 0; i < SEATS; i++) if (state.seats[i] != null && good({ where: 'seat', index: i })) return moveAnimal(state, data, { where: 'bench', index: bi }, { where: 'seat', index: i });
   for (let j = 0; j < state.bench.length; j++) if (j !== bi && state.bench[j] && mergeHint(state, data, { where: 'bench', index: bi }, { where: 'bench', index: j }) === 'evolve') return moveAnimal(state, data, { where: 'bench', index: bi }, { where: 'bench', index: j });
   const u = state.bench[bi];

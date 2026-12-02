@@ -44,14 +44,15 @@ test('먹이 규칙: 어린→성장기 1번, 성장기→성체 adultMeals번 (
   assert.equal(mealsToAdult(base('fox', 'young', { meals: 0 }), D), V.mealYoung + V.mealTeen);
 });
 
-test('영물 만들기: 같은 종 성체 2마리 → 영물, 100%, 영물은 키메라·더 합치기 재료가 못 됨', () => {
+test('영물 만들기: 같은 종 성체 2마리 → 영물, 100%, 영물은 성체와는 못 합침(영물끼리만)', () => {
   const a = base('fox', 'adult'), b = base('fox', 'adult');
   assert.equal(mergeKind(a, b, D), 'spirit');
   const o = mergeOdds(a, b, D, {});
   assert.deepEqual([o.kind, o.chance], ['spirit', 100]);
   assert.equal(mergeUnits(a, b, D, 1).stage, 'spirit');
   const sp = base('fox', 'spirit');
-  for (const other of [base('fox', 'adult'), base('crow', 'adult'), base('fox', 'spirit')]) assert.equal(mergeKind(sp, other, D), 'swap');
+  for (const other of [base('fox', 'adult'), base('crow', 'adult')]) assert.equal(mergeKind(sp, other, D), 'swap');
+  assert.equal(mergeKind(sp, base('fox', 'spirit'), D), 'gradeUp');
   assert.equal(swapReason(sp, base('crow', 'adult'), D).key, 'why.spirit');
   // 다른 종 어린·성장기와는 안 됨, 같은 종 단계가 다르면 안 됨
   assert.equal(mergeKind(base('fox', 'adult'), base('fox', 'teen'), D), 'swap');

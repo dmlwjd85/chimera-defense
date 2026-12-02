@@ -1222,7 +1222,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.c.y += (ty - v.c.y) * f;
         v.walking = !(v.lunge || v.kick || v.cu || v.dash || v.hop) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
         const peek = this.labelOpen('u' + u.uid);
-        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth(v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0));
+        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0));
         this.applyLabel(v, peek);
       }
       if (!(s.phase === 'fight' && clashOfU(s, u.uid)) && (v.lean || v.c.angle) && !this.tweens.isTweening(v.c)) { v.lean = 0; v.c.setAngle(0); }   // 힘싸움이 끝나면 기울기를 꼭 되돌림
@@ -1317,7 +1317,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
       }
       const peekE = this.labelOpen('e' + e.eid);
-      v.c.setScale(at.s * v.z * (v.look?.scale ?? 1)).setDepth(v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
+      v.c.setScale(at.s * v.z * (v.look?.scale ?? 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
       if (!v.dying && e.hp > 0) this.applyLabel(v, peekE);
       if ((v.lean || v.c.angle) && !v.dying && !(s.phase === 'fight' && cl) && !this.tweens.isTweening(v.c)) { v.lean = 0; v.c.setAngle(0); }
       { const fr = this.clar ? this.clar.decorate(v, this.clar.frac('e' + e.eid, e), s.phase === 'fight' && e.hp > 0 && (e.shieldLeft > 0 || e.elite === 'shield'), this.realDt || 0.016) : e.hp / e.maxHp;
@@ -1341,11 +1341,11 @@ export default class GauntletScene extends Phaser.Scene {
         v.rig.view.update(e.stunLeft > 0 && e.hp > 0 && !v.dying && !v.dive ? 0 : dt * this.finaleK());   // 기절한 채 쓰러지면 쓰러짐 그림은 움직여야 함
       }
       v.lastHp = e.hp;
-      if (e.hp <= 0 && !v.dying) this.enemyDeath(v, e);
+      if (e.hp <= 0 && !v.dying && !((v.holdDeath ?? 0) > this.time.now)) this.enemyDeath(v, e);
     }
     // 교전이 이기며 끝나면 규칙은 적 목록을 바로 비움 → 마지막 적(들)이 그림 없이 사라졌음. 마무리 슬로우모션 중이면 쓰러지는 연출로
     //  보스가 쓰러져 흩어지는 졸개(raidMinionFlee)는 쓰러지지 않고 오른쪽으로 달아남
-    for (const [eid, v] of this.eViews) if (!seen.has(eid) && !v.dying) {
+    for (const [eid, v] of this.eViews) if (!seen.has(eid) && !v.dying && !((v.holdDeath ?? 0) > this.time.now)) {
       if (this.finaleOn() && v.eRef && v.c.scene) { if (this.fleeIds?.has(eid)) this.enemyFlee(v); else this.enemyDeath(v, v.eRef); }
       else { v.c.destroy(); this.eViews.delete(eid); }
     }
@@ -2553,6 +2553,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (Math.random() < 0.4) this.say(v.c.x, v.c.y - 120, '⚡ 몰아치기!', 0xffe066, { size: 16 });
     }
     const launched = !ev.melee && !!tv && ev.move !== 'skill';   // 투사체를 쏘는 공격인가
+    // 막타가 닿을 때 쓰러지게(2026-12-02): 규칙에선 이미 쓰러졌어도 그림은 맞는 순간까지 버팀(최대 2초)
+    for (const h of ev.hits ?? []) { const eS = s.enemies.find((e) => e.eid === h.eid), hv = this.eViews.get(h.eid); if (hv && !hv.dying && (!eS || eS.hp <= 0)) hv.holdDeath = this.time.now + 2000; }
     const fxCtx = () => ({ at: [v.c.x, v.c.y], targets: (ev.hits ?? []).map((h) => this.eViews.get(h.eid)).filter((t) => t?.c?.scene).map((t) => [t.c.x, t.c.y]), allies: [...this.uViews.values()].filter((a) => a.c?.scene).map((a) => [a.c.x, a.c.y]) });
     const impact = () => {
       // 숫자·체력바·연결은 체력 장부에서(뜨는 숫자 = 실제 줄어든 체력). 신화급·키메라 기술은 속성 색 큰 숫자 모양
@@ -2566,7 +2568,11 @@ export default class GauntletScene extends Phaser.Scene {
         const heavy = big || h.dmg >= 0.18 * (eS?.maxHp ?? 1e9);
         const kill = !eS || eS.hp <= 0 || t.dying;
         feel = Math.max(feel, kill ? 2 : heavy ? 1 : 0);
-        if (kill) t.killPow = heavy ? 1.6 : 1.25;   // 쓰러질 때 더 멀리 튕김
+        if (kill) {   // 쓰러질 때 더 멀리 튕김 + 막타 하이라이트 → 그때 쓰러짐
+          t.killPow = heavy ? 1.6 : 1.25;
+          if (!t.hlDone) { t.hlDone = true; this.killHighlight(v, t, big); }
+          if (t.holdDeath) { t.holdDeath = 0; if (!t.dying && t.c.scene && t.eRef) this.enemyDeath(t, t.eRef); }
+        }
         // 피해 숫자는 체력 장부(clarity)가 맞는 순간에 띄움. 차분한 전투 기준(체력 calm.dmgPct 이상·약점·큰 기술만)도 clarity가 따름
         this.fx.hit(t.c.x, t.c.y - 10, heavy ? 'orange' : 'white', heavy);
         if (ev.el) this.react(t, h.eff === 'strong' ? 'bad' : h.eff === 'weak' ? 'good' : 'none', 'e', h.eff === 'strong' ? '▼ 약점! 💦' : h.eff === 'weak' ? '▲ 버팀' : '…');
@@ -2936,10 +2942,46 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- 손맛 1단계(2026-12-02 "타격감 개선 · 보는 맛"): 한 화면에 큰 연출은 하나만, 캐릭터는 가리지 않게 ----------
   /** 한 방의 손맛: feel 0 약 · 1 셈 · 2 쓰러뜨림, big = 강타·필살기, skStop = 기술 연출이 이미 멈칫을 줌 */
   hitFeel(feel, big, skStop) {
-    if (!skStop) this.hitStop(feel >= 2 ? (big ? 0.12 : 0.09) : big ? 0.07 : feel ? 0.04 : 0, feel >= 2);
+    if (!skStop) this.hitStop(feel >= 2 ? (big ? 0.14 : 0.12) : big ? 0.07 : feel ? 0.04 : 0, feel >= 2);
     if (big) { this.zoomPunch(0.04); vibe(feel >= 2 ? 30 : 15); }
     else if (feel >= 2) vibe(18);
     else if (feel === 1) this.cameras.main.shake(60, 0.0018);
+  }
+  /** 막타 하이라이트(2026-12-02 "상대방을 쓰러트리는 막타에 하이라이트 이펙트"):
+   *  주변이 잠깐 어두워지고 친 쪽·맞은 쪽만 밝게 → 집중선 + 큰 번쩍 + 엇갈린 베기 + "막타!". 0.7초에 한 번(여럿 쓰러지면 첫 막타만 크게) */
+  killHighlight(av, tv, big) {
+    if (!tv?.c?.scene || !this.fx?.ok) return;
+    const now = this.time.now, x = tv.c.x, y = tv.c.y - 30;
+    if (now < (this.hlCd ?? 0)) { this.fx.burst?.('star', x, y, 4, 0xfff3b0); return; }
+    this.hlCd = now + 700;
+    const k = this.finaleK(), D = (ms) => ms;   // 마무리 느린 화면에선 트윈도 같이 느려짐(시계 지연은 /k)
+    // 1) 주변 어둡게 + 두 동물은 위로
+    const dim = this.add.rectangle(640, 360, 4000, 3000, 0x05060c, 0).setDepth(1484);
+    this.tweens.add({ targets: dim, fillAlpha: 0.5, duration: D(60), yoyo: true, hold: D(220), ease: 'Quad.out', onComplete: () => dim.destroy() });
+    const until = now + 340 / k;
+    if (av?.c?.scene) av.hlUntil = until;
+    tv.hlUntil = until; tv.c.setDepth(1486); if (av?.c?.scene) av.c.setDepth(1487);
+    this.time.delayedCall(360 / k, () => { if (tv.c.scene && tv.dying) tv.c.setDepth(100 + tv.c.y); });
+    // 2) 집중선(만화처럼 바깥에서 맞은 곳으로)
+    const g = this.add.graphics().setDepth(1485).setPosition(x, y);
+    for (let i = 0; i < 16; i++) {   // 짧고 가늘게(우리 편을 가리지 않게)
+      const a = (i / 16) * Math.PI * 2 + Math.random() * 0.15, r0 = 92 + Math.random() * 30, r1 = 250 + Math.random() * 60, w = 0.012 + Math.random() * 0.01;
+      g.fillStyle(0xfff6d8, 0.3 + Math.random() * 0.25).fillTriangle(Math.cos(a) * r0, Math.sin(a) * r0 * 0.75, Math.cos(a - w) * r1, Math.sin(a - w) * r1 * 0.75, Math.cos(a + w) * r1, Math.sin(a + w) * r1 * 0.75);
+    }
+    g.setScale(1.15);
+    this.tweens.add({ targets: g, scale: 1, alpha: 0, duration: D(320), ease: 'Cubic.out', onComplete: () => g.destroy() });
+    // 3) 큰 번쩍 + 엇갈린 베기 + 하얀 고리
+    this.fx.burst?.('bigFlare', x, y, 1, big ? 0xffe066 : 0xffffff);
+    for (const ang of [-35, 35]) {
+      const sl = this.add.image(x, y, 'fx-slash').setDepth(1600).setBlendMode('ADD').setTint(big ? 0xffe066 : 0xffffff).setScale(0.2, 0.5).setAngle(ang);
+      this.tweens.add({ targets: sl, scaleX: 1.1, scaleY: 0.7, alpha: 0, duration: D(260), ease: 'Cubic.out', onComplete: () => sl.destroy() });
+    }
+    this.fx.ring?.(x, y + 10, 0xffffff, 2.2, 420);
+    // 4) "막타!" — 맞은 쪽 위에 툭(캐릭터는 가리지 않게 머리 위로)
+    const t = this.add.text(x - 10, y - 150, '막타!', style(36, '#fff3b0', { stroke: '#7a2a00', strokeThickness: 7, fontStyle: 'bold' })).setOrigin(0.5).setDepth(1650).setAngle(-8).setScale(0.6);
+    this.tweens.add({ targets: t, scale: 1, duration: D(120), ease: 'Back.out' });
+    this.tweens.add({ targets: t, alpha: 0, y: y - 170, delay: D(420), duration: D(260), onComplete: () => t.destroy() });
+    sfx('clang'); vibe([20, 30, 20]);
   }
   /** 준비 동작 길이: 맞는 때(ms, 실제 시간)에 딱 앞으로 뻗도록 그림 시계(배속·느린 템포)에 맞춤 */
   windDur(ms) { return (ms / 1000 / 0.7) * this.speed * Math.max(gcfg(this.D).viewTempo ?? 1, 0.8); }

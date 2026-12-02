@@ -1,0 +1,668 @@
+{
+ "note": "ch_crow_dog 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_crow_dog",
+ "sheet": "dot-m-auto_crow_dog",
+ "file": "assets/dotm/auto_crow_dog.png",
+ "frameW": 115,
+ "frameH": 104,
+ "foot": 102,
+ "cols": 1,
+ "anchorX": 58,
+ "palette": [
+  "#030312",
+  "#1c0509",
+  "#291a1f",
+  "#2d3a46",
+  "#330b07",
+  "#592612",
+  "#653f34",
+  "#8c4b3f",
+  "#a65c34",
+  "#af6a46",
+  "#be763f",
+  "#cc8c60",
+  "#e39b47",
+  "#e99b36",
+  "#f8c783",
+  "#f9f5f4"
+ ],
+ "rects": {
+  "ch_crow_dog_adult_a1_00": [
+   429,
+   88,
+   106,
+   79,
+   -53,
+   -79
+  ],
+  "ch_crow_dog_adult_a1_01": [
+   978,
+   88,
+   107,
+   78,
+   -53,
+   -78
+  ],
+  "ch_crow_dog_adult_a1_02": [
+   1728,
+   88,
+   107,
+   77,
+   -51,
+   -77
+  ],
+  "ch_crow_dog_adult_a1_03": [
+   1836,
+   88,
+   106,
+   77,
+   -49,
+   -78
+  ],
+  "ch_crow_dog_adult_a1_04": [
+   1086,
+   88,
+   104,
+   78,
+   -48,
+   -80
+  ],
+  "ch_crow_dog_adult_a1_05": [
+   638,
+   0,
+   104,
+   82,
+   -50,
+   -82
+  ],
+  "ch_crow_dog_adult_a1_06": [
+   1072,
+   0,
+   108,
+   81,
+   -55,
+   -81
+  ],
+  "ch_crow_dog_adult_a1_07": [
+   1191,
+   88,
+   111,
+   78,
+   -58,
+   -78
+  ],
+  "ch_crow_dog_adult_a2_00": [
+   1303,
+   88,
+   107,
+   78,
+   -54,
+   -78
+  ],
+  "ch_crow_dog_adult_a2_01": [
+   1608,
+   0,
+   106,
+   80,
+   -53,
+   -80
+  ],
+  "ch_crow_dog_adult_a2_02": [
+   1411,
+   88,
+   103,
+   78,
+   -50,
+   -83
+  ],
+  "ch_crow_dog_adult_a2_03": [
+   1715,
+   0,
+   107,
+   80,
+   -54,
+   -83
+  ],
+  "ch_crow_dog_adult_a2_04": [
+   536,
+   88,
+   111,
+   79,
+   -57,
+   -82
+  ],
+  "ch_crow_dog_adult_a2_05": [
+   648,
+   88,
+   108,
+   79,
+   -54,
+   -80
+  ],
+  "ch_crow_dog_adult_a2_06": [
+   1515,
+   88,
+   105,
+   78,
+   -51,
+   -79
+  ],
+  "ch_crow_dog_adult_a2_07": [
+   1823,
+   0,
+   104,
+   80,
+   -50,
+   -80
+  ],
+  "ch_crow_dog_adult_down_00": [
+   1928,
+   0,
+   108,
+   80,
+   -54,
+   -80
+  ],
+  "ch_crow_dog_adult_down_01": [
+   757,
+   88,
+   109,
+   79,
+   -55,
+   -79
+  ],
+  "ch_crow_dog_adult_down_02": [
+   323,
+   169,
+   110,
+   76,
+   -56,
+   -76
+  ],
+  "ch_crow_dog_adult_down_03": [
+   650,
+   169,
+   107,
+   69,
+   -53,
+   -69
+  ],
+  "ch_crow_dog_adult_down_04": [
+   758,
+   169,
+   107,
+   61,
+   -53,
+   -61
+  ],
+  "ch_crow_dog_adult_down_05": [
+   866,
+   169,
+   107,
+   55,
+   -53,
+   -55
+  ],
+  "ch_crow_dog_adult_el_00": [
+   1181,
+   0,
+   106,
+   81,
+   -54,
+   -82
+  ],
+  "ch_crow_dog_adult_el_01": [
+   0,
+   0,
+   106,
+   87,
+   -54,
+   -92
+  ],
+  "ch_crow_dog_adult_el_02": [
+   107,
+   0,
+   104,
+   87,
+   -52,
+   -98
+  ],
+  "ch_crow_dog_adult_el_03": [
+   212,
+   0,
+   100,
+   86,
+   -48,
+   -102
+  ],
+  "ch_crow_dog_adult_el_04": [
+   424,
+   0,
+   105,
+   85,
+   -53,
+   -103
+  ],
+  "ch_crow_dog_adult_el_05": [
+   313,
+   0,
+   110,
+   86,
+   -57,
+   -99
+  ],
+  "ch_crow_dog_adult_el_06": [
+   530,
+   0,
+   107,
+   84,
+   -53,
+   -91
+  ],
+  "ch_crow_dog_adult_el_07": [
+   1288,
+   0,
+   104,
+   81,
+   -50,
+   -81
+  ],
+  "ch_crow_dog_adult_hit_00": [
+   1393,
+   0,
+   107,
+   81,
+   -53,
+   -81
+  ],
+  "ch_crow_dog_adult_hit_01": [
+   743,
+   0,
+   109,
+   82,
+   -54,
+   -82
+  ],
+  "ch_crow_dog_adult_hit_02": [
+   867,
+   88,
+   110,
+   79,
+   -54,
+   -82
+  ],
+  "ch_crow_dog_adult_hit_03": [
+   853,
+   0,
+   111,
+   82,
+   -57,
+   -82
+  ],
+  "ch_crow_dog_adult_idle_00": [
+   1621,
+   88,
+   106,
+   78,
+   -53,
+   -80
+  ],
+  "ch_crow_dog_adult_idle_01": [
+   1501,
+   0,
+   106,
+   81,
+   -53,
+   -81
+  ],
+  "ch_crow_dog_adult_idle_02": [
+   965,
+   0,
+   106,
+   82,
+   -53,
+   -82
+  ],
+  "ch_crow_dog_adult_idle_03": [
+   0,
+   88,
+   106,
+   80,
+   -53,
+   -80
+  ],
+  "ch_crow_dog_adult_walk_00": [
+   107,
+   88,
+   105,
+   80,
+   -52,
+   -80
+  ],
+  "ch_crow_dog_adult_walk_01": [
+   0,
+   169,
+   106,
+   77,
+   -53,
+   -77
+  ],
+  "ch_crow_dog_adult_walk_02": [
+   543,
+   169,
+   106,
+   74,
+   -53,
+   -77
+  ],
+  "ch_crow_dog_adult_walk_03": [
+   107,
+   169,
+   106,
+   77,
+   -53,
+   -78
+  ],
+  "ch_crow_dog_adult_walk_04": [
+   214,
+   169,
+   108,
+   77,
+   -55,
+   -78
+  ],
+  "ch_crow_dog_adult_walk_05": [
+   434,
+   169,
+   108,
+   76,
+   -55,
+   -77
+  ],
+  "ch_crow_dog_adult_walk_06": [
+   213,
+   88,
+   108,
+   80,
+   -55,
+   -80
+  ],
+  "ch_crow_dog_adult_walk_07": [
+   322,
+   88,
+   106,
+   80,
+   -53,
+   -80
+  ]
+ },
+ "frames": [
+  "ch_crow_dog_adult_a1_00",
+  "ch_crow_dog_adult_a1_01",
+  "ch_crow_dog_adult_a1_02",
+  "ch_crow_dog_adult_a1_03",
+  "ch_crow_dog_adult_a1_04",
+  "ch_crow_dog_adult_a1_05",
+  "ch_crow_dog_adult_a1_06",
+  "ch_crow_dog_adult_a1_07",
+  "ch_crow_dog_adult_a2_00",
+  "ch_crow_dog_adult_a2_01",
+  "ch_crow_dog_adult_a2_02",
+  "ch_crow_dog_adult_a2_03",
+  "ch_crow_dog_adult_a2_04",
+  "ch_crow_dog_adult_a2_05",
+  "ch_crow_dog_adult_a2_06",
+  "ch_crow_dog_adult_a2_07",
+  "ch_crow_dog_adult_down_00",
+  "ch_crow_dog_adult_down_01",
+  "ch_crow_dog_adult_down_02",
+  "ch_crow_dog_adult_down_03",
+  "ch_crow_dog_adult_down_04",
+  "ch_crow_dog_adult_down_05",
+  "ch_crow_dog_adult_el_00",
+  "ch_crow_dog_adult_el_01",
+  "ch_crow_dog_adult_el_02",
+  "ch_crow_dog_adult_el_03",
+  "ch_crow_dog_adult_el_04",
+  "ch_crow_dog_adult_el_05",
+  "ch_crow_dog_adult_el_06",
+  "ch_crow_dog_adult_el_07",
+  "ch_crow_dog_adult_hit_00",
+  "ch_crow_dog_adult_hit_01",
+  "ch_crow_dog_adult_hit_02",
+  "ch_crow_dog_adult_hit_03",
+  "ch_crow_dog_adult_idle_00",
+  "ch_crow_dog_adult_idle_01",
+  "ch_crow_dog_adult_idle_02",
+  "ch_crow_dog_adult_idle_03",
+  "ch_crow_dog_adult_walk_00",
+  "ch_crow_dog_adult_walk_01",
+  "ch_crow_dog_adult_walk_02",
+  "ch_crow_dog_adult_walk_03",
+  "ch_crow_dog_adult_walk_04",
+  "ch_crow_dog_adult_walk_05",
+  "ch_crow_dog_adult_walk_06",
+  "ch_crow_dog_adult_walk_07"
+ ],
+ "standing": [
+  "ch_crow_dog_adult_idle_00",
+  "ch_crow_dog_adult_idle_01",
+  "ch_crow_dog_adult_idle_02",
+  "ch_crow_dog_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 21,
+   "attack": {
+    "frames": [
+     "ch_crow_dog_adult_a1_00",
+     "ch_crow_dog_adult_a1_01",
+     "ch_crow_dog_adult_a1_02",
+     "ch_crow_dog_adult_a1_03",
+     "ch_crow_dog_adult_a1_04",
+     "ch_crow_dog_adult_a1_05",
+     "ch_crow_dog_adult_a1_06",
+     "ch_crow_dog_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_crow_dog_adult_a2_00",
+     "ch_crow_dog_adult_a2_01",
+     "ch_crow_dog_adult_a2_02",
+     "ch_crow_dog_adult_a2_03",
+     "ch_crow_dog_adult_a2_04",
+     "ch_crow_dog_adult_a2_05",
+     "ch_crow_dog_adult_a2_06",
+     "ch_crow_dog_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.291,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_crow_dog_adult_down_00",
+     "ch_crow_dog_adult_down_01",
+     "ch_crow_dog_adult_down_02",
+     "ch_crow_dog_adult_down_03",
+     "ch_crow_dog_adult_down_04",
+     "ch_crow_dog_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_crow_dog_adult_el_00",
+     "ch_crow_dog_adult_el_01",
+     "ch_crow_dog_adult_el_02",
+     "ch_crow_dog_adult_el_03",
+     "ch_crow_dog_adult_el_04",
+     "ch_crow_dog_adult_el_05",
+     "ch_crow_dog_adult_el_06",
+     "ch_crow_dog_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.374,
+      "cast"
+     ],
+     [
+      0.384,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_crow_dog_adult_hit_00",
+     "ch_crow_dog_adult_hit_01",
+     "ch_crow_dog_adult_hit_02",
+     "ch_crow_dog_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_crow_dog_adult_idle_00",
+     "ch_crow_dog_adult_idle_01",
+     "ch_crow_dog_adult_idle_02",
+     "ch_crow_dog_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "move": {
+    "frames": [
+     "ch_crow_dog_adult_walk_00",
+     "ch_crow_dog_adult_walk_01",
+     "ch_crow_dog_adult_walk_02",
+     "ch_crow_dog_adult_walk_03",
+     "ch_crow_dog_adult_walk_04",
+     "ch_crow_dog_adult_walk_05",
+     "ch_crow_dog_adult_walk_06",
+     "ch_crow_dog_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_crow_dog_adult_down_00",
+     "ch_crow_dog_adult_down_01",
+     "ch_crow_dog_adult_down_02",
+     "ch_crow_dog_adult_down_03",
+     "ch_crow_dog_adult_down_04",
+     "ch_crow_dog_adult_down_05",
+     "ch_crow_dog_adult_down_04",
+     "ch_crow_dog_adult_down_03",
+     "ch_crow_dog_adult_down_02",
+     "ch_crow_dog_adult_down_01",
+     "ch_crow_dog_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "crow_dog"
+}

@@ -11,7 +11,7 @@ def run(job):
     if os.path.exists(f'{out}/meta.json') and json.load(open(f'{out}/meta.json'))['n'] > 0: return f'skip {out}'
     seed = 700 + sum(map(ord, eid + m + os.environ.get('SALT', ''))) % 300
     cmd = ['python3', 'anim.py', '--src', f'pick/ch_{eid}.png', '--out', out, '--action', action(eid, m),
-           '--frames', str(FRAMES[m]), '--canvas', str(E[eid][1]), '--seed', str(seed)] + (['--last'] if m in LAST else [])
+           '--frames', str(FRAMES[m]), '--canvas', str(E[eid][1]), '--seed', str(seed)] + (['--last'] if m in LAST else []) + (['--keybg'] if eid in os.environ.get('KEYBG', '').split(',') else [])
     r = subprocess.run(cmd, capture_output=True, text=True)
     return f'{out}: ' + (r.stdout.strip().splitlines() or ['?'])[-1] + (' ERR ' + r.stderr[-200:] if r.returncode else '')
 js = [j for j in jobs(ids) if not only or j[1] in only]

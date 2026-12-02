@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { button, title, style, panel, unitToken, speciesImage } from './ui.js';
-import { enemyPortraitFlip } from './rigs.js';
+import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { ULTS, tuneOf, gcfg } from '../logic/gauntlet.js';
 import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
@@ -17,7 +17,18 @@ const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프
 export default class CodexScene extends Phaser.Scene {
   constructor() { super('Codex'); }
 
+  // 키메라 탭: 찾은 키메라·아이들 키메라의 정식 그림(동작 시트)을 불러와 도감 칸에 씀(2026-12-02 아이들 키메라). 나갈 때 내림(폰 메모리)
+  init(d) { this.wantTab = d?.tab ?? 'units'; }
+  preload() {
+    if (this.wantTab !== 'chimeras') return;
+    try {
+      const S = this.registry.get('save'), kids = Object.keys(this.registry.get('raw')?.config?.genes?.kids ?? {}).filter((k) => k.includes('+')).map((k) => 'auto_' + k.replace('+', '_'));
+      queueMotionSheets(this, [...(S?.codex?.recipes ?? []), ...kids]);
+    } catch (e) { console.warn('codex sheets', e); }
+  }
+
   create(d) {
+    this.events.once('shutdown', () => dropMotionSheets(this));
     this.data2 = buildData(this.registry.get('raw'));
     migrateChimeraGrades(this.registry.get('save'), this.data2);
     this.save = this.registry.get('save');
@@ -245,8 +256,8 @@ export default class CodexScene extends Phaser.Scene {
     // 염색체 합성 안내 줄: 같은 강끼리만, 염색체 수가 비슷할수록 잘 붙음
     const cls = [...new Set(D.units.map((u) => classOf(u.id, D)).filter(Boolean))];
     this.add.text(60, 140, `🧬 같은 강끼리만 섞여요 · 염색체 수가 비슷할수록 성공!  ${cls.map((c) => { const [n, ic] = className(c, D); return `${ic}${n} ${D.units.filter((u) => classOf(u.id, D) === c).length}`; }).join('  ')}`, style(14, '#c9f27a'));
-    // 🌈 기적의 키메라(강이 다른 짝): 이야기 조합 8종은 늘 보이고, 자동 이종은 찾은 것만
-    const miracles = (D.crossRecipes ?? []).filter((r) => r.legend || S.codex.recipes.includes(r.id));
+    // 🌈 기적의 키메라(강이 다른 짝): 이야기 조합 8종·아이들 키메라는 늘 보이고, 자동 이종은 찾은 것만
+    const miracles = (D.crossRecipes ?? []).filter((r) => r.legend || r.kid || S.codex.recipes.includes(r.id));   // 아이들 키메라(2026-12-02)도 늘 보임
     const list = [...D.recipes.filter((r) => !r.auto), ...miracles, ...D.recipes.filter((r) => r.auto)];
     list.forEach((r, i) => {
       const c = this.cell(i, 3, 385, 120), known = S.codex.recipes.includes(r.id), old = false, cross = !!r.cross;

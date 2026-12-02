@@ -1,0 +1,53 @@
+{
+ "species": "ch_bison_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 22.5,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 5,
+   "max|h%|": 5.0,
+   "foot±": 0
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 25.0,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 5,
+   "max|h%|": 18.8,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 16.2,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.5,
+   "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.5,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   179
+  ],
+  "box": [
+   108,
+   100
+  ],
+  "frames": 38,
+  "colors": 16,
+  "px": 366592
+ }
+}

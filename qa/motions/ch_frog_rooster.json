@@ -1,0 +1,53 @@
+{
+ "species": "ch_frog_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 3.2,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 9.6,
+   "foot±": 16
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 36.2,
+   "foot±": 3
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 19.1,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 9.6,
+   "foot±": 12
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.1,
+   "foot±": 1
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 5.3,
+   "foot±": 5
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   208
+  ],
+  "box": [
+   112,
+   115
+  ],
+  "frames": 47,
+  "colors": 16,
+  "px": 425984
+ }
+}

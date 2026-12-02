@@ -3,51 +3,51 @@
  "motions": {
   "adult_a1": {
    "n": 8,
-   "max|h%|": 34.5,
-   "foot±": 2
+   "max|h%|": 14.1,
+   "foot±": 1
   },
   "adult_a2": {
    "n": 8,
-   "max|h%|": 16.7,
-   "foot±": 20
+   "max|h%|": 12.0,
+   "foot±": 15
   },
   "adult_down": {
-   "n": 3,
-   "max|h%|": 15.5,
-   "foot±": 2
+   "n": 6,
+   "max|h%|": 17.4,
+   "foot±": 1
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 4.8,
-   "foot±": 2
+   "max|h%|": 7.6,
+   "foot±": 1
   },
   "adult_hit": {
-   "n": 4,
-   "max|h%|": 34.5,
-   "foot±": 8
+   "n": 2,
+   "max|h%|": 10.9,
+   "foot±": 1
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 2.4,
+   "max|h%|": 0.0,
    "foot±": 0
   },
   "adult_walk": {
    "n": 8,
-   "max|h%|": 2.4,
-   "foot±": 2
+   "max|h%|": 2.2,
+   "foot±": 1
   }
  },
  "main": {
   "sheet": [
    2048,
-   199
+   197
   ],
   "box": [
-   97,
-   120
+   98,
+   117
   ],
-  "frames": 43,
+  "frames": 44,
   "colors": 16,
-  "px": 407552
+  "px": 403456
  }
 }

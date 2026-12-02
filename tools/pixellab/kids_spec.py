@@ -1,0 +1,36 @@
+# 아이들 키메라 6종 주문서(2026-12-02 사용자 "이거 아이디어로 제미나이 시켜서 키메라 도감으로" → "픽셀랩으로 톤 맞춰서")
+# 모양 = 제미나이 원화(gem_kids/<원화>.png, 아이 그림을 다시 그린 것), 스타일 = 아군 성체 호랑이(style_2), 색 = 두 부모 성체(final/<부모>_adult.png)
+# 시트 이름 = auto_<짝>(recipes id). 까마닭(crow_rooster)·깡총소(bison_rabbit)는 아이 그림으로 교체. 한 몸 동물(사람형 아님), 오른쪽을 봄
+# id: (이름, 부모, 원화, w, h, 몸 설명, 기본공격, 강타, 기술, 나는가)
+K = {
+ 'crow_tiger': ('호까', ['tiger', 'crow'], 'tiger_crow', 120, 96,
+   "Tiger-crow chimera: an orange tiger body with bold black stripes, a shiny steel armor plate on its forehead, big white fangs, glossy black crow wings folded on its back, four scaly dark-grey crow legs with sharp black talons instead of paws, a long striped tail curled into a spiral at the tip",
+   'lowers its steel-plated head and headbutts forward hard, then steps back to the start pose',
+   'lunges forward and bites with its big fangs, snapping twice, then returns to the start pose',
+   'spreads its black crow wings wide and flaps them hard, lifting a little off the ground, then lands back in the start pose', False),
+ 'crow_rooster': ('멍청한 까닭', ['crow', 'rooster'], 'crow_rooster', 112, 96,
+   "Silly crow-rooster chimera: a fluffy black crow body and black crow wings, a long orange rooster neck, a yellow beak, two pointy dog ears on top of its head, standing on four legs that end in yellow chicken feet, dopey blank face",
+   'pecks forward with its beak, then returns to the start pose',
+   'flaps its black wings and hops forward, pecking twice, then returns to the start pose',
+   'tilts its head with a dopey face, flaps its wings, trips over its own four feet and gets back up to the start pose', False),
+ 'bison_rabbit': ('들끼름', ['bison', 'rabbit'], 'bison_rabbit', 112, 104,
+   "Sleepy bison-rabbit chimera: a dark brown shaggy bison head with small white horns and very tall rabbit ears, sleepy half-closed eyes and a little beard, a light-brown stocky body wearing a small leather saddle, short legs with hooves, a white pom-pom rabbit tail",
+   'lowers its head and butts forward with its horns, then steps back to the start pose',
+   'hops up high like a rabbit and stomps down with all four hooves, then returns to the start pose',
+   'its long ears droop, it yawns sleepily, then shakes its head awake and returns to the start pose', False),
+ 'bison_rooster': ('닭치소', ['bison', 'rooster'], 'bison_rooster', 112, 96,
+   "Rooster on bison legs: a big round white rooster body with a red spiky comb and red wattle, smug half-closed eyes, a fan of white tail feathers, standing on four sturdy brown bison legs with dark hooves",
+   'lowers its head and headbutts forward, then steps back to the start pose',
+   'paws the ground with a hoof, charges forward and headbutts hard with its whole round body, then steps back to the start pose',
+   'puffs up its round body, scrapes a hoof, and headbutts the air twice with a smug face, then returns to the start pose', False),
+ 'crow_dog': ('개까비', ['dog', 'crow'], 'dog_crow', 120, 92,
+   "Winged dog chimera: a golden-brown dog with a long snout, a floppy dark-brown ear, a grinning mouth full of sharp little teeth, big black crow wings on its back and a long thin tail",
+   'lunges forward and bites with its sharp teeth, then returns to the start pose',
+   'dashes forward fast and bites twice in a row, then returns to the start pose',
+   'flaps its black wings, flies up a little and dives forward biting, then lands back in the start pose', False),
+ 'frog_rooster': ('구닭다리', ['rooster', 'frog'], 'rooster_frog', 112, 100,
+   "Rooster-frog chimera: a small round orange rooster with a red comb, a turquoise patch on its wing, a yellow beak and green webbed frog feet, a loud proud face; its long green frog tongue is tucked inside its beak",
+   'opens its beak and shoots its long green frog tongue far out straight forward in a horizontal line toward the enemy in front of it, then pulls it back into its beak, back to the start pose',
+   'hops forward on its webbed feet and pecks hard, then hops back to the start pose',
+   'puffs up its chest, opens its beak wide and crows very loudly, wings spread, then returns to the start pose', False),
+}

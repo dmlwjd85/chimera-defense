@@ -21,7 +21,7 @@ import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted } from './sfx.js';
-import { vibe, setVibe, soundMode, soundLabel } from './feel.js';   // 손맛 1단계: 진동(끌 수 있음)
+import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';   // 손맛 1단계: 진동(끌 수 있음)
 import { button, style, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip } from './ui.js';
 import { mergeConfirmBox } from './widgets.js';
 import { addGuideButton, craftPrompt, afterMerge, dropWhyText } from './guideUi.js';   // 초보자 안내(영물·키메라)
@@ -1105,6 +1105,11 @@ export default class GauntletScene extends Phaser.Scene {
       }
     } else v.dashBack = false;
     if (v.kick) { v.kick.t += dt; const k = v.kick.t / v.kick.dur; if (k >= 1) v.kick = null; else ox += v.kick.px * bump(k); }
+    if (v.wind) {   // 준비 동작: 0~55% 뒤로 움츠림 → 70%까지 앞으로 튀어 나감(맞는 때) → 제자리
+      v.wind.t += dt; const w = v.wind, k = w.t / w.dur;
+      if (k >= 1.6) v.wind = null;
+      else { const a = 0.55, b = 0.7; ox += w.dir * (k < a ? -w.back * Math.sin((k / a) * Math.PI / 2) : k < b ? -w.back + (w.back + w.reach) * ((k - a) / (b - a)) : w.reach * Math.max(0, 1 - (k - b) / 0.9)); }
+    }
     if (v.cu) {
       v.cu.t += dt; const t = v.cu.t, d = v.cu.dur;
       if (t >= d) v.cu = null;
@@ -2514,6 +2519,11 @@ export default class GauntletScene extends Phaser.Scene {
     //  치고 빠지기(근접 딜러·기술): 표적 바로 앞까지 달려가 치고 깡충 돌아옴
     //  힘겨루기(브루저): 맞댄 채로 짧게 들이받음 / 응원·원거리: 제자리에서 살짝
     let hitDelay = big ? 200 : ev.melee ? 120 : 60;
+    // 손맛 2단계 준비 동작: 큰 한 방은 뒤로 살짝 움츠렸다가(반짝) 튀어 나가며 침 — 맞는 순간(0.2초)에 앞으로 뻗음
+    if (big && !sangunLand && !v.dive && !fxDelay && !(plan && plan.move !== 'el')) {
+      v.lunge = null; v.wind = { t: 0, dur: this.windDur(hitDelay), back: 22, reach: tv && ev.melee ? Math.min(60, Math.max(24, (tv.c.x - v.c.x) - 84)) : 26, dir: 1 };
+      this.fx.burst?.('spark', v.c.x + 14, v.c.y - 46, 2, 0xffffff);
+    }
     if (sangunLand) hitDelay = sangunLand;   // 산군: 내려찍어 땅에 닿을 때
     else if (v.dive) hitDelay = Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) + 40;   // 뛰어드는 중: 도착해서 침
     else if (!big && ev.style === 'skirm' && tv) {
@@ -2528,6 +2538,12 @@ export default class GauntletScene extends Phaser.Scene {
     } else if (!big) {
       const tx = tv ? tv.c.x : v.c.x + 200;
       v.lunge = { t: 0, dur: ev.melee ? 0.34 : 0.22, reach: ev.melee ? Math.max(20, (tx - v.c.x) - 84) : ev.style === 'support' ? 14 : 26 };   // 살짝 닿을 만큼 다가가 침
+    }
+    // 강타(a2)도 준비 동작: 다가가 치는 경우만(달려가는 치고 빠지기·뛰어들기는 그 몸놀림이 준비 동작)
+    if (ev.move === 'a2' && !big && v.lunge && !v.dash && !v.dive && !sangunLand && (u.deepT ?? 0) <= s.time) {
+      hitDelay = Math.max(hitDelay, 180);
+      v.wind = { t: 0, dur: this.windDur(hitDelay), back: 18, reach: Math.max(26, v.lunge.reach), dir: 1 }; v.lunge = null;
+      this.fx.burst?.('spark', v.c.x + 14, v.c.y - 46, 2, 0xffffff);
     }
     if (v.ring) { v.ring.setStrokeStyle(3, COLORS.gold, 1); this.tweens.add({ targets: v.ring, alpha: { from: 1, to: 0 }, duration: 500, onComplete: () => v.ring.setAlpha(1).setStrokeStyle(3, COLORS.gold, 0) }); }
     // 적진 깊숙이 파고든 딜러: 몰아치기(짧은 찌르기 세 번 + 베기 자국) — 적극적으로 딜 넣는 손맛
@@ -2566,7 +2582,11 @@ export default class GauntletScene extends Phaser.Scene {
       if (plan?.move === 'el') try { this.skfx.accent(plan, fxCtx()); } catch { /* */ }
       if (ev.move === 'skill' && ev.action) try { this.fx.skillFx(ev.action, [v.c.x, v.c.y], targets.map((t) => [t.c.x, t.c.y]), { allies: [...this.uViews.values()].map((a) => [a.c.x, a.c.y]) }); } catch { /* */ }
       if (big) sfx('slam'); else if (ev.melee) sfx('hit'); else if (!launched) sfx('shoot');   // 날아가는 공격은 쏠 때 한 번만(맞을 때 또 울리지 않음)
+      // 재질 겉소리(손맛 2단계): 맞은 적 몸에 따라 딱·쿵·샤랑·뽀용·챙. 날아간 공격도 세게 맞았을 땐 얹음
+      const m0 = (ev.hits ?? []).map((h) => materialOf(s.enemies.find((e) => e.eid === h.eid)?.id ?? this.eViews.get(h.eid)?.eRef?.id)).find(Boolean);
+      if (m0 && (ev.melee || big || feel > 0)) sfx(MAT_SFX[m0]);
       this.hitFeel(feel, big, !!(plan?.hitStop > 0));
+      if ((ev.hits ?? []).some((h) => this.eViews.has(h.eid))) this.combo();
     };
     if (plan && plan.move !== 'el') {
       // 기 모으기 → 발동 → 타격(맞는 순간에 원래 피해 숫자·맞는 동작). 투사체 대신 속성 모양이 날아감
@@ -2596,7 +2616,8 @@ export default class GauntletScene extends Phaser.Scene {
       v.dash = { t: 0, dur: DASH_DUR, dx: (t.baseX ?? t.c.x) + 92 - (v.baseX ?? v.c.x), dy: (t.baseY ?? t.c.y) + 6 - (v.baseY ?? v.c.y) };
     } else {
       const reach = ev.clash ? -18 : ev.melee ? -Math.max(20, (v.c.x - tx) - 84) : ev.style === 'support' ? -14 : -24;
-      v.lunge = { t: 0, dur: ev.clash ? 0.24 : ev.melee ? 0.36 : 0.22, reach };
+      if (ev.boss && !ev.clash) v.wind = { t: 0, dur: this.windDur(ev.melee ? 140 : 120), back: 18, reach: Math.abs(reach), dir: -1 };   // 보스: 움츠렸다 내리침(손맛 2단계)
+      else v.lunge = { t: 0, dur: ev.clash ? 0.24 : ev.melee ? 0.36 : 0.22, reach };
     }
     const impact = () => {
       this.clar?.release(ev.seq);
@@ -2919,6 +2940,25 @@ export default class GauntletScene extends Phaser.Scene {
     if (big) { this.zoomPunch(0.04); vibe(feel >= 2 ? 30 : 15); }
     else if (feel >= 2) vibe(18);
     else if (feel === 1) this.cameras.main.shake(60, 0.0018);
+  }
+  /** 준비 동작 길이: 맞는 때(ms, 실제 시간)에 딱 앞으로 뻗도록 그림 시계(배속·느린 템포)에 맞춤 */
+  windDur(ms) { return (ms / 1000 / 0.7) * this.speed * Math.max(gcfg(this.D).viewTempo ?? 1, 0.8); }
+  /** 연계 표시(손맛 2단계): 우리 편 공격이 1.6초 안에 이어지면 'n 연속!' — 오른쪽 위 한 자리(캐릭터를 가리지 않음). 그림만(규칙 영향 없음) */
+  combo() {
+    const now = this.time.now, C = (this.comboSt ??= { n: 0, at: 0, best: 0 });
+    C.n = now - C.at < 2400 / this.speed ? C.n + 1 : 1; C.at = now; C.best = Math.max(C.best, C.n);   // 느린 템포라 2.4초 안에 이어지면 연속
+    if (C.n < 3) return;
+    if (!this.comboT?.scene) {
+      this.comboT = this.add.text(1236, 150, '', style(30, '#ffffff', { stroke: '#2a1a08', strokeThickness: 6, fontStyle: 'bold' })).setOrigin(1, 0.5).setDepth(1495).setScrollFactor(0);
+      this.comboS = this.add.text(1236, 178, '', style(14, '#ffe2b8', { stroke: '#2a1a08', strokeThickness: 4 })).setOrigin(1, 0.5).setDepth(1495).setScrollFactor(0);
+    }
+    const col = C.n >= 15 ? '#ff7ad9' : C.n >= 10 ? '#ff9a3c' : C.n >= 5 ? '#ffe066' : '#ffffff';
+    this.tweens.killTweensOf([this.comboT, this.comboS]);
+    this.comboT.setText(`${C.n} 연속!`).setColor(col).setAlpha(1).setScale(1.35);
+    this.comboS.setText(C.n >= 15 ? '🔥 불붙었다!' : C.n >= 10 ? '멈추지 마!' : C.n >= 5 ? '좋아, 계속!' : '').setAlpha(1);
+    this.tweens.add({ targets: this.comboT, scale: 1, duration: 140, ease: 'Back.out' });
+    this.tweens.add({ targets: [this.comboT, this.comboS], alpha: 0, delay: 2200 / this.speed, duration: 350 });
+    if (C.n === 5 || C.n === 10 || C.n === 15) sfx('note');   // 고비마다 띵(글자를 가리는 별은 안 띄움)
   }
   /** 히트스톱: 규칙·그림이 아주 잠깐 멈춤. 너무 자주 걸려 끊겨 보이지 않게 0.25초 쉼(쓰러뜨림은 쉼 무시) */
   hitStop(sec, force = false) {

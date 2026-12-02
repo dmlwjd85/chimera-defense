@@ -13,3 +13,13 @@ export function vibe(p) {
 /** 소리 단추 그림: 'all' | 'sound' | 'off' */
 export const soundMode = () => (isMuted() ? 'off' : vibeOn() ? 'all' : 'sound');
 export const soundLabel = () => ({ all: '🔊📳', sound: '🔊', off: '🔇' })[soundMode()];
+
+// 손맛 2단계(2026-12-02): 적 재질 — 맞을 때 얹는 겉소리. 적 id로 정함(그림 바뀌어도 같은 몸이면 같은 소리)
+const MAT = {
+  bone: ['skeleton', 'boss_bone'], metal: ['boss_knight', 'boss_gate'], stone: ['tough', 'boss_lava', 'boss_mole'],
+  ghost: ['ghost', 'wisp', 'boss_frost', 'boss_shadow'], soft: ['swarm', 'healer', 'flying', 'zombie'],
+};
+const MAT_OF = Object.fromEntries(Object.entries(MAT).flatMap(([m, ids]) => ids.map((id) => [id, m])));
+/** 'bone' | 'metal' | 'stone' | 'ghost' | 'soft' | null(털·살: 기본 '통') */
+export const materialOf = (id) => MAT_OF[id] ?? (/slime/.test(id ?? '') ? 'soft' : null);
+export const MAT_SFX = { bone: 'matBone', metal: 'matMetal', stone: 'matStone', ghost: 'matGhost', soft: 'matSoft' };

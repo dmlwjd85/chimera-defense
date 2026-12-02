@@ -1,6 +1,7 @@
 // 보스 레이드 예고 연출(설계안 카드9·13). 엔진은 src/logic/raid.js, 글자는 text.json raid.* 에서만.
 // 매 프레임 상태를 보고 다시 그림(따로 지울 것 없음): 보라/빨간 시전 막대(누르면 끊기) · 표식 고리 · 장판 · 보호막/껍질 고리 ·
 // 독·저주 표시 · 결투 줄 · 광포화 시계. 사건(raid*)은 자막·배너로.
+import { vibe } from './feel.js';
 import { raidTap, bossCard } from '../logic/raid.js';
 import { laneOf } from '../logic/gauntlet.js';
 import { style, button } from './ui.js';
@@ -133,7 +134,7 @@ export class RaidFx {
       this.hit.on('pointerdown', (p, lx, ly, evt) => {
         evt?.stopPropagation?.();
         const r = raidTap(this.sc.state, this.sc.D);
-        if (r.ok) { sfx('hold'); try { navigator.vibrate?.(25); } catch { /* 없음 */ } } else if (r.reason === 'noCheers') this.sc.toast?.(this.T('raid.noCheers'));
+        if (r.ok) { sfx('hold'); vibe(25); } else if (r.reason === 'noCheers') this.sc.toast?.(this.T('raid.noCheers'));
       });
     }
     this.hit.setSize(bar.w + 40, bar.h + 40).setPosition(bar.x - 20, bar.y - 20);
@@ -160,7 +161,7 @@ export class RaidFx {
       case 'raidInterrupt': { const p = at('e', ev.eid); if (p) { sc.fx.impact?.(p[0], p[1] - 160, 0xffe066, 1.4); } sc.ticker(T('raid.interrupt', { name }), '#ffe066'); sfx('evolve'); return true; }
       case 'raidCastDone': { sc.ticker(T('raid.castDone', { name }), '#ff6b5a'); sc.cameras.main.shake(220, 0.01); if (ev.uid != null) { const p = at('u', ev.uid); if (p) sc.fx.impact?.(p[0], p[1] - 10, 0xff3b3b, 1.5); } sfx('slam'); return true; }
       case 'raidLearned': sc.registry.set('raidLearned', { ...(sc.registry.get('raidLearned') ?? {}), [`${ev.boss}:${ev.pid}`]: true }); sc.ticker(T('raid.learned', { name: this.patName(ev) }), '#9cff6b'); return true;
-      case 'raidMark': sc.ticker(ev.taste ? T('raid.taste', { name }) : T('raid.mark', { name }), '#ff9f1a'); sfx('hold'); try { navigator.vibrate?.(60); } catch { /* 없음 */ } return true;
+      case 'raidMark': sc.ticker(ev.taste ? T('raid.taste', { name }) : T('raid.mark', { name }), '#ff9f1a'); sfx('hold'); vibe(60); return true;
       case 'raidMarkHit': { const p = at('u', ev.uid); if (p) { sc.fx.impact?.(p[0], p[1] - 10, ev.shield ? 0x8fd3ff : 0xff9f1a, 1.3); if (ev.shield) sc.floatAt(p[0], p[1] - 130, T('raid.markSafe'), '#8fd3ff', 18); else if (ev.guard) sc.floatAt(p[0], p[1] - 130, T('raid.guard'), '#ffe066', 16); } return true; }
       case 'raidShield': sc.ticker(T(ev.mode === 'lanes' ? 'raid.shield.lanes' : 'raid.shield.distinct', { name, need: ev.need }), '#d2b4ff'); sfx('shield'); return true;
       case 'raidShieldBreak': case 'raidArmorBreak': { const p = at('e', ev.eid); if (p) { sc.fx.impact?.(p[0], p[1] - 30, 0xffffff, 2); sc.say(p[0], p[1] - 120, T(ev.type === 'raidShieldBreak' ? 'raid.shieldBreak' : 'raid.armorBreak'), 0xffffff, { force: true }); } sc.cameras.main.shake(200, 0.01); sfx('slam'); return true; }

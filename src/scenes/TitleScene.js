@@ -57,7 +57,7 @@ export default class TitleScene extends Phaser.Scene {
     const up = button(this, 1030, 26, 150, 32, '🔄 업데이트', () => hardUpdate(up), { size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
     checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
     accountButton(this, 870, 26);
-    restoreButton(this, 710, 26);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 구글 로그인(설정값이 있을 때만 보임)
+    restoreButton(this, 710, 26);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1190, 26, 150, 32, '진행 초기화', () => {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('한 번 더 누르면 초기화'); }

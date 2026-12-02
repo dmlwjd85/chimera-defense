@@ -2,6 +2,18 @@ import { pairKey } from './data.js';
 import { genesOf, sameClass, chanceWith } from './genes.js';
 
 export const NEXT_STAGE = { young: 'teen', teen: 'adult', adult: 'spirit' };
+/** 영물 합성(2026-12-02 사용자 "같은 영물을 합치면 등급을 올려주고, 다른 영물을 합치면 좀 더 높은 확률로 키메라"): config.genes.spiritPair */
+export const spiritPairCfg = (data) => data?.config?.genes?.spiritPair ?? null;
+const spiritMergeOn = (data) => !!spiritPairCfg(data) && spiritPairCfg(data).on !== false;
+const spiritGradeTop = (data) => data?.config?.spiritGrade?.grades?.length ?? 5;
+/** 다른 영물끼리 키메라 확률 덤: 같은 강 +add, 강이 다르면(기적) ×crossMult */
+export const spiritExtra = (a, b, data, cross) => {
+  const c = spiritPairCfg(data);
+  if (!c || a.stage !== 'spirit' || b.stage !== 'spirit') return undefined;
+  return cross ? { mult: c.crossMult ?? 2, add: 0 } : { mult: 1, add: c.add ?? 15 };
+};
+/** 같은 영물끼리 합치면 오를 등급 */
+export const gradeUpOf = (a, b, data) => Math.min(spiritGradeTop(data), Math.max(+a.grade || 1, +b.grade || 1) + 1);
 
 const recipeFor = (a, b, data) => data.recipeByPair[pairKey(a.speciesId, b.speciesId)] ?? null;
 
@@ -22,9 +34,12 @@ export function mergeKind(dragged, target, data) {
   if (dragged.speciesId === target.speciesId) {
     if (dragged.stage !== target.stage) return 'swap';
     if (dragged.stage === 'young' || dragged.stage === 'teen') return 'evolve';
+    if (dragged.stage === 'spirit') return spiritMergeOn(data) && Math.max(+dragged.grade || 1, +target.grade || 1) < spiritGradeTop(data) ? 'gradeUp' : 'swap';   // 같은 영물끼리 = 등급 올리기(2026-12-02)
     return dragged.stage === 'adult' ? 'spirit' : 'swap';
   }
-  if (dragged.stage !== 'adult' || target.stage !== 'adult') return 'swap';
+  // 다른 영물끼리(2026-12-02): 성체처럼 키메라 도전, 확률은 더 높게(spiritPair)
+  const bothSpirit = dragged.stage === 'spirit' && target.stage === 'spirit' && spiritMergeOn(data);
+  if (!bothSpirit && (dragged.stage !== 'adult' || target.stage !== 'adult')) return 'swap';
   // 염색체 합성: 모든 짝이 '키메라 도전'. 같은 강은 염색체 확률, 강이 다르면 기적 확률(mergeOdds)
   return recipeFor(dragged, target, data) ? 'chimera' : 'weak';
 }
@@ -32,7 +47,14 @@ export function mergeKind(dragged, target, data) {
 /** Chance (%) that a 'chimera' merge really succeeds; 100 for every other kind. */
 export function mergeOdds(dragged, target, data, ctx = {}) {
   const kind = mergeKind(dragged, target, data);
-  if (kind === 'chimera') return { kind, ...chanceWith(dragged.speciesId, target.speciesId, data, ctx) };
+  if (kind === 'chimera') {
+    const cross = !sameClass(dragged.speciesId, target.speciesId, data);
+    const ex = spiritExtra(dragged, target, data, cross);
+    const plain = chanceWith(dragged.speciesId, target.speciesId, data, ctx);
+    if (!ex) return { kind, spiritPair: false, ...plain };
+    const up = chanceWith(dragged.speciesId, target.speciesId, data, ctx, ex);   // 덤은 최대 slimeCap까지라, 원래 더 높으면 원래 값
+    return { kind, spiritPair: true, ...(up.chance > plain.chance ? up : plain) };
+  }
   if (kind === 'reslime') {
     const r = slimeRetry(dragged, target), m = genesOf(data).miracle ?? {};
     return { kind, retry: r, ...chanceWith(r.parts[0], r.parts[1], data, ctx, r.pair ? { mult: m.slimePair ?? 2 } : { add: m.slimeAdult ?? 10 }) };
@@ -46,6 +68,8 @@ export function mergeUnits(dragged, target, data, uid, kind = mergeKind(dragged,
     case 'evolve':
     case 'spirit':
       return { uid, kind: 'base', speciesId: target.speciesId, stage: NEXT_STAGE[target.stage], parts: null };
+    case 'gradeUp':
+      return { uid, kind: 'base', speciesId: target.speciesId, stage: 'spirit', parts: null, grade: gradeUpOf(dragged, target, data) };
     case 'chimera': {
       const r = recipeFor(dragged, target, data);
       return { uid, kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts] };
@@ -60,7 +84,7 @@ export function mergeUnits(dragged, target, data, uid, kind = mergeKind(dragged,
 /** 성체(stage === 'adult')끼리의 합성(영물·키메라·슬라임·다시 합성)은 확인이 필요. 아기·성장기 진화는 바로. */
 export function needsMergeConfirm(dragged, target, data) {
   const kind = mergeKind(dragged, target, data);
-  return kind !== 'swap' && kind !== 'evolve' && dragged.stage === 'adult' && target.stage === 'adult';
+  return kind !== 'swap' && kind !== 'evolve' && ((dragged.stage === 'adult' && target.stage === 'adult') || (dragged.stage === 'spirit' && target.stage === 'spirit'));
 }
 
 /** 확인 창에 그릴 결과. 알면 이름·초안 유닛, 모르면 unknown. 입력은 바꾸지 않음. */
@@ -73,9 +97,15 @@ export function mergeResultView(dragged, target, data, known = { recipes: new Se
     const name = def.stageNames[stage];
     return draft({ kind: 'base', speciesId: target.speciesId, stage, parts: null, stats: { name, color: def.color } }, name);
   }
+  if (kind === 'gradeUp') {
+    const def = data.unitById[target.speciesId], g = gradeUpOf(dragged, target, data);
+    const gn = data.config?.spiritGrade?.grades?.find((x) => x.g === g)?.name ?? '';
+    const name = `${def.stageNames.spirit} · ${gn}`;
+    return draft({ kind: 'base', speciesId: target.speciesId, stage: 'spirit', parts: null, grade: g, stats: { name, color: def.color } }, name, false, { grade: g });
+  }
   if (kind === 'chimera') {
     const r = recipeFor(dragged, target, data);
-    const chance = chanceWith(dragged.speciesId, target.speciesId, data).chance;
+    const chance = mergeOdds(dragged, target, data).chance;
     if (known.recipes.has(r.id)) {
       return draft({ kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts], stats: { name: r.name } }, r.name, false, { chance });
     }
@@ -109,9 +139,13 @@ export function mergePreview(dragged, target, data, known) {
     const name = data.unitById[target.speciesId].stageNames[NEXT_STAGE[target.stage]];
     return view(kind === 'evolve' ? 'merge.evolve' : 'merge.spirit', { name });
   }
+  if (kind === 'gradeUp') {
+    const g = gradeUpOf(dragged, target, data);
+    return view('merge.gradeUp', { name: data.unitById[target.speciesId].stageNames.spirit, grade: data.config?.spiritGrade?.grades?.find((x) => x.g === g)?.name ?? g });
+  }
   if (kind === 'chimera') {
     const r = recipeFor(dragged, target, data);
-    const chance = chanceWith(dragged.speciesId, target.speciesId, data).chance;
+    const chance = mergeOdds(dragged, target, data).chance;
     return known.recipes.has(r.id) ? view('merge.chimera', { name: r.name, chance }) : view('merge.unknown', { chance });
   }
   if (kind === 'reslime') {

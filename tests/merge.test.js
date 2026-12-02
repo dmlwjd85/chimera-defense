@@ -24,7 +24,8 @@ test('chimera, weak and swaps', () => {
   assert.equal(mergeKind(u('fox', 'adult'), u('crow', 'adult'), D), 'chimera', '강이 달라도 기적 도전');
   assert.equal(mergeUnits(u('tiger', 'adult'), u('bear', 'adult'), D, 99, 'weak').kind, 'weak', 'forced gene failure');
   const a = u('fox', 'young');
-  for (const [x, y] of [[u('fox', 'spirit'), u('fox', 'spirit')], [u('fox', 'young'), u('fox', 'teen')], [u('fox', 'adult'), u('crow', 'teen')],
+  assert.equal(mergeKind(u('fox', 'spirit'), u('fox', 'spirit'), D), 'gradeUp', '같은 영물끼리 = 등급 올리기(2026-12-02)');
+  for (const [x, y] of [[u('fox', 'young'), u('fox', 'teen')], [u('fox', 'adult'), u('crow', 'teen')],
     [u('fox', 'spirit'), u('crow', 'adult')], [u('x', 'adult', 'chimera'), u('fox', 'adult')], [u(null, 'adult', 'weak'), u('bear', 'adult')], [a, a]]) {
     assert.equal(mergeKind(x, y, D), 'swap');
     assert.equal(mergeUnits(x, y, D, 99), null);
@@ -77,7 +78,7 @@ test('성체끼리 합성은 확인이 필요하고, 아기끼리·자리 바꾸
   assert.equal(needsMergeConfirm(u('fox', 'young'), u('fox', 'young'), D), false, '아기끼리 진화는 바로');
   assert.equal(needsMergeConfirm(u('fox', 'teen'), u('fox', 'teen'), D), false, '성장기끼리 진화는 바로');
   assert.equal(needsMergeConfirm(u('fox', 'adult'), u('fox', 'teen'), D), false, '단계가 다르면 자리 바꾸기');
-  assert.equal(needsMergeConfirm(u('fox', 'spirit'), u('fox', 'spirit'), D), false, '영물끼리는 합성 안 됨');
+  assert.equal(needsMergeConfirm(u('fox', 'spirit'), u('fox', 'spirit'), D), true, '영물끼리 합성(등급 올리기)도 확인');
   const sl = { uid: ++n, kind: 'weak', speciesId: null, stage: 'adult', parts: ['crow', 'fox'] };
   assert.equal(needsMergeConfirm(sl, u('fox', 'adult'), D), true, '슬라임 다시 합성도 성체끼리');
   assert.equal(mergePreview(u('fox', 'adult'), u('bear', 'adult'), D, none).needsConfirm, true);

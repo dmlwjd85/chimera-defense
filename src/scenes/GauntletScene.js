@@ -91,6 +91,9 @@ const AID = {
   haste: { col: 0xffe066, hex: '#ffe066', icon: '💨 빨라짐' }, cleanse: { col: 0xffffff, hex: '#e8fbff', icon: '✨' },
 };
 /** 차분한 전투에서 교전 중엔 띄우지 않는 잡담 사건 */
+/** 힘싸움 투닥 구름 그림(public/assets/fx/brawl): 그림 1칸 = 화면 BRAWL_DOT px */
+const BRAWL_KEYS = ['back', 'puff-a', 'puff-b', 'star-0', 'star-1', 'star-3', 'drop', 'streak'];
+const BRAWL_DOT = 3;
 const CHATTER = new Set(['step', 'summon', 'slip', 'herb', 'edodge', 'fear', 'thorns', 'gang', 'clashStart', 'cheer']);
 /** 하던 동작을 끊지 않는 동작들 */
 const MREG = { x: 1080, y: 115, w: 130, h: 30 };   // 정비 화면 '📊 전투 기록' 단추 자리(오른쪽 판 맨 위 '승리!' 줄 오른쪽)
@@ -135,6 +138,8 @@ export default class GauntletScene extends Phaser.Scene {
       }   // 그 판 적의 PixelLab 동작
     } catch (e) { console.warn('motion sheets', e); }
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
+    // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
+    for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
   }
 
   create(d) {
@@ -1330,6 +1335,47 @@ export default class GauntletScene extends Phaser.Scene {
     for (const [eid, v] of this.eViews) if (!seen.has(eid) && v.dying && v.c.scene && v.rig) v.rig.view.update(dt * this.finaleK());
   }
 
+  /** 힘싸움 투닥 구름 켜짐(그림이 다 불러와졌을 때만) */
+  get brawlOn() { return BRAWL_KEYS.every((k) => this.textures.exists('brawl-' + k)); }
+
+  /** 힘싸움 투닥 구름(2026-12-02 "구름을 투명도를 줘서 캐릭터는 보이게" → 시안 3 앞뒤 나뉜 구름):
+   *  큰 구름은 맞댄 둘 뒤(깊이 사이), 발밑 작은 조각 3개만 앞. 별·땀방울·바람선이 구름 위로 튐. 구름은 숨 쉬듯 부풀고 미는 쪽으로 같이 밀림 */
+  drawBrawl(c, v, ev, seen, ctx = { n: 1 }) {
+    const B = (this.brawls ??= new Map());
+    let b = B.get(c.uid);
+    if (!b) {
+      const img = (k, d) => { this.textures.get('brawl-' + k).setFilter(Phaser.Textures.FilterMode.NEAREST); return this.add.image(0, 0, 'brawl-' + k).setScale(BRAWL_DOT).setDepth(d); };
+      b = { back: img('back', 100).setOrigin(0.5, 1), puffs: [img('puff-a', 100), img('puff-b', 100), img('puff-a', 100).setFlipX(true)],
+        stars: [img('star-0', 1300), img('star-1', 1300), img('star-3', 1300)], drop: img('drop', 1300), streak: img('streak', 1300), born: this.time.now };
+      b.all = [b.back, ...b.puffs, ...b.stars, b.drop, b.streak];
+      B.set(c.uid, b);
+    }
+    seen?.add(c.uid);
+    // 여러 라인이 한꺼번에 맞붙으면: 구름은 한 칸 2px로 작게(적 도트 굵기와 같음) · 앞 조각은 맨 앞 쌍만 셋, 나머지는 하나 ·
+    //  별·땀·바람선은 가장 팽팽한 한 쌍에만(3쌍이 다 튀면 하얀 벽 + 반짝이 범벅이 됨) · 뒤 라인 구름은 살짝 옅게
+    const many = (ctx.n ?? 1) >= 2, isFront = !many || ctx.front === c.uid, isFocus = !many || ctx.focus === c.uid;
+    const want = many ? 2 : BRAWL_DOT; b.dot = Math.abs((b.dot ?? want) - want) < 0.05 ? want : b.dot + (want - b.dot) * 0.15;   // 쌍 수가 바뀌면 부드럽게 커졌다 작아짐
+    const dot = b.dot;
+    const t = (this.time.now - b.born) / 1000, grow = Math.min(1, t / 0.25);   // 처음 0.25초 동안 펑 하고 커짐
+    const lx = Math.min(v.c.x, ev.c.x), rx = Math.max(v.c.x, ev.c.x), mx = (lx + rx) / 2 + (c.push ?? 0) * 8;
+    const feet = Math.max(v.c.y, ev.c.y) + 42, dL = Math.min(v.c.depth, ev.c.depth), dH = Math.max(v.c.depth, ev.c.depth);
+    const k = dot * grow, br = Math.sin(t * 9 + c.uid) * 0.05, sp = dot / BRAWL_DOT;   // sp: 자리 간격도 같이 줄임
+    b.back.setPosition(mx, feet).setScale(k * (1 + br), k * (1 - br)).setFlipX(Math.floor(t * 4.5 + c.uid) % 2 === 1).setDepth(dL - 0.5).setAlpha(isFront ? 1 : 0.85);
+    [[-58, -6], [-4, 2], [58, 9]].forEach(([dx, dy], j) => {
+      const on = isFront || j === 1, q = 1 + 0.12 * Math.sin(t * 11 + j);
+      b.puffs[j].setVisible(on).setPosition(mx + dx * sp, feet + dy * sp).setScale(k * q).setAlpha(0.9).setDepth(dH + 0.5);
+    });
+    [[-34, -110, 0], [10, -124, 2.1], [-60, -88, 4.2]].forEach(([dx, dy, ph], j) => {
+      const f = (t * 1.6 + ph / 6.28) % 1, on = isFocus && f < 0.75 && grow >= 1 && (!many || j < 2);
+      b.stars[j].setVisible(on).setScale(dot).setPosition(mx + (dx - f * 6 * (j - 1)) * sp, feet + (dy - f * 12) * sp).setAlpha(1 - f * 0.5);
+    });
+    { const f = (t * 1.3) % 1, sweat = !many || ctx.losing === c.uid;   // 여럿일 땐 가장 밀리는 우리 쪽 하나에만 땀
+      b.drop.setVisible(sweat && f < 0.6 && grow >= 1).setScale(dot).setPosition(v.c.x - 8 - f * 10, v.c.y - 42 - f * 10); }
+    { const pusher = (c.push ?? 0) >= 0 ? v : ev, sx = pusher === v ? -1 : 1;   // 미는 쪽 등 뒤 바람선(여럿일 땐 확실히 미는 쌍만)
+      const on = (!many || Math.abs(c.push ?? 0) > 0.3) && Math.floor(t * 3) % 2 === 0 && grow >= 1;
+      b.streak.setVisible(on).setScale(dot).setPosition(pusher.c.x + sx * 52, pusher.c.y - 14).setFlipX(sx > 0); }
+  }
+
   /** 힘겨루기 줄: 맞댄 두 동물 위에 금색(우리)·보라(적) 막대, 가운데 표시가 밀리는 쪽으로 움직임 */
   drawClashes() {
     const g = (this.clashG ??= this.add.graphics().setDepth(1400));
@@ -1361,6 +1407,13 @@ export default class GauntletScene extends Phaser.Scene {
     } else slots.clear();
     const rowOf = new Map([...slots].map(([uid, sl]) => [uid, sl.row]));
     let worst = null;
+    // 투닥 구름 여럿(2026-12-02 "3라인 전부 일어날 때도 생각해서"): 몇 쌍인지 · 맨 앞(화면 아래) 쌍 · 가장 팽팽한 쌍
+    const brawlCtx = (() => {
+      const cl = (s.clashes ?? []).filter((c) => this.uViews.get(c.uid) && this.eViews.get(c.eid));
+      const yOf = (c) => Math.max(this.uViews.get(c.uid).c.y, this.eViews.get(c.eid).c.y);
+      const lose = cl.reduce((a, b) => (!a || b.push < a.push ? b : a), null);
+      return { n: cl.length, front: cl.reduce((a, b) => (!a || yOf(b) > yOf(a) ? b : a), null)?.uid, focus: calmFocus?.uid ?? cl[0]?.uid, losing: lose && lose.push < -0.2 ? lose.uid : null };
+    })();
     if (s.phase === 'fight') for (const c of s.clashes ?? []) {
       const u = s.field.find((x) => x.uid === c.uid);
       if (!u) continue;
@@ -1377,13 +1430,17 @@ export default class GauntletScene extends Phaser.Scene {
         c.fxT = 0.2 + Math.random() * 0.14; c.n = (c.n ?? 0) + 1;
         const mx = (v.c.x + ev.c.x) / 2 + (Math.random() - 0.5) * 8, my = (v.c.y + ev.c.y) / 2 - 30 + (Math.random() - 0.5) * 18;
         const col = c.push > 0.15 ? 0xffe9a0 : c.push < -0.15 ? 0xe0c8ff : 0xffffff;
+        if (this.brawlOn) { if (c.n % 3 === 0) this.fx.burst?.('spark', mx, my, 3, col); }   // 투닥 구름이 있으면 불꽃만 가끔(흙먼지는 구름이 대신)
+        else {
         if (c.n % 3 === 0) this.fx.pfx?.('hit-spark', mx, my, { scale: 0.24, alpha: 0.9, depth: 1300, cap: 24, tint: col, flip: Math.random() < 0.5, fps: 40 });
         else this.fx.burst?.('spark', mx, my, 4, col);
         const back = c.push > 0 ? ev : v, sx = back === ev ? 1 : -1;   // 밀리는 쪽(동점이면 번갈아)
         const who = Math.abs(c.push) < 0.15 ? (c.n % 2 ? ev : v) : back, wx = who === ev ? 1 : -1;
         if (c.n % 2 === 0) this.fx.pfx?.('poof', who.c.x + wx * 30, who.c.y + 42, { scale: 0.24, alpha: 0.55, depth: 99 + who.c.y, cap: 24, tint: 0xc9a77a, flip: wx < 0, fps: 48 });
         else this.fx.burst?.('puff', who.c.x + sx * 26, who.c.y + 38, 2, 0xc9b48a);
+        }
       }
+      if (this.brawlOn) this.drawBrawl(c, v, ev, seen, brawlCtx);
       // 힘싸움 막대: 금색 = 우리, 보라 = 적(합쳐서 100%). 누르면 응원(영차!)
       // 막대 자리(2026-11-29 선생님 "게이지 누르다 보면 손으로 화면을 가림 → 화면 옆에, 손가락 모양으로 가리켜서"): 화면 오른쪽 가장자리 세로 줄로 모음.
       //  가운데 싸움판은 손에 안 가림. 자리는 라인·번호 순으로 고정(끝나는 교전이 있어도 줄이 덜 흔들리게). 손가락(👉)이 가장 밀리는 막대를 가리킴
@@ -1457,6 +1514,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.cheerNowT.setVisible(!!N); if (N) this.cheerNowT.setPosition(P.cx - P.w / 2 - 10, N.y + 24).setScale(1 + 0.08 * Math.sin(this.time.now / 60));
       if (N) f.setVisible(false);
       else if (worst) { const bob = Math.abs(Math.sin(this.time.now / 170)) * 11; f.setVisible(true).setPosition(P.cx - P.w / 2 - 18 - bob, worst.y + 2); } else f.setVisible(false); }
+    for (const [uid, b] of this.brawls ?? []) if (!seen.has(uid)) { b.all.forEach((o) => o.destroy()); this.brawls.delete(uid); }
     for (const [uid, t] of this.clashTexts) if (!seen.has(uid)) { t.n.destroy(); t.p.destroy(); t.l.destroy(); t.r.destroy(); t.m.destroy(); t.eu?.destroy(); t.ee?.destroy(); this.clashTexts.delete(uid); }
   }
 

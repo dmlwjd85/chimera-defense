@@ -1,0 +1,53 @@
+{
+ "species": "ch_crow_tiger",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 2.7,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 9.6,
+   "foot±": 17
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 13.7,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 45.2,
+   "foot±": 13
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 1.4,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.4,
+   "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.4,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   252
+  ],
+  "box": [
+   114,
+   117
+  ],
+  "frames": 44,
+  "colors": 16,
+  "px": 516096
+ }
+}

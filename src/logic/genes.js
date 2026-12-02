@@ -52,15 +52,17 @@ export function autoRecipes(units, recipes, config) {
       const cross = g.cls[a.id] !== g.cls[b.id];
       const [lead, side] = power(a) >= power(b) ? [a, b] : [b, a];
       // 강이 다른 짝 = 기적의 키메라(이종). 전설 이름이 있으면 그 이름, 없으면 두 이름을 붙임
-      const nm = cross ? (g.legends?.[key] ?? [lead.name + side.name, `기적처럼 태어난 ${lead.name}와 ${side.name}.`]) : (g.names?.[key] ?? [lead.name + side.name, '두 동물이 섞인 모습.']);
+      let nm = cross ? (g.legends?.[key] ?? [lead.name + side.name, `기적처럼 태어난 ${lead.name}와 ${side.name}.`]) : (g.names?.[key] ?? [lead.name + side.name, '두 동물이 섞인 모습.']);
+      const kid = g.kids?.[key];   // 아이들 키메라(2026-12-02): 이름·도감 글·출처, 기술까지 바꿀 수 있음
+      if (kid) nm = [kid[0], kid[1], kid[2]];
       out.push({
         id: 'auto_' + key.replace('+', '_'), name: nm[0], parts: key.split('+'), role: lead.role,
         damage: Math.round(((a.damage + b.damage) / 2) * 1.15 * 10) / 10, interval: Math.min(a.interval, b.interval), range: lead.range,
         aoeRadius: Math.max(a.aoeRadius ?? 0, b.aoeRadius ?? 0), block: null,
-        effects: [...copy(lead.baseSkill), ...(cross ? copy(side.baseSkill) : copy(side.baseSkill).slice(0, 1))],
-        desc: `${lead.baseSkillDesc} · ${side.baseSkillDesc}`, source: nm[2] ?? '염색체 합성',
+        effects: kid?.[3] ? copy(kid[3]) : [...copy(lead.baseSkill), ...(cross ? copy(side.baseSkill) : copy(side.baseSkill).slice(0, 1))],
+        desc: kid?.[4] ?? `${lead.baseSkillDesc} · ${side.baseSkillDesc}`, source: nm[2] ?? '염색체 합성',
         color: mix(lead.color, side.color, 0.35), image: null, codex: nm[1], flyer: !!(a.flyer && b.flyer), element: lead.element ?? null,
-        auto: true, look: lead.id, tintOf: side.id, cross, legend: !!(cross && g.legends?.[key]),
+        auto: true, look: lead.id, tintOf: side.id, cross, legend: !!(cross && g.legends?.[key]), kid: !!kid,
       });
     }
   }

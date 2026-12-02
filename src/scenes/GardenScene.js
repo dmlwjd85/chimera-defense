@@ -538,7 +538,7 @@ export default class GardenScene extends Phaser.Scene {
       this.persist(); this.drawUi(); this.openPicker(page); return;
     }
     const r = G.addGardenAnimal(this.save, this.D, ch);
-    if (!r.ok) { this.toast(`동산이 꽉 찼어요 — ⭐ 별을 더 모으면 칸이 늘어요`); return; }
+    if (!r.ok) { this.toast(`동산이 꽉 찼어요. ⭐ 별을 더 모으면 칸이 늘어요`); return; }
     this.persist(); this.drawUi(); this.closePicker();
     const go = () => { const p = this.spawn(r.animal, { x: rnd(500, 780), y: rnd(470, 560) }); if (p) { this.hop(p, 3); this.bubble(p, '🌸 왔어요!', '#ffe3ef', 18); try { sfx('summon'); } catch { /* */ } } };
     queueMotionSheets(this, [ch.id]);

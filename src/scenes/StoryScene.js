@@ -152,7 +152,7 @@ export default class StoryScene extends Phaser.Scene {
       const unlocked = rosterPool(this.save, this.D) ?? this.D.units.map((u) => u.id);
       const guests = storyGuests(this.D, this.d.stageId, unlocked), names = ids.map((id) => this.D.unitById[id].name).join(' · ');
       const buff = this.D.config.gauntlet?.storyBuff ?? 10;
-      const t = this.add.text(640, 96, `🤝 사연 친구 ${names} — 이 판에 꼭 함께 가요 (체력·공격 +${buff}%)${guests.length ? '\n아직 못 만난 친구는 이 판만 손님으로 와요' : ''}`, style(18, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 14, y: 8 } })).setOrigin(0.5).setDepth(52);
+      const t = this.add.text(640, 96, `🤝 사연 친구 ${names}: 이 판에 꼭 함께 가요 (체력·공격 +${buff}%)${guests.length ? '\n아직 못 만난 친구는 이 판만 손님으로 와요' : ''}`, style(18, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 14, y: 8 } })).setOrigin(0.5).setDepth(52);
       this.extra.push(t);
     }
     // 마지막 장(승리): 정이 든 친구

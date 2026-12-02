@@ -63,22 +63,22 @@ export function gcfg(data) {
     speciesTune: {
       // mul = 피해 배수(곱). 2026-11-29 역할 균형: 딜러는 탱커의 두 배 반~세 배, 탱커는 맞는 몫, 응원은 살리고 북돋는 몫(같은 덱 안에서 한 마리당 넣은 피해 기준, 봇 측정)
       // 🛡 탱커
-      bear: { mul: 0.64, hp: 20, interval: 25, pro: '가장 튼튼한 벽 — 셋까지 붙잡고, 쓰러질 듯하면 버팀', con: '느리고 피해가 약함' },
-      bison: { mul: 0.72, push: 1.15, taken: 10, pro: '힘싸움 최강 — 들이받아 밀어붙임', con: '맞으면 더 아픔' },
-      dog: { mul: 0.55, interval: -15, hp: 5, dodge: 0.08, pro: '빠르게 물고 늘어지고 날쌔게 피함 — 탱커 가운데 가장 많이 때림', con: '탱커 가운데 몸이 약함' },
+      bear: { mul: 0.64, hp: 20, interval: 25, pro: '가장 튼튼한 벽. 셋까지 붙잡고, 쓰러질 듯하면 버텨요', con: '느리고 피해가 약함' },
+      bison: { mul: 0.72, push: 1.15, taken: 10, pro: '힘싸움 최강. 들이받아 밀어붙여요', con: '맞으면 더 아픔' },
+      dog: { mul: 0.55, interval: -15, hp: 5, dodge: 0.08, pro: '빠르게 물고 늘어지고 날쌔게 피해요. 브루저 가운데 가장 많이 때려요', con: '탱커 가운데 몸이 약함' },
       ant: { mul: 0.85, dmg: 20, taken: -15, interval: -15, pro: '작지만 단단한 껍질·빠른 집게, 떼로 낚아챔', con: '체력이 낮음' },
       frog: { mul: 1.25, interval: 5, hp: 25, dmg: 15, push: 1.1, pro: '뛰어드는 적을 혀로 낚는 방해꾼', con: '느리고 피해가 약함' },
-      bighorn: { mul: 1.15, taken: -15, dmg: 0, push: 1.2, pro: '박치기로 밀치고 기절 — 단단함', con: '피해가 가장 약함' },
+      bighorn: { mul: 1.15, taken: -15, dmg: 0, push: 1.2, pro: '박치기로 밀치고 기절시켜요. 단단해요', con: '피해가 가장 약함' },
       // ⚔ 딜러
-      tiger: { mul: 0.7, dmg: 8, hp: -5, pro: '한 방이 가장 셈 — 한 놈씩 확실히', con: '탱커에게 잘 붙잡힘' },
-      wolf: { mul: 1.36, dmg: 5, pro: '무리 사냥꾼 — 친구들 피해를 올리고 표적을 약하게', con: '혼자일 땐 평범' },
+      tiger: { mul: 0.7, dmg: 8, hp: -5, pro: '한 방이 가장 세요. 한 놈씩 확실히', con: '탱커에게 잘 붙잡힘' },
+      wolf: { mul: 1.36, dmg: 5, pro: '무리 사냥꾼. 친구들 피해를 올리고 표적을 약하게 해요', con: '혼자일 땐 평범' },
       eagle: { mul: 1.33, dmg: 15, interval: 10, pro: '느리지만 큰 한 방, 날아서 안 붙잡힘', con: '아주 느림' },
-      crow: { mul: 1.95, dmg: -10, hp: 15, pro: '멀리서 빠르게 — 같은 적을 쫄수록 아픔, 날아서 안 붙잡힘', con: '표적이 바뀌면 처음부터' },
+      crow: { mul: 1.95, dmg: -10, hp: 15, pro: '멀리서 빠르게 쪼아요. 같은 적을 쫄수록 아프고, 날아서 안 붙잡혀요', con: '표적이 바뀌면 처음부터' },
       fox: { mul: 1.8, dmg: 50, hp: 30, dodge: 0.15, pro: '독을 묻히고 잘 피하는 재주꾼', con: '맞으면 금방 쓰러짐' },
       monkey: { mul: 4.5, dmg: 35, hp: 30, dodge: 0.1, interval: 10, pro: '한 번에 둘을 맞히고 꼬리로 낚아챔', con: '한 방은 약함' },
       // ✚ 응원
       rabbit: { mul: 1.0, heal: 0.75, dodge: 0.15, dmg: 10, hp: 20, pro: '엄청 빠르게 치며 적을 늦추고 잘 피함', con: '회복은 약함' },
-      rooster: { mul: 0.7, heal: 2.0, hp: 10, pro: '회복이 가장 큼 — 모두를 빠르게', con: '몸이 약함' },
+      rooster: { mul: 0.7, heal: 2.0, hp: 10, pro: '회복이 가장 커요. 모두를 빠르게 치료해요', con: '몸이 약함' },
       grasshopper: { mul: 1.5, push: 1.6, hp: 20, heal: 1.0, pro: '노래로 힘싸움을 크게 밀어 줌', con: '몸이 아주 약함' },
     },
     // 잡아채기: 후열을 노리고 들어오는 딜러를 낚아채는 동물(우리: 개구리 혀·원숭이 꼬리·개미 떼 / 적: 좀비 손·해골 손·뼈 보스)
@@ -209,7 +209,7 @@ export function cycleTactic(state, data, uid) {
 }
 /** 난이도 사다리: 노멀 → 하드 → 하드코어(정예 2배·짐작 없음·회복 ↓) → 신계(하드코어 + 매주 바뀌는 신의 규칙) */
 export const GOD_RULES = {
-  giants: { name: '거인의 주간', desc: '적이 모두 🛡 벽 — 힘싸움으로 밀어야 함' },
+  giants: { name: '거인의 주간', desc: '적이 모두 🛡 벽이에요. 힘싸움으로 밀어야 해요' },
   swarm: { name: '날쌘 주간', desc: '적 ⚔ 돌파꾼이 두 배로 자주 노림' },
   noTaunt: { name: '도발 금지', desc: '도발이 안 듦, 지키기만 남음' },
   heroes: { name: '영웅의 주간', desc: '역전 각성이 두 번, 더 크게' },
@@ -226,13 +226,13 @@ const rule = (state, k) => state.godRule === k;
  * 미션은 신계 규칙과 같은 자리(state.godRule)에 실림.
  */
 export const DAILY_RULES = {
-  trio: { name: '삼총사', desc: '처음 세 마리로 끝까지 — 새 친구를 뽑을 수 없음' },
-  bare: { name: '맨몸', desc: '유물을 얻을 수 없음 — 들고 온 유물도 두고 감' },
-  famine: { name: '흉년', desc: '먹이가 없음 — 합치거나 활약해야 자람' },
-  rush: { name: '번개 작전', desc: '교전 시간이 절반 — 못 끝내면 남은 체력으로 판정' },
-  giants: { name: '거인의 날', desc: '적이 모두 🛡 벽 — 힘싸움으로 밀어야 함' },
+  trio: { name: '삼총사', desc: '처음 세 마리로 끝까지 가요. 새 친구를 뽑을 수 없어요' },
+  bare: { name: '맨몸', desc: '유물을 얻을 수 없어요. 들고 온 유물도 두고 가요' },
+  famine: { name: '흉년', desc: '먹이가 없어요. 합치거나 활약해야 자라요' },
+  rush: { name: '번개 작전', desc: '교전 시간이 절반이에요. 못 끝내면 남은 체력으로 정해요' },
+  giants: { name: '거인의 날', desc: '적이 모두 🛡 벽이에요. 힘싸움으로 밀어야 해요' },
   swarm: { name: '날쌘 날', desc: '적 ⚔ 돌파꾼이 두 배로 자주 뒷줄을 노림' },
-  glass: { name: '유리의 날', desc: '양쪽 다 피해 1.5배 — 먼저 맞으면 짐' },
+  glass: { name: '유리의 날', desc: '양쪽 다 피해가 1.5배예요. 먼저 맞으면 져요' },
 };
 /** 한국 시간 기준 날짜 번호(자정에 바뀜) */
 export const dayKey = (ms) => Math.floor((ms + 9 * 3600000) / 86400000);
@@ -1100,7 +1100,7 @@ export function recommendReward(state, data) {
   const lanes = new Set(fighters(state).filter((u) => styleOf(u) === 'bruiser').map((u) => laneOf(u.seat)));
   if (lanes.size < 2 && ok('globe') && (state.bench.includes(null) || state.seats.includes(null))) {
     const idx = (o.globe ?? []).findIndex((c) => baseStyle({ kind: 'base', speciesId: c.speciesId, stats: data.unitById[c.speciesId] }) === 'bruiser');
-    if (idx >= 0) return { kind: 'globe', index: idx, why: '브루저가 모자라요 — 막는 동물을 데려와요' };
+    if (idx >= 0) return { kind: 'globe', index: idx, why: '브루저가 모자라요. 막는 동물을 데려와요' };
   }
   // 유물을 하나도 안 가졌거나 교전 3번마다 하나보다 적으면 유물 먼저(2026-11-27 "유물 선택률이 낮아")
   if (ok('relic') && state.enc >= 1 && (state.relics ?? []).length < Math.ceil((state.enc + 1) / 3)) return { kind: 'relic', why: '💎 유물은 이번 판 끝까지 팀 전체가 세져요' };
@@ -1985,7 +1985,7 @@ export function lossWhy(state, data) {
   if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
     const want = Object.keys(fc.beats).find((k) => fc.beats[k] === state.form.e), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = { wall: '브루저 셋', rush: '돌격 딜러 셋', camp: '원거리·응원 셋' }[want];
-    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)} 진형이 이겨요 — ${need} 이상` : '진형을 바꿔 봐요');
+    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)} 진형이 이겨요(${need} 이상)` : '진형을 바꿔 봐요');
   }
   if (state.routed?.u) return W('rout', '적 브루저가 빈 줄로 들어와 뒷줄이 무너졌어요', '브루저가 없는 줄을 막거나, 브루저를 가운데 줄에');
   if (spec?.boss && (state.dstat?.bossSlam ?? 0) > (state.encStat?.bossSlam ?? 0) && (state.taps ?? 0) === 0) return W('boss', '보스 필살기를 그대로 맞았어요', '빨간 고리가 뜨면 그 줄 친구를 톡 눌러 🧿 막아요');

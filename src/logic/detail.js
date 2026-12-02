@@ -67,10 +67,10 @@ export function animalDetail(u, data) {
   const a2 = a2Of(u, cfg);
   if (kind !== 'weak') {
     if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
-    else skills.push({ name: '기본 기술', desc: `${a2?.name ?? ''} — 성장기가 되면 쓸 수 있어요`.trim(), locked: true });
+    else skills.push({ name: '기본 기술', desc: `${a2?.name ?? ''} : 성장기가 되면 써요`.trim(), locked: true });
     if (st.element) {
       if (moves.includes('el')) skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elementText(elDef)}`.trim() });
-      else skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elDef?.name ?? ''} 속성 — 성체가 되면 쓸 수 있어요`.trim(), locked: true });
+      else skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elDef?.name ?? ''} 속성: 성체가 되면 써요`.trim(), locked: true });
     }
   }
   const ultRows = [];
@@ -97,9 +97,9 @@ export function animalDetail(u, data) {
   if (kind === 'base' && sp) {
     born.push({ name: '기본 스킬', desc: sp.baseSkillDesc });
     const adult = u.stage === 'adult' || u.stage === 'spirit';
-    born.push({ name: sp.adultSkill?.name ?? '성체 스킬', desc: adult ? sp.adultSkill?.desc : `성체가 되면 깨어나요 — ${sp.adultSkill?.desc ?? ''}`, locked: !adult });
+    born.push({ name: sp.adultSkill?.name ?? '성체 스킬', desc: adult ? sp.adultSkill?.desc : `성체가 되면 깨어나요. ${sp.adultSkill?.desc ?? ''}`, locked: !adult });
     const spirit = u.stage === 'spirit';
-    born.push({ name: sp.spiritSkill?.name ?? '신화급 스킬', desc: spirit ? sp.spiritSkill?.desc : `신화급으로 합성하면 깨어나요 — ${sp.spiritSkill?.desc ?? ''}`, locked: !spirit });
+    born.push({ name: sp.spiritSkill?.name ?? '신화급 스킬', desc: spirit ? sp.spiritSkill?.desc : `신화급이 되면 깨어나요. ${sp.spiritSkill?.desc ?? ''}`, locked: !spirit });
   } else if (kind === 'chimera') {
     born.push({ name: st.name ?? '키메라', desc: (st.skills ?? [])[0] ?? '' });
   } else if (kind === 'weak') {

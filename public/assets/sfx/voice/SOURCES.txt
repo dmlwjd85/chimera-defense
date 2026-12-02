@@ -1,0 +1,5 @@
+동물 울음 소리(voice_*.ogg) 출처 — 모두 CC0(퍼블릭 도메인). 잘라서 음을 올리고 크기를 맞춤(tools 없이 2026-12-02 작업, 만든 방법은 docs/game.md).
+BigSoundBank.com (CC0): tiger=#1881 Cat roar, fox=#0682 Barking of a Spitz, rooster=#0283 Rooster Song, crow=#2766 Crow, bison=#2383 Cow moos,
+  eagle=#2573 Gulls on the Harbor, bighorn=#2343 Sheep, frog=#0819 One frog, grasshopper=#1020 Field cricket, dog=#3537 Small Dog Barking
+OpenGameArt.org (CC0): bear=Bear Growls(bear_01), monkey=Gorilla Sounds(gorilla_grunt),
+  rabbit=80 CC0 creature SFX(cute_02), wolf=80 CC0 creature SFX(howl), ant=80 CC0 creature SFX(bug_02)

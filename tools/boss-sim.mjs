@@ -15,7 +15,7 @@ function botFightStep(st, D) {
   if (st.bossWarn) for (const u of fighters(st).filter((x) => laneOf(x.seat) === st.bossWarn.lane)) tapShield(st, u.uid);
   for (const m of st.raidMarks ?? []) tapShield(st, m.uid);
   const c = st.enemies.find((e) => e.hp > 0 && e.raid?.cast?.need != null);
-  if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(st, D); }
+  if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(st, D, { bot: true }); }
   if (st.mana >= 40 && st.spells.length) castG(st, D, st.spells[0]);
 }
 

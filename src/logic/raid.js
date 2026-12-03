@@ -244,7 +244,9 @@ function fire(state, data, e, p) {
       if (need != null) need = Math.max(1, need - (learned(state, e, p.id) ? 1 : 0) - (eco(state, data, 'raidInterrupt') ?? 0));
       const len = (p.cast ?? 2.5) * (p.warnX ?? 1) * warnMult(state, data);
       e.raid.cast = { pid: p.id, end: state.time + len, len, need, pts: 0, p, taste: !!p.taste };
-      ev({ type: 'raidCast', need, len });
+      const win = need != null ? parryWindow(data, state.time, len) : null;   // 보라(끊을 수 있는) 막대에만 막기 구간
+      if (win) e.raid.cast.win = win;
+      ev({ type: 'raidCast', need, len, win });
       break;
     }
     case 'mark': {
@@ -467,17 +469,50 @@ export function raidSpellCut(state, data, pts) {
   return hit;
 }
 
-/** 손조작: 보라 시전 막대를 누르면 응원 톡 1번을 써서 끊기 +1 */
-export function raidTap(state, data) {
+/** 막기 구간 설정(raid.json common.parry). enabled 가 false 이거나 칸이 없으면 null → 예전 방식(톡마다 끊기 +1) 그대로 */
+export function parryCfg(data) {
+  const P = C(data).parry;
+  return P && P.enabled !== false ? P : null;
+}
+/** 시전 막대 위 막기 구간 [시작, 끝](게임 시계 초). 끝은 시전이 끝나기 endGap 초 전, 길이는 width 초(시전 길이의 절반을 넘지 않음) */
+export function parryWindow(data, now, len) {
+  const P = parryCfg(data);
+  if (!P) return null;
+  const w = Math.min(P.width ?? 0.9, len * 0.5), end = now + len - (P.endGap ?? 0.12);
+  return [end - w, end];
+}
+
+/** 손조작: 보라 시전 막대를 누르면 응원 톡 1번을 씀.
+ *  막기 구간 안이면 끊기 성공(시전이 통째로 끊기고 보스가 잠깐 기절), 이르거나 늦으면 실패(톡만 쓰고 missLock 초 동안 못 누름).
+ *  막기 구간이 꺼져 있거나 opts.bot(시험·밸런스 로봇) 이면 예전 방식: 톡마다 끊기 +1. */
+export function raidTap(state, data, opts = {}) {
   if (state.phase !== 'fight') return { ok: false, reason: 'noFight' };
   const e = state.enemies.find((x) => alive(x) && x.raid?.cast && x.raid.cast.need != null);
   if (!e) return { ok: false, reason: 'noCast' };
   const max = 8 + (eco(state, data, 'cheerTaps') ?? 0);
   if ((state.cheers ?? 0) >= max) return { ok: false, reason: 'noCheers' };
-  if (state.time - (state.raidTapAt ?? -9) < (C(data).tapGap ?? 0.4)) return { ok: false, reason: 'cooldown' };
-  state.cheers = (state.cheers ?? 0) + 1; state.raidTapAt = state.time;
-  addPts(state, data, e, 1, 'tap');
-  return { ok: true, left: max - state.cheers };
+  const P = opts.bot ? null : parryCfg(data), c = e.raid.cast;
+  if (!P || !c.win) {
+    if (state.time - (state.raidTapAt ?? -9) < (C(data).tapGap ?? 0.4)) return { ok: false, reason: 'cooldown' };
+    state.cheers = (state.cheers ?? 0) + 1; state.raidTapAt = state.time;
+    addPts(state, data, e, 1, 'tap');
+    return { ok: true, left: max - state.cheers };
+  }
+  if (state.time < (state.raidTapLock ?? -9)) return { ok: false, reason: 'cooldown' };
+  const hit = state.time >= c.win[0] && state.time <= c.win[1];
+  state.cheers = (state.cheers ?? 0) + (hit ? 1 : P.missCost ?? 1); state.raidTapAt = state.time;
+  const left = max - state.cheers;
+  if (hit && state.time <= c.win[1]) {
+    state.raidTapLock = state.time + (C(data).tapGap ?? 0.4);
+    state.events.push({ type: 'raidParry', eid: e.eid, pid: c.pid, ok: true });
+    addPts(state, data, e, 99, 'parry');
+    return { ok: true, parry: true, left };
+  }
+  const why = state.time < c.win[0] ? 'early' : 'late';
+  state.raidTapLock = state.time + (P.missLock ?? 0.8);
+  state.events.push({ type: 'raidParry', eid: e.eid, pid: c.pid, ok: false, why });
+  if (P.missPts) addPts(state, data, e, P.missPts, 'tap');
+  return { ok: false, reason: why, left };
 }
 
 /** 이 동물이 레이드 표식을 받았나(🧿 톡 막기용) */

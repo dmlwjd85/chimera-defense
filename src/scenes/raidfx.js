@@ -78,10 +78,21 @@ export class RaidFx {
         gc.fillStyle(0x000000, 0.7).fillRoundedRect(bx - 3, by - 3, 186, 22, 8);
         gc.fillStyle(col, 1).fillRoundedRect(bx, by, 180 * k, 16, 6);
         gc.lineStyle(2, 0xffffff, 0.8).strokeRoundedRect(bx - 3, by - 3, 186, 22, 8);
+        // 막기 구간(노란 칸): 막대가 이 칸에 들어왔을 때 누르면 시전이 끊김. 들어오면 번쩍이고 글자가 '지금!'으로 바뀜
+        let inWin = false;
+        if (can && c.win) {
+          const a = (c.win[0] - (c.end - c.len)) / c.len, b = (c.win[1] - (c.end - c.len)) / c.len;
+          inWin = now >= c.win[0] && now <= c.win[1];
+          const wx = bx + 180 * a, ww = 180 * (b - a), pulse = inWin ? 0.75 + 0.25 * Math.sin(now * 28) : 0.45;
+          gc.fillStyle(0xffe066, pulse).fillRect(wx, by - 3, ww, 22);
+          gc.lineStyle(3, inWin ? 0xffffff : 0xffe066, 1).strokeRect(wx, by - 3, ww, 22);
+          if (inWin) gc.lineStyle(4, 0xffe066, 1).strokeRoundedRect(px - 2, py - 2, pw + 4, ph + 4, 14);
+        }
         if (can) for (let i = 0; i < c.need; i++) gc.fillStyle(i < c.pts ? 0xffe066 : 0x333344, 1).fillCircle(bx + 186 + 10 + i * 14, by + 8, 5);
         const nm = this.label(`cn${e.eid}`, px + pw / 2, by - 16, `${this.patName({ boss: e.raid.minion ? s.stage?.boss : e.id, pid: c.pid, taste: c.taste })}${can ? '' : ' ⚠'}`, can ? '#e6d4ff' : '#ffb0a0', 16, CAST_DEPTH + 1);
         if (nm.width > pw - 16) nm.setScale((pw - 16) / nm.width); else if (!sc.tweens.isTweening(nm)) nm.setScale(1);
-        this.label(`ch${e.eid}`, px + pw / 2, by + 34, can ? this.T('raid.cast.tap') : this.T('raid.cast.hard'), '#ffffff', 12, CAST_DEPTH + 1);
+        const hint = !can ? this.T('raid.cast.hard') : !c.win ? this.T('raid.cast.tap') : inWin ? this.T('raid.cast.now') : this.T('raid.cast.parry');
+        this.label(`ch${e.eid}`, px + pw / 2, by + 34, hint, inWin ? '#ffe066' : '#ffffff', inWin ? 14 : 12, CAST_DEPTH + 1);
         this.castRects.push({ eid: e.eid, x: px, y: py, w: pw, h: ph });
         if (can) castBar = { x: px, y: py, w: pw, h: ph };
       }
@@ -135,7 +146,7 @@ export class RaidFx {
       this.hit.on('pointerdown', (p, lx, ly, evt) => {
         evt?.stopPropagation?.();
         const r = raidTap(this.sc.state, this.sc.D);
-        if (r.ok) { sfx('hold'); vibe(25); } else if (r.reason === 'noCheers') this.sc.toast?.(this.T('raid.noCheers'));
+        if (r.ok && !r.parry) { sfx('hold'); vibe(25); } else if (r.reason === 'noCheers') this.sc.toast?.(this.T('raid.noCheers'));   // 막기 성공·실패의 소리와 글자는 사건(raidParry)에서
       });
     }
     this.hit.setSize(bar.w + 40, bar.h + 40).setPosition(bar.x - 20, bar.y - 20);
@@ -158,6 +169,14 @@ export class RaidFx {
       case 'raidDoom': sc.cameras.main.flash(160, 120, 0, 0); sc.ticker(T('raid.doom'), '#ff3b3b'); sfx('slam'); return true;
       // 시전 시작: 예전엔 머리 위에 이름 말풍선을 따로 띄워 막대를 가렸음 → 막대 판 안의 이름을 톡 튀게(같은 글자를 두 번 쓰지 않음)
       case 'raidCast': { sc.time.delayedCall(0, () => { const t = this.labels.get(`cn${ev.eid}`); if (t?.scene) sc.tweens.add({ targets: t, scale: { from: 1.5, to: 1 }, duration: 260, ease: 'Back.out' }); }); sfx('magic'); return true; }
+      // 막기 구간 누르기: 성공(번쩍·'막았다!'·금속 부딪는 소리) / 실패(너무 일러요·늦었어요)
+      case 'raidParry': {
+        const p = at('e', ev.eid), rc = this.castRects.find((q) => q.eid === ev.eid), cx = rc ? rc.x + rc.w / 2 : p?.[0], cy = rc ? rc.y + rc.h + 14 : (p ? p[1] - 110 : 0);
+        if (cx == null) return true;
+        if (ev.ok) { sc.floatAt(cx, cy, T('raid.parry.ok'), '#ffe066', 22); sc.cameras.main.flash(120, 255, 240, 160); sfx('clang'); vibe(60); }
+        else { sc.floatAt(cx, cy, T(ev.why === 'early' ? 'raid.parry.early' : 'raid.parry.late'), '#c9c2e0', 15); sfx('weak'); vibe(20); }
+        return true;
+      }
       case 'raidInterruptPt': { const p = at('e', ev.eid), rc = this.castRects.find((q) => q.eid === ev.eid); if (p) sc.floatAt(rc ? rc.x + rc.w / 2 : p[0], rc ? rc.y + rc.h + 14 : p[1] - 110, T('raid.cast.pts', { pts: ev.pts, need: ev.need }), '#ffe066', 14); return true; }
       case 'raidInterrupt': { const p = at('e', ev.eid); if (p) { sc.fx.impact?.(p[0], p[1] - 160, 0xffe066, 1.4); } sc.ticker(T('raid.interrupt', { name }), '#ffe066'); sfx('evolve'); return true; }
       case 'raidCastDone': { sc.ticker(T('raid.castDone', { name }), '#ff6b5a'); sc.cameras.main.shake(220, 0.01); if (ev.uid != null) { const p = at('u', ev.uid); if (p) sc.fx.impact?.(p[0], p[1] - 10, 0xff3b3b, 1.5); } sfx('slam'); return true; }

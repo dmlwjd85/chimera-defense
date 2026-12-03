@@ -23,6 +23,7 @@ import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx } from './sfx.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
 import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
+import { dashPlan, dashOffset, dashBusy } from '../logic/dashMotion.js';
 import { button, style, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip } from './ui.js';
 import { mergeConfirmBox } from './widgets.js';
 import { addGuideButton, craftPrompt, afterMerge, dropWhyText } from './guideUi.js';   // 초보자 안내(영물·키메라)
@@ -81,8 +82,7 @@ const BENCH = (i) => ({ x: 120 + i * 104, y: 650 });
 const UNIT_SCALE = 0.34;
 /** 이만큼(px/초)보다 빨리 움직일 때만 걷기 동작(2026-11-27 "가만히 걷고 있지마": 자리 고르기로 조금씩 밀리는 걸 걷기로 보이던 문제) */
 const WALK_PX = 80;
-/** 치고 빠지기 시간표(초·ms): 0.27초 달려가 닿음 → 0.4초 그 자리에서 침 → 0.3초 깡충 돌아옴 */
-const DASH_DUR = 0.95, DASH_ARRIVE = 270;
+/** 치고 빠지기 시간표는 logic/dashMotion.js (거리에 따라 닿는 시간, 출발은 부드럽게) */
 /** 교전 뒤 제자리로 걸어가는 빠르기(px/초) */
 const HOME_WALK = 150;
 /** 화면 기본 확대(main.js): 큰 화면·폰은 내부 해상도를 K배로 그리고 카메라를 K배 확대함. 카메라 연출은 늘 이 값을 기준으로(2026-11-28 폰에서 이기면 화면이 작아지던 문제: 확대를 1로 되돌리고 있었음) */
@@ -1105,10 +1105,9 @@ export default class GauntletScene extends Phaser.Scene {
       v.dash.t += dt; const k = v.dash.t / v.dash.dur;
       if (k >= 1) v.dash = null;
       else {
-        const a = (v.dash.arrive ?? 0.28), b = (v.dash.leave ?? 0.7);   // 닿을 때까지 · 그 자리에서 치는 동안 · 깡충 돌아옴
-        const out = k < a ? 1 - Math.pow(1 - k / a, 3) : k < b ? 1 : 1 - (k - b) / (1 - b);
-        ox += v.dash.dx * out; oy += v.dash.dy * out - (k > b ? Math.sin(((k - b) / (1 - b)) * Math.PI) * 26 : 0);
-        v.dashBack = k > b;
+        const off = dashOffset(v.dash, k);
+        ox += off.ox; oy += off.oy;
+        v.dashBack = off.back;
       }
     } else v.dashBack = false;
     if (v.kick) { v.kick.t += dt; const k = v.kick.t / v.kick.dur; if (k >= 1) v.kick = null; else ox += v.kick.px * bump(k); }
@@ -2501,7 +2500,7 @@ export default class GauntletScene extends Phaser.Scene {
     const skirmDash = !ev.big && ev.style === 'skirm' && !!tv && !v.dive && ev.move !== 'ult';
     if (v.rig && skirmDash) {   // 치고 빠지기: 달려가는 동안은 달리기, 닿는 순간 확실하게 한 방(2026-11-27 "딜러가 달려갔으면 확실하게 타격 모션")
       v.rig.inst.play('move', { loop: true }); v.rig.inst.timeScale = 2;
-      this.time.delayedCall(DASH_ARRIVE - 40, () => { if (!v.rig) return; if (ev.move === 'skill') { v.rig.inst.timeScale = 1; v.rig.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); } else playAttack(v.rig.inst, ev.move); });
+      this.time.delayedCall(Math.max(40, Math.round((v.dash?.arrive ?? 0.28) * (v.dash?.dur ?? 0.95) * 1000) - 40), () => { if (!v.rig) return; if (ev.move === 'skill') { v.rig.inst.timeScale = 1; v.rig.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); } else playAttack(v.rig.inst, ev.move); });
     } else if (v.rig && v.dive) this.time.delayedCall(Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000), () => { if (ev.move === 'skill') v.rig?.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); else if (v.rig) playAttack(v.rig.inst, ev.move); });
     else if (v.rig) { if (ev.move === 'skill') v.rig.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); else playAttack(v.rig.inst, ev.move); }
     const big = ev.big;
@@ -2537,9 +2536,9 @@ export default class GauntletScene extends Phaser.Scene {
     else if (v.dive) hitDelay = Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) + 40;   // 뛰어드는 중: 도착해서 침
     else if (!big && ev.style === 'skirm' && tv) {
       const dx = (tv.baseX ?? tv.c.x) - 92 - (v.baseX ?? v.c.x), dy = (tv.baseY ?? tv.c.y) + 6 - (v.baseY ?? v.c.y);
-      v.dash = { t: 0, dur: DASH_DUR, dx, dy };
+      if (!dashBusy(v.dash)) v.dash = dashPlan(dx, dy);
       v.lunge = null;
-      hitDelay = DASH_ARRIVE + 110;   // 닿아서 휘두른 주먹이 맞는 때
+      hitDelay = Math.round((v.dash.arrive ?? 0.28) * v.dash.dur * 1000) + 110;   // 닿아서 휘두른 주먹이 맞는 때
       this.fx.burst?.('puff', v.c.x - 10, v.c.y + 32, 4, 0xd9c49a);
     } else if (!big && ev.style === 'bruiser' && clashOfU(s, u.uid)) {
       v.lunge = { t: 0, dur: 0.24, reach: 18 };
@@ -2618,18 +2617,22 @@ export default class GauntletScene extends Phaser.Scene {
     if (!v) { this.clar?.release(ev.seq); return; }
     const diving = !!v.dive, arrive = diving ? Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) : 0;
     const eDash = !diving && ev.style === 'skirm' && !ev.clash && !!t;
+    // 적 돌격대: 우리 뒷줄까지 달려와 치고 빠짐(거리는 dashPlan이 시간에 반영)
+    if (eDash) {
+      const dx = (t.baseX ?? t.c.x) + 92 - (v.baseX ?? v.c.x), dy = (t.baseY ?? t.c.y) + 6 - (v.baseY ?? v.c.y);
+      if (!dashBusy(v.dash)) v.dash = dashPlan(dx, dy);
+    }
+    const dashArr = eDash && v.dash ? Math.round((v.dash.arrive ?? 0.28) * v.dash.dur * 1000) : 0;
     v.fillUntil = 0;
     if (v.rig) v.rig.inst.timeScale = 1;
     if (diving) this.time.delayedCall(arrive, () => v.rig?.inst.play('attack'));
-    else if (eDash && v.rig) { if (v.rig.inst.anims.move) { v.rig.inst.play('move', { loop: true }); v.rig.inst.timeScale = 2; } this.time.delayedCall(DASH_ARRIVE - 40, () => { if (v.rig) { v.rig.inst.timeScale = 1; v.rig.inst.play('attack'); } }); }
+    else if (eDash && v.rig) { if (v.rig.inst.anims.move) { v.rig.inst.play('move', { loop: true }); v.rig.inst.timeScale = 2; } this.time.delayedCall(Math.max(40, dashArr - 40), () => { if (v.rig) { v.rig.inst.timeScale = 1; v.rig.inst.play('attack'); } }); }
     else v.rig?.inst.play('attack');
     const tx = t ? t.c.x : v.c.x - 200;
     if (t && !diving) { v.turned = t.c.x > v.c.x + 24; v.turnedUntil = this.time.now + 700; }   // 적도 등 뒤(오른쪽)를 칠 때만 잠깐 돌아섬
     if (diving) { /* 뛰어드는 중 */ }
-    else if (ev.style === 'skirm' && !ev.clash && t) {
-      // 적 돌격대: 우리 뒷줄까지 달려와 치고 빠짐
-      v.dash = { t: 0, dur: DASH_DUR, dx: (t.baseX ?? t.c.x) + 92 - (v.baseX ?? v.c.x), dy: (t.baseY ?? t.c.y) + 6 - (v.baseY ?? v.c.y) };
-    } else {
+    else if (eDash) { /* dashPlan 위에서 잡음 */ }
+    else {
       const reach = ev.clash ? -18 : ev.melee ? -Math.max(20, (v.c.x - tx) - 84) : ev.style === 'support' ? -14 : -24;
       if (ev.boss && !ev.clash) v.wind = { t: 0, dur: this.windDur(ev.melee ? 140 : 120), back: 18, reach: Math.abs(reach), dir: -1 };   // 보스: 움츠렸다 내리침(손맛 2단계)
       else v.lunge = { t: 0, dur: ev.clash ? 0.24 : ev.melee ? 0.36 : 0.22, reach };
@@ -2647,7 +2650,7 @@ export default class GauntletScene extends Phaser.Scene {
       sfx(ev.boss ? 'slam' : 'hurt');
     };
     if (!ev.melee && t) { this.fx.line?.(v.c.x - 20, v.c.y - 30, t.c.x, t.c.y - 10, 0xc4a6ff, 4, 160); this.time.delayedCall(120, impact); }
-    else this.time.delayedCall(diving ? arrive + 40 : eDash ? DASH_ARRIVE + 110 : 140, impact);
+    else this.time.delayedCall(diving ? arrive + 40 : eDash ? dashArr + 110 : 140, impact);
   }
 
   // ---------- 돌파 몸놀림(2026-11-27): 순간이동 대신 달려들기·점프·날아들기, 막아서기·다리걸기·발목잡기 ----------

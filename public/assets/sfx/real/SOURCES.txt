@@ -1,4 +1,4 @@
-전투 효과음 실제 녹음(real/*.ogg) 출처 — 모두 CC0(퍼블릭 도메인). 한 번 나는 소리만 잘라 짧게 다듬고 바꾼 plink 소리와 세기를 맞춤.
+효과음 실제 녹음(real/*.ogg) 출처 — 모두 CC0(퍼블릭 도메인). 한 번 나는 소리만 잘라 짧게 다듬고 바꾼 plink 소리와 세기를 맞춤.
 만든 도구: tools/build_real_sfx.py. BigSoundBank.com(CC0) · OpenGameArt.org rubberduck CC0 묶음 4개.
 
 hit_1.ogg  ← BSB #0444 Punch #2 (4.26초)
@@ -37,3 +37,40 @@ slimeReform_1.ogg  ← OGA slime_05
 swallow_1.ogg  ← OGA creature_slime_01
 weak_1.ogg  ← OGA creature_slime_03
 coin_1.ogg  ← OGA item_coins_01
+click_1.ogg  ← BSB #0613 Pen click (0.29초)
+menuOpen_1.ogg  ← BSB #0164 Turned Page
+menuClose_1.ogg  ← BSB #1411 Closed book #2
+page_1.ogg  ← BSB #2212 Pages that Turn #5 (0.21초)
+done_1.ogg  ← BSB #2531 Counter Bell #3
+hold_1.ogg  ← BSB #1687 Triangle #1
+bigKill_1.ogg  ← BSB #1483 Gong, strong #1
+boss_1.ogg  ← BSB #1485 Gong, very strong
+meteor_1.ogg  ← OGA bfh1_rock_falling_01
+chain_1.ogg  ← BSB #3113 Thunder #2 (3.97초)
+wall_1.ogg  ← BSB #1299 Broken twigs #1
+drum_1.ogg  ← BSB #2338 Bass Tom #1
+guard_1.ogg  ← BSB #0920 Glockenspiel
+hourglass_1.ogg  ← BSB #0464 Rain stick (0.50초)
+snare_1.ogg  ← BSB #0554 Rope (0.42초)
+gust_1.ogg  ← BSB #0155 Whistling of the Wind #2 (1.00초)
+clear_1.ogg  ← Kenney Music Jingles (CC0) win
+lose_1.ogg  ← Kenney Music Jingles (CC0) lose
+evolve_1.ogg  ← BSB #1398 Idea #1
+spirit1_1.ogg  ← BSB #2087 Chimes "butterfly" #1 (0.84초)
+spirit2_1.ogg  ← BSB #2089 Chimes "butterfly" #3
+spirit3_1.ogg  ← BSB #0920 Glockenspiel (4.86초)
+spirit4_1.ogg  ← BSB #2079 Chimes "Dream" #1
+spirit5_1.ogg  ← BSB #3067 Metallophone
+chimera_1.ogg  ← BSB #1399 Idea #2
+kingSlime_1.ogg  ← OGA creature_slime_04
+slimeCopy_1.ogg  ← OGA slime_06
+slimeGone_1.ogg  ← OGA splash_03
+crown_1.ogg  ← BSB #0292 Small Bell #1
+respawn_1.ogg  ← BSB #2088 Chimes "Butterfly" #2 (0.86초)
+companion_1.ogg  ← BSB #2090 Chimes "Butterfly" #4 (1.28초)
+leak_1.ogg  ← BSB #1102 Bell Bike #5
+summon_1.ogg  ← OGA item_gem_01
+train_1.ogg  ← OGA hammer_02
+heal_1.ogg  ← BSB #2084 Chimes "dream" #6
+wave_1.ogg  ← BSB #2406 Drum roll 3 S
+shield_1.ogg  ← OGA metal_02

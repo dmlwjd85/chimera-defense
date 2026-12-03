@@ -3008,7 +3008,7 @@ export default class GauntletScene extends Phaser.Scene {
       const s = this.state, ids = new Set((s.pool ?? []).filter((x) => typeof x === 'string'));
       for (const u of [...(s.field ?? []), ...(s.bench ?? [])].filter(Boolean)) ids.add(u.kind === 'chimera' ? this.D.recipeById?.[u.speciesId]?.look ?? u.parts?.[0] : u.speciesId);
       // 전투 때림 소리(실제 녹음, 2026-12-03)도 첫 교전 전에 받아 둠: 처음 몇 번이 합성음으로 나지 않게
-      warmSfx([...[...ids].map((i) => 'voice_' + i), 'hit', 'slam', 'slash', 'shoot', 'hurt', 'down', 'clash', 'clang', 'dodge', 'matBone', 'matStone', 'matMetal', 'matSoft']);
+      warmSfx([...[...ids].map((i) => 'voice_' + i), 'hit', 'slam', 'slash', 'shoot', 'hurt', 'down', 'clash', 'clang', 'dodge', 'matBone', 'matStone', 'matMetal', 'matSoft', 'wave', 'boss', 'bigKill', 'clear', 'lose', 'click']);
     } catch { /* 못 받아도 대신 소리 */ }
   }
   /** 동물 울음(2026-12-02 "동물 소리는 못내나"): 실제 녹음(CC0)을 귀엽게 다듬은 voice_<종>. 너무 잦지 않게 1.2초에 한 번 */

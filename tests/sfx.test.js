@@ -7,7 +7,7 @@ import { SOUND_FILES, SOUND_NAMES, SFX_MAP, applySfxConfig, sfx, sfxSpirit, SFX_
 const KENNEY_ROLES = ['clear'];
 const SYNTH_ROLES = ['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal'];
 const cfg = JSON.parse(readFileSync(new URL('../public/data/sfx.json', import.meta.url), 'utf8'));
-const plinkDir = new URL('../public/assets/sfx/plink/', import.meta.url);
+const realDir = new URL('../public/assets/sfx/real/', import.meta.url);
 
 test('sfx: Kenney fallback for clear is still wired (ogg and mp3)', () => {
   for (const r of KENNEY_ROLES) {
@@ -30,7 +30,7 @@ test('sfx: battle roles still have a synth fallback (files are optional)', () =>
   }
 });
 
-test('sfx: sfx.json maps every plink draft and real recording, and every mapped file exists', () => {
+test('sfx: sfx.json maps every real recording, and every mapped file exists', () => {
   const map = applySfxConfig(cfg);
   assert.ok(Object.keys(map).length >= 50, 'too few mapped names');
   const used = new Set();
@@ -43,12 +43,10 @@ test('sfx: sfx.json maps every plink draft and real recording, and every mapped 
       assert.ok(existsSync(fileURLToPath(ogg)), `missing ${f}.ogg`);
     }
   }
-  const drafts = readdirSync(plinkDir).filter((n) => n.endsWith('.ogg'));
-  // 2026-12-03: 전투 때림·쓰러짐·재질·슬라임·금화 14개는 실제 녹음(real/)으로 바꾸고 plink 파일은 지움
-  assert.equal(drafts.length, 37, `expected 37 draft oggs, got ${drafts.length}`);
-  const unused = drafts.filter((n) => !used.has(`plink/${n.replace(/\.ogg$/, '')}`));
-  assert.deepEqual(unused, [], `drafts not in sfx.json: ${unused.join(', ')}`);
-  const real = readdirSync(new URL('../public/assets/sfx/real/', import.meta.url)).filter((n) => n.endsWith('.ogg'));
+  // 2026-12-03: 효과음은 모두 실제 녹음(real/, tools/build_real_sfx.py). 예전 plinkfx 합성음(plink/)은 지움
+  assert.ok(!existsSync(fileURLToPath(new URL('../public/assets/sfx/plink/', import.meta.url))), 'plink folder should be gone');
+  const real = readdirSync(realDir).filter((n) => n.endsWith('.ogg'));
+  assert.ok(real.length >= 70, `expected the real recordings, got ${real.length}`);
   const unusedReal = real.filter((n) => !used.has(`real/${n.replace(/\.ogg$/, '')}`));
   assert.deepEqual(unusedReal, [], `real recordings not in sfx.json: ${unusedReal.join(', ')}`);
 });
@@ -58,13 +56,13 @@ test('sfx: spirit grades 1-5 follow config.json order (반딧불·달빛·햇빛
   const grades = JSON.parse(readFileSync(new URL('../public/data/config.json', import.meta.url), 'utf8')).spiritGrade.grades;
   const expect = { 1: '반딧불', 2: '달빛', 3: '햇빛', 4: '별빛', 5: '은하수' };
   for (const g of grades) assert.equal(g.name, expect[g.g], `grade ${g.g} is ${g.name}`);
-  assert.ok(SFX_MAP.spirit3.files[0].includes('햇빛'));
-  assert.ok(SFX_MAP.spirit4.files[0].includes('별빛'));
+  // 실제 녹음은 이름이 소리 이름(spiritN_1)이라 등급 번호와 바로 맞물림(햇빛 = 글로켄슈필, 별빛 = 풍경)
+  for (let g = 1; g <= 5; g++) assert.equal(SFX_MAP['spirit' + g].files[0], `real/spirit${g}_1`);
   assert.ok(SOUND_NAMES.includes('spirit1') && SOUND_NAMES.includes('spirit5'));
 });
 
 test('sfx: missing file falls back to synth and never throws', () => {
-  applySfxConfig({ sounds: { hit: { files: ['plink/does-not-exist'] } } });
+  applySfxConfig({ sounds: { hit: { files: ['real/does-not-exist'] } } });
   const n = SFX_PLAYS.length;
   assert.doesNotThrow(() => { sfx('hit'); sfx('skill'); sfx('slimeReform'); sfx('nope'); sfxSpirit(3); sfxSpirit(); });
   assert.ok(SFX_PLAYS.length > n, 'headless sfx() should record plays');

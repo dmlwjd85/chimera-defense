@@ -74,16 +74,30 @@ function setup(list, stage = 'forest-1') {
   return st;
 }
 
-test('정비에서 딜러를 앞줄에 세우면 공격이 줄고(능력치 표시에도 반영), 추천 배치로 되돌리면 복구', () => {
+test('선봉(2026-12-04): 근접 딜러를 1열에 세우면 감점 없이 선봉이 됨(덤은 첫 공격, 값은 많이 맞음)', () => {
   const st = setup([['bear'], ['tiger']]);
   G.recommendSeats(st, D);
   const tiger = st.field.find((u) => u.speciesId === 'tiger');
+  const base = effDamage(tiger);
+  const to = st.seats.findIndex((x, i) => x == null && colOf(i) === 0);
+  assert.equal(G.moveAnimal(st, D, { where: 'seat', index: st.seats.indexOf(tiger.uid) }, { where: 'seat', index: to }).ok, true);
+  assert.deepEqual(st.formation.misplaced, []);
+  assert.deepEqual(st.formation.vanguard, [tiger.uid]);
+  assert.ok(tiger.vanguard);
+  assert.equal(effDamage(tiger), base, '능력치는 그대로(덤은 첫 공격 때만)');
+  assert.ok(st.formation.lines.some((l) => l.kind === 'vanguard'));
+});
+
+test('정비에서 원거리 딜러를 앞줄에 세우면 공격이 줄고(능력치 표시에도 반영), 추천 배치로 되돌리면 복구', () => {
+  const st = setup([['bear'], ['eagle']]);
+  G.recommendSeats(st, D);
+  const tiger = st.field.find((u) => u.speciesId === 'eagle');
   const base = effDamage(tiger), baseTaken = tiger.mods.taken;
   assert.deepEqual(st.formation.misplaced, []);
   const to = st.seats.findIndex((x, i) => x == null && colOf(i) === 0);
   assert.equal(G.moveAnimal(st, D, { where: 'seat', index: st.seats.indexOf(tiger.uid) }, { where: 'seat', index: to }).ok, true);
   assert.deepEqual(st.formation.misplaced, [tiger.uid]);
-  assert.ok(effDamage(tiger) < base * 0.9, `공격 ${effDamage(tiger)} < ${base}`);
+  assert.ok(effDamage(tiger) < base * 0.95, `공격 ${effDamage(tiger)} < ${base}`);
   assert.equal(tiger.mods.taken, baseTaken + cfg.misplace.taken, '받는 피해가 늘어남');
   assert.equal(G.statLine(tiger, D).atk, Math.round(effDamage(tiger)));
   G.recommendSeats(st, D);

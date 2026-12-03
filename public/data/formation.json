@@ -32,6 +32,11 @@
       "support": "서포터는 1열이 위험해요(3열 응원하기)"
     }
   },
+  "tricks": {
+    "note": "2026-12-04 노림수 자리 알림 글(수치는 config.gauntlet.lineup vanguard·vanguardTip·brace와 맞출 것)",
+    "vanguard": "🎯 선봉 {n}: 첫 공격 +50% · 많이 맞음",
+    "brace": "🛡 받침 {n}: 앞 브루저 힘 +12% · 뒤를 막음"
+  },
   "lane": {
     "note": "한 줄(위·가운데·아래)에 minAnimals마리 이상, 서로 다른 역할이 minRoles가지 이상이면 그 줄 동물 모두 살짝 버프",
     "minAnimals": 3,

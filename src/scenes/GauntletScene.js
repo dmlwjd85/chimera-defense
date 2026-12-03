@@ -8,7 +8,7 @@ import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOut
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
-import { encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, faceoff, seatStyles, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { queueBossFx, bossWarnMarks, bossSlamFx, bossWarnColor } from './bossfx.js';   // 보스 필살기 보스별 연출(2026-12-02)
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
@@ -41,6 +41,8 @@ import { CombatClarity, summaryRows } from './clarity.js';
 import { newMeter, meterPull, meterEvent, meterMerge, meterLeaders, meterLink, meterNameOf } from '../logic/meter.js';
 import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미터기(2026-11-28)
 import { updateFormationUi, hybridIcons } from './formationUi.js';
+import { enterFaceoff, exitFaceoff, dragFaceoff, faceoffOn, verdictLine, shapeName } from './faceoffUi.js';   // 진영 대치(2026-12-04)
+import { seatNote } from '../logic/faceoff.js';
 import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
 import { previewChimeraGrade, chimeraGradeLine } from '../logic/chimeraGrade.js';   // 키메라 등급
 import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, onGone, slimeCard } from './slimeUi.js';   // 슬라임 반전
@@ -867,8 +869,8 @@ export default class GauntletScene extends Phaser.Scene {
     const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
     c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
-    c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); v.dragging = true; this.showDropHint(v, x, y); });
-    c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; this.dropUnit(v); });
+    c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
+    c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; if (this._foAuto) exitFaceoff(this); this.dropUnit(v); if (faceoffOn(this)) dragFaceoff(this, seatXY, null); else this.refreshPreview(); });
     c.on('pointerover', () => this.hoverLabel('u' + u.uid, true));
     c.on('pointerout', () => this.hoverLabel('u' + u.uid, false));
     // 전투 중 꾹 누르기(0.45초)·오른쪽 클릭 → 상세보기(전투는 멈춤). 짧게 누르면 예전처럼 보호막
@@ -966,6 +968,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   startFightView() {
+    this._foKeep = false; exitFaceoff(this);
     this.warmVoices();   // 울음 미리 받기
     this.hideRally();
     this.closeMeter?.();   // 전투 기록 창이 열린 채 교전이 시작되지 않게(2026-11-29 전투 검수)
@@ -1684,7 +1687,8 @@ export default class GauntletScene extends Phaser.Scene {
       case 'injured': break;
       case 'flank': { const v = ev.side === 'u' ? this.eViews.get(ev.target) : this.uViews.get(ev.target); if (v) { this.say(v.c.x, v.c.y - 130, ev.side === 'u' ? '🗡 매복! 옆구리 치기' : '🗡 적의 매복!', ev.side === 'u' ? 0x9cff6b : 0xff8a7a, { size: 17, force: true }); this.fx.impact?.(v.c.x, v.c.y - 20, 0xffffff, 1); } if (!this.flankSeen) { this.flankSeen = true; this.ticker(ev.side === 'u' ? '🗡 빈 라인으로 들어온 적을 옆 라인 친구들이 쳤어요(매복)' : '🗡 적이 비운 라인은 뚫기 쉽지만 옆구리를 맞아요', '#ffe066'); } break; }
       case 'openRun': { const v = ev.side === 'u' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid); if (v) this.say(v.c.x, v.c.y - 120, '🏃 뚫린 길!', 0xffe066, { size: 16 }); break; }
-      case 'formation': { const N = gcfg(this.D).formation?.names ?? {}; if (ev.adv) this.ticker(`${ev.adv > 0 ? '👍' : '👎'} 진형 ${N[ev.u]?.join('') ?? ''} vs ${N[ev.e]?.join('') ?? ''}: 우리가 ${ev.adv > 0 ? '유리해요' : '불리해요'}!`, ev.adv > 0 ? '#9cff6b' : '#ff9f9f'); break; }
+      case 'vanguard': { const v = this.uViews.get(ev.uid); if (v) this.say(v.c.x, v.c.y - 120, ev.tip ? '🐟 쐐기 끝 선봉!' : '🎯 선봉!', 0xffd84d, { size: 17 }); break; }   // 2026-12-04 노림수 자리
+      case 'formation': { const N = gcfg(this.D).formation?.names ?? {}; if (ev.adv) { const W = gcfg(this.D).formation?.why ?? {}; this.ticker(`${ev.adv > 0 ? '👍' : '👎'} ${N[ev.u]?.join('') ?? ''} vs ${N[ev.e]?.join('') ?? ''}: ${ev.adv > 0 ? `${W[ev.u] ?? '유리해요'}!` : `적이 ${W[ev.e] ?? '유리해요'}`}`, ev.adv > 0 ? '#9cff6b' : '#ff9f9f'); } break; }
       case 'rout': {
         const v = ev.side === 'u' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid);
         if (v) { this.fx.shockwave(v.c.x, v.c.y, 0xff3b3b, 2.5, 3); this.say(v.c.x, v.c.y - 140, '💥 후열 붕괴!', 0xff3b3b, { size: 22, force: true, hold: 1000 }); }
@@ -3092,7 +3096,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   // ---------- 정비 ----------
-  clearUi() { this.stopGlobeSpin?.(true); this.ui.forEach((o) => o.destroy()); this.ui = []; this.slots?.forEach((o) => o.destroy()); this.slots = []; this.dropMeat(); this.rewardActive = null; this.midUi = null; this.globePick = null; this.relicPick = null; }
+  clearUi() { if (faceoffOn(this)) { this._foKeep = !this._foAuto; exitFaceoff(this); } this.stopGlobeSpin?.(true); this.ui.forEach((o) => o.destroy()); this.ui = []; this.slots?.forEach((o) => o.destroy()); this.slots = []; this.dropMeat(); this.rewardActive = null; this.midUi = null; this.globePick = null; this.relicPick = null; }
 
   addUi(o) { this.ui.push(o); return o; }
 
@@ -3184,6 +3188,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.addUi(button(this, 1170, 660, 140, 56, s.prelude ? '▶ 출발' : '다음 ▶', () => this.goNext(), { depth: 2002, fill: 0x8a6a1a, stroke: 0xffd84d, size: 22 }));
     if (this.meterLast) this.addMeterBtn();
+    if (this._foKeep) { this._foKeep = false; enterFaceoff(this, seatXY); }   // 진영 대치 화면을 보던 중이면 다시 그 화면으로
   }
 
   /** 정비 화면 '📊 전투 기록' 단추: 다른 글자·단추·'다음 적' 상자와 안 겹치는 빈자리를 골라 놓음(화면 안) */
@@ -3601,6 +3606,15 @@ export default class GauntletScene extends Phaser.Scene {
     this.drawRewards();
   }
 
+  /** 자리를 옮긴 뒤 '다음 적' 상자만 다시 그림(진형·유불리가 바뀜) */
+  refreshPreview() {
+    if (this.state?.phase !== 'regroup' || !this.prevUi) return;
+    const old = new Set(this.prevUi);
+    this.prevUi.forEach((o) => { try { o.destroy(); } catch { /* */ } });
+    this.ui = this.ui.filter((o) => !old.has(o));
+    this.drawPreview();
+  }
+
   drawPreview() {
     this.prevUi = null;
     const p = nextPreview(this.state, this.D);
@@ -3609,29 +3623,26 @@ export default class GauntletScene extends Phaser.Scene {
     const g = this.addUi(this.add.graphics().setDepth(2001));
     g.fillStyle(0x1f1733, 1).fillRoundedRect(684, y, 552, 116, 12);
     this.addUi(this.add.text(700, y + 12, p.boss ? (this.state.endless ? `다음: 👑 보스 · ${this.state.enc + 1}층` : '다음: 👑 보스') : this.state.endless ? `다음 적 · ${this.state.enc + 1}층${this.state.plan[this.state.enc]?.stageId !== this.stageId ? ` · ${this.D.stageById[this.state.plan[this.state.enc].stageId]?.name ?? ''}(으)로` : ''}` : `다음 적 · ${this.state.enc + 1}/${this.state.plan.length}`, style(17, p.boss ? '#ff8a7a' : '#c4a6ff')).setDepth(2002));
-    // 다음 적은 실루엣으로(누군지는 싸워 봐야 앎) — 역할 아이콘만 살짝
-    { const RI = { bruiser: '🛡', skirm: '⚔', ranged: '🏹', support: '✚' }, gg = gcfg(this.D);
-      p.list.slice(0, 7).forEach((x, i) => {
-        const cx = 724 + i * 66, cy = y + 56, sz = x.boss ? 54 : 40, key = 'enemy-' + x.id;
-        const im = this.textures.exists(key) ? this.add.image(cx, cy, key).setDisplaySize(sz, sz).setFlipX(enemyPortraitFlip(x.id)) : this.add.rectangle(cx, cy, sz * 0.7, sz * 0.8, 0x000000);
-        im.setTintFill?.(0x0b0e14); im.setAlpha(0.92).setDepth(2002); this.addUi(im);
-        this.addUi(this.add.text(cx, cy, '?', style(16, '#c4a6ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(2003));   // 물음표는 실루엣 안에(위 글자를 가리지 않게)
-        this.addUi(this.add.text(cx + sz / 2 - 2, cy + sz / 2 - 4, `${RI[roleOfEnemyS(gg, x.id, this.D.enemyById[x.id])] ?? ''}${x.n > 1 ? '×' + x.n : ''}`, style(12, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(2003));
-      }); }
-    // 역할 아이콘 수 + 짐작: 덱을 보고 상대 작전을 예상
-    if (p.hidden) { this.addUi(this.add.text(700, y + 84, '❓ 적의 속셈은 알 수 없어요', style(16, '#c4a6ff')).setDepth(2002)); return; }
+    // 다음 적 대열(2026-12-04 정찰): 적 3×3 작은 판(왼쪽이 적 1열 = 우리 쪽) + 진형 대 진형 + 유불리 · ⚔ 진영 보기
+    if (p.hidden || !p.cells) { this.addUi(this.add.text(700, y + 84, '❓ 적의 속셈은 알 수 없어요', style(16, '#c4a6ff')).setDepth(2002)); this.prevUi = this.ui.slice(prevStart); if (this.hidePrev) this.prevUi.forEach((m) => m.setVisible?.(false)); return; }
+    { const RI = { bruiser: '🛡', skirm: '⚔', ranged: '🏹', support: '✚', '?': '❓' }, cs = 22, gx = 712, gy = y + 36;
+      g.fillStyle(0x0b0e14, 0.9).fillRoundedRect(gx - 6, gy - 6, cs * 3 + 12, cs * 3 + 12, 8);
+      for (let k = 0; k < 9; k++) {
+        const c = Math.floor(k / 3), l = k % 3, cx = gx + c * cs, cy = gy + l * cs, cell = p.cells[k];
+        g.fillStyle(cell ? (c === 0 ? 0x5a2430 : 0x3a2a4a) : 0x161a26, 1).fillRoundedRect(cx + 1, cy + 1, cs - 2, cs - 2, 4);
+        if (cell) this.addUi(this.add.text(cx + cs / 2, cy + cs / 2, RI[cell.role] ?? '?', style(14, '#ffd84d')).setOrigin(0.5).setDepth(2003));
+      }
+      this.addUi(this.add.text(gx - 14, gy + cs * 1.5, '앞', style(11, '#ff9f8a')).setOrigin(0.5).setDepth(2002));   // 왼쪽 열 = 적 1열(우리와 맞닿는 쪽)
+    }
+    const fo = faceoff(this.state, this.D), v = verdictLine(this.D, fo);
+    this.addUi(this.add.text(800, y + 38, `적 ${shapeName(this.D, fo?.e)}  ·  우리 ${shapeName(this.D, fo?.u)}`, style(17, '#ffe2b8')).setDepth(2002));
+    { const t = this.addUi(this.add.text(800, y + 64, v.text, style(14, v.col)).setDepth(2002)); if (t.width > 280) t.setScale(280 / t.width); }
+    if (v.how) { const t = this.addUi(this.add.text(800, y + 88, `💡 ${v.how}`, style(13, '#ffd84d')).setDepth(2002)); if (t.width > 280) t.setScale(280 / t.width); }
     const r = p.roles ?? {};
     this.addUi(this.add.text(1220, y + 12, `🛡${r.bruiser ?? 0}  ⚔${r.skirm ?? 0}  🏹${r.ranged ?? 0}  ✚${r.support ?? 0}`, style(16, '#ffd84d')).setOrigin(1, 0).setDepth(2002));
     const H = { dive: '⚔ 날쌘 녀석이 많아요 → 🛡지키기?', wall: '🛡 벽이 두꺼워요 → 🎯노리기?', mixed: '🤔 골고루: 섞어서 대비' };
-    if (p.hint) this.addUi(this.add.text(700, y + 84, H[p.hint], style(16, '#9cff6b')).setDepth(2002));
-    // 진형 상성: 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽 — 지금 자리로 맞붙으면 유리/불리
-    const fc = gcfg(this.D).formation;
-    if (fc) {
-      const fe = formOfIds(this.state.plan[this.state.enc].ids, this.D), fu = formOfField(this.state), N = fc.names;
-      const adv = fc.beats[fu] === fe ? 1 : fc.beats[fe] === fu ? -1 : 0;
-      const win = Object.keys(fc.beats).find((k) => fc.beats[k] === fe);
-      this.addUi(this.add.text(1036, y + 14, `우리 ${N[fu].join('')} vs 적 ${N[fe].join('')}  ${adv > 0 ? '👍 유리 +' + fc.adv + '%' : adv < 0 ? `👎 불리 → ${N[win]?.join('') ?? ''}로 바꿔 봐요` : '비김'}`, style(13, adv > 0 ? '#9cff6b' : adv < 0 ? '#ff9f9f' : '#d8d2c2', { backgroundColor: '#0d1222cc', padding: { x: 6, y: 2 } })).setOrigin(1, 0).setDepth(2003));
-    }
+    if (p.hint && !v.how) this.addUi(this.add.text(800, y + 90, H[p.hint], style(13, '#9cff6b')).setDepth(2002));
+    if (!this.tut) this.addUi(button(this, 1160, y + 92, 140, 34, '⚔ 진영 보기', () => { sfx('click'); enterFaceoff(this, seatXY); }, { depth: 2003, size: 15, fill: 0x5a2430, stroke: 0xff9f8a }));
     this.prevUi = this.ui.slice(prevStart);
     if (this.hidePrev) this.prevUi.forEach((m) => m.setVisible?.(false));   // 지구본 확률 줄이 그 자리를 씀
   }
@@ -3724,7 +3735,7 @@ export default class GauntletScene extends Phaser.Scene {
   showDropHint(v, x, y) {
     const to = this.slotAt(x, y), from = this.refOf(v.uid);
     const o = to && from ? mergeOddsG(this.state, this.D, from, to) : null, k = o?.kind;
-    this.hintT?.destroy();
+    this.hintT?.destroy(); this.hintT = null;
     // 염색체 합성: 키메라는 성공 확률, 강이 다르면 '안 섞임'을 미리 보여 줌
     // 같은 강 = 🧬 염색체 확률, 다른 강 = 🌈 기적 확률. 도움 아이콘(🧪📓🌟🌕)과 실패 눈금(n/5, 다 차면 확정)
     const extra = o && (k === 'chimera' || k === 'reslime') ? `${o.bonus?.length ? ' ' + o.bonus.join('') : ''}${o.sure ? '\n✨ 실패 눈금이 가득! 이번엔 꼭 성공해요' : o.fails ? `\n실패 눈금 ${o.fails}/${o.pity}` : ''}` : '';
@@ -3737,6 +3748,20 @@ export default class GauntletScene extends Phaser.Scene {
 
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
     if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
+    // 자리 안내(2026-12-04 진영 대치): 칸에 놓으면 어떤 자리인지(딱 맞음 · 🎯선봉 · 🛡받침 · ⚠위험) + 진형이 어떻게 되는지. 대치 화면 화살표도 놓을 자리로 미리 셈
+    if (!this.hintT && to?.where === 'seat' && from && (!k || k === 'swap' || k === 'move')) {
+      const S = this.state, seats = [...S.seats];
+      const me = from.where === 'seat' ? S.field.find((u) => u.uid === S.seats[from.index]) : S.bench[from.index];
+      if (me && (from.where === 'seat' || seats[to.index] == null)) {
+        if (from.where === 'seat') { const t0 = seats[to.index]; seats[to.index] = seats[from.index]; seats[from.index] = t0 ?? null; } else seats[to.index] = me.uid;
+        const fake = { ...S, field: from.where === 'seat' ? S.field : [...S.field, me] };
+        const ss = seatStyles(fake, seats), note = seatNote(ss, to.index, ss[to.index], gcfg(this.D).lineup ?? {});
+        const fo = faceoff(fake, this.D, seats), v2 = fo && !fo.hidden ? verdictLine(this.D, fo) : null;
+        const line = [note?.text, fo && !fo.hidden ? `진형: ${shapeName(this.D, fo.u)} ${fo.adv > 0 ? '👍' : fo.adv < 0 ? '👎' : ''}` : null].filter(Boolean).join('\n');
+        if (line) { this.hintT = this.add.text(x, y - 116, line, style(17, note?.trick ? '#ffd84d' : note?.good === false ? '#ffb27a' : '#c8f5a0', { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }
+        if (v2) dragFaceoff(this, seatXY, seats);
+      }
+    }
     if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
   }
 

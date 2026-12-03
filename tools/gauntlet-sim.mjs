@@ -1,4 +1,4 @@
-// 연전 자동 플레이 봇: node tools/gauntlet-sim.mjs [runs=30] [--hard] [--stage=forest-1] [--detail]
+// 연전 자동 플레이 봇: node tools/gauntlet-sim.mjs [runs=30] [--hard] [--stage=forest-1] [--detail] [--seat=auto|smart|random]
 import { loadData } from './sim.mjs';
 import { createGauntlet, autoRun, botPick, TACTICS, BUILD_SETS, styleOf } from '../src/logic/gauntlet.js';
 import { bestDeck } from '../src/logic/matchup.js';
@@ -29,6 +29,7 @@ for (const id of stages) {
     const st = createGauntlet(D, id, i * 7919, { hard, spells, pool, builds, levels });
     const tac = args.find((a) => a.startsWith('--tac='))?.slice(6).split(',');
     if (tac) for (const u of [...st.field, ...st.bench]) { if (!u) continue; const o = TACTICS[styleOf(u)]; const pick = o && tac.find((t) => o.includes(t)); if (pick) u.tactic = pick; }
+    const seatMode = args.find((a) => a.startsWith('--seat='))?.slice(7); if (seatMode) st.botSeat = seatMode;   // 2026-12-04 자리 방식: auto · smart · random
     const rw = args.find((a) => a.startsWith('--reward='))?.slice(9);
     autoRun(st, D, rw ? (s2, d2) => botPick(s2, d2, rw) : undefined);
     if (st.result === 'clear') clear++;

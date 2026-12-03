@@ -110,6 +110,8 @@ test('3×3 자리: 브루저 1열·딜러 2열·응원 3열, 라인 맞붙음, �
   for (const u of st.field) if (G.styleOf(u) === 'bruiser') { u.down = true; u.hp = 0; }
   const eb = st.enemies.find((e) => e.style === 'bruiser') ?? st.enemies[0];
   eb.style = 'bruiser'; eb.stunLeft = 0;
+  // 2026-12-04 적은 칸 모양 진형으로 섬 → 이 시험은 적 브루저를 가운데 줄(우리 딜러가 선 줄)에 세워 봄
+  { const o = st.eSeats[1]; st.eSeats[st.eSeats.indexOf(eb.eid)] = o ?? null; if (o != null) st.enemies.find((e) => e.eid === o).seat = eb.seat; st.eSeats[1] = eb.eid; eb.seat = 1; }
   G.tickGauntlet(st, D, 0.2);
   assert.ok(eb.advance, '적 브루저 전진');
   assert.ok(st.field.some((u) => u.suppressed), '후열 제압');
@@ -406,10 +408,8 @@ test('역전(투지·역전 찬스·역전 특성) · 부상(치료비 또는 �
 test('진형 상성·지형 영향·보스 필살 예고·스테이지 전리품 유물', async () => {
   const G = await import('../src/logic/gauntlet.js');
   const { rollOffer } = await import('../src/logic/relics.js');
-  assert.equal(G.formOf(['bruiser', 'bruiser', 'bruiser', 'skirm']), 'wall');
-  assert.equal(G.formOf(['skirm', 'skirm', 'skirm', 'bruiser']), 'rush');
-  assert.equal(G.formOf(['ranged', 'support', 'ranged', 'bruiser']), 'camp');
-  assert.equal(G.formOf(['bruiser', 'skirm', 'ranged']), 'mix');
+  // 2026-12-04 진형은 칸 모양(1열): 방진 · 학익진 · 어린진 · 흩어짐(faceoff.js — tests/faceoff.test.js)
+  assert.equal(G.formOf(['bruiser', 'bruiser', 'bruiser', 'skirm']), 'wall');   // 예전 역할 수 진형 이름 함수는 남아 있음(다른 곳에서 안 씀)
   // 지형: 7스테이지 불똥(불 속성은 끄떡없음)
   const s = createGauntlet(D, 'stage-7', 4, {});
   assert.equal(G.stageTier(s), 3);

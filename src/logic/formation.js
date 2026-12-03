@@ -33,7 +33,7 @@ export function rolesOf(inst, primary, cfg, unitById, recipeRole = null) {
   return two ? [primary, two] : [primary];
 }
 
-const EMPTY = { on: false, roles: {}, byUid: {}, misplaced: [], lanes: [], trios: [], counts: { bruiser: 0, dealer: 0, support: 0 }, heal: 0, mana: 0, lines: [] };
+const EMPTY = { on: false, roles: {}, byUid: {}, misplaced: [], vanguard: [], brace: [], lanes: [], trios: [], counts: { bruiser: 0, dealer: 0, support: 0 }, heal: 0, mana: 0, lines: [] };
 const sgn = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 
 /**
@@ -82,7 +82,7 @@ export function formationInfo(units, cfg) {
   // ① 잘못 선 자리
   const M = cfg.misplace;
   if (M) {
-    for (const u of seated) if (rolesIn(u).every((r) => (M.bad?.[r] ?? []).includes(colOf(u.seat)))) {   // 하이브리드는 두 역할 중 하나라도 맞는 자리면 감소 없음
+    for (const u of seated) if (!u.vanguard && rolesIn(u).every((r) => (M.bad?.[r] ?? []).includes(colOf(u.seat)))) {   // 하이브리드는 두 역할 중 하나라도 맞는 자리면 감소 없음 · 선봉(1열 근접 딜러, 2026-12-04)은 노림수라 감소 없음
       out.misplaced.push(u.uid);
       if (M.dmg) add(u.uid, 'dmg', M.dmg, 'misplace');
       if (M.taken) add(u.uid, 'taken', M.taken, 'misplace');
@@ -95,6 +95,12 @@ export function formationInfo(units, cfg) {
       out.lines.push({ kind: 'misplace', good: false, text: `잘못 선 ${out.misplaced.length}마리: ${parts.join(' · ')}`, detail: roles.map((r) => M.why?.[r]).filter(Boolean).join(' · ') });
     }
   }
+  // ④ 노림수 자리(2026-12-04): 선봉(1열 근접 딜러) · 받침(1열 브루저 바로 뒤 2열 브루저) — 덤과 값은 전투 규칙(gauntlet.js)에서, 여기선 알림만
+  out.vanguard = seated.filter((u) => u.vanguard).map((u) => u.uid);
+  out.brace = seated.filter((u) => u.brace).map((u) => u.uid);
+  const T = cfg.tricks ?? {};
+  if (out.vanguard.length && T.vanguard) out.lines.push({ kind: 'vanguard', good: true, text: T.vanguard.replace('{n}', out.vanguard.length) });
+  if (out.brace.length && T.brace) out.lines.push({ kind: 'brace', good: true, text: T.brace.replace('{n}', out.brace.length) });
   return out;
 }
 

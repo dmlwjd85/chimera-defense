@@ -16,6 +16,7 @@ import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';  
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
+import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
@@ -565,7 +566,7 @@ export function startEncounter(state, data) {
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
-  for (const id of spec.ids) addEnemy(state, data, id, spec.wave, spec.seats?.[id] ?? null);
+  { const lay = enemyLayout(state, data, spec); spec.ids.forEach((id, i) => addEnemy(state, data, id, spec.wave, lay.seats[i] ?? null)); }   // 적 대열은 정비 때 미리 보인 그대로(enemyLayout)
   raidEncStart(state, data);   // 보스 레이드 패턴(raid.json, 비면 아무것도 안 함)
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
@@ -573,10 +574,10 @@ export function startEncounter(state, data) {
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
-  for (const u of state.field) { u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
-  // 진형 상성(가위바위보): 🛡철벽 > 🎯돌격 > 🏹진지 > 🛡철벽. 유리한 쪽 피해 +adv%
-  { const fc = g.formation; if (fc) { const fu = formOf(state.field.filter((u) => !u.resting).map((u) => styleOf(u))), fe = formOf(state.enemies.map((e) => e.style)); const adv = fc.beats[fu] === fe ? 1 : fc.beats[fe] === fu ? -1 : 0; state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
+  // 진형 상성(2026-12-04 칸 모양): 🦅학익진 > 🐟어린진 > 🧱방진 > 🦅학익진 — 1열 모양으로 정함(faceoff.js). 유리한 쪽 피해 +adv%
+  { const fc = g.formation; if (fc) { const fu = formOfField(state), fe = shapeOf(state.eSeats); const adv = shapeAdv(fu, fe, fc.beats); state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
   state.routed = { u: false, e: false }; state.bossWarn = null; state.hazardT = (g.hazards?.[state.stage?.id]?.every ?? 0) * (0.5 + state.rng() * 0.4);
   for (const e of state.enemies) if (e.boss) e.slamT = (g.bossSkill?.every?.[stageTier(state)] ?? 0) * 0.7;
   state.grit = { u: 0, e: 0 }; state.reinforced = false; state.eRallyUsed = false; state.eRallyBuff = 0; state.rally = null; state.rallyUsed = false; state.rallyCount = 0; state.rallyBuff = 0; state.roosterCalled = false; state.moonNow = false;
@@ -610,6 +611,32 @@ export function startEncounter(state, data) {
   refreshMods(state, data);
   state.events.push({ type: 'encStart', enc: state.enc, boss: spec.boss });
   return g;
+}
+
+/**
+ * 적 대열(2026-12-04 정찰): 교전 전에 칸을 정해 둠 → 정비 화면 미리 보기와 실제 자리가 늘 같음(무작위 없음).
+ * 보스 교전·덱 대결(spec.seats)·진형 끔은 예전 자리(역할대로 앞에서부터), 그 밖은 칸 모양 진형(faceoff.js pickShape · shapeSeats).
+ * 돌려주는 값: { seats: ids 순서대로 자리, shape }
+ */
+export function enemyLayout(state, data, spec) {
+  const g = gcfg(data), ids = spec?.ids ?? [];
+  const styleE = (id) => { const def = data.enemyById[id]; return rule(state, 'giants') && !def?.boss ? 'bruiser' : roleOfEnemy(g, id, def); };
+  const legacy = spec?.seats || ids.some((id) => data.enemyById[id]?.boss) || g.formation?.shapes === false || !g.formation;
+  let seats;
+  if (legacy) {
+    const used = new Set();
+    seats = ids.map((id) => {
+      const want = spec.seats?.[id];
+      const k = want != null && !used.has(want) ? want : seatOrder(data.enemyById[id]?.boss ? 'bruiser' : styleE(id)).find((x) => !used.has(x));
+      if (k != null) used.add(k);
+      return k ?? null;
+    });
+  } else {
+    const roles = ids.map(styleE);
+    seats = shapeSeats(pickShape(roles, state.enc ?? 0), roles);
+  }
+  const occ = Array(SEATS).fill(null); seats.forEach((k, i) => { if (k != null) occ[k] = ids[i]; });
+  return { seats, shape: shapeOf(occ), occ };
 }
 
 function addEnemy(state, data, id, wave, seatWant = null) {
@@ -661,7 +688,9 @@ function addEnemy(state, data, id, wave, seatWant = null) {
 function formationOf(state, data) {
   const cfg = data.formation;
   if (state.phase === 'fight' && state.formation && state.formation.enc === state.enc) return state.formation;
-  const units = state.field.filter((u) => !u.resting && u.seat != null).map((u) => { const role = roleFromStyle(styleOf(u)); return { uid: u.uid, seat: u.seat, role, roles: rolesOf(u, role, cfg, data.unitById, u.kind === 'chimera' ? data.recipeById?.[u.speciesId]?.role : null) }; });
+  const ss = seatStyles(state);
+  const units = state.field.filter((u) => !u.resting && u.seat != null).map((u) => { const role = roleFromStyle(styleOf(u)); return { uid: u.uid, seat: u.seat, role, roles: rolesOf(u, role, cfg, data.unitById, u.kind === 'chimera' ? data.recipeById?.[u.speciesId]?.role : null), vanguard: isVanguardSeat(ss, u.seat), brace: isBraceSeat(ss, u.seat) }; });
+  for (const u of state.field) { const x = units.find((y) => y.uid === u.uid); u.vanguard = !!x?.vanguard; u.braceSeat = !!x?.brace; }   // 선봉 표시(교전 첫 공격 덤은 unitAct)
   return (state.formation = { ...formationInfo(units, cfg), enc: state.enc });
 }
 
@@ -904,6 +933,10 @@ export function clashCap(u) {
   return Math.max(1, Math.min(4, b + (u.stance === 'tank' ? 1 : 0) + (u.kind === 'base' && u.build === 'tank' ? 1 : 0)));
 }
 const laneDist = (a, b) => Math.abs(laneOf(a) - laneOf(b));
+/** 받침: 1열 브루저 u 바로 뒤(같은 줄 2열)에 선, 힘싸움 안 하는 우리 브루저(없으면 null) */
+function braceOf(state, u) { const b = state.field.find((x) => x.seat === 3 + laneOf(u.seat) && !x.resting && aliveU(x) && styleOf(x) === 'bruiser'); return b && !clashOfU(state, b.uid) ? b : null; }
+/** 이 동물이 받침인가: 2열 브루저이고 같은 줄 1열 브루저가 힘싸움 중 */
+function isBraceU(state, u) { if (colOf(u.seat) !== 1 || styleOf(u) !== 'bruiser' || clashOfU(state, u.uid)) return false; const f = state.field.find((x) => x.seat === laneOf(u.seat) && aliveU(x) && !x.resting && styleOf(x) === 'bruiser'); return !!(f && clashOfU(state, f.uid)); }
 /** 짝 짓기(라인): 적 브루저는 같은 라인 우리 브루저와 맞붙고, 없으면 가까운 라인 브루저에 합류(정원까지).
  *  정원이 차거나 막을 브루저가 없으면 적 브루저는 우리 후열로 밀고 들어옴(advance → 제압).
  *  맞붙을 적 브루저가 없는 우리 브루저는 적 후열로 전진. */
@@ -924,10 +957,41 @@ function pairUp(state, g) {
   }
   // 힘싸움이 끝났거나 상대가 없는 우리 브루저: 적 후열로 전진
   for (const u of walls) if (!clashOfU(state, u.uid)) {
+    if (isBraceU(state, u)) { u.advance = false; continue; }   // 받침은 앞 브루저 뒤에서 버티며 뒤를 막음(전진 안 함)
     const any = state.enemies.some((e) => aliveE(e) && e.style === 'bruiser' && !e.flying && e.advance === false && clashOfE(state, e.eid));
     if (!u.advance) { u.advance = true; if (!state.charging) state.events.push({ type: 'advance', side: 'u', uid: u.uid, any }); }
   }
   for (const e of state.enemies) if (aliveE(e) && e.style === 'bruiser' && e.advance && !e.advNote) { e.advNote = true; if (!state.charging) state.events.push({ type: 'advance', side: 'e', eid: e.eid }); }
+}
+
+/** 진형 맞수 자리(2026-12-04): 적 진형을 이기는 칸 모양 + 줄 대결이 가장 좋은 자리. 후보 = 추천 배치 + 진형 세 가지(앞 칸부터 브루저 → 딜러 → 응원) */
+export function counterSeatsFor(state, data) {
+  const fc = gcfg(data).formation ?? {};
+  const p = nextPreview(state, data);
+  const act = state.field.filter((u) => !u.resting), rest = state.field.filter((u) => u.resting);
+  const fill = (seats) => { for (const u of rest) { const k = seats.findIndex((x) => x == null); if (k >= 0) seats[k] = u.uid; } return seats; };
+  const cands = [autoSeat({ ...state }, state.field)];
+  for (const sh of ['hak', 'eo', 'bang']) { const roles = act.map((u) => styleOf(u)); const ss = shapeSeats(sh, roles); const seats = Array(SEATS).fill(null); act.forEach((u, i) => { if (ss[i] != null) seats[ss[i]] = u.uid; }); cands.push(fill(seats)); }
+  if (!p?.cells) return cands[0];
+  const them = p.cells.map((c) => (c ? c.role : null));
+  let best = cands[0], bs = -1e9;
+  for (const seats of cands) {
+    if (state.field.some((u) => !seats.includes(u.uid))) continue;
+    const us = seatStyles(state, seats);
+    const sc = shapeAdv(shapeOf(us), p.shape, fc.beats) * 10 + laneScore(laneDuel(us, them));
+    if (sc > bs + 1e-9) { bs = sc; best = seats; }
+  }
+  return best;
+}
+export function botArrange(state, data, mode) {
+  if (state.phase !== 'regroup') return;
+  let seats;
+  if (mode === 'smart') seats = counterSeatsFor(state, data);
+  else if (mode === 'random') { const ks = [...Array(SEATS).keys()]; for (let i = ks.length - 1; i > 0; i--) { const j = Math.floor(state.rng() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; } seats = Array(SEATS).fill(null); state.field.forEach((u, i) => { seats[ks[i]] = u.uid; }); }
+  else seats = autoSeat(state, state.field);
+  state.seats = seats;
+  for (const u of state.field) u.seat = seats.indexOf(u.uid);
+  refreshMods(state, data);
 }
 
 /** 추천 배치로 되돌리기(정비): 출전 중인 동물을 역할대로 다시 앉힘 */
@@ -1202,7 +1266,9 @@ function updateClashes(state, data, d, g) {
     const lu = g.lineup ?? {}, seatK = 1 - (lu.backPush ?? 0) * colOf(u.seat) - (lu.stretch ?? 0) * laneDist(u.seat, e.seat);
     // 한 라인을 비우면 나머지 라인에 힘이 모임(lineup.focus) — 대신 그 라인이 뚫린 길이 됨
     const focusU = emptyLanes(state, 'u').size ? 1 + (lu.focus ?? 0) : 1, focusE = emptyLanes(state, 'e').size ? 1 + (lu.focus ?? 0) : 1;
-    const su = focusU * Math.max(0.4, seatK) * (u.stunLeft > 0 ? 0.6 : 1) * (tuneOf(u, g)?.push ?? 1) * (1 + (eco(state, data, 'clashPow') ?? 0) / 100) * (state.isolated?.u ? g.isolatePush : 1) * Math.sqrt((effDamage(u) / uInterval(state, u)) * u.maxHp) * (0.4 + 0.6 * u.hp / u.maxHp);
+    // 받침(2026-12-04): 같은 줄 바로 뒤(2열)에 힘싸움 안 하는 우리 브루저가 서 있으면 앞 브루저 힘 +lineup.brace%
+    const braceK = colOf(u.seat) === 0 && braceOf(state, u) ? 1 + (lu.brace ?? 0) / 100 : 1;
+    const su = braceK * focusU * Math.max(0.4, seatK) * (u.stunLeft > 0 ? 0.6 : 1) * (tuneOf(u, g)?.push ?? 1) * (1 + (eco(state, data, 'clashPow') ?? 0) / 100) * (state.isolated?.u ? g.isolatePush : 1) * Math.sqrt((effDamage(u) / uInterval(state, u)) * u.maxHp) * (0.4 + 0.6 * u.hp / u.maxHp);
     const se = focusE * (e.stunLeft > 0 ? 0.6 : 1) * (state.isolated?.e ? g.isolatePush : 1) * Math.sqrt((e.attack / eInterval(e)) * e.maxHp) * g.clashEnemy * (e.boss ? g.clashBoss : 1) * (0.4 + 0.6 * e.hp / e.maxHp);
     let sh = 0;
     for (const id of c.helpers) { const h = findE(state, id); if (h) sh += (h.stunLeft > 0 ? 0.6 : 1) * Math.sqrt((h.attack / eInterval(h)) * h.maxHp) * g.clashEnemy * g.gangPower * (0.4 + 0.6 * h.hp / h.maxHp); }
@@ -1480,6 +1546,8 @@ function unitAct(state, data, u, g) {
   mult *= 1 + buffSum(state, 'dmg') / 100;
   if (u.stance === 'deal') mult *= nativeStance(u) === 'deal' ? 1.35 : 1.25;
   if (t.curseLeft > 0) mult *= 1.2;
+  // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
+  if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
   const base = hitDamage(state, u, t) * mult;
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
@@ -1683,7 +1751,7 @@ function enemyAct(state, data, e, g) {
     }
     const phase = g.phasers.includes(e.id);
     // 지키기 작전 브루저 + (기본) 힘싸움을 크게 이기고 있는 버티기 브루저도 가끔 손을 뻗음
-    const guards = fighters(state).filter((x) => styleOf(x) === 'bruiser' && ready(x) && (tacticOf(x, g) === 'guard' || ((clashOfU(state, x.uid)?.push ?? 0) > g.holdGuardPush && state.rng() < g.holdGuardChance)));
+    const guards = fighters(state).filter((x) => styleOf(x) === 'bruiser' && ready(x) && (tacticOf(x, g) === 'guard' || isBraceU(state, x) || ((clashOfU(state, x.uid)?.push ?? 0) > g.holdGuardPush && state.rng() < g.holdGuardChance)));   // 받침은 늘 뒤를 막음
     const taunt = !phase && !e.boss && !rule(state, 'noTaunt') && guards.find((x) => (x.kind === 'chimera' ? x.parts ?? [] : [x.speciesId]).some((id) => g.taunters.includes(id)));
     const guard = !phase && (taunt || guards[0]);
     const emv = diveMove(e, g), esk = guard ? (taunt ? 'block' : stopKind(state, emv, g)) : null;
@@ -1984,8 +2052,8 @@ export function lossWhy(state, data) {
   if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
   if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
-    const want = Object.keys(fc.beats).find((k) => fc.beats[k] === state.form.e), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = { wall: '브루저 셋', rush: '돌격 딜러 셋', camp: '원거리·응원 셋' }[want];
-    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)} 진형이 이겨요(${need} 이상)` : '진형을 바꿔 봐요');
+    const want = counterOf(state.form.e, fc.beats), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = fc.how?.[want];
+    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)}이 이겨요${need ? `: ${need}` : ''}` : '진형을 바꿔 봐요');
   }
   if (state.routed?.u) return W('rout', '적 브루저가 빈 줄로 들어와 뒷줄이 무너졌어요', '브루저가 없는 줄을 막거나, 브루저를 가운데 줄에');
   if (spec?.boss && (state.dstat?.bossSlam ?? 0) > (state.encStat?.bossSlam ?? 0) && (state.taps ?? 0) === 0) return W('boss', '보스 필살기를 그대로 맞았어요', '빨간 고리가 뜨면 그 줄 친구를 톡 눌러 🧿 막아요');
@@ -2399,10 +2467,12 @@ export function formOf(styles) {
   if (n('ranged') + n('support') >= 3) return 'camp';
   return 'mix';
 }
-/** 다음 적 무리의 진형(정비 미리보기용) */
-export function formOfIds(ids, data) { const g = gcfg(data); return formOf(ids.map((id) => roleOfEnemy(g, id, data.enemyById[id]))); }
-/** 지금 우리 진형(정비 화면) */
-export function formOfField(state) { return formOf(state.seats.map((uid) => state.field.find((u) => u.uid === uid)).filter((u) => u && !u.resting).map((u) => styleOf(u))); }
+/** 다음 적 무리의 진형(정비 미리보기용) — 칸 모양(2026-12-04) */
+export function formOfIds(ids, data, state = null) { return enemyLayout(state ?? {}, data, { ids }).shape; }
+/** 지금 우리 진형(칸 모양, 2026-12-04): 쉬는(부상) 동물은 빼고 1열 모양으로 */
+export function formOfField(state) { return shapeOf(state.seats.map((uid) => { const u = uid != null && state.field.find((x) => x.uid === uid); return u && !u.resting ? u : null; })); }
+/** 칸마다 역할(우리): 쉬는 동물·빈칸은 null — 줄 대결·받침·선봉 셈에 씀 */
+export function seatStyles(state, seats = state.seats) { return seats.map((uid) => { const u = uid != null && state.field.find((x) => x.uid === uid); return u && !u.resting ? styleOf(u) : null; }); }
 function bossSlam(state, data, g) {
   const w = state.bossWarn, bs = g.bossSkill; state.bossWarn = null;
   const e = findE(state, w.eid);
@@ -2646,9 +2716,25 @@ export function nextPreview(state, data) {
   const g = gcfg(data), roles = { bruiser: 0, skirm: 0, ranged: 0, support: 0 };
   let divers = 0;
   for (const id of spec.ids) { const st = roleOfEnemy(g, id, data.enemyById[id]); roles[st] = (roles[st] ?? 0) + 1; if (g.enemyDivers.includes(id) || st === 'skirm') divers++; }
-  if (state.tier) return { boss: spec.boss, roles: null, hint: null, hidden: true, list: Object.entries(n).map(([id, k]) => ({ id, n: k, name: data.enemyById[id]?.name ?? id, boss: !!data.enemyById[id]?.boss })) };
+  // 적 대열(2026-12-04 정찰): 칸마다 { id, role } — 노멀은 다 보임, 하드는 1열만(뒤는 '?'), 하드코어·신계는 숨김
+  const lay = enemyLayout(state, data, spec);
+  const cells = lay.occ.map((id, k) => (id == null ? null : state.hard && !state.tier && colOf(k) > 0 ? { id: null, role: '?' } : { id, role: rule(state, 'giants') && !data.enemyById[id]?.boss ? 'bruiser' : roleOfEnemy(g, id, data.enemyById[id]) }));
+  if (state.tier) return { boss: spec.boss, roles: null, hint: null, hidden: true, cells: null, shape: null, list: Object.entries(n).map(([id, k]) => ({ id, n: k, name: data.enemyById[id]?.name ?? id, boss: !!data.enemyById[id]?.boss })) };
   const hint = (state.tLevel ?? 2) === 0 && !state.hard ? null : divers >= 2 ? 'dive' : roles.bruiser >= 2 && divers <= 1 ? 'wall' : 'mixed';
-  return { boss: spec.boss, roles, hint, list: Object.entries(n).map(([id, k]) => ({ id, n: k, name: data.enemyById[id]?.name ?? id, flying: !!data.enemyById[id]?.flying, boss: !!data.enemyById[id]?.boss })) };
+  return { boss: spec.boss, roles, hint, cells, shape: lay.shape, list: Object.entries(n).map(([id, k]) => ({ id, n: k, name: data.enemyById[id]?.name ?? id, flying: !!data.enemyById[id]?.flying, boss: !!data.enemyById[id]?.boss })) };
+}
+
+/**
+ * 진영 대치 안내(정비 화면, 2026-12-04): 우리 진형 · 적 진형 · 유불리 · 줄 대결.
+ * seats를 주면 그 자리로 놓았다고 치고 셈(끌고 있는 동안 미리 보기). 미리 보기가 없으면 null
+ */
+export function faceoff(state, data, seats = state.seats) {
+  const p = nextPreview(state, data);
+  if (!p || !p.cells) return p ? { hidden: true, boss: p.boss } : null;
+  const fc = gcfg(data).formation ?? {};
+  const us = seatStyles(state, seats), them = p.cells.map((c) => (c ? c.role : null));
+  const u = shapeOf(us), e = p.shape, adv = shapeAdv(u, e, fc.beats);
+  return { u, e, adv, win: counterOf(e, fc.beats), duel: laneDuel(us, them), cells: p.cells, us, boss: p.boss };
 }
 
 // ---------- player magic (교전 중 누름) ----------
@@ -2745,6 +2831,7 @@ export function autoRun(state, data, pick = null) {
     if (state.phase !== 'regroup') break;
     if (state.offer && !state.offer.taken) (pick ?? botPick)(state, data);
     botRegroup(state, data);
+    if (state.botSeat) botArrange(state, data, state.botSeat);   // 시험용 자리 방식(2026-12-04): auto 추천 · smart 진형 맞수 · random 아무렇게
     nextEncounter(state, data);
   }
   return state;

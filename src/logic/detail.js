@@ -4,7 +4,7 @@ import { statLine, styleOf, tuneOf, gcfg, ULTS } from './gauntlet.js';
 import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
 import { gradeOfUnit, gradeDef, gradePips, gradeCfg } from './spiritGrade.js';
-import { gradeOfChimera, chimeraCfg } from './chimeraGrade.js';
+import { gradeOfChimera, chimeraCfg, chimeraGradeMult } from './chimeraGrade.js';
 
 export const STAGE_LABEL = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
 export const STYLE_LABEL = {
@@ -117,9 +117,13 @@ export function animalDetail(u, data) {
     const pct = (x) => Math.round((x - 1) * 100);
     let power;
     if (isChim) {
+      const cm = chimeraGradeMult(u, data), gx = chimeraCfg(data)?.galaxy;
       const bonus = chimeraCfg(data)?.statBonus ?? 1;
-      const hp = gD.hp * bonus, dmg = gD.dmg * bonus;
-      power = [hp !== 1 ? `체력 ${pct(hp) > 0 ? '+' : ''}${pct(hp)}%` : null, dmg !== 1 ? `공격 ${pct(dmg) > 0 ? '+' : ''}${pct(dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 키메라의 힘';
+      const hp = cm?.hp ?? gD.hp * bonus, dmg = cm?.dmg ?? gD.dmg * bonus;
+      if (cm?.galaxy) {   // 2026-12-04 은하수급 키메라: 은하수 영물과 견줘 보여 줌
+        const up = [pct(hp / gx.hp[0]) > 0 ? `체력 +${pct(hp / gx.hp[0])}%` : null, pct(dmg / gx.dmg[0]) > 0 ? `공격 +${pct(dmg / gx.dmg[0])}%` : null, cm.ult > 1 ? `필살기 게이지 ${pct(cm.ult)}% 빨리` : null].filter(Boolean);
+        power = up.length ? `은하수 영물보다 ${up.join(' · ')}` : '은하수 영물만큼 강해요';
+      } else power = [hp !== 1 ? `체력 ${pct(hp) > 0 ? '+' : ''}${pct(hp)}%` : null, dmg !== 1 ? `공격 ${pct(dmg) > 0 ? '+' : ''}${pct(dmg)}%` : null, gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 키메라의 힘';
     } else {
       // 체력은 같은 종 성체와 견줘 보여 줌(2026-11-29 '반딧불을 성체와 비슷한 체력으로'), 공격·필살기는 예전 신화급 대비
       const sp = data.unitById?.[u.speciesId], am = data.config?.stageMult?.adult;
@@ -129,7 +133,7 @@ export function animalDetail(u, data) {
         gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';
     }
     const next = gradeDef(data, gN + 1);
-    const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: `${gD.desc} — ${power}` }];
+    const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: isChim && chimeraCfg(data)?.galaxy ? power : `${gD.desc} — ${power}` }];
     rows.push(next
       ? { name: `다음: ${next.name} 등급`, desc: isChim ? '재료로 쓴 두 종의 영물 등급을 이어받아요. 정을 붙이고 별자리 나무를 밝히거나, 재료 중 은하수가 있으면 한 단계 오를 기회가 있어요' : '이 동물에게 정을 붙이고, 별자리 나무를 밝히면(성장 가지 \'영물의 기품\') 신화급이 될 때 더 높은 등급이 잘 나와요' }
       : { name: '가장 높은 등급', desc: '은하수는 아주 드물어요. 도감에 기록돼요' });

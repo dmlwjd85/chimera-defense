@@ -29,6 +29,9 @@ export function chimeraGradeMult(u, data) {
   const c = chimeraCfg(data), g = gradeOfChimera(u, data), d = g ? gradeDef(data, g) : null;
   if (!c || !d) return null;
   const bonus = c.statBonus ?? 1;
+  // 2026-12-04 은하수급 키메라: galaxy 표가 있으면 등급마다 그 배수(반딧불 키메라도 은하수 영물만큼)
+  const gx = c.galaxy, at = (k) => (Array.isArray(gx?.[k]) ? gx[k][Math.min(gx[k].length, g) - 1] : null);
+  if (gx && at('hp') != null) return { g, name: d.name, color: d.color, desc: d.desc, hp: at('hp'), dmg: at('dmg') ?? d.dmg * bonus, ult: at('ult') ?? d.ult ?? 1, bonus: at('hp') / d.hp, tableHp: d.hp, tableDmg: d.dmg, galaxy: true };
   return { g, name: d.name, color: d.color, desc: d.desc, hp: d.hp * bonus, dmg: d.dmg * bonus, ult: d.ult ?? 1, bonus, tableHp: d.hp, tableDmg: d.dmg };
 }
 

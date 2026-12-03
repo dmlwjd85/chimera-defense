@@ -1,0 +1,95 @@
+{
+ "note": "ant_dog 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_ant_dog",
+ "sheet": "dot-auto_ant_dog",
+ "file": "assets/dot/auto_ant_dog.png",
+ "frameW": 107,
+ "frameH": 89,
+ "foot": 86,
+ "cols": 1,
+ "anchorX": 53,
+ "palette": [
+  "#230308",
+  "#291a1f",
+  "#5b1217",
+  "#781d29",
+  "#87121c",
+  "#972e22",
+  "#ac4e30",
+  "#bc5631",
+  "#d0212a",
+  "#d0683f",
+  "#d39c85",
+  "#e37d65",
+  "#f5ab6c",
+  "#f9853f",
+  "#fac99f",
+  "#fde4c2"
+ ],
+ "frames": [
+  "auto_ant_dog_adult_idle_01"
+ ],
+ "standing": [
+  "auto_ant_dog_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01",
+     "auto_ant_dog_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_dog"
+}

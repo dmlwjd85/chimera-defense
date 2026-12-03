@@ -1,0 +1,95 @@
+{
+ "note": "bison_grasshopper 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_bison_grasshopper",
+ "sheet": "dot-auto_bison_grasshopper",
+ "file": "assets/dot/auto_bison_grasshopper.png",
+ "frameW": 107,
+ "frameH": 89,
+ "foot": 86,
+ "cols": 1,
+ "anchorX": 53,
+ "palette": [
+  "#100606",
+  "#185819",
+  "#291a1f",
+  "#31862d",
+  "#3f2c2d",
+  "#518b3a",
+  "#562821",
+  "#5baf49",
+  "#6a2c20",
+  "#754d45",
+  "#7a3726",
+  "#7cd768",
+  "#8a3d23",
+  "#a75431",
+  "#a7fb88",
+  "#f6fcf9"
+ ],
+ "frames": [
+  "auto_bison_grasshopper_adult_idle_01"
+ ],
+ "standing": [
+  "auto_bison_grasshopper_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01",
+     "auto_bison_grasshopper_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bison_grasshopper"
+}

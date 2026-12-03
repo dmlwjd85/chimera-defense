@@ -1,0 +1,95 @@
+{
+ "note": "bighorn_rooster 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_bighorn_rooster",
+ "sheet": "dot-auto_bighorn_rooster",
+ "file": "assets/dot/auto_bighorn_rooster.png",
+ "frameW": 108,
+ "frameH": 93,
+ "foot": 90,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#070a05",
+  "#1a462c",
+  "#1c7e40",
+  "#25080b",
+  "#291a1f",
+  "#29ae58",
+  "#48874f",
+  "#7b594c",
+  "#7f2829",
+  "#926e5f",
+  "#b68363",
+  "#c0a281",
+  "#c73730",
+  "#d9b18b",
+  "#f0deb1",
+  "#f7eeda"
+ ],
+ "frames": [
+  "auto_bighorn_rooster_adult_idle_01"
+ ],
+ "standing": [
+  "auto_bighorn_rooster_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01",
+     "auto_bighorn_rooster_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bighorn_rooster"
+}

@@ -1,0 +1,95 @@
+{
+ "note": "ant_frog 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_ant_frog",
+ "sheet": "dot-auto_ant_frog",
+ "file": "assets/dot/auto_ant_frog.png",
+ "frameW": 74,
+ "frameH": 69,
+ "foot": 66,
+ "cols": 1,
+ "anchorX": 37,
+ "palette": [
+  "#120b05",
+  "#291a1f",
+  "#30632a",
+  "#427b37",
+  "#540910",
+  "#66ae32",
+  "#711020",
+  "#8c1824",
+  "#93d25e",
+  "#a32329",
+  "#a3a84f",
+  "#c82a2a",
+  "#cd4947",
+  "#deeb6f",
+  "#f78b84",
+  "#faece7"
+ ],
+ "frames": [
+  "auto_ant_frog_adult_idle_01"
+ ],
+ "standing": [
+  "auto_ant_frog_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01",
+     "auto_ant_frog_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_frog"
+}

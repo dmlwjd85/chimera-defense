@@ -1,0 +1,95 @@
+{
+ "note": "bison_crow 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_bison_crow",
+ "sheet": "dot-auto_bison_crow",
+ "file": "assets/dot/auto_bison_crow.png",
+ "frameW": 109,
+ "frameH": 88,
+ "foot": 85,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#030206",
+  "#090a17",
+  "#130b14",
+  "#1c2636",
+  "#212d40",
+  "#273545",
+  "#291a1f",
+  "#334454",
+  "#39576a",
+  "#542821",
+  "#5f4541",
+  "#652c1b",
+  "#7c5a4c",
+  "#8f482c",
+  "#9ca7a9",
+  "#fcfdfd"
+ ],
+ "frames": [
+  "auto_bison_crow_adult_idle_01"
+ ],
+ "standing": [
+  "auto_bison_crow_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01",
+     "auto_bison_crow_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bison_crow"
+}

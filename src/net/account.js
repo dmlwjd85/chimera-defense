@@ -1,4 +1,4 @@
-// 구글·이메일 계정 로그인 + 계정 저장(Firebase Auth · Firestore).
+// 구글·이메일(테스트 단계엔 아이디도) 계정 로그인 + 계정 저장(Firebase Auth · Firestore).
 // 설정값은 public/data/firebase.json(공개되어도 되는 웹 설정). 비어 있으면 로그인 기능이 꺼진 채로 둠.
 // Firebase 코드는 로그인 버튼을 처음 누를 때만 불러옴(첫 화면을 무겁게 하지 않음).
 import { setSaveListener } from '../logic/meta.js';
@@ -41,15 +41,17 @@ export function nickFrom(email, given) {
 /** Firebase Auth 오류 코드를 화면에 보여줄 한국어로 */
 export const AUTH_ERR = {
   'auth/invalid-email': '이메일 주소를 다시 확인해 주세요',
-  'auth/invalid-credential': '이메일 또는 비밀번호가 맞지 않아요',
-  'auth/invalid-login-credentials': '이메일 또는 비밀번호가 맞지 않아요',
+  'auth/invalid-id': '아이디는 영어 소문자·숫자로 3~20자예요',
+  'auth/id-no-reset': '아이디 계정은 비밀번호 찾기가 안 돼요. 선생님께 말해 주세요',
+  'auth/invalid-credential': '아이디(이메일) 또는 비밀번호가 맞지 않아요',
+  'auth/invalid-login-credentials': '아이디(이메일) 또는 비밀번호가 맞지 않아요',
   'auth/wrong-password': '비밀번호가 맞지 않아요',
-  'auth/user-not-found': '이 이메일로 만든 계정이 없어요',
-  'auth/email-already-in-use': '이미 이 이메일로 가입되어 있어요',
+  'auth/user-not-found': '이 아이디(이메일)로 만든 계정이 없어요',
+  'auth/email-already-in-use': '이미 있는 아이디(이메일)예요',
   'auth/weak-password': '비밀번호는 6자 이상이어야 해요',
   'auth/too-many-requests': '잠시 뒤에 다시 시도해 주세요',
   'auth/missing-password': '비밀번호를 입력해 주세요',
-  'auth/missing-email': '이메일을 입력해 주세요',
+  'auth/missing-email': '아이디나 이메일을 입력해 주세요',
   'auth/network-request-failed': '인터넷 연결을 확인해 주세요',
   'auth/user-disabled': '이 계정은 사용할 수 없어요',
   'auth/operation-not-allowed': '지금은 이 방법으로 들어갈 수 없어요',
@@ -62,6 +64,24 @@ export function authErrorKo(code, fallback = '로그인하지 못했어요. 잠�
 function rememberLogin() { try { localStorage.setItem('chimera-login', '1'); } catch { /* */ } }
 function fail(e, fallback) { return { ok: false, why: 'error', code: e?.code, msg: authErrorKo(e?.code, fallback) }; }
 function looksLikeEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }
+
+/** 아이디·비밀번호 로그인(2026-12-03, 테스트 단계에서만). 출시 전에 false로 바꾸면 이메일만 받음.
+ *  아이디는 실제 메일이 아니라 <아이디>@id.chimera.test 로 Firebase 이메일 계정을 만듦(.test는 실제로 없는 주소). */
+export const ID_LOGIN = true;
+export const ID_DOMAIN = 'id.chimera.test';
+const ID_RE = /^[a-z0-9][a-z0-9._-]{2,19}$/;
+/** 적은 값 → 로그인에 쓸 이메일. @가 있으면 이메일 그대로, 없으면 아이디로 봄. 못 쓰면 null */
+export function loginEmail(input) {
+  const s = String(input ?? '').trim();
+  if (s.includes('@')) return looksLikeEmail(s) ? s : null;
+  const id = s.toLowerCase();
+  return ID_LOGIN && ID_RE.test(id) ? `${id}@${ID_DOMAIN}` : null;
+}
+export const isIdAccount = (email) => String(email ?? '').toLowerCase().endsWith('@' + ID_DOMAIN);
+function badId(raw) {
+  const noAt = !String(raw ?? '').includes('@');
+  return noAt && ID_LOGIN ? { ok: false, why: 'error', code: 'auth/invalid-id', msg: authErrorKo('auth/invalid-id') } : badMail();
+}
 function badMail() { return { ok: false, why: 'error', code: 'auth/invalid-email', msg: authErrorKo('auth/invalid-email') }; }
 
 /** 로그인 상태가 바뀔 때마다 부름(장면이 닫히면 돌려받은 함수로 끔) */
@@ -90,9 +110,10 @@ export async function signIn() {
 
 /** 이메일·비밀번호로 들어가기 */
 export async function signInEmail(email, password) {
-  const mail = String(email ?? '').trim();
-  if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
-  if (!looksLikeEmail(mail)) return badMail();
+  const raw = String(email ?? '').trim();
+  if (!raw) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  const mail = loginEmail(raw);
+  if (!mail) return badId(raw);
   if (!password) return { ok: false, why: 'error', code: 'auth/missing-password', msg: authErrorKo('auth/missing-password') };
   const f = await boot();
   if (!f) return { ok: false, why: 'noConfig' };
@@ -105,9 +126,10 @@ export async function signInEmail(email, password) {
 
 /** 이메일·비밀번호로 계정 만들기. 별명이 비면 이메일 앞부분을 씀 */
 export async function signUpEmail(email, password, nick) {
-  const mail = String(email ?? '').trim();
-  if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
-  if (!looksLikeEmail(mail)) return badMail();
+  const raw = String(email ?? '').trim();
+  if (!raw) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  const mail = loginEmail(raw);
+  if (!mail) return badId(raw);
   if (!password) return { ok: false, why: 'error', code: 'auth/missing-password', msg: authErrorKo('auth/missing-password') };
   if (String(password).length < 6) return { ok: false, why: 'error', code: 'auth/weak-password', msg: authErrorKo('auth/weak-password') };
   const f = await boot();
@@ -127,6 +149,7 @@ export async function signUpEmail(email, password, nick) {
 export async function resetPassword(email) {
   const mail = String(email ?? '').trim();
   if (!mail) return { ok: false, why: 'error', code: 'auth/missing-email', msg: authErrorKo('auth/missing-email') };
+  if (!mail.includes('@') && ID_LOGIN) return { ok: false, why: 'error', code: 'auth/id-no-reset', msg: authErrorKo('auth/id-no-reset') };
   if (!looksLikeEmail(mail)) return badMail();
   const f = await boot();
   if (!f) return { ok: false, why: 'noConfig' };

@@ -1,6 +1,6 @@
 // 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
 import { button, panel, style, modal, hideTip } from './ui.js';
-import { loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo } from '../net/account.js';
+import { loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
 import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
 
@@ -47,6 +47,7 @@ export function accountButton(scene, x, y) {
       onSignUp: (email, password, nick) => signUpEmail(email, password, nick),
       onReset: (email) => resetPassword(email),
       onClose: () => { if (scene.input?.keyboard) scene.input.keyboard.enabled = true; },
+      idLogin: ID_LOGIN,   // 테스트 단계에서만 아이디로도 들어감(account.js ID_LOGIN)
     });
   }
   return b;
@@ -127,7 +128,7 @@ export function showMine(scene, u) {
   objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.55).setInteractive().setDepth(4000));
   objs.push(panel(scene, 340, 220, 600, 290, { depth: 4001 }));
   objs.push(scene.add.text(640, 262, `👤 ${u.displayName ?? shortName(u)}`, style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
-  objs.push(scene.add.text(640, 300, u.email ?? '', style(14, '#aabbcc')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 300, isIdAccount(u.email) ? `아이디 ${u.email.split('@')[0]} (테스트용)` : u.email ?? '', style(14, '#aabbcc')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 334, '☁️ 진행 기록이 계정에 저장돼요', style(17, '#b8f0a0')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 364, `📱 기기 저장 ${when(scene.registry.get('save')?.savedAt)}${lastUpload() ? `  ·  ☁️ 계정 저장 ${when(lastUpload())}` : ''}`, style(13, '#aabbcc')).setOrigin(0.5).setDepth(4002));
   const close = () => { objs.forEach((o) => o.destroy()); bs.forEach((o) => o.destroy()); };

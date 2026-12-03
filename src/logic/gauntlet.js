@@ -2739,7 +2739,7 @@ export function autoRun(state, data, pick = null) {
       }
       if (state.bossWarn) for (const u of fighters(state).filter((x) => laneOf(x.seat) === state.bossWarn.lane)) tapShield(state, u.uid);   // 예고된 라인은 눌러서 막음
       for (const m of state.raidMarks ?? []) tapShield(state, m.uid);   // 레이드 표식도 누름
-      { const c = state.enemies.find((e) => aliveE(e) && e.raid?.cast?.need != null); if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(state, data); } }   // 보라 막대는 한 번만 톡
+      { const c = state.enemies.find((e) => aliveE(e) && e.raid?.cast?.need != null); if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(state, data, { bot: true }); } }   // 보라 막대는 한 번만 톡
       if (state.mana >= 40 && state.spells.length) castG(state, data, state.spells[0]);
     }
     if (state.phase !== 'regroup') break;

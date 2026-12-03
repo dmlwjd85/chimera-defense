@@ -1,10 +1,10 @@
 {
-  "note": "plinkfx 0.3.0로 뽑은 시안(CC0 1.0). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음(그리고 승리음은 Kenney win)으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt. 전투 때림·쓰러짐·재질·슬라임·금화 소리(2026-12-03)는 실제 녹음(CC0)을 잘라 plink와 세기를 맞춘 것 — 출처 public/assets/sfx/real/SOURCES.txt, 만든 도구 tools/build_real_sfx.py.",
-  "dir": "plink",
+  "note": "효과음은 모두 실제 녹음(CC0)을 잘라 다듬은 것(2026-12-03, 예전 plinkfx 합성음은 지움): BigSoundBank.com · OpenGameArt rubberduck CC0 묶음 · Kenney 승리/패배 징글. 출처 public/assets/sfx/real/SOURCES.txt, 만든 도구 tools/build_real_sfx.py(예전 소리와 세기를 맞춤). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt.",
+  "dir": "real",
   "sounds": {
     "click": {
       "files": [
-        "36_클릭"
+        "real/click_1"
       ],
       "db": 0,
       "ko": "UI 클릭"
@@ -56,7 +56,7 @@
     },
     "hold": {
       "files": [
-        "06_기절"
+        "real/hold_1"
       ],
       "db": 0,
       "ko": "기절"
@@ -71,91 +71,91 @@
     },
     "bigKill": {
       "files": [
-        "08_필살기"
+        "real/bigKill_1"
       ],
       "db": 0,
       "ko": "필살기"
     },
     "meteor": {
       "files": [
-        "09_마법_별똥별"
+        "real/meteor_1"
       ],
       "db": 0,
       "ko": "마법 별똥별"
     },
     "chain": {
       "files": [
-        "10_마법_벼락사슬"
+        "real/chain_1"
       ],
       "db": 0,
       "ko": "마법 벼락 사슬"
     },
     "bolt": {
       "files": [
-        "10_마법_벼락사슬"
+        "real/chain_1"
       ],
       "db": 0,
       "ko": "벼락(기술·마법 공용 파일)"
     },
     "wall": {
       "files": [
-        "11_마법_가시덤불"
+        "real/wall_1"
       ],
       "db": 0,
       "ko": "마법 가시덤불"
     },
     "drum": {
       "files": [
-        "12_마법_응원의북"
+        "real/drum_1"
       ],
       "db": 0,
       "ko": "마법 응원의 북"
     },
     "guard": {
       "files": [
-        "13_마법_수호의빛"
+        "real/guard_1"
       ],
       "db": 0,
       "ko": "마법 수호의 빛"
     },
     "hourglass": {
       "files": [
-        "14_마법_모래시계"
+        "real/hourglass_1"
       ],
       "db": 0,
       "ko": "마법 느린 모래시계"
     },
     "snare": {
       "files": [
-        "15_마법_덩굴덫"
+        "real/snare_1"
       ],
       "db": 0,
       "ko": "마법 덩굴 덫"
     },
     "gust": {
       "files": [
-        "16_마법_되돌이바람"
+        "real/gust_1"
       ],
       "db": 0,
       "ko": "마법 되돌이 바람"
     },
     "clear": {
       "files": [
-        "17_승리"
+        "real/clear_1"
       ],
       "db": 0,
       "ko": "승리"
     },
     "lose": {
       "files": [
-        "18_패배"
+        "real/lose_1"
       ],
       "db": 0,
       "ko": "패배"
     },
     "evolve": {
       "files": [
-        "19_진화성공"
+        "real/evolve_1"
       ],
       "db": 0,
       "ko": "합성 성공 · 진화"
@@ -169,49 +169,49 @@
     },
     "spirit1": {
       "files": [
-        "21_영물_반딧불"
+        "real/spirit1_1"
       ],
       "db": 0,
       "ko": "영물 반딧불(1등급)"
     },
     "spirit2": {
       "files": [
-        "22_영물_달빛"
+        "real/spirit2_1"
       ],
       "db": 0,
       "ko": "영물 달빛(2등급)"
     },
     "spirit3": {
       "files": [
-        "24_영물_햇빛"
+        "real/spirit3_1"
       ],
       "db": 0,
       "ko": "영물 햇빛(3등급). 파일 번호 24(목록 작성 당시와 등급 이름 자리가 바뀜)"
     },
     "spirit4": {
       "files": [
-        "23_영물_별빛"
+        "real/spirit4_1"
       ],
       "db": 0,
       "ko": "영물 별빛(4등급). 파일 번호 23"
     },
     "spirit5": {
       "files": [
-        "25_영물_은하수"
+        "real/spirit5_1"
       ],
       "db": 0,
       "ko": "영물 은하수(5등급)"
     },
     "chimera": {
       "files": [
-        "26_키메라탄생"
+        "real/chimera_1"
       ],
       "db": 0,
       "ko": "키메라 탄생"
     },
     "kingSlime": {
       "files": [
-        "27_왕슬라임탄생"
+        "real/kingSlime_1"
       ],
       "db": 0,
       "ko": "왕슬라임 탄생"
@@ -239,77 +239,77 @@
     },
     "slimeCopy": {
       "files": [
-        "31_슬라임변신"
+        "real/slimeCopy_1"
       ],
       "db": 0,
       "ko": "슬라임 변신"
     },
     "slimeGone": {
       "files": [
-        "32_조각전멸"
+        "real/slimeGone_1"
       ],
       "db": 0,
       "ko": "슬라임 조각 전멸"
     },
     "crown": {
       "files": [
-        "33_왕관등급"
+        "real/crown_1"
       ],
       "db": 0,
       "ko": "왕관·등급 빛"
     },
     "respawn": {
       "files": [
-        "34_부활"
+        "real/respawn_1"
       ],
       "db": 0,
       "ko": "부활"
     },
     "companion": {
       "files": [
-        "35_동행합류"
+        "real/companion_1"
       ],
       "db": 0,
       "ko": "동행 합류"
     },
     "menuOpen": {
       "files": [
-        "37_열기"
+        "real/menuOpen_1"
       ],
       "db": 0,
       "ko": "메뉴 열기"
     },
     "menuClose": {
       "files": [
-        "38_닫기"
+        "real/menuClose_1"
       ],
       "db": 0,
       "ko": "메뉴 닫기"
     },
     "done": {
       "files": [
-        "39_완료표시"
+        "real/done_1"
       ],
       "db": 0,
       "ko": "완료 ✔"
     },
     "leak": {
       "files": [
-        "40_경고"
+        "real/leak_1"
       ],
       "db": 0,
       "ko": "경고·실패"
     },
     "summon": {
       "files": [
-        "41_뽑기"
+        "real/summon_1"
       ],
       "db": 0,
       "ko": "뽑기·지구본"
     },
     "train": {
       "files": [
-        "42_단련"
+        "real/train_1"
       ],
       "db": 0,
       "ko": "단련"
@@ -323,35 +323,35 @@
     },
     "heal": {
       "files": [
-        "44_치료"
+        "real/heal_1"
       ],
       "db": 0,
       "ko": "치료"
     },
     "wave": {
       "files": [
-        "45_교전시작"
+        "real/wave_1"
       ],
       "db": 0,
       "ko": "교전 시작"
     },
     "boss": {
       "files": [
-        "46_보스등장"
+        "real/boss_1"
       ],
       "db": 0,
       "ko": "보스 등장"
     },
     "page": {
       "files": [
-        "47_월드맵선택"
+        "real/page_1"
       ],
       "db": 0,
       "ko": "월드맵·스테이지 선택"
     },
     "shield": {
       "files": [
-        "48_보호막"
+        "real/shield_1"
       ],
       "db": 0,
       "ko": "보호막"

@@ -1,4 +1,4 @@
-// Sound effects. Named sounds may play a file from public/data/sfx.json (plinkfx CC0 drafts in public/assets/sfx/plink/).
+// Sound effects. Named sounds may play a file from public/data/sfx.json (CC0 real recordings in public/assets/sfx/real/, tools/build_real_sfx.py).
 // If the file is missing or fails to load, the WebAudio synth below plays instead.
 // Kenney mapping (SOUND_FILES) stays as a second fallback — today only clear → win.
 // Battle roles that fall back to synth keep the old MIN_GAP-only behaviour (#97). File plays use the overlap cap too.
@@ -48,7 +48,7 @@ export function applySfxConfig(cfg) {
   const next = {};
   const sounds = cfg && (cfg.sounds || cfg);
   if (!sounds || typeof sounds !== 'object') { SFX_MAP = next; return SFX_MAP; }
-  const dir = (cfg && cfg.dir) ? String(cfg.dir).replace(/^\/|\/$/g, '') : 'plink';
+  const dir = (cfg && cfg.dir) ? String(cfg.dir).replace(/^\/|\/$/g, '') : 'real';
   for (const [name, d] of Object.entries(sounds)) {
     if (!d || typeof d !== 'object') continue;
     const files = (d.files || []).map((f) => {

@@ -15,6 +15,7 @@ import GardenScene from './scenes/GardenScene.js';
 import HomeOverlay from './scenes/HomeOverlay.js';
 import StoryScene from './scenes/StoryScene.js';
 import { FONT } from './text.js';
+import { initBgm } from './scenes/bgm.js';
 
 // 선명도: 화면이 1280x720보다 크게 보이면 내부 해상도를 2배로 그리고 카메라를 2배 확대한다(?k=1로 끔).
 const qk = new URLSearchParams(location.search).get('k');
@@ -70,6 +71,7 @@ game.events.once('ready', () => {
   game.canvas.addEventListener('webglcontextlost', () => { reportError(new Error('webgl context lost'), 'gpu'); try { const r = game.registry; localStorage.setItem('chimera-defense-save-v1', JSON.stringify(r.get('save'))); } catch { /* */ } setTimeout(() => location.reload(), 1500); }, false);
 });
 window.__game = game;
+game.events.once('ready', () => initBgm(game));   // 배경음악: 장면이 시작될 때마다 곡 고르기
 if (K > 1) game.events.once('ready', () => { for (const s of game.scene.scenes) s.sys.events.on('start', () => { const cam = s.cameras.main; cam.setZoom(K); cam.centerOn(640, 360); }); });
 
 // 설치형 앱(PWA): 크롬 '앱 설치'와 오프라인 실행. 개발 서버에서는 켜지 않는다.

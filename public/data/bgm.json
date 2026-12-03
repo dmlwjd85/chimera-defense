@@ -1,0 +1,190 @@
+{
+ "note": "배경음악 곡 표. 곡은 제미나이 앱(Lyria)으로 2026-12-04에 만든 MP3를 tools/bgm/process_gemini.py 로 음량·루프만 다듬어 OGG로 넣음. 출처는 docs/에셋_출처.md 「배경음악」. 음량·페이드 값은 config.json 의 bgm.",
+ "alias": {
+  "arena": "boss"
+ },
+ "tracks": {
+  "title": {
+   "file": "title",
+   "ko": "제목·지도·도감·덱",
+   "title": "The Wayfarer's First Step",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 107.833,
+   "bytes": 776396,
+   "cut": [
+    2.566,
+    110.399
+   ],
+   "xfade": 1.997
+  },
+  "forest-1": {
+   "file": "forest-1",
+   "ko": "1 · 숲 어귀",
+   "title": "Sunlight on the Moss",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 90.558,
+   "bytes": 674186,
+   "cut": [
+    3.379,
+    93.936
+   ],
+   "xfade": 2.8
+  },
+  "forest-2": {
+   "file": "forest-2",
+   "ko": "2 · 비 오는 습지",
+   "title": "Where the Water Rests",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 105.837,
+   "bytes": 752730,
+   "cut": [
+    3.587,
+    109.424
+   ],
+   "xfade": 1.997
+  },
+  "forest-3": {
+   "file": "forest-3",
+   "ko": "3 · 달밤의 산길",
+   "title": "Ascent Under Moonlight",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 95.852,
+   "bytes": 655526,
+   "cut": [
+    2.543,
+    98.395
+   ],
+   "xfade": 1.997
+  },
+  "stage-4": {
+   "file": "stage-4",
+   "ko": "4 · 메마른 고원",
+   "title": "Stone Path At Midday",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 111.688,
+   "bytes": 824231,
+   "cut": [
+    5.213,
+    116.901
+   ],
+   "xfade": 2.8
+  },
+  "stage-5": {
+   "file": "stage-5",
+   "ko": "5 · 얼어붙은 호수",
+   "title": "Beneath the Thin Glaze",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 112.942,
+   "bytes": 826266,
+   "cut": [
+    3.889,
+    116.831
+   ],
+   "xfade": 2.8
+  },
+  "stage-6": {
+   "file": "stage-6",
+   "ko": "6 · 폭풍의 묘지",
+   "title": "Vigil Beneath The Rain",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 97.895,
+   "bytes": 709713,
+   "cut": [
+    3.39,
+    101.285
+   ],
+   "xfade": 2.8
+  },
+  "stage-7": {
+   "file": "stage-7",
+   "ko": "7 · 불의 산 기슭",
+   "title": "The Obsidian March",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 112.292,
+   "bytes": 869625,
+   "cut": [
+    3.355,
+    115.647
+   ],
+   "xfade": 2.8
+  },
+  "stage-8": {
+   "file": "stage-8",
+   "ko": "8 · 안개 늪",
+   "title": "Low Water Rising",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 104.025,
+   "bytes": 735306,
+   "cut": [
+    5.782,
+    109.807
+   ],
+   "xfade": 2.8
+  },
+  "stage-9": {
+   "file": "stage-9",
+   "ko": "9 · 달 없는 묘지",
+   "title": "The Unlit Grave",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 112.152,
+   "bytes": 741626,
+   "cut": [
+    4.04,
+    116.193
+   ],
+   "xfade": 2.8
+  },
+  "stage-10": {
+   "file": "stage-10",
+   "ko": "10 · 마계의 문턱",
+   "title": "Beneath Cathedral Stone",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 106.998,
+   "bytes": 712915,
+   "cut": [
+    3.855,
+    110.852
+   ],
+   "xfade": 2.8
+  },
+  "stage-11": {
+   "file": "stage-11",
+   "ko": "11 · 땅속 길",
+   "title": "Underground Prowl",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 90.558,
+   "bytes": 679356,
+   "cut": [
+    3.239,
+    93.797
+   ],
+   "xfade": 2.8
+  },
+  "stage-12": {
+   "file": "stage-12",
+   "ko": "12 · 지구의 심장",
+   "title": "Beneath the Mantle",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 115.914,
+   "bytes": 844816,
+   "cut": [
+    2.577,
+    118.491
+   ],
+   "xfade": 2.229
+  },
+  "boss": {
+   "file": "boss",
+   "ko": "보스 전투·덱 대결",
+   "title": "Strike of the Sovereign",
+   "src": "제미나이 앱 Lyria (2026-12-04)",
+   "seconds": 113.824,
+   "bytes": 849558,
+   "cut": [
+    3.657,
+    117.481
+   ],
+   "xfade": 1.997
+  }
+ }
+}

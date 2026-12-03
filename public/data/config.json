@@ -1539,5 +1539,6 @@
     "highFavor": 4,
     "highTalent": 2,
     "highStars": 40
-  }
+  },
+  "bgm": { "volume": 0.4, "fadeMs": 900, "bossFadeMs": 350, "resultDelayMs": 3000, "note": "배경음악 음량(0~1, 효과음 앞 master 0.5 에 곱해짐: 곡은 -21 LUFS 로 만들어 두었고 0.4 면 효과음보다 뚜렷이 작음). 소리 끄기(🔇)를 따름. 곡 표는 data/bgm.json." }
 }

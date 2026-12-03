@@ -32,9 +32,21 @@ function ensure() {
 }
 
 /** Call from any user gesture so browsers allow sound. */
-export function unlockAudio() { try { const c = ensure(); if (c && c.state === 'suspended') c.resume()?.catch?.(() => {}); } catch { /* 소리를 못 켜도 게임은 계속 */ } }
+export function unlockAudio() {
+  try { const c = ensure(); if (c && c.state === 'suspended') c.resume()?.catch?.(() => {}); } catch { /* 소리를 못 켜도 게임은 계속 */ }
+  for (const f of unlockHooks) { try { f(); } catch { /* 배경음악 쪽 오류가 효과음·단추를 막지 않게 */ } }
+}
 export function isMuted() { return muted; }
-export function setMuted(m) { muted = m; try { localStorage.setItem('chimera-mute', m ? '1' : '0'); } catch { /* ignore */ } }
+export function setMuted(m) {
+  muted = m; try { localStorage.setItem('chimera-mute', m ? '1' : '0'); } catch { /* ignore */ }
+  for (const f of muteHooks) { try { f(); } catch { /* 위와 같음 */ } }
+}
+// 배경음악(bgm.js)이 같은 소리 장치를 쓰도록: 첫 터치(unlock)·소리 켜기/끄기 알림, 소리 장치 꺼내 쓰기
+const unlockHooks = new Set(), muteHooks = new Set();
+export function onAudioUnlock(fn) { unlockHooks.add(fn); return () => unlockHooks.delete(fn); }
+export function onMuteChange(fn) { muteHooks.add(fn); return () => muteHooks.delete(fn); }
+/** 소리 장치(첫 터치 전엔 null). 배경음악은 master 에 물려 효과음과 같은 압축기를 거친다. */
+export function getAudio() { return ctx && master ? { ctx, master } : null; }
 
 // ---- real sound files ----------------------------------------------------------------------------
 // sound name -> files in public/assets/sfx/ (several files = variants, played in turn). All of them are Kenney CC0

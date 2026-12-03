@@ -44,12 +44,12 @@ test('bgm: 곡 표 — 제목·보스·스테이지 12곡이 모두 있고 OGG �
     assert.ok(existsSync(p), `${t.file}.ogg 없음`);
     const buf = readFileSync(p);
     assert.equal(buf.subarray(0, 4).toString('latin1'), 'OggS', `${t.file}.ogg 가 OGG 아님`);
-    assert.ok(buf.length > 40_000 && buf.length < 400_000, `${t.file}.ogg 용량 ${buf.length}`);
-    assert.ok(t.seconds >= 30 && t.seconds <= 60, `${n} 길이 ${t.seconds}초는 30~60초 밖`);
+    assert.ok(buf.length > 200_000 && buf.length < 1_200_000, `${t.file}.ogg 용량 ${buf.length}`);
+    assert.ok(t.seconds >= 85 && t.seconds <= 130, `${n} 길이 ${t.seconds}초는 85~130초 밖`);
     assert.ok(t.ko && t.src, `${n} 곡 이름·원곡 표시 없음`);
   }
   const total = need.reduce((a, n) => a + statSync(new URL(`../public/assets/bgm/${map.tracks[n].file}.ogg`, import.meta.url)).size, 0);
-  assert.ok(total < 5_000_000, `곡 전체 용량 ${total}`);
+  assert.ok(total < 15_000_000, `곡 전체 용량 ${total}`);
 });
 
 test('bgm: 스테이지마다 자기 곡, 덱 대결 무대(arena)는 보스 곡, 모르는 스테이지는 제목 곡', () => {
@@ -174,7 +174,7 @@ test('bgm: 서비스 워커 미리 받기 목록에서 bgm 폴더를 뺌(설치 
   assert.match(src, /assets\/bgm\//);
 });
 
-test('bgm: 출처 장부(docs/에셋_출처.md)에 곡마다 원곡·공공 영역 근거가 적혀 있음', () => {
+test('bgm: 출처 장부(docs/에셋_출처.md)에 곡마다 파일·쓰는 곳·제미나이 출처가 적혀 있음', () => {
   const doc = readFileSync(new URL('../docs/에셋_출처.md', import.meta.url), 'utf8');
   assert.match(doc, /배경음악/);
   for (const [name, t] of Object.entries(map.tracks)) assert.ok(doc.includes(t.file) && doc.includes(t.ko), `장부에 ${name} 없음`);

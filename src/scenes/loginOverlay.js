@@ -1,4 +1,4 @@
-// 제목 화면 위 HTML 로그인 창(이메일·비밀번호 + 구글).
+// 제목 화면 위 HTML 로그인 창(이메일·비밀번호 + 구글, 테스트 단계엔 아이디도).
 // Phaser 글자 입력은 폰 키보드가 잘 안 열려서, 게임 위에 HTML을 얹는다.
 const CSS_ID = 'chimera-login-css';
 const ROOT_ID = 'chimera-login';
@@ -54,7 +54,7 @@ export function isLoginOverlayOpen() { return !!root; }
  * 로그인 창을 연다. 이미 열려 있으면 다시 쓰지 않음.
  * onGoogle / onEmail / onSignUp / onReset 은 Promise를 돌려줘도 됨({ok, msg, why, code}).
  */
-export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose } = {}) {
+export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose, idLogin = false } = {}) {
   if (root) return root;
   ensureCss();
   onClosed = onClose;
@@ -67,11 +67,12 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
       <div class="field" data-role="nick-wrap" hidden>
         <label for="chimera-nick">별명</label>
         <input id="chimera-nick" name="nickname" maxlength="12" autocomplete="nickname" placeholder="지구본지기">
-        <p class="hint">비우면 이메일 앞부분을 써요</p>
+        <p class="hint">${idLogin ? '비우면 아이디(이메일 앞부분)를 써요' : '비우면 이메일 앞부분을 써요'}</p>
       </div>
       <div class="field">
-        <label for="chimera-email">이메일</label>
-        <input id="chimera-email" name="email" type="email" inputmode="email" autocomplete="username" placeholder="you@example.com" required>
+        <label for="chimera-email">${idLogin ? '아이디 또는 이메일' : '이메일'}</label>
+        <input id="chimera-email" name="email" type="${idLogin ? 'text' : 'email'}" inputmode="${idLogin ? 'text' : 'email'}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${idLogin ? '아이디 또는 you@example.com' : 'you@example.com'}" required>
+        <p class="hint" data-role="id-hint" hidden>테스트용 아이디: 영어 소문자·숫자 3~20자</p>
       </div>
       <div class="field" data-role="pass-wrap">
         <label for="chimera-pass">비밀번호</label>
@@ -107,8 +108,9 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
   const paint = () => {
     const login = mode === 'login', signup = mode === 'signup', reset = mode === 'reset';
     $('title').textContent = signup ? '계정 만들기' : reset ? '비밀번호 찾기' : '로그인';
-    $('sub').textContent = signup ? '별명과 이메일로 계정을 만들어요' : reset ? '비밀번호를 바꾸는 메일을 보내 드려요' : '다른 기기에서도 이어서 하려면 들어가 주세요';
+    $('sub').textContent = signup ? (idLogin ? '별명과 아이디(또는 이메일)로 계정을 만들어요' : '별명과 이메일로 계정을 만들어요') : reset ? '비밀번호를 바꾸는 메일을 보내 드려요' : '다른 기기에서도 이어서 하려면 들어가 주세요';
     $('nick-wrap').hidden = !signup;
+    $('id-hint').hidden = !(idLogin && signup);
     $('pass-wrap').hidden = reset;
     pass.required = !reset;
     pass.autocomplete = signup ? 'new-password' : 'current-password';

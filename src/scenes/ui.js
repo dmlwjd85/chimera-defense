@@ -207,8 +207,15 @@ const PIX = {
   coin: { pal: { o: 0x3a2a08, y: 0xf2c33a, Y: 0xffe58a, d: 0xb8860b, w: 0xffffff }, rows: [
     '................', '.....oooooo.....', '...ooyyyyyyoo...', '..oyYYyyyyyydo..', '..oYwYyyyyyydo..', '.oyYYyyddyyyydo.', '.oyYyyd..dyyydo.', '.oyyyyd..dyyydo.',
     '.oyyyyyddyyyydo.', '.oyyyyyyyyyyydo.', '..oyyyyyyyyydo..', '..odyyyyyyyddo..', '...oodddddddoo..', '.....oooooo.....', '................', '................'] },
+  // 음악 켜기/끄기 단추용 음표(2026-12-04, 이 파일에서 직접 찍은 16칸 도트. 외부 아이콘 없음)
+  musicOn: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a }, rows: [
+    '................', '......ooooooo...', '.....oWYYYYYYo..', '.....oYYYYYYYo..', '.....oYYYYYoo...', '.....oYYYo......', '.....oYYYo......', '.....oYYYo......',
+    'ooooooYYYo......', 'oYYYYYYYYYo.....', 'oYWYYYYYYYo.....', 'oYYYYYYYYYo.....', '.oYYYYYYYo......', '..ooooooo.......', '................', '................'] },
+  musicOff: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a, s: 0x4a1010, r: 0xc0392b, R: 0xff8a7a }, rows: [
+    '................', '......oooosoo...', '.....oWYYsrsYo..', '.....oYYsrRrYo..', '.....oYsrRrro...', '.....osrRrr.....', '.....srRrr......', '....srRrro......',
+    'ooosrRrrYo......', 'oYsrRrrYYYo.....', 'osrRrrYYYYo.....', 'srRrrYYYYYo.....', 'srrrYYYYYo......', '.rroooooo.......', '................', '................'] },
 };
-/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화). size = 한 변 px */
+/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화 · musicOn/musicOff 음표). size = 한 변 px */
 /** 유물 아이콘(PixelLab, assets/ui/relic-<id>.png, 2026-11-27). 없으면 이모지 글자 */
 export function relicIcon(scene, r, x, y, size) {
   const key = 'relic-' + r.id;

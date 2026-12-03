@@ -1,6 +1,6 @@
 // 배경음악(2026-12-04): 스테이지마다 곡 하나, 보스·덱 대결은 보스 곡. 곡은 박스에서 코드로 합성한 OGG(tools/bgm/, 출처는 docs/에셋_출처.md).
 // 성능(#135 방식): 한꺼번에 풀지 않는다. 지금 틀 곡 하나만 내려받아 풀고, 풀어 둔 곡은 최대 2개(지금 곡 + 직전 곡)만 들고 있는다.
-// 소리 끄기(🔇)를 따르고, 음악만 끄는 값(setMusicMuted)은 만들어 두었으나 화면 단추는 아직 없음(제안 상태).
+// 소리 끄기(🔇)를 따르고, 음악만 끄는 값(setMusicMuted)은 화면 단추(src/scenes/musicBtn.js)가 씀. 꺼진 동안에는 곡을 내려받지 않음.
 import { getAudio, isMuted, onMuteChange, onAudioUnlock } from './sfx.js';
 
 export const BGM_DEFAULTS = { volume: 0.4, fadeMs: 900, bossFadeMs: 350, resultDelayMs: 3000 };
@@ -66,7 +66,16 @@ export const bgmStats = { fetched: [], decoded: 0 };
 let musicMuted = false;
 try { musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === '1'; } catch { /* 저장소가 막혀 있으면 켠 채로 */ }
 export const isMusicMuted = () => musicMuted;
-export function setMusicMuted(m) { musicMuted = !!m; try { localStorage.setItem(MUSIC_MUTE_KEY, m ? '1' : '0'); } catch { /* 저장 못 해도 이번엔 그대로 */ } sync({ fadeMs: 150 }); }
+const musicMuteHooks = new Set();
+/** 음악만 켜기/끄기가 바뀔 때(화면 단추 그림을 맞춤). 해제 함수를 돌려줌. */
+export function onMusicMuteChange(fn) { musicMuteHooks.add(fn); return () => musicMuteHooks.delete(fn); }
+export function setMusicMuted(m) {
+  musicMuted = !!m;
+  try { localStorage.setItem(MUSIC_MUTE_KEY, m ? '1' : '0'); } catch { /* 저장 못 해도 이번엔 그대로 */ }
+  for (const f of musicMuteHooks) { try { f(); } catch { /* 단추 그림만, 재생은 아래 sync */ } }
+  // 끄면 짧게 줄이고, 다시 켜면 그 장면 곡을 정해진 길이로 페이드인(꺼진 동안에는 allowed()가 거짓이라 내려받지 않음)
+  sync({ fadeMs: musicMuted ? 200 : BGM_CFG.fadeMs });
+}
 const hidden = () => typeof document !== 'undefined' && document.hidden === true;
 const allowed = () => !isMuted() && !isMusicMuted() && !hidden();
 

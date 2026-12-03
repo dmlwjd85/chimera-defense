@@ -179,3 +179,25 @@ test('bgm: 출처 장부(docs/에셋_출처.md)에 곡마다 파일·쓰는 곳�
   assert.match(doc, /배경음악/);
   for (const [name, t] of Object.entries(map.tracks)) assert.ok(doc.includes(t.file) && doc.includes(t.ko), `장부에 ${name} 없음`);
 });
+
+test('bgm: 음악만 끈 동안에는 곡을 내려받지 않고, 다시 켜면 그 장면 곡이 페이드인', async () => {
+  const prev = globalThis.localStorage;
+  const store = {};
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  try {
+    const { urls } = setup();
+    setMusicMuted(true);
+    assert.equal(isMusicMuted(), true);
+    assert.equal(store['chimera-music-mute'], '1');
+    playBgm('forest-1'); await tick();
+    assert.deepEqual(urls, [], '음악을 껐는데 곡을 내려받음');
+    assert.equal(wantedBgm(), 'forest-1');
+    assert.equal(currentBgm(), null);
+    setMusicMuted(false); await tick();
+    assert.equal(store['chimera-music-mute'], '0');
+    assert.deepEqual(urls, ['assets/bgm/forest-1.ogg']);
+    assert.equal(currentBgm(), 'forest-1');
+  } finally {
+    if (prev === undefined) delete globalThis.localStorage; else globalThis.localStorage = prev;
+  }
+});

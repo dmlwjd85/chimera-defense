@@ -29,7 +29,7 @@ export function updateFormationUi(scene, seatXY) {
   const g = scene.add.graphics().setDepth(63);
   objs.push(g);
   // 감소 먼저, 그다음 이점(3마리), 줄 버프. 두 줄에 안 들어가면 나머지는 "+n"
-  const order = { misplace: 0, trio: 1, lane: 2 };
+  const order = { misplace: 0, vanguard: 1, brace: 1, trio: 2, lane: 3 };
   const lines = [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
   let x = START_X, row = 0, shown = 0, ex = START_X, er = 0;
   for (const l of lines) {

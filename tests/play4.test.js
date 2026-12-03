@@ -96,11 +96,11 @@ test('지구본 다시 돌리기: 고정한 후보는 그대로, 나머지 둘�
 test('왜 졌나: 그 교전에서 일어난 일에 맞는 까닭과 바꿔 볼 것', () => {
   const st = G.createGauntlet(D, 'forest-2', 3, {});
   tick(st, 2);
-  const base = () => { st.noWall = false; st.timeUp = false; st.form = { u: 'mix', e: 'mix', adv: 0 }; st.routed = { u: false, e: false }; st.isolated = { u: false, e: false }; st.collapse = { u: false, e: false }; };
+  const base = () => { st.noWall = false; st.timeUp = false; st.form = { u: null, e: null, adv: 0 }; st.routed = { u: false, e: false }; st.isolated = { u: false, e: false }; st.collapse = { u: false, e: false }; };
   base(); st.noWall = true; assert.equal(G.lossWhy(st, D).key, 'noWall');
   base(); st.timeUp = true; assert.equal(G.lossWhy(st, D).key, 'time');
-  base(); st.form = { u: 'rush', e: 'wall', adv: -1 };
-  { const w = G.lossWhy(st, D); assert.equal(w.key, 'form'); assert.match(w.tip, /진지/, '철벽을 이기는 건 진지'); }
+  base(); st.form = { u: 'hak', e: 'bang', adv: -1 };   // 2026-12-04 칸 모양 진형: 방진을 이기는 건 어린진
+  { const w = G.lossWhy(st, D); assert.equal(w.key, 'form'); assert.match(w.tip, /어린진/, '방진을 이기는 건 어린진'); assert.match(w.tip, /1열 가운데/); }
   base(); st.routed.u = true; assert.equal(G.lossWhy(st, D).key, 'rout');
   base(); st.collapse.u = true; assert.ok(['wall', 'few'].includes(G.lossWhy(st, D).key));
   base(); { const w = G.lossWhy(st, D); assert.ok(w.why && w.tip); }

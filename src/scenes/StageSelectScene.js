@@ -30,7 +30,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const cfg = data.config;
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
-    title(this, 150, 44, '세계 지도', 34);
+    title(this, 200, 44, '세계 지도', 34);
 
     // star total and the animals waiting on stars
     const total = totalStars(save), max = (data.stages.length + (cfg.roadmap?.length ?? 0)) * 3;

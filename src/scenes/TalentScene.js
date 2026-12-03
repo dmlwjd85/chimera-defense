@@ -20,7 +20,7 @@ export default class TalentScene extends Phaser.Scene {
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     title(this, 640, 52, '별자리 나무', 40);
     this.add.text(640, 92, '판이 끝나면 들고 있던 유물이 조각💎으로 돌아와요. 가지마다 아래 별부터, 별마다 3등급까지 밝혀요.', style(14, '#cfd8dc')).setOrigin(0.5);
-    this.pointText = this.add.text(140, 50, '', style(18, '#ffe9a8', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    this.pointText = this.add.text(210, 50, '', style(18, '#ffe9a8', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     if (this.save.talentRefund) { const n = this.save.talentRefund; delete this.save.talentRefund; writeSave(this.registry.get('storage'), this.save); this.time.delayedCall(300, () => { const t = this.add.text(640, 360, `별자리 나무가 새로 짜였어요\n예전에 쓴 조각 💎${n}개를 돌려받았어요`, style(24, '#ffffff', { align: 'center', backgroundColor: '#1f2a4aee', padding: { x: 24, y: 16 }, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(50); this.tweens.add({ targets: t, alpha: 0, delay: 3200, duration: 500, onComplete: () => t.destroy() }); }); }
     panel(this, 1040, 28, 200, 44, { r: 22, plain: true });
     this.shardText = this.add.text(1140, 50, '', style(20, '#e0c3ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);

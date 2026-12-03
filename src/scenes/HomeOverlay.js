@@ -3,13 +3,12 @@
 // ⏸ 잠시 멈춤(2026-12-02 "잠시 멈춤 기능 넣어줘"): 교전 중 🏠 옆 ⏸(또는 P·Esc) → 연전 장면을 통째로 멈춤(규칙·그림·시간 모두).
 //   앱이 가려졌다 돌아오면 저절로 멈춘 채로 기다림. 멈춘 동안에는 아무것도 누를 수 없어 난이도에 영향 없음.
 import Phaser from 'phaser';
-import { button, style } from './ui.js';
-import { homeBtnVisible, leaveHome, canPause } from '../logic/homeBtn.js';
+import { button, style, hideTip } from './ui.js';
+import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos } from '../logic/homeBtn.js';
 import { saveHealth } from '../logic/meta.js';
 import { sfx, setMuted, unlockAudio } from './sfx.js';
 import { vibe, setVibe, soundMode, soundLabel } from './feel.js';
-import { isMusicMuted, setMusicMuted } from './bgm.js';
-import { musicToggleButton } from './musicBtn.js';
+import { musicToggleButton, musicLabeledButton } from './musicBtn.js';
 
 export default class HomeOverlay extends Phaser.Scene {
   constructor() { super({ key: 'HomeOverlay', active: false }); }
@@ -26,8 +25,9 @@ export default class HomeOverlay extends Phaser.Scene {
     // ⏸ 잠시 멈춤: 교전 중에만 보임
     this.pauseBtn = button(this, 80, 30, 44, 40, '❚❚', () => this.pauseGame(), { depth: 10, size: 15, fill: 0x1c2a3a });   // 도움말 풍선은 안 씀(누르면 단추가 숨어 풍선이 남음)
     this.pauseBtn.setVisible(false);
-    // 음악 단추: 🏠·⏸ 옆에 같은 모양. 제목 화면에서도 보임(🏠는 제목에서 숨김)
-    this.musicBtn = musicToggleButton(this, 136, 30, { depth: 10, w: 52, h: 48, fill: 0x1c2a3a });
+    // 음악 단추: 제목·메뉴 왼쪽 위. 전투(Gauntlet)에서는 숨기고 아래 칸 단추만 씀(웨이브 글자를 가리지 않게)
+    this.musicBtn = null;
+    this.musicAt = null;
     this.pauseUi = null;
     const toggle = () => { if (this.pauseUi) this.resumeGame(); else this.pauseGame(); };
     this.input.keyboard?.on('keydown-P', toggle);
@@ -56,7 +56,6 @@ export default class HomeOverlay extends Phaser.Scene {
     objs.push(this.add.text(640, 206, '⏸ 잠시 멈춤', style(28, '#ffe6b0')).setOrigin(0.5).setDepth(22));
     objs.push(this.add.text(640, 242, auto ? '자리를 비운 동안 멈춰 뒀어요' : '전투가 그대로 멈춰 있어요', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
     const go = button(this, 640, 300, 300, 58, '▶ 계속하기', () => this.resumeGame(), { depth: 23, size: 22, fill: 0x2a5a2a, stroke: 0xb8f0a0 });
-    const T = this.registry.get('T');
     const snd = button(this, 640, 372, 300, 46, '', () => {
       const m = soundMode();
       if (m === 'all') setVibe(false); else if (m === 'sound') setMuted(true); else { setMuted(false); setVibe(true); }
@@ -64,12 +63,7 @@ export default class HomeOverlay extends Phaser.Scene {
     }, { depth: 23, size: 17 });
     const paint = () => { snd.set({ all: '🔊📳 소리 · 진동 켬', sound: '🔊 소리만', off: '🔇 소리 · 진동 끔' }[soundMode()]); this.gauntlet()?.muteBtn?.set(soundLabel()); };
     paint();
-    const musicLab = () => (isMusicMuted() ? (T?.('pause.musicOff') ?? '음악 끔') : (T?.('pause.musicOn') ?? '음악 켬'));
-    const mus = button(this, 640, 430, 300, 46, musicLab(), () => {
-      setMusicMuted(!isMusicMuted());
-      unlockAudio();
-      mus.set(musicLab());
-    }, { depth: 23, size: 17, tip: T?.('hud.musicTip') ?? '음악 켜기/끄기 (효과음과 따로)' });
+    const mus = musicLabeledButton(this, 640, 430, 300, 46, { depth: 23, size: 17 });
     const home = button(this, 640, 496, 300, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
     this.pauseUi = [...objs, go, snd, mus, home];
   }
@@ -87,11 +81,25 @@ export default class HomeOverlay extends Phaser.Scene {
     return keys;
   }
 
+  placeMusic() {
+    const keys = this.activeKeys();
+    const show = musicOverlayVisible(keys);
+    const pos = musicOverlayPos(keys);
+    if (!show) { this.musicBtn?.setVisible(false); hideTip(this); return; }
+    if (this.musicBtn && this.musicAt && this.musicAt.x === pos.x && this.musicAt.y === pos.y) {
+      this.musicBtn.setVisible(true); return;
+    }
+    this.musicBtn?.destroy();
+    this.musicBtn = musicToggleButton(this, pos.x, pos.y, { depth: 10, w: 52, h: 48, fill: 0x1c2a3a });
+    this.musicAt = pos;
+  }
+
   update() {
     const keys = this.activeKeys();
     const show = homeBtnVisible(keys);
     if (this.saveWarn.visible !== !saveHealth.ok) this.saveWarn.setVisible(!saveHealth.ok);
     this.btn.setVisible(show);
+    this.placeMusic();
     if (!show) this.closeAsk();
     const pv = !this.pauseUi && !this.ask && this.pausable();
     if (this.pauseShown !== pv) { this.pauseShown = pv; this.pauseBtn.setVisible(pv); }

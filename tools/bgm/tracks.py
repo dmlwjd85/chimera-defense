@@ -50,9 +50,9 @@ def t_title():
     t.notes('reed', L(BR, 1, 32), 0.8)
     t.notes('flute', L(BR, 1, 32, 0.7, 12), 0.5)
     t.notes('brass', L(A2, 1, 48, 0.9), 0.55)
-    t.notes('flute', L(A1, 1, 48, 0.8), 0.7) if False else None
+    t.notes('flute', L(A2, 1, 48, 0.8), 0.7)
     t.notes('marimba', arp(pr, 0.5, [0, 1, 2, 1], 3, 0.5, 0.55), 0.8)
-    t.notes('bass', bassline(pr, [(0, 1.5, 0), (2, 1.5, 7 - 12 + 12)], 1, vel=0.9), 0.9)
+    t.notes('bass', bassline(pr, [(0, 1.5, 0), (2, 1.5, 7)], 1, vel=0.9), 0.9)
     t.notes('strings', pad(pr, 3, bars_from=8, vel=0.5), 0.7)
     t.drums({'k': 'x.......x.......', 'c': 'x.x.x.x.x.x.x.x.'}, 4, 0.8, 0, 8)
     t.drums({'k': 'x...x...x...x...', 's': '....x.......x...', 'c': 'xxxxxxxxxxxxxxxx'}, 4, 0.8, 8, 12)
@@ -168,7 +168,6 @@ def t_lake():
     TH = "F#5:2 E5:2 | D5:2 C#5:2 | B4:2 A4:2 | B4:2 C#5:2"
     t.notes('bell', L(TH, 1, 0), 1.0, decay=1.6)
     t.notes('pad', pad(pr, 3, bars_to=4, vel=0.5), 0.6)
-    t.notes('bell', arp(pr, 0.5, [0, 1, 2, 3, 2, 1, 2, 1], 4, 0.5, 0.45)[:], 0.6, decay=2.6) if False else None
     # 둘째 바퀴: 8분음표 아르페지오
     t.notes('bell', arp(pr, 0.5, [0, 1, 2, 3, 2, 1, 2, 1], 4, 0.5, 0.5, 4, 8, 4), 0.7, decay=2.6)
     t.notes('pad', pad(pr, 3, 4, 8, 4, 0.5), 0.6)
@@ -230,7 +229,7 @@ def t_volcano():
     t.notes('reed', L(M1, 1, 32, 0.7, 12), 0.5)
     t.notes('brass', L(M2, 1, 48, 1.0), 1.0)
     t.notes('reed', L(M2, 1, 48, 0.7, 12), 0.55)
-    t.notes('sawbass', bassline(pr, [(0, 0.5, 0), (0.5, 0.5, 0), (1, 0.5, 0), (1.5, 0.5, 3 if False else 0), (2, 0.5, 0), (2.5, 0.5, 0), (3, 0.5, 7), (3.5, 0.5, 5)], 1, vel=0.8), 0.8)
+    t.notes('sawbass', bassline(pr, [(0, 0.5, 0), (0.5, 0.5, 0), (1, 0.5, 0), (1.5, 0.5, 0), (2, 0.5, 0), (2.5, 0.5, 0), (3, 0.5, 7), (3.5, 0.5, 5)], 1, vel=0.8), 0.8)
     t.notes('strings', tremolo(pad(pr, 3, 4, 16, 4, 0.45), 0.5), 0.5, att=0.01, rel=0.08)
     t.drums({'t': 'x.....x.x.......', 'k': 'x.......x.x.....', 'C': '........x.......'}, 4, 0.9, 0, 16)
     t.drums({'h': 'x.x.x.x.x.x.x.x.'}, 4, 0.7, 4, 16)
@@ -290,19 +289,19 @@ def t_gate():
     t.notes('organ', L(O2, 1, 32), 1.0)
     t.notes('organ', L(O2, 1, 32, 0.8, -12), 0.9)
     t.notes('organ', L(O2, 1, 32, 0.5, 12), 0.5)
-    # 가운데: 줄임7화음 아르페지오 소나기(새로 지음)
-    ch = prog("C#dim7 | Bdim | G#dim7 | A", 4)
+    # 가운데: 줄임7화음 아르페지오 소나기(새로 지음). (시작 박, 화음) 한 화음당 4박
     runs = []
-    for (s, d, c) in ch:
+    for (st, c) in [(12, 'C#dim7'), (16, 'Bdim'), (20, 'G#dim7'), (24, 'A'), (28, 'A7'), (44, 'Bdim7'), (48, 'A7'), (52, 'Dm')]:
         tones = chord_tones(c, 4)
-        for i in range(int(d / 0.25)):
-            k = (len(tones) * 2 - 1) - (i % (len(tones) * 2))
-            m = tones[k % len(tones)] + 12 * (k // len(tones))
-            runs.append((s + i * 0.25 + 12, 0.25, m, 0.7))
+        n = len(tones)
+        for i in range(16):
+            k = (n * 2 - 1) - (i % (n * 2))
+            m = tones[k % n] + 12 * (k // n)
+            runs.append((st + i * 0.25, 0.25, m, 0.7))
     t.notes('organ', runs, 0.6)
-    pr = prog("Dm | Dm | Dm A | Dm | Gm | Gm | Gm D | Gm A | Dm | Dm", 4)
+    pr = prog("Dm | Dm | Dm A | Dm | Gm | Gm | Gm D | Gm A | Dm | Dm | Gm | A7 | Bdim7 A7 | Dm", 4)
     t.notes('organ', bassline(pr, [(0, 3.9, 0)], 2, vel=0.9), 0.6)
-    t.notes('organ', pad(prog("Dm | Dm | Dm | Dm | Gm | Gm | Gm | A | Dm | Dm", 4), 3, vel=0.55), 0.5) if False else None
+    t.notes('organ', pad([(52, 4, 'Dm'), (24, 8, 'A')], 3, vel=0.7), 0.55)
     t.drums({'t': 'x.......x.......', 'm': '....x...........'}, 4, 0.55, 3, 14)
     t.drums({'p': 'x...............'}, 4, 0.7, 0, 3)
     t.notes('bell', [(0, 6, 62, 0.6), (32, 6, 55, 0.6), (48, 6, 51, 0.6)], 0.5, decay=1.2)

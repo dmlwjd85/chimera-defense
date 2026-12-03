@@ -1,0 +1,95 @@
+{
+ "note": "rooster_wolf 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_rooster_wolf",
+ "sheet": "dot-auto_rooster_wolf",
+ "file": "assets/dot/auto_rooster_wolf.png",
+ "frameW": 111,
+ "frameH": 94,
+ "foot": 91,
+ "cols": 1,
+ "anchorX": 55,
+ "palette": [
+  "#0f0709",
+  "#19402e",
+  "#291a1f",
+  "#448150",
+  "#483836",
+  "#540d15",
+  "#5b4d48",
+  "#756661",
+  "#91817b",
+  "#991323",
+  "#a19387",
+  "#af9f92",
+  "#e00d14",
+  "#e14e47",
+  "#e3d6c2",
+  "#f1e3d3"
+ ],
+ "frames": [
+  "auto_rooster_wolf_adult_idle_01"
+ ],
+ "standing": [
+  "auto_rooster_wolf_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01",
+     "auto_rooster_wolf_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "rooster_wolf"
+}

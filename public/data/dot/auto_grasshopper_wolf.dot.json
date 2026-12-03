@@ -1,0 +1,95 @@
+{
+ "note": "grasshopper_wolf 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_grasshopper_wolf",
+ "sheet": "dot-auto_grasshopper_wolf",
+ "file": "assets/dot/auto_grasshopper_wolf.png",
+ "frameW": 98,
+ "frameH": 91,
+ "foot": 88,
+ "cols": 1,
+ "anchorX": 49,
+ "palette": [
+  "#140f0b",
+  "#143921",
+  "#1a5b27",
+  "#1c8522",
+  "#291a1f",
+  "#34d445",
+  "#3ae718",
+  "#4c9840",
+  "#4e404c",
+  "#685564",
+  "#79ec4f",
+  "#826d7c",
+  "#948085",
+  "#aca0a6",
+  "#bdb4b7",
+  "#eceae8"
+ ],
+ "frames": [
+  "auto_grasshopper_wolf_adult_idle_01"
+ ],
+ "standing": [
+  "auto_grasshopper_wolf_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01",
+     "auto_grasshopper_wolf_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "grasshopper_wolf"
+}

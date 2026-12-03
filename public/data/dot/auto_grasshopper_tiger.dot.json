@@ -1,0 +1,95 @@
+{
+ "note": "grasshopper_tiger 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_grasshopper_tiger",
+ "sheet": "dot-auto_grasshopper_tiger",
+ "file": "assets/dot/auto_grasshopper_tiger.png",
+ "frameW": 100,
+ "frameH": 90,
+ "foot": 87,
+ "cols": 1,
+ "anchorX": 50,
+ "palette": [
+  "#162211",
+  "#214d22",
+  "#291a1f",
+  "#316e29",
+  "#451b0b",
+  "#4a8e30",
+  "#6bbb3a",
+  "#743c1d",
+  "#7c8b74",
+  "#8db3a0",
+  "#aa4d20",
+  "#cc6a29",
+  "#e0f1e5",
+  "#e68938",
+  "#f4871f",
+  "#fbb257"
+ ],
+ "frames": [
+  "auto_grasshopper_tiger_adult_idle_01"
+ ],
+ "standing": [
+  "auto_grasshopper_tiger_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01",
+     "auto_grasshopper_tiger_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "grasshopper_tiger"
+}

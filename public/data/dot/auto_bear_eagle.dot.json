@@ -1,0 +1,95 @@
+{
+ "note": "bear_eagle 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_bear_eagle",
+ "sheet": "dot-auto_bear_eagle",
+ "file": "assets/dot/auto_bear_eagle.png",
+ "frameW": 95,
+ "frameH": 85,
+ "foot": 82,
+ "cols": 1,
+ "anchorX": 47,
+ "palette": [
+  "#080304",
+  "#140b0d",
+  "#291a1f",
+  "#3c2d2f",
+  "#4d2a23",
+  "#583c38",
+  "#7b4111",
+  "#807c7c",
+  "#a5a9a9",
+  "#afb8ba",
+  "#b27334",
+  "#cbc8c1",
+  "#d79238",
+  "#ebece7",
+  "#efbd47",
+  "#f0a82c"
+ ],
+ "frames": [
+  "auto_bear_eagle_adult_idle_01"
+ ],
+ "standing": [
+  "auto_bear_eagle_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01",
+     "auto_bear_eagle_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bear_eagle"
+}

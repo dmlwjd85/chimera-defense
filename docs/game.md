@@ -568,3 +568,10 @@
 - 원화 `art-src/pixellab/ch_<짝>_adult.png`, 주문 `tools/pixellab/miracle_spec.py`, 게임 시트 `tools/build_miracle_dots.py` → `assets/dot/auto_<짝>.png`·`data/dot/auto_<짝>.dot.json`.
 - 동작은 아직 없음: 대기 들썩임·공격 내딛기는 코드 연출. 동작 시트(`data/dotm`)가 생기면 그쪽이 먼저 쓰이고, 이 도구는 동작 시트가 있는 종을 건너뜀.
 - 수탉베짱이는 왼쪽을 봐서 좌우만 뒤집음.
+
+## 전투 효과음 실제 녹음 (2026-12-03)
+- 때림(약·강)·베기·쏘기·맞음·쓰러짐·힘싸움 부딪침·피하기·보호막 깨짐·재질(뼈·돌·쇠·말랑)·슬라임·금화 = 실제 녹음(CC0)으로 바꿈. 전엔 plinkfx 합성(기계음).
+- 원본: BigSoundBank(CC0), OpenGameArt rubberduck CC0 묶음 4개. 한 번 나는 소리만 잘라(0.12~0.45초) 바꾼 소리와 세기를 맞춤 → 전투 소리 크기는 그대로.
+- 만든 도구 `tools/build_real_sfx.py`, 파일 `assets/sfx/real/`, 출처 `real/SOURCES.txt`. 바꾼 plink 파일 14개는 지움.
+- 교전 전에 미리 받아 둠(`warmVoices`), 그래서 처음 몇 번도 녹음으로 남.
+- 마법·영물·UI 소리는 아직 plink 그대로.

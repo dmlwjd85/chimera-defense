@@ -30,7 +30,7 @@ test('sfx: battle roles still have a synth fallback (files are optional)', () =>
   }
 });
 
-test('sfx: sfx.json maps every plink draft, and every mapped file exists', () => {
+test('sfx: sfx.json maps every plink draft and real recording, and every mapped file exists', () => {
   const map = applySfxConfig(cfg);
   assert.ok(Object.keys(map).length >= 50, 'too few mapped names');
   const used = new Set();
@@ -44,9 +44,13 @@ test('sfx: sfx.json maps every plink draft, and every mapped file exists', () =>
     }
   }
   const drafts = readdirSync(plinkDir).filter((n) => n.endsWith('.ogg'));
-  assert.equal(drafts.length, 51, `expected 51 draft oggs, got ${drafts.length}`);
+  // 2026-12-03: 전투 때림·쓰러짐·재질·슬라임·금화 14개는 실제 녹음(real/)으로 바꾸고 plink 파일은 지움
+  assert.equal(drafts.length, 37, `expected 37 draft oggs, got ${drafts.length}`);
   const unused = drafts.filter((n) => !used.has(`plink/${n.replace(/\.ogg$/, '')}`));
   assert.deepEqual(unused, [], `drafts not in sfx.json: ${unused.join(', ')}`);
+  const real = readdirSync(new URL('../public/assets/sfx/real/', import.meta.url)).filter((n) => n.endsWith('.ogg'));
+  const unusedReal = real.filter((n) => !used.has(`real/${n.replace(/\.ogg$/, '')}`));
+  assert.deepEqual(unusedReal, [], `real recordings not in sfx.json: ${unusedReal.join(', ')}`);
 });
 
 test('sfx: spirit grades 1-5 follow config.json order (반딧불·달빛·햇빛·별빛·은하수)', () => {

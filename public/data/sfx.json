@@ -1,5 +1,5 @@
 {
-  "note": "plinkfx 0.3.0로 뽑은 시안(CC0 1.0). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음(그리고 승리음은 Kenney win)으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt.",
+  "note": "plinkfx 0.3.0로 뽑은 시안(CC0 1.0). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음(그리고 승리음은 Kenney win)으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt. 전투 때림·쓰러짐·재질·슬라임·금화 소리(2026-12-03)는 실제 녹음(CC0)을 잘라 plink와 세기를 맞춘 것 — 출처 public/assets/sfx/real/SOURCES.txt, 만든 도구 tools/build_real_sfx.py.",
   "dir": "plink",
   "sounds": {
     "click": {
@@ -11,35 +11,45 @@
     },
     "hit": {
       "files": [
-        "01_근접약한타격"
+        "real/hit_1",
+        "real/hit_2",
+        "real/hit_3",
+        "real/hit_4"
       ],
       "db": 0,
       "ko": "근접 약한 타격"
     },
     "slam": {
       "files": [
-        "02_근접강한타격"
+        "real/slam_1",
+        "real/slam_2"
       ],
       "db": 0,
       "ko": "근접 강한 타격"
     },
     "slash": {
       "files": [
-        "03_베기"
+        "real/slash_1",
+        "real/slash_2",
+        "real/slash_3"
       ],
       "db": 0,
       "ko": "베기"
     },
     "shoot": {
       "files": [
-        "04_원거리발사"
+        "real/shoot_1",
+        "real/shoot_2",
+        "real/shoot_3"
       ],
       "db": 0,
       "ko": "원거리 발사"
     },
     "hurt": {
       "files": [
-        "05_피격"
+        "real/hurt_1",
+        "real/hurt_2",
+        "real/hurt_3"
       ],
       "db": 0,
       "ko": "피격(아군이 맞음)"
@@ -53,7 +63,8 @@
     },
     "down": {
       "files": [
-        "07_쓰러짐"
+        "real/down_1",
+        "real/down_2"
       ],
       "db": 0,
       "ko": "쓰러짐"
@@ -151,7 +162,7 @@
     },
     "weak": {
       "files": [
-        "20_합성실패"
+        "real/weak_1"
       ],
       "db": 0,
       "ko": "합성 실패(슬라임)"
@@ -207,21 +218,21 @@
     },
     "slimeSplit": {
       "files": [
-        "28_슬라임쪼개짐"
+        "real/slimeSplit_1"
       ],
       "db": 0,
       "ko": "슬라임 쪼개짐"
     },
     "slimeReform": {
       "files": [
-        "29_슬라임뭉침"
+        "real/slimeReform_1"
       ],
       "db": 0,
       "ko": "슬라임 다시 뭉침"
     },
     "swallow": {
       "files": [
-        "30_슬라임삼키기"
+        "real/swallow_1"
       ],
       "db": 0,
       "ko": "슬라임 삼키기"
@@ -305,7 +316,7 @@
     },
     "coin": {
       "files": [
-        "43_상점구매"
+        "real/coin_1"
       ],
       "db": 0,
       "ko": "상점 구매"
@@ -347,28 +358,32 @@
     },
     "shatter": {
       "files": [
-        "49_보호막깨짐"
+        "real/shatter_1",
+        "real/shatter_2"
       ],
       "db": 0,
       "ko": "보호막 깨짐"
     },
     "clash": {
       "files": [
-        "50_힘싸움"
+        "real/clash_1",
+        "real/clash_2"
       ],
       "db": 0,
       "ko": "힘싸움"
     },
     "clang": {
       "files": [
-        "50_힘싸움"
+        "real/clash_1",
+        "real/clash_2"
       ],
       "db": 0,
       "ko": "힘싸움(정원 등)"
     },
     "dodge": {
       "files": [
-        "51_회피"
+        "real/dodge_1",
+        "real/dodge_2"
       ],
       "db": 0,
       "ko": "회피·자리잡기"
@@ -477,6 +492,34 @@
       ],
       "db": -3,
       "ko": "원숭이 울음"
+    },
+    "matBone": {
+      "files": [
+        "real/matBone_1",
+        "real/matBone_2"
+      ],
+      "db": 0
+    },
+    "matStone": {
+      "files": [
+        "real/matStone_1",
+        "real/matStone_2"
+      ],
+      "db": 0
+    },
+    "matMetal": {
+      "files": [
+        "real/matMetal_1",
+        "real/matMetal_2"
+      ],
+      "db": 0
+    },
+    "matSoft": {
+      "files": [
+        "real/matSoft_1",
+        "real/matSoft_2"
+      ],
+      "db": 0
     }
   }
 }

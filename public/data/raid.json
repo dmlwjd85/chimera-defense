@@ -28,6 +28,15 @@
   "interruptStun": 1.5,
   "tapShieldBoss": 4,
   "tapGap": 0.4,
+  "parry": {
+   "_설명": "보라 시전 막대의 막기 구간(2026-12-04 선생님 '타이밍에 맞게 터치해서 막을 수 있게'). 시전이 끝나기 endGap초 전까지 width초 동안 막대를 누르면 시전이 통째로 끊기고 보스가 interruptStun초 기절. 이르거나 늦으면 실패(응원 톡 missCost번 쓰고 missLock초 동안 못 누름, 끊기 점수는 missPts). enabled:false 면 예전 방식(톡마다 끊기 +1). 시험·밸런스 로봇은 막기 구간을 쓰지 않고 예전 방식으로 누름",
+   "enabled": true,
+   "width": 0.9,
+   "endGap": 0.12,
+   "missLock": 0.8,
+   "missCost": 1,
+   "missPts": 0
+  },
   "poisonPct": 0.5,
   "tastePower": 0.5,
   "tasteWarn": 1.5,

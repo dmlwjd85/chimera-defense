@@ -898,6 +898,27 @@
       ],
       "db": 0,
       "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_frost_t1": {
+      "files": [
+        "voice/boss/vo_frost_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_frost_t2": {
+      "files": [
+        "voice/boss/vo_frost_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_frost_t3": {
+      "files": [
+        "voice/boss/vo_frost_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
     }
   }
 }

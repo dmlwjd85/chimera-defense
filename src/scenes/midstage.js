@@ -46,7 +46,9 @@ export class MidStage {
   }
 
   place(w, h, want, make, life, kind = null) {
-    const at = this.blocked() ? null : midPlace({ rows: this.rows, w, h, want, busy: this.busy() });
+    // 정비 화면에선 오른쪽 판(x 660~)이 덮으므로 왼쪽 절반 안에(2026-12-05 "다음 교전: 보스" 띠가 판 뒤로 잘림)
+    const rg = this.sc.state?.phase === 'regroup';
+    const at = this.blocked() ? null : midPlace({ rows: this.rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
     if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);
     const until = this.sc.time.now + life;
@@ -179,6 +181,25 @@ export class MidStage {
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'), stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5);
       return [g, t];
     }, 2400);
+  }
+
+  /**
+   * 마계 포탈에서 들려오는 보스 목소리(2026-12-05 "웨이브마다 한 번씩은 마계포탈 쪽에서 말풍선"):
+   * 화면 오른쪽 위(포탈 위 하늘)에 보라 말풍선 + 👑 이름. 꼬리는 포탈 쪽(오른쪽 아래)으로
+   */
+  portal(text, name) {
+    if (!text) return false;
+    const sc = this.sc, label = `👑 ${name}`;
+    const probe = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold' }), p2 = sc.add.text(0, 0, label, { fontFamily: FONT, fontSize: '13px' });
+    const w = Math.ceil(Math.max(probe.width, p2.width)) + 28, h = 52; probe.destroy(); p2.destroy();
+    return this.place(w, h, 1268 - w / 2, (at) => {
+      const g = this.panel(at.x, at.y, w, h, 0x1c0f2e, 0xc48aff);
+      const tx = Math.round(at.x + w / 2 - 22), ty = Math.round(at.y + h / 2);
+      g.fillStyle(0xc48aff, 1).fillRect(tx - 6, ty, 12, 4).fillRect(tx - 2, ty + 4, 8, 4).fillRect(tx + 2, ty + 8, 4, 4);
+      const n = sc.add.text(at.x - w / 2 + 12, at.y - h / 2 + 5, label, { fontFamily: FONT, fontSize: '13px', color: '#ffb0d8' });
+      const t = sc.add.text(at.x - w / 2 + 12, at.y + 6, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#f0dcff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0, 0.5);
+      return [g, n, t];
+    }, 3200, 'portal');
   }
 
   /** 안내(💡): 노란 판, 가운데, 조금 길게 */

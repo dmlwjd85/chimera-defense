@@ -148,7 +148,7 @@ test('sfx: 보스 대사 목소리는 파일과 말풍선 글자가 짝으로 �
   const vo = Object.keys(map).filter((n) => n.startsWith('vo_'));
   assert.ok(vo.length >= 9);
   for (const n of vo) {
-    const [, id, kind] = n.match(/^vo_(.+)_(enter|ult|down)$/) ?? [];
+    const [, id, kind] = n.match(/^vo_(.+)_(enter|ult|down|t[123])$/) ?? [];
     assert.ok(id && kind, n);
     assert.ok(text[`bossVo.${id}.${kind}`], `글자 없음: bossVo.${id}.${kind}`);
     for (const f of map[n].files) assert.ok(existsSync(fileURLToPath(new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url))), `missing ${f}.mp3`);

@@ -509,7 +509,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
-  const lvStage = (id) => { const lv = state.levels[id] ?? 1; return lv >= g.growLv.adult ? 'adult' : lv >= g.growLv.teen ? 'teen' : g.startStage; };
+  const lvStage = (id) => startStageOf(state, data, id);
   const legend = opts.legend ?? null;
   // 2026-11-27 사용자 "초반엔 3마리로 시작": 덱 앞에서부터 startUnits마리만 먼저 출전, 나머지는 보상(지구본)으로 합류
   // (덱 대결은 상대와 같은 조건이라 덱 6마리 그대로, 시험용으로 opts.startUnits로 바꿀 수 있음)
@@ -550,6 +550,41 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   if (opts.prelude) { state.phase = 'regroup'; state.prelude = true; state.offer = null; refreshMods(state, data); state.events.push({ type: 'regroup', prelude: true }); return state; }
   startEncounter(state, data);
   return state;
+}
+
+/** 처음 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작 */
+export function startStageOf(state, data, id) { const g = gcfg(data), lv = state.levels?.[id] ?? 1; return lv >= g.growLv.adult ? 'adult' : lv >= g.growLv.teen ? 'teen' : g.startStage; }
+
+/**
+ * 첫 출전 고르기(2026-12-05 선생님 "첫 웨이브에 출전할 3마리 고를 수 있게, 그래야 져도 덜 억울"):
+ * 첫 정비(prelude, 교전 1 전)에만. 덱(pool)에서 아직 안 나온 동물과 출전 중인 동물을 맞바꿈. 전설·동행 카드는 그대로.
+ */
+export function starterChoices(state, data) {
+  if (!state?.prelude || state.enc !== 0 || state.duel || state.phase !== 'regroup') return null;
+  const swappable = state.field.filter((u) => u.kind === 'base' && !u.legend && !u.companion);
+  const onField = new Set(state.field.map((u) => u.speciesId));
+  const rest = state.pool.filter((id, i, a) => data.unitById[id] && a.indexOf(id) === i && !onField.has(id));
+  if (!swappable.length || !rest.length) return null;
+  return { field: swappable.map((u) => ({ uid: u.uid, speciesId: u.speciesId })), rest };
+}
+export function swapStarter(state, data, uid, speciesId) {
+  const ch = starterChoices(state, data);
+  if (!ch) return fail('notPrelude');
+  if (!ch.field.some((f) => f.uid === uid)) return fail('notSwappable');
+  if (!ch.rest.includes(speciesId)) return fail('notInDeck');
+  const i = state.field.findIndex((u) => u.uid === uid), old = state.field[i];
+  const untouched = JSON.stringify(autoSeat(state, state.field)) === JSON.stringify(state.seats);   // 자리를 안 바꿨으면 바꾼 뒤에도 추천 자리로
+  const u = newAnimal(state, data, speciesId, startStageOf(state, data, speciesId));
+  state.summonCount = Math.max(0, state.summonCount - 1);   // 바꾸기는 새로 부른 것으로 안 셈
+  if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
+  state.field[i] = u;
+  const k = state.seats.indexOf(old.uid);
+  if (untouched) state.seats = autoSeat(state, state.field);
+  else if (k >= 0) state.seats[k] = u.uid;
+  // 덱 순서도 출전 동물이 앞에 오게(지구본·저장이 덱 앞을 출전으로 봄)
+  state.pool = [...state.field.filter((x) => x.kind === 'base').map((x) => x.speciesId).filter((id) => state.pool.includes(id)), ...state.pool.filter((id) => !state.field.some((x) => x.speciesId === id))];
+  state.formation = null; refreshMods(state, data);
+  return { ok: true, uid: u.uid, out: old.speciesId };
 }
 
 function newAnimal(state, data, speciesId, stage = 'young') {

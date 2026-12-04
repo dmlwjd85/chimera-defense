@@ -793,6 +793,111 @@
       ],
       "db": 0,
       "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_mole_t1": {
+      "files": [
+        "voice/boss/vo_mole_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_mole_t2": {
+      "files": [
+        "voice/boss/vo_mole_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_mole_t3": {
+      "files": [
+        "voice/boss/vo_mole_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_gate_t1": {
+      "files": [
+        "voice/boss/vo_gate_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_gate_t2": {
+      "files": [
+        "voice/boss/vo_gate_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_gate_t3": {
+      "files": [
+        "voice/boss/vo_gate_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_knight_t1": {
+      "files": [
+        "voice/boss/vo_knight_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_knight_t2": {
+      "files": [
+        "voice/boss/vo_knight_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_knight_t3": {
+      "files": [
+        "voice/boss/vo_knight_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_lava_t1": {
+      "files": [
+        "voice/boss/vo_lava_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_lava_t2": {
+      "files": [
+        "voice/boss/vo_lava_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_lava_t3": {
+      "files": [
+        "voice/boss/vo_lava_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_lich_t1": {
+      "files": [
+        "voice/boss/vo_lich_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_lich_t2": {
+      "files": [
+        "voice/boss/vo_lich_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_lich_t3": {
+      "files": [
+        "voice/boss/vo_lich_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
     }
   }
 }

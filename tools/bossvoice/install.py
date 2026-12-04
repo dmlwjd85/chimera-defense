@@ -3,9 +3,10 @@
 import json, shutil, sys, pathlib
 ID = {'boar': 'boss_boar', 'witch': 'boss_witch', 'overlord': 'overlord', 'miniboss': 'miniboss'}
 KO = {'enter': '등장', 'ult': '필살기', 'down': '쓰러짐'}
+if '--taunt' in sys.argv: KO = {'t1': '포탈 도발 1', 't2': '포탈 도발 2', 't3': '포탈 도발 3'}
 root = pathlib.Path(__file__).resolve().parents[2]
-src = pathlib.Path(sys.argv[1] if sys.argv[1:] and '/' in sys.argv[1] else '/tmp/voice/out')
-names = [a for a in sys.argv[1:] if '/' not in a]
+src = pathlib.Path('/tmp/voice/out')
+names = [a for a in sys.argv[1:] if '/' not in a and not a.startswith('--')]
 p = root / 'public/data/sfx.json'; d = json.load(open(p)); S = d['sounds']
 for short in names:
     bid = ID.get(short, 'boss_' + short)

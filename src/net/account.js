@@ -19,12 +19,33 @@ async function boot() {
   if (fb) return fb;
   const cfg = await loadConfig();
   if (!cfg) return null;
-  const [{ initializeApp }, auth, store] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
-  const app = initializeApp(cfg);
-  fb = { auth, store, a: auth.getAuth(app), db: store.getFirestore(app) };
-  auth.onAuthStateChanged(fb.a, (u) => { user = u; for (const w of watchers) w(u); });
-  try { await auth.getRedirectResult(fb.a); } catch { /* 리다이렉트로 돌아온 경우만 */ }
-  return fb;
+  // 로그인에는 app·auth만 기다림. 계정 저장(firestore)은 필요할 때 따로(storeOf) — 첫 로그인이 9초 걸리던 것(2026-12-04)
+  bootP ??= Promise.all([import('firebase/app'), import('firebase/auth')]).then(([{ initializeApp }, auth]) => {
+    const app = initializeApp(cfg);
+    fb = { auth, app, a: auth.getAuth(app), store: null, db: null };
+    auth.onAuthStateChanged(fb.a, (u) => { user = u; for (const w of watchers) w(u); });
+    // 리다이렉트 로그인으로 돌아왔을 때만 결과를 받음(평소엔 이 확인이 몇 초씩 걸려 기다리지 않음)
+    let redir = false; try { redir = sessionStorage.getItem('chimera-redirect') === '1'; sessionStorage.removeItem('chimera-redirect'); } catch { /* */ }
+    if (redir) auth.getRedirectResult(fb.a).catch(() => {});
+    return fb;
+  });
+  return bootP;
+}
+let bootP = null, storeP = null;
+/** 계정 저장(firestore) 준비 — 처음 쓸 때 한 번 */
+function storeOf() {
+  storeP ??= import('firebase/firestore').then((store) => { fb.store = store; fb.db = store.getFirestore(fb.app); return fb; });
+  return storeP;
+}
+/**
+ * 미리 데우기: 로그인 단추가 보이면 쉬는 틈에 Firebase 코드를 받아 두고(설치 않음), 로그인 창을 열면 바로 준비.
+ * 누른 뒤 기다리는 시간을 줄임.
+ */
+export function warmup(now = false) {
+  const go = () => loadConfig().then((c) => { if (!c) return; boot().then(() => storeOf()).catch(() => {}); });
+  if (now) return go();
+  const idle = globalThis.requestIdleCallback ?? ((f) => setTimeout(f, 1500));
+  idle(go, { timeout: 4000 });
 }
 
 export const currentUser = () => user;
@@ -101,7 +122,7 @@ export async function signIn() {
   try {
     await f.auth.signInWithPopup(f.a, p);
   } catch (e) {
-    if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') { await f.auth.signInWithRedirect(f.a, p); return { ok: false, why: 'redirect' }; }
+    if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') { try { sessionStorage.setItem('chimera-redirect', '1'); } catch { /* */ } await f.auth.signInWithRedirect(f.a, p); return { ok: false, why: 'redirect' }; }
     return { ok: false, why: e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request' ? 'cancel' : 'error', code: e?.code };
   }
   rememberLogin();
@@ -163,7 +184,7 @@ export async function resetPassword(email) {
 export async function deleteAccountNow() {
   if (!fb || !user) return { ok: false, why: 'noUser' };
   stopSync();
-  try { await fb.store.deleteDoc(ref()); } catch { /* 기록이 없어도 계정은 지움 */ }
+  try { await storeOf(); await fb.store.deleteDoc(ref()); } catch { /* 기록이 없어도 계정은 지움 */ }
   try { await fb.auth.deleteUser(fb.a.currentUser); } catch (e) { return fail(e, '계정을 지우지 못했어요'); }
   try { localStorage.removeItem('chimera-login'); } catch { /* */ }
   return { ok: true };
@@ -179,6 +200,7 @@ const ref = () => fb.store.doc(fb.db, 'saves', user.uid);
 
 export async function readCloud() {
   if (!fb || !user) return null;
+  await storeOf();
   const snap = await fb.store.getDoc(ref());
   if (!snap.exists()) return null;
   try { return JSON.parse(snap.data().save); } catch { return null; }
@@ -187,6 +209,7 @@ export async function readCloud() {
 export async function uploadNow(save) {
   if (!fb || !user || !save) return false;
   const p = progressOf(save);
+  await storeOf();
   await fb.store.setDoc(ref(), { save: JSON.stringify(save), at: p.at || Date.now(), stars: p.stars, cleared: p.cleared, name: shortName(user), v: 1 });
   uploadedAt = Date.now(); cloudProg = p;
   return true;

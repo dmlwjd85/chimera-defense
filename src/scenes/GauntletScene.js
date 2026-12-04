@@ -22,6 +22,7 @@ import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionS
 import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx } from './sfx.js';
 import { bgmFight } from './bgm.js';
+import { musicToggleButton } from './musicBtn.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
 import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
 import { dashPlan, dashOffset, dashBusy } from '../logic/dashMotion.js';
@@ -621,6 +622,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (m === 'all') setVibe(false); else if (m === 'sound') setMuted(true); else { setMuted(false); setVibe(true); }
       unlockAudio(); this.muteBtn.set(soundLabel()); sfx('click'); if (soundMode() === 'all') vibe(20);
     }, { depth: 1802, size: 15, tip: '소리·진동 켜기/끄기 (누를 때마다 바뀜)' });
+    // 음악만 켜기/끄기: 효과음 단추 바로 위, 같은 크기·모양. 아래 칸이 꽉 차서 옆으로 못 넣음
+    this.musicBtn = musicToggleButton(this, 770, 612, { depth: 1802, w: 52, h: 48 });
     this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
     // 배운 마법은 모두 단추로(2026-11-29 검수: 예전엔 마지막 3개만 보여 마법 8종 중 앞의 것들을 못 썼음). 4개 이상이면 2줄 작은 단추
     const sp = s.spells ?? [], many = sp.length > 3;

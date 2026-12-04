@@ -50,8 +50,8 @@ export default class StoryScene extends Phaser.Scene {
     this.shade = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.1).setDepth(5);
     this.layer = this.add.container(0, 0).setDepth(10);
     // 위쪽 이름표: 어느 판의 어떤 이야기인지
-    this.add.text(70, 16, `📖 ${stage?.name ?? ''}`, style(18, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setDepth(51);
-    this.add.text(70, 44, st.tale ?? '', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setDepth(51);
+    this.add.text(170, 16, `📖 ${stage?.name ?? ''}`, style(18, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setDepth(51);
+    this.add.text(170, 44, st.tale ?? '', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setDepth(51);
     // 아래 말 띠
     const band = this.add.graphics().setDepth(50);
     band.fillGradientStyle(0x08040e, 0x08040e, 0x08040e, 0x08040e, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);

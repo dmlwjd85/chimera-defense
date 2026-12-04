@@ -31,3 +31,17 @@ export function leaveHome(sc, activeKeys) {
 export function canPause({ phase, result, leaving, modal } = {}) {
   return phase === 'fight' && !result && !leaving && !modal;
 }
+
+/** 왼쪽 위 음악 단추를 숨길 화면. 전투(연전·예전 전투)는 아래 칸 단추만 쓰고, 로딩·오프닝은 이야기를 가리지 않게. */
+export const MUSIC_OVERLAY_HIDE = new Set(['Boot', 'Opening', 'Gauntlet', 'Battle']);
+
+/** 왼쪽 위 음악 단추를 보여줄지(HomeOverlay). 전투 중에는 숨김. */
+export function musicOverlayVisible(activeKeys) {
+  const keys = (activeKeys ?? []).filter((k) => k !== 'HomeOverlay');
+  return keys.length > 0 && !keys.some((k) => MUSIC_OVERLAY_HIDE.has(k));
+}
+
+/** 왼쪽 위 음악 단추 자리. 집 단추가 있으면 그 옆(⏸ 자리 — 전투에서는 이 단추를 숨기므로 겹치지 않음), 제목 화면은 집 단추 자리. */
+export function musicOverlayPos(activeKeys) {
+  return homeBtnVisible(activeKeys) ? { x: 80, y: 30 } : { x: 30, y: 30 };
+}

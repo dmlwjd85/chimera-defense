@@ -77,13 +77,15 @@ test('능력치: 표 배수×보정, 등급 없는 키메라는 반딧불, 끄�
   const g1 = unitStats(inst(1), D), g5 = unitStats(inst(5), D), bare = unitStats(inst(), D);
   assert.equal(bare.grade, 1); assert.equal(bare.hp, g1.hp);
   // 안쪽 곱과 예전 값을 다시 곱한 값은 반올림이 한 칸 다를 수 있음
-  assert.ok(Math.abs(g1.hp - Math.round(old.hp * G.grades[0].hp * C.statBonus)) <= 1, `${g1.hp} vs ${old.hp}`);
-  assert.ok(Math.abs(g5.hp - Math.round(old.hp * G.grades[4].hp * C.statBonus)) <= 1, `${g5.hp} vs ${old.hp}`);
+  // 2026-12-04 은하수급 키메라: galaxy 표가 있으면 그 배수
+  const hk = (g) => C.galaxy ? C.galaxy.hp[g - 1] : G.grades[g - 1].hp * C.statBonus;
+  assert.ok(Math.abs(g1.hp - Math.round(old.hp * hk(1))) <= 1, `${g1.hp} vs ${old.hp}`);
+  assert.ok(Math.abs(g5.hp - Math.round(old.hp * hk(5))) <= 1, `${g5.hp} vs ${old.hp}`);
   for (let g = 2; g <= 5; g++) {
     const a = unitStats(inst(g - 1), D), b = unitStats(inst(g), D);
     assert.ok(b.hp > a.hp && b.damage > a.damage, `등급 ${g}`);
   }
-  assert.equal(g5.ultCharge, G.grades[4].ult);
+  assert.equal(g5.ultCharge, C.galaxy ? C.galaxy.ult[4] : G.grades[4].ult);
   assert.equal(old.grade, undefined);
   assert.equal(gradeOfChimera({ kind: 'chimera', grade: 9 }, D), 5);
   assert.equal(gradeOfChimera({ kind: 'base', stage: 'spirit', grade: 4 }, D), null);
@@ -172,4 +174,17 @@ test('덱 코드: 키메라 동행 등급이 담기고, 예전 코드(등급 0)�
   assert.equal(gradeOfChimera(inst, D), 5);
   const p5 = previewStats(D, story.id, 'chimera', null, 5), p1 = previewStats(D, story.id, 'chimera', null, 1);
   assert.ok(p5.hp > p1.hp);
+});
+
+test('은하수급 키메라: 가장 낮은 등급도 재료 두 종의 은하수 영물 평균만큼(체력·초당 피해 0.9~1.1배)', () => {
+  const recs = [...D.recipes, ...(D.crossRecipes ?? [])];
+  let hp = 0, dps = 0, n = 0;
+  for (const r of recs) {
+    const c = unitStats({ kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts], grade: 1 }, D);
+    const s = r.parts.map((p) => unitStats({ kind: 'base', speciesId: p, stage: 'spirit', parts: null, grade: 5 }, D));
+    hp += c.hp / ((s[0].hp + s[1].hp) / 2);
+    dps += (c.damage / c.interval) / ((s[0].damage / s[0].interval + s[1].damage / s[1].interval) / 2); n++;
+  }
+  assert.ok(hp / n >= 0.9 && hp / n <= 1.1, `체력 ${(hp / n).toFixed(2)}`);
+  assert.ok(dps / n >= 0.9 && dps / n <= 1.1, `초당 피해 ${(dps / n).toFixed(2)}`);
 });

@@ -35,7 +35,8 @@ test('sfx: sfx.json maps every real recording, and every mapped file exists', ()
   assert.ok(Object.keys(map).length >= 50, 'too few mapped names');
   const used = new Set();
   for (const [name, d] of Object.entries(map)) {
-    assert.ok(SOUND_NAMES.includes(name), `sfx.json '${name}' has no synth fallback`);
+    // 보스 대사(vo_*, 2026-12-04)는 대신 소리 없이 파일만(voiceLine)
+    if (!name.startsWith('vo_')) assert.ok(SOUND_NAMES.includes(name), `sfx.json '${name}' has no synth fallback`);
     assert.ok(d.files.length, `${name} has no files`);
     for (const f of d.files) {
       used.add(f);
@@ -139,4 +140,17 @@ test('sfx: ui.js imports unlockAudio and sfx so every button click can run', () 
   assert.match(src, /import\s*\{[^}]*\bsfx\b[^}]*\}\s*from\s*['\"]\.\/sfx\.js['\"]/);
   assert.match(src, /unlockAudio\(\)/);
   assert.match(src, /sfx\('click'\)/);
+});
+
+test('sfx: 보스 대사 목소리는 파일과 말풍선 글자가 짝으로 있음', () => {
+  const map = applySfxConfig(cfg);
+  const text = JSON.parse(readFileSync(new URL('../public/data/text.json', import.meta.url), 'utf8'));
+  const vo = Object.keys(map).filter((n) => n.startsWith('vo_'));
+  assert.ok(vo.length >= 9);
+  for (const n of vo) {
+    const [, id, kind] = n.match(/^vo_(.+)_(enter|ult|down)$/) ?? [];
+    assert.ok(id && kind, n);
+    assert.ok(text[`bossVo.${id}.${kind}`], `글자 없음: bossVo.${id}.${kind}`);
+    for (const f of map[n].files) assert.ok(existsSync(fileURLToPath(new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url))), `missing ${f}.mp3`);
+  }
 });

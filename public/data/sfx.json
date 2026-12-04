@@ -646,6 +646,153 @@
       ],
       "db": 0,
       "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_bone_enter": {
+      "files": [
+        "voice/boss/vo_bone_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_bone_ult": {
+      "files": [
+        "voice/boss/vo_bone_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_bone_down": {
+      "files": [
+        "voice/boss/vo_bone_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_frost_enter": {
+      "files": [
+        "voice/boss/vo_frost_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_frost_ult": {
+      "files": [
+        "voice/boss/vo_frost_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_frost_down": {
+      "files": [
+        "voice/boss/vo_frost_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_lich_enter": {
+      "files": [
+        "voice/boss/vo_lich_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_lich_ult": {
+      "files": [
+        "voice/boss/vo_lich_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_lich_down": {
+      "files": [
+        "voice/boss/vo_lich_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_lava_enter": {
+      "files": [
+        "voice/boss/vo_lava_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_lava_ult": {
+      "files": [
+        "voice/boss/vo_lava_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_lava_down": {
+      "files": [
+        "voice/boss/vo_lava_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_knight_enter": {
+      "files": [
+        "voice/boss/vo_knight_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_knight_ult": {
+      "files": [
+        "voice/boss/vo_knight_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_knight_down": {
+      "files": [
+        "voice/boss/vo_knight_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_gate_enter": {
+      "files": [
+        "voice/boss/vo_gate_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_gate_ult": {
+      "files": [
+        "voice/boss/vo_gate_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_gate_down": {
+      "files": [
+        "voice/boss/vo_gate_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_mole_enter": {
+      "files": [
+        "voice/boss/vo_mole_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_mole_ult": {
+      "files": [
+        "voice/boss/vo_mole_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_mole_down": {
+      "files": [
+        "voice/boss/vo_mole_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
     }
   }
 }

@@ -62,14 +62,14 @@ export default class TitleScene extends Phaser.Scene {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('한 번 더 누르면 초기화'); }
     }, { size: 13, fill: 0x5c1f1f });
-    this.add.text(20, 20, '조작: 스페이스 소환 · 1/2 배속 · P 일시정지', style(13, '#c8d0d8', { stroke: '#0b0f14', strokeThickness: 3 })).setOrigin(0, 0.5);
+    this.add.text(20, 78, '조작: 스페이스 소환 · 1/2 배속 · P 일시정지', style(13, '#c8d0d8', { stroke: '#0b0f14', strokeThickness: 3 })).setOrigin(0, 0.5);
     this.input.keyboard.once('keydown-SPACE', () => { go(); });
     this.input.on('pointerdown', unlockAudio);
     // 최근 오류 기록(멈춤 점검용): 누르면 지움
     let errs = []; try { errs = JSON.parse(localStorage.getItem('chimera-defense-errors') || '[]'); } catch { /* */ }
     if (errs.length) {
       const e = errs[0];
-      const t = this.add.text(20, 46, `⚠ 최근 오류 ${errs.length}건 · ${e.at.slice(5, 16).replace('T', ' ')} · ${e.where} · ${e.msg}`, style(12, '#ff9f9f', { wordWrap: { width: 900 } })).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+      const t = this.add.text(20, 100, `⚠ 최근 오류 ${errs.length}건 · ${e.at.slice(5, 16).replace('T', ' ')} · ${e.where} · ${e.msg}`, style(12, '#ff9f9f', { wordWrap: { width: 900 } })).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
       t.on('pointerdown', () => { localStorage.removeItem('chimera-defense-errors'); t.destroy(); });
     }
   }

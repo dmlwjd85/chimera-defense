@@ -297,5 +297,8 @@
   "clarity.sum.dmg": "때림",
   "clarity.sum.block": "막음",
   "clarity.sum.heal": "고침",
-  "clarity.sum.taken": "맞음"
+  "clarity.sum.taken": "맞음",
+  "hud.musicTip": "음악 켜기/끄기 (효과음과 따로)",
+  "pause.musicOn": "음악 켬",
+  "pause.musicOff": "음악 끔"
 }

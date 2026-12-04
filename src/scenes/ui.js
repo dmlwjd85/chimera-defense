@@ -207,8 +207,17 @@ const PIX = {
   coin: { pal: { o: 0x3a2a08, y: 0xf2c33a, Y: 0xffe58a, d: 0xb8860b, w: 0xffffff }, rows: [
     '................', '.....oooooo.....', '...ooyyyyyyoo...', '..oyYYyyyyyydo..', '..oYwYyyyyyydo..', '.oyYYyyddyyyydo.', '.oyYyyd..dyyydo.', '.oyyyyd..dyyydo.',
     '.oyyyyyddyyyydo.', '.oyyyyyyyyyyydo.', '..oyyyyyyyyydo..', '..odyyyyyyyddo..', '...oodddddddoo..', '.....oooooo.....', '................', '................'] },
+  // 음악 켜기/끄기 단추용 음표(2026-12-04, 24칸 도트. 동그란 머리+기둥+깃발. 외부 아이콘 없음)
+  musicOn: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a }, rows: [
+    '........................', '........................', '........................', '..............oooooooooo', '..............oYYYYYYYyo', '..............ooYYYYYYYo', '..............oYoyyyyyyo', '..............oYo...oyyo',
+    '..............oYo.....o.', '..............oYo.......', '..............oYo.......', '..............oYo.......', '........ooo...oYo.......', '......oyYYYyo.oYo.......', '.....yWWWWYYYyoYo.......', '....yWWWWWYYYYoYo.......',
+    '...oyWWWWWYYYYoYo.......', '...oYYYWYYYYYYYo........', '...oyYYYYYYYYYyo........', '....yYYYYYYYYYy.........', '.....yYYYYYYYy..........', '......oyYYYyo...........', '........ooo.............', '........................'] },
+  musicOff: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a, s: 0x4a1010, r: 0xc0392b, R: 0xff8a7a }, rows: [
+    'srRrs...................', '.srRrs..................', '..srRrs.................', '...srRrs......oooooooooo', '....srRrs.....oYYYYYYYyo', '.....srRrs....ooYYYYYYYo', '......srRrs...oYoyyyyyyo', '.......srRrs..oYo...oyyo',
+    '........srRrs.oYo.....o.', '.........srRrsoYo.......', '..........srRrsYo.......', '...........srRrso.......', '........ooo.srRrs.......', '......oyYYYyosrRrs......', '.....yWWWWYYYysrRrs.....', '....yWWWWWYYYYosrRrs....',
+    '...oyWWWWWYYYYoYsrRrs...', '...oYYYWYYYYYYYo.srRrs..', '...oyYYYYYYYYYyo..srRrs.', '....yYYYYYYYYYy....srRrs', '.....yYYYYYYYy......srRr', '......oyYYYyo........srR', '........ooo...........sr', '.......................s'] },
 };
-/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화). size = 한 변 px */
+/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화 · musicOn/musicOff 음표). size = 한 변 px */
 /** 유물 아이콘(PixelLab, assets/ui/relic-<id>.png, 2026-11-27). 없으면 이모지 글자 */
 export function relicIcon(scene, r, x, y, size) {
   const key = 'relic-' + r.id;
@@ -223,9 +232,10 @@ export function pixIcon(scene, name, x, y, size) {
   const def = PIX[name], key = 'pix-' + name;
   if (!def) return null;
   if (!scene.textures.exists(key)) {
-    const P = 4, g = scene.make.graphics({ x: 0, y: 0 }, false);
+    const P = 4, cols = Math.max(...def.rows.map((r) => r.length)), rows = def.rows.length;
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
     def.rows.forEach((row, yy) => [...row].forEach((ch, xx) => { const c = def.pal[ch]; if (c != null) g.fillStyle(c, 1).fillRect(xx * P, yy * P, P, P); }));
-    g.generateTexture(key, 16 * P, 16 * P);
+    g.generateTexture(key, cols * P, rows * P);
     g.destroy();
   }
   return scene.add.image(x, y, key).setDisplaySize(size, size);

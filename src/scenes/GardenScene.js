@@ -58,9 +58,9 @@ export default class GardenScene extends Phaser.Scene {
     this.ui.forEach((o) => o.destroy()); this.ui = [];
     const slots = G.gardenSlots(this.save, this.D), next = G.starsToNextSlot(this.save, this.D);
     const bar = this.add.rectangle(640, 34, 1280, 68, 0x1a1420, 0.55).setDepth(2000);
-    const t = this.add.text(24, 16, '🍑 무릉도원', style(28, '#ffe3ef', { stroke: '#5a2040', strokeThickness: 5 })).setDepth(2001);
-    const s = this.add.text(232, 14, `🐾 ${this.g.animals.length} / ${slots}마리`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
-    const s2 = this.add.text(232, 40, next ? `⭐ 별 ${next}개 더 모으면 한 칸 더 (지금 별 ${totalStars(this.save)}개)` : '🌸 동산이 가득 열렸어요', style(13, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
+    const t = this.add.text(170, 16, '🍑 무릉도원', style(28, '#ffe3ef', { stroke: '#5a2040', strokeThickness: 5 })).setDepth(2001);
+    const s = this.add.text(400, 14, `🐾 ${this.g.animals.length} / ${slots}마리`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
+    const s2 = this.add.text(400, 40, next ? `⭐ 별 ${next}개 더 모으면 한 칸 더 (지금 별 ${totalStars(this.save)}개)` : '🌸 동산이 가득 열렸어요', style(13, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
     const b1 = button(this, 690, 34, 150, 44, '🐾 데려오기', () => this.openPicker(), { size: 17, depth: 2002 });
     const b2 = button(this, 850, 34, 150, 44, this.decor ? '✔ 다 꾸몄어요' : '🏮 꾸미기', () => this.toggleDecor(), { size: 17, depth: 2002, fill: this.decor ? 0x8a6a1a : undefined });
     const b3 = button(this, 1000, 34, 130, 44, '📸 사진', () => this.photo(), { size: 17, depth: 2002 });

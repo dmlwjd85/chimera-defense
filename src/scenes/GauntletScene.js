@@ -167,6 +167,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.relicStripKey = null; this.relicStrip = [];   // 무제한 도전: 장면을 다시 열면 유물 줄을 새로 그림(예전엔 지난 key가 남아 유물이 사라진 것처럼 보였음)
     this.rallyUi = null;   // 무제한 도전은 같은 장면을 다시 열어 이어 가므로 지난 판 버튼을 들고 오지 않게
     Object.assign(this, { cmdArmed: false, cmdMark: null, cmdLab: null, cmdTapAt: null, globeKeep: null, hidePrev: false, prevUi: null, globeSpin: false, globeSpinSess: null, globeSpinObjs: null, finishGlobeSpin: null, bigGlobe: null });   // 장면 객체는 다시 쓰이므로 판마다 비움
+    // 장면 객체는 판이 바뀌어도 다시 쓰이므로(Phaser), 이전 판의 응원·표적 장치를 매번 새로 비움(2026-12-04: 둘째 판부터 응원 막대·표적 찍기가 안 먹던 문제)
+    Object.assign(this, { cheerBound: false, cheerFn: null, clashG: null, clashBars: [], clashTexts: new Map(), clashSlots: new Map(), clashGhostT: new Map(), brawls: new Map(), cheerZones: new Map(), cheerNow: null, cheerFxAt: null, clashFinger: null, cheerNowT: null, spotShade: null, tickOn: false, tickQ: [], lessonHold: false, detailHold: false, paused: 0 });
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
@@ -296,9 +298,10 @@ export default class GauntletScene extends Phaser.Scene {
   cheerQuality(uid) { const d = Math.abs(this.cheerNeedle(uid) - this.cheerZoneOf(uid)); return d <= CHEER_T.perfect ? 'perfect' : d <= CHEER_T.zone / 2 ? 'good' : 'miss'; }
 
   bindCheer() {
-    if (this.cheerBound) return;
+    // 판이 바뀌면(장면 종료) 입력 처리기가 지워짐: 지금 장면에 이 처리기가 붙어 있을 때만 건너뜀(2026-12-04, 예전엔 cheerBound가 안 꺼져 둘째 판부터 응원·표적 찍기가 안 먹음)
+    if (this.cheerFn && this.input.listeners('pointerdown').includes(this.cheerFn)) return;
     this.cheerBound = true;
-    this.input.on('pointerdown', (p) => {
+    this.input.on('pointerdown', this.cheerFn = (p) => {
       const s = this.state;
       if (s?.phase !== 'fight') return;
       // 좌표는 화면이 아니라 장면 기준(worldX·worldY): 폰·큰 화면은 K배로 그려서 화면 좌표와 다름(2026-11-28 고침 — 폰에서 응원이 엉뚱한 데 눌리던 문제)
@@ -382,7 +385,8 @@ export default class GauntletScene extends Phaser.Scene {
   armCommand() {
     const s = this.state;
     if (s?.phase !== 'fight') return;
-    if (commandLeft(s, this.D) <= 0) { this.toast('표적은 교전마다 두 번이에요'); return; }
+    if (s.duel) { this.toast('덱 대결에서는 표적을 못 써요'); return; }
+    if (commandLeft(s, this.D) <= 0) { this.toast(`표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요`); return; }
     this.cmdArmed = !this.cmdArmed; sfx('click');
     if (this.cmdArmed) this.toast('🎯 먼저 칠 적을 톡!', '#ffb4a8');
   }
@@ -610,6 +614,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
     this.cmdBtn = button(this, 656, 662, 150, 48, '🎯 표적', () => this.armCommand(), { depth: 1802, size: 17, fill: 0x6a1d1d, stroke: 0xff8a7a, tip: '적 하나를 찍으면 다 같이 그 적부터 쳐요 (더 아프게)' });
+    this.cmdBtn.zone.on('pointerdown', () => { if (this.state?.phase === 'fight' && commandLeft(this.state, this.D) <= 0) this.armCommand(); });   // 흐려진(못 쓰는) 단추를 눌러도 이유를 알려 줌
     this.cmdG = this.add.graphics().setDepth(1490);
     // 소리 단추(2026-12-02 손맛): 🔊📳 소리+진동 → 🔊 소리만 → 🔇 둘 다 끔
     this.muteBtn = button(this, 770, 662, 52, 48, soundLabel(), () => {
@@ -686,9 +691,10 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.speedBtn.setVisible(fight);
     if (this.cmdBtn) {
-      const left = commandLeft(s, this.D), show = fight && !s.duel && !!g.command?.on;
+      const left = commandLeft(s, this.D), show = fight && !!g.command?.on;
       this.cmdBtn.setVisible(show);
-      if (show) { const lab = this.cmdArmed ? '🎯 누구부터?' : `🎯 표적 ${'●'.repeat(left)}${'○'.repeat(Math.max(0, (g.command.uses ?? 2) - left))}`; if (this.cmdLab !== lab) { this.cmdLab = lab; this.cmdBtn.set(lab); } this.cmdBtn.setEnabled(left > 0); }
+      if (show && !s.duel) { const lab = this.cmdArmed ? '🎯 누구부터?' : `🎯 표적 ${'●'.repeat(left)}${'○'.repeat(Math.max(0, (g.command.uses ?? 2) - left))}`; if (this.cmdLab !== lab) { this.cmdLab = lab; this.cmdBtn.set(lab); } this.cmdBtn.setEnabled(left > 0); }
+      if (show && s.duel) { if (this.cmdLab !== '🎯 표적 🔒') { this.cmdLab = '🎯 표적 🔒'; this.cmdBtn.set('🎯 표적 🔒'); } this.cmdBtn.setEnabled(false); }
       if (!fight || left <= 0) this.cmdArmed = false;
     }
     this.bottom.setVisible(fight); this.manaText.setVisible(fight && this.spellBtns.length > 0);

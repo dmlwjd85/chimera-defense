@@ -613,6 +613,7 @@
 - 재생 `voiceLine`(src/scenes/sfx.js): 음높이 흔들기·대신 소리 없음, 앞 대사는 끊고 새로. 판 시작 때 그 판 보스 대사 미리 받음(`warmBossVo`).
 - 만든 법: 구글 AI 스튜디오 Gemini TTS(무료 목소리 Riko·Tavi·Neno + 스타일 글) → tools/bossvoice/build.py(자르기·1.35~1.5배 빠르게·울림·-16 LUFS).
 - 2026-12-04 2차: 덤불멧돼지·박쥐왕·숲의 그림자 목소리 추가(tools/bossvoice/install.py). 나머지 7종(해골 장군·서리 망령·까막 사제·용암 바위 거인·그믐의 해골 기사·마계 문지기·땅굴 대왕)은 글자(text.json bossVo.*)만 먼저 — 목소리 파일이 없으면 말풍선만.
+- 2026-12-05 3차: 나머지 7종 목소리(해골 장군 Daro · 서리 망령 Tova · 까막 사제 Kira · 용암 바위 거인 Arlo(낮춤·울림) · 그믐의 해골 기사 Cruz · 마계 문지기 Jett(쌍둥이 겹소리) · 땅굴 대왕 Gero). 이제 보스 13종 모두 말함.
 
 ## 적 체력 숫자 (2026-12-04)
 - 모든 적 체력바 위에 남은 체력 숫자(1,833처럼). 보스 19px, 졸병 16px. 쓰러지면 사라짐(GauntletScene enemy view `hpT`).

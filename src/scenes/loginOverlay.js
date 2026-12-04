@@ -152,7 +152,7 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
     const mail = email.value.trim();
     const pw = pass.value;
     const name = nick.value.trim();
-    lock(true); setMsg('');
+    lock(true); setMsg(mode === 'signup' ? '계정을 만드는 중…' : mode === 'reset' ? '메일을 보내는 중…' : '확인하는 중…', true);   // 누르자마자 반응(2026-12-04)
     let r;
     if (mode === 'reset') {
       r = await onReset?.(mail);

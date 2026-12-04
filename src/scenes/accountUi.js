@@ -1,6 +1,6 @@
 // 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
 import { button, panel, style, modal, hideTip } from './ui.js';
-import { loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
+import { warmup, loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
 import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
 
@@ -22,7 +22,7 @@ export function accountButton(scene, x, y) {
   let alive = true;
   if (pendingToast) { const m = pendingToast; pendingToast = null; scene.time.delayedCall(400, () => toast(scene, m)); }
   b.setVisible(false);
-  loadConfig().then((c) => { if (c && alive) b.setVisible(true); });
+  loadConfig().then((c) => { if (c && alive) { b.setVisible(true); warmup(); } });   // 쉬는 틈에 로그인 코드 미리 받기
   const off = watchUser((u) => {
     if (!alive) return;
     b.set(u ? `👤 ${shortName(u)}` : '🔑 로그인');
@@ -37,6 +37,7 @@ export function accountButton(scene, x, y) {
     if (u) return showMine(scene, u);
     scene.input.keyboard.enabled = false;
     hideTip(scene);
+    warmup(true);   // 창을 여는 동안 준비
     openLoginOverlay({
       onGoogle: async () => {
         const r = await signIn();

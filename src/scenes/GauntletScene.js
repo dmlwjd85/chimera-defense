@@ -957,6 +957,8 @@ export default class GauntletScene extends Phaser.Scene {
     const bar = this.add.rectangle(-bw / 2, 48, bw, 8, e.boss ? 0xff6b5a : 0x9b6cf0).setOrigin(0, 0.5);
     const gBg = this.add.rectangle(0, 55, 66, 4, 0x000000);
     const gBar = this.add.rectangle(-33, 55, 66, 4, 0xc4a6ff).setOrigin(0, 0.5);
+    // 체력 숫자(2026-12-04 "몬스터 체력 숫자 표시해줘"): 체력바 위에 남은 체력
+    const hpT = this.add.text(0, 48, '', style(e.boss ? 19 : 16, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5, 1);
     const ELITE = { shield: '🛡정예', rage: '😡정예', regen: '💚정예', thorns: '🌵정예' };
     // 등급 색: 몸 색·이름 색·발밑 고리
     const R = e.rank ? gcfg(this.D).ranks[e.rank] : null;
@@ -973,7 +975,7 @@ export default class GauntletScene extends Phaser.Scene {
     const alive = this.state.enemies.filter((x) => !x.boss && x.hp > 0).map((x) => x.maxHp).sort((a, b) => a - b), median = alive.length ? alive[alive.length >> 1] : e.maxHp;
     const look = enemyLookOf(EL, { rank: e.rank ?? 0, elite: e.elite ?? null, tier: this.state.tier ?? null, hard: !!this.state.hard, maxHp: e.maxHp, medianHp: median, boss: !!e.boss });
     if (look.tintMix > 0.01 && rig?.view && !rig.ranked && !e.tint && !R) rig.view.tint = tintToward(parseInt((EL.tintColor ?? '#ff8f7a').slice(1), 16), look.tintMix);
-    c.add([halo, shadow, tierRing, rankRing, ring, holder, barBg, bar, gBg, gBar, name, tag].filter(Boolean));
+    c.add([halo, shadow, tierRing, rankRing, ring, holder, barBg, bar, gBg, gBar, hpT, name, tag].filter(Boolean));
     holder.y = 34;
     rig?.inst.play('idle', { loop: true });
     const at = seatXY('e', e.seat);
@@ -983,7 +985,7 @@ export default class GauntletScene extends Phaser.Scene {
     c.on('pointerout', () => this.hoverLabel('e' + e.eid, false));
     c.on('pointerup', () => { if (this.state?.phase === 'fight') this.peekLabel('e' + e.eid); });
     this.tweens.add({ targets: c, x: at.x, alpha: 1, duration: 420, ease: 'Cubic.out' });
-    return { c, rig, holder, body, bar, barBg, gBg, gBar, ring, name, tag, ox: 0, oy: 0, z: 1, lastHp: e.hp, eid: e.eid, px, size, entering: true, lunge: null, cu: null, look };
+    return { c, rig, holder, body, bar, barBg, gBg, gBar, hpT, ring, name, tag, ox: 0, oy: 0, z: 1, lastHp: e.hp, eid: e.eid, px, size, entering: true, lunge: null, cu: null, look };
   }
 
   /** 교전 중 이름표(2026-11-27 선생님 "교전 중엔 이름표 줄이거나 누를 때만 보이게"): 평소엔 이름 글자를 숨기고 체력바만 얇게. 올리거나 누르면 잠깐 전부. 정비는 지금처럼 전부. */
@@ -1368,6 +1370,7 @@ export default class GauntletScene extends Phaser.Scene {
       if ((v.lean || v.c.angle) && !v.dying && !(s.phase === 'fight' && cl) && !this.tweens.isTweening(v.c)) { v.lean = 0; v.c.setAngle(0); }
       { const fr = this.clar ? this.clar.decorate(v, this.clar.frac('e' + e.eid, e), s.phase === 'fight' && e.hp > 0 && (e.shieldLeft > 0 || e.elite === 'shield'), this.realDt || 0.016) : e.hp / e.maxHp;
         v.bar.setScale(Math.max(0, fr), 1);
+        if (v.hpT) { const n = Math.max(0, Math.ceil(e.hp)); if (v.hpN !== n) { v.hpN = n; v.hpT.setText(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')); } v.hpT.setVisible(!v.dying && e.hp > 0).setY(v.bar.y - 4); }
         this.clar?.icons(v, s.phase === 'fight' && e.hp > 0 && !v.dying ? this.clar.enemyStatus(e) : [], v.tag.y); }
       v.gBar.setScale(Math.min(1, e.gauge ?? 0), 1).setVisible(e.hp > 0);
       v.tag.setText('');
@@ -1584,12 +1587,12 @@ export default class GauntletScene extends Phaser.Scene {
 
   enemyDeath(v, e) {
     v.dying = true;
-    v.gBar.setVisible(false);
+    v.gBar.setVisible(false); v.hpT?.setVisible(false);
     this.fx.kill?.(v.c.x, v.c.y, 0, e.boss);
     sfx(e.boss ? 'bigKill' : 'kill');
     if (e.boss) { const bx = v.c.x; this.time.delayedCall(250, () => this.bossVo(e, 'down', bx)); }
     // 여운 있게(2026-11-27): 튕겨 나가며 하얗게 번쩍 → 옆으로 쓰러져 잠깐 누움 → 빛 가루가 되어 천천히 사라짐
-    v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false);
+    v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false); v.hpT?.setVisible(false);
     // 체력바 잔상·머리 위 글자·아이콘·기절 별도 같이 숨김(마지막 적은 규칙 목록에서 빠져 더는 안 고쳐지므로)
     for (const o of v.c.list) if (o.type === 'Text' || (o.type === 'Rectangle' && o.height <= 10)) o.setVisible(false);
     this.stunStars(v, false);
@@ -1614,7 +1617,7 @@ export default class GauntletScene extends Phaser.Scene {
   /** 보스가 쓰러지자 흩어지는 졸개: 깜짝 → 오른쪽(포털 쪽)으로 달아나며 흐려짐 */
   enemyFlee(v) {
     v.dying = true;
-    [v.gBar, v.bar, v.barBg, v.gBg, v.name, v.tag].forEach((o) => o?.setVisible(false));
+    [v.gBar, v.bar, v.barBg, v.gBg, v.name, v.tag, v.hpT].forEach((o) => o?.setVisible(false));
     const r = v.rig?.inst; if (r?.anims.move) { r.play('move', { loop: true }); r.timeScale = 2; r.setFacing(enemyFaceRig(v.rig, v.rig.faceId ?? v.eRef?.id, true)); }   // 등 돌려 달아남
     this.tweens.add({ targets: v.c, x: v.c.x + 420, alpha: 0, duration: 900, ease: 'Sine.in', onComplete: () => { v.c.destroy(); this.eViews.delete(v.eRef?.eid); } });
   }

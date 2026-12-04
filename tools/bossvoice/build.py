@@ -3,15 +3,32 @@ CUT = {
  'overlord': [(0, 9.46), (10.75, 13.77), (15.01, 19.85)],
  'boar':     [(0, 4.44), (5.06, 9.77), (10.53, 14.30)],
  'witch':    [(0, 4.86), (5.22, 9.66), (10.65, 14.60)],
+ 'miniboss': [(0, 2.13), (2.95, 5.03), (5.84, 9.57)],
+ 'bat':      [(0, 3.69), (4.35, 7.03), (7.74, 12.08)],
+ 'shadow':   [(0, 6.09), (6.77, 9.41), (11.2, 16.89)],
 }
 FX = {
  'overlord': 'asetrate=24000*0.9,aresample=24000,atempo=1.5,aecho=0.8:0.7:70|140:0.28|0.16',
  'boar':     'asetrate=24000*0.95,aresample=24000,atempo=1.4',
  'witch':    'atempo=1.35,aecho=0.8:0.6:45:0.18',
+ 'miniboss': 'atempo=1.2',
+ 'bat':      'atempo=1.2',
+ 'shadow':   'atempo=1.2,aecho=0.8:0.6:60:0.22',
+ 'bone':     'atempo=1.2',
+ 'frost':    'atempo=1.2,aecho=0.8:0.7:80|160:0.3|0.18',
+ 'lich':     'atempo=1.2',
+ 'lava':     'asetrate=24000*0.9,aresample=24000,atempo=1.3,aecho=0.8:0.7:60:0.2',
+ 'knight':   'atempo=1.2,aecho=0.8:0.6:50:0.15',
+ 'gate':     'atempo=1.2,asplit[a][b];[b]asetrate=24000*0.93,aresample=24000,atempo=1.0753,adelay=30[c];[a][c]amix=inputs=2:normalize=0',
+ 'mole':     'atempo=1.2',
 }
+import sys
+ONLY = sys.argv[1:]
 NAME = ['enter', 'ult', 'down']
 for b, cuts in CUT.items():
+    if ONLY and b not in ONLY: continue
     for (s, e), n in zip(cuts, NAME):
-        af = f"atrim={s}:{e},asetpts=PTS-STARTPTS,silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,{FX[b]},afade=t=in:d=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB,afade=t=in:d=0.08,areverse,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5:LRA=11"
+        sil = "silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-55dB," if b in ("shadow",) else "silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
+        af = f"atrim={s}:{e},asetpts=PTS-STARTPTS,{sil}{FX[b]},afade=t=in:d=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB,afade=t=in:d=0.08,areverse,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5:LRA=11"
         for ext, codec in (('mp3', ['-c:a', 'libmp3lame', '-b:a', '64k']), ('ogg', ['-c:a', 'libvorbis', '-q:a', '3'])):
             subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'boss_{b}_take1.wav', '-af', af, '-ar', '24000', '-ac', '1', *codec, f'out/vo_{b}_{n}.{ext}'], check=True)

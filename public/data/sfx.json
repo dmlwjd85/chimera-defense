@@ -583,6 +583,69 @@
       ],
       "db": 0,
       "ko": "보스 대사 쓰러짐"
+    },
+    "vo_miniboss_enter": {
+      "files": [
+        "voice/boss/vo_miniboss_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_miniboss_ult": {
+      "files": [
+        "voice/boss/vo_miniboss_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_miniboss_down": {
+      "files": [
+        "voice/boss/vo_miniboss_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_bat_enter": {
+      "files": [
+        "voice/boss/vo_bat_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_bat_ult": {
+      "files": [
+        "voice/boss/vo_bat_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_bat_down": {
+      "files": [
+        "voice/boss/vo_bat_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_shadow_enter": {
+      "files": [
+        "voice/boss/vo_shadow_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_shadow_ult": {
+      "files": [
+        "voice/boss/vo_shadow_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_shadow_down": {
+      "files": [
+        "voice/boss/vo_shadow_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
     }
   }
 }

@@ -26,7 +26,8 @@ export function verdictLine(D, fo) {
   return { text: `⚖ 비김 · ${shapeName(D, fo.win)}이면 유리`, col: '#d8d2c2', how };
 }
 
-function clearObjs(scene, key) { (scene[key] ?? []).forEach((o) => o?.scene && o.destroy()); scene[key] = []; }
+// 단추(button api)는 .scene이 없어서 예전엔 안 지워지고 남았음(2026-12-05 "오른쪽 아래 출발 단추가 안 사라짐") → destroy가 있으면 무조건 부름
+function clearObjs(scene, key) { (scene[key] ?? []).forEach((o) => { try { if (o && (o.scene || !('scene' in o)) && o.destroy) o.destroy(); } catch { /* 이미 지운 것 */ } }); scene[key] = []; }
 
 /** 적 자리 실루엣·바닥(대치 화면이 켜졌을 때 한 번) */
 function drawEnemyBoard(scene, seatXY, fo) {

@@ -6,6 +6,7 @@ import Phaser from 'phaser';
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
+import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, restoreRun } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
 import { encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, faceoff, seatStyles, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
@@ -183,7 +184,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ONE', () => { this.speed = 1; this.speedBtn?.set('×1'); });
     this.input.keyboard.on('keydown-TWO', () => { this.speed = 2; this.speedBtn?.set('×2'); });
     this.input.keyboard.on('keydown-THREE', () => { this.speed = 1.5; this.speedBtn?.set('×1.5'); });
-    if (this.duelIn) this.beginDuel(); else if (d?.resume) this.resumeEndless(d.resume); else if (d?.endless) this.begin(false, null, { endless: true }); else if (d?.daily) this.begin(true, null, { daily: d.daily }); else if (d?.hard != null) this.begin(!!d.hard, d.tier ?? null); else this.chooseDifficulty();
+    if (this.duelIn) this.beginDuel(); else if (d?.resume) this.resumeEndless(d.resume); else if (d?.endless) this.begin(false, null, { endless: true }); else if (d?.daily) this.begin(true, null, { daily: d.daily }); else if (d?.hard != null) this.begin(!!d.hard, d.tier ?? null); else if (d?.continueRun) this.resumeSaved(); else this.chooseDifficulty();
   }
 
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
@@ -279,8 +280,16 @@ export default class GauntletScene extends Phaser.Scene {
     ];
     const btns = [];
     const close = () => { parts.forEach((p) => p.destroy()); btns.forEach((b) => b.destroy()); };
+    // 💾 저장한 판이 있으면 맨 위에 이어 하기(새로 시작하면 지워짐)
+    const rs = savedRunOf(this.save, this.stageId);
+    if (rs) {
+      const lab = { normal: '노멀', hard: '하드', hardcore: '하드코어', god: '신계' }[rs.tier ?? (rs.hard ? 'hard' : 'normal')] ?? '';
+      const ago = Math.max(1, Math.round((Date.now() - rs.at) / 60000)), when = ago < 60 ? `${ago}분 전` : ago < 1440 ? `${Math.round(ago / 60)}시간 전` : `${Math.round(ago / 1440)}일 전`;
+      btns.push(button(this, 640, 186, 420, 44, `💾 이어 하기 · ${lab} ${rs.enc}/${rs.of}교전 (${when})`, () => { close(); this.resumeSaved(); }, { depth: 3003, size: 17, fill: 0x1d4a6a, stroke: 0x9fe0ff }));
+      add(this.add.text(640, 220, '아래에서 새로 시작하면 저장한 판은 사라져요', style(12, '#ffb0a0')).setOrigin(0.5).setDepth(3001));
+    }
     rows.forEach((r, i) => {
-      const y = 214 + i * 104;
+      const y = 214 + i * 104 + (rs ? 46 : 0);
       const b = button(this, 470, y, 220, 54, r.open ? r.label : `🔒 ${r.label}`, () => { if (!r.open) return; close(); this.begin(r.key !== 'normal', r.key === 'hardcore' || r.key === 'god' ? r.key : null); }, { depth: 3002, fill: r.open ? r.fill : 0x333333, stroke: r.stroke, size: 20 });
       b.setEnabled(r.open); btns.push(b);
       add(this.add.text(600, y - 12, r.desc, style(14, r.open ? '#f0e6d0' : '#777777', { wordWrap: { width: 350 } })).setOrigin(0, 0.5).setDepth(3001));
@@ -344,6 +353,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 일일 도전: 날짜로 정한 시드(모두 같은 적) · 주머니와 준비물은 두고 감(같은 조건)
     const seed = daily ? daily.seed : Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
     const bag = daily ? { pouch: 0, prep: null } : takeOutForRun(this.save, this.D);
+    if (!daily && !endless) clearRun(this.save);   // 새 판을 시작하면 저장해 둔 판은 지움(난이도 창에서 알림)
     writeSave(this.registry.get('storage'), this.save);
     const bo = battleOptions(this.save, this.D, this.stageId);
     // 사연 판(보통 스테이지): 사연 동물이 덱 맨 앞 칸에 꼭 서고(못 만난 동물은 손님), 체력·공격 +storyBuff%
@@ -363,6 +373,21 @@ export default class GauntletScene extends Phaser.Scene {
     // 첫 교전도 정비 화면부터: 자리·작전·다음 적을 보고 ▶ 출발
     this.state.events.length = 0;
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow('따라 해 봐요! ▶ 출발', 1170, 690, '처음 판은 하나씩 배워요'); });
+  }
+
+  /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 지우고 난이도 창으로 */
+  resumeSaved() {
+    const rs = savedRunOf(this.save, this.stageId), st = rs ? restoreRun(rs.snap, this.D) : null;
+    if (!st) { clearRun(this.save); writeSave(this.registry.get('storage'), this.save); this.toast('저장한 판을 읽지 못했어요', '#ff8a7a'); this.chooseDifficulty(); return; }
+    this.bindCheer();
+    this.state = st;
+    this.runKept = true;
+    window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
+    this.drawHud();
+    this.tut = null;
+    st.events.length = 0;
+    this.cameras.main.fadeIn(300, 0, 0, 0);
+    this.time.delayedCall(80, () => { this.showRegroup(); this.fx.banner('💾 이어 하기', '#9fe0ff', `${rs.enc}/${rs.of} 교전 뒤 정비부터`); });
   }
 
   /** 무제한 도전: 스테이지가 바뀌면 장면을 새로 열고(배경·적 그림) 하던 판을 그대로 이어 감 */
@@ -3110,6 +3135,14 @@ export default class GauntletScene extends Phaser.Scene {
   addUi(o) { this.ui.push(o); return o; }
 
   showRegroup() {
+    // 💾 6웨이브 저장(2026-12-04): 6번째 교전을 이기고 들어온 정비에서 한 번. 기기 + 로그인했으면 계정
+    { const s0 = this.state;
+      if (s0 && !this.runKept && runSaveDue(s0, { tut: !!this.tut, special: this.special })) {
+        this.runKept = true;
+        keepRun(this.save, s0);
+        writeSave(this.registry.get('storage'), this.save);
+        this.time.delayedCall(400, () => this.toast(`💾 ${RUN_SAVE_AT}웨이브 저장! 나갔다 와도 여기서 이어 해요`, '#9fe0ff'));
+      } }
     this.hideRally();   // 남은 역전 버튼이 정비 화면에 남지 않게
     if (this.leaving || this.state.phase !== 'regroup') return;
     this.meterRemember();   // 정비 중 자라면 이름·별칭을 바로 이음
@@ -3196,6 +3229,8 @@ export default class GauntletScene extends Phaser.Scene {
       this.addUi(button(this, 1056, 660, 44, 50, '?', () => this.planHelp(), { depth: 2002, size: 20, fill: 0x2a3a6a }));
     }
     this.addUi(button(this, 1170, 660, 140, 56, s.prelude ? '▶ 출발' : '다음 ▶', () => this.goNext(), { depth: 2002, fill: 0x8a6a1a, stroke: 0xffd84d, size: 22 }));
+    // 💾 저장한 바로 그 정비에서만: 저장하고 나가기(판은 끝나지 않음 — 다음에 이 스테이지 난이도 창에서 이어 하기)
+    if (this.runKept && savedRunOf(this.save, this.stageId)?.enc === s.enc) this.addUi(button(this, 930, 114, 170, 30, '💾 저장하고 나가기', () => { this.leaving = true; this.scene.start('StageSelect'); }, { depth: 2002, fill: 0x1d4a6a, stroke: 0x9fe0ff, size: 14 }));
     if (this.meterLast) this.addMeterBtn();
     if (this._foKeep) { this._foKeep = false; enterFaceoff(this, seatXY); }   // 진영 대치 화면을 보던 중이면 다시 그 화면으로
   }
@@ -3860,7 +3895,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s && s.phase !== 'ended') {
       s.phase = 'ended'; s.result = 'lose'; s.quit = true;
       if (s.duel) { const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} }); rec.losses += 1; }
-      else { s.wavesCleared = Math.round((s.enc * s.stage.waves.length) / s.plan.length); settleRun(this.save, s, this.D); }
+      else { s.wavesCleared = Math.round((s.enc * s.stage.waves.length) / s.plan.length); settleRun(this.save, s, this.D); clearRun(this.save); }
       writeSave(this.registry.get('storage'), this.save);
     }
     this.scene.start('Title');
@@ -3869,6 +3904,7 @@ export default class GauntletScene extends Phaser.Scene {
   finish() {
     this.leaving = true;
     const s = this.state;
+    if (!s.endless && !s.daily && !s.duel) clearRun(this.save);   // 판이 끝나면 저장한 판은 지움
     if (s.duel) {
       const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} });
       const win = s.result === 'clear';

@@ -300,5 +300,14 @@
   "clarity.sum.taken": "맞음",
   "hud.musicTip": "음악 켜기/끄기 (효과음과 따로)",
   "pause.musicOn": "음악 켬",
-  "pause.musicOff": "음악 끔"
+  "pause.musicOff": "음악 끔",
+  "bossVo.boss_boar.enter": "꿀꿀! 아침이 안 오면, 밤은 우리 것이지!",
+  "bossVo.boss_boar.ult": "땅울림 돌진이다! 비켜라!",
+  "bossVo.boss_boar.down": "꾸에엑… 덩굴이… 다 풀렸잖아…",
+  "bossVo.boss_witch.enter": "히히히… 내 솥에 넣을 재료가 제 발로 왔네?",
+  "bossVo.boss_witch.ult": "독안개야, 부글부글 피어올라라!",
+  "bossVo.boss_witch.down": "어머… 내 솥이… 다 식어 버렸어…",
+  "bossVo.overlord.enter": "지구의 심장… 이제 내 것이다. 크하하하!",
+  "bossVo.overlord.ult": "굶주림을 맛보아라!",
+  "bossVo.overlord.down": "따뜻하구나… 이런 거였나…"
 }

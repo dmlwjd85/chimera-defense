@@ -21,7 +21,7 @@ import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurren
 import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
-import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx } from './sfx.js';
+import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine } from './sfx.js';
 import { bgmFight } from './bgm.js';
 import { musicToggleButton } from './musicBtn.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
@@ -1031,7 +1031,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (v) this.mid.quip(this.mid.line(boss ? 'boss' : 'start'), v.c.x, 'u');
       if (boss) {
         const bv = [...this.eViews.values()].find((x) => s.enemies.find((e) => e.eid === x.eid)?.boss);
-        if (bv) this.time.delayedCall(700, () => { if (s.phase === 'fight' && s.enc === enc) this.mid.quip(this.mid.line('bossTaunt'), bv.c.x, 'e'); });
+        if (bv) this.time.delayedCall(700, () => { if (s.phase === 'fight' && s.enc === enc && !this.bossVo(bv.eid, 'enter')) this.mid.quip(this.mid.line('bossTaunt'), bv.c.x, 'e'); });
       }
     });
   }
@@ -1587,6 +1587,7 @@ export default class GauntletScene extends Phaser.Scene {
     v.gBar.setVisible(false);
     this.fx.kill?.(v.c.x, v.c.y, 0, e.boss);
     sfx(e.boss ? 'bigKill' : 'kill');
+    if (e.boss) { const bx = v.c.x; this.time.delayedCall(250, () => this.bossVo(e, 'down', bx)); }
     // 여운 있게(2026-11-27): 튕겨 나가며 하얗게 번쩍 → 옆으로 쓰러져 잠깐 누움 → 빛 가루가 되어 천천히 사라짐
     v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false);
     // 체력바 잔상·머리 위 글자·아이콘·기절 별도 같이 숨김(마지막 적은 규칙 목록에서 빠져 더는 안 고쳐지므로)
@@ -1729,7 +1730,7 @@ export default class GauntletScene extends Phaser.Scene {
         this.ticker(ev.side === 'u' ? '💥 적 브루저가 우리 뒷줄을 무너뜨림! (우리 피해 −10%)' : '💥 우리 브루저가 적 뒷줄을 무너뜨림! (적 피해 −10%)', ev.side === 'u' ? '#ff6b5a' : '#ffd84d');
         this.cameras.main.shake(260, 0.012); sfx('slam'); break;
       }
-      case 'bossWarn': this.bossWarnFx(ev); break;
+      case 'bossWarn': this.bossWarnFx(ev); if (this.time.now > (this.bossVoCd ?? 0)) { if (this.bossVo(ev.eid, 'ult')) this.bossVoCd = this.time.now + 25000; } break;   // 필살기 외침: 25초에 한 번
       case 'bossSlam': {
         this.warnUi?.forEach((o) => o.destroy()); this.warnUi = null;
         { const e = s.enemies.find((x) => x.eid === ev.eid), bv = this.eViews.get(ev.eid);
@@ -3045,12 +3046,27 @@ export default class GauntletScene extends Phaser.Scene {
     }
     return n;
   }
+  /** 보스 대사(2026-12-04 "보스대사 보이스"): 목소리 파일이 있는 보스만 소리 + 말풍선. 없으면 false(예전 말풍선 그대로) */
+  bossVo(ref, kind, atX = null) {
+    const e = typeof ref === 'object' ? ref : this.state.enemies.find((x) => x.eid === ref), eid = e?.eid, id = e?.id;
+    const key = `bossVo.${id}.${kind}`, dict = this.cache.json.get('text') ?? {}, text = dict[key] ? (this.mid?.T(key) ?? dict[key]) : null;
+    if (!id || !text || !this.mid) return false;
+    voiceLine(`vo_${id}_${kind}`);
+    const x = atX ?? this.eViews.get(eid)?.c.x;
+    if (x != null) this.mid.quip(text, x, 'e');
+    return true;
+  }
+  /** 이 판 보스 대사 파일을 미리 받아 둠 */
+  warmBossVo() {
+    try { const ids = new Set((this.state.plan ?? []).flatMap((p) => p.ids ?? []).filter((i) => this.D.enemyById[i]?.boss)); warmSfx([...ids].flatMap((i) => ['enter', 'ult', 'down'].map((k) => `vo_${i}_${k}`))); } catch { /* 못 받아도 말풍선은 나옴 */ }
+  }
   /** 덱·출전·대기 동물의 울음 파일을 미리 받아 둠 */
   warmVoices() {
     try {
       const s = this.state, ids = new Set((s.pool ?? []).filter((x) => typeof x === 'string'));
       for (const u of [...(s.field ?? []), ...(s.bench ?? [])].filter(Boolean)) ids.add(u.kind === 'chimera' ? this.D.recipeById?.[u.speciesId]?.look ?? u.parts?.[0] : u.speciesId);
       // 전투 때림 소리(실제 녹음, 2026-12-03)도 첫 교전 전에 받아 둠: 처음 몇 번이 합성음으로 나지 않게
+      this.warmBossVo();
       warmSfx([...[...ids].map((i) => 'voice_' + i), 'hit', 'slam', 'slash', 'shoot', 'hurt', 'down', 'clash', 'clang', 'dodge', 'matBone', 'matStone', 'matMetal', 'matSoft', 'wave', 'boss', 'bigKill', 'clear', 'lose', 'click']);
     } catch { /* 못 받아도 대신 소리 */ }
   }

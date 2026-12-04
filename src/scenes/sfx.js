@@ -376,6 +376,28 @@ export function sfx(name, db = 0) {
   } catch { /* ignore audio errors */ }
 }
 
+/** 보스 대사 목소리(2026-12-04): 파일만 재생(음높이 흔들기·대신 소리 없음), 앞 대사가 남아 있으면 끊고 새로. 파일이 아직 없으면 false */
+let voSrc = null;
+export function voiceLine(name, db = 0) {
+  if (muted) return false;
+  const c = ensure();
+  if (!c) { SFX_PLAYS.push(name); return false; }
+  if (c.state !== 'running') return false;
+  loadAll();
+  const p = pickBuffer(name);
+  if (!p) return false;
+  try {
+    try { voSrc?.stop(); } catch { /* 이미 끝남 */ }
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = p.b; g.gain.value = Math.pow(10, ((p.db ?? 0) + db) / 20);
+    src.connect(g); g.connect(master); src.start(ctx.currentTime);
+    voSrc = src; src.onended = () => { if (voSrc === src) voSrc = null; };
+    SFX_PLAYS.push(name);
+    if (typeof window !== 'undefined' && window.__sfxLog) window.__sfxLog.push({ name, file: true, fileName: p.file });
+    return true;
+  } catch { return false; }
+}
+
 /** 곧 쓸 소리 파일을 미리 받아 둠(첫 울음이 대신 소리로 나지 않게). 소리를 내지는 않음 */
 export function warmSfx(names) {
   try { if (!ensure()) return; loadAll(); for (const n of names ?? []) { const m = SFX_MAP[n]; if (m) for (const f of m.files) loadQ.want(f, true); } } catch { /* 못 받아도 대신 소리 */ }

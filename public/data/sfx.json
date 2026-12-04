@@ -520,6 +520,69 @@
         "real/matSoft_2"
       ],
       "db": 0
+    },
+    "vo_boss_boar_enter": {
+      "files": [
+        "voice/boss/vo_boar_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_boar_ult": {
+      "files": [
+        "voice/boss/vo_boar_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_boar_down": {
+      "files": [
+        "voice/boss/vo_boar_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_witch_enter": {
+      "files": [
+        "voice/boss/vo_witch_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_boss_witch_ult": {
+      "files": [
+        "voice/boss/vo_witch_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_boss_witch_down": {
+      "files": [
+        "voice/boss/vo_witch_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
+    },
+    "vo_overlord_enter": {
+      "files": [
+        "voice/boss/vo_overlord_enter"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장"
+    },
+    "vo_overlord_ult": {
+      "files": [
+        "voice/boss/vo_overlord_ult"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기"
+    },
+    "vo_overlord_down": {
+      "files": [
+        "voice/boss/vo_overlord_down"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐"
     }
   }
 }

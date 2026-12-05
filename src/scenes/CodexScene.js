@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { button, title, style, panel, unitToken, speciesImage } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
-import { ULTS, tuneOf, gcfg } from '../logic/gauntlet.js';
+import { ULTS, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
+import { mcfg } from '../logic/matchup.js';
 import { ultInfo } from '../logic/ultimates.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
@@ -105,6 +106,9 @@ export default class CodexScene extends Phaser.Scene {
     let y = 228;
     const row = (icon, label, text, col = '#efe3c8') => { add(this.add.text(230, y, `${icon} ${label}`, style(14, '#9fd8ff'))); const o = add(this.add.text(340, y, text, style(14, col, { wordWrap: { width: 540 } }))); y += Math.max(24, o.height + 6); };
     row('🏡', '사는 곳', u.eco.home); row('🍽', '먹이', u.eco.diet); row('⚠', '천적', u.eco.foes); row('💡', '한마디', u.eco.fact);
+    { const M = mcfg(D), H = M.hits[M.hitOf[u.id]], B = (l) => l.map((b) => `${M.bodies[b].icon}${M.bodies[b].name}`).join('·') || '없음', cu = CLASH_ULT[u.id];
+      if (H) row(H.icon, H.name, `잘 들음 ${B(H.strong)}  /  안 들음 ${B(H.weak)}`, '#ffe6b0');
+      if (cu) row('⚡', '힘싸움', `${cu.name} — ${cu.desc}`, '#ffb84d'); }
     y += 6; add(this.add.text(230, y, '🔗 먹이사슬과 인연', style(15, '#ffe6b0'))); y += 26;
     const rel = D.lore.bonds.filter((b) => b.pair.includes(u.id));
     if (!rel.length) { add(this.add.text(240, y, '아직 알려진 인연 없음.', style(13, '#8fa1b3'))); y += 22; }
@@ -202,7 +206,11 @@ export default class CodexScene extends Phaser.Scene {
     const tn = tuneOf({ kind: 'base', speciesId: u.id }, gcfg(D));
     if (tn) { add(this.add.text(560, 480, `👍 잘하는 것  ${tn.pro}`, style(16, '#7CFC9A', { wordWrap: { width: 560 } }))); add(this.add.text(560, 514, `👎 약한 것  ${tn.con}`, style(16, '#ffb27a', { wordWrap: { width: 560 } }))); }
     const ROLE = { bruiser: '🛡 막는 친구', dealer: '⚔ 때리는 친구', technician: '🎯 재주꾼', buffer: '📣 응원하는 친구' };
-    add(this.add.text(560, 560, `${ROLE[u.role] ?? ''}  ·  ${D.config.elements.defs[u.element]?.icon ?? ''} ${D.config.elements.defs[u.element]?.name ?? ''}`, style(16, '#d4b06a')));
+    // 때리는 유형·힘싸움 필살기(2026-12-05)
+    { const M = mcfg(D), H = M.hits[M.hitOf[u.id]], B = (l) => l.map((b) => `${M.bodies[b].icon}${M.bodies[b].name}`).join('·') || '없음';
+      add(this.add.text(560, 560, `${ROLE[u.role] ?? ''}  ·  ${H ? `${H.icon} ${H.name}` : ''}  ·  ${D.config.elements.defs[u.element]?.icon ?? ''} ${D.config.elements.defs[u.element]?.name ?? ''}`, style(16, '#d4b06a')));
+      if (H) add(this.add.text(560, 588, `잘 들음 ${B(H.strong)}  /  안 들음 ${B(H.weak)}`, style(15, '#e8dcc0')));
+      const cu = CLASH_ULT[u.id]; if (cu) add(this.add.text(560, 616, `⚡ 힘싸움 필살기  ${cu.name} — ${cu.desc}`, style(15, '#ffb84d', { wordWrap: { width: 600 } }))); }
     const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); this.detail = null; };
     const cb = button(this, 1130, 90, 48, 48, '✕', close, { depth: 3003, size: 20 });
     this.detail = [...objs, { destroy: () => cb.destroy() }];

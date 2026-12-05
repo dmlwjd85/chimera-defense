@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { loadData } from './helpers.js';
-import { CODEX_SFX, chimeraHeadSpecies, codexSfxName, codexSfxFiles } from '../src/logic/codexSfx.js';
+import { CODEX_SFX, chimeraHeadSpecies, namedAnimalsInTitle, codexSfxName, codexSfxFiles } from '../src/logic/codexSfx.js';
 import { applySfxConfig, playCodexSfx, voiceLine, SFX_PLAYS, _resetSfxRuntime } from '../src/scenes/sfx.js';
 
 const D = loadData();
@@ -54,24 +54,57 @@ test('이야기 키메라 7종은 도감 카드 얼굴 동물의 울음이다', 
   assert.notEqual(D.recipeById.bullfrog.parts[0], 'frog');
 });
 
-test('자동 키메라는 look(힘이 센 쪽 모습)의 울음을 고른다', () => {
-  const samples = ['auto_bear_fox', 'auto_fox_tiger', 'auto_bear_bison'];
-  for (const id of samples) {
+test('자동 키메라는 더 센 쪽(look)이 기본이고, 이름에 동물이 하나만 있으면 그 동물이 얼굴이다', () => {
+  // 이름에 곰이 있고 look도 곰 → 그대로 곰
+  assert.equal(D.recipeById.auto_bear_fox.name, '헛꾀곰');
+  assert.equal(chimeraHeadSpecies(D.recipeById.auto_bear_fox, D), 'bear');
+  // 이름에 동물 이름이 없음 → look
+  assert.equal(chimeraHeadSpecies(D.recipeById.auto_fox_tiger, D), 'tiger'); // 호가호위
+  assert.equal(chimeraHeadSpecies(D.recipeById.auto_bear_bison, D), 'bison'); // 꾸벅소
+  // 이름과 look이 다르면 이름을 따름
+  const nameWins = {
+    auto_bison_fox: 'fox',      // 쿵쿵여우, look 들소
+    auto_fox_monkey: 'fox',     // 말썽여우, look 원숭이
+    auto_bear_eagle: 'bear',    // 날곰, look 독수리
+    auto_eagle_fox: 'fox',      // 하늘여우, look 독수리
+    auto_ant_fox: 'fox',        // 부지런여우, look 개미
+    auto_crow_dog: 'dog',       // 개까비, look 까마귀
+    auto_ant_bison: 'ant',      // 황소개미, look 들소
+    auto_eagle_wolf: 'wolf',    // 하늘늑대, look 독수리
+    auto_ant_eagle: 'ant',      // 날개미, look 독수리
+    auto_ant_frog: 'ant',       // 개굴개미, look 개구리
+    auto_dog_frog: 'dog',       // 개굴멍, look 개구리
+  };
+  for (const [id, head] of Object.entries(nameWins)) {
     const r = D.recipeById[id];
-    assert.ok(r?.look, `look 없음 ${id}`);
-    assert.equal(chimeraHeadSpecies(r), r.look);
-    assert.equal(codexSfxName('chimera', id, D), `voice_${r.look}`);
+    assert.ok(r, `레시피 없음 ${id}`);
+    assert.notEqual(r.look, head, `${id} look이 이미 ${head}`);
+    assert.equal(chimeraHeadSpecies(r, D), head, `${id} ${r.name}`);
+    assert.equal(codexSfxName('chimera', id, D), `voice_${head}`);
   }
-  // 표에 없는 자동 키메라도 look 으로 연결되고, 그 울음 파일이 있다
   const autos = [...D.recipes, ...D.crossRecipes].filter((r) => r.auto);
   assert.ok(autos.length > 0);
   for (const r of autos) {
+    const head = chimeraHeadSpecies(r, D);
     const name = codexSfxName('chimera', r.id, D);
-    assert.equal(name, `voice_${r.look}`);
+    assert.equal(name, `voice_${head}`);
     const files = codexSfxFiles(name, sfxCfg);
-    assert.ok(files.length, `${r.id} look=${r.look} 파일 매핑 없음`);
+    assert.ok(files.length, `${r.id} head=${head} 파일 매핑 없음`);
     for (const f of files) assert.ok(existsSync(oggOf(f)), `없는 파일 ${f}.ogg`);
   }
+});
+
+test('이름에 두 동물이 다 있거나 없으면 look을 쓰고, 짧은 이름(개)이 긴 이름(개구리)에 겹치지 않는다', () => {
+  const u = D.unitById;
+  assert.deepEqual(namedAnimalsInTitle('헛꾀곰', ['bear', 'fox'], u), ['bear']);
+  assert.deepEqual(namedAnimalsInTitle('호가호위', ['fox', 'tiger'], u), []);
+  assert.deepEqual(namedAnimalsInTitle('개구리개', ['dog', 'frog'], u).sort(), ['dog', 'frog']);
+  // '개구리' 안의 '개'는 세지 않음 → 개구리만
+  assert.deepEqual(namedAnimalsInTitle('개구리', ['dog', 'frog'], u), ['frog']);
+  const both = { id: 'fake_both', name: '개구리개', parts: ['dog', 'frog'], look: 'frog' };
+  assert.equal(chimeraHeadSpecies(both, D), 'frog');
+  const none = { id: 'fake_none', name: '호가호위', parts: ['fox', 'tiger'], look: 'tiger' };
+  assert.equal(chimeraHeadSpecies(none, D), 'tiger');
 });
 
 test('보스는 등장 소리를 쓰고, 일반 적·없는 id는 조용히 null', () => {

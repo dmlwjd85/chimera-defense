@@ -1,5 +1,6 @@
 // 덱 대결(1안): 내 대표 덱 코드 만들기 · 친구 덱 코드 넣기 · 전적. 서버 없이 코드만 주고받음.
 // 덱은 싱글 스토리에서 해금한 동물만(레벨 단계, 성장기까지). 대결에서는 마법·유물·금화 없음, 3판 2선승.
+import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage, unitToken } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -31,7 +32,7 @@ export default class DuelScene extends Phaser.Scene {
     this.add.text(640, 78, '내 덱을 코드로 친구에게 주고, 친구 코드를 넣어 그 덱과 3판 2선승으로 싸워요', style(15, '#d8d2c2')).setOrigin(0.5);
     this.layer = [];
     this.paint(d?.last ?? null);
-    button(this, 120, 676, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
+    button(this, 120, 686, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
   }
 
   save() { writeSave(this.registry.get('storage'), this.S); }
@@ -45,7 +46,7 @@ export default class DuelScene extends Phaser.Scene {
     const add = (o) => { this.layer.push(o); return o; };
     const { D, S } = this;
     // ---- 왼쪽: 내 대표 덱 ----
-    add(panel(this, 40, 100, 590, 560));
+    add(panel(this, 40, 100, 590, 552));
     add(this.add.text(64, 116, '🐾 내 대표 덱 (해금한 동물만)', style(20, '#ffe6b0')));
     const deck = myDuelDeck(S, D);
     deck.forEach((u, i) => {
@@ -55,7 +56,7 @@ export default class DuelScene extends Phaser.Scene {
     });
     // ---- 동행 칸(2026-11-29): 해금한 신화급·키메라 한 마리. 덱 6마리와 따로 한 칸 ----
     const comps = myCompanions(S, D), comp = duelCompanion(S, D);
-    add(this.add.rectangle(335, 410, 550, 92, 0x2a2140, 0.85).setStrokeStyle(2, comp ? 0xffd84d : 0x6a5a8a));
+    add(this.add.rectangle(335, 410, 550, 92, 0x2a2140, 0.85).setStrokeStyle(BORDER.outline, comp ? PAL.gold : 0x6a5a8a));
     add(this.add.text(72, 370, '🤝 동행 한 마리 (해금한 신화급·키메라)', style(15, '#ffd84d')));
     if (comp) {
       const inst = companionInst(D, comp);
@@ -74,7 +75,7 @@ export default class DuelScene extends Phaser.Scene {
     add(this.add.text(335, 566, code, style(comp ? 22 : 26, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
     add(button(this, 335, 622, 200, 38, '📋 코드 복사', async () => { try { await navigator.clipboard.writeText(code); this.toast('복사했어요! 친구에게 알려 주세요'); } catch { this.toast('복사가 안 되면 칠판에 적어 주세요'); } sfx('click'); }, { size: 15, fill: 0x2e5a3a }));
     // ---- 오른쪽: 친구 덱과 싸우기 ----
-    add(panel(this, 650, 100, 590, 560));
+    add(panel(this, 650, 100, 590, 552));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
     if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
     add(button(this, 945, 200, 280, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));
@@ -86,7 +87,7 @@ export default class DuelScene extends Phaser.Scene {
       if (!dec.error) dec.deck.forEach((u, k) => { const im = speciesImage(this, u.id, u.stage, 690 + k * 34, y + 30, 30); if (im) add(im); });
       if (!dec.error && dec.companion) { const ci = companionInst(D, dec.companion); if (ci) { const t = add(unitToken(this, { ...ci, stats: {} }, D)); t.setPosition(690 + dec.deck.length * 34 + 6, y + 30).setScale(0.5); add(this.add.text(690 + dec.deck.length * 34 + 22, y + 22, '🤝', style(12, '#ffd84d'))); } }
       add(this.add.text(900, y + 6, `${f.w}승 ${f.l}패 · ${PLAN_LABEL[dec.plan] ?? ''}`, style(13, '#cfe8ff')));
-      add(button(this, 1150, y + 20, 130, 40, '▶ 대결', () => this.fight(c), { size: 16, fill: 0x8a6a1a, stroke: 0xffd84d }));
+      add(button(this, 1150, y + 20, 130, 40, '▶ 대결', () => this.fight(c), { size: 16, fill: 0x8a6a1a, stroke: PAL.gold }));
     });
   }
 

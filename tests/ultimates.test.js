@@ -127,6 +127,22 @@ test('마법마다 재사용 대기가 따로 돌고, 마력이 모자라면 못
   st.time += 20; assert.equal(spellCdLeft(st, 'meteor'), 0);
 });
 
+test('못 쓰는 마법(마력 부족·재사용 대기·전투 아님)을 눌러도 마력·대기·적 체력이 그대로', () => {
+  const snap = (st) => JSON.stringify({ mana: st.mana, cd: st.spellCd, cds: st.spellCds ?? null, hp: st.enemies.map((e) => e.hp) });
+  let st = fight(); st.mana = 5;
+  let before = snap(st);
+  for (const id of SPELLS().map((s) => s.id)) { const r = castG(st, D, id); assert.equal(r.ok, false); assert.equal(r.reason, 'mana'); }
+  assert.equal(snap(st), before, '마력 부족: 아무것도 안 변함');
+  st = fight(); assert.ok(castG(st, D, 'meteor').ok);
+  const manaAfter = st.mana; before = snap(st);
+  assert.equal(castG(st, D, 'meteor').ok, false);
+  assert.equal(st.mana, manaAfter, '재사용 대기: 마력 안 깎임');
+  assert.equal(snap(st), before);
+  st = fight(); st.phase = 'regroup'; before = snap(st);
+  assert.equal(castG(st, D, 'guard').ok, false);
+  assert.equal(snap(st), before, '전투 아님: 안 변함');
+});
+
 test('마법 효과: 별똥별=앞줄 피해, 사슬=뒷줄 먼저+기절, 덤불=앞줄 묶기, 모래시계=느림, 되돌이 바람=게이지 0', () => {
   let st = fight(); st.spellCd = 0;
   const hp0 = st.enemies.map((e) => e.hp); castG(st, D, 'meteor');

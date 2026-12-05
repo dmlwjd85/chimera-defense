@@ -871,7 +871,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   toast(msg, color = '#ffd84d') {
     this.toastT?.destroy();
-    this.toastT = this.add.text(640, 110, msg, style(20, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(2600);
+    this.toastT = this.add.text(640, 124, msg, style(18, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(2600);
     this.tweens.add({ targets: this.toastT, alpha: 0, delay: 900, duration: 400 });
   }
 
@@ -2183,7 +2183,7 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- 도움 효과(2026-11-28 "서포트 스킬이 어떤 영향을 주는지 체감되게"): 회복·보호막·버프·빨라짐·이상 해제·부활 ----------
   /** 글자 예산과 따로 띄우는 짧은 표시(숫자·그림 글자) */
   pop(x, y, msg, color = '#ffffff', size = 16, rise = 26, hold = 520) {
-    const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1710).setScale(0.6);
+    const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1710).setScale(Math.max(0.6, 14 / Math.max(14, size)));
     this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.out' });
     this.tweens.add({ targets: t, y: y - rise, alpha: 0, delay: hold, duration: 380, onComplete: () => t.destroy() });
     return t;

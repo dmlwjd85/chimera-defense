@@ -57,7 +57,7 @@ export default class StoryScene extends Phaser.Scene {
     band.fillGradientStyle(0x08040e, 0x08040e, 0x08040e, 0x08040e, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);
     band.lineStyle(2, 0xd4b06a, 0.7).lineBetween(260, 592, 1020, 592);
     this.caption = this.add.text(640, 650, '', style(25, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
-    this.pageNo = this.add.text(640, 578, '', style(13, '#d4b06a')).setOrigin(0.5).setDepth(51);
+    this.pageNo = this.add.text(640, 578, '', style(14, '#ffd95e', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setDepth(51);
     this.hint = this.add.text(1240, 700, '누르면 다음 ▶', style(13, '#cfd8dc')).setOrigin(1, 0.5).setDepth(51);
     this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
     button(this, 1180, 36, 140, 40, '건너뛰기 ⏭', () => this.finish(), { size: 15, depth: 60 });
@@ -92,7 +92,7 @@ export default class StoryScene extends Phaser.Scene {
   }
 
   emote(x, y, ch, size = 34) {
-    const t = this.add.text(x, y, ch, style(size)).setOrigin(0.5).setDepth(20);
+    const t = this.add.text(x, y, ch, style(size, '#fff8ee', { stroke: '#1c1024', strokeThickness: 5 })).setOrigin(0.5).setDepth(20);
     this.extra.push(t);
     this.tweens.add({ targets: t, y: y - 10, duration: 420, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     return t;

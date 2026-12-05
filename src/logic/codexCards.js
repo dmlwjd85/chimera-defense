@@ -29,6 +29,8 @@ export const CODEX_CARDS = {
     'auto_ant_frog', 'auto_dog_frog', 'auto_frog_monkey', 'auto_dog_grasshopper', 'auto_grasshopper_monkey',
     'auto_ant_dog',
   ],
+  // 보스 카드(2026-12-06, 굶주린 왕 D안): 도감 '적' 탭에서 찾은 보스 칸 그림 + 누르면 큰 카드. 실루엣은 없음(못 찾은 칸은 예전처럼 초상화를 검게)
+  boss: ['overlord'],
 };
 
 const KINDS = { spirits: 'spirit', chimeras: 'chimera' };
@@ -66,6 +68,7 @@ export function codexBigCard(kind, id) {
 
 /** 미발견 실루엣 경로(카드가 없거나 건너뛰는 칸은 null) */
 export function codexSilPath(kind, id) {
+  if (kind === 'boss') return null;
   if (!CODEX_CARDS[kind]?.includes(id) || CODEX_SIL_SKIP[kind]?.includes(id)) return null;
   return `assets/codex/sil/${kind}-${id}.webp`;
 }

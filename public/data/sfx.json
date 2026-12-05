@@ -793,6 +793,279 @@
       ],
       "db": 0,
       "ko": "보스 대사 쓰러짐"
+    },
+    "vo_boss_mole_t1": {
+      "files": [
+        "voice/boss/vo_mole_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_mole_t2": {
+      "files": [
+        "voice/boss/vo_mole_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_mole_t3": {
+      "files": [
+        "voice/boss/vo_mole_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_gate_t1": {
+      "files": [
+        "voice/boss/vo_gate_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_gate_t2": {
+      "files": [
+        "voice/boss/vo_gate_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_gate_t3": {
+      "files": [
+        "voice/boss/vo_gate_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_knight_t1": {
+      "files": [
+        "voice/boss/vo_knight_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_knight_t2": {
+      "files": [
+        "voice/boss/vo_knight_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_knight_t3": {
+      "files": [
+        "voice/boss/vo_knight_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_lava_t1": {
+      "files": [
+        "voice/boss/vo_lava_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_lava_t2": {
+      "files": [
+        "voice/boss/vo_lava_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_lava_t3": {
+      "files": [
+        "voice/boss/vo_lava_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_lich_t1": {
+      "files": [
+        "voice/boss/vo_lich_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_lich_t2": {
+      "files": [
+        "voice/boss/vo_lich_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_lich_t3": {
+      "files": [
+        "voice/boss/vo_lich_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_frost_t1": {
+      "files": [
+        "voice/boss/vo_frost_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_frost_t2": {
+      "files": [
+        "voice/boss/vo_frost_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_frost_t3": {
+      "files": [
+        "voice/boss/vo_frost_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_bone_t1": {
+      "files": [
+        "voice/boss/vo_bone_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_bone_t2": {
+      "files": [
+        "voice/boss/vo_bone_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_bone_t3": {
+      "files": [
+        "voice/boss/vo_bone_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_shadow_t1": {
+      "files": [
+        "voice/boss/vo_shadow_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_shadow_t2": {
+      "files": [
+        "voice/boss/vo_shadow_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_shadow_t3": {
+      "files": [
+        "voice/boss/vo_shadow_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_bat_t1": {
+      "files": [
+        "voice/boss/vo_bat_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_bat_t2": {
+      "files": [
+        "voice/boss/vo_bat_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_bat_t3": {
+      "files": [
+        "voice/boss/vo_bat_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_miniboss_t1": {
+      "files": [
+        "voice/boss/vo_miniboss_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_miniboss_t2": {
+      "files": [
+        "voice/boss/vo_miniboss_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_miniboss_t3": {
+      "files": [
+        "voice/boss/vo_miniboss_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_boar_t1": {
+      "files": [
+        "voice/boss/vo_boar_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_boar_t2": {
+      "files": [
+        "voice/boss/vo_boar_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_boar_t3": {
+      "files": [
+        "voice/boss/vo_boar_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_boss_witch_t1": {
+      "files": [
+        "voice/boss/vo_witch_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_boss_witch_t2": {
+      "files": [
+        "voice/boss/vo_witch_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_boss_witch_t3": {
+      "files": [
+        "voice/boss/vo_witch_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
+    },
+    "vo_overlord_t1": {
+      "files": [
+        "voice/boss/vo_overlord_t1"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1"
+    },
+    "vo_overlord_t2": {
+      "files": [
+        "voice/boss/vo_overlord_t2"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2"
+    },
+    "vo_overlord_t3": {
+      "files": [
+        "voice/boss/vo_overlord_t3"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3"
     }
   }
 }

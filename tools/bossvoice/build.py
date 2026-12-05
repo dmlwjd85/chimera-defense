@@ -7,7 +7,7 @@ CUT = {
  'bat':      [(0, 3.69), (4.35, 7.03), (7.74, 12.08)],
  'shadow':   [(0, 6.09), (6.77, 9.41), (11.2, 16.89)],
  'bone':     [(0, 4.35), (4.78, 7.22), (7.9, 12.27)],
- 'frost':    [(0, 4.26), (5.62, 7.97), (8.83, 12.64)],
+ 'frost':    [(0, 5.6), (5.7, 9.6), (9.9, 15.4)],
  'lich':     [(0, 4.39), (4.75, 8.10), (8.77, 12.86)],
  'lava':     [(0, 4.14), (5.55, 10.17), (11.06, 15.78)],
  'knight':   [(0, 5.14), (5.97, 9.46), (10.34, 16.04)],
@@ -30,12 +30,30 @@ FX = {
  'mole':     'atempo=1.2',
 }
 import sys
-ONLY = sys.argv[1:]
+ONLY = [a for a in sys.argv[1:] if not a.startswith('--')]
 NAME = ['enter', 'ult', 'down']
+CUT_T = {
+ 'mole':   [(0, 2.55), (2.6, 4.6), (4.72, 6.91)],
+ 'gate':   [(0, 2.05), (2.63, 4.69), (5.37, 8.44)],
+ 'knight': [(0, 2.04), (2.56, 4.63), (5.15, 8.06)],
+ 'lava':   [(0, 4.3), (4.84, 8.67), (9.82, 15.19)],
+ 'lich':   [(0, 3.86), (3.95, 6.05), (6.54, 9.82)],
+ 'frost':  [(15.5, 19.4), (19.4, 22.8), (22.9, 27.06)],
+ 'bone':   [(0, 3.6), (3.95, 6.3), (6.4, 9.66)],
+ 'shadow': [(0, 3.6), (4.1, 6.3), (7.0, 9.63)],
+ 'bat':    [(0, 3.22), (3.3, 5.55), (5.6, 8.54)],
+ 'miniboss': [(0, 2.25), (2.35, 3.8), (4.0, 5.66)],
+ 'boar':   [(0, 3.1), (3.2, 6.2), (6.5, 9.35)],
+ 'witch':  [(0, 3.5), (5.2, 7.6), (7.7, 10.13)],
+ 'overlord': [(0, 5.0), (5.3, 10.1), (10.2, 14.93)],
+}
+TAUNT = '--taunt' in sys.argv
+if TAUNT:
+    CUT = CUT_T; NAME = ['t1', 't2', 't3']
 for b, cuts in CUT.items():
     if ONLY and b not in ONLY: continue
     for (s, e), n in zip(cuts, NAME):
         sil = "silenceremove=stop_periods=-1:stop_duration=0.2:stop_threshold=-55dB," if b in ("shadow",) else "silenceremove=stop_periods=-1:stop_duration=0.12:stop_threshold=-42dB,"
         af = f"atrim={s}:{e},asetpts=PTS-STARTPTS,{sil}{FX[b]},afade=t=in:d=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB,afade=t=in:d=0.08,areverse,apad=pad_dur=0.15,loudnorm=I=-16:TP=-1.5:LRA=11"
         for ext, codec in (('mp3', ['-c:a', 'libmp3lame', '-b:a', '64k']), ('ogg', ['-c:a', 'libvorbis', '-q:a', '3'])):
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', f'boss_{b}_take1.wav', '-af', af, '-ar', '24000', '-ac', '1', *codec, f'out/vo_{b}_{n}.{ext}'], check=True)
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', (f'tt_{b}.wav' if TAUNT else f'boss_{b}_take1.wav'), '-af', af, '-ar', '24000', '-ac', '1', *codec, f'out/vo_{b}_{n}.{ext}'], check=True)

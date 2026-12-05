@@ -5,7 +5,28 @@
 import { raidElement } from './raid.js';
 
 const DEF = {
-  strong: 1.6, weak: 0.5, eStrong: 1.45, eWeak: 0.7, prey: 1.35, fear: 0.75, stageShare: 0.7,
+  // 2026-12-05 "때리는 유형을 주된 상성으로, 속성은 약하게": 속성은 ×1.1 / ×0.9만 남김(예전 1.6 / 0.5)
+  strong: 1.1, weak: 0.9, eStrong: 1.1, eWeak: 0.9,
+  // 때리는 유형(동물) × 몸(적): 강하면 hitStrong, 약하면 hitWeak. 키메라는 두 재료 중 나은 쪽, 둘 다 약해야 약함
+  hitStrong: 1.3, hitWeak: 0.75,
+  hits: {
+    claw: { icon: '🐾', name: '발톱', strong: ['fur'], weak: ['stone'] },
+    fang: { icon: '🦷', name: '이빨', strong: ['fur', 'soft'], weak: ['bone'] },
+    fist: { icon: '👊', name: '주먹', strong: ['bone', 'stone'], weak: ['ghost'] },
+    horn: { icon: '🐏', name: '뿔', strong: ['stone', 'bone'], weak: ['soft'] },
+    throw: { icon: '🪶', name: '던지기', strong: ['wing'], weak: ['stone'] },
+    sting: { icon: '💧', name: '침', strong: ['soft'], weak: ['bone', 'ghost'] },
+    spirit: { icon: '✨', name: '기운', strong: ['ghost'], weak: [] },
+  },
+  bodies: {
+    fur: { icon: '🧶', name: '털가죽' }, stone: { icon: '🪨', name: '돌' }, bone: { icon: '🦴', name: '뼈' },
+    ghost: { icon: '👻', name: '넋' }, wing: { icon: '🪽', name: '날개' }, soft: { icon: '🍄', name: '물렁' },
+  },
+  hitOf: { bear: 'fist', rabbit: 'fist', tiger: 'claw', eagle: 'claw', wolf: 'fang', dog: 'fang', bison: 'horn', bighorn: 'horn',
+    crow: 'throw', monkey: 'throw', frog: 'sting', ant: 'sting', fox: 'spirit', rooster: 'spirit', grasshopper: 'spirit' },
+  bodyOf: { normal: 'fur', fast: 'fur', tough: 'stone', swarm: 'stone', flying: 'wing', healer: 'soft', miniboss: 'fur', boss_boar: 'fur',
+    bat: 'wing', boss_bat: 'wing', boss_shadow: 'ghost', skeleton: 'bone', ghost: 'ghost', zombie: 'soft', wisp: 'ghost', boss_bone: 'bone',
+    boss_frost: 'ghost', boss_lich: 'bone', boss_lava: 'stone', boss_witch: 'soft', boss_knight: 'bone', boss_gate: 'stone', boss_mole: 'fur', overlord: 'fur' }, prey: 1.35, fear: 0.75, stageShare: 0.7,
   beats: { water: ['fire', 'earth'], fire: ['grass', 'wind', 'moon'], grass: ['water', 'earth'], earth: ['thunder', 'fire'], thunder: ['water', 'wind'], wind: ['grass', 'earth'], light: ['moon'], moon: ['light'] },
   enemyElem: { normal: 'fire', fast: 'wind', tough: 'earth', swarm: 'grass', flying: 'wind', healer: 'grass', miniboss: 'grass', bat: 'moon',
     skeleton: 'earth', ghost: 'moon', zombie: 'earth', wisp: 'fire', boss_boar: 'earth', boss_bat: 'moon', boss_shadow: 'moon', boss_bone: 'earth', boss_frost: 'water', boss_lich: 'moon' },
@@ -39,6 +60,24 @@ export function enemyElement(data, stage, id, rngVal = 0) {
   const re = def?.boss ? raidElement(data, id) : undefined;
   if (re !== undefined) return re;
   return m.enemyElem[id] ?? null;
+}
+
+/** 동물(키메라는 두 재료)의 때리는 유형 목록 */
+export function hitsOf(u, data) {
+  const m = mcfg(data);
+  const ids = u?.kind === 'chimera' || u?.kind === 'weak' ? u.parts ?? [] : [u?.speciesId ?? u?.id];
+  return [...new Set(ids.map((id) => m.hitOf[id]).filter(Boolean))];
+}
+/** 적의 몸(적 정의의 body가 있으면 그것) */
+export const bodyOf = (data, enemyId) => data.enemyById?.[enemyId]?.body ?? mcfg(data).bodyOf[enemyId] ?? null;
+/** 때리는 유형 × 몸 배수: { mult, tag: 'strong'|'weak'|null, hit } — 여러 유형이면 가장 좋은 것 */
+export function hitMult(hits, body, data) {
+  const m = mcfg(data);
+  if (!body || !hits?.length) return { mult: 1, tag: null, hit: hits?.[0] ?? null };
+  const one = (h) => (m.hits[h]?.strong?.includes(body) ? m.hitStrong : m.hits[h]?.weak?.includes(body) ? m.hitWeak : 1);
+  let best = hits[0], k = one(best);
+  for (const h of hits) if (one(h) > k) { k = one(h); best = h; }
+  return { mult: k, tag: k > 1 ? 'strong' : k < 1 ? 'weak' : null, hit: best };
 }
 
 /** 이 동물(키메라는 두 재료)이 이 적을 사냥하는가 / 무서워하는가. */
@@ -107,11 +146,17 @@ export function speciesFit(speciesId, stage, data) {
   const ranged = sp.range >= (data.config.flyingMinRange ?? 3);
   const flyScore = ranged ? 1 + prof.fly * 0.6 : 1 - prof.fly * 0.5;
   const resScore = 1 - (ranged ? prof.resist.ranged : prof.resist.melee) * 0.5;
-  const score = elScore * fc * flyScore * resScore;
+  let hs = 0; const hits = [m.hitOf[speciesId]].filter(Boolean);
+  for (const [id, v] of Object.entries(prof.weights)) hs += (v / total) * hitMult(hits, bodyOf(data, id), data).mult;
+  const score = elScore * fc * flyScore * resScore * hs;
   const why = [];
   const E = data.config.elements?.defs ?? {};
   const top = prof.elements[0];
   if (top) { const k = elemMult(sp.element, top.el, m); if (k > 1) why.push(`${E[sp.element]?.icon}→${E[top.el]?.icon} 속성 유리`); if (k < 1) why.push(`${E[sp.element]?.icon}→${E[top.el]?.icon} 속성 불리`); }
+  { const H = m.hits[hits[0]]; if (H) { const good = Object.keys(prof.weights).filter((id) => H.strong.includes(bodyOf(data, id))), bad = Object.keys(prof.weights).filter((id) => H.weak.includes(bodyOf(data, id)));
+    const share = (l) => l.reduce((t, id) => t + prof.weights[id], 0) / total, B = (id) => m.bodies[bodyOf(data, id)];
+    if (share(good) >= 0.2) why.push(`${H.icon}${H.name}→${[...new Set(good.map((id) => B(id).icon + B(id).name))].join('·')} 잘 들음`);
+    if (share(bad) >= 0.2) why.push(`${H.icon}${H.name}→${[...new Set(bad.map((id) => B(id).icon + B(id).name))].join('·')} 안 들음`); } }
   const prey = Object.keys(prof.weights).filter((id) => foodChain(fake, id, data).tag === 'prey');
   const fear = Object.keys(prof.weights).filter((id) => foodChain(fake, id, data).tag === 'fear');
   if (prey.length) why.push(`🍖 ${prey.map((id) => data.enemyById[id].name).join('·')} 사냥`);

@@ -359,12 +359,12 @@
    "spirit": "삼족오"
   },
   "nickname": "깍깍이, 반짝이 수집가 까마귀",
-  "baseSkillDesc": "쪼고 또 쪼기: 같은 적을 이어서 치면 피해 +6%씩 (최대 +30%)",
+  "baseSkillDesc": "쪼고 또 쪼기: 같은 적을 이어서 치면 피해 +4%씩 (최대 +20%)",
   "baseSkill": [
    {
     "type": "sameTargetStack",
-    "per": 6,
-    "max": 30
+    "per": 4,
+    "max": 20
    }
   ],
   "adultSkill": {

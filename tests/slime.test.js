@@ -100,7 +100,7 @@ test('삼키기: 약해진 졸병은 꿀꺽, 보스·체력 많은 적은 안 �
   assert.equal(canSwallow(null, { hp: 1, maxHp: 100 }), false);
   const { st, sl } = withSlime({ slimeTier: 2, king: true });
   st.charging = false;
-  const e = st.enemies.find((x) => !x.boss); e.hp = 1;
+  const e = st.enemies.find((x) => !x.boss); for (const x of st.enemies) if (!x.boss) x.hp = 1;   // 누구를 노리든 약해진 적(2026-12-05 상성 바뀌며 노리는 적이 달라짐)
   sl.gauge = 99;
   let ate = null;
   for (let i = 0; i < 200 && !ate; i++) { tickGauntlet(st, D, 0.05); ate = st.events.find((x) => x.type === 'slimeSwallow'); }

@@ -17,7 +17,7 @@ import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
-import { mcfg, elemMult, enemyElement, foodChain } from './matchup.js';
+import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
 import { slimeCfg, gradeOf, maxGens, splitShare, swallowCd, canSwallow, copyPower, growPct } from './slime.js';   // 슬라임 반전(slime.json)   // 마법 개편: 마법별 재사용 대기
@@ -74,7 +74,8 @@ export function gcfg(data) {
       tiger: { mul: 0.7, dmg: 8, hp: -5, pro: '한 방이 가장 세요. 한 놈씩 확실히', con: '탱커에게 잘 붙잡힘' },
       wolf: { mul: 1.36, dmg: 5, pro: '무리 사냥꾼. 친구들 피해를 올리고 표적을 약하게 해요', con: '혼자일 땐 평범' },
       eagle: { mul: 1.33, dmg: 15, interval: 10, pro: '느리지만 큰 한 방, 날아서 안 붙잡힘', con: '아주 느림' },
-      crow: { mul: 1.95, dmg: -10, hp: 15, pro: '멀리서 빠르게 쪼아요. 같은 적을 쫄수록 아프고, 날아서 안 붙잡혀요', con: '표적이 바뀌면 처음부터' },
+      // 2026-12-06 "까마귀 공격력 300~400, 성체 개 130인데 너무 심함": 한 방 487→약 210(mul 1.95→0.78)·쪼기 20% 빠르게 → 초당 피해 460→약 290(늑대 349·호랑이 265보다 아래, 멀리서 안전하니까)
+      crow: { mul: 0.78, dmg: -10, hp: 15, interval: -20, pro: '멀리서 콕콕 빠르게 쪼아요. 같은 적을 쫄수록 아프고, 날아서 안 붙잡혀요', con: '한 방이 약함 · 표적이 바뀌면 처음부터' },
       fox: { mul: 1.8, dmg: 50, hp: 30, dodge: 0.15, pro: '독을 묻히고 잘 피하는 재주꾼', con: '맞으면 금방 쓰러짐' },
       monkey: { mul: 4.5, dmg: 35, hp: 30, dodge: 0.1, interval: 10, pro: '한 번에 둘을 맞히고 꼬리로 낚아챔', con: '한 방은 약함' },
       // ✚ 응원
@@ -99,7 +100,7 @@ export function gcfg(data) {
     tripChance: 0.5, flyEscape: 0.5, tripStun: 1.1, tripHurt: 0.06,
     hunters: ['tiger', 'wolf', 'monkey', 'eagle', 'fox'], interceptors: ['rabbit', 'bighorn', 'ant'], taunters: ['bear', 'bison'],
     enemyDivers: ['fast', 'ghost', 'bat', 'boss_bat'], phasers: ['ghost'], enemyGuards: ['skeleton', 'tough'],
-    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
+    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, lineGimmick: { brace: 10, beat: 30, gap: 1.15, gapSharp: 1.3 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
   };
 }
 
@@ -1066,6 +1067,13 @@ export function cheerClash(state, uid, data = null, quality = 'good') {
  * 힘싸움 누르고 있기(2026-12-05 "키보드와 멀티 터치로 힘싸움 게이지 누르고 있기"): 누르는 동안 dt만큼 우리 쪽으로 계속 밀고 필살기 줄을 채움.
  * 교전마다 쓸 수 있는 힘 = clashHold.pool초(특성 '큰 목청' cheerTaps 하나당 +0.75초). 결정타 구간(finisher.at)에서 누르면 바로 날려 보냄.
  */
+/** 3열 박자 응원(2026-12-05): 같은 줄 3열에 기운·던지기 동물이 서 있으면 힘싸움 필살기 줄이 빨리 참(lineGimmick.beat%) */
+function beatK(state, data, u) {
+  if (!u || u.seat == null) return 1;
+  const lane = laneOf(u.seat);
+  const on = state.field.some((x) => aliveU(x) && !x.resting && x.seat != null && x.seat < SEATS && colOf(x.seat) === 2 && laneOf(x.seat) === lane && (x.hits ?? hitsOf(x, data)).some((h) => h === 'spirit' || h === 'throw'));
+  return on ? 1 + (gcfg(data).lineGimmick?.beat ?? 30) / 100 : 1;
+}
 export function holdClash(state, uid, data, dt) {
   if (state.phase !== 'fight' || state.charging) return fail('noFight');
   const c = clashOfU(state, uid);
@@ -1073,13 +1081,37 @@ export function holdClash(state, uid, data, dt) {
   if ((state.holdLeft ?? 0) <= 0) return fail('noHold');
   const H = gcfg(data).clashHold ?? {}, d = Math.min(dt, state.holdLeft);
   state.holdLeft -= d; c.held = state.time;
-  c.ult = Math.min(1, (c.ult ?? 0) + (H.charge ?? 0.22) * d);
+  c.ult = Math.min(1, (c.ult ?? 0) + (H.charge ?? 0.22) * d * beatK(state, data, findU(state, uid)));
   const fin = gcfg(data).finisher ?? null;
   if (fin && c.push >= fin.at) { if (!c.finisher) { c.finisher = true; c.push = 1.5; state.events.push({ type: 'holdFin', uid }); } }
   else c.push = Math.min(0.95, c.push + (H.rate ?? 0.2) * d);
   return { ok: true, left: state.holdLeft };
 }
-/** 힘싸움 필살기: 줄(c.ult)이 다 차면 초상화를 눌러 발동 — 크게 밀고(결정타 구간을 넘기면 바로 날려 보냄) 상대를 잠깐 비틀거리게. 안 누르면 clashHold.auto초 뒤 저절로 */
+/**
+ * 힘싸움 필살기(2026-12-05 "캐릭터마다 특성 있는 필살기"): 맞붙은 우리 동물의 종에 따라 다름. 키메라는 두 재료 기술을 다 씀, 영물(신화급)은 1.25배.
+ * 공통: 피해(clashHold.dmg × 공격력 × 상성) + 밀기(종마다) + 잠깐 비틀. 결정타 구간을 넘기면 바로 날려 보냄.
+ * 합동기: 같은 줄 2열(때리기)은 바로 따라 때리고(추격), 3열(응원하기)은 밀기 +0.1·체력 조금 회복(합창).
+ */
+export const CLASH_ULT = {
+  bear: { name: '곰 껴안기', desc: '2초 동안 안 밀리고 꽉 껴안음', push: 0.3 },
+  bison: { name: '들이받기', desc: '맞붙은 적과 그 뒤의 적까지 넘어뜨림', push: 0.45 },
+  bighorn: { name: '박치기 3연타', desc: '작게 세 번 밀고 마지막에 비틀', push: 0.1 },
+  dog: { name: '물고 안 놓기', desc: '3초 동안 상대 힘이 절반', push: 0.25 },
+  ant: { name: '개미떼', desc: '개미 친구들이 4초 동안 같이 밂', push: 0.25 },
+  frog: { name: '끈끈이 혀', desc: '끌어당기고, 날아다니는 적 하나를 떨어뜨림', push: 0.4 },
+  tiger: { name: '할퀴기 연타', desc: '피해가 아주 큼', push: 0.25, dmg: 2.2 },
+  wolf: { name: '무리 울음', desc: '다른 힘싸움도 모두 조금씩 밂', push: 0.3 },
+  eagle: { name: '낚아채기', desc: '들어 올렸다 떨어뜨려 오래 비틀', push: 0.35, dmg: 1.5, stun: 1.5 },
+  crow: { name: '깃털 폭풍', desc: '눈앞이 깜깜! 적 모두의 행동 줄을 깎음', push: 0.3 },
+  fox: { name: '여우불', desc: '불이 붙어 계속 아픔(넋에 강함)', push: 0.3 },
+  rabbit: { name: '뒷발 두 번 차기', desc: '두 번 연달아 크게 밂', push: 0.25 },
+  rooster: { name: '새벽 울음', desc: '우리 다른 힘싸움 필살기 줄을 채워 줌', push: 0.3 },
+  grasshopper: { name: '응원가', desc: '누르고 있기 힘 2초 돌려받음', push: 0.3 },
+  monkey: { name: '바나나 던지기', desc: '쭈욱 미끄러져 오래 비틀', push: 0.3, stun: 1.6 },
+};
+export const clashUltKinds = (u) => (u ? (u.kind === 'chimera' || u.kind === 'weak' ? u.parts ?? [] : [u.speciesId]).filter((k) => CLASH_ULT[k]) : []);
+export const clashUltName = (u) => { const ks = clashUltKinds(u); return ks.length ? ks.map((k) => CLASH_ULT[k].name).join(' + ') : '힘싸움 필살기'; };
+
 export function clashUlt(state, uid, data, auto = false) {
   if (state.phase !== 'fight' || state.charging) return fail('noFight');
   const c = clashOfU(state, uid);
@@ -1087,14 +1119,46 @@ export function clashUlt(state, uid, data, auto = false) {
   if ((c.ult ?? 0) < 1) return fail('notReady');
   const u = findU(state, c.uid), e = findE(state, c.eid), g = gcfg(data), H = g.clashHold ?? {};
   c.ult = 0; c.ultAt = null;
-  const a = hurtEnemy(state, data, e, effDamage(u) * (H.dmg ?? 1.2), u, false, { big: true, cause: 'clashUlt' });
-  if (aliveE(e)) e.stunLeft = Math.max(e.stunLeft ?? 0, (H.stun ?? 0.6) * (e.boss ? 0.4 : 1));
-  const fin = g.finisher ?? null, to = c.push + (H.push ?? 0.4);
-  const finish = !!fin && to >= fin.at;
+  const kinds = clashUltKinds(u), K = u.stage === 'spirit' ? 1.25 : 1, now = state.time;
+  const defs = kinds.map((k) => CLASH_ULT[k]);
+  const mk = matchK(state, data, u, e);
+  const dmgK = Math.max(H.dmg ?? 1.2, ...defs.map((d) => d.dmg ?? 0));
+  const a = hurtEnemy(state, data, e, effDamage(u) * dmgK * mk.mult * K, u, false, { big: true, cause: 'clashUlt', eff: mk.tag });
+  const stunOf = (t, sec) => { if (aliveE(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, sec * K * (t.boss ? 0.4 : 1)); };
+  stunOf(e, Math.max(H.stun ?? 0.6, ...defs.map((d) => d.stun ?? 0)));
+  let push = (defs.length ? Math.max(...defs.map((d) => d.push ?? 0.3)) : H.push ?? 0.4) * K;
+  const extra = [];
+  for (const k of kinds) switch (k) {
+    case 'bear': c.guardT = now + 2 * K; break;
+    case 'bison': { const behind = state.enemies.filter((x) => aliveE(x) && x !== e && laneOf(x.seat) === laneOf(e.seat) && colOf(x.seat) > colOf(e.seat)).sort((p, q) => colOf(p.seat) - colOf(q.seat))[0]; if (behind) { stunOf(behind, 1); extra.push(behind.eid); } break; }
+    case 'bighorn': c.taps = [{ at: now + 0.35, push: 0.12 * K }, { at: now + 0.7, push: 0.12 * K }, { at: now + 1.05, push: 0.12 * K, stun: 0.9 }]; break;
+    case 'dog': c.biteT = now + 3 * K; break;
+    case 'ant': c.antT = now + 4 * K; break;
+    case 'frog': { const f = state.enemies.filter((x) => aliveE(x) && x.flying && !x.boss).sort((p, q) => p.hp - q.hp)[0]; if (f) { stunOf(f, 1.5); hurtEnemy(state, data, f, effDamage(u) * K, u, false, { cause: '끈끈이 혀' }); extra.push(f.eid); } break; }
+    case 'wolf': for (const o of state.clashes) if (o !== c) o.push = Math.min(0.95, o.push + 0.15 * K); break;
+    case 'crow': for (const x of state.enemies) if (aliveE(x)) x.gauge = Math.max(0, (x.gauge ?? 0) - 0.5 * K); break;
+    case 'fox': if (aliveE(e)) { e.burnDps = effDamage(u) * 0.6 * K * mk.mult; e.burnLeft = 4; e.burnBy = u.uid; } break;
+    case 'rabbit': c.taps = [...(c.taps ?? []), { at: now + 0.3, push: 0.2 * K }]; break;
+    case 'rooster': for (const o of state.clashes) if (o !== c) o.ult = Math.min(1, (o.ult ?? 0) + 0.5 * K); break;
+    case 'grasshopper': state.holdLeft = (state.holdLeft ?? 0) + 2 * K; break;
+    default: break;
+  }
+  // 합동기: 같은 줄 뒤(2열·3열)에 선 친구가 덧붙음
+  const lane = laneOf(u.seat), mates = state.field.filter((x) => x !== u && aliveU(x) && !x.resting && x.seat != null && x.seat < SEATS && laneOf(x.seat) === lane && colOf(x.seat) > 0);
+  const join = [];
+  for (const m of mates) {
+    if (colOf(m.seat) === 1 && aliveE(e)) { const k2 = matchK(state, data, m, e); const d2 = hurtEnemy(state, data, e, effDamage(m) * k2.mult, m, false, { cause: '추격', eff: k2.tag }); join.push({ uid: m.uid, kind: 'chase', dmg: Math.round(d2) }); }
+    else if (colOf(m.seat) === 2) { push += 0.1; const h = healA(state, u, u.maxHp * 0.05, m, 'cheer'); join.push({ uid: m.uid, kind: 'chorus', heal: Math.round(h ?? 0) }); }
+  }
+  // 1열 버팀목: 보스 필살기 예고 중에 그 보스와 힘싸움하던 동물이 필살기를 쓰면 보스 필살기가 끊김
+  let broke = false;
+  if (state.bossWarn && state.bossWarn.eid === e.eid) { state.bossWarn = null; broke = true; stunOf(e, 1.5); dstat(state, 'bossBreak'); }
+  const fin = g.finisher ?? null, to = c.push + push;
+  const finish = !!fin && to >= fin.at && !c.taps?.length;
   if (finish) { c.finisher = true; c.push = 1.5; } else c.push = Math.min(0.95, to);
   dstat(state, 'clashUlt');
-  state.events.push({ type: 'clashUlt', uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto });
-  say(state, `${u.stats.name} 힘싸움 필살기! → ${e.name} ${Math.round(a)}`);
+  state.events.push({ type: 'clashUlt', uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
+  say(state, `${u.stats.name} ${clashUltName(u)}! → ${e.name} ${Math.round(a)}`);
   return { ok: true, finish };
 }
 /** 이번 교전의 승패 요인(정비 화면용): 좋은 것 ✔ / 나쁜 것 ✘ 가장 큰 셋 */
@@ -1338,19 +1402,25 @@ function updateClashes(state, data, d, g) {
     const focusU = emptyLanes(state, 'u').size ? 1 + (lu.focus ?? 0) : 1, focusE = emptyLanes(state, 'e').size ? 1 + (lu.focus ?? 0) : 1;
     // 받침(2026-12-04): 같은 줄 바로 뒤(2열)에 힘싸움 안 하는 우리 브루저가 서 있으면 앞 브루저 힘 +lineup.brace%
     const braceK = colOf(u.seat) === 0 && braceOf(state, u) ? 1 + (lu.brace ?? 0) / 100 : 1;
-    const su = braceK * focusU * Math.max(0.4, seatK) * (u.stunLeft > 0 ? 0.6 : 1) * (tuneOf(u, g)?.push ?? 1) * (1 + (eco(state, data, 'clashPow') ?? 0) / 100) * (state.isolated?.u ? g.isolatePush : 1) * Math.sqrt((effDamage(u) / uInterval(state, u)) * u.maxHp) * (0.4 + 0.6 * u.hp / u.maxHp);
-    const se = focusE * (e.stunLeft > 0 ? 0.6 : 1) * (state.isolated?.e ? g.isolatePush : 1) * Math.sqrt((e.attack / eInterval(e)) * e.maxHp) * g.clashEnemy * (e.boss ? g.clashBoss : 1) * (0.4 + 0.6 * e.hp / e.maxHp);
+    let su = braceK * focusU * Math.max(0.4, seatK) * (u.stunLeft > 0 ? 0.6 : 1) * (tuneOf(u, g)?.push ?? 1) * (1 + (eco(state, data, 'clashPow') ?? 0) / 100) * (state.isolated?.u ? g.isolatePush : 1) * Math.sqrt((effDamage(u) / uInterval(state, u)) * u.maxHp) * (0.4 + 0.6 * u.hp / u.maxHp);
+    let se = focusE * (e.stunLeft > 0 ? 0.6 : 1) * (state.isolated?.e ? g.isolatePush : 1) * Math.sqrt((e.attack / eInterval(e)) * e.maxHp) * g.clashEnemy * (e.boss ? g.clashBoss : 1) * (0.4 + 0.6 * e.hp / e.maxHp);
     let sh = 0;
     for (const id of c.helpers) { const h = findE(state, id); if (h) sh += (h.stunLeft > 0 ? 0.6 : 1) * Math.sqrt((h.attack / eInterval(h)) * h.maxHp) * g.clashEnemy * g.gangPower * (0.4 + 0.6 * h.hp / h.maxHp); }
+    // 힘싸움 필살기 남은 효과: 개미떼(우리 힘 +40%) · 물고 안 놓기(상대 힘 절반) · 1열 버팀목(주먹·뿔이 1열에서 힘 +10%)
+    const tNow = state.time;
+    if ((c.antT ?? 0) > tNow) su *= 1.4;
+    if ((c.biteT ?? 0) > tNow) { se *= 0.5; sh *= 0.5; }
+    if (colOf(u.seat) === 0 && (u.hits ?? hitsOf(u, data)).some((h) => h === 'fist' || h === 'horn')) su *= 1 + (g.lineGimmick?.brace ?? 10) / 100;
+    if (c.taps?.length) { const due = c.taps.filter((q) => q.at <= tNow); c.taps = c.taps.filter((q) => q.at > tNow); for (const q of due) { c.push = Math.min(0.95, c.push + q.push); if (q.stun) e.stunLeft = Math.max(e.stunLeft ?? 0, q.stun * (e.boss ? 0.4 : 1)); state.events.push({ type: 'clashTap', uid: c.uid, eid: c.eid }); } }
     const lean = su + se + sh > 0 ? (su - se - sh) / (su + se + sh) : 0;
     // 힘 차이는 절반만 반영하고 흔들림을 크게: 강한 쪽이 이기는 편이지만 엎치락뒤치락함
     // 기세(surge): 0.5~1.3초마다 바뀌는 밀고 당김 — 순간순간 엎치락뒤치락
     // 필살기 줄: 저절로도 조금씩 참(clashHold.idle/초). 다 차고 auto초 동안 안 누르면 저절로 발동
-    { const H = g.clashHold ?? {}; c.ult = Math.min(1, (c.ult ?? 0) + (H.idle ?? 0.05) * d);
+    { const H = g.clashHold ?? {}; c.ult = Math.min(1, (c.ult ?? 0) + (H.idle ?? 0.05) * d * beatK(state, data, u));
       if (c.ult >= 1 && !state.charging) { c.ultAt ??= state.time; if (state.time - c.ultAt >= (H.auto ?? 4)) clashUlt(state, c.uid, data, true); } }
     c.surgeT = (c.surgeT ?? 0) - d;
     if (c.surgeT <= 0) { c.surge = (state.rng() * 2 - 1) * g.clashNoise; c.surgeT = 0.5 + state.rng() * 0.8; }
-    c.push += d * g.clashRate * (lean * g.clashLean + c.surge);
+    { const dp = d * g.clashRate * (lean * g.clashLean + c.surge); c.push += (c.guardT ?? 0) > state.time ? Math.max(0, dp) : dp; }   // 곰 껴안기: 안 밀림
     if (c.push >= 1) {
       c.push = 0;
       const a = hurtEnemy(state, data, e, effDamage(u) * g.clashBonus * matchK(state, data, u, e).mult, u, false, { big: true, cause: 'clash' });
@@ -1592,9 +1662,11 @@ function matchK(state, data, u, e) {
   const m = mcfg(data);
   const em = elemMult(u.stats.element, e.element, m);
   const fc = foodChain(u, e.id, data);
-  const tag = em > 1 ? 'strong' : em < 1 ? 'weak' : fc.tag;
-  if (em > 1 || fc.tag === 'prey') state.matchHits = (state.matchHits ?? 0) + 1;
-  return { mult: em * fc.mult, tag };
+  // 때리는 유형 × 몸(2026-12-05): 주된 상성. 표시도 이것을 먼저
+  const hm = hitMult(u.hits ?? hitsOf(u, data), e.body ?? bodyOf(data, e.id), data);
+  const tag = hm.tag ?? (fc.tag === 'prey' ? 'prey' : em > 1 ? 'strong' : em < 1 ? 'weak' : fc.tag);
+  if (hm.mult > 1 || em > 1 || fc.tag === 'prey') state.matchHits = (state.matchHits ?? 0) + 1;
+  return { mult: em * fc.mult * hm.mult, tag, hit: hm.hit };
 }
 
 /** 등 뒤 공격(2026-11-27 사용자 "뒤에서 공격하면 멘트와 이펙트와 추가 데미지"): 근접으로
@@ -1716,8 +1788,11 @@ function unitAct(state, data, u, g) {
   }
   const back = aliveE(t) && isBackstab(state, u, u.deepEid != null ? findE(state, u.deepEid) : null, t, t.deepUid != null ? findU(state, t.deepUid) : null, melee);
   if (back) { for (const h of hits) if (h[0] === t) h[1] *= g.backstab ?? 1.3; dstat(state, 'uBackstab'); }
+  // 2열 빈틈 찌르기(2026-12-05): 2열이 비틀거리는 적을 치면 치명타 — 발톱·이빨·침은 ×1.3, 나머지 ×1.15
+  let gap = false;
+  if (colOf(u.seat) === 1 && aliveE(t) && (t.stunLeft ?? 0) > 0) { const sharp = (u.hits ?? hitsOf(u, data)).some((h) => h === 'claw' || h === 'fang' || h === 'sting'); for (const h of hits) if (h[0] === t) h[1] *= sharp ? (g.lineGimmick?.gapSharp ?? 1.3) : (g.lineGimmick?.gap ?? 1.15); gap = true; dstat(state, 'gapHit'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
-  const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => { const k = matchK(state, data, u, e); return { eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a * k.mult * aw, u, false, { eff: k.tag, crit: (back || dived) && e === t, big, cause: name ?? move })), eff: k.tag }; });
+  const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => { const k = matchK(state, data, u, e); return { eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a * k.mult * aw, u, false, { eff: k.tag, crit: (back || dived || gap) && e === t, big, cause: name ?? move })), eff: k.tag, hit: k.hit, gap: gap && e === t }; });
   if (ultAfter) ultAfter();
   // 사냥 신호(늑대): 맞은 적은 잠깐 모두에게 더 아프게 맞음
   { const mk = findEffect(u, 'mark'); if (mk) for (const h of dealt) { const e = findE(state, h.eid); if (e && aliveE(e) && h.dmg > 0) { if (!(e.markLeft > 0)) state.events.push({ type: 'sig', uid: u.uid, name: '사냥 신호', eids: [e.eid], kind: 'mark' }); e.markPct = Math.max(e.markPct ?? 0, mk.percent); e.markLeft = mk.dur; } } }

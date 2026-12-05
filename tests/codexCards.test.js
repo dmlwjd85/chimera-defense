@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { CODEX_CARDS, codexCardPath, codexCardKey, codexCardsForTab, codexBigCard } from '../src/logic/codexCards.js';
+import { CODEX_CARDS, CODEX_SIL_SKIP, codexCardPath, codexCardKey, codexCardsForTab, codexBigCard, codexSilPath, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../src/logic/codexCards.js';
 import { loadData } from './helpers.js';
 
 const D = loadData();
@@ -57,4 +57,56 @@ test('카드 120종(영물 15 + 키메라 105)은 실제 게임 데이터에 있
 test('도감 카드는 서비스 워커 미리 저장에서 빠진다', () => {
   const src = readFileSync(new URL('../tools/sw-precache.mjs', import.meta.url), 'utf8');
   assert.match(src, /assets\/codex\//);
+});
+
+test('미발견 실루엣 경로는 sil 폴더를 가리키고, 건너뛰는 칸·없는 id는 null → 예전 실루엣', () => {
+  assert.equal(codexSilPath('chimera', 'auto_fox_grasshopper'), 'assets/codex/sil/chimera-auto_fox_grasshopper.webp');
+  assert.equal(codexSilKey('spirit', 'fox'), 'codex-sil-spirit-fox');
+  assert.equal(codexSilPath('chimera', 'auto_dog_rabbit'), null);   // 풍경 배경이라 캐릭터만 가려 내지 못함
+  assert.equal(codexSilPath('chimera', 'auto_fox_rabbit'), null);
+  assert.equal(codexSilPath('spirit', 'eagle'), null);
+  assert.equal(codexSilPath('chimera', 'auto_no_such'), null);
+  assert.deepEqual(CODEX_SIL_SKIP.chimera, ['auto_dog_rabbit', 'auto_fox_rabbit']);
+  assert.deepEqual(CODEX_SIL_SKIP.spirit, ['eagle']);
+});
+
+test('실루엣은 보이는 못 찾은 칸만 불러오고, 찾은 칸은 빼며, 파일이 있고 작다', () => {
+  assert.deepEqual(codexSilsForIds('chimera', [], new Set()), []);
+  const none = new Set();
+  const visible = visibleChimeraIds(D, none);
+  const sils = codexSilsForIds('chimera', visible, none);
+  assert.ok(sils.every(([k, p]) => k.startsWith('codex-sil-') && p.includes('/sil/')));
+  assert.ok(sils.every(([, p]) => !p.includes('auto_dog_rabbit') && !p.includes('auto_fox_rabbit')));
+  assert.ok(!sils.map(([k]) => k).includes('codex-sil-chimera-auto_dog_rabbit'));
+  const found = new Set(['phoenix', 'auto_bear_wolf']);
+  const some = codexSilsForIds('chimera', ['phoenix', 'auto_bear_wolf', 'bullfrog'], found);
+  assert.deepEqual(some.map(([k]) => k), ['codex-sil-chimera-bullfrog']);
+  const spiritSils = codexSilsForIds('spirit', unitIds, new Set());
+  assert.equal(spiritSils.length, 14);   // 15 - 독수리(건너뜀)
+  assert.ok(!spiritSils.some(([, p]) => p.includes('spirit-eagle')));
+  let n = 0, bytes = 0;
+  for (const kind of ['spirit', 'chimera']) for (const id of CODEX_CARDS[kind]) {
+    const pth = codexSilPath(kind, id);
+    if (!pth) continue;
+    const f = new URL('../public/' + pth, import.meta.url);
+    assert.ok(existsSync(f), pth);
+    const sz = statSync(f).size;
+    assert.ok(sz < 20000, pth + ' 너무 큼');
+    n++; bytes += sz;
+  }
+  assert.equal(n, 120 - 3);   // 건너뛴 3칸 제외
+  assert.ok(bytes < 200000, '실루엣 합계가 너무 큼');
+});
+
+test('키메라 탭 목록은 이야기·늘 보이는 기적/아이들·같은 강 자동을 포함하고, 못 찾은 이종 자동은 빼 둔다', () => {
+  const all = visibleChimeraIds(D, new Set());
+  assert.ok(all.includes('bear_tiger') && all.includes('phoenix') && all.includes('bullfrog'));
+  assert.ok(all.includes('auto_fox_grasshopper'));   // 구미호 나비(이야기 기적, 늘 보임)
+  assert.ok(all.includes('auto_ant_bear'));          // 불가사리
+  const sameAuto = D.recipes.filter((r) => r.auto).map((r) => r.id);
+  for (const id of sameAuto) assert.ok(all.includes(id), id);
+  const hiddenCross = (D.crossRecipes ?? []).filter((r) => r.auto && !r.legend && !r.kid).map((r) => r.id);
+  for (const id of hiddenCross) assert.ok(!all.includes(id), '못 찾은 이종 자동이 보이면 안 됨 ' + id);
+  const foundOne = hiddenCross[0];
+  if (foundOne) assert.ok(visibleChimeraIds(D, new Set([foundOne])).includes(foundOne));
 });

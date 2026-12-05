@@ -11,7 +11,7 @@ import { chimeraGradeCollection, chimeraCfg, migrateChimeraGrades } from '../log
 import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
-import { codexCardKey, codexCardsForTab, codexBigCard } from '../logic/codexCards.js';   // 도감 카드 그림(3·4차본): 도감 열 때 찾은 칸 목록 그림만, 큰 카드는 누를 때
+import { codexCardKey, codexCardsForTab, codexBigCard, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../logic/codexCards.js';   // 도감 카드 그림 + 미발견 실루엣: 보이는 못 찾은 칸만 실루엣을 불러옴
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -23,16 +23,49 @@ export default class CodexScene extends Phaser.Scene {
   init(d) { this.wantTab = d?.tab ?? 'units'; }
   preload() {
     this.cardKeys = [];
-    // 목록 그림: 키메라 탭은 찾은 칸만(못 찾은 칸은 실루엣이라 안 불러옴), 신화급 탭은 15장뿐이라 다
-    const found = new Set(this.registry.get('save')?.codex?.recipes ?? []);
-    for (const [k, p] of codexCardsForTab(this.wantTab, this.wantTab === 'chimeras' ? found : null)) { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); }
-    if (this.wantTab !== 'chimeras') return;
-    try {
-      const kids = Object.keys(this.registry.get('raw')?.config?.genes?.kids ?? {}).filter((k) => k.includes('+')).map((k) => 'auto_' + k.replace('+', '_'));
-      // 찾았고 카드 그림이 있는 키메라는 동작 시트가 필요 없음(칸에 카드 그림을 씀). 못 찾은 아이들 키메라 실루엣·카드 없는 종은 그대로 시트를 씀
-      const need = [...found, ...kids].filter((id) => !(found.has(id) && codexCardKey('chimera', id, 'list')));
-      queueMotionSheets(this, [...new Set(need)]);
-    } catch (e) { console.warn('codex sheets', e); }
+    const save = this.registry.get('save'), raw = this.registry.get('raw');
+    let D = null;
+    try { if (raw) D = buildData(raw); } catch (e) { console.warn('codex preload data', e); }
+    const loadImg = (k, p) => { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); };
+    if (this.wantTab === 'chimeras') {
+      // 목록 그림: 찾은 칸만 컬러 카드, 보이는 못 찾은 칸은 미리 만든 검은 실루엣(실패하면 예전 그림)
+      const found = new Set(save?.codex?.recipes ?? []);
+      for (const [k, p] of codexCardsForTab('chimeras', found)) loadImg(k, p);
+      const visible = D ? visibleChimeraIds(D, found) : [];
+      for (const [k, p] of codexSilsForIds('chimera', visible, found)) loadImg(k, p);
+      try {
+        const kids = Object.keys(raw?.config?.genes?.kids ?? {}).filter((k) => k.includes('+')).map((k) => 'auto_' + k.replace('+', '_'));
+        // 찾았고 카드 그림이 있는 키메라는 동작 시트가 필요 없음. 실루엣이 없는 못 찾은 칸·아이들 키메라는 시트를 씀
+        const need = [...found, ...kids].filter((id) => !(found.has(id) && codexCardKey('chimera', id, 'list')) && !( !found.has(id) && codexSilKey('chimera', id)));
+        queueMotionSheets(this, [...new Set(need)]);
+      } catch (e) { console.warn('codex sheets', e); }
+      return;
+    }
+    if (this.wantTab === 'spirits') {
+      // 깨운 영물만 컬러 카드, 못 깨운 칸은 실루엣(컬러 그림이 메모리에 안 남게)
+      const made = this.madeSpiritSet(D, save);
+      for (const [k, p] of codexCardsForTab('spirits', made)) loadImg(k, p);
+      const ids = (D?.units ?? []).map((u) => u.id);
+      for (const [k, p] of codexSilsForIds('spirit', ids, made)) loadImg(k, p);
+    }
+  }
+
+  /** 깨운 영물 id 모음(도감 기록 + 레벨 10 이상) */
+  madeSpiritSet(D, S) {
+    const made = new Set(S?.codex?.spirits ?? []);
+    if (D) for (const u of D.units) { if (levelInfo(S?.speciesXp?.[u.id] ?? 0, D.config).level >= 10) made.add(u.id); }
+    return made;
+  }
+
+  /** 미리 만든 검은 실루엣이 불러와져 있으면 그 이미지, 없으면 null(→ 예전 실루엣) */
+  silImage(kind, id, x, y, px) {
+    const k = codexSilKey(kind, id);
+    return k && this.textures.exists(k) ? this.add.image(x, y, k).setDisplaySize(px, px).setAlpha(0.9) : null;
+  }
+
+  /** 미발견 칸에서 unitToken의 보라/금 장식 고리를 숨기고 검게 칠함 */
+  paintUnfoundToken(tok) {
+    tok.list.forEach((o) => { o.setTint?.(0x000000); if (o.type === 'Arc') o.setVisible(false); });
   }
 
   create(d) {
@@ -174,11 +207,14 @@ export default class CodexScene extends Phaser.Scene {
       g.fillStyle(got ? 0x3a2a10 : 0x10161e, got ? 0.55 : 0.6).fillRoundedRect(c.x, c.y, c.w, c.h, 12);
       g.lineStyle(2, got ? 0xffd84d : 0x3b4b5e, got ? 0.9 : 0.6).strokeRoundedRect(c.x, c.y, c.w, c.h, 12);
       if (got) g.fillStyle(0xffd84d, 0.18).fillCircle(c.x + 48, c.y + 52, 40);
-      const card = got ? this.cardImage('spirit', u.id, 'list', c.x + 48, c.y + 52, 92) : null;   // 깨운 영물은 카드 그림, 못 깨우면 예전 실루엣
+      const card = got ? this.cardImage('spirit', u.id, 'list', c.x + 48, c.y + 52, 92) : null;   // 깨운 영물은 카드 그림, 못 깨우면 새 실루엣(없으면 예전 그림)
       if (!card) {
-        const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'spirit', stats: { color: u.color } }, D);
-        tok.setPosition(c.x + 48, c.y + 52);
-        if (!got) tok.list.forEach((o) => o.setTint?.(0x000000));
+        const sil = !got ? this.silImage('spirit', u.id, c.x + 48, c.y + 52, 92) : null;
+        if (!sil) {
+          const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'spirit', stats: { color: u.color } }, D);
+          tok.setPosition(c.x + 48, c.y + 52);
+          if (!got) this.paintUnfoundToken(tok);
+        }
       }
       this.add.text(c.x + 96, c.y + 8, got ? `🌟 ${u.stageNames.spirit}` : '🌟 ???', style(19, got ? '#ffd84d' : '#7f8c99', { stroke: '#000', strokeThickness: 3 }));
       this.add.text(c.x + c.w - 10, c.y + 10, m ? `${m.flag} ${got ? m.land : '???'}` : '', style(12, '#cfd8dc')).setOrigin(1, 0);
@@ -297,9 +333,8 @@ export default class CodexScene extends Phaser.Scene {
     // 염색체 합성 안내 줄: 같은 강끼리만, 염색체 수가 비슷할수록 잘 붙음
     const cls = [...new Set(D.units.map((u) => classOf(u.id, D)).filter(Boolean))];
     this.add.text(60, 140, `🧬 같은 강끼리만 섞여요 · 염색체 수가 비슷할수록 성공!  ${cls.map((c) => { const [n, ic] = className(c, D); return `${ic}${n} ${D.units.filter((u) => classOf(u.id, D) === c).length}`; }).join('  ')}`, style(14, '#c9f27a'));
-    // 🌈 기적의 키메라(강이 다른 짝): 이야기 조합 8종·아이들 키메라는 늘 보이고, 자동 이종은 찾은 것만
-    const miracles = (D.crossRecipes ?? []).filter((r) => r.legend || r.kid || S.codex.recipes.includes(r.id));   // 아이들 키메라(2026-12-02)도 늘 보임
-    const list = [...D.recipes.filter((r) => !r.auto), ...miracles, ...D.recipes.filter((r) => r.auto)];
+    // 🌈 기적의 키메라(강이 다른 짝): 이야기 조합 8종·아이들 키메라는 늘 보이고, 자동 이종은 찾은 것만(visibleChimeraIds와 같은 목록)
+    const list = visibleChimeraIds(D, S.codex.recipes).map((id) => D.recipeById[id]);
     list.forEach((r, i) => {
       const c = this.cell(i, 3, 385, 120), known = S.codex.recipes.includes(r.id), old = false, cross = !!r.cross;
       c.y += 26;
@@ -307,14 +342,17 @@ export default class CodexScene extends Phaser.Scene {
       const g = this.add.graphics();
       g.fillStyle(cross ? 0x2a1630 : r.auto ? 0x161a2a : 0x22163a, 0.6).fillRoundedRect(c.x, c.y, c.w, c.h, 10);
       if (cross) { [0xff5a5a, 0xffa94d, 0xffe066, 0x7ddc6f, 0x5ab0ff, 0xb48cff].forEach((col, k) => g.fillStyle(col, 0.9).fillRect(c.x + 8 + k * 12, c.y + c.h - 6, 12, 3)); }
-      const card = known ? this.cardImage('chimera', r.id, 'list', c.x + 40, c.y + 50, 76) : null;   // 찾은 키메라(이야기·기적·자동)는 카드 그림(누르면 크게), 못 찾은 칸은 실루엣
+      const card = known ? this.cardImage('chimera', r.id, 'list', c.x + 40, c.y + 50, 76) : null;   // 찾은 키메라는 카드 그림(누르면 크게), 못 찾은 칸은 새 실루엣(없으면 예전 그림)
       if (card) {
         const z = this.add.zone(c.x + 40, c.y + 50, 80, 80).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('chimera', r.id, () => this.showChimera(r)));
         this.add.text(c.x + 74, c.y + 84, '🔍', style(13, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
       } else {
-        const tok = unitToken(this, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: r.parts, stats: {} }, D);
-        tok.setPosition(c.x + 40, c.y + 50).setAlpha(known ? 1 : 0.5);
-        if (!known) tok.list.forEach((o) => o.setTint?.(0x000000));
+        const sil = !known ? this.silImage('chimera', r.id, c.x + 40, c.y + 50, 76) : null;
+        if (!sil) {
+          const tok = unitToken(this, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: r.parts, stats: {} }, D);
+          tok.setPosition(c.x + 40, c.y + 50).setAlpha(known ? 1 : 0.5);
+          if (!known) this.paintUnfoundToken(tok);
+        }
       }
       const lgOpen = (S.codex.legends ?? []).includes([...r.parts].sort().join('+'));
       const parts = r.parts.map((p) => (known || lgOpen || hint.includes(p) ? D.unitById[p].name : `?(${CONT[D.unitById[p].continent]})`)).join(' + ');

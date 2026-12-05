@@ -1,6 +1,7 @@
 import { accountButton, restoreButton } from './accountUi.js';
 import Phaser from 'phaser';
-import { button, title, style, panel } from './ui.js';
+import { button, title, style, panel, badge } from './ui.js';
+import { TYPE, TXT } from './tokens.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
 import { migrateChimeraGrades } from '../logic/chimeraGrade.js';
 import { unlockAudio, sfx } from './sfx.js';
@@ -9,9 +10,10 @@ import { buildData } from '../logic/data.js';
 import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
 import { checkNewVersion, hardUpdate } from '../net/updateClient.js';
 
-// 제목 화면 메뉴만 쓰는 갈색(나무·가죽) 버튼 + 금빛 테두리. 다른 화면 공통 버튼은 그대로
-const WOOD = { fill: 0x7a5230, stroke: 0xd4b06a, color: '#fff3d6' };
-const START = { fill: 0x9a5a22, stroke: 0xffd36b, color: '#fff8e6' }; // 시작: 더 밝은 호박색·밝은 금테
+// UI 2차: 오른쪽 아래 메뉴는 한 장의 뒷판 위 격자(2줄). 시작만 주요(주홍), 나머지는 보통, 초기화는 위험
+const MENU = { x: 632, y: 540, w: 640, h: 152, pad: 16, gap: 12 };   // 아래 4px 띄움: 오른쪽 아래 버전 글자 자리
+const WOOD = { variant: 'secondary' };
+const START = { variant: 'primary' };
 
 export default class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
@@ -35,45 +37,53 @@ export default class TitleScene extends Phaser.Scene {
     showDebug(this, null);
     // 부제('지구의 심장을 지켜라…')는 선생님 결정(2026-11-26)으로 제목 화면에서 뺌
     const go = () => { unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
-    button(this, 740, 686, 165, 49, '시작', go, { size: 25, ...START });
-    button(this, 907, 686, 125, 40, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: 15, ...WOOD, tip: '오프닝 다시 보기' });
-    button(this, 1042, 686, 125, 40, '도감', () => this.scene.start('Codex'), { size: 18, ...WOOD });
-    button(this, 1177, 686, 125, 40, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? 15 : 18, ...WOOD, ...(uv === VIEW.DONE ? { fill: 0x5a4a38 } : {}) });
-    // 무릉도원(2026-11-27): 도감 동물이 거니는 동산
-    button(this, 1110, 590, 260, 40, '🍑 무릉도원', () => this.scene.start('Garden'), { size: 18, ...WOOD, tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
+    // 메뉴 뒷판: 그림 위에서도 글자와 단추가 또렷하게
+    panel(this, MENU.x, MENU.y, MENU.w, MENU.h, { depth: 4, alpha: 0.9 });
+    const rowA = MENU.y + 36, rowB = MENU.y + 106, X0 = MENU.x + MENU.pad;
+    const sw = 188, bw = 128, bh = 46;
+    const bx = (i) => X0 + sw + MENU.gap + i * (bw + MENU.gap) + bw / 2;
+    button(this, X0 + sw / 2, rowB, sw, 54, '시작', go, { size: TYPE.h2, depth: 6, ...START });
+    button(this, bx(0), rowB, bw, bh, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: TYPE.body, depth: 6, ...WOOD, tip: '오프닝 다시 보기' });
+    button(this, bx(1), rowB, bw, bh, '도감', () => this.scene.start('Codex'), { size: TYPE.label, depth: 6, ...WOOD });
+    button(this, bx(2), rowB, bw, bh, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? TYPE.body : TYPE.label, depth: 6, ...WOOD });
+    // 무릉도원(2026-11-27): 도감 동물이 거니는 동산 — 위 줄 오른쪽(아래 줄 이야기~강화 너비와 같게)
+    const gw = bw * 3 + MENU.gap * 2;
+    button(this, bx(0) - bw / 2 + gw / 2, rowA, gw, 40, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.label, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼
-    const inst = button(this, 740, 631, 165, 36, '📲 앱으로 설치', async () => {
+    const inst = button(this, X0 + sw / 2, MENU.y - 28, sw, 40, '📲 앱으로 설치', async () => {
       const p = window.__installPrompt; if (!p) return;
       p.prompt(); const r = await p.userChoice.catch(() => null);
       if (r?.outcome === 'accepted') inst.setVisible(false);
-    }, { size: 15, ...WOOD, tip: '바탕화면·홈 화면에 아이콘이 생기고 인터넷 없이도 실행됨' });
+    }, { size: TYPE.caption, depth: 6, ...WOOD, tip: '바탕화면·홈 화면에 아이콘이 생기고 인터넷 없이도 실행됨' });
     const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches;
     inst.setVisible(!!window.__installPrompt && !standalone);
     const onAble = () => inst.setVisible(!standalone);
     const onDone = () => inst.setVisible(false);
     this.game.events.on('installable', onAble); this.game.events.on('installed', onDone);
     this.events.once('shutdown', () => { this.game.events.off('installable', onAble); this.game.events.off('installed', onDone); });
-    this.add.text(1042, 636, `에센스 ${save.essence}   업적 ${save.achievements.length}/5`, style(18, '#ffd84d', { stroke: '#1a0b06', strokeThickness: 4 })).setOrigin(0.5);
+    // 에센스·업적: 메뉴 뒷판 위 줄 왼쪽(시작 단추 너비 칸)
+    this.add.text(X0 + sw / 2, rowA - 10, `✨ 에센스 ${save.essence}`, style(TYPE.body, TXT.gold)).setOrigin(0.5).setDepth(7);
+    this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/5`, style(TYPE.caption, TXT.sub)).setOrigin(0.5).setDepth(7);
     // 🔄 업데이트(설치한 앱용): 새 버전이 올라왔는지 보고, 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
-    const up = button(this, 1030, 26, 150, 32, '🔄 업데이트', () => hardUpdate({
+    const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
       fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
       setButton: (label) => { try { up.set(label); } catch { /* */ } },
-    }), { size: 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
+    }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
     checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
-    accountButton(this, 870, 26);
-    restoreButton(this, 710, 26);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
-    const reset = button(this, 1190, 26, 150, 32, '진행 초기화', () => {
+    accountButton(this, 838, 28);
+    restoreButton(this, 654, 28);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
+    const reset = button(this, 1198, 28, 164, 42, '진행 초기화', () => {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
-      else { this.confirmReset = true; reset.set('한 번 더 누르면 초기화'); }
-    }, { size: 13, fill: 0x5c1f1f });
-    this.add.text(20, 78, '조작: 스페이스 소환 · 1/2 배속 · P 일시정지', style(13, '#c8d0d8', { stroke: '#0b0f14', strokeThickness: 3 })).setOrigin(0, 0.5);
+      else { this.confirmReset = true; reset.set('정말? 한 번 더'); }
+    }, { size: TYPE.body, variant: 'danger' });
+    badge(this, 16, 62, '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });
     this.input.keyboard.once('keydown-SPACE', () => { go(); });
     this.input.on('pointerdown', unlockAudio);
     // 최근 오류 기록(멈춤 점검용): 누르면 지움
     let errs = []; try { errs = JSON.parse(localStorage.getItem('chimera-defense-errors') || '[]'); } catch { /* */ }
     if (errs.length) {
       const e = errs[0];
-      const t = this.add.text(20, 100, `⚠ 최근 오류 ${errs.length}건 · ${e.at.slice(5, 16).replace('T', ' ')} · ${e.where} · ${e.msg}`, style(12, '#ff9f9f', { wordWrap: { width: 900 } })).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
+      const t = this.add.text(20, 112, `⚠ 최근 오류 ${errs.length}건 · ${e.at.slice(5, 16).replace('T', ' ')} · ${e.where} · ${e.msg}`, style(TYPE.caption, TXT.danger, { wordWrap: { width: 900 }, stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setInteractive({ useHandCursor: true });
       t.on('pointerdown', () => { localStorage.removeItem('chimera-defense-errors'); t.destroy(); });
     }
   }

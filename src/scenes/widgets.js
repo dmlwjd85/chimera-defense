@@ -1,3 +1,4 @@
+import { PAL, BORDER } from './tokens.js';
 import { FONT } from '../text.js';
 import { button, style, unitToken, panel } from './ui.js';
 
@@ -18,12 +19,12 @@ export function confirmBox(scene, message, yesLabel, noLabel, onYes) {
   scene.paused = true;
 
   // Background overlay
-  const bg = scene.add.rectangle(640, 360, 1280, 720).setFillStyle(0x000000, 0.55).setInteractive();
+  const bg = scene.add.rectangle(640, 360, 1280, 720).setFillStyle(PAL.shade, 0.55).setInteractive();
 
   // Panel
   const panel = scene.add.rectangle(640, 360, 640, 260)
     .setFillStyle(0x22303c)
-    .setStrokeStyle(2, 0xffffff);
+    .setStrokeStyle(BORDER.outline, 0xffffff);
 
   // Message text
   const msg = scene.add.text(640, 315, message, {
@@ -92,7 +93,7 @@ export function confirmBox(scene, message, yesLabel, noLabel, onYes) {
 export function showInfoCard(scene, title, subtitle, lines) {
   hideInfoCard(scene);
 
-  const panel = scene.add.rectangle(1010, 70, 260, 220).setFillStyle(0x000000, 0.7).setOrigin(0, 0);
+  const panel = scene.add.rectangle(1010, 70, 260, 220).setFillStyle(PAL.shade, 0.7).setOrigin(0, 0);
 
   const titleText = scene.add.text(1022, 80, title, {
     fontFamily: FONT,
@@ -147,7 +148,7 @@ export function showRange(scene, x1, x2, y, h, melee = false) {
   const gfx = scene.add.graphics();
   const col = melee ? 0xff8a65 : 0xffeb3b;
   gfx.fillStyle(col, 0.22).fillRoundedRect(x1, y - h / 2, x2 - x1, h, 10);
-  gfx.lineStyle(2, col, 0.9).strokeRoundedRect(x1, y - h / 2, x2 - x1, h, 10);
+  gfx.lineStyle(BORDER.outline, col, 0.9).strokeRoundedRect(x1, y - h / 2, x2 - x1, h, 10);
   for (let k = x1 + 10; k < x2 - 6; k += 14) gfx.fillStyle(col, 0.5).fillCircle(k, y + h / 2 - 6, 1.5);
   scene.rangeGfx = gfx;
   gfx.setDepth(5);
@@ -174,7 +175,7 @@ export function hideRange(scene) {
  * @returns {Array<Phaser.DisplayObject>} Array containing [circle, questionMark].
  */
 export function highlightRing(scene, x, y, color, question) {
-  const circle = scene.add.circle(x, y, 34).setStrokeStyle(4, color);
+  const circle = scene.add.circle(x, y, 34).setStrokeStyle(BORDER.outline, color);
 
   let questionMark = null;
   if (question) {
@@ -203,11 +204,11 @@ export function choiceBox(scene, titleText, lines, options) {
   const D = 3000;
   const W = 600, rowH = 64, H = 120 + lines.length * 24 + (options.length + 1) * (rowH + 8);
   const x0 = 640 - W / 2, y0 = Math.max(40, 360 - H / 2);
-  objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.62).setInteractive().setDepth(D));
+  objs.push(scene.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.62).setInteractive().setDepth(D));
   const g = scene.add.graphics().setDepth(D + 1);
-  g.fillStyle(0x000000, 0.35).fillRoundedRect(x0 + 4, y0 + 6, W, H, 16);
-  g.fillGradientStyle(0x1a2636, 0x1a2636, 0x0d141d, 0x0d141d, 1).fillRoundedRect(x0, y0, W, H, 16);
-  g.lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(x0, y0, W, H, 16);
+  g.fillStyle(PAL.shade, 0.35).fillRoundedRect(x0 + 4, y0 + 6, W, H, 16);
+  g.fillGradientStyle(0x1a2636, 0x1a2636, PAL.shade, PAL.shade, 1).fillRoundedRect(x0, y0, W, H, 16);
+  g.lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(x0, y0, W, H, 16);
   objs.push(g);
   const tt = scene.add.text(640, y0 + 30, titleText, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold', color: '#ffe6b0', stroke: '#2a1a08', strokeThickness: 4 }).setOrigin(0.5).setDepth(D + 2);
   objs.push(tt);
@@ -219,7 +220,7 @@ export function choiceBox(scene, titleText, lines, options) {
   all.forEach((o, i) => {
     const by = y + i * (rowH + 8);
     const bg = scene.add.graphics().setDepth(D + 2);
-    const draw = (hover) => { bg.clear(); bg.fillStyle(o.color, hover ? 0.38 : 0.2).fillRoundedRect(x0 + 24, by, W - 48, rowH, 12); bg.lineStyle(2, o.color, hover ? 1 : 0.75).strokeRoundedRect(x0 + 24, by, W - 48, rowH, 12); };
+    const draw = (hover) => { bg.clear(); bg.fillStyle(o.color, hover ? 0.38 : 0.2).fillRoundedRect(x0 + 24, by, W - 48, rowH, 12); bg.lineStyle(BORDER.outline, o.color, hover ? 1 : 0.75).strokeRoundedRect(x0 + 24, by, W - 48, rowH, 12); };
     draw(false);
     const ic = scene.add.text(x0 + 58, by + rowH / 2, o.icon, { fontFamily: FONT, fontSize: '26px' }).setOrigin(0.5).setDepth(D + 3);
     const lb = scene.add.text(x0 + 92, by + 10, o.label, { fontFamily: FONT, fontSize: '19px', fontStyle: 'bold', color: '#ffffff' }).setDepth(D + 3);
@@ -249,7 +250,7 @@ export function mergeConfirmBox(scene, opts) {
   const x0 = 640 - W / 2, y0 = Math.max(40, 360 - H / 2);
   const objs = [];
   const btns = [];
-  objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.62).setInteractive().setDepth(D));
+  objs.push(scene.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.62).setInteractive().setDepth(D));
   objs.push(panel(scene, x0, y0, W, H, { depth: D + 1, alpha: 0.97 }));
   objs.push(scene.add.text(640, y0 + 28, opts.title, style(22, '#ffe6b0', { fontStyle: 'bold', stroke: '#2a1a08', strokeThickness: 4 })).setOrigin(0.5).setDepth(D + 2));
 
@@ -259,7 +260,7 @@ export function mergeConfirmBox(scene, opts) {
       tok.setPosition(x, y - 8).setScale(1.15).setDepth(D + 2);
       objs.push(tok);
     } else {
-      const q = scene.add.circle(x, y - 8, 36, 0x1a1426, 0.95).setStrokeStyle(2, 0xd4b06a, 0.8).setDepth(D + 2);
+      const q = scene.add.circle(x, y - 8, 36, PAL.s0, 0.95).setStrokeStyle(BORDER.outline, PAL.rim, 0.8).setDepth(D + 2);
       const t = scene.add.text(x, y - 8, opts.unknownLabel ?? '???', style(20, '#ffe6b0', { fontStyle: 'bold' })).setOrigin(0.5).setDepth(D + 3);
       objs.push(q, t);
     }
@@ -293,10 +294,10 @@ export function mergeConfirmBox(scene, opts) {
   const onEsc = (ev) => { ev?.stopPropagation?.(); if (!closed) cancel(); };
 
   const by = y0 + H - 48;
-  btns.push(button(scene, opts.swapLabel ? 470 : 540, by, 160, 50, opts.yesLabel, accept, { depth: D + 4, size: 20, fill: 0x3a6b3a, stroke: 0x9cff6b }));
-  btns.push(button(scene, opts.swapLabel ? 650 : 740, by, 160, 50, opts.noLabel, cancel, { depth: D + 4, size: 20, fill: 0x3a3f48, stroke: 0xa8b0b8 }));
+  btns.push(button(scene, opts.swapLabel ? 470 : 540, by, 160, 50, opts.yesLabel, accept, { depth: D + 4, size: 20, fill: 0x3a6b3a, stroke: PAL.success }));
+  btns.push(button(scene, opts.swapLabel ? 650 : 740, by, 160, 50, opts.noLabel, cancel, { depth: D + 4, size: 20, fill: PAL.s2, stroke: 0xa8b0b8 }));
   if (opts.swapLabel && opts.onSwap) {
-    btns.push(button(scene, 830, by, 160, 50, opts.swapLabel, () => { close(); opts.onSwap(); }, { depth: D + 4, size: 16, fill: 0x1f3a52, stroke: 0x7fd1ff }));
+    btns.push(button(scene, 830, by, 160, 50, opts.swapLabel, () => { close(); opts.onSwap(); }, { depth: D + 4, size: 16, fill: 0x1f3a52, stroke: PAL.info }));
   }
   scene.input.keyboard?.on('keydown-ENTER', onEnter);
   scene.input.keyboard?.on('keydown-ESC', onEsc);

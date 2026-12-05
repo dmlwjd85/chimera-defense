@@ -1,6 +1,7 @@
 // 초보자 안내 화면(2026-11-29): 영물 만들기·키메라 합성.
 //  ① 처음 할 수 있게 된 순간 말풍선 + 손가락(한 번만)  ② ❓ 도움말 4쪽(그림 + 조합 미리보기)  ③ 못 합치는 까닭·모자란 재료
 // 글은 public/data/guide.json, 규칙은 src/logic/guide.js. 기존 화면 파일에는 연결 한 줄씩만 둠.
+import { PAL, BORDER } from './tokens.js';
 import { button, style, speciesImage, panel, hideTip } from './ui.js';
 import { writeSave } from '../logic/meta.js';
 import { guideT, nextPrompt, craftOptions, swapReason, previewPair, classTable, nameOf } from '../logic/guide.js';
@@ -67,9 +68,9 @@ export function openGuideHelp(scene, page = 0) {
     () => {
       sprite(exA, 'adult', 250, 215, 100); sprite(exB, 'adult', 450, 215, 100); big(350, 205, '＋');
       big(560, 205, '➜', '#d4b06a');
-      add(scene.add.circle(700, 210, 46, 0x2a1d46, 0.95).setStrokeStyle(3, 0xc77dff, 1).setDepth(DEPTH + 3));
+      add(scene.add.circle(700, 210, 46, 0x2a1d46, 0.95).setStrokeStyle(BORDER.outline, PAL.magic, 1).setDepth(DEPTH + 3));
       big(700, 208, '🧬'); txt(700, 268, T('p3.res'), 19, '#e0c4ff', { fontStyle: 'bold' }).setOrigin(0.5);
-      add(scene.add.circle(900, 210, 46, 0x24331c, 0.95).setStrokeStyle(3, 0x9bb86a, 1).setDepth(DEPTH + 3));
+      add(scene.add.circle(900, 210, 46, 0x24331c, 0.95).setStrokeStyle(BORDER.outline, 0x9bb86a, 1).setDepth(DEPTH + 3));
       big(900, 208, '🫠'); txt(900, 268, T('p3.fail'), 19, '#c9f27a', { fontStyle: 'bold' }).setOrigin(0.5);
       txt(250, 272, T('p3.mat', { name: nm(exA) }), 18, '#ffffff').setOrigin(0.5);
       txt(450, 272, T('p3.mat', { name: nm(exB) }), 18, '#ffffff').setOrigin(0.5);
@@ -109,8 +110,8 @@ export function openGuideHelp(scene, page = 0) {
       chipRefs.forEach((c) => {
         c.ring.clear();
         const k = picks.indexOf(c.id), k2 = picks.lastIndexOf(c.id);
-        if (k >= 0) { c.ring.fillStyle(k === 0 ? 0xffd84d : 0x7fd1ff, 0.18).fillRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10).lineStyle(3, k2 > k ? 0x9cff6b : k === 0 ? 0xffd84d : 0x7fd1ff, 1).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10); }
-        else c.ring.lineStyle(1, 0x3b4b5e, 0.8).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10);
+        if (k >= 0) { c.ring.fillStyle(k === 0 ? PAL.gold : PAL.info, 0.18).fillRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10).lineStyle(BORDER.outline, k2 > k ? PAL.success : k === 0 ? PAL.gold : PAL.info, 1).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10); }
+        else c.ring.lineStyle(BORDER.inner, 0x3b4b5e, 0.8).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10);
       });
       clearPreview(); drawResult();
     };
@@ -118,8 +119,8 @@ export function openGuideHelp(scene, page = 0) {
     const ptxt = (x, y, str, size, color, extra = {}) => put(scene.add.text(x, y, str, style(size, color, { lineSpacing: 6, ...extra })).setDepth(DEPTH + 3));
     function drawResult() {
       const g = put(scene.add.graphics().setDepth(DEPTH + 2));
-      g.fillStyle(0x0d1622, 0.9).fillRoundedRect(150, 286, 480, 200, 12).lineStyle(1.5, 0x3b4b5e, 1).strokeRoundedRect(150, 286, 480, 200, 12);
-      g.fillStyle(0x0d1622, 0.9).fillRoundedRect(650, 286, 480, 200, 12).lineStyle(1.5, 0x3b4b5e, 1).strokeRoundedRect(650, 286, 480, 200, 12);
+      g.fillStyle(0x0d1622, 0.9).fillRoundedRect(150, 286, 480, 200, 12).lineStyle(BORDER.outline, 0x3b4b5e, 1).strokeRoundedRect(150, 286, 480, 200, 12);
+      g.fillStyle(0x0d1622, 0.9).fillRoundedRect(650, 286, 480, 200, 12).lineStyle(BORDER.outline, 0x3b4b5e, 1).strokeRoundedRect(650, 286, 480, 200, 12);
       ptxt(670, 296, T('p4.need'), 20, GOLD, { fontStyle: 'bold' });
       if (picks.length < 2) {
         ptxt(170, 300, T('p4.pick'), 21, '#ffffff', { wordWrap: { width: 440 } });
@@ -157,7 +158,7 @@ export function openGuideHelp(scene, page = 0) {
 
   // --- 틀: 바탕·제목·넘기기 ---
   const fr = (o) => { frame.push(o); return o; };
-  fr(scene.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.72).setInteractive().setDepth(DEPTH));
+  fr(scene.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.72).setInteractive().setDepth(DEPTH));
   fr(panel(scene, 120, 56, 1040, 610, { depth: DEPTH + 1, alpha: 0.98 }));
   const titleT = fr(scene.add.text(150, 76, '', style(32, '#ffe6b0', { fontStyle: 'bold', stroke: '#2a1a08', strokeThickness: 5 })).setDepth(DEPTH + 3));
   const pageT = fr(scene.add.text(1130, 84, '', style(20, SOFT)).setOrigin(1, 0).setDepth(DEPTH + 3));
@@ -181,9 +182,9 @@ export function openGuideHelp(scene, page = 0) {
   };
   const onEsc = () => close(), onLeft = () => show(cur - 1), onRight = () => show(cur + 1);
   const prev = button(scene, 215, 636, 140, 44, T('help.prev'), () => show(cur - 1), { depth: DEPTH + 4, size: 18, fill: 0x1f2a4a });
-  const next = button(scene, 1075, 636, 140, 44, T('help.next'), () => show(cur + 1), { depth: DEPTH + 4, size: 18, fill: 0x3a6b3a, stroke: 0x9cff6b });
-  const replay = button(scene, 470, 636, 270, 44, T('help.replay'), () => { if (scene.save) { delete scene.save.guideSeen; delete scene.save.guideOff; try { writeSave(scene.registry.get('storage'), scene.save); } catch { /* 무시 */ } markSeen(scene, 'help'); } scene.toast?.(T('help.replayDone'), '#9cff6b'); }, { depth: DEPTH + 4, size: 15, fill: 0x24303f, stroke: 0x8fd3ff });
-  const closeB = button(scene, 880, 636, 130, 44, T('help.close'), close, { depth: DEPTH + 4, size: 18, fill: 0x3a3f48, stroke: 0xa8b0b8 });
+  const next = button(scene, 1075, 636, 140, 44, T('help.next'), () => show(cur + 1), { depth: DEPTH + 4, size: 18, fill: 0x3a6b3a, stroke: PAL.success });
+  const replay = button(scene, 470, 636, 270, 44, T('help.replay'), () => { if (scene.save) { delete scene.save.guideSeen; delete scene.save.guideOff; try { writeSave(scene.registry.get('storage'), scene.save); } catch { /* 무시 */ } markSeen(scene, 'help'); } scene.toast?.(T('help.replayDone'), '#9cff6b'); }, { depth: DEPTH + 4, size: 15, fill: 0x24303f, stroke: PAL.info });
+  const closeB = button(scene, 880, 636, 130, 44, T('help.close'), close, { depth: DEPTH + 4, size: 18, fill: PAL.s2, stroke: 0xa8b0b8 });
   btns.push(prev, next, replay, closeB);
   scene.input.keyboard?.on('keydown-ESC', onEsc); scene.input.keyboard?.on('keydown-LEFT', onLeft); scene.input.keyboard?.on('keydown-RIGHT', onRight);
   scene.guideHelpOpen = true;
@@ -194,7 +195,7 @@ export function openGuideHelp(scene, page = 0) {
 /** 정비 화면의 ❓ 합치기 단추 (이미 있는 단추·글자와 안 겹치게 정해 둔 자리) */
 export function addGuideButton(scene) {
   const T = guideTextOf(scene);
-  const b = button(scene, 64, 128, 104, 32, T('help.button'), () => openGuideHelp(scene, 0), { depth: 62, size: 15, fill: 0x2a3a6a, stroke: 0x8fd3ff, tip: T('help.tip') });
+  const b = button(scene, 64, 128, 104, 32, T('help.button'), () => openGuideHelp(scene, 0), { depth: 62, size: 15, fill: 0x2a3a6a, stroke: PAL.info, tip: T('help.tip') });
   scene.slots.push(b);   // 정비 화면을 다시 그릴 때 같이 지워짐
   return b;
 }
@@ -209,10 +210,10 @@ function drawBubble(scene, live) {
   const text = mk(scene.add.text(X + 18, Y + 42, T(`prompt.${live.key}`, live.vars), style(20, '#0d1222', { lineSpacing: 6, wordWrap: { width: W - 36 } })).setDepth(2791));
   const H = text.height + 98;
   const g = mk(scene.add.graphics().setDepth(2790));
-  g.fillStyle(0x000000, 0.35).fillRoundedRect(X + 3, Y + 5, W, H, 14).fillStyle(0xfff0b8, 0.98).fillRoundedRect(X, Y, W, H, 14).lineStyle(3, 0xd4a017, 1).strokeRoundedRect(X, Y, W, H, 14);
+  g.fillStyle(PAL.shade, 0.35).fillRoundedRect(X + 3, Y + 5, W, H, 14).fillStyle(0xfff0b8, 0.98).fillRoundedRect(X, Y, W, H, 14).lineStyle(BORDER.outline, 0xd4a017, 1).strokeRoundedRect(X, Y, W, H, 14);
   mk(scene.add.text(X + 18, Y + 12, T('prompt.title'), style(16, '#8a5a00', { fontStyle: 'bold' })).setDepth(2791));
-  const ok = button(scene, X + W - 255, Y + H - 28, 110, 34, T('prompt.ok'), () => dismiss(scene), { depth: 2792, size: 16, fill: 0x3a6b3a, stroke: 0x9cff6b });
-  const more = button(scene, X + W - 105, Y + H - 28, 130, 34, T('prompt.more'), () => { dismiss(scene); openGuideHelp(scene, live.page); }, { depth: 2792, size: 16, fill: 0x2a3a6a, stroke: 0x8fd3ff });
+  const ok = button(scene, X + W - 255, Y + H - 28, 110, 34, T('prompt.ok'), () => dismiss(scene), { depth: 2792, size: 16, fill: 0x3a6b3a, stroke: PAL.success });
+  const more = button(scene, X + W - 105, Y + H - 28, 130, 34, T('prompt.more'), () => { dismiss(scene); openGuideHelp(scene, live.page); }, { depth: 2792, size: 16, fill: 0x2a3a6a, stroke: PAL.info });
   objs.push(ok, more); scene.ui.push(ok, more);
   // 손가락: 첫째 동물에서 둘째 동물로 끌어 가는 모습
   if (live.a != null && live.b != null) {
@@ -220,7 +221,7 @@ function drawBubble(scene, live) {
     if (pa && pb) {
       const hand = mk(scene.add.text(pa[0], pa[1] - 10, '👆', style(46)).setOrigin(0.5, 0).setDepth(2795));
       scene.tweens.add({ targets: hand, x: { from: pa[0], to: pb[0] }, y: { from: pa[1] - 10, to: pb[1] - 10 }, duration: 1100, hold: 350, repeat: -1, ease: 'Sine.inOut', repeatDelay: 300 });
-      [pa, pb].forEach((p, i) => { const r = mk(scene.add.circle(p[0], p[1] + 16, 46).setStrokeStyle(4, i ? 0x7fd1ff : 0xffd84d).setDepth(2794)); scene.tweens.add({ targets: r, alpha: { from: 1, to: 0.25 }, duration: 600, yoyo: true, repeat: -1 }); });
+      [pa, pb].forEach((p, i) => { const r = mk(scene.add.circle(p[0], p[1] + 16, 46).setStrokeStyle(BORDER.outline, i ? PAL.info : PAL.gold).setDepth(2794)); scene.tweens.add({ targets: r, alpha: { from: 1, to: 0.25 }, duration: 600, yoyo: true, repeat: -1 }); });
     }
   }
   live.objs = objs;

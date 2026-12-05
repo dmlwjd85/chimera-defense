@@ -2,7 +2,8 @@
 // 계산은 src/logic/meter.js(체력 장부만 읽음), 여기선 그리기만. 색은 #96 전투 숫자와 같게(combatfx.json colors),
 // 글자는 text.json meter.*. 전투 중엔 아래 띠 안에 작게(접힘이 기본, 전장을 안 가림) · 교전이 끝나면 기록 카드(항목별 막대·숫자·1등)
 import { FONT } from '../text.js';
-import { button } from './ui.js';
+import { button, drawPanel, drawButton } from './ui.js';
+import { PAL, TXT, TYPE, BORDER } from './tokens.js';
 import { METER_KEYS, meterRows, meterLeaders } from '../logic/meter.js';
 
 const ICON = { dmg: '⚔', block: '🛡', heal: '💚', taken: '💥', kills: '☠' };
@@ -12,7 +13,7 @@ export function meterColors(sc) {
 }
 const hex = (s) => parseInt(String(s).replace('#', ''), 16);
 export const fmt = (v) => Math.round(v ?? 0).toLocaleString('ko-KR');
-const tf = (size, color, extra = {}) => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#05070c', strokeThickness: 3, ...extra });
+const tf = (size, color, extra = {}) => ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: TXT.ink, strokeThickness: 3, ...extra });
 const Tof = (sc) => { const dict = sc.cache.json.get('text') ?? {}; return sc.registry.get('T') ?? ((k, v = {}) => String(dict[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? '')); };
 
 /** 전투 중 아래 띠 왼쪽 '📊 딜 미터' 단추: 왼쪽 위 실시간 판(LiveMeter)을 숨기기/보이기(기본 보이기, 저장).
@@ -22,8 +23,8 @@ export class MeterHud {
     this.sc = sc; this.depth = depth; this.T = Tof(sc); this.col = meterColors(sc); this.pref = pref;
     this.open = false;   // (예전 펼침 칸은 없앰 — 아래 전투 기록 줄을 가리지 않음)
     this.g = sc.add.graphics().setDepth(depth);
-    this.head = sc.add.text(0, 0, '', tf(14, '#f6ead2')).setDepth(depth + 1);
-    this.line = sc.add.text(0, 0, '', tf(14, '#cfd6e6')).setDepth(depth + 1);
+    this.head = sc.add.text(0, 0, '', tf(TYPE.body, TXT.main)).setDepth(depth + 1);
+    this.line = sc.add.text(0, 0, '', tf(TYPE.caption, TXT.sub)).setDepth(depth + 1);
     this.rowsT = [];
     this.zone = sc.add.zone(0, 0, 10, 10).setOrigin(0).setDepth(depth + 2).setInteractive({ useHandCursor: true });
     this.zone.on('pointerdown', (p, x, y, ev) => { ev?.stopPropagation?.(); this.pref.set(!this.pref.get()); this.t = 0; });
@@ -42,14 +43,15 @@ export class MeterHud {
     const T = this.T, g = this.g, x0 = 22, live = this.live;
     g.clear();
     const lead = m ? meterLeaders(m) : {};
-    this.head.setText(`📊 ${T('meter.title')} ${live ? T('meter.hide') : T('meter.show')}`).setPosition(x0 + 8, top);
-    const hw = this.head.width + 16;
-    g.fillStyle(0x1c2a3a, 0.95).fillRoundedRect(x0, top - 3, hw, 24, 8).lineStyle(1.5, 0xd4b06a, 0.8).strokeRoundedRect(x0, top - 3, hw, 24, 8);
-    this.zone.setPosition(x0, top - 6).setSize(hw, 30);
-    if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, 30);
+    // UI 2차: 아래 띠 단추 줄(높이 48, 가운데 y = top)에 다른 단추와 같은 입체 단추로
+    const hw = 168, hh = 48, y0 = top - hh / 2;
+    const m2 = drawButton(g, x0, y0, hw, hh, 'secondary', {});
+    this.head.setText(`📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
+    this.zone.setPosition(x0, y0).setSize(hw, hh);
+    if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, hh);
     if (live) { this.line.setText(''); return; }
     const parts = METER_KEYS.filter((k) => lead[k] != null).map((k) => `${ICON[k]} ${nameOf(lead[k])} ${fmt(m.units[lead[k]][k])}`);
-    this.line.setText(parts.length ? parts.join('   ') : T('meter.empty')).setPosition(x0 + hw + 12, top + 1);
+    this.line.setText(parts.length ? parts.slice(0, 3).join('   ') : T('meter.empty')).setPosition(x0 + hw + 14, top - 9);
   }
   destroy() { for (const o of [this.g, this.head, this.line, this.zone]) o.destroy(); }
 }
@@ -65,7 +67,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
   let body = [];
   const close = () => { [...parts, ...body].forEach((o) => o.destroy()); parts.length = 0; body = []; onClose?.(); };
   const X = 230, Y = 96, W = 820, H = 520;
-  const dim = add(sc.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(depth).setInteractive());
+  const dim = add(sc.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.6).setDepth(depth).setInteractive());
   dim.on('pointerdown', (p, x, y, ev) => {
     ev?.stopPropagation?.();
     const wx = p.worldX, wy = p.worldY;
@@ -74,14 +76,14 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
     close();
   });
   const g = add(sc.add.graphics().setDepth(depth + 1));
-  g.fillStyle(0x0d141d, 0.97).fillRoundedRect(X, Y, W, H, 16).lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(X, Y, W, H, 16);
+  g.fillStyle(PAL.shade, 0.97).fillRoundedRect(X, Y, W, H, 16).lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(X, Y, W, H, 16);
   add(sc.add.text(X + 24, Y + 16, `📊 ${T('meter.cardTitle')}`, tf(24, '#ffe2b8')).setDepth(depth + 2));
   const draw = (ti) => {
     body.forEach((o) => o.destroy()); body = [];
     const b = (o) => { body.push(o.setDepth?.(depth + 2) ?? o); return o; };
     const m = tabs[ti].meter, nameOf = tabs[ti].nameOf ?? nameOf0;
     // 탭
-    tabs.forEach((t, k) => b(button(sc, X + W - 110 - (tabs.length - 1 - k) * 150, Y + 30, 140, 32, t.label, () => draw(k), { depth: depth + 2, size: 14, fill: k === ti ? 0x3a5a2a : 0x1c2a3a, stroke: k === ti ? 0x9cff6b : 0xd4b06a })));
+    tabs.forEach((t, k) => b(button(sc, X + W - 110 - (tabs.length - 1 - k) * 150, Y + 30, 140, 32, t.label, () => draw(k), { depth: depth + 2, size: 14, fill: k === ti ? 0x3a5a2a : 0x1c2a3a, stroke: k === ti ? PAL.success : PAL.rim })));
     const rows = m ? meterRows(m, nameOf) : [];
     const lead = m ? meterLeaders(m) : {};
     if (!rows.length) { b(sc.add.text(640, Y + 240, T('meter.empty'), tf(18, '#9aa7b8')).setOrigin(0.5)); return; }
@@ -101,7 +103,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
       b(sc.add.text(X + 24, y + rh / 2 - 12, r.name, tf(16, '#f6ead2')));
       cols.forEach((k, c) => {
         const x = X + 24 + nameW + c * cw, bw = cw - 18, w = bw * r[k] / max[k];
-        gg.fillStyle(0x000000, 0.5).fillRoundedRect(x, y + rh / 2 - 2, bw, 12, 5);
+        gg.fillStyle(PAL.shade, 0.5).fillRoundedRect(x, y + rh / 2 - 2, bw, 12, 5);
         if (r[k] > 0.5) gg.fillStyle(hex(col[k]), 1).fillRoundedRect(x + 1, y + rh / 2 - 1, Math.max(4, w - 2), 10, 4);
         b(sc.add.text(x, y + rh / 2 - 22, `${fmt(r[k])}${lead[k] === r.uid ? ' 👑' : ''}`, tf(16, lead[k] === r.uid ? '#ffd84d' : col[k])));
       });
@@ -140,7 +142,7 @@ function opaqueBox(sc, key, frame, fw, fh) {
   const r = x1 < 0 ? { x: 0, y: 0, w: fw, h: fh } : { x: x0, y: y0, w: Math.min(fw - x0, x1 - x0 + 2), h: Math.min(fh - y0, y1 - y0 + 2) };
   BOX.set(id, r); return r;
 }
-export const LIVE_REGION = { x: 8, y: 106, w: 304, h: 126 };
+export const LIVE_REGION = { x: 8, y: 112, w: 304, h: 132 };
 export class LiveMeter {
   constructor(sc, depth = 1795) {
     this.sc = sc; this.depth = depth; this.col = meterColors(sc);
@@ -171,10 +173,10 @@ export class LiveMeter {
   makeRow(u, v) {
     const sc = this.sc, c = sc.add.container(0, 0).setDepth(this.depth + 1);
     const g = sc.add.graphics();
-    const name = sc.add.text(0, 0, '', tf(12, '#f6ead2'));
+    const name = sc.add.text(0, 0, '', tf(14, '#f6ead2'));
     const num = sc.add.text(0, 0, '0', tf(16, this.col.dmg));
-    const blk = sc.add.text(0, 0, '', tf(11, this.col.block));
-    const hel = sc.add.text(0, 0, '', tf(11, this.col.heal));
+    const blk = sc.add.text(0, 0, '', tf(14, this.col.block));
+    const hel = sc.add.text(0, 0, '', tf(14, this.col.heal));
     c.add([g, name, num, blk, hel]);
     const r = { uid: u.uid, c, g, name, num, blk, hel, pic: null, picSize: 0, shown: { dmg: 0, block: 0, heal: 0 }, want: { dmg: 0, block: 0, heal: 0 }, y: null, x: null, last: {} };
     return r;
@@ -206,7 +208,7 @@ export class LiveMeter {
     // 아군·적 몸이 판에 들어오면 더 투명하게
     const hit = avoid.some((q) => q.x < R.x + R.w && R.x < q.x + q.w && q.y < R.y + H && R.y < q.y + q.h);
     this.alpha += ((hit ? 0.35 : 0.92) - this.alpha) * Math.min(1, dt * 6);
-    this.bg.clear().fillStyle(0x0b1220, 0.55 * this.alpha).fillRoundedRect(R.x, R.y, R.w, H, 10).lineStyle(1, 0xd4b06a, 0.35 * this.alpha).strokeRoundedRect(R.x, R.y, R.w, H, 10);
+    this.bg.clear(); drawPanel(this.bg, R.x, R.y, R.w, H, { alpha: 0.8 * this.alpha, plain: true, r: 12 });   // UI 2차: 공용 패널
     const max = Math.max(1, ...rows.map((r) => r.want.dmg));
     const k = Math.min(1, dt * 10);   // 숫자는 0.2초 안에 목표까지 부드럽게
     rows.forEach((r, i) => {
@@ -221,26 +223,29 @@ export class LiveMeter {
       if (r.pic) { if (r.down) r.pic.setTint(0x6f7480); else r.pic.clearTint(); }
       const w = cw - 8, x1 = ps + 5;
       const small = two || rh < 24;
-      const numW = small ? 40 : 52, smallW = small ? 0 : 50;
+      const numW = small ? 40 : 52, smallW = small ? 0 : 72;
       const barW = Math.max(20, w - x1 - numW - smallW - 6);
       const nm = String(r.u?.stats?.name ?? '?'), nmMax = two ? 5 : 8;
       const st = (t, s) => { if (r.last[t] !== s) { r.last[t] = s; return true; } return false; };
-      if (st('nm', nm + r.down + small)) r.name.setText(nm.length > nmMax ? nm.slice(0, nmMax) + '…' : nm).setStyle(tf(small ? 11 : 12, r.down ? '#8a8f99' : '#f6ead2'));
-      r.name.setPosition(x1, small ? -1 : 0);
+      // 두 칸(5마리 이상)일 땐 이름·막은·회복 글자는 숨기고 초상화·막대·숫자만(글자가 겹치지 않게)
+      if (st('nm', nm + r.down + small)) r.name.setText(nm.length > nmMax ? nm.slice(0, nmMax) + '…' : nm).setStyle(tf(TYPE.caption, r.down ? TXT.muted : TXT.main));
+      r.name.setPosition(x1, 0).setVisible(!small); r.blk.setVisible(!small); r.hel.setVisible(!small);
       const dv = fmt(r.shown.dmg);
-      if (st('num', dv + r.down + small)) r.num.setText(dv).setStyle(tf(small ? 13 : 16, r.down ? '#9aa0aa' : this.col.dmg));
-      r.num.setPosition(x1 + barW + 4, small ? rh / 2 - 9 : rh / 2 - 12);
+      if (st('num', dv + r.down + small)) r.num.setText(dv).setStyle(tf(small ? TYPE.caption : TYPE.body, r.down ? TXT.muted : this.col.dmg));
+      r.num.setPosition(x1 + barW + 4, small ? rh / 2 - 11 : rh / 2 - 12);
       const bt = r.shown.block >= 0.5 ? `🛡${fmt(r.shown.block)}` : '', ht = r.shown.heal >= 0.5 ? `💚${fmt(r.shown.heal)}` : '';
       if (small) {   // 두 칸일 땐 이름 줄 오른쪽에 붙여 씀
         if (st('bh', bt + '|' + ht)) { r.blk.setText(bt); r.hel.setText(ht); }
         r.hel.setOrigin(1, 0).setPosition(w, -1); r.blk.setOrigin(1, 0).setPosition(w - (ht ? r.hel.width + 3 : 0), -1);
       } else {
         if (st('bh', bt + '|' + ht)) { r.blk.setText(bt); r.hel.setText(ht); }
-        r.blk.setOrigin(0, 0).setPosition(w - smallW + 2, rh / 2 - 15); r.hel.setOrigin(0, 0).setPosition(w - smallW + 2, rh / 2 - 1);
+        // 막은·회복은 한 줄로(두 줄이면 14px 글자가 서로 겹침)
+        r.blk.setText([bt, ht].filter(Boolean).join(' ')); r.hel.setText('');
+        r.blk.setOrigin(0, 0).setPosition(w - smallW + 4, rh / 2 - 9);
       }
-      const by = small ? rh - 10 : rh - 11, bw = barW * Math.min(1, r.shown.dmg / max);
-      r.g.clear().fillStyle(0x000000, 0.35).fillRoundedRect(0, 0, ps, ps, 5)   // 초상화 받침
-        .fillStyle(0x000000, 0.45).fillRoundedRect(x1, by, barW, 6, 3);
+      const by = small ? rh / 2 - 3 : rh - 11, bw = barW * Math.min(1, r.shown.dmg / max);
+      r.g.clear().fillStyle(PAL.shade, 0.35).fillRoundedRect(0, 0, ps, ps, 5)   // 초상화 받침
+        .fillStyle(PAL.shade, 0.45).fillRoundedRect(x1, by, barW, 6, 3);
       if (r.shown.dmg >= 0.5) r.g.fillStyle(r.down ? 0x7a7f88 : hex(this.col.dmg), 1).fillRoundedRect(x1, by, Math.max(3, bw), 6, 3);
     });
   }

@@ -127,6 +127,9 @@ export default class BootScene extends Phaser.Scene {
     }
     const go = () => { clearInterval(this.loadTimer); this.scene.launch('HomeOverlay'); this.scene.start('Title'); };   // 어디서든 🏠 버튼
     const wait = Math.max(0, 1600 - (performance.now() - (this.bootT0 ?? 0)));   // 한 마디가 잠깐은 보이게
-    if (wait > 0) this.time.delayedCall(wait, go); else go();
+    // 글꼴이 준비된 뒤 첫 화면으로(늦으면 2.5초 뒤 그냥 진행 — loadFonts 안에서 시간 제한)
+    const ready = window.__fontsReady ?? Promise.resolve();
+    const after = () => { if (wait > 0) this.time.delayedCall(wait, go); else go(); };
+    ready.then(after, after);
   }
 }

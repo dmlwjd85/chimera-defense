@@ -1,88 +1,201 @@
 // Shared drawing helpers for all scenes (placeholder art: shapes and text, swappable for images later).
 import Phaser from 'phaser';
-import { FONT } from '../text.js';
+import { FONT, FONT_TITLE } from '../text.js';
+import { PAL, TXT, RADIUS, BORDER, SHADOW, SPACE, TYPE, STROKE } from './tokens.js';
 import { slimeDot, dotDataFor } from './rigs.js';
 import { autoTint } from '../logic/genes.js';
 import { sfx, unlockAudio } from './sfx.js';   // 단추 누를 때 소리(2026-11-29: 이 줄이 빠져 모든 단추가 먹통이었음)
 
-export const COLORS = { bg: 0x141a21, panel: 0x1f2a36, line: 0x3b4b5e, accent: 0xffb35c, good: 0x58d68d, bad: 0xf0883e, flip: 0x5dade2, gold: 0xffd84d };
+// ── UI 2차(2026-12-06): 모든 화면이 쓰는 공용 부품. 색·크기·두께는 tokens.js 값만 쓴다(규칙: docs/UI_규칙.md) ──
+export const COLORS = { bg: PAL.s0, panel: PAL.s1, line: PAL.s3, accent: PAL.primary, good: PAL.success, bad: PAL.warning, flip: 0x5dade2, gold: PAL.gold };
 export const hex = (h) => Phaser.Display.Color.HexStringToColor(h ?? '#888888').color;
-export const style = (size, color = '#ffffff', extra = {}) => ({ fontSize: `${size}px`, color, fontFamily: FONT, ...extra });
+export const style = (size, color = TXT.main, extra = {}) => ({ fontSize: `${size}px`, color, fontFamily: FONT, ...extra });
+export const titleStyle = (size, color = TXT.title, extra = {}) => ({ fontSize: `${size}px`, color, fontFamily: FONT_TITLE, stroke: TXT.ink, strokeThickness: STROKE.title, ...extra });
 
-/** Premium button: dark glass, gold trim, soft top highlight. Returns { set, setEnabled, setVisible, destroy }. */
+// 단추 종류: primary(주홍·화면에 하나뿐인 주요 행동) · secondary(자두·보통) · jade(비취·확인/좋은 일) · danger(빨강·지우기/되돌리기) · ghost(작은 아이콘 단추) · tab(탭 꺼짐)
+export const VARIANTS = {
+  primary: { mid: 0xf0703c, hi: 0xffa66c, lo: 0xa63f1b },
+  secondary: { mid: 0x67508a, hi: 0x8c74b0, lo: 0x3d2b56 },
+  jade: { mid: 0x26a08c, hi: 0x5fd2bc, lo: 0x14665a },
+  danger: { mid: 0xd4423f, hi: 0xff7d70, lo: 0x872126 },
+  ghost: { mid: 0x3f2f55, hi: 0x5b4776, lo: 0x251a33 },
+  tab: { mid: 0x45355c, hi: 0x5a4876, lo: 0x2a1f3a },
+  off: { mid: 0x5a5266, hi: 0x6e6680, lo: 0x37313f },
+};
+/** 예전 화면이 넘기던 채움 색(fill) → 단추 종류. 화면 파일은 되도록 opts.variant로 직접 고른다 */
+export function variantOf(fill) {
+  if (fill == null) return 'secondary';
+  const c = Phaser.Display.Color.IntegerToColor(fill);
+  const h = c.h * 360, s = c.s, l = c.v * (1 - s / 2);
+  if (l < 0.2 || s < 0.18) return l < 0.14 ? 'ghost' : 'secondary';
+  if (h < 14 || h >= 340) return 'danger';
+  if (h < 56) return 'primary';
+  if (h < 190) return 'jade';
+  if (h < 235 && s > 0.5 && l > 0.38) return 'primary';   // 예전 밝은 파랑(▶ 출발·▶ 지도)은 주요 행동이었음
+  return 'secondary';
+}
+const shift = (c, k) => { const o = Phaser.Display.Color.IntegerToColor(c); return k >= 0 ? o.brighten(k).color : o.darken(-k).color; };
+
+/** 입체 단추 한 개 그리기(그래픽스에): 아래 그림자 → 짙은 테두리 → 아랫단(두께) → 윗면(위가 밝은 2단) → 윗줄 빛 */
+export function drawButton(g, x0, y0, w, h, v, { hover = false, down = false, r = RADIUS.md } = {}) {
+  const C = VARIANTS[v] ?? VARIANTS.secondary;
+  const lip = h >= 30 ? SHADOW.lip : 3, off = down ? lip - 1 : 0, rr = Math.min(r, h / 2), ri = Math.max(2, rr - 2);
+  const mid = hover ? shift(C.mid, 8) : C.mid, hi = hover ? shift(C.hi, 6) : C.hi;
+  g.fillStyle(PAL.shade, down ? 0.2 : SHADOW.alpha).fillRoundedRect(x0, y0 + (down ? 2 : 4), w, h, rr);
+  g.fillStyle(PAL.ink, 1).fillRoundedRect(x0, y0, w, h, rr);
+  g.fillStyle(C.lo, 1).fillRoundedRect(x0 + 2, y0 + 2, w - 4, h - 4, ri);
+  const fy = y0 + 2 + off, fh = h - 4 - lip;
+  g.fillStyle(mid, 1).fillRoundedRect(x0 + 2, fy, w - 4, fh, ri);
+  g.fillStyle(hi, 1).fillRoundedRect(x0 + 2, fy, w - 4, Math.max(ri * 2, Math.round(fh * 0.5)), { tl: ri, tr: ri, bl: 0, br: 0 });
+  g.fillStyle(mid, 1).fillRect(x0 + 2, fy + Math.round(fh * 0.5), w - 4, Math.max(1, Math.round(fh * 0.12)));
+  g.fillStyle(0xffffff, hover ? 0.5 : 0.38).fillRect(x0 + 2 + ri, fy + 2, w - 4 - ri * 2, 2);
+  return { lip, off };
+}
+
+/** 공용 단추. opts: variant(종류) · size(글자) · tip(도움말) · depth · icon(앞 글자) · color(글자 색). 돌려줌 { bg, text, zone, set, setEnabled, setVisible, setVariant, destroy } */
 export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const depth = opts.depth ?? 10;
   const g = scene.add.graphics().setDepth(depth);
-  const base = opts.fill ?? 0x1c2a3a;
-  const trim = opts.stroke ?? 0xd4b06a;
-  const r = Math.min(12, h / 2);
-  const draw = (hover = false, on = true) => {
-    const top = Phaser.Display.Color.ValueToColor(base).brighten(hover ? 28 : 16).color;
-    const bot = Phaser.Display.Color.ValueToColor(base).darken(18).color;
+  let v = opts.variant ?? variantOf(opts.fill);
+  const x0 = x - w / 2, y0 = y - h / 2;
+  const size = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
+  const text = scene.add.text(x, y, label, titleStyle(size, opts.color ?? TXT.main, { align: 'center', strokeThickness: STROKE.text })).setOrigin(0.5).setDepth(depth + 1);
+  text.setShadow(0, 2, '#1c1024', 0, true, false);
+  let enabled = true, hover = false, down = false;
+  const draw = () => {
     g.clear();
-    g.fillStyle(0x000000, 0.35).fillRoundedRect(x - w / 2 + 2, y - h / 2 + 4, w, h, r);
-    g.fillGradientStyle(top, top, bot, bot, on ? 1 : 0.5).fillRoundedRect(x - w / 2, y - h / 2, w, h, r);
-    g.fillStyle(0xffffff, hover ? 0.14 : 0.08).fillRoundedRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h * 0.42, { tl: r - 2, tr: r - 2, bl: 2, br: 2 });
-    g.lineStyle(2, trim, on ? (hover ? 1 : 0.85) : 0.35).strokeRoundedRect(x - w / 2, y - h / 2, w, h, r);
-    g.lineStyle(1, 0xffffff, 0.08).strokeRoundedRect(x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 6, Math.max(2, r - 3));
+    const m = drawButton(g, x0, y0, w, h, enabled ? v : 'off', { hover: hover && enabled, down: down && enabled, r: opts.r ?? RADIUS.md });
+    text.setY(y - m.lip / 2 + m.off);
   };
   draw();
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 1);
-  const text = scene.add.text(x, y, label, style(opts.size ?? 16, opts.color ?? '#f6ead2', { align: 'center', stroke: '#0b0f14', strokeThickness: 3 })).setOrigin(0.5).setDepth(depth + 1);
-  let enabled = true;
-  zone.on('pointerover', () => { if (enabled) draw(true); if (opts.tip) showTip(scene, opts.tip, x, y - h / 2 - 8); });
-  zone.on('pointerout', () => { draw(false, enabled); hideTip(scene); });
-  zone.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); if (enabled) { try { unlockAudio(); sfx('click'); } catch { /* 소리가 안 돼도 단추는 돌아감 */ } scene.tweens.add({ targets: text, scale: { from: 0.92, to: 1 }, duration: 120 }); onClick(); } });
+  zone.on('pointerover', () => { hover = true; draw(); if (opts.tip) showTip(scene, opts.tip, x, y0 - 8); });
+  zone.on('pointerout', () => { hover = false; down = false; draw(); hideTip(scene); });
+  zone.on('pointerup', () => { if (down) { down = false; draw(); } });
+  zone.on('pointerdown', (p, lx, ly, ev) => {
+    ev?.stopPropagation?.();
+    if (!enabled) return;
+    try { unlockAudio(); sfx('click'); } catch { /* 소리가 안 돼도 단추는 돌아감 */ }
+    down = true; draw();
+    scene.time?.delayedCall?.(110, () => { if (down) { down = false; if (g.scene) draw(); } });
+    onClick?.();
+  });
   const api = {
     bg: g, text, zone,
     set(label2) { text.setText(label2); return api; },
-    setEnabled(b) { if (b === enabled) return api; enabled = b; draw(false, b); text.setAlpha(b ? 1 : 0.55); return api; },
+    setEnabled(b) { if (b === enabled) return api; enabled = b; draw(); text.setAlpha(b ? 1 : 0.6); return api; },
+    setVariant(nv) { v = nv; draw(); return api; },
     setVisible(b) { g.setVisible(b); zone.setVisible(b); text.setVisible(b); if (b) zone.setInteractive(); else zone.disableInteractive(); return api; },
     destroy() { g.destroy(); zone.destroy(); text.destroy(); },
   };
   return api;
 }
 
-/** Small hover tooltip (one at a time). */
+/** 탭 한 개(켜짐 = 주홍, 꺼짐 = 짙은 자두). 돌려줌 = button과 같고 setActive(b) 추가 */
+export function tab(scene, x, y, w, h, label, active, onClick, opts = {}) {
+  const b = button(scene, x, y, w, h, label, onClick, { ...opts, variant: active ? 'primary' : 'tab' });
+  if (!active) b.text.setColor(TXT.sub);
+  b.setActive = (on) => { b.setVariant(on ? 'primary' : 'tab'); b.text.setColor(on ? TXT.main : TXT.sub); return b; };
+  return b;
+}
+
+/** 도움말 풍선(한 번에 하나) */
 export function showTip(scene, msg, x, y) {
   hideTip(scene);
-  const t = scene.add.text(0, 0, msg, style(13, '#f6ead2', { wordWrap: { width: 260 }, align: 'left' })).setDepth(5001);
-  const w = t.width + 18, h = t.height + 12;
+  const t = scene.add.text(0, 0, msg, style(TYPE.caption, TXT.main, { wordWrap: { width: 280 }, align: 'left', lineSpacing: 2 })).setDepth(5001);
+  const w = t.width + SPACE.lg + 4, h = t.height + SPACE.md;
   const px = Math.max(8, Math.min(1272 - w, x - w / 2)), py = Math.max(8, y - h);
   const g = scene.add.graphics().setDepth(5000);
-  g.fillStyle(0x0d141d, 0.95).fillRoundedRect(px, py, w, h, 8).lineStyle(1.5, 0xd4b06a, 0.9).strokeRoundedRect(px, py, w, h, 8);
-  t.setPosition(px + 9, py + 6);
+  g.fillStyle(PAL.shade, SHADOW.alpha).fillRoundedRect(px, py + 3, w, h, RADIUS.sm);
+  g.fillStyle(PAL.ink, 0.97).fillRoundedRect(px, py, w, h, RADIUS.sm);
+  g.fillStyle(PAL.s1, 1).fillRoundedRect(px + 2, py + 2, w - 4, h - 4, RADIUS.sm - 2);
+  g.lineStyle(BORDER.inner, PAL.rim, 0.6).strokeRoundedRect(px + 3.5, py + 3.5, w - 7, h - 7, RADIUS.sm - 3);
+  t.setPosition(px + (SPACE.lg + 4) / 2, py + SPACE.md / 2);
   scene.tipObjs = [g, t];
 }
 export function hideTip(scene) { scene.tipObjs?.forEach((o) => o.destroy()); scene.tipObjs = null; }
 
-/** Icon chip with a tooltip (for synergies, bonds, relics, traits). */
+/** 뱃지·칩(둥근 알약). tip이 있으면 마우스를 올릴 때 풍선, onClick이 있으면 누를 수 있음(누르는 칩은 테두리가 밝음) */
 export function chip(scene, x, y, label, tip, opts = {}) {
-  const t = scene.add.text(0, 0, label, style(opts.size ?? 13, opts.color ?? '#f6ead2')).setDepth(opts.depth ?? 20);
-  const w = t.width + 14, h = t.height + 6;
-  const g = scene.add.graphics().setDepth((opts.depth ?? 20) - 1);
-  g.fillStyle(opts.fill ?? 0x142131, 0.9).fillRoundedRect(x, y, w, h, h / 2).lineStyle(1.5, opts.stroke ?? 0xd4b06a, 0.8).strokeRoundedRect(x, y, w, h, h / 2);
-  t.setPosition(x + 7, y + 3);
-  const z = scene.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: !!opts.onClick }).setDepth((opts.depth ?? 20) + 1);
+  const d = opts.depth ?? 20;
+  const t = scene.add.text(0, 0, label, style(opts.size ?? TYPE.caption, opts.color ?? TXT.main)).setDepth(d);
+  const w = t.width + SPACE.md * 2 - 4, h = t.height + SPACE.xs * 2 - 2;
+  const g = scene.add.graphics().setDepth(d - 1);
+  drawBadge(g, x, y, w, h, opts.fill, opts.onClick ? 1 : 0.55, opts.stroke);
+  t.setPosition(x + SPACE.md - 2, y + SPACE.xs - 1);
+  const z = scene.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: !!opts.onClick }).setDepth(d + 1);
   if (tip) { z.on('pointerover', () => showTip(scene, tip, x + w / 2, y - 4)); z.on('pointerout', () => hideTip(scene)); }
   if (opts.onClick) z.on('pointerdown', (p, a, b, ev) => { ev?.stopPropagation?.(); opts.onClick(); });
   return { w, h, destroy() { g.destroy(); t.destroy(); z.destroy(); }, objs: [g, t, z] };
 }
+/** 알약 모양 바탕(뱃지·칩·작은 표시판) */
+export function drawBadge(g, x, y, w, h, fill = null, rimA = 0.55, rim = null) {
+  const r = h / 2;
+  g.fillStyle(PAL.ink, 0.92).fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(fill ?? PAL.s2, 1).fillRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
+  g.fillStyle(0xffffff, 0.12).fillRoundedRect(x + 3, y + 2.5, w - 6, Math.max(2, h * 0.35), Math.max(1, r - 3));
+  g.lineStyle(BORDER.inner, rim ?? PAL.rim, rimA).strokeRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
+}
+/** 글자 뱃지(누를 수 없음) */
+export function badge(scene, x, y, label, opts = {}) { return chip(scene, x, y, label, opts.tip ?? null, { ...opts, onClick: null }); }
 
+/** 패널: 부드러운 아래 그림자 · 짙은 테두리 · 위가 밝은 계단 그라데이션 · 크림 금 안쪽 테 · 모서리 장식.
+ *  opts: depth · alpha · r · stroke(안쪽 테 색 — 갈래 색이 뜻이 있을 때만) · plain(장식 없음) · tone('dark' 가림막용) */
 export function panel(scene, x, y, w, h, opts = {}) {
   const g = scene.add.graphics().setDepth(opts.depth ?? 0);
-  const a = opts.alpha ?? 0.9;
-  g.fillStyle(0x000000, 0.3 * a).fillRoundedRect(x + 3, y + 5, w, h, opts.r ?? 14);
-  g.fillGradientStyle(0x1a2636, 0x1a2636, 0x0d141d, 0x0d141d, a).fillRoundedRect(x, y, w, h, opts.r ?? 14);
-  g.lineStyle(2, opts.stroke ?? 0xd4b06a, 0.75 * Math.min(1, a + 0.1)).strokeRoundedRect(x, y, w, h, opts.r ?? 14);
-  g.lineStyle(1, 0xffffff, 0.06).strokeRoundedRect(x + 4, y + 4, w - 8, h - 8, Math.max(4, (opts.r ?? 14) - 4));
-  if (!opts.plain) for (const [cx, cy] of [[x + 14, y], [x + w - 14, y], [x + 14, y + h], [x + w - 14, y + h]]) g.fillStyle(0xd4b06a, 0.9).fillPoints([{ x: cx, y: cy - 4 }, { x: cx + 4, y: cy }, { x: cx, y: cy + 4 }, { x: cx - 4, y: cy }], true);
+  drawPanel(g, x, y, w, h, opts);
+  return g;
+}
+export function drawPanel(g, x, y, w, h, opts = {}) {
+  const a = opts.alpha ?? 0.94, r = opts.r ?? RADIUS.lg, ri = Math.max(2, r - 2);
+  const top = opts.tone === 'dark' ? PAL.s1 : PAL.s2, bot = opts.tone === 'dark' ? PAL.s0 : PAL.s1;
+  g.fillStyle(PAL.shade, SHADOW.alpha * a).fillRoundedRect(x, y + 6, w, h, r);
+  g.fillStyle(PAL.ink, Math.min(1, a + 0.05)).fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(bot, a).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, ri);
+  // 계단 그라데이션(도트 게임다운 4단): 위쪽일수록 밝음
+  const band = Math.max(6, Math.min(28, Math.round(h * 0.09)));
+  [0.85, 0.6, 0.38, 0.18].forEach((k, i) => g.fillStyle(top, a * k).fillRoundedRect(x + 2, y + 2 + i * band, w - 4, band + (i === 0 ? ri : 0), i === 0 ? { tl: ri, tr: ri, bl: 0, br: 0 } : 0));
+  g.fillStyle(0xffffff, 0.14 * a).fillRect(x + r, y + 3, w - r * 2, 1);
+  g.lineStyle(BORDER.inner, opts.stroke ?? PAL.rim, 0.5 * Math.min(1, a + 0.1)).strokeRoundedRect(x + 4.5, y + 4.5, w - 9, h - 9, Math.max(3, r - 4));
+  if (!opts.plain && w > 120 && h > 60) {
+    const c = opts.stroke ?? PAL.rim;
+    for (const [cx, cy] of [[x + 4.5, y + 4.5], [x + w - 4.5, y + 4.5], [x + 4.5, y + h - 4.5], [x + w - 4.5, y + h - 4.5]]) {
+      g.fillStyle(PAL.ink, a).fillPoints([{ x: cx, y: cy - 6 }, { x: cx + 6, y: cy }, { x: cx, y: cy + 6 }, { x: cx - 6, y: cy }], true);
+      g.fillStyle(c, 0.95 * a).fillPoints([{ x: cx, y: cy - 4 }, { x: cx + 4, y: cy }, { x: cx, y: cy + 4 }, { x: cx - 4, y: cy }], true);
+    }
+  }
   return g;
 }
 
-export function title(scene, x, y, text, size = 40) {
-  const t = scene.add.text(x, y, text, style(size, '#ffe6b0', { stroke: '#2a1a08', strokeThickness: Math.max(4, size / 7), fontStyle: 'bold' })).setOrigin(0.5);
-  t.setShadow(0, 4, '#000000', 8, true, true);
+/** 카드 칸(목록 한 칸): 패널보다 가볍게. on=false면 흐리게, sel=true면 진달래 테 */
+export function drawCard(g, x, y, w, h, { on = true, sel = false, hover = false, rim = null, r = RADIUS.md } = {}) {
+  g.fillStyle(PAL.shade, 0.3).fillRoundedRect(x, y + 3, w, h, r);
+  g.fillStyle(PAL.ink, 0.9).fillRoundedRect(x, y, w, h, r);
+  g.fillStyle(hover ? PAL.s3 : PAL.s2, on ? 0.96 : 0.6).fillRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
+  g.fillStyle(0xffffff, on ? 0.07 : 0.03).fillRoundedRect(x + 1.5, y + 1.5, w - 3, Math.min(h * 0.4, 30), { tl: r - 1.5, tr: r - 1.5, bl: 0, br: 0 });
+  if (sel) g.lineStyle(BORDER.outline, PAL.accent, 1).strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, r - 1);
+  else g.lineStyle(BORDER.inner, rim ?? PAL.rim, on ? 0.35 : 0.15).strokeRoundedRect(x + 2.5, y + 2.5, w - 5, h - 5, r - 2.5);
+  return g;
+}
+
+/** 말풍선·작은 알림판(전투 말풍선·힘싸움 판·안내): 짙은 테두리 · 채움 · 윗빛 · 뜻 색 테 2px */
+export function drawBubble(g, X, Y, w, h, fill = PAL.s1, edge = PAL.rim, edgeA = 0.95, a = 0.96) {
+  const r = Math.min(RADIUS.md, h / 2);
+  g.fillStyle(PAL.shade, SHADOW.alpha * a).fillRoundedRect(X, Y + 4, w, h, r);
+  g.fillStyle(PAL.ink, a).fillRoundedRect(X - 2, Y - 2, w + 4, h + 4, r + 2);
+  g.fillStyle(fill, a).fillRoundedRect(X, Y, w, h, r);
+  g.fillStyle(0xffffff, 0.1 * a).fillRoundedRect(X + 2, Y + 2, w - 4, Math.min(16, h * 0.4), { tl: r - 2, tr: r - 2, bl: 0, br: 0 });
+  g.lineStyle(BORDER.outline, edge, edgeA).strokeRoundedRect(X + 1, Y + 1, w - 2, h - 2, Math.max(1, r - 1));
+  return g;
+}
+
+/** 화면 가림막(창 뒤 어둡게) */
+export function dimmer(scene, depth, alpha = 0.62) { return scene.add.rectangle(640, 360, 1280, 720, PAL.s0, alpha).setInteractive().setDepth(depth); }
+
+/** 화면 제목(제목 글꼴 · 크림색 · 짙은 테두리 · 아래 그림자) */
+export function title(scene, x, y, text, size = TYPE.h1 + 4) {
+  const t = scene.add.text(x, y, text, titleStyle(size)).setOrigin(0.5);
+  t.setShadow(0, 4, '#120a18', 0, true, true);
   return t;
 }
 
@@ -253,11 +366,11 @@ export function silhouette(scene, x, y, r) {
 export function modal(scene, titleText, lines, onClose) {
   scene.modalOpen = true;
   const objs = [];
-  const bg = scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setInteractive().setDepth(4000);
+  const bg = dimmer(scene, 4000);
   objs.push(bg, panel(scene, 290, 120, 700, 480, { depth: 4001 }));
-  objs.push(scene.add.text(640, 150, titleText, style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 152, titleText, titleStyle(TYPE.h2)).setOrigin(0.5).setDepth(4002));
   let y = 190;
-  for (const [t, col] of lines) { const o = scene.add.text(320, y, t, style(16, col ?? '#dddddd', { wordWrap: { width: 640 } })).setDepth(4002); objs.push(o); y += o.height + 6; }
+  for (const [t, col] of lines) { const o = scene.add.text(320, y, t, style(TYPE.body, col ?? TXT.sub, { wordWrap: { width: 640 } })).setDepth(4002); objs.push(o); y += o.height + 6; }
   const close = () => { objs.forEach((o) => o.destroy()); b.destroy(); scene.modalOpen = false; onClose?.(); };
   const b = button(scene, 640, 560, 160, 48, '닫기', close, { depth: 4003 });
   return close;

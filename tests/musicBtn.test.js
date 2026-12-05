@@ -59,8 +59,10 @@ test('음악 단추: 전투(연전·예전 전투)에서는 왼쪽 위 단추가
   assert.equal(musicOverlayVisible(['Battle']), false);
   assert.equal(musicOverlayVisible(['Boot']), false);
   assert.equal(musicOverlayVisible(['Opening']), false);
-  assert.match(gauntlet, /musicToggleButton\(this, 770, 612/);
-  assert.match(gauntlet, /this\.muteBtn = button\(this, 770, 662, 52, 48/);
+  // UI 2차(2026-12-06): 음악·소리 단추는 아래 띠 한 줄에 나란히(예전엔 위아래로 쌓였음)
+  assert.match(gauntlet, /musicToggleButton\(this, BAR\.music, BAR\.y/);
+  assert.match(gauntlet, /this\.muteBtn = button\(this, BAR\.mute, BAR\.y, 52, BAR\.h/);
+  assert.match(gauntlet, /const BAR = \{ y: 662, h: 48,/);
   assert.match(overlay, /musicOverlayVisible/);
   assert.match(overlay, /this\.musicBtn\?\.setVisible\(false\)/);
   assert.match(overlay, /hideTip\(this\)/);
@@ -83,7 +85,7 @@ test('음악 단추: 메뉴 제목·글자가 왼쪽 위 단추(80,30 · 52×48 
   assert.match(garden, /add\.text\(170, 16, '🍑 무릉도원'/);
   assert.match(talent, /add\.text\(210, 50,/);
   assert.match(story, /add\.text\(170, 16,/);
-  assert.match(title, /add\.text\(20, 78,/);
+  assert.match(title, /badge\(this, 16, 62,/);   // UI 2차: 조작 안내는 뱃지(위 끝 62 > 음악 단추 아래 끝 54)
 });
 
 test('음악 단추: 일시정지 창 글 단추 앞에 같은 음표 아이콘을 붙임', () => {
@@ -93,6 +95,7 @@ test('음악 단추: 일시정지 창 글 단추 앞에 같은 음표 아이콘�
 });
 
 test('음악 단추: 아래 칸·왼쪽 위 모두 44px 이상(태블릿에서 누르기 쉽게)', () => {
-  assert.match(gauntlet, /w: 52, h: 48/);
+  assert.match(gauntlet, /w: 52, h: BAR\.h/);
+  assert.match(gauntlet, /const BAR = \{ y: 662, h: 48,/);
   assert.match(overlay, /w: 52, h: 48/);
 });

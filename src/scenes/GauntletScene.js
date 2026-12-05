@@ -21,7 +21,7 @@ import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurren
 import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
-import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine } from './sfx.js';
+import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine, animalSfxSpecies, BASE_ANIMAL_IDS } from './sfx.js';
 import { bgmFight } from './bgm.js';
 import { musicToggleButton } from './musicBtn.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
@@ -2749,7 +2749,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (plan?.move === 'el') try { this.skfx.accent(plan, fxCtx()); } catch { /* */ }
       if (ev.move === 'skill' && ev.action) try { this.fx.skillFx(ev.action, [v.c.x, v.c.y], targets.map((t) => [t.c.x, t.c.y]), { allies: [...this.uViews.values()].map((a) => [a.c.x, a.c.y]) }); } catch { /* */ }
       if (big) sfx('slam'); else if (ev.melee) sfx('hit'); else if (!launched) sfx('shoot');   // 날아가는 공격은 쏠 때 한 번만(맞을 때 또 울리지 않음)
-      if (u.speciesId === 'tiger') sfx('voice_tiger_attack');   // 호랑이 동물만(키메라 제외). 연사는 MIN_GAP 0.45초
+      const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack');   // 기본 동물만(키메라 제외). 연사는 종마다 0.55초
       // 재질 겉소리(손맛 2단계): 맞은 적 몸에 따라 딱·쿵·샤랑·뽀용·챙. 날아간 공격도 세게 맞았을 땐 얹음
       const m0 = (ev.hits ?? []).map((h) => materialOf(s.enemies.find((e) => e.eid === h.eid)?.id ?? this.eViews.get(h.eid)?.eRef?.id)).find(Boolean);
       if (m0 && (ev.melee || big || feel > 0)) sfx(MAT_SFX[m0]);
@@ -2762,7 +2762,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (fxDelay) this.time.delayedCall(fxDelay, go); else go();
     } else if (launched) {
       sfx('shoot');
-      if (u.speciesId === 'tiger') sfx('voice_tiger_attack');
+      const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack');
       this.fx.projectile(u.speciesId, v.c.x + 20, v.c.y - 20, tv.c.x, tv.c.y - 10, ev.move === 'ult', impact);
     } else this.time.delayedCall(hitDelay, impact);
   }
@@ -3182,7 +3182,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 전투 때림 소리(실제 녹음, 2026-12-03)도 첫 교전 전에 받아 둠: 처음 몇 번이 합성음으로 나지 않게
       this.warmBossVo();
       const names = [...[...ids].map((i) => 'voice_' + i), 'hit', 'slam', 'slash', 'shoot', 'hurt', 'down', 'clash', 'clang', 'dodge', 'matBone', 'matStone', 'matMetal', 'matSoft', 'wave', 'boss', 'bigKill', 'clear', 'lose', 'click'];
-      if (ids.has('tiger')) names.push('voice_tiger_appear', 'voice_tiger_attack');
+      for (const id of BASE_ANIMAL_IDS) if (ids.has(id)) names.push('voice_' + id + '_appear', 'voice_' + id + '_attack');
       warmSfx(names);
     } catch { /* 못 받아도 대신 소리 */ }
   }
@@ -3645,8 +3645,9 @@ export default class GauntletScene extends Phaser.Scene {
   /** 새로 온 동물이 어디 있는지 짚어 줌: 그 자리에 고리 + "여기!" 표시(대기 케이지면 끌어 올리라고 안내) */
   pointNewAnimal(sp) {
     const s = this.state;
-    if (sp.id === 'tiger') { warmSfx(['voice_tiger_appear']); this.time.delayedCall(260, () => sfx('voice_tiger_appear')); }   // 호랑이 합류(소환)는 등장 포효
-    else { warmSfx(['voice_' + sp.id]); this.time.delayedCall(260, () => this.voice(sp.id)); }   // 새 친구가 인사하듯 울음
+    const appearId = animalSfxSpecies(sp.id);
+    if (appearId) { warmSfx(['voice_' + appearId + '_appear']); this.time.delayedCall(260, () => sfx('voice_' + appearId + '_appear')); }   // 기본 동물 합류는 등장 소리
+    else { warmSfx(['voice_' + sp.id]); this.time.delayedCall(260, () => this.voice(sp.id)); }   // 키메라 등은 예전 울음
     if (this.tut) { const u = [...s.bench, ...[...s.field].reverse()].find((x) => x && x.speciesId === sp.id); if (u) this.time.delayedCall(60, () => this.tutAt('joined', u)); }
     const bi = s.bench.reduce((k, u, i) => (u && u.speciesId === sp.id ? i : k), -1);
     const fu = bi < 0 ? [...s.field].reverse().find((u) => u.speciesId === sp.id) : null;
@@ -4047,7 +4048,7 @@ export default class GauntletScene extends Phaser.Scene {
     const placing = (from.where === 'bench' && to.where === 'seat') ? peek(from) : null;
     const r = moveAnimal(this.state, this.D, from, to);
     if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
-    if (r.kind === 'move' || r.kind === 'swap') { sfx('click'); if (placing?.speciesId === 'tiger') sfx('voice_tiger_appear'); this.tutAt('moved'); return; }
+    if (r.kind === 'move' || r.kind === 'swap') { sfx('click'); const ap = animalSfxSpecies(placing); if (ap) sfx('voice_' + ap + '_appear'); this.tutAt('moved'); return; }
     if (!(r.kind === 'weak' && r.tease)) afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내(슬라임 이름 카드가 있으면 카드가 닫힌 뒤)
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SOUND_FILES, SOUND_NAMES, SFX_MAP, applySfxConfig, sfx, sfxSpirit, SFX_PLAYS, DECODE_PARALLEL, createLoadQueue } from '../src/scenes/sfx.js';
+import { SOUND_FILES, SOUND_NAMES, SFX_MAP, applySfxConfig, sfx, sfxSpirit, SFX_PLAYS, DECODE_PARALLEL, createLoadQueue, BASE_ANIMAL_IDS, animalSfxSpecies, minGapFor, isSfxCapException, isSfxDuckTrigger, SFX_CONCURRENT_MAX, DUCK_SFX_DB, DUCK_BGM_DB, DUCK_FADE, onSfxDuck, _setSfxTestNow, _resetSfxRuntime } from '../src/scenes/sfx.js';
 
 const KENNEY_ROLES = ['clear'];
 const SYNTH_ROLES = ['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal'];
@@ -155,37 +155,93 @@ test('sfx: 보스 대사 목소리는 파일과 말풍선 글자가 짝으로 �
   }
 });
 
-test('sfx: 호랑이 등장·타격 파일은 OGG로 매핑되고 대신 소리가 있다', () => {
+test('sfx: 기본 동물 등장·타격 파일은 OGG로 매핑되고 대신 소리가 있다', () => {
   const map = applySfxConfig(cfg);
-  for (const name of ['voice_tiger_appear', 'voice_tiger_attack']) {
-    assert.ok(SOUND_NAMES.includes(name), `${name} has no synth fallback`);
-    assert.ok(map[name], `${name} missing from sfx.json`);
-    assert.equal(map[name].files.length, 1);
-    const f = map[name].files[0];
-    const ogg = new URL(`../public/assets/sfx/${f}.ogg`, import.meta.url);
-    const mp3 = new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url);
-    assert.ok(existsSync(fileURLToPath(ogg)), `missing ${f}.ogg`);
-    assert.ok(!existsSync(fileURLToPath(mp3)), `${f}.mp3 should not be added (OGG only)`);
+  assert.equal(BASE_ANIMAL_IDS.length, 15);
+  for (const id of BASE_ANIMAL_IDS) {
+    for (const role of ['appear', 'attack']) {
+      const name = `voice_${id}_${role}`;
+      assert.ok(SOUND_NAMES.includes(name), `${name} has no synth fallback`);
+      assert.ok(map[name], `${name} missing from sfx.json`);
+      assert.equal(map[name].files.length, 1);
+      const f = map[name].files[0];
+      assert.equal(f, `voice/voice_${id}_${role}`);
+      const ogg = new URL(`../public/assets/sfx/${f}.ogg`, import.meta.url);
+      const mp3 = new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url);
+      assert.ok(existsSync(fileURLToPath(ogg)), `missing ${f}.ogg`);
+      assert.ok(!existsSync(fileURLToPath(mp3)), `${f}.mp3 should not be added (OGG only)`);
+    }
   }
-  assert.equal(map.voice_tiger_appear.files[0], 'voice/voice_tiger_appear');
-  assert.equal(map.voice_tiger_attack.files[0], 'voice/voice_tiger_attack');
 });
 
-test('sfx: 호랑이 등장·타격은 호랑이 동물만, 연사 간격이 있다', () => {
+test('sfx: 등장·타격은 기본 동물만, B 규칙 간격이 있다', () => {
   const g = readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
   const b = readFileSync(new URL('../src/scenes/BattleScene.js', import.meta.url), 'utf8');
-  const sfxSrc = readFileSync(new URL('../src/scenes/sfx.js', import.meta.url), 'utf8');
-  assert.match(sfxSrc, /voice_tiger_attack:\s*0\.45/);
-  assert.match(sfxSrc, /voice_tiger_appear:\s*2(\.0)?/);
-  // 연전: 합류(소환)·대기에서 자리로 올릴 때 등장, 공격할 때 타격. 호랑이 동물만.
-  assert.match(g, /sp\.id === 'tiger'[\s\S]{0,200}sfx\('voice_tiger_appear'\)/);
-  assert.match(g, /placing\?\.speciesId === 'tiger'[\s\S]{0,80}sfx\('voice_tiger_appear'\)/);
-  assert.match(g, /u\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_attack'\)/);
-  // 이야기 전투: 성문 출전·공격
-  assert.match(b, /u\?\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_appear'\)/);
-  assert.match(b, /u\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_attack'\)/);
-  // 키메라 종 아이디(곰범 등)로 넓히지 않음
+  assert.equal(minGapFor('voice_tiger_appear'), 4.0);
+  assert.equal(minGapFor('voice_bear_appear'), 4.0);
+  assert.equal(minGapFor('voice_tiger_attack'), 0.55);
+  assert.equal(minGapFor('voice_fox_attack'), 0.55);
+  assert.equal(animalSfxSpecies('tiger'), 'tiger');
+  assert.equal(animalSfxSpecies({ speciesId: 'bear' }), 'bear');
+  assert.equal(animalSfxSpecies({ speciesId: 'bear_tiger', kind: 'chimera' }), null);
+  assert.equal(animalSfxSpecies({ speciesId: 'tiger', kind: 'chimera' }), null);
+  assert.equal(animalSfxSpecies('bear_tiger'), null);
+  // 연전·이야기 전투: animalSfxSpecies로 기본 동물만 등장·타격
+  assert.match(g, /animalSfxSpecies\(sp\.id\)/);
+  assert.match(g, /animalSfxSpecies\(placing\)/);
+  assert.match(g, /animalSfxSpecies\(u\)/);
+  assert.match(b, /animalSfxSpecies\(u\)/);
+  assert.match(b, /animalSfxSpecies\(su\)/);
+  // 키메라 종 아이디로 넓히지 않음
   assert.doesNotMatch(g, /bear_tiger[\s\S]{0,80}voice_tiger_appear/);
-  assert.doesNotMatch(g, /includes\('tiger'\)[\s\S]{0,80}voice_tiger_attack/);
+  assert.doesNotMatch(g, /includes\('tiger'\)[\s\S]{0,80}voice_.*_attack/);
 });
 
+test('sfx: B 규칙 — 한 번에 6개 제한과 등장 간격, ducking 알림', () => {
+  assert.equal(SFX_CONCURRENT_MAX, 6);
+  assert.equal(DUCK_SFX_DB, -9);
+  assert.equal(DUCK_BGM_DB, -4);
+  assert.equal(DUCK_FADE, 0.08);
+  assert.equal(isSfxCapException('voice_bear_appear'), true);
+  assert.equal(isSfxCapException('boss'), true);
+  assert.equal(isSfxCapException('skill'), true);
+  assert.equal(isSfxCapException('voice_tiger'), true);
+  assert.equal(isSfxCapException('hit'), false);
+  assert.equal(isSfxCapException('voice_fox_attack'), false);
+  assert.equal(isSfxDuckTrigger('voice_wolf_appear'), true);
+  assert.equal(isSfxDuckTrigger('boss'), true);
+  assert.equal(isSfxDuckTrigger('voice_fox_attack'), false);
+  _resetSfxRuntime();
+  SFX_PLAYS.length = 0;
+  const ducks = [];
+  const off = onSfxDuck((ev) => ducks.push(ev));
+  _setSfxTestNow(0);
+  // 이름이 다른 일반 효과음을 한 순간에 8개 내면 6개만 나고, 나머지 2개는 제한에 걸림
+  for (const n of ['click', 'coin', 'slash', 'shoot', 'magic', 'note', 'dodge', 'hold']) sfx(n);
+  assert.equal(SFX_PLAYS.length, 6, '한 번에 6개를 넘긴 일반 효과음은 건너뛰어야 함');
+  // 등장은 예외라 6개가 차 있어도 남
+  const before = SFX_PLAYS.length;
+  sfx('voice_bear_appear');
+  assert.equal(SFX_PLAYS.length, before + 1);
+  assert.equal(ducks.length, 1);
+  assert.equal(ducks[0].db, -4);
+  assert.equal(ducks[0].fade, 0.08);
+  // 같은 종 등장은 4초가 지나기 전에는 다시 안 남
+  sfx('voice_bear_appear');
+  assert.equal(SFX_PLAYS.length, before + 1);
+  _setSfxTestNow(4.0);
+  sfx('voice_bear_appear');
+  assert.equal(SFX_PLAYS.length, before + 2);
+  // 타격 0.55초 간격
+  _resetSfxRuntime();
+  SFX_PLAYS.length = 0;
+  _setSfxTestNow(0);
+  sfx('voice_fox_attack');
+  sfx('voice_fox_attack');
+  assert.equal(SFX_PLAYS.filter((n) => n === 'voice_fox_attack').length, 1);
+  _setSfxTestNow(0.55);
+  sfx('voice_fox_attack');
+  assert.equal(SFX_PLAYS.filter((n) => n === 'voice_fox_attack').length, 2);
+  off();
+  _resetSfxRuntime();
+});

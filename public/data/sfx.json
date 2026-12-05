@@ -1,5 +1,5 @@
 {
-  "note": "효과음은 모두 실제 녹음(CC0)을 잘라 다듬은 것(2026-12-03, 예전 plinkfx 합성음은 지움): BigSoundBank.com · OpenGameArt rubberduck CC0 묶음 · Kenney 승리/패배 징글. 출처 public/assets/sfx/real/SOURCES.txt, 만든 도구 tools/build_real_sfx.py(예전 소리와 세기를 맞춤). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt.",
+  "note": "효과음은 모두 실제 녹음(CC0)을 잘라 다듬은 것(2026-12-03, 예전 plinkfx 합성음은 지움): BigSoundBank.com · OpenGameArt rubberduck CC0 묶음 · Kenney 승리/패배 징글. 출처 public/assets/sfx/real/SOURCES.txt, 만든 도구 tools/build_real_sfx.py(예전 소리와 세기를 맞춤). 파일이 없거나 불러오기 실패하면 src/scenes/sfx.js 합성음으로 돌아갑니다. 영물 등급 소리는 최신 config.json spiritGrade.grades 번호(1 반딧불 · 2 달빛 · 3 햇빛 · 4 별빛 · 5 은하수)에 맞춥니다. 자주 나는 공격·피격·클릭은 db를 키우지 마세요(잔잔한 전투 #97). 동물 울음(voice_*, 2026-12-02)은 실제 녹음(CC0)을 잘라 귀엽게 음을 올린 것 — 출처는 public/assets/sfx/voice/SOURCES.txt. 호랑이 등장·타격(voice_tiger_appear · voice_tiger_attack, 2026-12-06)은 ElevenLabs Sound Effects로 제작(AI 생성)한 뒤 OGG로 다듬은 것 — 출처는 public/assets/sfx/voice/SOURCES.txt.",
   "dir": "real",
   "sounds": {
     "click": {
@@ -394,6 +394,20 @@
       ],
       "db": -3,
       "ko": "호랑이 울음"
+    },
+    "voice_tiger_appear": {
+      "files": [
+        "voice/voice_tiger_appear"
+      ],
+      "db": -3,
+      "ko": "호랑이 등장(배치·소환)"
+    },
+    "voice_tiger_attack": {
+      "files": [
+        "voice/voice_tiger_attack"
+      ],
+      "db": -3,
+      "ko": "호랑이 타격"
     },
     "voice_bear": {
       "files": [

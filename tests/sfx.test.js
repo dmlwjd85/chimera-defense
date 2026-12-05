@@ -154,3 +154,38 @@ test('sfx: 보스 대사 목소리는 파일과 말풍선 글자가 짝으로 �
     for (const f of map[n].files) assert.ok(existsSync(fileURLToPath(new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url))), `missing ${f}.mp3`);
   }
 });
+
+test('sfx: 호랑이 등장·타격 파일은 OGG로 매핑되고 대신 소리가 있다', () => {
+  const map = applySfxConfig(cfg);
+  for (const name of ['voice_tiger_appear', 'voice_tiger_attack']) {
+    assert.ok(SOUND_NAMES.includes(name), `${name} has no synth fallback`);
+    assert.ok(map[name], `${name} missing from sfx.json`);
+    assert.equal(map[name].files.length, 1);
+    const f = map[name].files[0];
+    const ogg = new URL(`../public/assets/sfx/${f}.ogg`, import.meta.url);
+    const mp3 = new URL(`../public/assets/sfx/${f}.mp3`, import.meta.url);
+    assert.ok(existsSync(fileURLToPath(ogg)), `missing ${f}.ogg`);
+    assert.ok(!existsSync(fileURLToPath(mp3)), `${f}.mp3 should not be added (OGG only)`);
+  }
+  assert.equal(map.voice_tiger_appear.files[0], 'voice/voice_tiger_appear');
+  assert.equal(map.voice_tiger_attack.files[0], 'voice/voice_tiger_attack');
+});
+
+test('sfx: 호랑이 등장·타격은 호랑이 동물만, 연사 간격이 있다', () => {
+  const g = readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
+  const b = readFileSync(new URL('../src/scenes/BattleScene.js', import.meta.url), 'utf8');
+  const sfxSrc = readFileSync(new URL('../src/scenes/sfx.js', import.meta.url), 'utf8');
+  assert.match(sfxSrc, /voice_tiger_attack:\s*0\.45/);
+  assert.match(sfxSrc, /voice_tiger_appear:\s*2(\.0)?/);
+  // 연전: 합류(소환)·대기에서 자리로 올릴 때 등장, 공격할 때 타격. 호랑이 동물만.
+  assert.match(g, /sp\.id === 'tiger'[\s\S]{0,200}sfx\('voice_tiger_appear'\)/);
+  assert.match(g, /placing\?\.speciesId === 'tiger'[\s\S]{0,80}sfx\('voice_tiger_appear'\)/);
+  assert.match(g, /u\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_attack'\)/);
+  // 이야기 전투: 성문 출전·공격
+  assert.match(b, /u\?\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_appear'\)/);
+  assert.match(b, /u\.speciesId === 'tiger'[\s\S]{0,40}sfx\('voice_tiger_attack'\)/);
+  // 키메라 종 아이디(곰범 등)로 넓히지 않음
+  assert.doesNotMatch(g, /bear_tiger[\s\S]{0,80}voice_tiger_appear/);
+  assert.doesNotMatch(g, /includes\('tiger'\)[\s\S]{0,80}voice_tiger_attack/);
+});
+

@@ -8,7 +8,7 @@ const recent = {};   // name -> start times of the last few plays (for the overl
 const OVERLAP_WINDOW = 0.3, OVERLAP_MAX = 3;   // the same sound: at most 3 starts within 0.3 s
 const PITCH_JITTER = 0.08;                     // playback speed varies by +-8 %
 export const ENEMY_HIT_DB = -4;                // kept for compatibility; not applied to rolled-back battle synths
-const MIN_GAP = { matBone: 0.06, matStone: 0.08, matGhost: 0.08, matSoft: 0.07, matMetal: 0.07, hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1 };
+const MIN_GAP = { matBone: 0.06, matStone: 0.08, matGhost: 0.08, matSoft: 0.07, matMetal: 0.07, hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1, voice_tiger_attack: 0.45, voice_tiger_appear: 2.0 };
 // Battle synths keep the old MIN_GAP only (no 0.3 s / 3-start cap — that cap would thin out rapid hits).
 const SYNTH_ONLY = new Set(['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal']);
 let muted = false;
@@ -313,6 +313,8 @@ const SOUNDS = {
   matMetal: () => { tone('triangle', N(93), N(93), 0.14, 0.07); tone('sine', N(100), N(100), 0.1, 0.04, 0.01); noise(0.04, 0.06, 0, { type: 'highpass', f: 7000 }); },
   // 동물 울음(2026-12-02): 파일(voice/voice_<종>)이 없을 때만 쓰는 대신 소리
   voice_tiger: () => SOUNDS.roar(),
+  voice_tiger_appear: () => SOUNDS.roar(),
+  voice_tiger_attack: () => SOUNDS.roar(),
   voice_bear: () => SOUNDS.roar(),
   voice_fox: () => SOUNDS.note(),
   voice_rabbit: () => SOUNDS.note(),

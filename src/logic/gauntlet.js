@@ -99,7 +99,7 @@ export function gcfg(data) {
     tripChance: 0.5, flyEscape: 0.5, tripStun: 1.1, tripHurt: 0.06,
     hunters: ['tiger', 'wolf', 'monkey', 'eagle', 'fox'], interceptors: ['rabbit', 'bighorn', 'ant'], taunters: ['bear', 'bison'],
     enemyDivers: ['fast', 'ghost', 'bat', 'boss_bat'], phasers: ['ghost'], enemyGuards: ['skeleton', 'tough'],
-    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
+    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
   };
 }
 
@@ -607,7 +607,7 @@ export function startEncounter(state, data) {
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
-  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
+  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
   for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
@@ -1062,6 +1062,41 @@ export function cheerClash(state, uid, data = null, quality = 'good') {
   state.events.push({ type: 'tapCheer', uid, left: 8 + extra - state.cheers, q });
   return { ok: true, left: 8 + extra - state.cheers, q };
 }
+/**
+ * 힘싸움 누르고 있기(2026-12-05 "키보드와 멀티 터치로 힘싸움 게이지 누르고 있기"): 누르는 동안 dt만큼 우리 쪽으로 계속 밀고 필살기 줄을 채움.
+ * 교전마다 쓸 수 있는 힘 = clashHold.pool초(특성 '큰 목청' cheerTaps 하나당 +0.75초). 결정타 구간(finisher.at)에서 누르면 바로 날려 보냄.
+ */
+export function holdClash(state, uid, data, dt) {
+  if (state.phase !== 'fight' || state.charging) return fail('noFight');
+  const c = clashOfU(state, uid);
+  if (!c) return fail('noClash');
+  if ((state.holdLeft ?? 0) <= 0) return fail('noHold');
+  const H = gcfg(data).clashHold ?? {}, d = Math.min(dt, state.holdLeft);
+  state.holdLeft -= d; c.held = state.time;
+  c.ult = Math.min(1, (c.ult ?? 0) + (H.charge ?? 0.22) * d);
+  const fin = gcfg(data).finisher ?? null;
+  if (fin && c.push >= fin.at) { if (!c.finisher) { c.finisher = true; c.push = 1.5; state.events.push({ type: 'holdFin', uid }); } }
+  else c.push = Math.min(0.95, c.push + (H.rate ?? 0.2) * d);
+  return { ok: true, left: state.holdLeft };
+}
+/** 힘싸움 필살기: 줄(c.ult)이 다 차면 초상화를 눌러 발동 — 크게 밀고(결정타 구간을 넘기면 바로 날려 보냄) 상대를 잠깐 비틀거리게. 안 누르면 clashHold.auto초 뒤 저절로 */
+export function clashUlt(state, uid, data, auto = false) {
+  if (state.phase !== 'fight' || state.charging) return fail('noFight');
+  const c = clashOfU(state, uid);
+  if (!c) return fail('noClash');
+  if ((c.ult ?? 0) < 1) return fail('notReady');
+  const u = findU(state, c.uid), e = findE(state, c.eid), g = gcfg(data), H = g.clashHold ?? {};
+  c.ult = 0; c.ultAt = null;
+  const a = hurtEnemy(state, data, e, effDamage(u) * (H.dmg ?? 1.2), u, false, { big: true, cause: 'clashUlt' });
+  if (aliveE(e)) e.stunLeft = Math.max(e.stunLeft ?? 0, (H.stun ?? 0.6) * (e.boss ? 0.4 : 1));
+  const fin = g.finisher ?? null, to = c.push + (H.push ?? 0.4);
+  const finish = !!fin && to >= fin.at;
+  if (finish) { c.finisher = true; c.push = 1.5; } else c.push = Math.min(0.95, to);
+  dstat(state, 'clashUlt');
+  state.events.push({ type: 'clashUlt', uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto });
+  say(state, `${u.stats.name} 힘싸움 필살기! → ${e.name} ${Math.round(a)}`);
+  return { ok: true, finish };
+}
 /** 이번 교전의 승패 요인(정비 화면용): 좋은 것 ✔ / 나쁜 것 ✘ 가장 큰 셋 */
 export function encFactors(state, data) {
   const now = state.dstat ?? {}, was = state.encStat ?? {};
@@ -1310,6 +1345,9 @@ function updateClashes(state, data, d, g) {
     const lean = su + se + sh > 0 ? (su - se - sh) / (su + se + sh) : 0;
     // 힘 차이는 절반만 반영하고 흔들림을 크게: 강한 쪽이 이기는 편이지만 엎치락뒤치락함
     // 기세(surge): 0.5~1.3초마다 바뀌는 밀고 당김 — 순간순간 엎치락뒤치락
+    // 필살기 줄: 저절로도 조금씩 참(clashHold.idle/초). 다 차고 auto초 동안 안 누르면 저절로 발동
+    { const H = g.clashHold ?? {}; c.ult = Math.min(1, (c.ult ?? 0) + (H.idle ?? 0.05) * d);
+      if (c.ult >= 1 && !state.charging) { c.ultAt ??= state.time; if (state.time - c.ultAt >= (H.auto ?? 4)) clashUlt(state, c.uid, data, true); } }
     c.surgeT = (c.surgeT ?? 0) - d;
     if (c.surgeT <= 0) { c.surge = (state.rng() * 2 - 1) * g.clashNoise; c.surgeT = 0.5 + state.rng() * 0.8; }
     c.push += d * g.clashRate * (lean * g.clashLean + c.surge);

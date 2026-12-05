@@ -18,7 +18,7 @@ const fmt = (p) => `⭐ ${p.stars}  ·  깬 판 ${p.cleared}  ·  에센스 ${p.
 export const when = (at) => { if (!at) return '날짜 모름'; const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export function accountButton(scene, x, y) {
-  const b = button(scene, x, y, 150, 32, '🔑 로그인', () => onTap(), { size: 13, fill: 0x2a5a2a, stroke: 0xb8f0a0, tip: '들어가면 다른 기기에서도 이어서 해요' });
+  const b = button(scene, x, y, 164, 42, '🔑 로그인', () => onTap(), { size: 16, variant: 'secondary', tip: '들어가면 다른 기기에서도 이어서 해요' });
   let alive = true;
   if (pendingToast) { const m = pendingToast; pendingToast = null; scene.time.delayedCall(400, () => toast(scene, m)); }
   b.setVisible(false);
@@ -154,7 +154,7 @@ export function restoreButton(scene, x, y) {
   const list = listBackups(storage).filter((b) => b.stars > now.stars || (b.stars === now.stars && b.cleared > now.cleared)).slice(0, 3);
   if (saveHealth.restored) { const r = saveHealth.restored; saveHealth.restored = null; modal(scene, '💾 기록을 되살렸어요', [['저장된 기록을 읽지 못해서, 남겨 둔 기록으로 열었어요.'], [`${r.day} 기록 · ⭐ ${r.stars}`, '#ffd84d']]); }
   if (!list.length) return null;
-  return button(scene, x, y, 150, 32, '💾 기록 되살리기', () => {
+  return button(scene, x, y, 164, 42, '💾 기록 되살리기', () => {
     const objs = [];
     objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setInteractive().setDepth(4000));
     objs.push(panel(scene, 340, 150, 600, 150 + list.length * 74, { depth: 4001 }));
@@ -166,5 +166,5 @@ export function restoreButton(scene, x, y) {
       if (restoreBackup(storage, b.key)) { scene.registry.set('save', loadSave(storage)); scene.scene.restart(); }
     }, { depth: 4003, size: 16, fill: 0x1d4a6a }));
     bs.push(button(scene, 640, 272 + list.length * 74, 160, 44, '닫기', close, { depth: 4003, size: 16 }));
-  }, { size: 13, fill: 0x4a3a1d, stroke: 0xffd84d, tip: '사라졌거나 잘못 지운 기록을 되돌려요' });
+  }, { size: 16, variant: 'secondary', tip: '사라졌거나 잘못 지운 기록을 되돌려요' });
 }

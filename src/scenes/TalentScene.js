@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { button, title, style, panel, showTip, hideTip } from './ui.js';
+import { button, title, style, panel, showTip, hideTip, drawPanel, drawCard } from './ui.js';
+import { PAL, BORDER } from './tokens.js';
 import { buildData } from '../logic/data.js';
 import { talentState, buyTalent, resetTalents, writeSave, talentPoints, talentPointsMax } from '../logic/meta.js';
 
@@ -26,7 +27,7 @@ export default class TalentScene extends Phaser.Scene {
     this.shardText = this.add.text(1140, 50, '', style(20, '#e0c3ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     this.layer = this.add.container(0, 0);
     button(this, 120, 670, 180, 46, '← 돌아가기', () => this.scene.start(this.back));
-    button(this, 1140, 670, 200, 46, '↺ 전부 되돌리기', () => { const n = resetTalents(this.save, this.D); if (n) { writeSave(this.registry.get('storage'), this.save); sfx('down'); this.paint(); } }, { fill: 0x4a1a1a, stroke: 0xc0392b, size: 15, tip: '쓴 조각을 모두 돌려받고 다시 찍기' });
+    button(this, 1140, 670, 200, 46, '↺ 전부 되돌리기', () => { const n = resetTalents(this.save, this.D); if (n) { writeSave(this.registry.get('storage'), this.save); sfx('down'); this.paint(); } }, { variant: 'danger', size: 15, tip: '쓴 조각을 모두 돌려받고 다시 찍기' });
     this.input.keyboard.on('keydown-ESC', () => this.scene.start(this.back));
     this.paint();
   }
@@ -45,24 +46,24 @@ export default class TalentScene extends Phaser.Scene {
       const hw = cw / 2 - 8, nw = hw - 10;
       // 가지가 7개 이상(슬라임 가지, 2026-11-29)이면 칸이 좁음 → 별 동그라미를 작게, 칸을 위아래로 키워 설명이 칸 안에 들어가게
       const tight = N > 6, BH = rows > 5 ? (tight ? 37 : 34) : tight ? 42 : 34,   /* 별 여섯 줄이면 칸 높이를 줄여 겹치지 않게 */ IX = tight ? 22 : 38, IR = tight ? 16 : 22, TX = tight ? 42 : 68, IY = tight ? -10 : -4;
-      g.fillStyle(0x0d141d, 0.82).fillRoundedRect(x - hw, 118, hw * 2, 520, 16);
-      g.lineStyle(2, col, 0.55).strokeRoundedRect(x - hw, 118, hw * 2, 520, 16);
+      drawPanel(g, x - hw, 118, hw * 2, 520, { plain: true, alpha: 0.88, stroke: col });   // UI 2차: 공용 패널(갈래 색 안쪽 테)
       this.layer.add(this.add.text(x, 142, `${b.icon} ${b.name}`, style(20, b.color, { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5));
       b.nodes.forEach((n, i) => {
         const y = Y0 - i * STEP, st = talentState(save, D, n.id);
         const rank = st.rank ?? 0, max = st.max ?? 1, full = st.reason === 'owned', owned = rank > 0, open = st.ok || st.reason === 'shards' || owned;
-        if (i > 0) { g.lineStyle(5, owned ? col : 0x3b4b5e, owned ? 0.95 : 0.7).lineBetween(x - nw + IX, y + BH, x - nw + IX, y + STEP - BH); }
-        g.fillStyle(owned ? col : 0x1a2636, owned ? 0.14 + 0.07 * rank : 0.95).fillRoundedRect(x - nw, y - BH, nw * 2, BH * 2, 12);
-        g.lineStyle(full ? 3 : 2, owned || open ? col : 0x3b4b5e, full ? 1 : open ? 0.9 : 0.6).strokeRoundedRect(x - nw, y - BH, nw * 2, BH * 2, 12);
-        g.fillStyle(owned ? col : 0x0b1016, owned ? 0.9 : 1).fillCircle(x - nw + IX, y + IY, IR);
-        g.lineStyle(2.5, owned || open ? col : 0x3b4b5e, 1).strokeCircle(x - nw + IX, y + IY, IR);
+        if (i > 0) { g.lineStyle(5, owned ? col : PAL.s3, owned ? 0.95 : 0.7).lineBetween(x - nw + IX, y + BH, x - nw + IX, y + STEP - BH); }
+        drawCard(g, x - nw, y - BH, nw * 2, BH * 2, { on: open, rim: owned || open ? col : null });
+        if (owned) g.fillStyle(col, 0.1 + 0.06 * rank).fillRoundedRect(x - nw + 2, y - BH + 2, nw * 2 - 4, BH * 2 - 4, 10);
+        if (full) g.lineStyle(BORDER.outline, col, 1).strokeRoundedRect(x - nw + 1, y - BH + 1, nw * 2 - 2, BH * 2 - 2, 11);
+        g.fillStyle(owned ? col : PAL.s0, owned ? 0.9 : 1).fillCircle(x - nw + IX, y + IY, IR);
+        g.lineStyle(BORDER.outline, owned || open ? col : PAL.s3, 1).strokeCircle(x - nw + IX, y + IY, IR);
         const icon = this.add.text(x - nw + IX, y + IY, open ? n.icon : '🔒', style(tight ? 16 : 21)).setOrigin(0.5).setAlpha(open ? 1 : 0.6);
         const nm = this.add.text(x - nw + TX, y - BH + 7, n.name, style(tight ? 13 : N > 5 ? 14 : 15, owned ? '#ffffff' : open ? '#e8eef2' : '#7f8c99')).setOrigin(0, 0);
-        const ds = this.add.text(x - nw + TX, y - BH + (tight ? 25 : 27), scaledDesc(n.desc, rank), style(tight ? 10 : 11, owned ? '#eef3f5' : '#8fa1b3', { wordWrap: { width: nw * 2 - TX - 6, useAdvancedWrap: true }, lineSpacing: -1 })).setOrigin(0, 0);
+        const ds = this.add.text(x - nw + TX, y - BH + (tight ? 25 : 27), scaledDesc(n.desc, rank), style(tight ? 10 : 11, owned ? '#eef3f5' : '#8fa1b3', { wordWrap: { width: nw * 2 - TX - 6, useAdvancedWrap: true }, lineSpacing: 0, maxLines: 2 }   /* UI 2차: 칸 안에 두 줄까지, 전체 설명은 풍선 */)).setOrigin(0, 0);
         // 등급 점(●●○)과 다음 등급 값
         // 등급 점: 칸 오른쪽 위 테두리에 걸쳐서(이름과 안 겹치게)
         const pips = this.add.graphics();
-        for (let k = 0; k < max; k++) { const px = x + nw - 14 - (max - 1 - k) * 13, py = y - BH; pips.fillStyle(0x0b1016, 1).fillCircle(px, py, 6); pips.fillStyle(k < rank ? col : 0x2a3648, 1).fillCircle(px, py, 4.5); pips.lineStyle(1.5, k < rank ? 0xffffff : 0x55667a, k < rank ? 0.9 : 0.8).strokeCircle(px, py, 4.5); }
+        for (let k = 0; k < max; k++) { const px = x + nw - 14 - (max - 1 - k) * 13, py = y - BH; pips.fillStyle(PAL.ink, 1).fillCircle(px, py, 6); pips.fillStyle(k < rank ? col : PAL.s3, 1).fillCircle(px, py, 4.5); pips.lineStyle(BORDER.inner, k < rank ? 0xffffff : 0x55667a, k < rank ? 0.9 : 0.8).strokeCircle(px, py, 4.5); }
         const cost = this.add.text(x - nw + IX, y + (tight ? 19 : 25), full ? doneLabel() : `💎${st.cost}`, style(11, full ? '#7CFC9A' : st.ok ? '#e0c3ff' : '#9aa7b3', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
         const z = this.add.zone(x, y, nw * 2, BH * 2).setInteractive({ useHandCursor: st.ok });
         const next = full ? '' : `\n다음 ${rank + 1}등급: ${scaledDesc(n.desc, rank + 1)} · 💎${st.cost}`;

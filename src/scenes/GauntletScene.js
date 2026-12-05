@@ -27,7 +27,8 @@ import { musicToggleButton } from './musicBtn.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
 import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
 import { dashPlan, dashOffset, dashBusy } from '../logic/dashMotion.js';
-import { button, style, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip } from './ui.js';
+import { button, style, titleStyle, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip, drawPanel, drawBadge, drawBubble } from './ui.js';
+import { PAL, TXT, TYPE, RADIUS, BORDER } from './tokens.js';
 import { mergeConfirmBox } from './widgets.js';
 import { addGuideButton, craftPrompt, afterMerge, dropWhyText } from './guideUi.js';   // 초보자 안내(영물·키메라)
 import { mergePreview, mergeResultView, needsMergeConfirm } from '../logic/merge.js';
@@ -73,6 +74,10 @@ const PERSP_CX = { u: 372, e: 908 };
 const perspX = (side, x, s) => PERSP_CX[side] + (x - PERSP_CX[side]) * (0.86 + 0.14 * (s - 0.94) / 0.09);
 const seatXY = (side, seat) => { const c = Math.floor((seat ?? 1) / 3), l = (seat ?? 1) % 3; const sc = LANE_S[l]; return { x: perspX(side, COL_X[side][c] ?? COL_X[side][0], sc) + sideForward(FORM_BF, side, l), y: LANE_Y[l], s: sc }; };   // 비스듬한 대형: 위 줄이 적 쪽으로 살짝 앞(public/data/battlefield.json formation)
 /** 힘싸움 막대 판 기본값(화면 오른쪽 가장자리, public/data/battlefield.json clashPanel로 덮어씀): cx 가운데 x · y0 첫 줄 y · gap 줄 간격 · w·h 판 크기 · barW 막대 길이 */
+// UI 2차 전투 화면 자리표(1280×720): 위 상태 판 · 아래 단추 줄 · 마법 판
+const HUD2 = { x: 176, y: 60, w: 928, h: 46, barX: 290, barW: 802, timeY: 72, flowX: 430, flowW: 520, flowY: 93 };
+const BAR = { y: 662, h: 48, music: 432, mute: 496, cmd: 620, speed: 748 };   // 음악·소리는 정비 때도 보임 → 정비 판(x 660~)과 대기 칸(~375) 사이
+const SPELL = { x: 936, y: 608, w: 332, h: 108 };
 const CLASH_PANEL = { cx: 1194, y0: 250, gap: 110, w: 156, h: 100, barW: 136 };   // 2026-11-29: 응원 타이밍 줄이 잘 보이고 누르기 쉽게 더 크게   // 2026-11-29: 막대 아래 타이밍 줄이 들어가며 조금 커짐
 // 응원 타이밍 놀이: 바늘이 왕복하는 시간(초)·과녁 너비(막대 대비)·완벽 범위
 const CHEER_T = { period: 1.35, zone: 0.3, perfect: 0.06 };   // 2026-11-29 "응원 터치가 잘 안 보여, 어? 하고 누르기 쉽게": 조금 느리고 과녁 넓게
@@ -659,49 +664,64 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- HUD ----------
   drawHud() {
     const s = this.state;
+    // UI 2차: 위 띠 = 토큰 색 띠(아래 짙은 선 + 크림 금 실선). 글자는 모두 가운데 줄(y 27)에 맞춤
     const top = this.add.graphics().setDepth(1800);
-    top.fillStyle(0x0d1222, 0.92).fillRect(0, 0, 1280, 54);
-    this.hudEnc = this.add.text(110, 14, '', style(24, '#ffffff')).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ 자리 비움
-    this.hudInfo = this.add.text(1256, 18, '', style(16, '#f4f1e8')).setOrigin(1, 0).setDepth(1801);
-    this.hudMode = this.add.text(s.duel ? 466 : s.endless ? 376 : 296, 20, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(14, s.endless ? '#9fe0ff' : s.daily ? '#ffd84d' : s.hard ? '#ff8a7a' : '#9fe0a0', { backgroundColor: '#1f2a4a', padding: { x: 10, y: 3 } })).setDepth(1801);
+    top.fillStyle(PAL.s1, 0.94).fillRect(0, 0, 1280, 54).fillStyle(PAL.ink, 1).fillRect(0, 54, 1280, 2).fillStyle(PAL.rim, 0.35).fillRect(0, 52, 1280, 1);
+    this.hudEnc = this.add.text(110, 27, '', titleStyle(TYPE.h2, TXT.main, { strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ 자리 비움
+    this.hudInfo = this.add.text(1256, 27, '', style(TYPE.label, TXT.main, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1801);
+    const modeX = s.duel ? 466 : s.endless ? 376 : 296;
+    this.hudMode = this.add.text(modeX + 12, 27, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(TYPE.caption, s.endless ? TXT.info : s.daily ? TXT.gold : s.hard ? TXT.danger : TXT.success)).setOrigin(0, 0.5).setDepth(1802);
+    // 난이도 뱃지: 공용 알약 모양(띠 가운데 줄에 딱 붙임)
+    this.modeBg = this.add.graphics().setDepth(1801);   // 난이도 뱃지 바탕: 교전 글자 바로 오른쪽에 붙임(updateHud에서 따라감)
     // 교전 타이머(2026-11-29 "타이머 잘 안 보이는데"): 굵은 막대 + 테두리 + 큰 ⏱ 글씨. 남은 시간에 따라 하늘 → 노랑(20초) → 빨강(10초, 깜빡임)
-    this.timeBg = this.add.rectangle(630, 67, 884, 16, 0x05070d).setStrokeStyle(2, 0xcfe8ff, 0.55).setDepth(1801);
-    this.timeBar = this.add.rectangle(190, 67, 880, 12, 0x8fd3ff).setOrigin(0, 0.5).setDepth(1802);
-    this.timeText = this.add.text(1082, 67, '', style(22, '#ffffff', { stroke: '#000', strokeThickness: 5, backgroundColor: '#0d1222cc', padding: { x: 8, y: 1 } })).setOrigin(0, 0.5).setDepth(1803);
+    // UI 2차: 상태 판 하나에 [⏱ 타이머 뱃지 | 남은 시간 막대 / 우리 대 적 막대]를 묶음(예전엔 두 막대가 따로 떠 있었음)
+    this.statusG = this.add.graphics().setDepth(1800);
+    drawPanel(this.statusG, HUD2.x, HUD2.y, HUD2.w, HUD2.h, { plain: true, r: RADIUS.md, alpha: 0.9 });
+    drawBadge(this.statusG, HUD2.x + 8, HUD2.y + 7, 88, HUD2.h - 14, PAL.s0);
+    this.timeBg = this.add.rectangle(HUD2.barX, HUD2.timeY, HUD2.barW, 10, PAL.ink).setOrigin(0, 0.5).setDepth(1801);
+    this.timeBar = this.add.rectangle(HUD2.barX + 1, HUD2.timeY, HUD2.barW - 2, 8, 0x8fd3ff).setOrigin(0, 0.5).setDepth(1802);
+    this.timeText = this.add.text(HUD2.x + 52, HUD2.y + HUD2.h / 2, '', titleStyle(TYPE.h3, TXT.main, { strokeThickness: 4 })).setOrigin(0.5).setDepth(1803);
     // 흐름 막대: 남은 체력 합계로 누가 이기고 있는지(가운데 기준 왼쪽 우리·오른쪽 적)
     this.flowG = this.add.graphics().setDepth(1801);
-    this.flowL = this.add.text(330, 78, '', style(14, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 0).setDepth(1802);
-    this.flowR = this.add.text(950, 78, '', style(14, '#c4a6ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0, 0).setDepth(1802);
+    this.flowL = this.add.text(HUD2.flowX - 8, HUD2.flowY, '', style(TYPE.caption, TXT.gold, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1802);
+    this.flowR = this.add.text(HUD2.flowX + HUD2.flowW + 8, HUD2.flowY, '', style(TYPE.caption, TXT.magic, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1802);
     // 아래: 기록 3줄 + 배속 + 마법
+    // UI 2차: 아래 띠 = 위 띠와 같은 토큰 띠. 단추는 모두 한 줄(가운데 y = BAR.y, 높이 BAR.h)
     this.bottom = this.add.graphics().setDepth(1800);
-    this.bottom.fillStyle(0x0d1222, 0.9).fillRect(0, 604, 1280, 116);
-    this.logText = this.add.text(24, 616, '', style(15, '#cfd6e6', { lineSpacing: 6 })).setDepth(1801);
+    this.bottom.fillStyle(PAL.s1, 0.94).fillRect(0, 604, 1280, 116).fillStyle(PAL.ink, 1).fillRect(0, 602, 1280, 2).fillStyle(PAL.rim, 0.35).fillRect(0, 605, 1280, 1);
+    this.logText = this.add.text(206, 616, '', style(TYPE.caption, TXT.sub, { lineSpacing: 4, wordWrap: { width: 190 }, maxLines: 3 })).setDepth(1801);
     // 딜 미터기: 왼쪽 위 실시간 판(초상화·이름·넣은 피해, 기본 보이기) + 아래 띠 왼쪽 '📊 딜 미터' 단추(판 숨기기/보이기, 저장)
     const livePref = { get: () => this.save?.meterLive !== false, set: (v) => { if (!this.save) return; this.save.meterLive = !!v; writeSave(this.registry.get('storage'), this.save); } };
     this.meterHud?.destroy(); this.meterHud = new MeterHud(this, 1803, livePref);
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
-    this.cmdBtn = button(this, 656, 662, 150, 48, '🎯 표적', () => this.armCommand(), { depth: 1802, size: 17, fill: 0x6a1d1d, stroke: 0xff8a7a, tip: '적 하나를 찍으면 다 같이 그 적부터 쳐요 (더 아프게)' });
+    this.cmdBtn = button(this, BAR.cmd, BAR.y, 160, BAR.h, '🎯 표적', () => this.armCommand(), { depth: 1802, size: TYPE.body, variant: 'primary', tip: '적 하나를 찍으면 다 같이 그 적부터 쳐요 (더 아프게)' });
     this.cmdBtn.zone.on('pointerdown', () => { if (this.state?.phase === 'fight' && commandLeft(this.state, this.D) <= 0) this.armCommand(); });   // 흐려진(못 쓰는) 단추를 눌러도 이유를 알려 줌
     this.cmdG = this.add.graphics().setDepth(1490);
     // 소리 단추(2026-12-02 손맛): 🔊📳 소리+진동 → 🔊 소리만 → 🔇 둘 다 끔
-    this.muteBtn = button(this, 770, 662, 52, 48, soundLabel(), () => {
+    this.muteBtn = button(this, BAR.mute, BAR.y, 52, BAR.h, soundLabel(), () => {
       const m = soundMode();
       if (m === 'all') setVibe(false); else if (m === 'sound') setMuted(true); else { setMuted(false); setVibe(true); }
       unlockAudio(); this.muteBtn.set(soundLabel()); sfx('click'); if (soundMode() === 'all') vibe(20);
-    }, { depth: 1802, size: 15, tip: '소리·진동 켜기/끄기 (누를 때마다 바뀜)' });
-    // 음악만 켜기/끄기: 효과음 단추 바로 위, 같은 크기·모양. 아래 칸이 꽉 차서 옆으로 못 넣음
-    this.musicBtn = musicToggleButton(this, 770, 612, { depth: 1802, w: 52, h: 48 });
-    this.speedBtn = button(this, 860, 662, 90, 48, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: 18 });
+    }, { depth: 1802, size: TYPE.caption, variant: 'ghost', tip: '소리·진동 켜기/끄기 (누를 때마다 바뀜)' });
+    // 음악만 켜기/끄기: 효과음 단추 바로 왼쪽, 같은 크기·같은 줄(UI 2차: 예전엔 위아래로 쌓여 있었고 정비 때 작전 단추와 겹쳤음)
+    this.musicBtn = musicToggleButton(this, BAR.music, BAR.y, { depth: 1802, w: 52, h: BAR.h, fill: 0x08080c });
+    this.speedBtn = button(this, BAR.speed, BAR.y, 72, BAR.h, '×1', () => { this.speed = this.speed === 1 ? 1.5 : this.speed === 1.5 ? 2 : 1; this.speedBtn.set('×' + this.speed); }, { depth: 1802, size: TYPE.label, variant: 'secondary' });
     // 배운 마법은 모두 단추로(2026-11-29 검수: 예전엔 마지막 3개만 보여 마법 8종 중 앞의 것들을 못 썼음). 4개 이상이면 2줄 작은 단추
-    const sp = s.spells ?? [], many = sp.length > 3;
-    this.spellBtns = sp.slice(0, 8).map((id, i) => {
+    // UI 2차: 마법 판 하나에 [🔮 마력 글자 + 막대] 와 마법 칸 격자(4칸씩). 칸에는 아이콘과 비용만 크게, 이름·설명은 마우스를 올리면 풍선으로
+    const sp = (s.spells ?? []).slice(0, 8), rows = sp.length > 4 ? 2 : 1;
+    this.spellG = this.add.graphics().setDepth(1800);
+    if (sp.length) drawPanel(this.spellG, SPELL.x, SPELL.y, SPELL.w, SPELL.h, { plain: true, r: RADIUS.md, alpha: 0.92 });
+    this.manaBar = this.add.graphics().setDepth(1801);
+    const slotW = (SPELL.w - 20 - 3 * 8) / 4, slotH = rows === 2 ? 34 : 70, gy0 = SPELL.y + 32;
+    this.spellBtns = sp.map((id, i) => {
       const def = spellDef(this.D, id);
       const mp = spellCost(s, this.D, def);   // 마력 소모량(#110과 같은 spellCost, 유물·특성으로 줄면 그 값)
-      const x = many ? 962 + (i % 4) * 88 : 990 + i * 96, y = many ? 643 + Math.floor(i / 4) * 38 : 662, w = many ? 84 : 90, h = many ? 34 : 52, glow = this.add.graphics().setDepth(1801);
-      return { id, def, x, y, w, h, glow, label: '', btn: button(this, x, y, w, h, `${def.icon} ${def.name}\n🔮 마력 ${mp}`, () => this.doSpell(id), { depth: 1802, size: many ? 11 : 13, fill: 0x1d4a6a, stroke: 0x8fd3ff, tip: `${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
+      const x = SPELL.x + 10 + slotW / 2 + (i % 4) * (slotW + 8), y = gy0 + slotH / 2 + Math.floor(i / 4) * (slotH + 4), w = slotW, h = slotH, glow = this.add.graphics().setDepth(1801);
+      const lab = rows === 2 ? `${def.icon} ${mp}` : `${def.icon}\n${mp}`;
+      return { id, def, x, y, w, h, rows, glow, label: lab, btn: button(this, x, y, w, h, lab, () => this.doSpell(id), { depth: 1802, size: rows === 2 ? TYPE.body : TYPE.label, variant: 'secondary', tip: `${def.icon} ${def.name}\n${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
-    this.manaText = this.add.text(990 - 50, 612, '', style(12, '#8fd3ff')).setDepth(1802);
+    this.manaText = this.add.text(SPELL.x + 14, SPELL.y + 17, '', style(TYPE.caption, TXT.info, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);
   }
 
@@ -729,6 +749,8 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state, g = gcfg(this.D);
     const spec = s.plan[Math.min(s.enc, s.plan.length - 1)];
     this.hudEnc.setText(s.duel ? `⚔ 라운드 ${Math.min(s.enc + 1, s.plan.length)}  나 ${s.wins} : ${s.losses} 친구` : s.endless ? `♾ ${spec?.boss ? '보스 ' : ''}${s.enc + 1}층 · 최고 ${Math.max(this.save.endless?.best ?? 0, s.wins)}` : spec?.boss ? `보스 교전 ${Math.min(s.enc + 1, s.plan.length)} / ${s.plan.length}` : `교전 ${Math.min(s.enc + 1, s.plan.length)} / ${s.plan.length}`);
+    { const mx = Math.round(this.hudEnc.x + this.hudEnc.width + 16);   // 교전 글자 바로 옆(UI 2차: 떠 있던 뱃지)
+      if (this.modeAt !== mx) { this.modeAt = mx; this.hudMode.setX(mx + 12); this.modeBg.clear(); drawBadge(this.modeBg, mx, 13, this.hudMode.width + 24, 28); this.relicStripKey = null; } }
     this.drawRelicStrip();
     this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}💰 ${s.gold}`);
     const fight = s.phase === 'fight';
@@ -737,23 +759,26 @@ export default class GauntletScene extends Phaser.Scene {
     { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
       this.timeBar.setFillStyle(warn ? 0xff5a4a : mid ? 0xffd84d : 0x8fd3ff, blink ? 0.55 : 1);
       this.timeText.setVisible(fight).setText(`⏱ ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`).setColor(warn ? '#ff8a7a' : mid ? '#ffe066' : '#ffffff').setScale(warn && blink ? 1.12 : 1); }
-    this.logText.setVisible(fight && !this.calm() && !this.meterHud?.open).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
+    this.logText.setVisible(fight && !this.calm() && !this.meterHud?.open && this.save?.meterLive !== false).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
     this.meterHud?.setVisible(fight);
     this.liveMeter?.setVisible(fight && this.save?.meterLive !== false);
     const max = this.D.config.spells?.max ?? 100;
-    this.manaText.setText(`마력 ${Math.floor(s.mana)} / ${max}`);
+    this.manaText.setText(`🔮 마력 ${Math.floor(s.mana)}/${max}`);
+    { const mb = this.manaBar, bx = SPELL.x + 150, bw = SPELL.w - 164, by = SPELL.y + 12; mb.clear();
+      if (fight && this.spellBtns.length) { mb.fillStyle(PAL.ink, 1).fillRoundedRect(bx, by, bw, 10, 5); mb.fillStyle(0x6fb8ff, 1).fillRoundedRect(bx + 1, by + 1, Math.max(0, (bw - 2) * Math.min(1, s.mana / max)), 8, 4); mb.fillStyle(0xffffff, 0.3).fillRect(bx + 4, by + 2, Math.max(0, (bw - 8) * Math.min(1, s.mana / max)), 1); } }
     for (const b of this.spellBtns) {
       const why = spellBlockG(s, this.D, b.id);
-      b.btn.setVisible(fight); b.btn.setEnabled(!why);
-      b.btn.text.setColor(!why ? '#ffffff' : '#9ab');
+      // UI 2차: 못 쓸 때도 아이콘이 또렷하게(회색 단추 대신 어두운 단추 + 비용 글자만 붉은 기운). 눌러 보면 이유를 알려 줌
+      b.btn.setVisible(fight); b.btn.setVariant(!why ? 'secondary' : 'ghost');
+      b.btn.text.setColor(!why ? TXT.main : TXT.danger);
       // 마력 소모량 + 재사용 대기 표시, 쓸 만한 순간엔 단추가 살짝 반짝임
       const cd = spellCdLeft(s, b.id), mp = spellCost(s, this.D, b.def);
-      const lab = cd > 0.05 ? `${b.def.icon} ${b.def.name}\n⏳ ${Math.ceil(cd)}초` : `${b.def.icon} ${b.def.name}\n🔮 마력 ${mp}`;
+      const sep = b.rows === 2 ? ' ' : '\n', lab = cd > 0.05 ? `${b.def.icon}${sep}⏳${Math.ceil(cd)}` : `${b.def.icon}${sep}${mp}`;
       if (b.label !== lab) { b.label = lab; b.btn.set(lab); }
       b.glow.clear();
       if (fight && !why && spellWhy(s, this.D, b.id)) {
         const k = 0.5 + 0.5 * Math.sin(this.time.now / 260);
-        b.glow.lineStyle(3, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - b.w / 2 - 2, b.y - b.h / 2 - 2, b.w + 4, b.h + 4, Math.min(12, b.h / 2));
+        b.glow.lineStyle(BORDER.outline, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - b.w / 2 - 2, b.y - b.h / 2 - 2, b.w + 4, b.h + 4, Math.min(12, b.h / 2));
         b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, Math.min(11, b.h / 2));
       }
     }
@@ -765,7 +790,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (show && s.duel) { if (this.cmdLab !== '🎯 표적 🔒') { this.cmdLab = '🎯 표적 🔒'; this.cmdBtn.set('🎯 표적 🔒'); } this.cmdBtn.setEnabled(false); }
       if (!fight || left <= 0) this.cmdArmed = false;
     }
-    this.bottom.setVisible(fight); this.manaText.setVisible(fight && this.spellBtns.length > 0);
+    this.bottom.setVisible(fight); this.manaText.setVisible(fight && this.spellBtns.length > 0); this.spellG?.setVisible(fight); this.statusG?.setVisible(fight);
   }
 
   drawFlow() {
@@ -776,11 +801,12 @@ export default class GauntletScene extends Phaser.Scene {
     const uMax = s.field.filter((u) => !u.resting).reduce((a, u) => a + u.maxHp, 0) || 1, eMax = s.enemies.reduce((a, e) => a + e.maxHp, 0) || 1;
     const k = (us / uMax) / ((us / uMax) + (es / eMax) || 1);
     this.flowK = (this.flowK ?? k) + (k - (this.flowK ?? k)) * 0.08;
-    const x0 = 340, w = 600, y = 88;
-    g.fillStyle(0x000000, 0.6).fillRoundedRect(x0 - 3, y - 9, w + 6, 18, 8);
-    g.fillStyle(0xffd84d, 1).fillRoundedRect(x0, y - 6, w * this.flowK, 12, 6);
-    g.fillStyle(0x9b6cf0, 1).fillRoundedRect(x0 + w * this.flowK, y - 6, w * (1 - this.flowK), 12, 6);
-    g.fillStyle(0xffffff, 1).fillRect(x0 + w / 2 - 1, y - 9, 2, 18);
+    const x0 = HUD2.flowX, w = HUD2.flowW, y = HUD2.flowY;
+    g.fillStyle(PAL.ink, 1).fillRoundedRect(x0 - 2, y - 7, w + 4, 14, 7);
+    g.fillStyle(0xffd84d, 1).fillRoundedRect(x0, y - 5, w * this.flowK, 10, { tl: 5, bl: 5, tr: 0, br: 0 });
+    g.fillStyle(0x9b6cf0, 1).fillRoundedRect(x0 + w * this.flowK, y - 5, w * (1 - this.flowK), 10, { tl: 0, bl: 0, tr: 5, br: 5 });
+    g.fillStyle(0xffffff, 0.3).fillRect(x0 + 4, y - 4, w - 8, 1);
+    g.fillStyle(0xffffff, 1).fillRect(x0 + w / 2 - 1, y - 7, 2, 14);
     // 양쪽 몫을 합쳐서 100%(2026-11-29 선생님 "힘싸움 게이지 합쳐서 100퍼센트로"): 예전엔 우리·적 체력을 따로 % 로 적어 100%·100%로 보였음. 막대 가운데 선이 그 경계
     const mine = Math.max(0, Math.min(100, Math.round(this.flowK * 100)));
     this.flowL.setText(`${s.grit?.u ? `🔥+${s.grit.u}% ` : ''}🐾 우리 ${mine}%`);
@@ -1283,7 +1309,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (dt > 0) this.silly(dt);
     if (dt > 0) { this.guideT = (this.guideT ?? 0) - dt; if (this.guideT <= 0) { this.guideT = 0.6; this.guideFight(); } }
     this.updateHud();
-    if (this.meterHud) this.meterHud.update(real, this.meterEnc, this.meterName, this.calm() ? 612 : 692);
+    if (this.meterHud) this.meterHud.update(real, this.meterEnc, this.meterName, BAR.y);
     if (this.liveMeter?.shown && this.state.phase === 'fight') {
       this.liveAvT = (this.liveAvT ?? 0) - real;
       if (this.liveAvT <= 0) {   // 아군·적 몸 사각형(판에 들어오면 판을 더 투명하게) — 0.1초마다
@@ -1591,16 +1617,15 @@ export default class GauntletScene extends Phaser.Scene {
       const n = rowOf.get(c.uid) ?? 0, x = P.cx, y = P.y0 + n * P.gap, w = P.barW;
       const k = (c.push + 1) / 2, kp = Math.round(k * 100), pulse = 0.5 + 0.5 * Math.sin(this.time.now / 140);
       { const sl = slots.get(c.uid); if (sl) sl.k = k; }
-      g.fillStyle(0x0b0f1c, 0.72).fillRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10);
-      g.lineStyle(2, 0xffd84d, 0.3 + 0.35 * pulse).strokeRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10);
-      g.fillStyle(0x000000, 0.8).fillRoundedRect(x - w / 2 - 2, y - 7, w + 4, 20, 7);
+      drawBubble(g, x - P.w / 2, y - P.h / 2, P.w, P.h, PAL.s1, 0xffd84d, 0.45 + 0.4 * pulse);   // UI 2차: 공용 말풍선·판 모양
+      g.fillStyle(PAL.ink, 1).fillRoundedRect(x - w / 2 - 2, y - 7, w + 4, 20, 7);
       g.fillStyle(0xffd84d, 1).fillRoundedRect(x - w / 2, y - 5, Math.max(2, w * k), 16, 6);
       g.fillStyle(0x9b6cf0, 1).fillRoundedRect(x - w / 2 + w * k, y - 5, Math.max(2, w * (1 - k)), 16, 6);
       g.fillStyle(0xffffff, 1).fillTriangle(x - w / 2 + w * k - 7, y - 15, x - w / 2 + w * k + 7, y - 15, x - w / 2 + w * k, y - 5);
       // 시선 끌기: 맞댄 둘 발밑에 빛 고리
       if (!C || (focus && Math.abs(c.push) > 0.55) || this.time.now - (this.cheerFxAt ?? -1e9) < 1200) {   // 차분한 전투: 곧 이길·질 때와 응원 직후만
-        g.lineStyle(3, 0xffd84d, 0.35 + 0.3 * pulse).strokeEllipse(v.c.x, v.c.y + 34, 92, 24);
-        g.lineStyle(3, 0xb388ff, 0.35 + 0.3 * pulse).strokeEllipse(ev.c.x, ev.c.y + 34, 92, 24);
+        g.lineStyle(BORDER.outline, 0xffd84d, 0.35 + 0.3 * pulse).strokeEllipse(v.c.x, v.c.y + 34, 92, 24);
+        g.lineStyle(BORDER.outline, 0xb388ff, 0.35 + 0.3 * pulse).strokeEllipse(ev.c.x, ev.c.y + 34, 92, 24);
       }
       this.clashBars.push({ uid: c.uid, x, y, hw: P.w / 2 + 4, hh: P.h / 2 + 4, u: v, e: ev, share: kp });   // 왼쪽 손가락 자리까지 눌러도 됨
       seen.add(c.uid);
@@ -1613,8 +1638,8 @@ export default class GauntletScene extends Phaser.Scene {
       const many = rowOf.size > 1; t.n.setVisible(many).setPosition(x - w / 2 - 14, y + 1).setText(`${n + 1}`); t.p.setVisible(many).setPosition((v.c.x + ev.c.x) / 2, Math.min(v.c.y, ev.c.y) - 58).setText(`${n + 1}`);
       // 누르고 있기(2026-12-05): 누르는 동안 판이 금빛으로 차오르고, 아래 줄은 이번 교전에 남은 힘
       { const ty = y + 24, H = 12, pool = gcfg(this.D).clashHold?.pool ?? 6;
-        if (held) { g.fillStyle(0xffd84d, 0.22 + 0.1 * pulse).fillRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10); g.lineStyle(4, 0xffffff, 0.9).strokeRoundedRect(x - P.w / 2 - 2, y - P.h / 2 - 2, P.w + 4, P.h + 4, 12); }
-        g.fillStyle(0x000000, 0.85).fillRoundedRect(x - w / 2 - 2, ty - H / 2 - 2, w + 4, H + 4, 6);
+        if (held) { g.fillStyle(0xffd84d, 0.22 + 0.1 * pulse).fillRoundedRect(x - P.w / 2, y - P.h / 2, P.w, P.h, 10); g.lineStyle(BORDER.outline, 0xffffff, 0.95).strokeRoundedRect(x - P.w / 2 - 3, y - P.h / 2 - 3, P.w + 6, P.h + 6, 14); }
+        g.fillStyle(PAL.ink, 1).fillRoundedRect(x - w / 2 - 2, ty - H / 2 - 2, w + 4, H + 4, 6);
         g.fillStyle(0x7dff9a, on ? 0.9 : 0.2).fillRoundedRect(x - w / 2, ty - H / 2, Math.max(2, w * Math.min(1, left / pool)), H, 4); }
       // 필살기 단추(막대 왼쪽 동그라미): 둘레가 차오르고, 다 차면 빛나며 '필살!'
       { const bx = x - P.w / 2 - 40, by = y + 4, R = 30, k2 = Math.min(1, c.ult ?? 0), full = k2 >= 1;
@@ -3308,7 +3333,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     ['🛡 1열 막기', '⚔ 2열 때리기', '✚ 3열 응원하기'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, t, style(14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
-    for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.round(26 * at.s))).setOrigin(0.5).setScale(1, 0.55).setAlpha(0.35).setDepth(61)); }
+    for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.max(24, Math.round(26 * at.s)))).setOrigin(0.5).setScale(1, 0.6).setAlpha(0.35).setDepth(61)); }
     this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
     sg.fillStyle(0x0d1222, 0.92).fillRect(0, 604, 640, 116);
     for (let i = 0; i < s.bench.length; i++) { const b = BENCH(i); sg.lineStyle(2, 0x8fd3ff, 0.6).strokeRoundedRect(b.x - 46, b.y - 46, 92, 92, 12); }

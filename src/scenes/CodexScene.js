@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { button, title, style, panel, unitToken, speciesImage } from './ui.js';
+import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { ULTS, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
 import { mcfg } from '../logic/matchup.js';
@@ -77,7 +77,7 @@ export default class CodexScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 640, 45, '도감', 36);
-    TABS.forEach(([id, label], i) => button(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, () => this.scene.restart({ tab: id }), { fill: id === this.tab ? 0xb8742a : 0x2f4f6f }));
+    TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
     // 탭 내용은 한 판(page)에 모아 가림막을 씌우고 휠·끌기로 스크롤(인연·흑역사가 넘쳐서)
     const before = new Set(this.children.list);

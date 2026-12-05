@@ -15,6 +15,7 @@ import GardenScene from './scenes/GardenScene.js';
 import HomeOverlay from './scenes/HomeOverlay.js';
 import StoryScene from './scenes/StoryScene.js';
 import { FONT } from './text.js';
+import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
 
 // 선명도: 화면이 1280x720보다 크게 보이면 내부 해상도를 2배로 그리고 카메라를 2배 확대한다(?k=1로 끔).
@@ -28,6 +29,10 @@ if (K > 1) {
   const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
   Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, t, s) { return addText.call(this, x, y, t, s).setResolution(K); };
 }
+
+// UI 2차: 모든 글자를 디자인 토큰(글자 단계·색·테두리)에 맞춤 + 글꼴 미리 받기
+installTextTheme(Phaser);
+window.__fontsReady = loadFonts();
 
 const config = {
   type: Phaser.AUTO,

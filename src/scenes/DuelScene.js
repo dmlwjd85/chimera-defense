@@ -31,7 +31,7 @@ export default class DuelScene extends Phaser.Scene {
     this.add.text(640, 78, '내 덱을 코드로 친구에게 주고, 친구 코드를 넣어 그 덱과 3판 2선승으로 싸워요', style(15, '#d8d2c2')).setOrigin(0.5);
     this.layer = [];
     this.paint(d?.last ?? null);
-    button(this, 120, 676, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
+    button(this, 120, 686, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
   }
 
   save() { writeSave(this.registry.get('storage'), this.S); }
@@ -45,7 +45,7 @@ export default class DuelScene extends Phaser.Scene {
     const add = (o) => { this.layer.push(o); return o; };
     const { D, S } = this;
     // ---- 왼쪽: 내 대표 덱 ----
-    add(panel(this, 40, 100, 590, 560));
+    add(panel(this, 40, 100, 590, 552));
     add(this.add.text(64, 116, '🐾 내 대표 덱 (해금한 동물만)', style(20, '#ffe6b0')));
     const deck = myDuelDeck(S, D);
     deck.forEach((u, i) => {
@@ -74,7 +74,7 @@ export default class DuelScene extends Phaser.Scene {
     add(this.add.text(335, 566, code, style(comp ? 22 : 26, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
     add(button(this, 335, 622, 200, 38, '📋 코드 복사', async () => { try { await navigator.clipboard.writeText(code); this.toast('복사했어요! 친구에게 알려 주세요'); } catch { this.toast('복사가 안 되면 칠판에 적어 주세요'); } sfx('click'); }, { size: 15, fill: 0x2e5a3a }));
     // ---- 오른쪽: 친구 덱과 싸우기 ----
-    add(panel(this, 650, 100, 590, 560));
+    add(panel(this, 650, 100, 590, 552));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
     if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
     add(button(this, 945, 200, 280, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));

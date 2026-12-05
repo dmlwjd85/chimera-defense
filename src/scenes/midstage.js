@@ -4,7 +4,7 @@
 // 문구는 public/data/text.json 의 mid.* 한 곳에서만 가져옴(다국어).
 import { FONT } from '../text.js';
 import { midPlace, midRows } from '../logic/battlefield.js';
-import { speciesImage } from './ui.js';
+import { speciesImage, drawBubble } from './ui.js';
 
 const DEPTH = 1840;   // 동물·적(100+y)·클로즈업(960)보다 위, 위 알림(1850)·필살기 컷(1900)·배너(2400)보다 아래
 
@@ -72,9 +72,7 @@ export class MidStage {
   panel(x, y, w, h, fill, edge) {
     const g = this.sc.add.graphics();
     const X = Math.round(x - w / 2), Y = Math.round(y - h / 2);
-    g.fillStyle(0x140c18, 1).fillRect(X - 2, Y - 2, w + 4, h + 4);
-    g.fillStyle(edge, 1).fillRect(X, Y, w, h);
-    g.fillStyle(fill, 0.94).fillRect(X + 2, Y + 2, w - 4, h - 4);
+    drawBubble(g, X, Y, w, h, fill, edge);   // UI 2차: 공용 말풍선 모양(둥근 모서리·짙은 테두리·뜻 색 테)
     return g;
   }
 
@@ -206,7 +204,7 @@ export class MidStage {
   guide(text) {
     const sc = this.sc;
     const probe = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: '17px' });
-    const w = Math.ceil(probe.width) + 30, h = 34; probe.destroy();
+    const w = Math.ceil(probe.width) + 30, h = 40; probe.destroy();
     return this.place(w, h, 640, (at) => {
       const g = this.panel(at.x, at.y, w, h, 0xffe27a, 0xb8860b);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '17px', color: '#0d1222' }).setOrigin(0.5);

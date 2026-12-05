@@ -35,7 +35,7 @@ export default class StageSelectScene extends Phaser.Scene {
     // star total and the animals waiting on stars
     const total = totalStars(save), max = (data.stages.length + (cfg.roadmap?.length ?? 0)) * 3;
     this.add.text(290, 30, `⭐ ${total}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 }));
-    this.add.text(292, 62, `/ ${max}`, style(12, '#aabbcc'));
+    this.add.text(292, 72, `/ ${max}`, style(14, '#aabbcc'));
     const nx = nextUnlock(save, data);
     const track = cfg.roster?.unlocks ?? [];
     track.forEach((u, i) => {
@@ -100,11 +100,11 @@ export default class StageSelectScene extends Phaser.Scene {
 
     button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
     { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
-      button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, fill: 0x5a1e1e, stroke: 0xff8a7a, tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
+      button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
     button(this, 1185, 84, 140, 28, save.guideOff ? '💡 안내 꺼짐' : '💡 안내 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart(); }, { size: 12, fill: save.guideOff ? 0x333333 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
-    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart()), { ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
-    button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { fill: sp ? 0x4a3d14 : 0x2e5a3a, stroke: 0xffd84d, size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
+    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart()), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
+    button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
     { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: 0xc77dff }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
   }
 
@@ -140,7 +140,7 @@ export default class StageSelectScene extends Phaser.Scene {
       add(this.add.text(x + W / 2, y + 162, c.lines.slice(1).filter(Boolean).join('\n'), style(13, '#d8d2c2', { align: 'center', wordWrap: { width: W - 28 }, lineSpacing: 5 })).setOrigin(0.5, 0).setDepth(103));
       add(this.add.text(x + W / 2, y + 250, c.rec, style(15, '#9cff6b', { align: 'center', wordWrap: { width: W - 24 } })).setOrigin(0.5).setDepth(103));
       const can = i === 2 || open;
-      const b = add(button(this, x + W / 2, y + 294, 200, 46, can ? '▶ 도전' : '🔒 숲 1을 깨면', () => { if (can) c.go(); }, { depth: 104, size: 18, fill: can ? 0x3a7bd5 : 0x333333 }));
+      const b = add(button(this, x + W / 2, y + 294, 200, 46, can ? '▶ 도전' : '🔒 숲 1을 깨면', () => { if (can) c.go(); }, { depth: 104, size: 18, variant: can ? 'primary' : 'off' }));
       b.setEnabled(can);
     });
     add(button(this, 640, 574, 160, 40, '닫기', close, { depth: 104, size: 15 }));
@@ -179,7 +179,7 @@ export default class StageSelectScene extends Phaser.Scene {
     // 난이도 클리어 표시는 별 조건 줄이 아니라 그 위에(오른쪽 '출발' 단추와 안 겹치게)
     { const marks = [rec?.hard && '👑 하드', rec?.hardcore && '💜 하드코어', rec?.god && '⚡ 신계'].filter(Boolean).join('  ');
       if (marks) add(this.add.text(mid + 110, y + 10, marks, style(14, '#ffd84d'))); }
-    add(this.add.text(mid, y + 64, `★ 클리어  ★ 생명 ${cfg.stars?.life ?? 60}% 이상  ★ 쓰러진 아군 ${cfg.gauntlet?.lowStars ?? 5} 이하`, style(13, '#aabbcc')));
+    add(this.add.text(mid, y + 64, `★ 클리어 · ★ 생명 ${cfg.stars?.life ?? 60}%↑ · ★ 쓰러짐 ${cfg.gauntlet?.lowStars ?? 5}↓`, style(14, '#aabbcc')));
     // 재도전 동기: 이 스테이지 전리품 유물(여기서만 나옴, 한 번 얻으면 어디서나) · 하드·신계 전용
     { const gc = cfg.gauntlet ?? {}, found = save.codex.relics ?? [];
       const home = Object.entries(gc.relicHome ?? {}).filter(([, sid]) => sid === st.id).map(([id]) => id);
@@ -189,7 +189,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const sp = (cfg.spells?.list ?? []).find((s) => s.stage === st.id);
     if (sp) add(this.add.text(mid, y + 106, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
     if (false && i > 0 && open) add(this.add.text(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa')));
-    this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, fill: open ? 0x3a7bd5 : 0x333333 });
+    this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, variant: open ? 'primary' : 'off' });
     this.goBtn.setEnabled(open);
     // 사연 친구(이 판에 꼭 함께 가는 동물) + 📖 사연 다시 보기
     { const sy = storyOf(data, st.id);

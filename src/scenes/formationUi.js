@@ -1,8 +1,10 @@
 // 정비 화면의 배치·역할 보너스 표시(2026-11-29): 왼쪽 위에 지금 적용되는 보너스·감소를 짧은 알약 모양으로, 잘못 선 동물 발밑에 작은 ⚠.
 // 계산은 src/logic/formation.js(state.formation) — 여기선 그리기만. 자리가 바뀔 때만 다시 그림.
 // 자리: 안내(💡) 줄(y 116~140)과 열 이름(🛡 1열 막기…, y≈188) 사이 띠(y 144~186)에 두 줄까지. 왼쪽 ❓ 합치기 단추(가운데 64,128 · 104×32 → 오른쪽 끝 116)와 안 겹치게 122부터. 동물·오른쪽 판은 안 가림.
+import { drawBadge } from './ui.js';
+
 const FONT = { fontFamily: 'sans-serif', fontStyle: 'bold' };
-const ROW_Y = [144, 166], PILL_H = 20, MAX_X = 624, START_X = 122;
+const ROW_Y = [143, 166], PILL_H = 22, MAX_X = 624, START_X = 122;
 
 const ROLE_ICON = { bruiser: '🛡', dealer: '⚔', support: '✚' };
 /** 하이브리드(영물·키메라)면 두 역할 아이콘('🛡✚'), 아니면 null → 이름표가 예전 아이콘을 그대로 씀 */
@@ -33,13 +35,13 @@ export function updateFormationUi(scene, seatXY) {
   const lines = [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
   let x = START_X, row = 0, shown = 0, ex = START_X, er = 0;
   for (const l of lines) {
-    const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '12px', color: l.good ? '#c8f5a0' : '#ffc0a8' }).setDepth(64);
+    const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '14px', color: l.good ? '#c8f5a0' : '#ffc0a8', stroke: '#1c1024', strokeThickness: 3 }).setDepth(64);
     const w = t.width + 16;
     if (x + w > MAX_X && x > START_X) { row += 1; x = START_X; }
     if (row >= ROW_Y.length) { t.destroy(); break; }
     const y = ROW_Y[row];
-    g.fillStyle(l.good ? 0x10240f : 0x2e1410, 0.82).fillRoundedRect(x, y, w, PILL_H, 10).lineStyle(1.5, l.good ? 0x6fbf4a : 0xe0704f, 0.95).strokeRoundedRect(x, y, w, PILL_H, 10);
-    t.setPosition(x + 8, y + 3);
+    drawBadge(g, x, y, w, PILL_H, l.good ? 0x173a22 : 0x47201c, 0.95, l.good ? 0x4fc472 : 0xe0704f);   // UI 2차: 공용 알약
+    t.setPosition(x + 8, y + (PILL_H - t.height) / 2);
     objs.push(t); shown += 1; x += w + 6; ex = x; er = row;
   }
   if (shown < lines.length) objs.push(scene.add.text(ex, ROW_Y[er] + 3, `+${lines.length - shown}`, { ...FONT, fontSize: '12px', color: '#d8d2c2', stroke: '#000', strokeThickness: 3 }).setDepth(64));

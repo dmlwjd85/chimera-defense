@@ -17,7 +17,7 @@ import { unitRig, enemyRig, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropM
 import { FX, ambient, weather, STRIKE } from './fx.js';
 import { Globe, HAB_SPOT } from './globe.js';
 import { soundOf, ELEM_SOUND } from './onomato.js';
-import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted } from './sfx.js';
+import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, animalSfxSpecies } from './sfx.js';
 import { button, panel, style, unitToken, silhouette, hex, COLORS, chip, showTip, hideTip, relicIcon } from './ui.js';
 
 import { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, xToTile, benchSlotX, benchSlotPos, LANE_Y, LANE_SCALE, laneAt, DOCK_Y, SIDE_L, SIDE_R, SIDE_TOP } from './layout.js';
@@ -508,6 +508,7 @@ export default class BattleScene extends Phaser.Scene {
     // 성문 출전: 준비 시간엔 문 앞에서 걸어 들어가 대기, 웨이브 중엔 바로 달려나옴
     const g = this.gateXY();
     this.fx.ring(g.x + 20, g.y + 30, 0xffe6b0, 0.6, 320); sfx('hold');
+    const ap = animalSfxSpecies(u); if (ap) sfx('voice_' + ap + '_appear');   // 기본 동물 출전(배치)
     this.floatText(g.x + 70, g.y - 70, this.state.phase === 'wave' ? `${u.stats.name} 출전!` : `${u.stats.name} 성문에서 대기`, '#ffe6b0', 15);
     return this.unitViews.get(u.uid);
   }
@@ -1682,13 +1683,13 @@ export default class BattleScene extends Phaser.Scene {
             const v = this.unitViews.get(ev.uid);
             if (v) v.dive = { t: 0, tx: ve.lastX, ty: ve.lastY - 30 };
             this.time.delayedCall(170, () => { this.releaseHp((ev.eids?.length ? ev.eids : [ev.eid])); this.fx.gust(ve.lastX, ve.lastY, 1, u.speciesId === 'phoenix' ? 0xffb35c : 0xe0f7ff); this.fx.hit(ve.lastX, ve.lastY, u.speciesId === 'phoenix' ? 'orange' : 'white', true); if (ev.aoe) this.fx.groundAoe(ve.lastX, ve.lastY + 26, 80, u.speciesId === 'thunderbird' ? 0xfff6a0 : u.speciesId === 'phoenix' ? 0xff8a3c : 0xcfefff, { shake: false }); if (u.speciesId === 'thunderbird') this.fx.bolt(ve.lastX, ve.lastY - 150, ve.lastX, ve.lastY); this.kick2(ev, ux); });
-            sfx('slash');
-          } else if (kind === 'drop') { this.fx.drop(ve.lastX, ve.lastY, 'fx-stone', u.speciesId === 'cheese_thief' ? 0xffe9a8 : 0xffffff); this.time.delayedCall(200, () => { this.releaseHp((ev.eids?.length ? ev.eids : [ev.eid])); this.kick2(ev, ux); }); sfx('shoot'); }
+            sfx('slash'); const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack');
+          } else if (kind === 'drop') { this.fx.drop(ve.lastX, ve.lastY, 'fx-stone', u.speciesId === 'cheese_thief' ? 0xffe9a8 : 0xffffff); this.time.delayedCall(200, () => { this.releaseHp((ev.eids?.length ? ev.eids : [ev.eid])); this.kick2(ev, ux); }); sfx('shoot'); const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack'); }
           else if (u.stats.range >= 3) {
             // 동작 그림이 있으면 던지는 장(타격 순간)에 맞춰 날림
             const clip = this.unitViews.get(ev.uid)?.rig?.inst?.cur?.clip;
             const hitT = clip?.events?.find((e) => e[1] === 'hit')?.[0];
-            const fire = () => { const [x0, y0] = unitPos(ev.uid); this.fx.projectile(u.speciesId, x0, y0, ve.lastX, ve.lastY, ev.aoe, () => { this.releaseHp((ev.eids?.length ? ev.eids : [ev.eid])); this.kick((ev.eids?.length ? ev.eids : [ev.eid]), x0, ev.aoe ? 12 : 7); }); sfx(SHOT_SFX[u.speciesId] ?? 'shoot'); };
+            const fire = () => { const [x0, y0] = unitPos(ev.uid); this.fx.projectile(u.speciesId, x0, y0, ve.lastX, ve.lastY, ev.aoe, () => { this.releaseHp((ev.eids?.length ? ev.eids : [ev.eid])); this.kick((ev.eids?.length ? ev.eids : [ev.eid]), x0, ev.aoe ? 12 : 7); }); sfx(SHOT_SFX[u.speciesId] ?? 'shoot'); const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack'); };
             if (hitT > 0.02) this.time.delayedCall(Math.min(0.4, hitT) * 1000 / (this.speed || 1), fire); else fire();
           }
           else {
@@ -1715,6 +1716,7 @@ export default class BattleScene extends Phaser.Scene {
             { const ri = ve.rig?.dot ? ve.rig.inst : null; if (ri && ri.motion === 'attack' && !ri.finished) this.clash(ev.uid, ve, ux, uy); }
             this.cameras.main.shake(70, big ? 0.0028 : 0.0014);
             sfx('slash'); sfx('hit');
+            const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack');
             };
             if (hitM > 0.02) this.time.delayedCall(Math.min(0.35, hitM) * 1000 / (this.speed || 1), strike); else strike();
           }
@@ -1787,7 +1789,7 @@ export default class BattleScene extends Phaser.Scene {
         }
         case 'dodge': { const [x, y] = unitPos(ev.uid); this.floatText(x, y - 30, '회피', '#7fd1ff', 13); this.fx.burst('leaf', x, y, 3, 0x7fd1ff); sfx('dodge'); break; }
         case 'survive': { const [x, y] = unitPos(ev.uid); this.floatText(x, y - 50, '간을 두고 왔다!', '#ffb3c6', 16); this.fx.evolve(x, y, false); sfx('evolve'); break; }
-        case 'summon': { sfx('summon'); const su = this.state.bench.find((x) => x && x.uid === ev.uid); if (su?.soul) this.fx.banner(`👑 소울펫 ${su.stats.name} 등장!`, '#ffd84d', this.data2.config.soul.sig[this.state.soul.id]?.feel ?? ''); break; }
+        case 'summon': { sfx('summon'); const su = this.state.bench.find((x) => x && x.uid === ev.uid) ?? this.state.field.find((x) => x.uid === ev.uid); const ap = animalSfxSpecies(su); if (ap) sfx('voice_' + ap + '_appear'); if (su?.soul) this.fx.banner(`👑 소울펫 ${su.stats.name} 등장!`, '#ffd84d', this.data2.config.soul.sig[this.state.soul.id]?.feel ?? ''); break; }
         case 'gold': this.floatText(...unitPos(ev.uid), `+${ev.gold}`, '#ffd84d'); break;
         case 'bondNew': {
           const b = data.lore.bonds.find((x) => x.id === ev.id);

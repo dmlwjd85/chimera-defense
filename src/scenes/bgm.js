@@ -1,7 +1,7 @@
 // 배경음악(2026-12-04): 스테이지마다 곡 하나, 보스·덱 대결은 보스 곡. 곡은 박스에서 코드로 합성한 OGG(tools/bgm/, 출처는 docs/에셋_출처.md).
 // 성능(#135 방식): 한꺼번에 풀지 않는다. 지금 틀 곡 하나만 내려받아 풀고, 풀어 둔 곡은 최대 2개(지금 곡 + 직전 곡)만 들고 있는다.
 // 소리 끄기(🔇)를 따르고, 음악만 끄는 값(setMusicMuted)은 화면 단추(src/scenes/musicBtn.js)가 씀. 꺼진 동안에는 곡을 내려받지 않음.
-import { getAudio, isMuted, onMuteChange, onAudioUnlock } from './sfx.js';
+import { getAudio, isMuted, onMuteChange, onAudioUnlock, onSfxDuck } from './sfx.js';
 
 export const BGM_DEFAULTS = { volume: 0.4, fadeMs: 900, bossFadeMs: 350, resultDelayMs: 3000 };
 export let BGM_CFG = { ...BGM_DEFAULTS };
@@ -79,14 +79,48 @@ export function setMusicMuted(m) {
 const hidden = () => typeof document !== 'undefined' && document.hidden === true;
 const allowed = () => !isMuted() && !isMusicMuted() && !hidden();
 
+let duck = null;
+let duckCtx = null;
+function ensureDuck(a) {
+  if (duck && duckCtx === a.ctx) return duck;
+  duckCtx = a.ctx;
+  duck = a.ctx.createGain();
+  duck.gain.value = 1;
+  duck.connect(a.master);
+  if (bus && busCtx === a.ctx) {
+    try { bus.disconnect(); } catch { /* 다시 이음 */ }
+    bus.connect(duck);
+  }
+  return duck;
+}
 function ensureBus(a) {
+  ensureDuck(a);
   if (bus && busCtx === a.ctx) return bus;
   busCtx = a.ctx;
   bus = a.ctx.createGain();
   bus.gain.value = BGM_CFG.volume;
-  bus.connect(a.master);
+  bus.connect(duck);
   return bus;
 }
+/** 등장·포효·보스 때 배경음악을 잠깐 줄임. 음악 끄기(mute)와는 별개. */
+export function applySfxBgmDuck(ev) {
+  const a = bgmIO.getAudio();
+  if (!a) return;
+  const d = ensureDuck(a);
+  const t = a.ctx.currentTime;
+  const fade = (ev && ev.fade) ?? 0.08;
+  const hold = (ev && ev.hold) ?? 1;
+  const mul = Math.pow(10, ((ev && ev.db) ?? -4) / 20);
+  const end = t + Math.max(hold, fade * 2);
+  try {
+    d.gain.cancelScheduledValues(t);
+    d.gain.setValueAtTime(d.gain.value, t);
+    d.gain.linearRampToValueAtTime(mul, t + fade);
+    d.gain.setValueAtTime(mul, Math.max(t + fade, end - fade));
+    d.gain.linearRampToValueAtTime(1, end);
+  } catch { /* 줄이지 못해도 곡은 유지 */ }
+}
+onSfxDuck(applySfxBgmDuck);
 
 function fetchBuf(url) {
   return new Promise((res, rej) => {
@@ -208,4 +242,4 @@ onMuteChange(() => sync({ fadeMs: 150 }));
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => sync({ fadeMs: 150 }));
 
 /** 시험용: 상태 초기화 */
-export function _resetBgmForTest() { musicMuted = false; want = null; cur = null; epoch++; clearTimeout(startTimer); delayUntil = 0; cache.clear(); loading.clear(); bus = null; busCtx = null; bgmStats.fetched.length = 0; bgmStats.decoded = 0; BGM_TRACKS = {}; BGM_ALIAS = {}; BGM_CFG = { ...BGM_DEFAULTS }; }
+export function _resetBgmForTest() { musicMuted = false; want = null; cur = null; epoch++; clearTimeout(startTimer); delayUntil = 0; cache.clear(); loading.clear(); bus = null; busCtx = null; duck = null; duckCtx = null; bgmStats.fetched.length = 0; bgmStats.decoded = 0; BGM_TRACKS = {}; BGM_ALIAS = {}; BGM_CFG = { ...BGM_DEFAULTS }; }

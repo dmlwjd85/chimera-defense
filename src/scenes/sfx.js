@@ -9,6 +9,79 @@ const OVERLAP_WINDOW = 0.3, OVERLAP_MAX = 3;   // the same sound: at most 3 star
 const PITCH_JITTER = 0.08;                     // playback speed varies by +-8 %
 export const ENEMY_HIT_DB = -4;                // kept for compatibility; not applied to rolled-back battle synths
 const MIN_GAP = { matBone: 0.06, matStone: 0.08, matGhost: 0.08, matSoft: 0.07, matMetal: 0.07, hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1 };
+export const BASE_ANIMAL_IDS = ['bear', 'tiger', 'fox', 'rabbit', 'rooster', 'crow', 'bison', 'wolf', 'eagle', 'bighorn', 'frog', 'grasshopper', 'ant', 'dog', 'monkey'];
+const BASE_ANIMAL_SET = new Set(BASE_ANIMAL_IDS);
+export const SFX_CONCURRENT_MAX = 6;
+export const DUCK_SFX_DB = -9;
+export const DUCK_BGM_DB = -4;
+export const DUCK_FADE = 0.08;
+const APPEAR_GAP = 4.0;
+const ATTACK_GAP = 0.55;
+const activePlays = [];
+let sfxDuck = null;
+let duckUntil = 0;
+let _testNow = 0;
+const duckHooks = new Set();
+/** 배경음악이 등장·포효·보스 때 잠깐 음량을 줄이도록 알림을 받음. 해제 함수를 돌려줌. */
+export function onSfxDuck(fn) { duckHooks.add(fn); return () => duckHooks.delete(fn); }
+export function _setSfxTestNow(t) { _testNow = +t || 0; }
+export function _resetSfxRuntime() {
+  _testNow = 0; duckUntil = 0; activePlays.length = 0;
+  for (const k of Object.keys(last)) delete last[k];
+  for (const k of Object.keys(recent)) delete recent[k];
+}
+/** 기본 동물의 종 아이디만 돌림. 키메라(곰범 등)와 모르는 종은 null. */
+export function animalSfxSpecies(u) {
+  if (u == null) return null;
+  if (typeof u === 'string') return BASE_ANIMAL_SET.has(u) ? u : null;
+  if (u.kind === 'chimera') return null;
+  const id = u.speciesId ?? u.id;
+  return (typeof id === 'string' && BASE_ANIMAL_SET.has(id)) ? id : null;
+}
+export function minGapFor(name) {
+  if (typeof name === 'string') {
+    if (/^voice_[a-z]+_appear$/.test(name)) return APPEAR_GAP;
+    if (/^voice_[a-z]+_attack$/.test(name)) return ATTACK_GAP;
+  }
+  return MIN_GAP[name] ?? 0.03;
+}
+/** 한 번에 6개 제한에 넣지 않는 소리: 등장·포효·보스·필살기 울음. */
+export function isSfxCapException(name) {
+  if (typeof name !== 'string') return false;
+  if (name.endsWith('_appear')) return true;
+  if (name === 'roar' || name === 'boss' || name === 'mon_boss' || name === 'bossEnter') return true;
+  if (name === 'skill' || name === 'bigKill') return true;
+  if (/^voice_[a-z]+$/.test(name)) return true;
+  return false;
+}
+/** 다른 효과음·배경음악을 잠깐 줄이는 소리: 등장·포효·보스. */
+export function isSfxDuckTrigger(name) {
+  if (typeof name !== 'string') return false;
+  if (name.endsWith('_appear')) return true;
+  if (name === 'roar' || name === 'boss' || name === 'mon_boss' || name === 'bossEnter') return true;
+  return false;
+}
+function pruneActive(now) {
+  for (let i = activePlays.length - 1; i >= 0; i--) if (activePlays[i].end <= now) activePlays.splice(i, 1);
+}
+function scheduleDuck(hold) {
+  const fade = DUCK_FADE;
+  const mul = Math.pow(10, DUCK_SFX_DB / 20);
+  const now = ctx ? ctx.currentTime : _testNow;
+  const end = Math.max(duckUntil, now + Math.max(hold, fade * 2));
+  duckUntil = end;
+  if (ctx && sfxDuck) {
+    const t = ctx.currentTime;
+    try {
+      sfxDuck.gain.cancelScheduledValues(t);
+      sfxDuck.gain.setValueAtTime(sfxDuck.gain.value, t);
+      sfxDuck.gain.linearRampToValueAtTime(mul, t + fade);
+      sfxDuck.gain.setValueAtTime(mul, Math.max(t + fade, end - fade));
+      sfxDuck.gain.linearRampToValueAtTime(1, end);
+    } catch { /* 예약이 안 되어도 소리는 냄 */ }
+  }
+  for (const f of duckHooks) { try { f({ db: DUCK_BGM_DB, fade, hold }); } catch { /* 배경음악 쪽 오류가 효과음을 막지 않게 */ } }
+}
 // Battle synths keep the old MIN_GAP only (no 0.3 s / 3-start cap — that cap would thin out rapid hits).
 const SYNTH_ONLY = new Set(['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 'shield', 'heal']);
 let muted = false;
@@ -20,7 +93,9 @@ function ensure() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
-  master = ctx.createGain(); master.gain.value = 0.5; bus = master;
+  master = ctx.createGain(); master.gain.value = 0.5;
+  sfxDuck = ctx.createGain(); sfxDuck.gain.value = 1; sfxDuck.connect(master);
+  bus = sfxDuck;
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp); comp.connect(ctx.destination);
   noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -179,13 +254,13 @@ function pickBuffer(name) {
   if (kenney) for (const f of kenney.files) loadQ.want(f, true);
   return pickFrom(mapped, name + ':map') || pickFrom(kenney, name + ':kenney');
 }
-function playBuffer(b, db) {
+function playBuffer(b, db, dest) {
   const t = ctx.currentTime;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   src.buffer = b;
   src.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH_JITTER;
   g.gain.value = Math.pow(10, db / 20);
-  src.connect(g); g.connect(master);
+  src.connect(g); g.connect(dest || sfxDuck || master);
   src.start(t);
 }
 
@@ -313,20 +388,50 @@ const SOUNDS = {
   matMetal: () => { tone('triangle', N(93), N(93), 0.14, 0.07); tone('sine', N(100), N(100), 0.1, 0.04, 0.01); noise(0.04, 0.06, 0, { type: 'highpass', f: 7000 }); },
   // 동물 울음(2026-12-02): 파일(voice/voice_<종>)이 없을 때만 쓰는 대신 소리
   voice_tiger: () => SOUNDS.roar(),
+  voice_tiger_appear: () => SOUNDS.roar(),
+  voice_tiger_attack: () => SOUNDS.roar(),
   voice_bear: () => SOUNDS.roar(),
+  voice_bear_appear: () => SOUNDS.roar(),
+  voice_bear_attack: () => SOUNDS.roar(),
   voice_fox: () => SOUNDS.note(),
+  voice_fox_appear: () => SOUNDS.note(),
+  voice_fox_attack: () => SOUNDS.note(),
   voice_rabbit: () => SOUNDS.note(),
+  voice_rabbit_appear: () => SOUNDS.note(),
+  voice_rabbit_attack: () => SOUNDS.note(),
   voice_rooster: () => SOUNDS.note(),
+  voice_rooster_appear: () => SOUNDS.note(),
+  voice_rooster_attack: () => SOUNDS.note(),
   voice_crow: () => SOUNDS.note(),
+  voice_crow_appear: () => SOUNDS.note(),
+  voice_crow_attack: () => SOUNDS.note(),
   voice_bison: () => SOUNDS.roar(),
+  voice_bison_appear: () => SOUNDS.roar(),
+  voice_bison_attack: () => SOUNDS.roar(),
   voice_wolf: () => SOUNDS.roar(),
+  voice_wolf_appear: () => SOUNDS.roar(),
+  voice_wolf_attack: () => SOUNDS.roar(),
   voice_eagle: () => SOUNDS.note(),
+  voice_eagle_appear: () => SOUNDS.note(),
+  voice_eagle_attack: () => SOUNDS.note(),
   voice_bighorn: () => SOUNDS.roar(),
+  voice_bighorn_appear: () => SOUNDS.roar(),
+  voice_bighorn_attack: () => SOUNDS.roar(),
   voice_frog: () => SOUNDS.note(),
+  voice_frog_appear: () => SOUNDS.note(),
+  voice_frog_attack: () => SOUNDS.note(),
   voice_grasshopper: () => SOUNDS.note(),
+  voice_grasshopper_appear: () => SOUNDS.note(),
+  voice_grasshopper_attack: () => SOUNDS.note(),
   voice_ant: () => SOUNDS.note(),
+  voice_ant_appear: () => SOUNDS.note(),
+  voice_ant_attack: () => SOUNDS.note(),
   voice_dog: () => SOUNDS.roar(),
+  voice_dog_appear: () => SOUNDS.roar(),
+  voice_dog_attack: () => SOUNDS.roar(),
   voice_monkey: () => SOUNDS.note(),
+  voice_monkey_appear: () => SOUNDS.note(),
+  voice_monkey_attack: () => SOUNDS.note(),
   done: () => SOUNDS.coin(),
   train: () => SOUNDS.evolve(),
   page: () => SOUNDS.click(),
@@ -342,15 +447,22 @@ export function sfx(name, db = 0) {
     return;
   }
   const c = ensure();
+  const now = c ? c.currentTime : _testNow;
+  if (now - (last[name] ?? -9) < minGapFor(name)) return;
+  pruneActive(now);
+  const ex = isSfxCapException(name);
+  if (!ex && activePlays.filter((a) => !a.ex && a.end > now).length >= SFX_CONCURRENT_MAX) return;
   if (!c) {
     // Node / no AudioContext: record the call so tests and the count tool can see it.
-    if (!muted) SFX_PLAYS.push(name);
+    const dur = typeof name === 'string' && name.endsWith('_appear') ? 2.0 : 0.4;
+    last[name] = now;
+    activePlays.push({ end: now + dur, ex });
+    if (isSfxDuckTrigger(name)) scheduleDuck(dur);
+    SFX_PLAYS.push(name);
     return;
   }
   if (c.state !== 'running') return;   // browser audio still locked — do not count as a play
   loadAll();
-  const now = c.currentTime;
-  if (now - (last[name] ?? -9) < (MIN_GAP[name] ?? 0.03)) return;
   const p = pickBuffer(name);
   // File plays (including frequent battle roles) share the overlap cap so many hits do not pile up.
   // Synth fallback for SYNTH_ONLY keeps the old MIN_GAP-only path (#97).
@@ -361,16 +473,21 @@ export function sfx(name, db = 0) {
     r.push(now);
   }
   last[name] = now;
+  const dur = (p && p.b && p.b.duration) ? p.b.duration : (typeof name === 'string' && name.endsWith('_appear') ? 2.0 : 0.4);
+  activePlays.push({ end: now + dur, ex });
   SFX_PLAYS.push(name);
+  if (isSfxDuckTrigger(name)) scheduleDuck(dur);
   const dd = dbg(); if (dd) ((dd.__t ??= {})[name] ??= []).push(+now.toFixed(3));
   if (typeof window !== 'undefined' && window.__sfxLog) window.__sfxLog.push({ name, file: !!(p && p.file), fileName: p?.file });
   const callDb = (typeof db === 'number' && isFinite(db) ? db : 0);
   const fileDb = (p && typeof p.db === 'number' ? p.db : 0);
   const lvl = SYNTH_ONLY.has(name) && !p ? 0 : (callDb + fileDb);
+  const dest = isSfxDuckTrigger(name) ? master : (sfxDuck || master);
   try {
-    if (p) { playBuffer(p.b, lvl); if (dd) { (dd[name] ??= { file: 0, synth: 0, files: {} }).file++; dd[name].files[p.file] = (dd[name].files[p.file] ?? 0) + 1; } return; }
+    if (p) { playBuffer(p.b, lvl, dest); if (dd) { (dd[name] ??= { file: 0, synth: 0, files: {} }).file++; dd[name].files[p.file] = (dd[name].files[p.file] ?? 0) + 1; } return; }
     const prev = bus;
-    if (lvl) { bus = ctx.createGain(); bus.gain.value = Math.pow(10, lvl / 20); bus.connect(master); }
+    if (lvl) { bus = ctx.createGain(); bus.gain.value = Math.pow(10, lvl / 20); bus.connect(dest); }
+    else bus = dest;
     try { SOUNDS[name](); } finally { bus = prev; }
     if (dd) (dd[name] ??= { file: 0, synth: 0, files: {} }).synth++;
   } catch { /* ignore audio errors */ }

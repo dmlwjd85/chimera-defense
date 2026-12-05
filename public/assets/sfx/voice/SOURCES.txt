@@ -3,3 +3,4 @@ BigSoundBank.com (CC0): tiger=#1881 Cat roar, fox=#0682 Barking of a Spitz, roos
   eagle=#2573 Gulls on the Harbor, bighorn=#2343 Sheep, frog=#0819 One frog, grasshopper=#1020 Field cricket, dog=#3537 Small Dog Barking
 OpenGameArt.org (CC0): bear=Bear Growls(bear_01), monkey=Gorilla Sounds(gorilla_grunt),
   rabbit=80 CC0 creature SFX(cute_02), wolf=80 CC0 creature SFX(howl), ant=80 CC0 creature SFX(bug_02)
+기본 동물 15종 등장·타격(voice_<종>_appear.ogg, voice_<종>_attack.ogg, 2026-12-06): ElevenLabs Sound Effects로 제작(AI 생성). 선생님 Starter 요금제, 상업 이용 가능. 앞뒤 무음을 자르고 음량을 기존 동물 울음(호랑이 등장·타격 포함)에 맞추었으며, 등장 소리 끝은 부드럽게 줄임. 필살기·승리용 기존 voice_<종>.ogg(CC0)는 그대로 둠.

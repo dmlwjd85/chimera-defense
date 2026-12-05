@@ -36,6 +36,10 @@ export class Globe {
   /** 지우기(정비 화면이 닫힐 때). */
   destroy() { if (this.dead) return; this.dead = true; this.reset(); this.objs.forEach((x0) => x0.destroy()); this.mask?.destroy(); }
 
+  /** 숨기기·보이기(2026-12-05 "진영 보기 누르면 지구본이 안 사라짐": 대치 화면이 정비 UI를 setVisible로 가릴 때 함께 숨음). */
+  get visible() { return !this.hidden; }
+  setVisible(v) { this.hidden = !v; if (!this.dead) this.objs.forEach((x0) => x0.setVisible(v)); return this; }
+
   /** Orthographic projection → [sx, sy, z]. */
   proj(lon, lat) {
     const l = (lon - this.lon) * RAD, p = lat * RAD, t = this.tilt * RAD;

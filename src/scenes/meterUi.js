@@ -3,7 +3,7 @@
 // 글자는 text.json meter.*. 전투 중엔 아래 띠 안에 작게(접힘이 기본, 전장을 안 가림) · 교전이 끝나면 기록 카드(항목별 막대·숫자·1등)
 import { FONT } from '../text.js';
 import { button, drawPanel, drawButton } from './ui.js';
-import { PAL, TXT, TYPE } from './tokens.js';
+import { PAL, TXT, TYPE, BORDER } from './tokens.js';
 import { METER_KEYS, meterRows, meterLeaders } from '../logic/meter.js';
 
 const ICON = { dmg: '⚔', block: '🛡', heal: '💚', taken: '💥', kills: '☠' };
@@ -67,7 +67,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
   let body = [];
   const close = () => { [...parts, ...body].forEach((o) => o.destroy()); parts.length = 0; body = []; onClose?.(); };
   const X = 230, Y = 96, W = 820, H = 520;
-  const dim = add(sc.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(depth).setInteractive());
+  const dim = add(sc.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.6).setDepth(depth).setInteractive());
   dim.on('pointerdown', (p, x, y, ev) => {
     ev?.stopPropagation?.();
     const wx = p.worldX, wy = p.worldY;
@@ -76,14 +76,14 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
     close();
   });
   const g = add(sc.add.graphics().setDepth(depth + 1));
-  g.fillStyle(0x0d141d, 0.97).fillRoundedRect(X, Y, W, H, 16).lineStyle(2, 0xd4b06a, 0.9).strokeRoundedRect(X, Y, W, H, 16);
+  g.fillStyle(PAL.shade, 0.97).fillRoundedRect(X, Y, W, H, 16).lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(X, Y, W, H, 16);
   add(sc.add.text(X + 24, Y + 16, `📊 ${T('meter.cardTitle')}`, tf(24, '#ffe2b8')).setDepth(depth + 2));
   const draw = (ti) => {
     body.forEach((o) => o.destroy()); body = [];
     const b = (o) => { body.push(o.setDepth?.(depth + 2) ?? o); return o; };
     const m = tabs[ti].meter, nameOf = tabs[ti].nameOf ?? nameOf0;
     // 탭
-    tabs.forEach((t, k) => b(button(sc, X + W - 110 - (tabs.length - 1 - k) * 150, Y + 30, 140, 32, t.label, () => draw(k), { depth: depth + 2, size: 14, fill: k === ti ? 0x3a5a2a : 0x1c2a3a, stroke: k === ti ? 0x9cff6b : 0xd4b06a })));
+    tabs.forEach((t, k) => b(button(sc, X + W - 110 - (tabs.length - 1 - k) * 150, Y + 30, 140, 32, t.label, () => draw(k), { depth: depth + 2, size: 14, fill: k === ti ? 0x3a5a2a : 0x1c2a3a, stroke: k === ti ? PAL.success : PAL.rim })));
     const rows = m ? meterRows(m, nameOf) : [];
     const lead = m ? meterLeaders(m) : {};
     if (!rows.length) { b(sc.add.text(640, Y + 240, T('meter.empty'), tf(18, '#9aa7b8')).setOrigin(0.5)); return; }
@@ -103,7 +103,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
       b(sc.add.text(X + 24, y + rh / 2 - 12, r.name, tf(16, '#f6ead2')));
       cols.forEach((k, c) => {
         const x = X + 24 + nameW + c * cw, bw = cw - 18, w = bw * r[k] / max[k];
-        gg.fillStyle(0x000000, 0.5).fillRoundedRect(x, y + rh / 2 - 2, bw, 12, 5);
+        gg.fillStyle(PAL.shade, 0.5).fillRoundedRect(x, y + rh / 2 - 2, bw, 12, 5);
         if (r[k] > 0.5) gg.fillStyle(hex(col[k]), 1).fillRoundedRect(x + 1, y + rh / 2 - 1, Math.max(4, w - 2), 10, 4);
         b(sc.add.text(x, y + rh / 2 - 22, `${fmt(r[k])}${lead[k] === r.uid ? ' 👑' : ''}`, tf(16, lead[k] === r.uid ? '#ffd84d' : col[k])));
       });
@@ -244,8 +244,8 @@ export class LiveMeter {
         r.blk.setOrigin(0, 0).setPosition(w - smallW + 4, rh / 2 - 9);
       }
       const by = small ? rh / 2 - 3 : rh - 11, bw = barW * Math.min(1, r.shown.dmg / max);
-      r.g.clear().fillStyle(0x000000, 0.35).fillRoundedRect(0, 0, ps, ps, 5)   // 초상화 받침
-        .fillStyle(0x000000, 0.45).fillRoundedRect(x1, by, barW, 6, 3);
+      r.g.clear().fillStyle(PAL.shade, 0.35).fillRoundedRect(0, 0, ps, ps, 5)   // 초상화 받침
+        .fillStyle(PAL.shade, 0.45).fillRoundedRect(x1, by, barW, 6, 3);
       if (r.shown.dmg >= 0.5) r.g.fillStyle(r.down ? 0x7a7f88 : hex(this.col.dmg), 1).fillRoundedRect(x1, by, Math.max(3, bw), 6, 3);
     });
   }

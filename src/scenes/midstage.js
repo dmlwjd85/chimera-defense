@@ -2,6 +2,7 @@
 // 땅으로 내려 싸우면서 생긴 위·가운데 빈 하늘에 필살기 이름 띠·동물 말풍선·보스 예고를 띄움.
 // 짧게 떴다 사라지고, 여러 개가 같이 뜨면 줄을 세워 겹치지 않게(자리 없으면 잠깐 기다렸다 뜨거나 버림).
 // 문구는 public/data/text.json 의 mid.* 한 곳에서만 가져옴(다국어).
+import { PAL, BORDER } from './tokens.js';
 import { FONT } from '../text.js';
 import { midPlace, midRows } from '../logic/battlefield.js';
 import { speciesImage, drawBubble } from './ui.js';
@@ -78,7 +79,7 @@ export class MidStage {
 
   /** 필살기 이름 띠: [얼굴] ✨ 기술 이름! / 누구의 필살기. 쓴 동물 쪽에서
    *  fx = { c: [밝은, 주, 짙은, 아주 짙은], o: 외곽선, myth, slant, stripes, slide } 이면 컷인처럼(비스듬한 판 + 속성 색 줄무늬 + 옆에서 미끄러져 들어옴) */
-  ult(who, skill, x, color = 0xffd84d, speciesId = null, stage = 'adult', fx = null) {
+  ult(who, skill, x, color = PAL.gold, speciesId = null, stage = 'adult', fx = null) {
     const sc = this.sc;
     if (fx?.c) return this.ultCut(who, skill, x, speciesId, stage, fx);
     const title = this.T('mid.ult.title', { skill }), sub = this.T('mid.ult.who', { name: who });
@@ -114,7 +115,7 @@ export class MidStage {
     const tw = Math.ceil(probe.width); probe.destroy();
     const sl = fx.slant ?? 18, face = speciesId ? 52 : 0, w = Math.max(200, tw + 48 + face + sl), h = fx.myth ? 62 : 54;
     const hx = (c) => '#' + c.toString(16).padStart(6, '0');
-    const [c0, c1, c2, c3] = fx.c, o = fx.o ?? 0x140c18;
+    const [c0, c1, c2, c3] = fx.c, o = fx.o ?? PAL.shade;
     const fromLeft = x < 640;
     return this.place(w, h, x, (at) => {
       const X = Math.round(at.x - w / 2), Y = Math.round(at.y - h / 2);
@@ -156,12 +157,12 @@ export class MidStage {
     const sc = this.sc;
     const probe = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold' });
     const w = Math.ceil(probe.width) + 26, h = 34; probe.destroy();
-    const ink = side === 'u' ? 0x2a1606 : 0x2a0a3a, edge = side === 'u' ? 0xffd84d : 0xc4a6ff;
+    const ink = side === 'u' ? 0x2a1606 : 0x2a0a3a, edge = side === 'u' ? PAL.gold : PAL.magic;
     return this.place(w, h, x, (at) => {
       const g = this.panel(at.x, at.y, w, h, 0xfdf6e3, edge);
       // 꼬리(계단 모양 3칸): 말한 쪽으로 기울게
       const tx = Math.round(Math.max(at.x - w / 2 + 12, Math.min(at.x + w / 2 - 12, x))), ty = Math.round(at.y + h / 2);
-      g.fillStyle(0x140c18, 1).fillRect(tx - 6, ty, 12, 4).fillRect(tx - 4, ty + 4, 8, 4).fillRect(tx - 2, ty + 8, 4, 4);
+      g.fillStyle(PAL.shade, 1).fillRect(tx - 6, ty, 12, 4).fillRect(tx - 4, ty + 4, 8, 4).fillRect(tx - 2, ty + 8, 4, 4);
       g.fillStyle(0xfdf6e3, 1).fillRect(tx - 4, ty - 2, 8, 4).fillRect(tx - 2, ty + 2, 4, 4);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#' + ink.toString(16).padStart(6, '0') }).setOrigin(0.5);
       return [g, t];
@@ -169,13 +170,13 @@ export class MidStage {
   }
 
   /** 예고·안내 한 줄(가운데) */
-  notice(text, color = 0xff8a7a) {
+  notice(text, color = PAL.danger) {
     if (!text) return false;
     const sc = this.sc;
     const probe = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold' });
     const w = Math.ceil(probe.width) + 30, h = 38; probe.destroy();
     return this.place(w, h, 640, (at) => {
-      const g = this.panel(at.x, at.y, w, h, 0x1a0a0a, color);
+      const g = this.panel(at.x, at.y, w, h, PAL.shade, color);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'), stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5);
       return [g, t];
     }, 2400);
@@ -206,7 +207,7 @@ export class MidStage {
     const probe = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: '17px' });
     const w = Math.ceil(probe.width) + 30, h = 40; probe.destroy();
     return this.place(w, h, 640, (at) => {
-      const g = this.panel(at.x, at.y, w, h, 0xffe27a, 0xb8860b);
+      const g = this.panel(at.x, at.y, w, h, PAL.gold, 0xb8860b);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '17px', color: '#0d1222' }).setOrigin(0.5);
       return [g, t];
     }, 3400, 'guide');

@@ -22,6 +22,8 @@ export const PAL = {
   warning: 0xffa23a,
   danger: 0xe0484a,
   gold: 0xffd84d,       // 금화·별(그림 아이콘 색과 같게)
+  info: 0x8fd0ff,       // 안내·선택됨(하늘)
+  magic: 0xd6b0ff,      // 마법·보라 강조
 };
 // 글자 색: 바탕(s1~s2) 위에서 대비 4.5:1 이상
 export const TXT = {

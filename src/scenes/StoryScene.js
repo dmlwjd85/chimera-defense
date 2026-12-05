@@ -1,6 +1,7 @@
 // 스테이지 사연 컷신(2026-11-30): 판을 시작할 때 궁지에 몰린 사연 동물(3장), 이기면 바로잡힌 끝(2장).
 // 새 그림 없이 지금 있는 배경·도트 그림·말 띠·표정 딱지를 코드로 움직임. 글과 배정은 public/data/story.json의 stages.
 // 누르면 다음, '건너뛰기'로 바로 넘어감. 한 번 본 컷신은 자동으로 안 나오고 지도에서 📖 사연으로 다시 봄.
+import { PAL, BORDER } from './tokens.js';
 import { queueArt, lazyKeys } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style, speciesImage } from './ui.js';
@@ -18,7 +19,7 @@ export function startStage(scene, stageId) {
 }
 
 const KINDS = { intro: ['peace', 'plot', 'pinch'], outro: ['end', 'joke'] };
-const MOOD = { peace: [0x000000, 0.12], plot: [0x1a0a2e, 0.45], pinch: [0x12051e, 0.6], end: [0x000000, 0.05], joke: [0x000000, 0.1] };
+const MOOD = { peace: [PAL.shade, 0.12], plot: [0x1a0a2e, 0.45], pinch: [0x12051e, 0.6], end: [PAL.shade, 0.05], joke: [PAL.shade, 0.1] };
 const EMOTE = { peace: '♪', plot: '❗', pinch: '💦', end: '✨', joke: '😆' };
 const BOSS_EMOTE = { plot: '😈', pinch: '💢', end: '💫', joke: '💧' };
 
@@ -47,15 +48,15 @@ export default class StoryScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#05080c');
     const bg = 'bg-' + this.d.stageId;
     if (this.textures.exists(bg)) { this.bgIm = this.add.image(640, 360, bg).setDisplaySize(1280, 720); this.tweens.add({ targets: this.bgIm, scale: this.bgIm.scale * 1.05, duration: 16000, ease: 'Sine.inOut' }); }
-    this.shade = this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.1).setDepth(5);
+    this.shade = this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.1).setDepth(5);
     this.layer = this.add.container(0, 0).setDepth(10);
     // 위쪽 이름표: 어느 판의 어떤 이야기인지
     this.add.text(170, 16, `📖 ${stage?.name ?? ''}`, style(18, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setDepth(51);
     this.add.text(170, 44, st.tale ?? '', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setDepth(51);
     // 아래 말 띠
     const band = this.add.graphics().setDepth(50);
-    band.fillGradientStyle(0x08040e, 0x08040e, 0x08040e, 0x08040e, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);
-    band.lineStyle(2, 0xd4b06a, 0.7).lineBetween(260, 592, 1020, 592);
+    band.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);
+    band.lineStyle(BORDER.outline, PAL.rim, 0.7).lineBetween(260, 592, 1020, 592);
     this.caption = this.add.text(640, 650, '', style(25, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
     this.pageNo = this.add.text(640, 578, '', style(14, '#ffd95e', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setDepth(51);
     this.hint = this.add.text(1240, 700, '누르면 다음 ▶', style(13, '#cfd8dc')).setOrigin(1, 0.5).setDepth(51);
@@ -141,7 +142,7 @@ export default class StoryScene extends Phaser.Scene {
       if (k === 'joke') { b.setAlpha(0.9); this.tweens.add({ targets: b, x: P[0] + 6, duration: 90, yoyo: true, repeat: -1 }); }
       this.emote(P[0] - (k === 'joke' ? 0 : P[2] * 0.34), P[1] - P[2] * 0.5 + (k === 'end' ? 30 : k === 'pinch' ? 50 : -10), BOSS_EMOTE[k], k === 'joke' ? 26 : 40);
     }
-    if (k === 'end') { this.cameras.main.flash(260, 255, 244, 200); if (this.textures.exists('fx-spark')) this.extra.push(this.add.particles(0, 0, 'fx-spark', { x: { min: 200, max: 1080 }, y: 500, speedY: { min: -120, max: -40 }, speedX: { min: -20, max: 20 }, lifespan: 2600, frequency: 90, scale: { start: 0.4, end: 0 }, tint: [0xffe066, 0xfff6c8, 0x9cff6b], blendMode: 'ADD' }).setDepth(15)); }
+    if (k === 'end') { this.cameras.main.flash(260, 255, 244, 200); if (this.textures.exists('fx-spark')) this.extra.push(this.add.particles(0, 0, 'fx-spark', { x: { min: 200, max: 1080 }, y: 500, speedY: { min: -120, max: -40 }, speedX: { min: -20, max: 20 }, lifespan: 2600, frequency: 90, scale: { start: 0.4, end: 0 }, tint: [PAL.gold, 0xfff6c8, PAL.success], blendMode: 'ADD' }).setDepth(15)); }
     this.note(k);
   }
 

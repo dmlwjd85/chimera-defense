@@ -1,6 +1,7 @@
 // 정비 화면의 배치·역할 보너스 표시(2026-11-29): 왼쪽 위에 지금 적용되는 보너스·감소를 짧은 알약 모양으로, 잘못 선 동물 발밑에 작은 ⚠.
 // 계산은 src/logic/formation.js(state.formation) — 여기선 그리기만. 자리가 바뀔 때만 다시 그림.
 // 자리: 안내(💡) 줄(y 116~140)과 열 이름(🛡 1열 막기…, y≈188) 사이 띠(y 144~186)에 두 줄까지. 왼쪽 ❓ 합치기 단추(가운데 64,128 · 104×32 → 오른쪽 끝 116)와 안 겹치게 122부터. 동물·오른쪽 판은 안 가림.
+import { PAL, BORDER } from './tokens.js';
 import { drawBadge } from './ui.js';
 
 const FONT = { fontFamily: 'sans-serif', fontStyle: 'bold' };
@@ -52,7 +53,7 @@ export function updateFormationUi(scene, seatXY) {
     if (!u || u.seat == null) continue;
     const at = seatXY('u', u.seat);
     const bx = at.x + 56 * at.s, by = at.y + 34, r = Math.max(9, 12 * at.s);
-    g.fillStyle(0x3a1208, 0.95).fillCircle(bx, by, r).lineStyle(2, 0xff7a4a, 1).strokeCircle(bx, by, r);
+    g.fillStyle(0x3a1208, 0.95).fillCircle(bx, by, r).lineStyle(BORDER.outline, 0xff7a4a, 1).strokeCircle(bx, by, r);
     objs.push(scene.add.text(bx, by, '!', { ...FONT, fontSize: `${Math.round(r * 1.5)}px`, color: '#ffd0a0' }).setOrigin(0.5).setDepth(64));
     const z = scene.add.zone(bx, by, r * 2.4, r * 2.4).setDepth(65).setInteractive({ useHandCursor: true });
     z.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); scene.toast?.(`⚠ ${u.stats.name}: ${mline?.detail ?? '자리를 바꿔 봐요'} (${mline?.text.split(': ')[1] ?? ''})`, '#ffb09a'); });

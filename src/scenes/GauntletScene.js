@@ -1644,8 +1644,8 @@ export default class GauntletScene extends Phaser.Scene {
       // 필살기 단추(막대 왼쪽 동그라미): 둘레가 차오르고, 다 차면 빛나며 '필살!'
       { const bx = x - P.w / 2 - 40, by = y + 4, R = 30, k2 = Math.min(1, c.ult ?? 0), full = k2 >= 1;
         g.fillStyle(full ? 0x3a1a08 : PAL.shade, 0.92).fillCircle(bx, by, R);
-        g.lineStyle(6, 0x2a2f45, 1).strokeCircle(bx, by, R - 3);
-        g.lineStyle(6, full ? PAL.warning : 0xffb84d, 1).beginPath(); g.arc(bx, by, R - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k2); g.strokePath();
+        g.lineStyle(6, PAL.s1, 1).strokeCircle(bx, by, R - 3);
+        g.lineStyle(6, PAL.warning, 1).beginPath(); g.arc(bx, by, R - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k2); g.strokePath();
         if (full) { g.lineStyle(BORDER.outline, 0xfff3b0, 0.5 + 0.5 * pulse).strokeCircle(bx, by, R + 4 + 4 * pulse); g.fillStyle(PAL.warning, 0.25 + 0.25 * pulse).fillCircle(bx, by, R - 6); }
         t.ub ??= this.add.text(0, 0, '', style(15, '#ffffff', { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(1402);
         t.un ??= this.add.text(0, 0, '', style(12, '#ffd9a8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5, 0).setDepth(1402);
@@ -3407,7 +3407,7 @@ export default class GauntletScene extends Phaser.Scene {
     const card = (x, y, speciesId, kind, key, on) => {
       const picked = sel && sel.kind === kind && sel.key === key;
       const g = this.addUi(this.add.graphics().setDepth(2002));
-      g.fillStyle(on ? 0x24402a : PAL.s0, 1).fillRoundedRect(x, y, cw, chh, 10).lineStyle(picked ? 4 : 2, picked ? PAL.gold : on ? PAL.success : 0x5a6a8a, 1).strokeRoundedRect(x, y, cw, chh, 10);
+      g.fillStyle(on ? PAL.s2 : PAL.s0, 1).fillRoundedRect(x, y, cw, chh, 10).lineStyle(BORDER.outline, picked ? PAL.gold : on ? PAL.success : PAL.s3, 1).strokeRoundedRect(x, y, cw, chh, 10);
       const c = this.addUi(this.add.container(x + cw / 2, y + chh - 24).setDepth(2003));
       const rg = unitRig(this, { kind: 'base', speciesId, stage: startStageOf(s, D, speciesId), uid: -1 }, c, small ? 0.2 : 0.25);
       if (rg) rg.view.update(0); else c.add(this.add.text(0, -24, '🐾', style(30)).setOrigin(0.5));
@@ -3472,7 +3472,7 @@ export default class GauntletScene extends Phaser.Scene {
       const taken = o.taken === kind, act = this.rewardActive === kind && !o.taken;
       // 누른 카드는 환하게: 흰 테두리 + 빛 + '고르는 중'
       if (act) { const glow = add(this.add.rectangle(x + w / 2, y + 59, w + 14, 132, color, 0.35).setDepth(2000)); this.tweens.add({ targets: glow, alpha: { from: 0.55, to: 0.15 }, yoyo: true, repeat: -1, duration: 420 }); }
-      b.fillStyle(act ? 0x2a3a6a : taken ? 0x3b2f12 : 0x182040, 1).fillRoundedRect(x, y, w, 118, 12).lineStyle(taken ? 3 : 2, taken ? PAL.gold : color, on ? 1 : 0.3).strokeRoundedRect(x, y, w, 118, 12);
+      b.fillStyle(act ? PAL.s3 : taken ? PAL.s1 : PAL.s0, 1).fillRoundedRect(x, y, w, 118, 12).lineStyle(BORDER.outline, taken ? PAL.gold : color, on ? 1 : 0.3).strokeRoundedRect(x, y, w, 118, 12);
       b.fillStyle(color, on ? 0.16 : 0.05).fillCircle(x + 52, y + 56, 44);
       let pic = null;
       if (kind === 'globe') {
@@ -3484,7 +3484,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (!on) pic.setAlpha(0.3).setTint(0x777777);
         else if (!o.taken) { const tw = this.tweens.add({ targets: pic, y: pic.y - 5, duration: 700 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); pic.once('destroy', () => tw.remove()); }   // 그림이 사라지면 둥실 트윈도 끔(교전마다 2개씩 새던 것, 2026-12-02 점검)
       }
-      if (act) { b.lineStyle(5, 0xffffff, 1).strokeRoundedRect(x - 2, y - 2, w + 4, 122, 13); add(this.add.text(x + w / 2, y + 112, '▼ 고르는 중', style(13, '#ffffff', { backgroundColor: '#000000aa', padding: { x: 6, y: 1 } })).setOrigin(0.5).setDepth(2004)); }
+      if (act) { b.lineStyle(BORDER.outline, 0xffffff, 1).strokeRoundedRect(x - 2, y - 2, w + 4, 122, 13); add(this.add.text(x + w / 2, y + 112, '▼ 고르는 중', style(13, '#ffffff', { backgroundColor: '#000000aa', padding: { x: 6, y: 1 } })).setOrigin(0.5).setDepth(2004)); }
       add(this.add.text(x + 102, y + 26, title, style(19, on ? '#ffffff' : '#777777', { stroke: '#000', strokeThickness: 3 })).setDepth(2002));
       add(this.add.text(x + 102, y + 56, desc, style(13, on ? '#d8d2c2' : '#666666', { wordWrap: { width: 74 } })).setDepth(2002));
       const z = add(this.add.zone(x + w / 2, y + 59, w, 118).setInteractive({ useHandCursor: on && !o.taken }).setDepth(2003));
@@ -3495,7 +3495,7 @@ export default class GauntletScene extends Phaser.Scene {
     const rec = this.guideOn() ? recommendReward(s, D) : null;
     if (rec) { const i = ['globe', 'food', 'relic'].indexOf(rec.kind); const x = 684 + i * 192; add(this.add.text(x + 172, y + 6, '👍 추천', style(13, '#0d1222', { backgroundColor: '#9cff6b', padding: { x: 5, y: 2 } })).setOrigin(1, 0).setDepth(2004)); this.recText = add(this.add.text(684, y + 124, `💡 ${rec.whyKey ? this.registry.get('T')?.(rec.whyKey, rec.whyVars) ?? rec.whyKey : rec.why}`, style(13, '#9cff6b')).setDepth(2002)); }
     const pick = (kind, go) => () => { const again = this.rewardActive === kind; this.dropMeat(); this.rewardActive = again && kind === 'food' ? null : kind; this.drawRewards(); if (this.rewardActive) go(); };
-    card(0, '동물', '새 친구 뽑기', 0xf2b544, pick('globe', () => this.spinGlobe()), s.bench.includes(null) || s.seats.includes(null));
+    card(0, '동물', '새 친구 뽑기', PAL.gold, pick('globe', () => this.spinGlobe()), s.bench.includes(null) || s.seats.includes(null));
     card(1, '먹이', '어린 1번\n성장기 2번\n→ 진화', PAL.success, pick('food', () => this.holdMeat()));
     card(2, '유물', o.relic ? '팀 전체\n끝까지 셈' : '없음', PAL.magic, pick('relic', () => this.showRelics()), !!o.relic);
     // 유물 카드에 고를 수 있는 유물 그림을 작게(무엇을 받는지 바로 보이게)
@@ -3626,7 +3626,7 @@ export default class GauntletScene extends Phaser.Scene {
       const sp = D.unitById[c.speciesId], x = x0 + i * (W + gap), rec = adv?.index === i, kept = this.globeKeep === i, col = adv?.cols[i] ?? 1;
       const g = add(this.add.graphics().setDepth(3001));
       g.fillStyle(PAL.shade, 0.4).fillRoundedRect(x + 4, y + 6, W, H, 18);
-      g.fillStyle(rec ? 0x23331c : 0x2b2410, 1).fillRoundedRect(x, y, W, H, 18).lineStyle(rec ? 5 : 3, rec ? PAL.success : kept ? 0xffffff : 0xf2b544, 1).strokeRoundedRect(x, y, W, H, 18);
+      g.fillStyle(rec ? PAL.s2 : PAL.s1, 1).fillRoundedRect(x, y, W, H, 18).lineStyle(BORDER.outline, rec ? PAL.success : kept ? 0xffffff : PAL.gold, 1).strokeRoundedRect(x, y, W, H, 18);
       g.fillStyle(0xffffff, 0.06).fillRoundedRect(x + 14, y + 16, W - 28, 150, 14);
       const im = speciesImage(this, sp.id, s.enc >= (g0.globeTeenAt ?? 3) ? 'teen' : 'young', x + W / 2, y + 80, 170); if (im) add(im.setDepth(3002));
       add(this.add.text(x + W / 2, y + 188, sp.name, style(26, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(3002));
@@ -3661,7 +3661,7 @@ export default class GauntletScene extends Phaser.Scene {
         const r = rerollGlobe(s, D, this.globeKeep);
         if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.showGlobePop(); this.cameras.main.flash(80, 255, 240, 200); } else { close(); this.spinGlobe(); } }
         else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
-      }, { depth: 3004, size: 17, fill: 0x2b2410, stroke: 0xf2b544 }));
+      }, { depth: 3004, size: 17, fill: PAL.s1, stroke: PAL.gold }));
       if (!can) b.setEnabled(false);
     }
     add(button(this, canRoll ? 780 : 640, by, 200, 46, '작게 보기', () => { sfx('click'); close(); }, { depth: 3004, size: 17, fill: 0x24303f }));
@@ -3683,7 +3683,7 @@ export default class GauntletScene extends Phaser.Scene {
     const lab = this.add.text(at.x, at.y - 84, '⬇ 새 친구 여기!', style(18, '#0d1222', { backgroundColor: '#9cff6b', padding: { x: 10, y: 4 } })).setOrigin(0.5).setDepth(2991);
     this.addUi?.(ring); this.addUi?.(lab);
     const st = { k: 0 };
-    this.tweens.add({ targets: st, k: 1, duration: 700, repeat: 3, onUpdate: () => { if (!ring.scene) return; ring.clear().lineStyle(5, 0x9cff6b, 1 - st.k).strokeCircle(at.x, at.y - 6, 40 + st.k * 34); }, onComplete: () => { ring.destroy(); } });
+    this.tweens.add({ targets: st, k: 1, duration: 700, repeat: 3, onUpdate: () => { if (!ring.scene) return; ring.clear().lineStyle(BORDER.outline, 0x9cff6b, 1 - st.k).strokeCircle(at.x, at.y - 6, 40 + st.k * 34); }, onComplete: () => { ring.destroy(); } });
     this.tweens.add({ targets: lab, y: at.y - 94, yoyo: true, repeat: 5, duration: 300, onComplete: () => lab.destroy() });
   }
 
@@ -3698,7 +3698,7 @@ export default class GauntletScene extends Phaser.Scene {
     s.offer.globe.forEach((c, i) => {
       const sp = D.unitById[c.speciesId], x = 684 + i * 192, y = 368, kept = this.globeKeep === i;
       const g = this.subUi(this.add.graphics().setDepth(2001));
-      g.fillStyle(0x2b2410, 1).fillRoundedRect(x, y, 180, 110, 12).lineStyle(kept ? 4 : 2, kept ? 0xffffff : 0xf2b544, 0.9).strokeRoundedRect(x, y, 180, 110, 12);
+      g.fillStyle(PAL.s1, 1).fillRoundedRect(x, y, 180, 110, 12).lineStyle(BORDER.outline, kept ? 0xffffff : PAL.gold, 0.9).strokeRoundedRect(x, y, 180, 110, 12);
       const im = speciesImage(this, sp.id, 'young', x + 44, y + 52, 84); if (im) this.subUi(im.setDepth(2002));
       this.subUi(this.add.text(x + 86, y + 18, sp.name, style(17, '#ffffff')).setDepth(2002));
       this.subUi(this.add.text(x + 86, y + 44, `${ROLE[sp.role] ?? ''}\n사거리 ${sp.range}`, style(12, '#d8d2c2')).setDepth(2002));
@@ -3721,7 +3721,7 @@ export default class GauntletScene extends Phaser.Scene {
         const r = rerollGlobe(s, D, this.globeKeep);
         if (r.ok) { sfx('coin'); this.updateHud?.(); this.goldText?.setText(`💰 ${s.gold}`); if (this.globeKeep != null) { this.showGlobe(); this.showGlobePop(); this.cameras.main.flash(80, 255, 240, 200); } else this.spinGlobe(); }
         else this.toast(r.reason === 'gold' ? `금화가 모자라요 (💰${cost} 필요)` : spendMsg('reroll', r.reason), '#ff8a7a');
-      }, { depth: 2004, size: 13, fill: 0x2b2410, stroke: 0xf2b544, tip: `다른 친구를 다시 뽑아요 · 📌 고정한 친구는 남아요 · 남은 ${left}번 · 돌릴수록 비싸져요` }));
+      }, { depth: 2004, size: 13, fill: PAL.s1, stroke: PAL.gold, tip: `다른 친구를 다시 뽑아요 · 📌 고정한 친구는 남아요 · 남은 ${left}번 · 돌릴수록 비싸져요` }));
       if (!can) b.setEnabled(false);
     }
     this.hidePrev = true; this.prevUi?.forEach((m) => m.scene && m.setVisible?.(false));   // 다음 적 미리보기 자리에 확률 줄
@@ -3744,7 +3744,7 @@ export default class GauntletScene extends Phaser.Scene {
     odds.forEach((o, i) => {
       const sp = D.unitById[o.id], x = x0 + i * W, cx = x + W / 2;
       const g = this.subUi(this.add.graphics().setDepth(2001));
-      g.fillStyle(o.wish ? 0x4a3d14 : 0x1a2233, 1).fillRoundedRect(x + 2, y, W - 4, 82, 10).lineStyle(o.wish ? 3 : 1.5, o.wish ? PAL.gold : o.keep ? 0xffffff : 0x3b4b5e, 1).strokeRoundedRect(x + 2, y, W - 4, 82, 10);
+      g.fillStyle(o.wish ? PAL.s1 : PAL.s0, 1).fillRoundedRect(x + 2, y, W - 4, 82, 10).lineStyle(BORDER.outline, o.wish ? PAL.gold : o.keep ? 0xffffff : 0x3b4b5e, 1).strokeRoundedRect(x + 2, y, W - 4, 82, 10);
       // 막대: 확률 높이
       const bh = Math.round(40 * (o.pct / Math.max(maxPct, 60)));
       g.fillStyle(o.wish ? PAL.gold : PAL.info, 0.28).fillRoundedRect(x + 6, y + 52 - bh, W - 12, bh + 2, 4);

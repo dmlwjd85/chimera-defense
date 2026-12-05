@@ -41,7 +41,7 @@ export function updateFormationUi(scene, seatXY) {
     if (x + w > MAX_X && x > START_X) { row += 1; x = START_X; }
     if (row >= ROW_Y.length) { t.destroy(); break; }
     const y = ROW_Y[row];
-    drawBadge(g, x, y, w, PILL_H, l.good ? 0x173a22 : 0x47201c, 0.95, l.good ? 0x4fc472 : 0xe0704f);   // UI 2차: 공용 알약
+    drawBadge(g, x, y, w, PILL_H, PAL.s1, 0.95, l.good ? PAL.success : PAL.danger);   // UI 2차: 공용 알약
     t.setPosition(x + 8, y + (PILL_H - t.height) / 2);
     objs.push(t); shown += 1; x += w + 6; ex = x; er = row;
   }

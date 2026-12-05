@@ -11,7 +11,7 @@ import { chimeraGradeCollection, chimeraCfg, migrateChimeraGrades } from '../log
 import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
-import { codexCardKey, codexCardsForTab, codexBigCard, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../logic/codexCards.js';   // 도감 카드 그림 + 미발견 실루엣: 보이는 못 찾은 칸만 실루엣을 불러옴
+import { codexCardKey, codexCardPath, codexCardsForTab, codexBigCard, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../logic/codexCards.js';   // 도감 카드 그림 + 미발견 실루엣: 보이는 못 찾은 칸만 실루엣을 불러옴
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -47,6 +47,10 @@ export default class CodexScene extends Phaser.Scene {
       for (const [k, p] of codexCardsForTab('spirits', made)) loadImg(k, p);
       const ids = (D?.units ?? []).map((u) => u.id);
       for (const [k, p] of codexSilsForIds('spirit', ids, made)) loadImg(k, p);
+    }
+    if (this.wantTab === 'enemies') {
+      // 찾은 보스 중 카드 그림이 있는 칸만 작은 카드를 불러옴(큰 카드는 누를 때)
+      for (const id of save?.codex?.enemies ?? []) { const k = codexCardKey('boss', id, 'list'); if (k) loadImg(k, codexCardPath('boss', id, 'list')); }
     }
   }
 
@@ -461,7 +465,9 @@ export default class CodexScene extends Phaser.Scene {
     const D = this.data2, S = this.save;
     D.enemies.forEach((e, i) => {
       const c = this.cell(i, 4, 290, 100), seen = S.codex.enemies.includes(e.id);
-      if (this.textures.exists('enemy-' + e.id)) { const im = this.add.image(c.x + 30, c.y + 40, 'enemy-' + e.id).setDisplaySize(e.boss ? 58 : 46, e.boss ? 58 : 46).setFlipX(enemyPortraitFlip(e.id)); if (!seen) im.setTint(0x000000).setAlpha(0.4); }
+      const bossCard = seen && e.boss ? this.cardImage('boss', e.id, 'list', c.x + 30, c.y + 40, 58) : null;   // 보스 카드 그림이 있으면 그걸, 누르면 큰 카드
+      if (bossCard) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('boss', e.id, () => this.showBoss(e))); }
+      else if (this.textures.exists('enemy-' + e.id)) { const im = this.add.image(c.x + 30, c.y + 40, 'enemy-' + e.id).setDisplaySize(e.boss ? 58 : 46, e.boss ? 58 : 46).setFlipX(enemyPortraitFlip(e.id)); if (!seen) im.setTint(0x000000).setAlpha(0.4); }
       else this.add.rectangle(c.x + 30, c.y + 40, e.boss ? 44 : 30, e.boss ? 44 : 30, Phaser.Display.Color.HexStringToColor(e.color).color).setAlpha(seen ? 1 : 0.15);
       this.add.text(c.x + 65, c.y + 8, seen ? e.name : '???', style(17));
       if (seen) {
@@ -469,5 +475,22 @@ export default class CodexScene extends Phaser.Scene {
         this.add.text(c.x + 65, c.y + 66, `"${e.codex}"`, style(11, '#dddddd', { wordWrap: { width: 215 } }));
       }
     });
+  }
+
+  /** 보스 큰 카드(2026-12-06): 왼쪽 카드 그림, 오른쪽 이름·설명. 카드를 못 불러오면 예전 초상화 */
+  showBoss(e) {
+    this.detail?.forEach((o) => o.destroy());
+    const objs = [], add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
+    objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.8).setInteractive().setDepth(3000));
+    objs.push(panel(this, 110, 60, 1060, 600, { depth: 3001, alpha: 0.98 }));
+    const card = this.cardImage('boss', e.id, 'card', 360, 360, 460);
+    if (card) add(card);
+    else if (this.textures.exists('enemy-' + e.id)) add(this.add.image(360, 360, 'enemy-' + e.id).setDisplaySize(360, 360).setFlipX(enemyPortraitFlip(e.id)));
+    add(this.add.text(640, 120, `👑 ${e.name}`, style(36, '#ffd84d', { stroke: '#2a1a08', strokeThickness: 6 })));
+    add(this.add.text(640, 190, e.desc, style(18, '#cfe8ff', { wordWrap: { width: 480 }, lineSpacing: 6 })));
+    add(this.add.text(640, 330, `"${e.codex}"`, style(18, '#f4f1e8', { wordWrap: { width: 480 }, lineSpacing: 6 })));
+    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); this.detail = null; };
+    const cb = button(this, 1130, 90, 48, 48, '✕', close, { depth: 3003, size: 20 });
+    this.detail = [...objs, { destroy: () => cb.destroy() }];
   }
 }

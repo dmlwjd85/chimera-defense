@@ -99,6 +99,14 @@ def jobs(ids):
 # 장 빼기(검수 2026-11-26): PixelLab이 덧그린 번쩍임·휘두름 자국이 있는 장은 빼고 씀(새 장을 만들지 않음).
 # 번호 = 주문 결과 f01부터 0. 쓰러짐은 뺀 뒤 가장 낮게 누운 장에서 멈춤.
 DROP = {
+    # 굶주린 왕 새 그림(2026-12-06): 덧그린 빛·자국 장, 칸 수를 예전과 같게
+    ('overlord', 'down'): [0, 1],
+    ('overlord', 'el'): [0],
+    ('overlord_t1', 'idle'): [0, 1, 2],
+    ('overlord_t1', 'el'): [0, 1, 2],
+    ('overlord_t1', 'down'): [0],
+    ('overlord_t2', 'down'): [0],
+    # 굶주린 왕 새 그림(2026-12-06): 덧그린 빛·자국 장, 칸 수를 예전과 같게
     ('swarm', 'hit'): [0, 1], ('skeleton', 'hit'): [0, 1], ('healer', 'hit'): [0, 1], ('healer', 'walk'): [1, 2, 3],
     ('bat', 'hit'): [0], ('ghost', 'hit'): [0, 1], ('miniboss', 'hit'): [0, 1], ('miniboss', 'down'): [1],
     ('zombie', 'hit'): [0, 1], ('zombie', 'down'): [2],
@@ -106,7 +114,6 @@ DROP = {
     ('boss_bat', 'hit'): [0], ('boss_bat', 'down'): [0, 1],
     ('boss_shadow', 'hit'): [0, 1], ('boss_shadow', 'down'): [1], ('boss_shadow', 'el'): [2, 3], ('boss_shadow', 'idle'): [0, 1], ('boss_shadow', 'walk'): [1, 2],
     ('boss_bone', 'hit'): [0], ('boss_frost', 'hit'): [0, 1], ('boss_frost', 'down'): [1, 2], ('boss_frost', 'idle'): [0],
-    ('overlord', 'down'): [1],
     # 새 보스 5종(2026-11-27): 맞기 덧그림 장
     ('boss_mole', 'hit'): [0, 1], ('boss_gate', 'hit'): [2, 3], ('boss_mole', 'down'): [0, 1, 2], ('boss_lava', 'hit'): [0, 1, 2], ('boss_lava', 'el'): [4], ('boss_lava', 'down'): [0, 1, 2],
     ('boss_witch', 'hit'): [0], ('boss_knight', 'hit'): [0, 1],
@@ -118,7 +125,7 @@ DROP = {
     ('boss_boar_t2', 'down'): [0, 1, 2], ('boss_bat_t2', 'down'): [1], ('boss_shadow_t2', 'idle'): [1, 2], ('boss_bone_t2', 'a1'): [1, 2, 3], ('boss_bone_t2', 'down'): [0, 1, 2],
     ('boss_lava_t1', 'idle'): [0, 1, 2], ('boss_lava_t1', 'a1'): [4, 5], ('boss_lava_t1', 'down'): [0, 1, 2, 3, 4], ('boss_lava_t2', 'idle'): [0, 1, 2],
     ('boss_boar_t2', 'a1'): [4], ('boss_knight_t2', 'a1'): [3, 4, 5], ('boss_mole_t2', 'a1'): [3, 4], ('boss_mole_t2', 'el'): [4, 5, 6, 7],
-    ('boss_frost_t2', 'a1'): [3, 4, 5, 6], ('boss_shadow_t2', 'a1'): [2, 3, 4], ('boss_frost_t2', 'down'): [0, 1, 2], ('boss_witch_t2', 'el'): [0, 1, 2], ('boss_knight_t2', 'idle'): [1, 2], ('boss_gate_t1', 'a1'): [3, 4, 5], ('boss_mole_t1', 'a1'): [2, 3, 4], ('overlord_t1', 'idle'): [0, 1, 2],
+    ('boss_frost_t2', 'a1'): [3, 4, 5, 6], ('boss_shadow_t2', 'a1'): [2, 3, 4], ('boss_frost_t2', 'down'): [0, 1, 2], ('boss_witch_t2', 'el'): [0, 1, 2], ('boss_knight_t2', 'idle'): [1, 2], ('boss_gate_t1', 'a1'): [3, 4, 5], ('boss_mole_t1', 'a1'): [2, 3, 4],
     # 공격: 여러 번 뽑아 가장 나은 판(meta.json에 실제 쓴 문장)을 쓰고 자국 있는 장만 뺌
     ('fast', 'a1'): [2, 3, 4], ('miniboss', 'a1'): [2], ('boss_boar', 'a1'): [1, 2, 3], ('boss_shadow', 'a1'): [1, 2, 3], ('boss_frost', 'a1'): [1, 2],
 }

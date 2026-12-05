@@ -10,6 +10,7 @@ import { chimeraGradeCollection, chimeraCfg, migrateChimeraGrades } from '../log
 import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
+import { codexCardKey, codexCardsForTab, codexBigCard } from '../logic/codexCards.js';   // 도감 카드 그림(3·4차본): 도감 열 때 찾은 칸 목록 그림만, 큰 카드는 누를 때
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -20,15 +21,21 @@ export default class CodexScene extends Phaser.Scene {
   // 키메라 탭: 찾은 키메라·아이들 키메라의 정식 그림(동작 시트)을 불러와 도감 칸에 씀(2026-12-02 아이들 키메라). 나갈 때 내림(폰 메모리)
   init(d) { this.wantTab = d?.tab ?? 'units'; }
   preload() {
+    this.cardKeys = [];
+    // 목록 그림: 키메라 탭은 찾은 칸만(못 찾은 칸은 실루엣이라 안 불러옴), 신화급 탭은 15장뿐이라 다
+    const found = new Set(this.registry.get('save')?.codex?.recipes ?? []);
+    for (const [k, p] of codexCardsForTab(this.wantTab, this.wantTab === 'chimeras' ? found : null)) { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); }
     if (this.wantTab !== 'chimeras') return;
     try {
-      const S = this.registry.get('save'), kids = Object.keys(this.registry.get('raw')?.config?.genes?.kids ?? {}).filter((k) => k.includes('+')).map((k) => 'auto_' + k.replace('+', '_'));
-      queueMotionSheets(this, [...(S?.codex?.recipes ?? []), ...kids]);
+      const kids = Object.keys(this.registry.get('raw')?.config?.genes?.kids ?? {}).filter((k) => k.includes('+')).map((k) => 'auto_' + k.replace('+', '_'));
+      // 찾았고 카드 그림이 있는 키메라는 동작 시트가 필요 없음(칸에 카드 그림을 씀). 못 찾은 아이들 키메라 실루엣·카드 없는 종은 그대로 시트를 씀
+      const need = [...found, ...kids].filter((id) => !(found.has(id) && codexCardKey('chimera', id, 'list')));
+      queueMotionSheets(this, [...new Set(need)]);
     } catch (e) { console.warn('codex sheets', e); }
   }
 
   create(d) {
-    this.events.once('shutdown', () => dropMotionSheets(this));
+    this.events.once('shutdown', () => { dropMotionSheets(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
     this.data2 = buildData(this.registry.get('raw'));
     migrateChimeraGrades(this.registry.get('save'), this.data2);
     this.save = this.registry.get('save');
@@ -64,6 +71,24 @@ export default class CodexScene extends Phaser.Scene {
     this.input.on('pointerdown', (p) => { if (p.y > 130 && p.y < 650) drag = { y: p.y, s: sy, moved: false }; });
     this.input.on('pointermove', (p) => { if (drag && p.isDown) { if (Math.abs(p.y - drag.y) > 6) drag.moved = true; set(drag.s + (p.y - drag.y)); } });
     this.input.on('pointerup', () => { drag = null; });
+  }
+
+  /** 도감 카드 그림이 불러와져 있으면 그 이미지를, 없으면 null(→ 예전 그림) */
+  cardImage(kind, id, size, x, y, px) {
+    const k = codexCardKey(kind, id, size);
+    return k && this.textures.exists(k) ? this.add.image(x, y, k).setDisplaySize(px, px) : null;
+  }
+
+  /** 큰 카드는 칸을 누를 때 하나만 불러와 보여 줌. 이미 있으면 바로, 못 불러오면 show()가 예전 그림으로 그림 */
+  openCard(kind, id, show) {
+    const b = codexBigCard(kind, id);
+    if (!b || this.textures.exists(b[0])) return show();
+    if (this.cardLoading) return;
+    this.cardLoading = true;
+    if (!this.cardKeys.includes(b[0])) this.cardKeys.push(b[0]);   // 나갈 때 함께 내림
+    this.load.image(b[0], b[1]);
+    this.load.once('complete', () => { this.cardLoading = false; if (this.sys.isActive()) show(); });
+    this.load.start();
   }
 
   cell(i, cols = 4, w = 290, h = 120) { return { x: 60 + (i % cols) * (w + 5), y: 145 + Math.floor(i / cols) * (h + 6), w, h }; }
@@ -145,17 +170,21 @@ export default class CodexScene extends Phaser.Scene {
       g.fillStyle(got ? 0x3a2a10 : 0x10161e, got ? 0.55 : 0.6).fillRoundedRect(c.x, c.y, c.w, c.h, 12);
       g.lineStyle(2, got ? 0xffd84d : 0x3b4b5e, got ? 0.9 : 0.6).strokeRoundedRect(c.x, c.y, c.w, c.h, 12);
       if (got) g.fillStyle(0xffd84d, 0.18).fillCircle(c.x + 48, c.y + 52, 40);
-      const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'spirit', stats: { color: u.color } }, D);
-      tok.setPosition(c.x + 48, c.y + 52);
-      if (!got) tok.list.forEach((o) => o.setTint?.(0x000000));
+      const card = got ? this.cardImage('spirit', u.id, 'list', c.x + 48, c.y + 52, 92) : null;   // 깨운 영물은 카드 그림, 못 깨우면 예전 실루엣
+      if (!card) {
+        const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'spirit', stats: { color: u.color } }, D);
+        tok.setPosition(c.x + 48, c.y + 52);
+        if (!got) tok.list.forEach((o) => o.setTint?.(0x000000));
+      }
       this.add.text(c.x + 96, c.y + 8, got ? `🌟 ${u.stageNames.spirit}` : '🌟 ???', style(19, got ? '#ffd84d' : '#7f8c99', { stroke: '#000', strokeThickness: 3 }));
       this.add.text(c.x + c.w - 10, c.y + 10, m ? `${m.flag} ${got ? m.land : '???'}` : '', style(12, '#cfd8dc')).setOrigin(1, 0);
       // 등급 기록(종마다 가장 높은 등급): 그림 아래 ◆ 점과 등급 이름
       const best = S.codex.spiritGrades?.[u.id] ?? 0, bd = best ? gradeDef(D, best) : null;
       if (gradeCfg(D)) this.add.text(c.x + 48, c.y + c.h - 14, bd ? `${gradePips(best)}${best >= GRADE_MAX ? ' ' + DONE_MARK : ''}` : got ? '◇◇◇◇◇' : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
-      if (bd) { g.lineStyle(2, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.9).strokeCircle(c.x + 48, c.y + 52, 41); }
+      if (bd && !card) { g.lineStyle(2, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.9).strokeCircle(c.x + 48, c.y + 52, 41); }
+      if (bd && card) this.add.graphics().lineStyle(2, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.95).strokeRoundedRect(c.x + 1, c.y + 5, 94, 94, 8);   // 등급 테두리: 카드 둘레
       if (got) {
-        const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.showMyth(u));
+        const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('spirit', u.id, () => this.showMyth(u)));
         this.add.text(c.x + c.w - 8, c.y + c.h - 18, '그림으로 보기 ▸', style(11, '#ffd84d')).setOrigin(1, 0);
         this.add.text(c.x + 96, c.y + 36, `${m?.source ?? ''} · ✦ ${u.spiritSkill.name}`, style(12, '#e8c3ff'));
         this.add.text(c.x + 96, c.y + 56, T.skills?.[`${u.id}_spirit`]?.[1] ?? u.spiritSkill.desc, style(12, '#efe3c8', { wordWrap: { width: 275 } }));
@@ -181,9 +210,13 @@ export default class CodexScene extends Phaser.Scene {
     objs.push(panel(this, 110, 60, 1060, 600, { depth: 3001, alpha: 0.98 }));
     const m = T.myth?.[u.id] ?? {};
     // 왼쪽: 큰 신화급 그림 + 빛
-    const glow = add(this.add.circle(330, 300, 150, 0xffd84d, 0.18).setStrokeStyle(4, 0xffd84d, 0.8));
-    this.tweens.add({ targets: glow, scale: { from: 0.95, to: 1.05 }, yoyo: true, repeat: -1, duration: 900 });
-    const big = speciesImage(this, u.id, 'spirit', 330, 250, 240); if (big) add(big);
+    const card = this.cardImage('spirit', u.id, 'card', 330, 262, 300);   // 카드 그림(이름판 포함)이 있으면 그걸 크게
+    if (card) add(card);
+    else {
+      const glow = add(this.add.circle(330, 300, 150, 0xffd84d, 0.18).setStrokeStyle(4, 0xffd84d, 0.8));
+      this.tweens.add({ targets: glow, scale: { from: 0.95, to: 1.05 }, yoyo: true, repeat: -1, duration: 900 });
+      const big = speciesImage(this, u.id, 'spirit', 330, 250, 240); if (big) add(big);
+    }
     // 그림식: 성체 + 성체 → 신화급
     const a1 = speciesImage(this, u.id, 'adult', 220, 500, 80), a2 = speciesImage(this, u.id, 'adult', 330, 500, 80), sp = speciesImage(this, u.id, 'spirit', 450, 500, 90);
     [a1, a2, sp].forEach((o) => o && add(o));
@@ -266,9 +299,15 @@ export default class CodexScene extends Phaser.Scene {
       const g = this.add.graphics();
       g.fillStyle(cross ? 0x2a1630 : r.auto ? 0x161a2a : 0x22163a, 0.6).fillRoundedRect(c.x, c.y, c.w, c.h, 10);
       if (cross) { [0xff5a5a, 0xffa94d, 0xffe066, 0x7ddc6f, 0x5ab0ff, 0xb48cff].forEach((col, k) => g.fillStyle(col, 0.9).fillRect(c.x + 8 + k * 12, c.y + c.h - 6, 12, 3)); }
-      const tok = unitToken(this, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: r.parts, stats: {} }, D);
-      tok.setPosition(c.x + 40, c.y + 50).setAlpha(known ? 1 : 0.5);
-      if (!known) tok.list.forEach((o) => o.setTint?.(0x000000));
+      const card = known ? this.cardImage('chimera', r.id, 'list', c.x + 40, c.y + 50, 76) : null;   // 찾은 키메라(이야기·기적·자동)는 카드 그림(누르면 크게), 못 찾은 칸은 실루엣
+      if (card) {
+        const z = this.add.zone(c.x + 40, c.y + 50, 80, 80).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('chimera', r.id, () => this.showChimera(r)));
+        this.add.text(c.x + 74, c.y + 84, '🔍', style(13, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+      } else {
+        const tok = unitToken(this, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: r.parts, stats: {} }, D);
+        tok.setPosition(c.x + 40, c.y + 50).setAlpha(known ? 1 : 0.5);
+        if (!known) tok.list.forEach((o) => o.setTint?.(0x000000));
+      }
       const lgOpen = (S.codex.legends ?? []).includes([...r.parts].sort().join('+'));
       const parts = r.parts.map((p) => (known || lgOpen || hint.includes(p) ? D.unitById[p].name : `?(${CONT[D.unitById[p].continent]})`)).join(' + ');
       const [cn, ci] = className(classOf(r.parts[0], D), D);
@@ -284,6 +323,31 @@ export default class CodexScene extends Phaser.Scene {
     const cc = chimeraCfg(D) ? chimeraGradeCollection(S, D) : null;
     this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} . 슬라임이 나올 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
 
+  }
+
+  /** 키메라 카드 크게 보기(2026-12-05 도감 카드): 큰 카드 · 이름 · 섞인 동물 · 설명 · 등급 */
+  showChimera(r) {
+    this.detail?.forEach((o) => o.destroy());
+    const D = this.data2, S = this.save, objs = [];
+    const add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
+    objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.8).setInteractive().setDepth(3000));
+    objs.push(panel(this, 190, 60, 900, 600, { depth: 3001, alpha: 0.98 }));
+    const card = this.cardImage('chimera', r.id, 'card', 430, 360, 420);
+    if (card) add(card);
+    else {   // 큰 카드를 못 불러왔으면 예전 그림을 크게
+      add(this.add.circle(430, 360, 170, 0xb48cff, 0.15).setStrokeStyle(4, 0xe8c3ff, 0.7));
+      add(unitToken(this, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: r.parts, stats: {} }, D).setPosition(430, 360).setScale(3));
+    }
+    add(this.add.text(670, 110, `🧬 ${r.name}`, style(32, '#e8c3ff', { stroke: '#1a0f2a', strokeThickness: 6 })));
+    add(this.add.text(670, 164, r.parts.map((p) => D.unitById[p]?.name ?? p).join(' + '), style(18, '#9cff6b')));
+    let y = 204;
+    const line = (t, size, col, gap = 18) => { if (!t) return; const o = add(this.add.text(670, y, t, style(size, col, { wordWrap: { width: 390 }, lineSpacing: 5 }))); y += o.height + gap; };
+    line(r.desc ?? '', 16, '#f4f1e8'); line(r.codex ? `"${r.codex}"` : '', 15, '#cfd8dc'); line(r.source ? `📜 ${r.source}` : '', 14, '#d4b06a');
+    const best = S.codex.chimeraGrades?.[r.id] ?? 0, bd = best ? gradeDef(D, best) : null;
+    if (chimeraCfg(D)) add(this.add.text(670, Math.max(y + 6, 520), bd ? `가장 높은 등급: 🧬 ${bd.name} ${gradePips(best)}` : '아직 등급 기록이 없어요', style(15, bd ? bd.color : '#8fa1b3', { stroke: '#000', strokeThickness: 3 })));
+    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); this.detail = null; };
+    const cb = button(this, 1050, 100, 44, 44, '✕', close, { depth: 3003, size: 18 });
+    this.detail = [...objs, { destroy: () => cb.destroy() }];
   }
 
   /** 강점·약점: 종마다 타고나는 강점 3 · 약점 3. 약점이 각성(신화급·역전 각성)으로 뒤집히면 무엇이 되는지는 한 번 본 뒤에만 보임. */

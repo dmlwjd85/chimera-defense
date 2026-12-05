@@ -1,0 +1,16 @@
+{
+  "note": "도감에서 큰 카드(동물은 자세히)를 열 때 나는 소리. 새 파일을 만들지 않고 이미 있는 울음(voice_<종>)과 보스 등장(vo_<id>_enter)을 연결한다. 칸이 없거나 파일이 없으면 조용히 넘어간다.",
+  "unitCryPrefix": "voice_",
+  "bossEnterPrefix": "vo_",
+  "bossEnterSuffix": "_enter",
+  "chimeraHead": {
+    "cheese_thief": "fox",
+    "bear_tiger": "tiger",
+    "wolf_in_sheep": "wolf",
+    "jackalope": "rabbit",
+    "thunderbird": "eagle",
+    "phoenix": "rooster",
+    "bullfrog": "frog"
+  },
+  "chimeraHeadSource": "이야기 키메라 7종은 레시피에 머리 칸이 없어서, 플레이어가 도감에서 보는 큰 카드 그림(public/assets/codex/card/chimera-<id>.webp)의 얼굴로 정했다. parts[0]을 그대로 쓰지 않는다(곰범·썬더버드·황소개구리는 얼굴이 둘째 동물). 자동 키메라(auto_*)는 레시피 look(힘이 센 쪽의 모습, genes.js)을 쓰며, look과 카드 얼굴이 다른 경우가 있다."
+}

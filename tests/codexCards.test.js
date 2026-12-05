@@ -110,3 +110,19 @@ test('키메라 탭 목록은 이야기·늘 보이는 기적/아이들·같은 
   const foundOne = hiddenCross[0];
   if (foundOne) assert.ok(visibleChimeraIds(D, new Set([foundOne])).includes(foundOne));
 });
+
+test('보스 카드(굶주린 왕)는 실제 보스이고 목록·큰 카드 파일이 있으며, 실루엣·탭 목록에는 안 섞인다', () => {
+  const bosses = D.enemies.filter((e) => e.boss).map((e) => e.id);
+  for (const id of CODEX_CARDS.boss) {
+    assert.ok(bosses.includes(id), id);
+    for (const size of ['list', 'card']) {
+      const p = codexCardPath('boss', id, size), f = new URL('../public/' + p, import.meta.url);
+      assert.equal(p, `assets/codex/${size}/boss-${id}.webp`);
+      assert.ok(existsSync(f), p);
+      assert.ok(statSync(f).size <= (size === 'list' ? 20000 : 50000), p + ' 너무 큼');
+    }
+    assert.equal(codexSilPath('boss', id), null);
+  }
+  assert.deepEqual(codexBigCard('boss', 'overlord'), ['codex-card-boss-overlord', 'assets/codex/card/boss-overlord.webp']);
+  assert.equal(codexCardPath('boss', 'boss_boar'), null);   // 카드 없는 보스는 예전 초상화
+});

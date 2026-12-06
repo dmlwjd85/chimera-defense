@@ -1,13 +1,13 @@
 {
- "note": "새 독수리 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-eagle.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/eagle/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/eagle_spirit_anthro_20261206/",
+ "note": "새 독수리 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-eagle.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/eagle/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/eagle/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/eagle_spirit_anthro_20261206/",
  "species": "eagle_spirit",
  "sheet": "dot-m-eagle_spirit_v2",
  "file": "assets/dotm/eagle_spirit_v2.png",
- "frameW": 127,
+ "frameW": 170,
  "frameH": 146,
  "foot": 144,
  "cols": 1,
- "anchorX": 62,
+ "anchorX": 76,
  "palette": [
   "#1f75c5",
   "#291a1f",
@@ -28,231 +28,263 @@
  ],
  "rects": {
   "eagle_myth_blink_00": [
-   459,
-   0,
+   98,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_blink_01": [
-   555,
-   0,
+   194,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_base_00": [
-   651,
-   0,
+   290,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_idle_00": [
-   747,
-   0,
+   386,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_idle_01": [
-   484,
-   134,
+   0,
+   565,
    96,
    96,
    -48,
    -96
   ],
   "eagle_myth_idle_02": [
-   889,
-   134,
+   293,
+   565,
    98,
    93,
    -49,
    -93
   ],
   "eagle_myth_idle_03": [
-   100,
-   233,
+   492,
+   565,
    99,
    92,
    -49,
    -92
   ],
   "eagle_myth_idle_04": [
-   0,
-   233,
+   392,
+   565,
    99,
    93,
    -50,
    -93
   ],
   "eagle_myth_idle_05": [
-   581,
-   134,
+   194,
+   565,
    98,
    94,
    -49,
    -94
   ],
   "eagle_myth_idle_06": [
-   843,
-   0,
+   482,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_idle_07": [
-   364,
-   0,
+   915,
+   360,
    94,
    99,
    -46,
    -99
   ],
   "eagle_myth_walk_00": [
-   0,
-   134,
-   95,
-   98,
-   -47,
-   -98
-  ],
-  "eagle_myth_walk_01": [
-   680,
-   134,
-   108,
-   94,
-   -52,
-   -94
-  ],
-  "eagle_myth_walk_02": [
-   314,
-   233,
-   122,
-   83,
-   -60,
-   -83
-  ],
-  "eagle_myth_walk_03": [
+   97,
    565,
-   233,
-   122,
-   82,
-   -60,
-   -82
-  ],
-  "eagle_myth_walk_04": [
-   688,
-   233,
-   86,
-   82,
-   -38,
-   -82
-  ],
-  "eagle_myth_walk_05": [
-   775,
-   233,
-   115,
-   82,
-   -56,
-   -82
-  ],
-  "eagle_myth_walk_06": [
-   437,
-   233,
-   127,
-   83,
-   -62,
-   -83
-  ],
-  "eagle_myth_walk_07": [
-   200,
-   233,
-   113,
-   89,
-   -55,
-   -89
-  ],
-  "eagle_myth_attack_00": [
    96,
-   134,
-   95,
-   98,
-   -47,
-   -98
-  ],
-  "eagle_myth_attack_01": [
-   192,
-   134,
-   95,
-   98,
-   -46,
-   -99
-  ],
-  "eagle_myth_attack_02": [
-   0,
-   327,
-   106,
-   73,
-   -49,
-   -86
-  ],
-  "eagle_myth_attack_03": [
-   107,
-   327,
-   106,
-   73,
-   -49,
-   -86
-  ],
-  "eagle_myth_attack_04": [
-   891,
-   233,
-   108,
-   78,
-   -51,
-   -84
-  ],
-  "eagle_myth_attack_05": [
-   789,
-   134,
-   99,
-   94,
-   -47,
+   96,
+   -48,
    -96
   ],
-  "eagle_myth_skill_00": [
-   288,
+  "eagle_myth_walk_01": [
+   202,
+   360,
+   105,
+   102,
+   -57,
+   -102
+  ],
+  "eagle_myth_walk_02": [
+   308,
+   360,
+   106,
+   102,
+   -59,
+   -102
+  ],
+  "eagle_myth_walk_03": [
+   609,
+   360,
+   102,
+   100,
+   -54,
+   -100
+  ],
+  "eagle_myth_walk_04": [
+   578,
+   465,
+   95,
+   98,
+   -47,
+   -98
+  ],
+  "eagle_myth_walk_05": [
+   784,
+   0,
+   94,
+   115,
+   -37,
+   -115
+  ],
+  "eagle_myth_walk_06": [
+   257,
+   0,
+   98,
+   119,
+   -37,
+   -119
+  ],
+  "eagle_myth_walk_07": [
+   879,
+   0,
+   94,
+   115,
+   -37,
+   -115
+  ],
+  "eagle_myth_attack_00": [
+   198,
    134,
+   88,
+   114,
+   -41,
+   -115
+  ],
+  "eagle_myth_attack_01": [
+   356,
+   0,
+   86,
+   119,
+   -38,
+   -121
+  ],
+  "eagle_myth_attack_02": [
+   82,
+   0,
+   86,
+   122,
+   -38,
+   -125
+  ],
+  "eagle_myth_attack_03": [
+   488,
+   134,
+   90,
+   112,
+   -30,
+   -112
+  ],
+  "eagle_myth_attack_04": [
+   708,
+   565,
+   123,
+   79,
+   -29,
+   -79
+  ],
+  "eagle_myth_attack_05": [
+   832,
+   565,
+   121,
+   76,
+   -27,
+   -76
+  ],
+  "eagle_myth_attack_06": [
+   592,
+   565,
+   115,
+   88,
+   -35,
+   -88
+  ],
+  "eagle_myth_attack_07": [
+   712,
+   360,
+   98,
+   100,
+   -39,
+   -100
+  ],
+  "eagle_myth_attack_08": [
+   593,
+   250,
+   93,
+   106,
+   -41,
+   -106
+  ],
+  "eagle_myth_attack_09": [
+   0,
+   465,
+   97,
+   99,
+   -48,
+   -99
+  ],
+  "eagle_myth_skill_00": [
+   674,
+   465,
    95,
    98,
    -47,
    -98
   ],
   "eagle_myth_skill_01": [
-   384,
-   134,
+   770,
+   465,
    99,
    98,
    -49,
    -100
   ],
   "eagle_myth_skill_02": [
-   170,
-   0,
+   294,
+   250,
    99,
    107,
    -50,
    -116
   ],
   "eagle_myth_skill_03": [
-   82,
+   169,
    0,
    87,
    122,
@@ -268,12 +300,212 @@
    -145
   ],
   "eagle_myth_skill_05": [
-   270,
-   0,
+   687,
+   250,
    93,
    105,
    -45,
    -110
+  ],
+  "eagle_myth_hit_00": [
+   394,
+   250,
+   105,
+   107,
+   -76,
+   -107
+  ],
+  "eagle_myth_hit_01": [
+   0,
+   360,
+   105,
+   104,
+   -69,
+   -104
+  ],
+  "eagle_myth_hit_02": [
+   811,
+   360,
+   103,
+   100,
+   -59,
+   -100
+  ],
+  "eagle_myth_hit_03": [
+   870,
+   465,
+   99,
+   98,
+   -50,
+   -98
+  ],
+  "eagle_myth_fall_00": [
+   287,
+   134,
+   110,
+   113,
+   -76,
+   -113
+  ],
+  "eagle_myth_fall_01": [
+   507,
+   360,
+   101,
+   101,
+   -76,
+   -101
+  ],
+  "eagle_myth_fall_02": [
+   758,
+   134,
+   96,
+   109,
+   -76,
+   -109
+  ],
+  "eagle_myth_fall_03": [
+   855,
+   134,
+   100,
+   109,
+   -76,
+   -109
+  ],
+  "eagle_myth_fall_04": [
+   193,
+   250,
+   100,
+   108,
+   -76,
+   -108
+  ],
+  "eagle_myth_fall_05": [
+   0,
+   250,
+   100,
+   109,
+   -76,
+   -109
+  ],
+  "eagle_myth_fall_06": [
+   415,
+   360,
+   91,
+   102,
+   -76,
+   -102
+  ],
+  "eagle_myth_fall_07": [
+   0,
+   134,
+   111,
+   115,
+   -76,
+   -115
+  ],
+  "eagle_myth_fall_08": [
+   781,
+   250,
+   102,
+   105,
+   -60,
+   -105
+  ],
+  "eagle_myth_block_00": [
+   500,
+   250,
+   92,
+   107,
+   -43,
+   -107
+  ],
+  "eagle_myth_block_01": [
+   579,
+   134,
+   87,
+   112,
+   -38,
+   -112
+  ],
+  "eagle_myth_block_02": [
+   699,
+   0,
+   84,
+   118,
+   -36,
+   -118
+  ],
+  "eagle_myth_block_03": [
+   101,
+   250,
+   91,
+   109,
+   -42,
+   -109
+  ],
+  "eagle_myth_victory_00": [
+   884,
+   250,
+   92,
+   105,
+   -43,
+   -105
+  ],
+  "eagle_myth_victory_01": [
+   112,
+   134,
+   85,
+   115,
+   -37,
+   -127
+  ],
+  "eagle_myth_victory_02": [
+   443,
+   0,
+   84,
+   119,
+   -37,
+   -138
+  ],
+  "eagle_myth_victory_03": [
+   528,
+   0,
+   84,
+   119,
+   -37,
+   -141
+  ],
+  "eagle_myth_victory_04": [
+   613,
+   0,
+   85,
+   119,
+   -37,
+   -135
+  ],
+  "eagle_myth_victory_05": [
+   667,
+   134,
+   90,
+   110,
+   -41,
+   -114
+  ],
+  "eagle_myth_victory_06": [
+   398,
+   134,
+   89,
+   113,
+   -39,
+   -113
+  ],
+  "eagle_myth_victory_07": [
+   106,
+   360,
+   95,
+   103,
+   -45,
+   -103
   ]
  },
  "frames": [
@@ -302,12 +534,41 @@
   "eagle_myth_attack_03",
   "eagle_myth_attack_04",
   "eagle_myth_attack_05",
+  "eagle_myth_attack_06",
+  "eagle_myth_attack_07",
+  "eagle_myth_attack_08",
+  "eagle_myth_attack_09",
   "eagle_myth_skill_00",
   "eagle_myth_skill_01",
   "eagle_myth_skill_02",
   "eagle_myth_skill_03",
   "eagle_myth_skill_04",
-  "eagle_myth_skill_05"
+  "eagle_myth_skill_05",
+  "eagle_myth_hit_00",
+  "eagle_myth_hit_01",
+  "eagle_myth_hit_02",
+  "eagle_myth_hit_03",
+  "eagle_myth_fall_00",
+  "eagle_myth_fall_01",
+  "eagle_myth_fall_02",
+  "eagle_myth_fall_03",
+  "eagle_myth_fall_04",
+  "eagle_myth_fall_05",
+  "eagle_myth_fall_06",
+  "eagle_myth_fall_07",
+  "eagle_myth_fall_08",
+  "eagle_myth_block_00",
+  "eagle_myth_block_01",
+  "eagle_myth_block_02",
+  "eagle_myth_block_03",
+  "eagle_myth_victory_00",
+  "eagle_myth_victory_01",
+  "eagle_myth_victory_02",
+  "eagle_myth_victory_03",
+  "eagle_myth_victory_04",
+  "eagle_myth_victory_05",
+  "eagle_myth_victory_06",
+  "eagle_myth_victory_07"
  ],
  "standing": [
   "eagle_myth_blink_00",
@@ -406,23 +667,31 @@
      "eagle_myth_attack_02",
      "eagle_myth_attack_03",
      "eagle_myth_attack_04",
-     "eagle_myth_attack_05"
+     "eagle_myth_attack_05",
+     "eagle_myth_attack_06",
+     "eagle_myth_attack_07",
+     "eagle_myth_attack_08",
+     "eagle_myth_attack_09"
     ],
     "durs": [
+     0.06,
+     0.06,
      0.06,
      0.1,
      0.07,
      0.06,
      0.06,
+     0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 2,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.17,
+      0.29,
       "hit"
      ]
     ]
@@ -434,23 +703,31 @@
      "eagle_myth_attack_02",
      "eagle_myth_attack_03",
      "eagle_myth_attack_04",
-     "eagle_myth_attack_05"
+     "eagle_myth_attack_05",
+     "eagle_myth_attack_06",
+     "eagle_myth_attack_07",
+     "eagle_myth_attack_08",
+     "eagle_myth_attack_09"
     ],
     "durs": [
+     0.06,
+     0.06,
      0.06,
      0.1,
      0.07,
      0.06,
      0.06,
+     0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 2,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.17,
+      0.29,
       "hit"
      ]
     ]
@@ -501,6 +778,122 @@
       0.362,
       "hit"
      ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "eagle_myth_hit_00",
+     "eagle_myth_hit_01",
+     "eagle_myth_hit_02",
+     "eagle_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "eagle_myth_fall_00",
+     "eagle_myth_fall_01",
+     "eagle_myth_fall_02",
+     "eagle_myth_fall_03",
+     "eagle_myth_fall_04",
+     "eagle_myth_fall_05",
+     "eagle_myth_fall_06",
+     "eagle_myth_fall_07",
+     "eagle_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "eagle_myth_fall_00",
+     "eagle_myth_fall_01",
+     "eagle_myth_fall_02",
+     "eagle_myth_fall_03",
+     "eagle_myth_fall_04",
+     "eagle_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "eagle_myth_block_00",
+     "eagle_myth_block_01",
+     "eagle_myth_block_02",
+     "eagle_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "eagle_myth_victory_00",
+     "eagle_myth_victory_01",
+     "eagle_myth_victory_02",
+     "eagle_myth_victory_03",
+     "eagle_myth_victory_04",
+     "eagle_myth_victory_05",
+     "eagle_myth_victory_06",
+     "eagle_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "eagle_myth_victory_00",
+     "eagle_myth_victory_01",
+     "eagle_myth_victory_02",
+     "eagle_myth_victory_03",
+     "eagle_myth_victory_04",
+     "eagle_myth_victory_05",
+     "eagle_myth_victory_06",
+     "eagle_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
     ]
    }
   }

@@ -1,0 +1,407 @@
+{
+ "rig": [
+  {
+   "name": "pelvis",
+   "side": "mid",
+   "parent": null,
+   "estimate": null
+  },
+  {
+   "name": "chest",
+   "side": "mid",
+   "parent": "pelvis",
+   "estimate": null
+  },
+  {
+   "name": "neck",
+   "side": "mid",
+   "parent": "chest",
+   "estimate": "NECK"
+  },
+  {
+   "name": "head",
+   "side": "mid",
+   "parent": "neck",
+   "estimate": null
+  },
+  {
+   "name": "nose",
+   "side": "mid",
+   "parent": "head",
+   "estimate": "NOSE"
+  },
+  {
+   "name": "ear_near",
+   "side": "near",
+   "parent": "head",
+   "estimate": "RIGHT EAR"
+  },
+  {
+   "name": "ear_far",
+   "side": "far",
+   "parent": "head",
+   "estimate": "LEFT EAR"
+  },
+  {
+   "name": "front_far_shoulder",
+   "side": "far",
+   "parent": "chest",
+   "estimate": "LEFT SHOULDER"
+  },
+  {
+   "name": "front_far_elbow",
+   "side": "far",
+   "parent": "front_far_shoulder",
+   "estimate": "LEFT ELBOW"
+  },
+  {
+   "name": "front_far_wrist",
+   "side": "far",
+   "parent": "front_far_elbow",
+   "estimate": "LEFT ARM"
+  },
+  {
+   "name": "front_far_paw",
+   "side": "far",
+   "parent": "front_far_wrist",
+   "estimate": null
+  },
+  {
+   "name": "front_near_shoulder",
+   "side": "near",
+   "parent": "chest",
+   "estimate": "RIGHT SHOULDER"
+  },
+  {
+   "name": "front_near_elbow",
+   "side": "near",
+   "parent": "front_near_shoulder",
+   "estimate": "RIGHT ELBOW"
+  },
+  {
+   "name": "front_near_wrist",
+   "side": "near",
+   "parent": "front_near_elbow",
+   "estimate": "RIGHT ARM"
+  },
+  {
+   "name": "front_near_paw",
+   "side": "near",
+   "parent": "front_near_wrist",
+   "estimate": null
+  },
+  {
+   "name": "hind_far_hip",
+   "side": "far",
+   "parent": "pelvis",
+   "estimate": "LEFT HIP"
+  },
+  {
+   "name": "hind_far_knee",
+   "side": "far",
+   "parent": "hind_far_hip",
+   "estimate": "LEFT KNEE"
+  },
+  {
+   "name": "hind_far_ankle",
+   "side": "far",
+   "parent": "hind_far_knee",
+   "estimate": "LEFT LEG"
+  },
+  {
+   "name": "hind_far_paw",
+   "side": "far",
+   "parent": "hind_far_ankle",
+   "estimate": null
+  },
+  {
+   "name": "hind_near_hip",
+   "side": "near",
+   "parent": "pelvis",
+   "estimate": "RIGHT HIP"
+  },
+  {
+   "name": "hind_near_knee",
+   "side": "near",
+   "parent": "hind_near_hip",
+   "estimate": "RIGHT KNEE"
+  },
+  {
+   "name": "hind_near_ankle",
+   "side": "near",
+   "parent": "hind_near_knee",
+   "estimate": "RIGHT LEG"
+  },
+  {
+   "name": "hind_near_paw",
+   "side": "near",
+   "parent": "hind_near_ankle",
+   "estimate": null
+  },
+  {
+   "name": "tail_a_1",
+   "side": "mid",
+   "parent": "pelvis",
+   "estimate": null
+  },
+  {
+   "name": "tail_a_2",
+   "side": "mid",
+   "parent": "tail_a_1",
+   "estimate": null
+  },
+  {
+   "name": "tail_a_3",
+   "side": "mid",
+   "parent": "tail_a_2",
+   "estimate": null
+  },
+  {
+   "name": "tail_a_4",
+   "side": "mid",
+   "parent": "tail_a_3",
+   "estimate": null
+  },
+  {
+   "name": "tail_b_1",
+   "side": "mid",
+   "parent": "pelvis",
+   "estimate": null
+  },
+  {
+   "name": "tail_b_2",
+   "side": "mid",
+   "parent": "tail_b_1",
+   "estimate": null
+  },
+  {
+   "name": "tail_b_3",
+   "side": "mid",
+   "parent": "tail_b_2",
+   "estimate": null
+  },
+  {
+   "name": "tail_c_1",
+   "side": "mid",
+   "parent": "pelvis",
+   "estimate": null
+  },
+  {
+   "name": "tail_c_2",
+   "side": "mid",
+   "parent": "tail_c_1",
+   "estimate": null
+  },
+  {
+   "name": "tail_c_3",
+   "side": "mid",
+   "parent": "tail_c_2",
+   "estimate": null
+  }
+ ],
+ "kind": "four-legged",
+ "frame0": [
+  {
+   "x": 0.4062,
+   "y": 0.7188,
+   "label": "pelvis",
+   "z_index": 1
+  },
+  {
+   "x": 0.5104,
+   "y": 0.7292,
+   "label": "chest",
+   "z_index": 1
+  },
+  {
+   "x": 0.5459,
+   "y": 0.7641,
+   "label": "neck",
+   "z_index": 1
+  },
+  {
+   "x": 0.5938,
+   "y": 0.625,
+   "label": "head",
+   "z_index": 1
+  },
+  {
+   "x": 0.6472,
+   "y": 0.6439,
+   "label": "nose",
+   "z_index": 1
+  },
+  {
+   "x": 0.5133,
+   "y": 0.5317,
+   "label": "ear_near",
+   "z_index": 2
+  },
+  {
+   "x": 0.6273,
+   "y": 0.5191,
+   "label": "ear_far",
+   "z_index": 0
+  },
+  {
+   "x": 0.5911,
+   "y": 0.7578,
+   "label": "front_far_shoulder",
+   "z_index": 0
+  },
+  {
+   "x": 0.5767,
+   "y": 0.8428,
+   "label": "front_far_elbow",
+   "z_index": 0
+  },
+  {
+   "x": 0.5875,
+   "y": 0.9079,
+   "label": "front_far_wrist",
+   "z_index": 0
+  },
+  {
+   "x": 0.6042,
+   "y": 0.9297,
+   "label": "front_far_paw",
+   "z_index": 0
+  },
+  {
+   "x": 0.5007,
+   "y": 0.7705,
+   "label": "front_near_shoulder",
+   "z_index": 2
+  },
+  {
+   "x": 0.5007,
+   "y": 0.8519,
+   "label": "front_near_elbow",
+   "z_index": 2
+  },
+  {
+   "x": 0.5115,
+   "y": 0.917,
+   "label": "front_near_wrist",
+   "z_index": 2
+  },
+  {
+   "x": 0.526,
+   "y": 0.9401,
+   "label": "front_near_paw",
+   "z_index": 2
+  },
+  {
+   "x": 0.4247,
+   "y": 0.7705,
+   "label": "hind_far_hip",
+   "z_index": 0
+  },
+  {
+   "x": 0.4157,
+   "y": 0.841,
+   "label": "hind_far_knee",
+   "z_index": 0
+  },
+  {
+   "x": 0.4265,
+   "y": 0.9007,
+   "label": "hind_far_ankle",
+   "z_index": 0
+  },
+  {
+   "x": 0.4375,
+   "y": 0.9297,
+   "label": "hind_far_paw",
+   "z_index": 0
+  },
+  {
+   "x": 0.3705,
+   "y": 0.7705,
+   "label": "hind_near_hip",
+   "z_index": 2
+  },
+  {
+   "x": 0.3397,
+   "y": 0.841,
+   "label": "hind_near_knee",
+   "z_index": 2
+  },
+  {
+   "x": 0.3234,
+   "y": 0.9007,
+   "label": "hind_near_ankle",
+   "z_index": 2
+  },
+  {
+   "x": 0.3333,
+   "y": 0.9323,
+   "label": "hind_near_paw",
+   "z_index": 2
+  },
+  {
+   "x": 0.3229,
+   "y": 0.6354,
+   "label": "tail_a_1",
+   "z_index": 1
+  },
+  {
+   "x": 0.2708,
+   "y": 0.5625,
+   "label": "tail_a_2",
+   "z_index": 1
+  },
+  {
+   "x": 0.2396,
+   "y": 0.5,
+   "label": "tail_a_3",
+   "z_index": 1
+  },
+  {
+   "x": 0.2656,
+   "y": 0.4479,
+   "label": "tail_a_4",
+   "z_index": 1
+  },
+  {
+   "x": 0.2865,
+   "y": 0.6667,
+   "label": "tail_b_1",
+   "z_index": 1
+  },
+  {
+   "x": 0.2083,
+   "y": 0.6354,
+   "label": "tail_b_2",
+   "z_index": 1
+  },
+  {
+   "x": 0.1458,
+   "y": 0.6146,
+   "label": "tail_b_3",
+   "z_index": 1
+  },
+  {
+   "x": 0.2865,
+   "y": 0.7812,
+   "label": "tail_c_1",
+   "z_index": 1
+  },
+  {
+   "x": 0.2188,
+   "y": 0.8229,
+   "label": "tail_c_2",
+   "z_index": 1
+  },
+  {
+   "x": 0.1562,
+   "y": 0.8438,
+   "label": "tail_c_3",
+   "z_index": 1
+  }
+ ],
+ "offset": [
+  23,
+  84
+ ]
+}

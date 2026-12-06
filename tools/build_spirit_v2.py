@@ -105,7 +105,8 @@ def to_pal(path, pal):
     o = np.zeros(a.shape[:2] + (4,), np.uint8); o[..., :3] = q * al[..., None]; o[..., 3] = al * 255
     return o
 
-def place(o, dx, dy, W=240, H=176):
+LM, TM = 48, 72   # 왼쪽·위 여유(뒤로 넘어짐·뛰어오름이 잘리지 않게)
+def place(o, dx, dy, W=340, H=176 + 72):
     c = np.zeros((H, W, 4), np.uint8); h, w = o.shape[:2]
     ys, xs = slice(max(0, dy), min(H, dy + h)), slice(max(0, dx), min(W, dx + w))
     c[ys, xs] = o[ys.start - dy:ys.stop - dy, xs.start - dx:xs.stop - dx]; return c
@@ -116,8 +117,10 @@ def main(sp):
     pal = np.array(sorted({tuple(p[:3]) for p in ref.reshape(-1, 4) if p[3] > 0}))
     FOOT = int(np.where(ref[..., 3].any(1))[0].max())
     # PixelLab 첫 장(first.png) ↔ 원본 위치 차이(모든 장에 같은 만큼)
+    SKB = os.path.join(SRC, 'spirit_skel', sp)   # 뼈대 동작(skel:이름) 폴더
+    def fdir(folder): return os.path.join(SKB, folder[5:]) if folder.startswith('skel:') else os.path.join(base, folder)
     def offset(folder):
-        f = np.asarray(Image.open(os.path.join(base, folder, 'first.png')).convert('RGBA'))
+        f = np.asarray(Image.open(os.path.join(SKB, 'first.png') if folder.startswith('skel:') else os.path.join(base, folder, 'first.png')).convert('RGBA'))
         fy, fx = np.where(f[..., 3] > 0); ry, rx = np.where(ref[..., 3] > 0)
         return int(rx.min() - fx.min()), int(ry.max() - fy.max())
     if 'idle' in S:   # PixelLab 숨쉬기(원본이 첫 장) + 원본에서 깜빡임
@@ -126,22 +129,25 @@ def main(sp):
     else:
         frames = [(f'{sp}_myth_idle_00', ref), (f'{sp}_myth_idle_01', breathe(ref, S['breathe'][0])), (f'{sp}_myth_idle_02', breathe(ref, S['breathe'][1])),
                   (f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal))]
-    frames = [(n, place(a[:176, :176], 0, 0)) for n, a in frames]
+    frames = [(n, place(a[:176, :176], LM, TM)) for n, a in frames]
     groups = {}
-    for kind in ('idle', 'walk', 'attack', 'skill'):
+    for kind in ('idle', 'walk', 'attack', 'skill', 'hit', 'fall', 'block', 'victory'):
         if kind not in S: continue
         folder, picks = S[kind][:2]; dx, dy = offset(folder); names = []
         for k, i in enumerate(picks):
-            o = to_pal(os.path.join(base, folder, f'f{i:02d}.png'), pal)
-            c = place(o, dx, dy)
-            if kind in ('walk', 'idle'):   # 걷기·숨쉬기: 가장 낮은 발을 발밑선에
-                fy = np.where(c[..., 3].any(1))[0].max(); c = np.roll(c, FOOT - fy, axis=0)
+            o = to_pal(os.path.join(fdir(folder), f'f{i:02d}.png'), pal)
+            c = place(o, dx + LM, dy + TM)
+            if kind in ('walk', 'idle', 'hit', 'fall', 'block'):   # 땅에 붙은 동작: 가장 낮은 점을 발밑선에
+                fy = np.where(c[..., 3].any(1))[0].max(); c = np.roll(c, FOOT + TM - fy, axis=0)
+            else:   # 뛰기·공격: 땅 밑으로 파고들지 않게만
+                fy = np.where(c[..., 3].any(1))[0].max()
+                if fy > FOOT + TM: c = np.roll(c, FOOT + TM - fy, axis=0)
             n = f'{sp}_myth_{kind}_{k:02d}'; frames.append((n, c)); names.append(n)
         groups[kind] = names
-    AX = int((np.where(ref[..., 3].any(0))[0].min() + np.where(ref[..., 3].any(0))[0].max()) / 2)
+    AX = int((np.where(ref[..., 3].any(0))[0].min() + np.where(ref[..., 3].any(0))[0].max()) / 2) + LM
     cut = []
     for n, a in frames:
-        im = Image.fromarray(a); bb = im.getbbox(); cut.append((n, im.crop(bb), bb[0] - AX, bb[1] - (FOOT + 1)))
+        im = Image.fromarray(a); bb = im.getbbox(); cut.append((n, im.crop(bb), bb[0] - AX, bb[1] - (FOOT + TM + 1)))
     order = sorted(range(len(cut)), key=lambda k: -cut[k][1].height)
     SW = 1024; x = y = rowh = 0; pos = {}
     for k in order:
@@ -188,7 +194,17 @@ def main(sp):
         myth['skill'] = {'frames': K, 'durs': durs, 'events': [[round(sum(durs[:mid]) + 0.05, 3), 'cast']]}
         myth['ult'] = {'frames': K, 'durs': [d * 1.3 for d in durs], 'events': [[round(sum(durs[:mid]) * 1.3 + 0.05, 3), 'hit']]}
     elif 'attack' in myth: myth['skill'] = {**myth['attack'], 'events': [[myth['attack']['events'][0][0], 'cast']]}
-    d = {'note': f"새 {S['name']}(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-{sp}.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/{S['dir']}/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/{sp}_spirit_anthro_20261206/",
+    # 2026-12-06 뼈대 동작(PixelLab animate-with-skeleton): 맞기·넘어짐(→누움→일어남)·쓰러짐(누운 채)·막기·승리(깡충)
+    if 'hit' in groups: myth['hit'] = {'frames': groups['hit'], 'durs': [0.06, 0.07, 0.08, 0.09][:len(groups['hit'])] + [0.08] * max(0, len(groups['hit']) - 4)}
+    if 'fall' in groups:
+        F = groups['fall']; fd = [0.06, 0.07, 0.07, 0.09, 0.07, 0.6, 0.12, 0.12, 0.12][:len(F)]
+        myth['fall'] = {'frames': F, 'durs': fd}
+        dn = F[:6]; myth['down'] = {'frames': dn, 'durs': [0.06, 0.07, 0.07, 0.09, 0.07, 0.4][:len(dn)], 'stay': True}
+    if 'block' in groups: B_ = groups['block']; myth['block'] = {'frames': B_, 'durs': [0.06] * (len(B_) - 1) + [0.36]}
+    if 'victory' in groups:
+        V = groups['victory']; myth['victory'] = {'frames': V, 'durs': [0.09] * len(V), 'loop': True}
+        myth['leap'] = {'frames': V, 'durs': [0.07] * len(V)}
+    d = {'note': f"새 {S['name']}(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-{sp}.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/{S['dir']}/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/{sp}/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/{sp}_spirit_anthro_20261206/",
          'species': f'{sp}_spirit', 'sheet': f'dot-m-{sp}_spirit_v2', 'file': f'assets/dotm/{sp}_spirit_v2.png',
          'frameW': W, 'frameH': H, 'foot': foot, 'cols': 1, 'anchorX': L, 'palette': used, 'rects': rects,
          'frames': [n for n, _ in frames], 'standing': [n for n, _ in frames if '_idle_' in n or '_blink_' in n or '_base_' in n],

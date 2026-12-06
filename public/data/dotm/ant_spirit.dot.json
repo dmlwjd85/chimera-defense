@@ -1,13 +1,13 @@
 {
- "note": "새 개미 장군(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-ant.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/ant/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/ant_spirit_anthro_20261206/",
+ "note": "새 개미 장군(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-ant.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/ant/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/ant/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/ant_spirit_anthro_20261206/",
  "species": "ant_spirit",
  "sheet": "dot-m-ant_spirit_v2",
  "file": "assets/dotm/ant_spirit_v2.png",
- "frameW": 107,
- "frameH": 113,
- "foot": 111,
+ "frameW": 117,
+ "frameH": 126,
+ "foot": 124,
  "cols": 1,
- "anchorX": 45,
+ "anchorX": 56,
  "palette": [
   "#1c74a1",
   "#291a1f",
@@ -28,8 +28,8 @@
  ],
  "rects": {
   "ant_myth_blink_00": [
-   910,
-   0,
+   859,
+   113,
    85,
    98,
    -42,
@@ -37,7 +37,7 @@
   ],
   "ant_myth_blink_01": [
    0,
-   113,
+   215,
    85,
    98,
    -42,
@@ -45,7 +45,7 @@
   ],
   "ant_myth_base_00": [
    86,
-   113,
+   215,
    85,
    98,
    -42,
@@ -53,22 +53,22 @@
   ],
   "ant_myth_idle_00": [
    172,
-   113,
+   215,
    85,
    98,
    -42,
    -98
   ],
   "ant_myth_idle_01": [
-   516,
-   0,
+   81,
+   113,
    85,
    100,
    -42,
    -100
   ],
   "ant_myth_idle_02": [
-   344,
+   551,
    0,
    85,
    104,
@@ -76,7 +76,7 @@
    -104
   ],
   "ant_myth_idle_03": [
-   172,
+   252,
    0,
    85,
    109,
@@ -100,7 +100,7 @@
    -112
   ],
   "ant_myth_idle_06": [
-   258,
+   338,
    0,
    85,
    109,
@@ -108,7 +108,7 @@
    -109
   ],
   "ant_myth_idle_07": [
-   430,
+   637,
    0,
    85,
    104,
@@ -116,187 +116,395 @@
    -104
   ],
   "ant_myth_walk_00": [
-   258,
-   113,
+   93,
+   413,
    85,
-   98,
+   94,
    -42,
-   -98
+   -94
   ],
   "ant_myth_walk_01": [
-   151,
-   212,
-   85,
-   97,
-   -42,
-   -97
-  ],
-  "ant_myth_walk_02": [
-   344,
+   388,
    113,
-   83,
-   98,
-   -42,
-   -98
-  ],
-  "ant_myth_walk_03": [
-   602,
-   0,
-   81,
-   100,
-   -42,
-   -100
-  ],
-  "ant_myth_walk_04": [
-   684,
-   0,
-   78,
-   100,
-   -41,
-   -100
-  ],
-  "ant_myth_walk_05": [
-   763,
-   0,
-   80,
+   79,
    99,
-   -41,
+   -43,
    -99
   ],
-  "ant_myth_walk_06": [
-   237,
-   212,
-   83,
-   97,
-   -42,
-   -97
-  ],
-  "ant_myth_walk_07": [
-   428,
+  "ant_myth_walk_02": [
+   468,
    113,
-   84,
-   98,
-   -42,
-   -98
+   78,
+   99,
+   -45,
+   -99
   ],
-  "ant_myth_attack_00": [
-   513,
+  "ant_myth_walk_03": [
+   547,
    113,
+   80,
+   99,
+   -43,
+   -99
+  ],
+  "ant_myth_walk_04": [
+   258,
+   215,
    85,
    98,
    -42,
    -98
   ],
-  "ant_myth_attack_01": [
-   321,
-   212,
-   87,
-   97,
+  "ant_myth_walk_05": [
+   179,
+   413,
+   91,
+   94,
    -43,
-   -97
+   -94
+  ],
+  "ant_myth_walk_06": [
+   756,
+   413,
+   92,
+   89,
+   -43,
+   -89
+  ],
+  "ant_myth_walk_07": [
+   373,
+   413,
+   89,
+   91,
+   -43,
+   -91
+  ],
+  "ant_myth_attack_00": [
+   912,
+   314,
+   89,
+   95,
+   -42,
+   -96
+  ],
+  "ant_myth_attack_01": [
+   463,
+   413,
+   98,
+   91,
+   -42,
+   -94
   ],
   "ant_myth_attack_02": [
-   409,
-   212,
-   103,
-   97,
-   -45,
-   -97
+   660,
+   413,
+   95,
+   90,
+   -40,
+   -93
   ],
   "ant_myth_attack_03": [
-   513,
-   212,
-   105,
+   562,
+   413,
    97,
-   -45,
-   -97
+   91,
+   -40,
+   -94
   ],
   "ant_myth_attack_04": [
-   811,
-   212,
-   107,
-   96,
-   -45,
+   271,
+   413,
+   101,
+   93,
+   -40,
    -96
   ],
   "ant_myth_attack_05": [
-   619,
-   212,
-   103,
-   97,
-   -45,
+   0,
+   413,
+   92,
+   95,
+   -41,
    -97
   ],
   "ant_myth_attack_06": [
-   723,
-   212,
-   87,
-   97,
+   344,
+   215,
+   91,
+   98,
+   -42,
+   -98
+  ],
+  "ant_myth_attack_07": [
+   436,
+   215,
+   90,
+   98,
    -43,
-   -97
+   -98
   ],
   "ant_myth_skill_00": [
-   599,
-   113,
+   527,
+   215,
    85,
    98,
    -42,
    -98
   ],
   "ant_myth_skill_01": [
-   685,
-   113,
+   613,
+   215,
    78,
    98,
    -44,
    -98
   ],
   "ant_myth_skill_02": [
-   764,
-   113,
+   692,
+   215,
    67,
    98,
    -45,
    -98
   ],
   "ant_myth_skill_03": [
-   844,
-   0,
+   628,
+   113,
    65,
    99,
    -45,
    -99
   ],
   "ant_myth_skill_04": [
-   832,
-   113,
+   760,
+   215,
    66,
    98,
    -45,
    -98
   ],
   "ant_myth_skill_05": [
-   899,
-   113,
+   827,
+   215,
    65,
    98,
    -45,
    -98
   ],
   "ant_myth_skill_06": [
-   0,
-   212,
+   893,
+   215,
    69,
    98,
    -45,
    -98
   ],
   "ant_myth_skill_07": [
-   70,
-   212,
+   0,
+   314,
    80,
    98,
    -44,
+   -98
+  ],
+  "ant_myth_hit_00": [
+   167,
+   113,
+   65,
+   100,
+   -55,
+   -100
+  ],
+  "ant_myth_hit_01": [
+   233,
+   113,
+   70,
+   100,
+   -52,
+   -100
+  ],
+  "ant_myth_hit_02": [
+   694,
+   113,
+   77,
+   99,
+   -47,
+   -99
+  ],
+  "ant_myth_hit_03": [
+   81,
+   314,
+   82,
+   98,
+   -43,
+   -98
+  ],
+  "ant_myth_fall_00": [
+   488,
+   0,
+   62,
+   106,
+   -48,
+   -106
+  ],
+  "ant_myth_fall_01": [
+   172,
+   0,
+   79,
+   110,
+   -54,
+   -110
+  ],
+  "ant_myth_fall_02": [
+   849,
+   413,
+   95,
+   76,
+   -48,
+   -76
+  ],
+  "ant_myth_fall_03": [
+   0,
+   509,
+   100,
+   74,
+   -42,
+   -74
+  ],
+  "ant_myth_fall_04": [
+   101,
+   509,
+   100,
+   74,
+   -42,
+   -74
+  ],
+  "ant_myth_fall_05": [
+   202,
+   509,
+   97,
+   74,
+   -42,
+   -74
+  ],
+  "ant_myth_fall_06": [
+   772,
+   113,
+   86,
+   99,
+   -54,
+   -99
+  ],
+  "ant_myth_fall_07": [
+   424,
+   0,
+   63,
+   107,
+   -45,
+   -107
+  ],
+  "ant_myth_fall_08": [
+   164,
+   314,
+   86,
+   98,
+   -43,
+   -98
+  ],
+  "ant_myth_block_00": [
+   430,
+   314,
+   96,
+   97,
+   -44,
+   -97
+  ],
+  "ant_myth_block_01": [
+   708,
+   314,
+   107,
+   96,
+   -46,
+   -96
+  ],
+  "ant_myth_block_02": [
+   816,
+   314,
+   95,
+   96,
+   -45,
+   -96
+  ],
+  "ant_myth_block_03": [
+   527,
+   314,
+   93,
+   97,
+   -44,
+   -97
+  ],
+  "ant_myth_victory_00": [
+   304,
+   113,
+   83,
+   100,
+   -55,
+   -100
+  ],
+  "ant_myth_victory_01": [
+   723,
+   0,
+   73,
+   101,
+   -45,
+   -115
+  ],
+  "ant_myth_victory_02": [
+   797,
+   0,
+   73,
+   101,
+   -44,
+   -125
+  ],
+  "ant_myth_victory_03": [
+   871,
+   0,
+   72,
+   101,
+   -43,
+   -123
+  ],
+  "ant_myth_victory_04": [
+   0,
+   113,
+   80,
+   101,
+   -51,
+   -112
+  ],
+  "ant_myth_victory_05": [
+   621,
+   314,
+   86,
+   97,
+   -56,
+   -97
+  ],
+  "ant_myth_victory_06": [
+   251,
+   314,
+   91,
+   98,
+   -55,
+   -98
+  ],
+  "ant_myth_victory_07": [
+   343,
+   314,
+   86,
+   98,
+   -45,
    -98
   ]
  },
@@ -327,6 +535,7 @@
   "ant_myth_attack_04",
   "ant_myth_attack_05",
   "ant_myth_attack_06",
+  "ant_myth_attack_07",
   "ant_myth_skill_00",
   "ant_myth_skill_01",
   "ant_myth_skill_02",
@@ -334,7 +543,32 @@
   "ant_myth_skill_04",
   "ant_myth_skill_05",
   "ant_myth_skill_06",
-  "ant_myth_skill_07"
+  "ant_myth_skill_07",
+  "ant_myth_hit_00",
+  "ant_myth_hit_01",
+  "ant_myth_hit_02",
+  "ant_myth_hit_03",
+  "ant_myth_fall_00",
+  "ant_myth_fall_01",
+  "ant_myth_fall_02",
+  "ant_myth_fall_03",
+  "ant_myth_fall_04",
+  "ant_myth_fall_05",
+  "ant_myth_fall_06",
+  "ant_myth_fall_07",
+  "ant_myth_fall_08",
+  "ant_myth_block_00",
+  "ant_myth_block_01",
+  "ant_myth_block_02",
+  "ant_myth_block_03",
+  "ant_myth_victory_00",
+  "ant_myth_victory_01",
+  "ant_myth_victory_02",
+  "ant_myth_victory_03",
+  "ant_myth_victory_04",
+  "ant_myth_victory_05",
+  "ant_myth_victory_06",
+  "ant_myth_victory_07"
  ],
  "standing": [
   "ant_myth_blink_00",
@@ -355,7 +589,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 0,
+   "top": 13,
    "idle": {
     "frames": [
      "ant_myth_idle_00",
@@ -434,7 +668,8 @@
      "ant_myth_attack_03",
      "ant_myth_attack_04",
      "ant_myth_attack_05",
-     "ant_myth_attack_06"
+     "ant_myth_attack_06",
+     "ant_myth_attack_07"
     ],
     "durs": [
      0.06,
@@ -442,6 +677,7 @@
      0.06,
      0.1,
      0.07,
+     0.06,
      0.06,
      0.06
     ],
@@ -464,7 +700,8 @@
      "ant_myth_attack_03",
      "ant_myth_attack_04",
      "ant_myth_attack_05",
-     "ant_myth_attack_06"
+     "ant_myth_attack_06",
+     "ant_myth_attack_07"
     ],
     "durs": [
      0.06,
@@ -472,6 +709,7 @@
      0.06,
      0.1,
      0.07,
+     0.06,
      0.06,
      0.06
     ],
@@ -540,6 +778,122 @@
       0.466,
       "hit"
      ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ant_myth_hit_00",
+     "ant_myth_hit_01",
+     "ant_myth_hit_02",
+     "ant_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "ant_myth_fall_00",
+     "ant_myth_fall_01",
+     "ant_myth_fall_02",
+     "ant_myth_fall_03",
+     "ant_myth_fall_04",
+     "ant_myth_fall_05",
+     "ant_myth_fall_06",
+     "ant_myth_fall_07",
+     "ant_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "ant_myth_fall_00",
+     "ant_myth_fall_01",
+     "ant_myth_fall_02",
+     "ant_myth_fall_03",
+     "ant_myth_fall_04",
+     "ant_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "ant_myth_block_00",
+     "ant_myth_block_01",
+     "ant_myth_block_02",
+     "ant_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "ant_myth_victory_00",
+     "ant_myth_victory_01",
+     "ant_myth_victory_02",
+     "ant_myth_victory_03",
+     "ant_myth_victory_04",
+     "ant_myth_victory_05",
+     "ant_myth_victory_06",
+     "ant_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "ant_myth_victory_00",
+     "ant_myth_victory_01",
+     "ant_myth_victory_02",
+     "ant_myth_victory_03",
+     "ant_myth_victory_04",
+     "ant_myth_victory_05",
+     "ant_myth_victory_06",
+     "ant_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
     ]
    }
   }

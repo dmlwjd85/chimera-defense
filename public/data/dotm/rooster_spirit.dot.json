@@ -1,13 +1,13 @@
 {
- "note": "새 금계(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-rooster.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/rooster/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/rooster_spirit_anthro_20261206/",
+ "note": "새 금계(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-rooster.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/rooster/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/rooster/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/rooster_spirit_anthro_20261206/",
  "species": "rooster_spirit",
  "sheet": "dot-m-rooster_spirit_v2",
  "file": "assets/dotm/rooster_spirit_v2.png",
- "frameW": 117,
- "frameH": 145,
- "foot": 143,
+ "frameW": 129,
+ "frameH": 142,
+ "foot": 140,
  "cols": 1,
- "anchorX": 57,
+ "anchorX": 66,
  "palette": [
   "#291a1f",
   "#2d89c0",
@@ -28,48 +28,48 @@
  ],
  "rects": {
   "rooster_myth_blink_00": [
-   470,
-   119,
+   85,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_blink_01": [
-   556,
-   119,
+   171,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_base_00": [
-   642,
-   119,
+   257,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_idle_00": [
-   728,
-   119,
+   343,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_idle_01": [
-   433,
-   220,
+   440,
+   426,
    87,
    97,
    -43,
    -97
   ],
   "rooster_myth_idle_02": [
-   877,
-   220,
+   878,
+   426,
    88,
    96,
    -44,
@@ -77,190 +77,206 @@
   ],
   "rooster_myth_idle_03": [
    0,
-   319,
+   525,
    89,
    96,
    -45,
    -96
   ],
   "rooster_myth_idle_04": [
-   521,
-   220,
+   528,
+   426,
    88,
    97,
    -45,
    -97
   ],
   "rooster_myth_idle_05": [
-   814,
-   119,
+   429,
+   326,
    87,
    98,
    -45,
    -98
   ],
   "rooster_myth_idle_06": [
-   104,
-   119,
+   613,
+   224,
    86,
    99,
    -44,
    -99
   ],
   "rooster_myth_idle_07": [
-   191,
-   119,
+   700,
+   224,
    85,
    99,
    -43,
    -99
   ],
   "rooster_myth_walk_00": [
-   902,
+   304,
    119,
    85,
-   98,
+   102,
    -42,
-   -98
+   -102
   ],
   "rooster_myth_walk_01": [
-   610,
-   220,
-   87,
+   617,
+   426,
+   88,
    97,
    -42,
    -97
   ],
   "rooster_myth_walk_02": [
-   698,
-   220,
+   681,
+   525,
+   96,
    89,
-   97,
-   -42,
-   -97
+   -43,
+   -89
   ],
   "rooster_myth_walk_03": [
-   0,
-   220,
-   87,
-   98,
-   -42,
-   -98
+   588,
+   525,
+   92,
+   92,
+   -43,
+   -92
   ],
   "rooster_myth_walk_04": [
-   88,
-   220,
-   86,
-   98,
-   -42,
-   -98
-  ],
-  "rooster_myth_walk_05": [
-   788,
-   220,
-   88,
+   706,
+   426,
+   85,
    97,
-   -42,
+   -43,
    -97
   ],
-  "rooster_myth_walk_06": [
-   90,
-   319,
-   88,
-   96,
-   -42,
-   -96
+  "rooster_myth_walk_05": [
+   430,
+   224,
+   86,
+   100,
+   -43,
+   -100
   ],
-  "rooster_myth_walk_07": [
-   277,
+  "rooster_myth_walk_06": [
+   848,
    119,
    86,
-   99,
-   -42,
-   -99
+   101,
+   -43,
+   -101
+  ],
+  "rooster_myth_walk_07": [
+   390,
+   119,
+   85,
+   102,
+   -43,
+   -102
   ],
   "rooster_myth_attack_00": [
-   175,
-   220,
-   85,
-   98,
-   -42,
-   -98
-  ],
-  "rooster_myth_attack_01": [
-   179,
-   319,
-   85,
+   90,
+   525,
+   86,
    96,
-   -41,
+   -42,
    -96
   ],
+  "rooster_myth_attack_01": [
+   177,
+   525,
+   85,
+   96,
+   -40,
+   -106
+  ],
   "rooster_myth_attack_02": [
-   220,
+   638,
    0,
-   101,
-   109,
-   -51,
-   -110
-  ],
-  "rooster_myth_attack_03": [
-   0,
-   0,
-   117,
-   118,
-   -57,
-   -134
-  ],
-  "rooster_myth_attack_04": [
-   118,
-   0,
-   101,
-   113,
-   -49,
-   -144
-  ],
-  "rooster_myth_attack_05": [
-   0,
-   119,
-   103,
-   100,
-   -51,
-   -139
-  ],
-  "rooster_myth_attack_06": [
-   530,
-   0,
-   112,
-   106,
-   -57,
+   88,
+   107,
+   -38,
    -130
   ],
-  "rooster_myth_attack_07": [
-   322,
+  "rooster_myth_attack_03": [
+   96,
    0,
-   110,
-   109,
-   -57,
-   -117
+   94,
+   117,
+   -36,
+   -141
+  ],
+  "rooster_myth_attack_04": [
+   0,
+   0,
+   95,
+   118,
+   -34,
+   -136
+  ],
+  "rooster_myth_attack_05": [
+   191,
+   0,
+   92,
+   115,
+   -35,
+   -122
+  ],
+  "rooster_myth_attack_06": [
+   517,
+   326,
+   86,
+   98,
+   -38,
+   -101
+  ],
+  "rooster_myth_attack_07": [
+   792,
+   426,
+   85,
+   97,
+   -41,
+   -97
+  ],
+  "rooster_myth_attack_08": [
+   604,
+   326,
+   85,
+   98,
+   -43,
+   -98
+  ],
+  "rooster_myth_attack_09": [
+   690,
+   326,
+   85,
+   98,
+   -43,
+   -98
   ],
   "rooster_myth_skill_00": [
-   261,
-   220,
+   776,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_skill_01": [
-   347,
-   220,
+   862,
+   326,
    85,
    98,
    -42,
    -98
   ],
   "rooster_myth_skill_02": [
-   643,
+   813,
    0,
    84,
    105,
@@ -268,7 +284,7 @@
    -106
   ],
   "rooster_myth_skill_03": [
-   728,
+   898,
    0,
    98,
    105,
@@ -276,23 +292,23 @@
    -112
   ],
   "rooster_myth_skill_04": [
-   364,
-   119,
+   786,
+   224,
    105,
    99,
    -53,
    -113
   ],
   "rooster_myth_skill_05": [
-   827,
    0,
+   119,
    102,
    104,
    -52,
    -113
   ],
   "rooster_myth_skill_06": [
-   433,
+   456,
    0,
    96,
    108,
@@ -300,12 +316,212 @@
    -109
   ],
   "rooster_myth_skill_07": [
-   930,
-   0,
+   476,
+   119,
    86,
    102,
    -44,
    -102
+  ],
+  "rooster_myth_hit_00": [
+   0,
+   224,
+   100,
+   101,
+   -65,
+   -101
+  ],
+  "rooster_myth_hit_01": [
+   563,
+   119,
+   95,
+   102,
+   -59,
+   -102
+  ],
+  "rooster_myth_hit_02": [
+   101,
+   224,
+   88,
+   101,
+   -49,
+   -101
+  ],
+  "rooster_myth_hit_03": [
+   892,
+   224,
+   85,
+   99,
+   -44,
+   -99
+  ],
+  "rooster_myth_fall_00": [
+   659,
+   119,
+   104,
+   102,
+   -63,
+   -102
+  ],
+  "rooster_myth_fall_01": [
+   190,
+   224,
+   119,
+   101,
+   -66,
+   -101
+  ],
+  "rooster_myth_fall_02": [
+   478,
+   525,
+   109,
+   93,
+   -48,
+   -93
+  ],
+  "rooster_myth_fall_03": [
+   263,
+   525,
+   108,
+   96,
+   -45,
+   -96
+  ],
+  "rooster_myth_fall_04": [
+   372,
+   525,
+   105,
+   95,
+   -43,
+   -95
+  ],
+  "rooster_myth_fall_05": [
+   778,
+   525,
+   105,
+   87,
+   -44,
+   -87
+  ],
+  "rooster_myth_fall_06": [
+   310,
+   224,
+   119,
+   101,
+   -64,
+   -101
+  ],
+  "rooster_myth_fall_07": [
+   192,
+   119,
+   111,
+   103,
+   -62,
+   -103
+  ],
+  "rooster_myth_fall_08": [
+   103,
+   119,
+   88,
+   104,
+   -46,
+   -104
+  ],
+  "rooster_myth_block_00": [
+   553,
+   0,
+   84,
+   108,
+   -41,
+   -108
+  ],
+  "rooster_myth_block_01": [
+   284,
+   0,
+   85,
+   112,
+   -40,
+   -112
+  ],
+  "rooster_myth_block_02": [
+   370,
+   0,
+   85,
+   112,
+   -40,
+   -112
+  ],
+  "rooster_myth_block_03": [
+   727,
+   0,
+   85,
+   107,
+   -41,
+   -107
+  ],
+  "rooster_myth_victory_00": [
+   0,
+   426,
+   85,
+   98,
+   -43,
+   -98
+  ],
+  "rooster_myth_victory_01": [
+   86,
+   426,
+   93,
+   98,
+   -52,
+   -110
+  ],
+  "rooster_myth_victory_02": [
+   517,
+   224,
+   95,
+   100,
+   -54,
+   -119
+  ],
+  "rooster_myth_victory_03": [
+   180,
+   426,
+   88,
+   98,
+   -47,
+   -107
+  ],
+  "rooster_myth_victory_04": [
+   764,
+   119,
+   83,
+   102,
+   -41,
+   -102
+  ],
+  "rooster_myth_victory_05": [
+   269,
+   426,
+   85,
+   98,
+   -43,
+   -99
+  ],
+  "rooster_myth_victory_06": [
+   0,
+   326,
+   84,
+   99,
+   -42,
+   -99
+  ],
+  "rooster_myth_victory_07": [
+   355,
+   426,
+   84,
+   98,
+   -42,
+   -98
   ]
  },
  "frames": [
@@ -336,6 +552,8 @@
   "rooster_myth_attack_05",
   "rooster_myth_attack_06",
   "rooster_myth_attack_07",
+  "rooster_myth_attack_08",
+  "rooster_myth_attack_09",
   "rooster_myth_skill_00",
   "rooster_myth_skill_01",
   "rooster_myth_skill_02",
@@ -343,7 +561,32 @@
   "rooster_myth_skill_04",
   "rooster_myth_skill_05",
   "rooster_myth_skill_06",
-  "rooster_myth_skill_07"
+  "rooster_myth_skill_07",
+  "rooster_myth_hit_00",
+  "rooster_myth_hit_01",
+  "rooster_myth_hit_02",
+  "rooster_myth_hit_03",
+  "rooster_myth_fall_00",
+  "rooster_myth_fall_01",
+  "rooster_myth_fall_02",
+  "rooster_myth_fall_03",
+  "rooster_myth_fall_04",
+  "rooster_myth_fall_05",
+  "rooster_myth_fall_06",
+  "rooster_myth_fall_07",
+  "rooster_myth_fall_08",
+  "rooster_myth_block_00",
+  "rooster_myth_block_01",
+  "rooster_myth_block_02",
+  "rooster_myth_block_03",
+  "rooster_myth_victory_00",
+  "rooster_myth_victory_01",
+  "rooster_myth_victory_02",
+  "rooster_myth_victory_03",
+  "rooster_myth_victory_04",
+  "rooster_myth_victory_05",
+  "rooster_myth_victory_06",
+  "rooster_myth_victory_07"
  ],
  "standing": [
   "rooster_myth_blink_00",
@@ -364,7 +607,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 45,
+   "top": 42,
    "idle": {
     "frames": [
      "rooster_myth_idle_00",
@@ -444,9 +687,12 @@
      "rooster_myth_attack_04",
      "rooster_myth_attack_05",
      "rooster_myth_attack_06",
-     "rooster_myth_attack_07"
+     "rooster_myth_attack_07",
+     "rooster_myth_attack_08",
+     "rooster_myth_attack_09"
     ],
     "durs": [
+     0.06,
      0.06,
      0.06,
      0.1,
@@ -454,15 +700,16 @@
      0.06,
      0.06,
      0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 3,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.23,
+      0.29,
       "hit"
      ]
     ]
@@ -476,9 +723,12 @@
      "rooster_myth_attack_04",
      "rooster_myth_attack_05",
      "rooster_myth_attack_06",
-     "rooster_myth_attack_07"
+     "rooster_myth_attack_07",
+     "rooster_myth_attack_08",
+     "rooster_myth_attack_09"
     ],
     "durs": [
+     0.06,
      0.06,
      0.06,
      0.1,
@@ -486,15 +736,16 @@
      0.06,
      0.06,
      0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 3,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.23,
+      0.29,
       "hit"
      ]
     ]
@@ -553,6 +804,122 @@
       0.466,
       "hit"
      ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "rooster_myth_hit_00",
+     "rooster_myth_hit_01",
+     "rooster_myth_hit_02",
+     "rooster_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "rooster_myth_fall_00",
+     "rooster_myth_fall_01",
+     "rooster_myth_fall_02",
+     "rooster_myth_fall_03",
+     "rooster_myth_fall_04",
+     "rooster_myth_fall_05",
+     "rooster_myth_fall_06",
+     "rooster_myth_fall_07",
+     "rooster_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "rooster_myth_fall_00",
+     "rooster_myth_fall_01",
+     "rooster_myth_fall_02",
+     "rooster_myth_fall_03",
+     "rooster_myth_fall_04",
+     "rooster_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "rooster_myth_block_00",
+     "rooster_myth_block_01",
+     "rooster_myth_block_02",
+     "rooster_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "rooster_myth_victory_00",
+     "rooster_myth_victory_01",
+     "rooster_myth_victory_02",
+     "rooster_myth_victory_03",
+     "rooster_myth_victory_04",
+     "rooster_myth_victory_05",
+     "rooster_myth_victory_06",
+     "rooster_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "rooster_myth_victory_00",
+     "rooster_myth_victory_01",
+     "rooster_myth_victory_02",
+     "rooster_myth_victory_03",
+     "rooster_myth_victory_04",
+     "rooster_myth_victory_05",
+     "rooster_myth_victory_06",
+     "rooster_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
     ]
    }
   }

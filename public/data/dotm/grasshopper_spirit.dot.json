@@ -1,13 +1,13 @@
 {
- "note": "새 베짱이 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-grasshopper.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/grasshopper/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/grasshopper_spirit_anthro_20261206/",
+ "note": "새 베짱이 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-grasshopper.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/grasshopper/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/grasshopper/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/grasshopper_spirit_anthro_20261206/",
  "species": "grasshopper_spirit",
  "sheet": "dot-m-grasshopper_spirit_v2",
  "file": "assets/dotm/grasshopper_spirit_v2.png",
- "frameW": 124,
- "frameH": 144,
- "foot": 142,
+ "frameW": 137,
+ "frameH": 125,
+ "foot": 123,
  "cols": 1,
- "anchorX": 63,
+ "anchorX": 76,
  "palette": [
   "#0d1e15",
   "#214b37",
@@ -28,40 +28,40 @@
  ],
  "rects": {
   "grasshopper_myth_blink_00": [
-   669,
-   121,
+   409,
+   221,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_blink_01": [
-   771,
-   121,
+   511,
+   221,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_base_00": [
-   873,
-   121,
+   613,
+   221,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_idle_00": [
-   0,
-   232,
+   715,
+   221,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_idle_01": [
-   102,
-   232,
+   817,
+   221,
    101,
    98,
    -50,
@@ -69,31 +69,31 @@
   ],
   "grasshopper_myth_idle_02": [
    614,
-   232,
+   420,
    103,
    96,
    -52,
    -96
   ],
   "grasshopper_myth_idle_03": [
-   0,
-   331,
+   754,
+   518,
    108,
    94,
    -54,
    -94
   ],
   "grasshopper_myth_idle_04": [
-   109,
-   331,
+   863,
+   518,
    106,
    94,
    -55,
    -94
   ],
   "grasshopper_myth_idle_05": [
-   824,
-   232,
+   103,
+   518,
    106,
    95,
    -55,
@@ -101,195 +101,419 @@
   ],
   "grasshopper_myth_idle_06": [
    718,
-   232,
+   420,
    105,
    96,
    -53,
    -96
   ],
   "grasshopper_myth_idle_07": [
-   510,
-   232,
+   920,
+   321,
    103,
    97,
    -52,
    -97
   ],
   "grasshopper_myth_walk_00": [
-   204,
-   232,
+   919,
+   221,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_walk_01": [
-   566,
-   121,
-   102,
-   99,
-   -51,
-   -99
+   318,
+   118,
+   101,
+   100,
+   -50,
+   -100
   ],
   "grasshopper_myth_walk_02": [
-   672,
-   0,
-   103,
+   100,
+   118,
    111,
-   -52,
-   -111
+   101,
+   -50,
+   -101
   ],
   "grasshopper_myth_walk_03": [
-   225,
-   0,
-   104,
-   117,
-   -53,
-   -117
+   420,
+   118,
+   107,
+   100,
+   -50,
+   -100
   ],
   "grasshopper_myth_walk_04": [
    0,
-   0,
-   104,
-   120,
-   -53,
-   -120
+   221,
+   101,
+   99,
+   -50,
+   -99
   ],
   "grasshopper_myth_walk_05": [
-   330,
    0,
-   103,
-   115,
-   -52,
-   -115
+   420,
+   101,
+   97,
+   -50,
+   -97
   ],
   "grasshopper_myth_walk_06": [
-   776,
-   0,
-   102,
-   111,
-   -51,
-   -111
-  ],
-  "grasshopper_myth_attack_00": [
-   306,
-   232,
-   101,
-   98,
-   -50,
-   -98
-  ],
-  "grasshopper_myth_attack_01": [
-   216,
-   331,
-   101,
-   94,
-   -50,
+   210,
+   518,
+   103,
+   95,
+   -52,
    -95
   ],
+  "grasshopper_myth_walk_07": [
+   314,
+   518,
+   103,
+   95,
+   -52,
+   -95
+  ],
+  "grasshopper_myth_attack_00": [
+   102,
+   420,
+   101,
+   97,
+   -49,
+   -97
+  ],
+  "grasshopper_myth_attack_01": [
+   824,
+   420,
+   101,
+   96,
+   -49,
+   -96
+  ],
   "grasshopper_myth_attack_02": [
-   0,
-   121,
-   108,
-   110,
-   -59,
-   -118
+   102,
+   221,
+   102,
+   99,
+   -50,
+   -110
   ],
   "grasshopper_myth_attack_03": [
-   879,
    0,
-   122,
-   111,
-   -62,
-   -136
+   321,
+   102,
+   98,
+   -48,
+   -120
   ],
   "grasshopper_myth_attack_04": [
-   547,
-   0,
-   124,
-   112,
-   -63,
-   -143
+   103,
+   321,
+   103,
+   98,
+   -46,
+   -121
   ],
   "grasshopper_myth_attack_05": [
-   109,
-   121,
-   121,
-   110,
-   -63,
-   -143
+   207,
+   321,
+   102,
+   98,
+   -44,
+   -116
   ],
   "grasshopper_myth_attack_06": [
-   105,
-   0,
-   119,
-   119,
-   -59,
-   -131
+   528,
+   118,
+   103,
+   100,
+   -45,
+   -109
   ],
   "grasshopper_myth_attack_07": [
-   434,
-   0,
-   112,
-   113,
-   -53,
-   -117
+   205,
+   221,
+   103,
+   99,
+   -48,
+   -99
+  ],
+  "grasshopper_myth_attack_08": [
+   204,
+   420,
+   100,
+   97,
+   -48,
+   -97
+  ],
+  "grasshopper_myth_attack_09": [
+   305,
+   420,
+   102,
+   97,
+   -51,
+   -97
   ],
   "grasshopper_myth_skill_00": [
-   408,
-   232,
+   310,
+   321,
    101,
    98,
    -50,
    -98
   ],
   "grasshopper_myth_skill_01": [
-   231,
-   121,
+   212,
+   118,
    105,
    101,
    -54,
    -101
   ],
   "grasshopper_myth_skill_02": [
-   337,
-   121,
+   632,
+   118,
    110,
    100,
    -58,
    -103
   ],
   "grasshopper_myth_skill_03": [
-   318,
-   331,
+   0,
+   615,
    118,
    94,
    -61,
    -97
   ],
   "grasshopper_myth_skill_04": [
-   558,
-   331,
+   474,
+   615,
    122,
    87,
    -63,
    -90
   ],
   "grasshopper_myth_skill_05": [
-   437,
-   331,
+   119,
+   615,
    120,
    93,
    -63,
    -96
   ],
   "grasshopper_myth_skill_06": [
-   448,
-   121,
+   743,
+   118,
    117,
    100,
    -61,
    -103
+  ],
+  "grasshopper_myth_hit_00": [
+   363,
+   0,
+   117,
+   110,
+   -76,
+   -110
+  ],
+  "grasshopper_myth_hit_01": [
+   595,
+   0,
+   116,
+   108,
+   -74,
+   -108
+  ],
+  "grasshopper_myth_hit_02": [
+   812,
+   0,
+   109,
+   102,
+   -63,
+   -102
+  ],
+  "grasshopper_myth_hit_03": [
+   412,
+   321,
+   103,
+   98,
+   -53,
+   -98
+  ],
+  "grasshopper_myth_fall_00": [
+   124,
+   0,
+   115,
+   113,
+   -72,
+   -113
+  ],
+  "grasshopper_myth_fall_01": [
+   240,
+   0,
+   122,
+   112,
+   -76,
+   -112
+  ],
+  "grasshopper_myth_fall_02": [
+   240,
+   615,
+   119,
+   93,
+   -76,
+   -93
+  ],
+  "grasshopper_myth_fall_03": [
+   418,
+   518,
+   119,
+   95,
+   -76,
+   -95
+  ],
+  "grasshopper_myth_fall_04": [
+   538,
+   518,
+   112,
+   95,
+   -76,
+   -95
+  ],
+  "grasshopper_myth_fall_05": [
+   360,
+   615,
+   113,
+   93,
+   -76,
+   -93
+  ],
+  "grasshopper_myth_fall_06": [
+   0,
+   0,
+   123,
+   117,
+   -76,
+   -117
+  ],
+  "grasshopper_myth_fall_07": [
+   481,
+   0,
+   113,
+   110,
+   -66,
+   -110
+  ],
+  "grasshopper_myth_fall_08": [
+   516,
+   321,
+   101,
+   98,
+   -50,
+   -98
+  ],
+  "grasshopper_myth_block_00": [
+   618,
+   321,
+   99,
+   98,
+   -48,
+   -98
+  ],
+  "grasshopper_myth_block_01": [
+   922,
+   0,
+   99,
+   102,
+   -48,
+   -102
+  ],
+  "grasshopper_myth_block_02": [
+   0,
+   118,
+   99,
+   102,
+   -48,
+   -102
+  ],
+  "grasshopper_myth_block_03": [
+   718,
+   321,
+   99,
+   98,
+   -48,
+   -98
+  ],
+  "grasshopper_myth_victory_00": [
+   0,
+   518,
+   102,
+   96,
+   -51,
+   -96
+  ],
+  "grasshopper_myth_victory_01": [
+   818,
+   321,
+   101,
+   98,
+   -50,
+   -111
+  ],
+  "grasshopper_myth_victory_02": [
+   861,
+   118,
+   99,
+   100,
+   -48,
+   -124
+  ],
+  "grasshopper_myth_victory_03": [
+   712,
+   0,
+   99,
+   103,
+   -48,
+   -123
+  ],
+  "grasshopper_myth_victory_04": [
+   309,
+   221,
+   99,
+   99,
+   -48,
+   -107
+  ],
+  "grasshopper_myth_victory_05": [
+   651,
+   518,
+   102,
+   95,
+   -50,
+   -95
+  ],
+  "grasshopper_myth_victory_06": [
+   408,
+   420,
+   102,
+   97,
+   -51,
+   -97
+  ],
+  "grasshopper_myth_victory_07": [
+   511,
+   420,
+   102,
+   97,
+   -51,
+   -97
   ]
  },
  "frames": [
@@ -311,6 +535,7 @@
   "grasshopper_myth_walk_04",
   "grasshopper_myth_walk_05",
   "grasshopper_myth_walk_06",
+  "grasshopper_myth_walk_07",
   "grasshopper_myth_attack_00",
   "grasshopper_myth_attack_01",
   "grasshopper_myth_attack_02",
@@ -319,13 +544,40 @@
   "grasshopper_myth_attack_05",
   "grasshopper_myth_attack_06",
   "grasshopper_myth_attack_07",
+  "grasshopper_myth_attack_08",
+  "grasshopper_myth_attack_09",
   "grasshopper_myth_skill_00",
   "grasshopper_myth_skill_01",
   "grasshopper_myth_skill_02",
   "grasshopper_myth_skill_03",
   "grasshopper_myth_skill_04",
   "grasshopper_myth_skill_05",
-  "grasshopper_myth_skill_06"
+  "grasshopper_myth_skill_06",
+  "grasshopper_myth_hit_00",
+  "grasshopper_myth_hit_01",
+  "grasshopper_myth_hit_02",
+  "grasshopper_myth_hit_03",
+  "grasshopper_myth_fall_00",
+  "grasshopper_myth_fall_01",
+  "grasshopper_myth_fall_02",
+  "grasshopper_myth_fall_03",
+  "grasshopper_myth_fall_04",
+  "grasshopper_myth_fall_05",
+  "grasshopper_myth_fall_06",
+  "grasshopper_myth_fall_07",
+  "grasshopper_myth_fall_08",
+  "grasshopper_myth_block_00",
+  "grasshopper_myth_block_01",
+  "grasshopper_myth_block_02",
+  "grasshopper_myth_block_03",
+  "grasshopper_myth_victory_00",
+  "grasshopper_myth_victory_01",
+  "grasshopper_myth_victory_02",
+  "grasshopper_myth_victory_03",
+  "grasshopper_myth_victory_04",
+  "grasshopper_myth_victory_05",
+  "grasshopper_myth_victory_06",
+  "grasshopper_myth_victory_07"
  ],
  "standing": [
   "grasshopper_myth_blink_00",
@@ -346,7 +598,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 45,
+   "top": 26,
    "idle": {
     "frames": [
      "grasshopper_myth_idle_00",
@@ -402,9 +654,11 @@
      "grasshopper_myth_walk_03",
      "grasshopper_myth_walk_04",
      "grasshopper_myth_walk_05",
-     "grasshopper_myth_walk_06"
+     "grasshopper_myth_walk_06",
+     "grasshopper_myth_walk_07"
     ],
     "durs": [
+     0.1,
      0.1,
      0.1,
      0.1,
@@ -424,9 +678,12 @@
      "grasshopper_myth_attack_04",
      "grasshopper_myth_attack_05",
      "grasshopper_myth_attack_06",
-     "grasshopper_myth_attack_07"
+     "grasshopper_myth_attack_07",
+     "grasshopper_myth_attack_08",
+     "grasshopper_myth_attack_09"
     ],
     "durs": [
+     0.06,
      0.06,
      0.06,
      0.06,
@@ -434,15 +691,16 @@
      0.07,
      0.06,
      0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 4,
+     "frame": 5,
      "sec": 0.09
     },
     "events": [
      [
-      0.29,
+      0.35,
       "hit"
      ]
     ]
@@ -456,9 +714,12 @@
      "grasshopper_myth_attack_04",
      "grasshopper_myth_attack_05",
      "grasshopper_myth_attack_06",
-     "grasshopper_myth_attack_07"
+     "grasshopper_myth_attack_07",
+     "grasshopper_myth_attack_08",
+     "grasshopper_myth_attack_09"
     ],
     "durs": [
+     0.06,
      0.06,
      0.06,
      0.06,
@@ -466,15 +727,16 @@
      0.07,
      0.06,
      0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 4,
+     "frame": 5,
      "sec": 0.09
     },
     "events": [
      [
-      0.29,
+      0.35,
       "hit"
      ]
     ]
@@ -529,6 +791,122 @@
       0.362,
       "hit"
      ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "grasshopper_myth_hit_00",
+     "grasshopper_myth_hit_01",
+     "grasshopper_myth_hit_02",
+     "grasshopper_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "grasshopper_myth_fall_00",
+     "grasshopper_myth_fall_01",
+     "grasshopper_myth_fall_02",
+     "grasshopper_myth_fall_03",
+     "grasshopper_myth_fall_04",
+     "grasshopper_myth_fall_05",
+     "grasshopper_myth_fall_06",
+     "grasshopper_myth_fall_07",
+     "grasshopper_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "grasshopper_myth_fall_00",
+     "grasshopper_myth_fall_01",
+     "grasshopper_myth_fall_02",
+     "grasshopper_myth_fall_03",
+     "grasshopper_myth_fall_04",
+     "grasshopper_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "grasshopper_myth_block_00",
+     "grasshopper_myth_block_01",
+     "grasshopper_myth_block_02",
+     "grasshopper_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "grasshopper_myth_victory_00",
+     "grasshopper_myth_victory_01",
+     "grasshopper_myth_victory_02",
+     "grasshopper_myth_victory_03",
+     "grasshopper_myth_victory_04",
+     "grasshopper_myth_victory_05",
+     "grasshopper_myth_victory_06",
+     "grasshopper_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "grasshopper_myth_victory_00",
+     "grasshopper_myth_victory_01",
+     "grasshopper_myth_victory_02",
+     "grasshopper_myth_victory_03",
+     "grasshopper_myth_victory_04",
+     "grasshopper_myth_victory_05",
+     "grasshopper_myth_victory_06",
+     "grasshopper_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
     ]
    }
   }

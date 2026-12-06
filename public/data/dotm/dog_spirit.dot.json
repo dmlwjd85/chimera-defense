@@ -1,13 +1,13 @@
 {
- "note": "새 케르베로스(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-dog.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/dog/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/dog_spirit_anthro_20261206/",
+ "note": "새 케르베로스(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-dog.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/dog/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/dog/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/dog_spirit_anthro_20261206/",
  "species": "dog_spirit",
  "sheet": "dot-m-dog_spirit_v2",
  "file": "assets/dotm/dog_spirit_v2.png",
- "frameW": 126,
- "frameH": 103,
- "foot": 101,
+ "frameW": 171,
+ "frameH": 123,
+ "foot": 121,
  "cols": 1,
- "anchorX": 63,
+ "anchorX": 75,
  "palette": [
   "#12040e",
   "#291a1f",
@@ -28,199 +28,239 @@
  ],
  "rects": {
   "dog_myth_base_00": [
-   826,
-   0,
+   116,
+   212,
    114,
    98,
    -56,
    -98
   ],
   "dog_myth_idle_00": [
-   0,
-   103,
+   231,
+   212,
    114,
    98,
    -56,
    -98
   ],
   "dog_myth_idle_01": [
-   115,
-   103,
+   346,
+   212,
    116,
    98,
    -58,
    -98
   ],
   "dog_myth_idle_02": [
-   0,
-   202,
+   461,
+   312,
    117,
    97,
    -59,
    -97
   ],
   "dog_myth_idle_03": [
-   821,
-   202,
+   342,
+   411,
    120,
    96,
    -60,
    -96
   ],
   "dog_myth_idle_04": [
-   0,
-   300,
+   463,
+   411,
    121,
    96,
    -61,
    -96
   ],
   "dog_myth_idle_05": [
-   122,
-   300,
+   585,
+   411,
    120,
    96,
    -60,
    -96
   ],
   "dog_myth_idle_06": [
-   118,
-   202,
+   579,
+   312,
    118,
    97,
    -59,
    -97
   ],
   "dog_myth_idle_07": [
-   232,
-   103,
+   463,
+   212,
    116,
    98,
    -58,
    -98
   ],
   "dog_myth_walk_00": [
-   349,
-   103,
+   580,
+   212,
    114,
    98,
    -56,
    -98
   ],
   "dog_myth_walk_01": [
-   237,
-   202,
-   115,
-   97,
-   -57,
-   -97
+   477,
+   109,
+   114,
+   99,
+   -56,
+   -99
   ],
   "dog_myth_walk_02": [
-   363,
-   300,
    116,
-   93,
-   -58,
-   -93
+   606,
+   117,
+   94,
+   -59,
+   -94
   ],
   "dog_myth_walk_03": [
-   243,
-   300,
+   346,
+   509,
    119,
+   95,
+   -61,
+   -95
+  ],
+  "dog_myth_walk_04": [
+   695,
+   212,
+   114,
+   98,
+   -56,
+   -98
+  ],
+  "dog_myth_walk_05": [
+   810,
+   212,
+   114,
+   98,
+   -56,
+   -98
+  ],
+  "dog_myth_walk_06": [
+   698,
+   312,
+   114,
+   97,
+   -56,
+   -97
+  ],
+  "dog_myth_walk_07": [
+   706,
+   411,
+   114,
+   96,
+   -56,
+   -96
+  ],
+  "dog_myth_attack_00": [
+   821,
+   411,
+   113,
    96,
    -61,
    -96
   ],
-  "dog_myth_walk_04": [
-   353,
-   202,
-   119,
-   97,
-   -61,
-   -97
-  ],
-  "dog_myth_walk_05": [
-   593,
-   0,
-   115,
-   99,
-   -58,
-   -99
-  ],
-  "dog_myth_walk_06": [
-   473,
-   202,
-   114,
-   97,
-   -57,
-   -97
-  ],
-  "dog_myth_walk_07": [
-   588,
-   202,
-   113,
-   97,
-   -55,
-   -97
-  ],
-  "dog_myth_attack_00": [
-   464,
-   103,
-   114,
-   98,
-   -56,
-   -98
-  ],
   "dog_myth_attack_01": [
-   702,
-   202,
-   118,
-   97,
-   -59,
-   -97
+   466,
+   509,
+   112,
+   95,
+   -63,
+   -95
   ],
   "dog_myth_attack_02": [
-   480,
-   300,
-   123,
-   91,
-   -61,
-   -91
+   713,
+   606,
+   121,
+   92,
+   -57,
+   -105
   ],
   "dog_myth_attack_03": [
-   604,
-   300,
-   126,
-   90,
-   -63,
-   -90
+   474,
+   606,
+   123,
+   93,
+   -50,
+   -115
   ],
   "dog_myth_attack_04": [
    579,
-   103,
-   114,
-   98,
-   -56,
-   -98
+   509,
+   127,
+   95,
+   -42,
+   -122
+  ],
+  "dog_myth_attack_05": [
+   707,
+   509,
+   122,
+   95,
+   -30,
+   -114
+  ],
+  "dog_myth_attack_06": [
+   234,
+   606,
+   122,
+   94,
+   -26,
+   -105
+  ],
+  "dog_myth_attack_07": [
+   830,
+   509,
+   120,
+   95,
+   -24,
+   -95
+  ],
+  "dog_myth_attack_08": [
+   813,
+   312,
+   118,
+   97,
+   -26,
+   -97
+  ],
+  "dog_myth_attack_09": [
+   592,
+   109,
+   115,
+   99,
+   -29,
+   -99
   ],
   "dog_myth_skill_00": [
-   694,
-   103,
+   0,
+   312,
    114,
    98,
    -56,
    -98
   ],
   "dog_myth_skill_01": [
-   709,
-   0,
+   708,
+   109,
    116,
    99,
    -58,
    -99
   ],
   "dog_myth_skill_02": [
-   0,
+   327,
    0,
    117,
    102,
@@ -228,7 +268,7 @@
    -102
   ],
   "dog_myth_skill_03": [
-   118,
+   445,
    0,
    118,
    102,
@@ -236,7 +276,7 @@
    -102
   ],
   "dog_myth_skill_04": [
-   237,
+   564,
    0,
    118,
    102,
@@ -244,7 +284,7 @@
    -102
   ],
   "dog_myth_skill_05": [
-   356,
+   683,
    0,
    118,
    102,
@@ -252,19 +292,219 @@
    -102
   ],
   "dog_myth_skill_06": [
-   475,
-   0,
+   121,
+   109,
    117,
    101,
    -59,
    -101
   ],
   "dog_myth_skill_07": [
-   809,
-   103,
+   115,
+   312,
    115,
    98,
    -57,
+   -98
+  ],
+  "dog_myth_hit_00": [
+   111,
+   0,
+   105,
+   106,
+   -75,
+   -106
+  ],
+  "dog_myth_hit_01": [
+   217,
+   0,
+   109,
+   105,
+   -73,
+   -105
+  ],
+  "dog_myth_hit_02": [
+   802,
+   0,
+   112,
+   102,
+   -66,
+   -102
+  ],
+  "dog_myth_hit_03": [
+   825,
+   109,
+   113,
+   99,
+   -59,
+   -99
+  ],
+  "dog_myth_fall_00": [
+   0,
+   0,
+   110,
+   108,
+   -72,
+   -108
+  ],
+  "dog_myth_fall_01": [
+   0,
+   411,
+   111,
+   97,
+   -60,
+   -97
+  ],
+  "dog_myth_fall_02": [
+   0,
+   702,
+   134,
+   83,
+   -69,
+   -83
+  ],
+  "dog_myth_fall_03": [
+   425,
+   702,
+   144,
+   73,
+   -75,
+   -73
+  ],
+  "dog_myth_fall_04": [
+   135,
+   702,
+   144,
+   74,
+   -75,
+   -74
+  ],
+  "dog_myth_fall_05": [
+   280,
+   702,
+   144,
+   74,
+   -75,
+   -74
+  ],
+  "dog_myth_fall_06": [
+   835,
+   606,
+   124,
+   88,
+   -64,
+   -88
+  ],
+  "dog_myth_fall_07": [
+   112,
+   411,
+   114,
+   97,
+   -56,
+   -97
+  ],
+  "dog_myth_fall_08": [
+   231,
+   312,
+   114,
+   98,
+   -56,
+   -98
+  ],
+  "dog_myth_block_00": [
+   0,
+   509,
+   114,
+   96,
+   -59,
+   -96
+  ],
+  "dog_myth_block_01": [
+   0,
+   606,
+   115,
+   95,
+   -62,
+   -95
+  ],
+  "dog_myth_block_02": [
+   115,
+   509,
+   113,
+   96,
+   -60,
+   -96
+  ],
+  "dog_myth_block_03": [
+   227,
+   411,
+   114,
+   97,
+   -59,
+   -97
+  ],
+  "dog_myth_victory_00": [
+   357,
+   606,
+   116,
+   94,
+   -57,
+   -94
+  ],
+  "dog_myth_victory_01": [
+   359,
+   109,
+   117,
+   100,
+   -64,
+   -112
+  ],
+  "dog_myth_victory_02": [
+   239,
+   109,
+   119,
+   101,
+   -67,
+   -122
+  ],
+  "dog_myth_victory_03": [
+   0,
+   109,
+   120,
+   102,
+   -66,
+   -122
+  ],
+  "dog_myth_victory_04": [
+   229,
+   509,
+   116,
+   96,
+   -57,
+   -102
+  ],
+  "dog_myth_victory_05": [
+   598,
+   606,
+   114,
+   93,
+   -55,
+   -93
+  ],
+  "dog_myth_victory_06": [
+   0,
+   212,
+   115,
+   99,
+   -57,
+   -99
+  ],
+  "dog_myth_victory_07": [
+   346,
+   312,
+   114,
+   98,
+   -56,
    -98
   ]
  },
@@ -291,6 +531,11 @@
   "dog_myth_attack_02",
   "dog_myth_attack_03",
   "dog_myth_attack_04",
+  "dog_myth_attack_05",
+  "dog_myth_attack_06",
+  "dog_myth_attack_07",
+  "dog_myth_attack_08",
+  "dog_myth_attack_09",
   "dog_myth_skill_00",
   "dog_myth_skill_01",
   "dog_myth_skill_02",
@@ -298,7 +543,32 @@
   "dog_myth_skill_04",
   "dog_myth_skill_05",
   "dog_myth_skill_06",
-  "dog_myth_skill_07"
+  "dog_myth_skill_07",
+  "dog_myth_hit_00",
+  "dog_myth_hit_01",
+  "dog_myth_hit_02",
+  "dog_myth_hit_03",
+  "dog_myth_fall_00",
+  "dog_myth_fall_01",
+  "dog_myth_fall_02",
+  "dog_myth_fall_03",
+  "dog_myth_fall_04",
+  "dog_myth_fall_05",
+  "dog_myth_fall_06",
+  "dog_myth_fall_07",
+  "dog_myth_fall_08",
+  "dog_myth_block_00",
+  "dog_myth_block_01",
+  "dog_myth_block_02",
+  "dog_myth_block_03",
+  "dog_myth_victory_00",
+  "dog_myth_victory_01",
+  "dog_myth_victory_02",
+  "dog_myth_victory_03",
+  "dog_myth_victory_04",
+  "dog_myth_victory_05",
+  "dog_myth_victory_06",
+  "dog_myth_victory_07"
  ],
  "standing": [
   "dog_myth_base_00",
@@ -317,7 +587,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 4,
+   "top": 24,
    "idle": {
     "frames": [
      "dog_myth_idle_00",
@@ -370,22 +640,32 @@
      "dog_myth_attack_01",
      "dog_myth_attack_02",
      "dog_myth_attack_03",
-     "dog_myth_attack_04"
+     "dog_myth_attack_04",
+     "dog_myth_attack_05",
+     "dog_myth_attack_06",
+     "dog_myth_attack_07",
+     "dog_myth_attack_08",
+     "dog_myth_attack_09"
     ],
     "durs": [
      0.06,
      0.06,
+     0.06,
+     0.06,
+     0.06,
      0.1,
      0.07,
+     0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 3,
+     "frame": 6,
      "sec": 0.09
     },
     "events": [
      [
-      0.23,
+      0.41,
       "hit"
      ]
     ]
@@ -396,22 +676,32 @@
      "dog_myth_attack_01",
      "dog_myth_attack_02",
      "dog_myth_attack_03",
-     "dog_myth_attack_04"
+     "dog_myth_attack_04",
+     "dog_myth_attack_05",
+     "dog_myth_attack_06",
+     "dog_myth_attack_07",
+     "dog_myth_attack_08",
+     "dog_myth_attack_09"
     ],
     "durs": [
      0.06,
      0.06,
+     0.06,
+     0.06,
+     0.06,
      0.1,
      0.07,
+     0.06,
+     0.06,
      0.06
     ],
     "hold": {
-     "frame": 3,
+     "frame": 6,
      "sec": 0.09
     },
     "events": [
      [
-      0.23,
+      0.41,
       "hit"
      ]
     ]
@@ -470,6 +760,122 @@
       0.466,
       "hit"
      ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "dog_myth_hit_00",
+     "dog_myth_hit_01",
+     "dog_myth_hit_02",
+     "dog_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "dog_myth_fall_00",
+     "dog_myth_fall_01",
+     "dog_myth_fall_02",
+     "dog_myth_fall_03",
+     "dog_myth_fall_04",
+     "dog_myth_fall_05",
+     "dog_myth_fall_06",
+     "dog_myth_fall_07",
+     "dog_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "dog_myth_fall_00",
+     "dog_myth_fall_01",
+     "dog_myth_fall_02",
+     "dog_myth_fall_03",
+     "dog_myth_fall_04",
+     "dog_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "dog_myth_block_00",
+     "dog_myth_block_01",
+     "dog_myth_block_02",
+     "dog_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "dog_myth_victory_00",
+     "dog_myth_victory_01",
+     "dog_myth_victory_02",
+     "dog_myth_victory_03",
+     "dog_myth_victory_04",
+     "dog_myth_victory_05",
+     "dog_myth_victory_06",
+     "dog_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "dog_myth_victory_00",
+     "dog_myth_victory_01",
+     "dog_myth_victory_02",
+     "dog_myth_victory_03",
+     "dog_myth_victory_04",
+     "dog_myth_victory_05",
+     "dog_myth_victory_06",
+     "dog_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
     ]
    }
   }

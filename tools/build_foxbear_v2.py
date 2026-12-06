@@ -99,7 +99,7 @@ def build(sp):
     if p == 'bear':
         for k in ('walk_01', 'walk_06'):   # PixelLab이 걷다가 눈을 감음 → 기준 눈을 옮겨 찍음
             F[k], log[k + '_eye'] = eye_patch(F[k], base, (108, 82, 117, 89), (96, 64, 132, 100))
-        f = F['walk_03']; f[:58] = 0; F['walk_03'] = f   # 머리 위로 떨어져 붙은 반짝이 점
+        f = F['walk_03']; f[:60] = 0; F['walk_03'] = f   # 머리 위로 떨어져 붙은 반짝이 점
     else:
         f = F['a_05'].copy(); red = np.all(f[..., :3] == (0xd3, 0x3b, 0x45), -1); red[:, :134] = False; red[:128] = False; red[143:] = False
         f[red] = (0xfb, 0xf2, 0xe8, 255); log['a_05_redpaw'] = int(red.sum()); F['a_05'] = outline_fix(f)

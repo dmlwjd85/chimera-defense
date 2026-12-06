@@ -52,6 +52,12 @@ export default class GardenScene extends Phaser.Scene {
     for (const k of [...Object.values(G.THEME_BG), ...G.GARDEN_PROPS.map((id) => G.PROP_ART[id])]) if (this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.makeFxTextures();
     this.bgObjs = []; this.weather = [];
+    // 화면에 고정된 UI는 따로 카메라(고해상도 K배 확대에서도 제자리, 2026-12-06 "UI가 왼쪽 위로 쏠림" 고침)
+    const K = this.cameras.main.zoom || 1;
+    this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(K);
+    this.uiCam.centerOn(640, 360);
+    this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (o) => { if (!o.__ui) o.cameraFilter |= this.uiCam.id; });
+    this.children.list.forEach((o) => { o.cameraFilter |= this.uiCam.id; });
     this.setupWorld();
     this.g.props.forEach((p, i) => this.makeProp(p, i));
     this.g.animals.forEach((a) => this.spawn(a));
@@ -60,9 +66,9 @@ export default class GardenScene extends Phaser.Scene {
     this.input.on('drag', (pointer, obj, x, y) => { if (!this.decor || obj.propIndex == null) return; this.kickOff(obj); this.selX?.destroy(); this.selX = null; const px = Phaser.Math.Clamp(x, 40, this.worldW - 40), py = Phaser.Math.Clamp(y, SKY_Y, GROUND.y1 + 40); obj.setPosition(px, py).setDepth(propZ(py)); obj.aerial = isAir(py); });
     this.input.on('dragstart', () => { this.swipe = null; });
     // 옆으로 넘기기: 빈 곳을 끌면 땅이 넘어감(놓으면 가까운 칸에 맞춤)
-    this.input.on('pointerdown', (pointer, over) => { if (!over.length && !this.pk && !this.shop) this.swipe = { x: pointer.x, sx: this.cameras.main.scrollX, moved: false }; });
-    this.input.on('pointermove', (pointer) => { const w = this.swipe; if (!w || !pointer.isDown) return; if (Math.abs(pointer.x - w.x) > 8) w.moved = true; if (w.moved) { this.tweens.killTweensOf(this.cameras.main); this.cameras.main.scrollX = Phaser.Math.Clamp(w.sx - (pointer.x - w.x), 0, this.worldW - PAGE); } });
-    this.input.on('pointerup', (pointer) => { const w = this.swipe; this.swipe = null; if (!w?.moved) return; const cam = this.cameras.main, d = cam.scrollX - w.sx; let pg = Math.round(cam.scrollX / PAGE); if (Math.abs(d) > 120) pg = d > 0 ? Math.ceil(cam.scrollX / PAGE) : Math.floor(cam.scrollX / PAGE); this.goPage(pg); });
+    this.input.on('pointerdown', (pointer, over) => { if (!over.length && !this.pk && !this.shop) this.swipe = { x: pointer.x, sx: this.viewX, moved: false }; });
+    this.input.on('pointermove', (pointer) => { const w = this.swipe; if (!w || !pointer.isDown) return; if (Math.abs(pointer.x - w.x) > 8) w.moved = true; if (w.moved) { this.tweens.killTweensOf(this.cameras.main); this.viewX = Phaser.Math.Clamp(w.sx - (pointer.x - w.x) / this.cameras.main.zoom, 0, this.worldW - PAGE); } });
+    this.input.on('pointerup', (pointer) => { const w = this.swipe; this.swipe = null; if (!w?.moved) return; const vx = this.viewX, d = vx - w.sx; let pg = Math.round(vx / PAGE); if (Math.abs(d) > 120) pg = d > 0 ? Math.ceil(vx / PAGE) : Math.floor(vx / PAGE); this.goPage(pg); });
     this.input.on('dragend', (pointer, obj) => { if (obj.propIndex == null) return; G.moveProp(this.save, obj.propIndex, obj.x, obj.y); this.persist(); });
     if (!this.g.animals.length) this.time.delayedCall(500, () => this.openPicker());
   }
@@ -71,9 +77,17 @@ export default class GardenScene extends Phaser.Scene {
 
   // ---------- 넓은 땅 · 테마 · 계절(2026-12-06) ----------
   /** 화면에 고정(카메라가 넘어가도 제자리): 단추 묶음(api)·그림 둘 다 */
-  fix(o) { if (!o) return o; if (o.zone) { o.bg.setScrollFactor(0); o.text.setScrollFactor(0); o.zone.setScrollFactor(0); } else o.setScrollFactor?.(0); return o; }
+  fix(o) {
+    if (!o) return o;
+    const one = (g) => { if (!g || g.cameraFilter == null) return; g.__ui = true; g.cameraFilter = (g.cameraFilter | this.cameras.main.id) & ~this.uiCam.id; };
+    if (o.zone) { one(o.bg); one(o.text); one(o.zone); } else one(o);
+    return o;
+  }
+  /** 화면 왼쪽 끝의 땅 x(카메라 확대 K와 상관없이) */
+  get viewX() { const c = this.cameras.main; return c.scrollX + (c.width - c.width / c.zoom) / 2; }
+  set viewX(v) { const c = this.cameras.main; c.scrollX = v - (c.width - c.width / c.zoom) / 2; }
   get worldW() { return PAGE * this.g.pages; }
-  get page() { return Math.round(this.cameras.main.scrollX / PAGE); }
+  get page() { return Math.round(this.viewX / PAGE); }
 
   /** 땅 넓이·배경·카메라·계절을 지금 저장대로 맞춤 */
   setupWorld() {
@@ -88,14 +102,14 @@ export default class GardenScene extends Phaser.Scene {
       else { this.bgObjs.push(this.add.rectangle(PAGE * i + 640, 200, PAGE, 400, 0xbfe3f0).setDepth(-10), this.add.rectangle(PAGE * i + 640, 560, PAGE, 320, 0x8cc56a).setDepth(-10)); }
     }
     this.applySeason();
-    if (cam.scrollX > this.worldW - PAGE) cam.scrollX = this.worldW - PAGE;
+    if (this.viewX > this.worldW - PAGE) this.viewX = this.worldW - PAGE;
   }
 
   goPage(pg) {
     pg = Phaser.Math.Clamp(pg, 0, this.g.pages - 1);
     const cam = this.cameras.main;
     this.tweens.killTweensOf(cam);
-    this.tweens.add({ targets: cam, scrollX: pg * PAGE, duration: 380, ease: 'Cubic.out', onComplete: () => this.drawArrows() });
+    this.tweens.add({ targets: cam, scrollX: pg * PAGE - (cam.width - cam.width / cam.zoom) / 2, duration: 380, ease: 'Cubic.out', onComplete: () => this.drawArrows() });
   }
 
   /** 계절 알갱이 그림(한 번만 만듦) */
@@ -138,7 +152,7 @@ export default class GardenScene extends Phaser.Scene {
   drawArrows() {
     this.arrows?.forEach((o) => o.destroy()); this.arrows = [];
     if (this.pk || this.shop) return;
-    const pg = Math.round(this.cameras.main.scrollX / PAGE), more = G.nextPageCost(this.save, this.D) > 0;
+    const pg = this.page, more = G.nextPageCost(this.save, this.D) > 0;
     const A = (o) => { this.arrows.push(this.fix(o)); return o; };
     if (pg > 0) A(button(this, 44, 360, 60, 90, '◀', () => this.goPage(pg - 1), { size: 26, depth: 1900 }));
     if (pg < this.g.pages - 1) A(button(this, 1236, 360, 60, 90, '▶', () => this.goPage(pg + 1), { size: 26, depth: 1900 }));
@@ -707,7 +721,7 @@ export default class GardenScene extends Phaser.Scene {
     const r = G.addGardenAnimal(this.save, this.D, ch);
     if (!r.ok) { this.toast(`동산이 꽉 찼어요. ⭐ 별을 더 모으면 칸이 늘어요`); return; }
     this.persist(); this.drawUi(); this.closePicker();
-    const sx = this.cameras.main.scrollX, go = () => { const p = this.spawn(r.animal, { x: sx + rnd(500, 780), y: rnd(470, 560) }); if (p) { this.hop(p, 3); this.bubble(p, '🌸 왔어요!', '#ffe3ef', 18); try { sfx('summon'); } catch { /* */ } } };
+    const sx = this.viewX, go = () => { const p = this.spawn(r.animal, { x: sx + rnd(500, 780), y: rnd(470, 560) }); if (p) { this.hop(p, 3); this.bubble(p, '🌸 왔어요!', '#ffe3ef', 18); try { sfx('summon'); } catch { /* */ } } };
     queueMotionSheets(this, [ch.id]);
     if (this.load.list.size || this.load.inflight?.size) { this.load.once('complete', go); this.load.start(); } else go();
   }
@@ -759,7 +773,7 @@ export default class GardenScene extends Phaser.Scene {
       if (!owned) add(this.add.text(x + 30, 636, '🔒', style(16)).setOrigin(0.5).setDepth(2003));
       bg.on('pointerdown', () => {
         if (!owned) { this.toast(`${G.THEME_NAME[tabId]} 테마를 🛒 상점에서 사면 놓을 수 있어요`); return; }
-        const cam = this.cameras.main.scrollX;
+        const cam = this.viewX;
         const r = G.addProp(this.save, this.D, id, cam + rnd(380, 900), rnd(470, 560));
         if (!r.ok) { this.toast(r.reason === 'full' ? `소품은 ${G.gcfgGarden(this.D).maxProps}개까지 놓을 수 있어요` : '아직 놓을 수 없어요'); return; }
         this.persist();

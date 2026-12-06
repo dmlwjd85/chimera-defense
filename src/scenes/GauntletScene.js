@@ -95,6 +95,8 @@ const fightXY2 = (side, seat) => {
 //  근접(사거리 1)은 맞붙는 곳 바로 뒤까지 달려가고, 사거리 3·4는 그만큼 떨어져 섬. 같은 사거리끼리는 열 순서대로 반 발짝씩 뒤.
 //  응원(support)은 사거리가 짧아도 3으로 침(뒤에서 응원). 적: 원거리 3 · 응원 4 · 나머지 근접
 const RANGE_GAP = { 1: 92, 2: 150, 3: 196, 4: 256 }, RANGE_COL = 26;
+/** 교전 시작 때 성문·차원문에서 뛰어나와 자리 잡는 시간(초, 화면 시간) */
+const SORTIE = 1.5;
 const rangeOf = (side, o) => {
   if (side === 'e') return o.style === 'support' ? 4 : o.style === 'ranged' || (o.range ?? 1) > 1 ? 3 : 1;
   const st = styleOf(o), r = Math.max(1, Math.min(4, o.stats?.range ?? 1));
@@ -1093,7 +1095,48 @@ export default class GauntletScene extends Phaser.Scene {
     this.inspectHover = null; this.inspectId = null; this.inspectUntil = 0;
     this.midOpening(!!spec.boss);
     if (!spec.boss) this.planPortalTaunts();
-    this.paused = 0.35;   // 배너 뜨고 바로 돌격
+    const run = this.startSortie();
+    this.paused = 0.35 + run;   // 배너 뜨고(문에서 뛰어나와 자리 잡는 동안 전투 시계는 멈춤) 바로 돌격
+  }
+
+  /**
+   * 출전(2026-12-06 사용자 "처음에 서로 문에서부터 달려나와서 각자 사거리와 열에 맞게 움직이면서 싸우게"):
+   * 교전이 시작되면 우리 편은 성문에서, 적은 차원문에서 앞 열부터 차례로 뛰어나와 자기 자리(사거리·라인)로 달려감.
+   * 뛰어나오는 동안(SORTIE초, 화면 시간)은 전투 시계를 멈춰 둠 → 싸움 규칙·시간 계산은 그대로.
+   */
+  sortieGate(side) {
+    const L = this.BF.landmarks?.[this.art]?.[side === 'u' ? 'castle' : 'portal'];
+    const y = (base) => Math.max(LANE_B.min, Math.min(LANE_B.max, base - 30));
+    if (!L) return side === 'u' ? { x: -40, y: FIGHT_LANE_Y[1] } : { x: 1320, y: FIGHT_LANE_Y[1] };
+    return side === 'u' ? { x: Math.max(40, L.x + L.w * 0.55), y: y(L.base) } : { x: Math.min(1240, L.x + L.w * 0.5), y: y(L.base) };
+  }
+  startSortie() {
+    const s = this.state, T = SORTIE;
+    if (s.duel) return 0;
+    const go = (side, v, o) => {
+      const gate = this.sortieGate(side), seat = o.seat ?? 1, c = Math.floor(seat / 3), l = seat % 3;
+      const wait = Math.min(T * 0.45, c * 0.22 + l * 0.07 + Math.random() * 0.06);
+      v.sortie = { x: gate.x + (Math.random() - 0.5) * 16, y: gate.y + (l - 1) * 10, wait, end: T, t: 0 };
+      v.c.setPosition(v.sortie.x, v.sortie.y).setAlpha(0);
+    };
+    for (const u of s.field) { if (!u || u.down || u.resting) continue; const v = this.uViews.get(u.uid); if (v && !v.dragging) go('u', v, u); }
+    for (const e of s.enemies) { if (e.hp <= 0) continue; const v = this.eViews.get(e.eid); if (v) go('e', v, e); }
+    return T;
+  }
+  /** 출전 중이면 문에서 자리까지 달려가는 위치로 옮기고 true. 끝났으면 표시를 지움 */
+  stepSortie(v, tx, ty) {
+    const S = v.sortie, s = this.state;
+    if (!S) return false;
+    S.t += (this.realDt || 0.016) * Math.max(1, this.speed ?? 1);
+    const k = Math.max(0, Math.min(1, (S.t - S.wait) / Math.max(0.2, S.end - S.wait)));
+    if (s.phase !== 'fight' || k >= 1) { v.sortie = null; v.c.setAlpha(1); return false; }
+    if (k <= 0) { v.c.setAlpha(0); v.c.setPosition(S.x, S.y); v.walking = false; return true; }
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // 문을 나서며 속도를 붙이고 자리 앞에서 늦춤
+    const px = v.c.x;
+    v.c.setAlpha(Math.min(1, k * 6));
+    v.c.x = S.x + (tx - S.x) * e; v.c.y = S.y + (ty - S.y) * e;
+    v.walking = k < 0.98; v.walkDir = v.c.x < px ? -1 : 1;
+    return true;
   }
 
   /**
@@ -1373,9 +1416,11 @@ export default class GauntletScene extends Phaser.Scene {
         const tx = Math.max(70, Math.min(1210, home.x + v.ox)), ty = at.bench && !fight ? home.y + 6 : Math.max(190, Math.min(fight ? LANE_B.max : 570, home.y + v.oy));   // 화면 밖으로 안 나가게(대기석은 케이지 안에)
         const f = v.lunge || v.kick || v.cu || v.dash || v.hop ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
         const px = v.c.x;
-        v.c.x += (tx - v.c.x) * f;
-        v.c.y += (ty - v.c.y) * f;
-        v.walking = !(v.lunge || v.kick || v.cu || v.dash || v.hop) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
+        if (!(fight && this.stepSortie(v, tx, ty))) {
+          v.c.x += (tx - v.c.x) * f;
+          v.c.y += (ty - v.c.y) * f;
+          v.walking = !(v.lunge || v.kick || v.cu || v.dash || v.hop) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
+        }
         const peek = this.labelOpen('u' + u.uid);
         v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0));
         this.applyLabel(v, peek);
@@ -1477,10 +1522,12 @@ export default class GauntletScene extends Phaser.Scene {
       if (v.dive) v.walking = false;
       else if (!v.dying && !v.away && !this.tweens.isTweening(v.c)) {
         const f = v.lunge || v.kick || v.cu || v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
-        const px = v.c.x;
-        v.c.x += (Math.max(70, Math.min(1210, at.x + v.ox)) - v.c.x) * f;
-        v.c.y += (at.y + v.oy + (e.flying ? -this.BF.flyLift + Math.sin(this.time.now / 300 + e.eid) * 5 : 0) - v.c.y) * (v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * 8));
-        v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
+        const px = v.c.x, ex = Math.max(70, Math.min(1210, at.x + v.ox)), ey = at.y + v.oy + (e.flying ? -this.BF.flyLift + Math.sin(this.time.now / 300 + e.eid) * 5 : 0);
+        if (!this.stepSortie(v, ex, ey)) {
+          v.c.x += (ex - v.c.x) * f;
+          v.c.y += (ey - v.c.y) * (v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * 8));
+          v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
+        }
       }
       const peekE = this.labelOpen('e' + e.eid);
       v.c.setScale(at.s * v.z * (v.look?.scale ?? 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
@@ -1604,6 +1651,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!u) continue;
       const v = this.uViews.get(c.uid), ev = this.eViews.get(c.eid);
       if (!v || !ev) continue;
+      if (s.charging || v.sortie || ev.sortie) continue;   // 문에서 뛰어나와 맞부딪히기 전에는 힘싸움 구름·자세 없음
       // 힘겨루기 자세: 서로 이마를 맞대고 앞으로 기울임(미는 쪽이 더 숙임) + 맞닿은 곳 불꽃·발밑 흙먼지
       if (!v.dying && !v.dash && !v.dive) { v.lean = 8 + Math.max(0, c.push) * 6 + Math.sin(this.time.now / 90 + c.uid) * 1.5; v.c.setAngle(v.lean); }
       if (!ev.dying && !ev.dash && !ev.dive) { ev.lean = -(8 + Math.max(0, -c.push) * 6) + Math.sin(this.time.now / 95 + c.eid) * 1.5; ev.c.setAngle(ev.lean); }

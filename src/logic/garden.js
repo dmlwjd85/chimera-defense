@@ -3,12 +3,30 @@
 import { totalStars } from './meta.js';
 
 // 소품(2026-11-28 사용자 "새는 나무 위에 앉을 수 있게 · 연못에 들어간다던가 오브젝트랑 상호작용 가능한 걸로 몇 개 더 추가하고 기존 오브젝트도 기존 그림들 활용해서"):
-// 뒤 다섯 개(북·종·샘물·둥지·먹이 자루)는 새로 그리지 않고 이미 있는 유물 그림을 그대로 씀.
-export const GARDEN_PROPS = ['pavilion', 'peach', 'pond', 'lantern', 'flowers', 'bridge', 'drum', 'bell', 'fountain', 'nest', 'feed'];
-export const PROP_NAME = { pavilion: '정자', peach: '복숭아나무', pond: '연못', lantern: '석등', flowers: '꽃밭', bridge: '돌다리', drum: '북', bell: '종', fountain: '샘물', nest: '둥지', feed: '먹이 자루' };
-/** 소품 그림 열쇠(manifest.json) */
-export const PROP_ART = { pavilion: 'garden-pavilion', peach: 'garden-peach', pond: 'garden-pond', lantern: 'garden-lantern', flowers: 'garden-flowers', bridge: 'garden-bridge',
-  drum: 'relic-war_drum', bell: 'relic-sentry_bell', fountain: 'relic-mana_spring', nest: 'relic-twin_egg', feed: 'relic-feed_bag' };
+// 북·종·샘물·둥지·먹이 자루는 새로 그리지 않고 이미 있는 유물 그림을 그대로 씀.
+// 2026-12-06 사용자 "꾸미기 도구도 훨씬 늘려줘 · 바닷가 테마 애견카페 테마 추가해줘": 정원 8 · 바닷가 8 · 애견카페 8개 더(바닷가·애견카페 소품은 그 테마를 사야 놓을 수 있음).
+export const GARDEN_PROPS = ['pavilion', 'peach', 'pond', 'lantern', 'flowers', 'bridge', 'drum', 'bell', 'fountain', 'nest', 'feed',
+  'pine', 'rock', 'bench', 'swing', 'mushroom', 'bamboo', 'stump', 'hay',
+  'palm', 'parasol', 'sandcastle', 'beachball', 'surfboard', 'sunbed', 'shell', 'float',
+  'dogbed', 'sofa', 'ball', 'bowl', 'bone', 'tower', 'tunnel', 'plant'];
+export const PROP_NAME = { pavilion: '정자', peach: '복숭아나무', pond: '연못', lantern: '석등', flowers: '꽃밭', bridge: '돌다리', drum: '북', bell: '종', fountain: '샘물', nest: '둥지', feed: '먹이 자루',
+  pine: '소나무', rock: '바위', bench: '벤치', swing: '그네', mushroom: '버섯', bamboo: '대나무', stump: '그루터기', hay: '건초더미',
+  palm: '야자수', parasol: '파라솔', sandcastle: '모래성', beachball: '비치볼', surfboard: '서핑보드', sunbed: '선베드', shell: '조개', float: '튜브',
+  dogbed: '강아지 쿠션', sofa: '소파', ball: '공', bowl: '밥그릇', bone: '뼈다귀', tower: '놀이탑', tunnel: '터널', plant: '화분' };
+/** 소품 그림 열쇠(manifest.json) — 새 소품은 garden-<id> */
+export const PROP_ART = { drum: 'relic-war_drum', bell: 'relic-sentry_bell', fountain: 'relic-mana_spring', nest: 'relic-twin_egg', feed: 'relic-feed_bag' };
+for (const id of GARDEN_PROPS) PROP_ART[id] ??= `garden-${id}`;
+
+// 테마·계절(2026-12-06 사용자 "봄여름가을겨울 날씨 바꾸는 것도 구매 · 바닷가 테마 애견카페 테마"): 무릉도원·봄은 처음부터, 나머지는 에센스로 삼
+export const THEMES = ['garden', 'beach', 'cafe'];
+export const THEME_NAME = { garden: '🍑 무릉도원', beach: '🏖️ 바닷가', cafe: '🐶 애견카페' };
+export const THEME_BG = { garden: 'bg-garden', beach: 'bg-garden-beach', cafe: 'bg-garden-cafe' };
+export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+export const SEASON_NAME = { spring: '🌸 봄', summer: '☀️ 여름', autumn: '🍁 가을', winter: '❄️ 겨울' };
+const PROP_THEME = {};
+for (const id of ['palm', 'parasol', 'sandcastle', 'beachball', 'surfboard', 'sunbed', 'shell', 'float']) PROP_THEME[id] = 'beach';
+for (const id of ['dogbed', 'sofa', 'ball', 'bowl', 'bone', 'tower', 'tunnel', 'plant']) PROP_THEME[id] = 'cafe';
+export const propTheme = (id) => PROP_THEME[id] ?? 'garden';
 
 // 동물 무리(키메라는 첫 부위 종): 새는 높은 데 앉고, 원숭이는 나무를 타고, 물을 좋아하는 동물은 연못에 들어가고, 풀 먹는 동물은 꽃밭을 뜯고, 덩치는 나무를 들이받음
 const GROUP = {
@@ -33,14 +51,40 @@ export const PROP_ACTS = {
   fountain: [{ act: 'perch', who: ['bird'], w: 3, max: 1 }, { act: 'drink', w: 4 }],
   nest: [{ act: 'brood', who: ['bird'], w: 7, max: 1 }, { act: 'peek', w: 2 }],
   feed: [{ act: 'eat', w: 5 }],
+  pine: [{ act: 'perch', who: ['bird', 'climb'], w: 6, max: 2 }, { act: 'nap', w: 3 }],
+  rock: [{ act: 'perch', who: ['bird'], w: 3, max: 1 }, { act: 'rest', w: 4, max: 1 }, { act: 'sniff', w: 1 }],
+  bench: [{ act: 'rest', w: 5, max: 2 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  swing: [{ act: 'swing', w: 6, max: 1 }],
+  mushroom: [{ act: 'sniff', w: 4 }, { act: 'peek', w: 2 }],
+  bamboo: [{ act: 'perch', who: ['bird', 'climb'], w: 5, max: 2 }, { act: 'graze', who: ['graze'], w: 3 }, { act: 'sniff', w: 2 }],
+  stump: [{ act: 'rest', w: 4, max: 1 }, { act: 'perch', who: ['bird'], w: 3, max: 1 }],
+  hay: [{ act: 'graze', who: ['graze'], w: 6 }, { act: 'nap', w: 3 }],
+  palm: [{ act: 'perch', who: ['bird', 'climb'], w: 6, max: 2 }, { act: 'shake', who: ['big'], w: 3, max: 1 }, { act: 'nap', w: 2 }],
+  parasol: [{ act: 'nap', w: 6 }],
+  sandcastle: [{ act: 'peek', w: 4 }, { act: 'sniff', w: 2 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  beachball: [{ act: 'kick', w: 6, max: 1 }],
+  surfboard: [{ act: 'rest', w: 4, max: 1 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  sunbed: [{ act: 'rest', w: 6, max: 1 }],
+  shell: [{ act: 'peek', w: 4 }, { act: 'sniff', w: 3 }],
+  float: [{ act: 'rest', w: 5, max: 1 }],
+  dogbed: [{ act: 'rest', w: 7, max: 1 }],
+  sofa: [{ act: 'rest', w: 5, max: 2 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  ball: [{ act: 'kick', w: 7, max: 1 }],
+  bowl: [{ act: 'eat', w: 5 }, { act: 'drink', w: 3, max: 1 }],
+  bone: [{ act: 'eat', w: 6, max: 1 }],
+  tower: [{ act: 'perch', w: 6, max: 2 }, { act: 'rest', w: 3, max: 1 }],
+  tunnel: [{ act: 'peek', w: 5 }, { act: 'cross', w: 4, max: 1 }],
+  plant: [{ act: 'sniff', w: 4 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
 };
+/** 하늘에 띄운 소품(나무 위 둥지 등)에서는 날아오르는 행동만 */
+export const AIR_ACTS = ['perch', 'brood'];
 /** 그 동물이 그 소품에서 할 수 있는 행동 목록 */
 export function propActsFor(animal, propId) {
   return (PROP_ACTS[propId] ?? []).filter((a) => !a.who || a.who.some((g) => inGroup(animal, g)));
 }
 /** 무게대로 하나 고름. free(행동 정보) = 자리가 남았는가(없으면 다 됨). 할 게 없으면 null */
-export function pickPropAct(animal, propId, rnd = Math.random, free = () => true) {
-  const list = propActsFor(animal, propId).filter((a) => free(a));
+export function pickPropAct(animal, propId, rnd = Math.random, free = () => true, aerial = false) {
+  const list = propActsFor(animal, propId).filter((a) => free(a) && (!aerial || AIR_ACTS.includes(a.act)));
   const total = list.reduce((n, a) => n + a.w, 0);
   if (!total) return null;
   let t = rnd() * total;
@@ -48,7 +92,7 @@ export function pickPropAct(animal, propId, rnd = Math.random, free = () => true
   return list[list.length - 1];
 }
 
-export const gcfgGarden = (data) => ({ starsPerSlot: 3, maxSlots: 10, maxProps: 16, petXp: 1, petDaily: 10, propChance: 0.35, ...(data?.config?.garden ?? {}) });
+export const gcfgGarden = (data) => ({ starsPerSlot: 3, maxSlots: 10, maxProps: 40, maxPages: 4, pageCosts: [60, 100, 150], seasonCost: 40, themeCost: 80, petXp: 1, petDaily: 10, propChance: 0.35, ...(data?.config?.garden ?? {}) });
 
 /** 동산에 둘 수 있는 동물 수: 처음 1마리, 별 starsPerSlot개마다 +1, 최대 maxSlots */
 export function gardenSlots(save, data) {
@@ -68,7 +112,42 @@ export function gardenOf(save) {
   g.animals = Array.isArray(g.animals) ? g.animals.filter((a) => a && typeof a.id === 'string' && typeof a.stage === 'string') : [];
   g.props = Array.isArray(g.props) ? g.props.filter((p) => p && GARDEN_PROPS.includes(p.id) && Number.isFinite(p.x) && Number.isFinite(p.y)) : [];
   g.pets ??= {};
+  g.pages = Math.max(1, Math.min(4, Math.floor(Number(g.pages) || 1)));
+  const o = (g.owned ??= {});
+  o.themes = [...new Set(['garden', ...(Array.isArray(o.themes) ? o.themes : [])])].filter((t) => THEMES.includes(t));
+  o.seasons = [...new Set(['spring', ...(Array.isArray(o.seasons) ? o.seasons : [])])].filter((t) => SEASONS.includes(t));
+  if (!o.themes.includes(g.theme)) g.theme = 'garden';
+  if (!o.seasons.includes(g.season)) g.season = 'spring';
   return g;
+}
+
+// ---------- 상점(2026-12-06): 땅 넓히기 · 계절 · 테마 — 에센스로 삼 ----------
+export const propOwned = (save, id) => gardenOf(save).owned.themes.includes(propTheme(id));
+/** 다음 땅 값(다 열렸으면 0) */
+export function nextPageCost(save, data) {
+  const g = gardenOf(save), c = gcfgGarden(data);
+  return g.pages >= c.maxPages ? 0 : (c.pageCosts[g.pages - 1] ?? c.pageCosts[c.pageCosts.length - 1]);
+}
+const pay = (save, cost) => { if ((save.essence ?? 0) < cost) return false; save.essence -= cost; return true; };
+export function buyPage(save, data) {
+  const g = gardenOf(save), cost = nextPageCost(save, data);
+  if (!cost) return { ok: false, reason: 'max' };
+  if (!pay(save, cost)) return { ok: false, reason: 'essence', cost };
+  g.pages += 1;
+  return { ok: true, cost, pages: g.pages };
+}
+/** 테마·계절: 가졌으면 바꿔 쓰고, 없으면 사서 바로 씀 */
+export function useTheme(save, data, id) {
+  const g = gardenOf(save);
+  if (!THEMES.includes(id)) return { ok: false, reason: 'unknown' };
+  if (!g.owned.themes.includes(id)) { const cost = gcfgGarden(data).themeCost; if (!pay(save, cost)) return { ok: false, reason: 'essence', cost }; g.owned.themes.push(id); g.theme = id; return { ok: true, bought: true, cost }; }
+  g.theme = id; return { ok: true, bought: false };
+}
+export function useSeason(save, data, id) {
+  const g = gardenOf(save);
+  if (!SEASONS.includes(id)) return { ok: false, reason: 'unknown' };
+  if (!g.owned.seasons.includes(id)) { const cost = gcfgGarden(data).seasonCost; if (!pay(save, cost)) return { ok: false, reason: 'essence', cost }; g.owned.seasons.push(id); g.season = id; return { ok: true, bought: true, cost }; }
+  g.season = id; return { ok: true, bought: false };
 }
 
 /** 도감에서 고를 수 있는 동물: 만난 종(어린·성장기·성체), 신화급을 만났으면 신화급, 만든 키메라 */
@@ -103,6 +182,7 @@ export function removeGardenAnimal(save, key) {
 export function addProp(save, data, id, x, y) {
   const g = gardenOf(save);
   if (!GARDEN_PROPS.includes(id)) return { ok: false, reason: 'unknown' };
+  if (!propOwned(save, id)) return { ok: false, reason: 'locked' };
   if (g.props.length >= gcfgGarden(data).maxProps) return { ok: false, reason: 'full' };
   g.props.push({ id, x: Math.round(x), y: Math.round(y) });
   return { ok: true, index: g.props.length - 1 };

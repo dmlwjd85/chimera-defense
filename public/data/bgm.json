@@ -185,6 +185,32 @@
     117.481
    ],
    "xfade": 1.997
+  },
+  "garden": {
+   "file": "garden",
+   "ko": "무릉도원 · 복숭아꽃 연못",
+   "title": "Petals on the Still Pond",
+   "src": "제미나이 앱 Lyria (2026-12-06)",
+   "seconds": 118.886,
+   "bytes": 831237,
+   "cut": [
+    4.644,
+    123.53
+   ],
+   "xfade": 2.8
+  },
+  "garden-beach": {
+   "file": "garden-beach",
+   "ko": "무릉도원 · 여름 바닷가",
+   "title": "Barefoot On The Shore",
+   "src": "제미나이 앱 Lyria (2026-12-06)",
+   "seconds": 97.942,
+   "bytes": 759988,
+   "cut": [
+    3.483,
+    101.425
+   ],
+   "xfade": 2.647
   }
  }
 }

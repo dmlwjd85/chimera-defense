@@ -8,24 +8,33 @@ import { totalStars } from './meta.js';
 export const GARDEN_PROPS = ['pavilion', 'peach', 'pond', 'lantern', 'flowers', 'bridge', 'drum', 'bell', 'fountain', 'nest', 'feed',
   'pine', 'rock', 'bench', 'swing', 'mushroom', 'bamboo', 'stump', 'hay',
   'palm', 'parasol', 'sandcastle', 'beachball', 'surfboard', 'sunbed', 'shell', 'float',
-  'dogbed', 'sofa', 'ball', 'bowl', 'bone', 'tower', 'tunnel', 'plant'];
+  'dogbed', 'sofa', 'ball', 'bowl', 'bone', 'tower', 'tunnel', 'plant',
+  'bookshelf', 'armchair', 'beanbag', 'cushions', 'rug', 'lamp', 'books', 'desk'];
 export const PROP_NAME = { pavilion: '정자', peach: '복숭아나무', pond: '연못', lantern: '석등', flowers: '꽃밭', bridge: '돌다리', drum: '북', bell: '종', fountain: '샘물', nest: '둥지', feed: '먹이 자루',
   pine: '소나무', rock: '바위', bench: '벤치', swing: '그네', mushroom: '버섯', bamboo: '대나무', stump: '그루터기', hay: '건초더미',
   palm: '야자수', parasol: '파라솔', sandcastle: '모래성', beachball: '비치볼', surfboard: '서핑보드', sunbed: '선베드', shell: '조개', float: '튜브',
-  dogbed: '강아지 쿠션', sofa: '소파', ball: '공', bowl: '밥그릇', bone: '뼈다귀', tower: '놀이탑', tunnel: '터널', plant: '화분' };
+  dogbed: '강아지 쿠션', sofa: '소파', ball: '공', bowl: '밥그릇', bone: '뼈다귀', tower: '놀이탑', tunnel: '터널', plant: '화분',
+  bookshelf: '책장', armchair: '안락의자', beanbag: '빈백', cushions: '쿠션 더미', rug: '카펫', lamp: '스탠드', books: '책 더미', desk: '독서대' };
 /** 소품 그림 열쇠(manifest.json) — 새 소품은 garden-<id> */
 export const PROP_ART = { drum: 'relic-war_drum', bell: 'relic-sentry_bell', fountain: 'relic-mana_spring', nest: 'relic-twin_egg', feed: 'relic-feed_bag' };
 for (const id of GARDEN_PROPS) PROP_ART[id] ??= `garden-${id}`;
 
 // 테마·계절(2026-12-06 사용자 "봄여름가을겨울 날씨 바꾸는 것도 구매 · 바닷가 테마 애견카페 테마"): 무릉도원·봄은 처음부터, 나머지는 에센스로 삼
-export const THEMES = ['garden', 'beach', 'cafe'];
-export const THEME_NAME = { garden: '🍑 무릉도원', beach: '🏖️ 바닷가', cafe: '🐶 애견카페' };
-export const THEME_BG = { garden: 'bg-garden', beach: 'bg-garden-beach', cafe: 'bg-garden-cafe' };
+export const THEMES = ['garden', 'beach', 'cafe', 'library'];
+export const THEME_NAME = { garden: '🍑 무릉도원', beach: '🏖️ 바닷가', cafe: '🐶 애견카페', library: '📚 도서관' };
+export const THEME_BG = { garden: 'bg-garden', beach: 'bg-garden-beach', cafe: 'bg-garden-cafe', library: 'bg-garden-library' };
+/** 테마 노래(2026-12-06 사용자 "bgm도 테마에 맞게 바꿔주고 고를 수 있게, 제미나이로") — bgm.json 곡 이름 */
+export const THEME_MUSIC = { garden: 'garden', beach: 'garden-beach', cafe: 'garden-cafe', library: 'garden-library' };
+export const MUSIC_NAME = { garden: '🌸 복숭아꽃 연못', 'garden-beach': '🌊 여름 바닷가', 'garden-cafe': '☕ 카페 재즈', 'garden-library': '📖 조용한 책장' };
+/** 지금 틀 곡: 고른 곡(g.music)이 있으면 그것, 없으면 테마 곡 */
+export const gardenMusic = (g) => (g.music && MUSIC_NAME[g.music] ? g.music : THEME_MUSIC[g.theme] ?? 'garden');
+export function setGardenMusic(save, id) { const g = gardenOf(save); g.music = id && MUSIC_NAME[id] ? id : null; return gardenMusic(g); }
 export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 export const SEASON_NAME = { spring: '🌸 봄', summer: '☀️ 여름', autumn: '🍁 가을', winter: '❄️ 겨울' };
 const PROP_THEME = {};
 for (const id of ['palm', 'parasol', 'sandcastle', 'beachball', 'surfboard', 'sunbed', 'shell', 'float']) PROP_THEME[id] = 'beach';
 for (const id of ['dogbed', 'sofa', 'ball', 'bowl', 'bone', 'tower', 'tunnel', 'plant']) PROP_THEME[id] = 'cafe';
+for (const id of ['bookshelf', 'armchair', 'beanbag', 'cushions', 'rug', 'lamp', 'books', 'desk']) PROP_THEME[id] = 'library';
 export const propTheme = (id) => PROP_THEME[id] ?? 'garden';
 
 // 동물 무리(키메라는 첫 부위 종): 새는 높은 데 앉고, 원숭이는 나무를 타고, 물을 좋아하는 동물은 연못에 들어가고, 풀 먹는 동물은 꽃밭을 뜯고, 덩치는 나무를 들이받음
@@ -75,6 +84,14 @@ export const PROP_ACTS = {
   tower: [{ act: 'perch', w: 6, max: 2 }, { act: 'rest', w: 3, max: 1 }],
   tunnel: [{ act: 'peek', w: 5 }, { act: 'cross', w: 4, max: 1 }],
   plant: [{ act: 'sniff', w: 4 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  bookshelf: [{ act: 'perch', who: ['bird', 'climb'], w: 4, max: 2 }, { act: 'read', w: 4 }],
+  armchair: [{ act: 'rest', w: 6, max: 1 }],
+  beanbag: [{ act: 'rest', w: 7, max: 1 }],
+  cushions: [{ act: 'rest', w: 6, max: 1 }, { act: 'nap', w: 2 }],
+  rug: [{ act: 'nap', w: 5 }, { act: 'read', w: 3 }],
+  lamp: [{ act: 'warm', w: 3 }, { act: 'read', w: 4 }],
+  books: [{ act: 'read', w: 6 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
+  desk: [{ act: 'read', w: 6, max: 1 }, { act: 'perch', who: ['bird'], w: 2, max: 1 }],
 };
 /** 하늘에 띄운 소품(나무 위 둥지 등)에서는 날아오르는 행동만 */
 export const AIR_ACTS = ['perch', 'brood'];
@@ -121,6 +138,7 @@ export function gardenOf(save) {
   for (const t of Object.keys(g.layouts)) { if (!THEMES.includes(t) || !Array.isArray(g.layouts[t])) delete g.layouts[t]; else g.layouts[t] = g.layouts[t].filter(okProp); }
   if (!o.themes.includes(g.theme)) g.theme = 'garden';
   if (!o.seasons.includes(g.season)) g.season = 'spring';
+  if (g.music != null && !MUSIC_NAME[g.music]) g.music = null;
   return g;
 }
 

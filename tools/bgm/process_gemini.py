@@ -34,6 +34,11 @@ TITLES = {
     'stage-11': ('11 · 땅속 길', 'Underground Prowl'),
     'stage-12': ('12 · 지구의 심장', 'Beneath the Mantle'),
     'boss': ('보스 전투·덱 대결', 'Strike of the Sovereign'),
+    # 무릉도원 테마 곡(2026-12-06)
+    'garden': ('무릉도원 · 복숭아꽃 연못', 'Petals on the Still Pond'),
+    'garden-beach': ('무릉도원 · 여름 바닷가', 'Barefoot On The Shore'),
+    'garden-cafe': ('무릉도원 · 카페 재즈', 'Sunbeams on the Rug'),
+    'garden-library': ('무릉도원 · 조용한 책장', 'Gold Leaf Solitude'),
 }
 ORDER = list(TITLES)
 

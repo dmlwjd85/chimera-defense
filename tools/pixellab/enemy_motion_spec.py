@@ -36,7 +36,7 @@ E = {
  'zombie':   ('a chibi green zombie wild boar with stitched scars, on four legs', 112, False,
               'lurches forward and snaps a big bite with its tusked jaw at the enemy in front of it, then staggers back to the start pose', None),
  'wisp':     ('a chibi blue flame spirit with a grinning face, floating', 80, True, None, None),
- 'boss_boar':  ('a big chibi boar king in gold-and-iron armor with a small crown', 176, False,
+ 'boss_boar':  ('a giant black wild boar standing on four legs, with a cloak of tangled dark green vines, big ivory tusks and glowing red eyes', 176, False,
                 'winds up and slams a huge armored fist forward in a heavy punch, leaning its whole body into it, then returns to the start pose',
                 'stamps one foot hard, then lowers its head with tusks pointed forward and leans far forward ready to charge, then returns to the start pose'),
  'boss_bat':   ('a big chibi bat king with a gold crown and a red collar, flying', 176, True, None,
@@ -99,6 +99,26 @@ def jobs(ids):
 # 장 빼기(검수 2026-11-26): PixelLab이 덧그린 번쩍임·휘두름 자국이 있는 장은 빼고 씀(새 장을 만들지 않음).
 # 번호 = 주문 결과 f01부터 0. 쓰러짐은 뺀 뒤 가장 낮게 누운 장에서 멈춤.
 DROP = {
+    # boss_boar 새 그림(2026-12-06)
+    ('boss_boar', 'a1'): [2, 3],
+    ('boss_boar', 'hit'): [0, 1],
+    ('boss_boar', 'down'): [1, 2],
+    ('boss_boar_t1', 'a1'): [2, 3],
+    ('boss_boar_t1', 'hit'): [0, 1],
+    ('boss_boar_t1', 'down'): [1, 2],
+    ('boss_boar_t2', 'a1'): [2, 3],
+    ('boss_boar_t2', 'hit'): [0, 1],
+    ('boss_boar_t2', 'down'): [1, 2],
+    # boss_boar 새 그림(2026-12-06)
+    # boss_bat 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    ('boss_shadow', 'walk'): [1, 6],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
     # boss_gate 새 그림(2026-12-06)
     # boss_witch 새 그림(2026-12-06)
     # boss_shadow 새 그림(2026-12-06)

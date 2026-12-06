@@ -2,37 +2,47 @@
  "species": "en_boss_boar_t1",
  "motions": {
   "adult_a1": {
-   "n": 8,
-   "max|h%|": 18.4,
-   "foot±": 16
+   "n": 6,
+   "max|h%|": 6.5,
+   "foot±": 0
   },
   "adult_down": {
-   "n": 7,
-   "max|h%|": 28.1,
-   "foot±": 4
+   "n": 4,
+   "max|h%|": 33.3,
+   "foot±": 1
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 5.3,
+   "max|h%|": 5.4,
    "foot±": 0
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 1.1,
+   "foot±": 2
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 1.8,
+   "max|h%|": 2.2,
    "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.1,
+   "foot±": 2
   }
  },
  "main": {
   "sheet": [
    2048,
-   251
+   192
   ],
   "box": [
-   142,
-   156
+   135,
+   102
   ],
-  "frames": 27,
+  "frames": 32,
   "colors": 16,
-  "px": 514048
+  "px": 393216
  }
 }

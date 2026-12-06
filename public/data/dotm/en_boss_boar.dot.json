@@ -9,319 +9,279 @@
  "cols": 1,
  "anchorX": 69,
  "palette": [
-  "#13040a",
+  "#06030f",
+  "#110d10",
   "#291a1f",
-  "#363b28",
-  "#452a2a",
-  "#454e2d",
-  "#576833",
-  "#603a30",
-  "#7c524b",
-  "#875f33",
-  "#8e6e57",
-  "#b2615c",
-  "#b2853e",
-  "#b89879",
-  "#dbab4c",
-  "#e01125",
-  "#e8d7aa"
+  "#403b27",
+  "#453537",
+  "#504243",
+  "#504b2e",
+  "#602e46",
+  "#62504e",
+  "#6c5f58",
+  "#6c6544",
+  "#926a65",
+  "#b18b76",
+  "#d8b89b",
+  "#df2142",
+  "#f2d7ba"
  ],
  "rects": {
   "en_boss_boar_adult_a1_00": [
-   908,
-   163,
-   108,
-   102,
-   -52,
-   -102
+   1754,
+   0,
+   115,
+   92,
+   -58,
+   -92
   ],
   "en_boss_boar_adult_a1_01": [
-   1240,
-   163,
-   104,
+   470,
    100,
-   -50,
-   -100
+   117,
+   91,
+   -59,
+   -91
   ],
   "en_boss_boar_adult_a1_02": [
-   853,
    0,
-   125,
-   109,
-   -66,
-   -110
-  ],
-  "en_boss_boar_adult_a1_03": [
-   609,
-   0,
-   114,
-   116,
-   -66,
-   -129
-  ],
-  "en_boss_boar_adult_a1_04": [
-   979,
    0,
    117,
-   109,
-   -69,
-   -121
+   99,
+   -59,
+   -99
   ],
-  "en_boss_boar_adult_a1_05": [
-   724,
-   0,
-   128,
-   115,
-   -74,
-   -127
-  ],
-  "en_boss_boar_adult_a1_06": [
-   1097,
-   0,
-   126,
-   109,
-   -70,
-   -114
-  ],
-  "en_boss_boar_adult_a1_07": [
-   1683,
-   0,
-   116,
-   106,
-   -62,
-   -106
-  ],
-  "en_boss_boar_adult_down_00": [
-   563,
-   163,
-   116,
-   104,
-   -60,
-   -104
-  ],
-  "en_boss_boar_adult_down_01": [
-   477,
-   0,
-   131,
+  "en_boss_boar_adult_a1_03": [
    118,
-   -65,
-   -118
+   0,
+   120,
+   97,
+   -62,
+   -97
   ],
-  "en_boss_boar_adult_down_02": [
-   1469,
-   163,
-   133,
+  "en_boss_boar_adult_a1_04": [
+   239,
+   0,
+   120,
    95,
-   -69,
-   -98
-  ],
-  "en_boss_boar_adult_down_03": [
-   131,
-   270,
-   129,
-   73,
-   -61,
-   -72
-  ],
-  "en_boss_boar_adult_down_04": [
-   261,
-   270,
-   133,
-   60,
    -62,
-   -57
-  ],
-  "en_boss_boar_adult_el_00": [
-   1800,
-   0,
-   109,
-   106,
-   -55,
-   -106
-  ],
-  "en_boss_boar_adult_el_01": [
-   1017,
-   163,
-   112,
-   102,
-   -56,
-   -102
-  ],
-  "en_boss_boar_adult_el_02": [
-   1603,
-   163,
-   118,
-   94,
-   -58,
    -95
   ],
-  "en_boss_boar_adult_el_03": [
-   1722,
-   163,
-   122,
+  "en_boss_boar_adult_a1_05": [
+   945,
+   0,
+   118,
+   93,
+   -59,
+   -93
+  ],
+  "en_boss_boar_adult_down_00": [
+   1870,
+   0,
+   121,
    92,
-   -61,
+   -62,
    -92
+  ],
+  "en_boss_boar_adult_down_01": [
+   1409,
+   100,
+   134,
+   73,
+   -64,
+   -73
+  ],
+  "en_boss_boar_adult_down_02": [
+   1544,
+   100,
+   135,
+   65,
+   -64,
+   -64
+  ],
+  "en_boss_boar_adult_down_03": [
+   1680,
+   100,
+   135,
+   62,
+   -64,
+   -61
+  ],
+  "en_boss_boar_adult_el_00": [
+   588,
+   100,
+   118,
+   91,
+   -60,
+   -91
+  ],
+  "en_boss_boar_adult_el_01": [
+   821,
+   100,
+   120,
+   89,
+   -63,
+   -89
+  ],
+  "en_boss_boar_adult_el_02": [
+   942,
+   100,
+   116,
+   89,
+   -61,
+   -89
+  ],
+  "en_boss_boar_adult_el_03": [
+   1178,
+   100,
+   114,
+   88,
+   -59,
+   -88
   ],
   "en_boss_boar_adult_el_04": [
-   0,
-   270,
-   130,
-   90,
-   -69,
-   -90
+   1293,
+   100,
+   115,
+   88,
+   -60,
+   -88
   ],
   "en_boss_boar_adult_el_05": [
-   1845,
-   163,
-   128,
-   92,
-   -69,
-   -92
+   1059,
+   100,
+   118,
+   89,
+   -61,
+   -89
   ],
   "en_boss_boar_adult_el_06": [
-   1345,
-   163,
-   123,
-   98,
-   -66,
-   -98
+   0,
+   100,
+   119,
+   92,
+   -62,
+   -92
   ],
   "en_boss_boar_adult_el_07": [
-   680,
-   163,
-   115,
-   104,
-   -61,
-   -104
+   1064,
+   0,
+   116,
+   93,
+   -58,
+   -93
   ],
   "en_boss_boar_adult_hit_00": [
-   0,
-   0,
-   111,
-   162,
-   -57,
-   -162
+   120,
+   100,
+   115,
+   92,
+   -56,
+   -92
   ],
   "en_boss_boar_adult_hit_01": [
-   112,
+   1181,
    0,
    115,
-   162,
-   -61,
-   -162
-  ],
-  "en_boss_boar_adult_hit_02": [
-   228,
-   0,
-   127,
-   156,
-   -61,
-   -156
-  ],
-  "en_boss_boar_adult_hit_03": [
-   1130,
-   163,
-   109,
-   102,
-   -55,
-   -102
+   93,
+   -58,
+   -93
   ],
   "en_boss_boar_adult_idle_00": [
-   1910,
-   0,
-   107,
-   106,
-   -53,
-   -106
+   236,
+   100,
+   117,
+   92,
+   -59,
+   -92
   ],
   "en_boss_boar_adult_idle_01": [
-   0,
-   163,
-   107,
-   106,
-   -53,
-   -107
+   707,
+   100,
+   113,
+   91,
+   -55,
+   -91
   ],
   "en_boss_boar_adult_idle_02": [
-   1224,
-   0,
-   107,
-   108,
-   -53,
-   -108
+   354,
+   100,
+   115,
+   92,
+   -57,
+   -92
   ],
   "en_boss_boar_adult_idle_03": [
-   108,
-   163,
-   107,
-   106,
-   -53,
-   -106
+   1297,
+   0,
+   116,
+   93,
+   -58,
+   -93
   ],
   "en_boss_boar_adult_walk_00": [
-   796,
-   163,
-   111,
-   103,
-   -56,
-   -105
+   360,
+   0,
+   116,
+   94,
+   -57,
+   -94
   ],
   "en_boss_boar_adult_walk_01": [
-   324,
-   163,
+   477,
+   0,
    115,
-   105,
-   -57,
-   -107
+   94,
+   -56,
+   -94
   ],
   "en_boss_boar_adult_walk_02": [
-   1332,
+   1414,
    0,
-   120,
-   107,
-   -59,
-   -109
+   112,
+   93,
+   -54,
+   -93
   ],
   "en_boss_boar_adult_walk_03": [
-   356,
+   1527,
    0,
-   120,
-   137,
-   -58,
-   -137
+   109,
+   93,
+   -51,
+   -93
   ],
   "en_boss_boar_adult_walk_04": [
-   440,
-   163,
-   122,
-   105,
-   -60,
-   -105
+   593,
+   0,
+   111,
+   94,
+   -53,
+   -94
   ],
   "en_boss_boar_adult_walk_05": [
-   1453,
+   705,
    0,
-   120,
-   107,
-   -61,
-   -107
+   118,
+   94,
+   -59,
+   -96
   ],
   "en_boss_boar_adult_walk_06": [
-   1574,
+   824,
    0,
-   108,
-   107,
-   -50,
-   -107
+   120,
+   94,
+   -62,
+   -94
   ],
   "en_boss_boar_adult_walk_07": [
-   216,
-   163,
-   107,
-   106,
-   -53,
-   -106
+   1637,
+   0,
+   116,
+   93,
+   -58,
+   -93
   ]
  },
  "frames": [
@@ -331,13 +291,10 @@
   "en_boss_boar_adult_a1_03",
   "en_boss_boar_adult_a1_04",
   "en_boss_boar_adult_a1_05",
-  "en_boss_boar_adult_a1_06",
-  "en_boss_boar_adult_a1_07",
   "en_boss_boar_adult_down_00",
   "en_boss_boar_adult_down_01",
   "en_boss_boar_adult_down_02",
   "en_boss_boar_adult_down_03",
-  "en_boss_boar_adult_down_04",
   "en_boss_boar_adult_el_00",
   "en_boss_boar_adult_el_01",
   "en_boss_boar_adult_el_02",
@@ -348,8 +305,6 @@
   "en_boss_boar_adult_el_07",
   "en_boss_boar_adult_hit_00",
   "en_boss_boar_adult_hit_01",
-  "en_boss_boar_adult_hit_02",
-  "en_boss_boar_adult_hit_03",
   "en_boss_boar_adult_idle_00",
   "en_boss_boar_adult_idle_01",
   "en_boss_boar_adult_idle_02",
@@ -375,19 +330,19 @@
  ],
  "sets": {
   "adult": {
-   "top": 54,
+   "top": 6,
    "attack": {
     "frames": [
      "en_boss_boar_adult_a1_00",
+     "en_boss_boar_adult_a1_01",
      "en_boss_boar_adult_a1_02",
      "en_boss_boar_adult_a1_04",
-     "en_boss_boar_adult_a1_05",
-     "en_boss_boar_adult_a1_07"
+     "en_boss_boar_adult_a1_05"
     ],
     "durs": [
      0.059,
+     0.104,
      0.065,
-     0.049,
      0.049,
      0.049
     ],
@@ -408,8 +363,8 @@
      "en_boss_boar_adult_down_01",
      "en_boss_boar_adult_down_02",
      "en_boss_boar_adult_down_03",
-     "en_boss_boar_adult_down_04",
-     "en_boss_boar_adult_down_04"
+     "en_boss_boar_adult_down_03",
+     "en_boss_boar_adult_down_03"
     ],
     "durs": [
      0.08,
@@ -460,8 +415,8 @@
    "hit": {
     "frames": [
      "en_boss_boar_adult_hit_00",
-     "en_boss_boar_adult_hit_02",
-     "en_boss_boar_adult_hit_03"
+     "en_boss_boar_adult_hit_00",
+     "en_boss_boar_adult_hit_01"
     ],
     "durs": [
      0.06,

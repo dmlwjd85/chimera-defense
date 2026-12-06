@@ -116,6 +116,9 @@ export function gardenOf(save) {
   const o = (g.owned ??= {});
   o.themes = [...new Set(['garden', ...(Array.isArray(o.themes) ? o.themes : [])])].filter((t) => THEMES.includes(t));
   o.seasons = [...new Set(['spring', ...(Array.isArray(o.seasons) ? o.seasons : [])])].filter((t) => SEASONS.includes(t));
+  const okProp = (p) => p && GARDEN_PROPS.includes(p.id) && Number.isFinite(p.x) && Number.isFinite(p.y);
+  g.layouts = g.layouts && typeof g.layouts === 'object' ? g.layouts : {};
+  for (const t of Object.keys(g.layouts)) { if (!THEMES.includes(t) || !Array.isArray(g.layouts[t])) delete g.layouts[t]; else g.layouts[t] = g.layouts[t].filter(okProp); }
   if (!o.themes.includes(g.theme)) g.theme = 'garden';
   if (!o.seasons.includes(g.season)) g.season = 'spring';
   return g;
@@ -137,11 +140,20 @@ export function buyPage(save, data) {
   return { ok: true, cost, pages: g.pages };
 }
 /** 테마·계절: 가졌으면 바꿔 쓰고, 없으면 사서 바로 씀 */
+/** 테마마다 소품 배치가 따로(2026-12-06 사용자 "무릉도원에 설치한 오브젝트들이 다른 테마에 따라왔는데 수정해줘"):
+ *  지금 테마의 소품은 g.props, 다른 테마 것은 g.layouts[테마]에 보관했다가 바꿀 때 서로 맞바꿈 */
+function switchLayout(g, id) {
+  if (g.theme === id) return;
+  g.layouts[g.theme] = g.props;
+  g.props = g.layouts[id] ?? [];
+  delete g.layouts[id];
+  g.theme = id;
+}
 export function useTheme(save, data, id) {
   const g = gardenOf(save);
   if (!THEMES.includes(id)) return { ok: false, reason: 'unknown' };
-  if (!g.owned.themes.includes(id)) { const cost = gcfgGarden(data).themeCost; if (!pay(save, cost)) return { ok: false, reason: 'essence', cost }; g.owned.themes.push(id); g.theme = id; return { ok: true, bought: true, cost }; }
-  g.theme = id; return { ok: true, bought: false };
+  if (!g.owned.themes.includes(id)) { const cost = gcfgGarden(data).themeCost; if (!pay(save, cost)) return { ok: false, reason: 'essence', cost }; g.owned.themes.push(id); switchLayout(g, id); return { ok: true, bought: true, cost }; }
+  switchLayout(g, id); return { ok: true, bought: false };
 }
 export function useSeason(save, data, id) {
   const g = gardenOf(save);

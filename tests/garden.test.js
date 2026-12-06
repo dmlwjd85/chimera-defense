@@ -128,3 +128,16 @@ test('무릉도원 상점(2026-12-06): 땅 3칸 더 · 계절 · 테마를 에�
   assert.equal(G.pickPropAct({ id: 'dog' }, 'nest', () => 0, () => true, true), null);
   assert.equal(G.pickPropAct({ id: 'crow' }, 'nest', () => 0, () => true, true).act, 'brood');
 });
+
+test('무릉도원 테마마다 소품 배치가 따로(바꾸면 그 테마 배치로, 돌아오면 원래대로)', () => {
+  const s = withStars(0); s.essence = 1000;
+  assert.ok(G.addProp(s, D, 'peach', 300, 500).ok);
+  assert.ok(G.useTheme(s, D, 'beach').ok);
+  assert.equal(s.garden.props.length, 0);
+  assert.ok(G.addProp(s, D, 'palm', 400, 520).ok);
+  assert.ok(G.useTheme(s, D, 'garden').ok);
+  assert.deepEqual(s.garden.props.map((p) => p.id), ['peach']);
+  assert.ok(G.useTheme(s, D, 'beach').ok);
+  assert.deepEqual(s.garden.props.map((p) => p.id), ['palm']);
+  G.gardenOf(s); assert.deepEqual(s.garden.layouts.garden.map((p) => p.id), ['peach']);
+});

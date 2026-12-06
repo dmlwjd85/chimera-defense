@@ -44,15 +44,15 @@
    -94
   ],
   "en_boss_gate_t1_adult_a1_02": [
+   1840,
    0,
-   97,
    121,
    90,
    -59,
    -90
   ],
   "en_boss_gate_t1_adult_a1_03": [
-   228,
+   106,
    97,
    124,
    89,
@@ -60,7 +60,7 @@
    -89
   ],
   "en_boss_gate_t1_adult_a1_04": [
-   353,
+   231,
    97,
    124,
    89,
@@ -124,7 +124,7 @@
    -95
   ],
   "en_boss_gate_t1_adult_down_04": [
-   793,
+   671,
    97,
    128,
    82,
@@ -132,7 +132,7 @@
    -81
   ],
   "en_boss_gate_t1_adult_down_05": [
-   922,
+   800,
    97,
    142,
    54,
@@ -140,7 +140,7 @@
    -53
   ],
   "en_boss_gate_t1_adult_down_06": [
-   1065,
+   943,
    97,
    146,
    46,
@@ -156,7 +156,7 @@
    -92
   ],
   "en_boss_gate_t1_adult_el_01": [
-   478,
+   356,
    97,
    105,
    89,
@@ -164,7 +164,7 @@
    -89
   ],
   "en_boss_gate_t1_adult_el_02": [
-   689,
+   567,
    97,
    103,
    88,
@@ -172,7 +172,7 @@
    -88
   ],
   "en_boss_gate_t1_adult_el_03": [
-   584,
+   462,
    97,
    104,
    89,
@@ -180,7 +180,7 @@
    -89
   ],
   "en_boss_gate_t1_adult_el_04": [
-   122,
+   0,
    97,
    105,
    90,
@@ -220,14 +220,6 @@
    -92
   ],
   "en_boss_gate_t1_adult_idle_01": [
-   1840,
-   0,
-   111,
-   91,
-   -54,
-   -91
-  ],
-  "en_boss_gate_t1_adult_idle_02": [
    1159,
    0,
    115,
@@ -235,7 +227,7 @@
    -55,
    -93
   ],
-  "en_boss_gate_t1_adult_idle_03": [
+  "en_boss_gate_t1_adult_idle_02": [
    1275,
    0,
    113,
@@ -270,14 +262,12 @@
   "en_boss_gate_t1_adult_el_07",
   "en_boss_gate_t1_adult_idle_00",
   "en_boss_gate_t1_adult_idle_01",
-  "en_boss_gate_t1_adult_idle_02",
-  "en_boss_gate_t1_adult_idle_03"
+  "en_boss_gate_t1_adult_idle_02"
  ],
  "standing": [
   "en_boss_gate_t1_adult_idle_00",
   "en_boss_gate_t1_adult_idle_01",
-  "en_boss_gate_t1_adult_idle_02",
-  "en_boss_gate_t1_adult_idle_03"
+  "en_boss_gate_t1_adult_idle_02"
  ],
  "attacks": [
   "attack",
@@ -375,8 +365,8 @@
     "frames": [
      "en_boss_gate_t1_adult_idle_00",
      "en_boss_gate_t1_adult_idle_01",
-     "en_boss_gate_t1_adult_idle_02",
-     "en_boss_gate_t1_adult_idle_03"
+     "en_boss_gate_t1_adult_idle_01",
+     "en_boss_gate_t1_adult_idle_02"
     ],
     "durs": [
      0.16,
@@ -391,7 +381,7 @@
      "en_boss_gate_t1_adult_idle_00",
      "en_boss_gate_t1_adult_idle_01",
      "en_boss_gate_t1_adult_idle_02",
-     "en_boss_gate_t1_adult_idle_03"
+     "en_boss_gate_t1_adult_idle_00"
     ],
     "durs": [
      0.12,

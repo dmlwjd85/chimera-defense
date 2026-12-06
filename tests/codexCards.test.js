@@ -124,5 +124,5 @@ test('보스 카드(굶주린 왕)는 실제 보스이고 목록·큰 카드 파
     assert.equal(codexSilPath('boss', id), null);
   }
   assert.deepEqual(codexBigCard('boss', 'overlord'), ['codex-card-boss-overlord', 'assets/codex/card/boss-overlord.webp']);
-  assert.equal(codexCardPath('boss', 'boss_boar'), null);   // 카드 없는 보스는 예전 초상화
+  assert.equal(codexCardPath('boss', 'boss_frost'), null);   // 카드 없는 보스는 예전 초상화
 });

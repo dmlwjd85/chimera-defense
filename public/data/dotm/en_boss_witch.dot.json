@@ -60,7 +60,7 @@
    -167
   ],
   "en_boss_witch_adult_a1_04": [
-   88,
+   0,
    170,
    112,
    92,
@@ -76,7 +76,7 @@
    -94
   ],
   "en_boss_witch_adult_a1_06": [
-   1842,
+   1659,
    0,
    114,
    93,
@@ -92,7 +92,7 @@
    -94
   ],
   "en_boss_witch_adult_down_00": [
-   654,
+   566,
    170,
    90,
    91,
@@ -100,7 +100,7 @@
    -91
   ],
   "en_boss_witch_adult_down_01": [
-   1020,
+   932,
    170,
    85,
    90,
@@ -108,7 +108,7 @@
    -90
   ],
   "en_boss_witch_adult_down_02": [
-   1106,
+   1018,
    170,
    84,
    89,
@@ -116,7 +116,7 @@
    -89
   ],
   "en_boss_witch_adult_down_03": [
-   1191,
+   1103,
    170,
    86,
    89,
@@ -124,7 +124,7 @@
    -89
   ],
   "en_boss_witch_adult_down_04": [
-   1278,
+   1190,
    170,
    108,
    70,
@@ -132,7 +132,7 @@
    -72
   ],
   "en_boss_witch_adult_down_05": [
-   1387,
+   1299,
    170,
    123,
    52,
@@ -140,7 +140,7 @@
    -52
   ],
   "en_boss_witch_adult_down_06": [
-   1511,
+   1423,
    170,
    123,
    49,
@@ -244,7 +244,7 @@
    -97
   ],
   "en_boss_witch_adult_idle_00": [
-   201,
+   113,
    170,
    91,
    92,
@@ -252,7 +252,7 @@
    -92
   ],
   "en_boss_witch_adult_idle_01": [
-   745,
+   657,
    170,
    90,
    91,
@@ -260,7 +260,7 @@
    -91
   ],
   "en_boss_witch_adult_idle_02": [
-   836,
+   748,
    170,
    91,
    91,
@@ -268,7 +268,7 @@
    -91
   ],
   "en_boss_witch_adult_idle_03": [
-   293,
+   205,
    170,
    91,
    92,
@@ -276,7 +276,7 @@
    -92
   ],
   "en_boss_witch_adult_walk_00": [
-   928,
+   840,
    170,
    91,
    91,
@@ -284,7 +284,7 @@
    -91
   ],
   "en_boss_witch_adult_walk_01": [
-   1957,
+   1774,
    0,
    89,
    93,
@@ -292,15 +292,15 @@
    -93
   ],
   "en_boss_witch_adult_walk_02": [
+   1864,
    0,
-   170,
    87,
    93,
    -44,
    -93
   ],
   "en_boss_witch_adult_walk_03": [
-   385,
+   297,
    170,
    87,
    92,
@@ -308,7 +308,7 @@
    -92
   ],
   "en_boss_witch_adult_walk_04": [
-   473,
+   385,
    170,
    88,
    92,
@@ -316,23 +316,7 @@
    -92
   ],
   "en_boss_witch_adult_walk_05": [
-   1659,
-   0,
-   90,
-   94,
-   -45,
-   -94
-  ],
-  "en_boss_witch_adult_walk_06": [
-   1750,
-   0,
-   91,
-   94,
-   -45,
-   -94
-  ],
-  "en_boss_witch_adult_walk_07": [
-   562,
+   474,
    170,
    91,
    92,
@@ -377,9 +361,7 @@
   "en_boss_witch_adult_walk_02",
   "en_boss_witch_adult_walk_03",
   "en_boss_witch_adult_walk_04",
-  "en_boss_witch_adult_walk_05",
-  "en_boss_witch_adult_walk_06",
-  "en_boss_witch_adult_walk_07"
+  "en_boss_witch_adult_walk_05"
  ],
  "standing": [
   "en_boss_witch_adult_idle_00",
@@ -512,12 +494,12 @@
     "frames": [
      "en_boss_witch_adult_walk_00",
      "en_boss_witch_adult_walk_01",
+     "en_boss_witch_adult_walk_01",
      "en_boss_witch_adult_walk_02",
      "en_boss_witch_adult_walk_03",
      "en_boss_witch_adult_walk_04",
-     "en_boss_witch_adult_walk_05",
-     "en_boss_witch_adult_walk_06",
-     "en_boss_witch_adult_walk_07"
+     "en_boss_witch_adult_walk_04",
+     "en_boss_witch_adult_walk_05"
     ],
     "durs": [
      0.085,

@@ -28,7 +28,7 @@
  ],
  "rects": {
   "en_boss_gate_adult_a1_00": [
-   1666,
+   1486,
    0,
    83,
    70,
@@ -36,7 +36,7 @@
    -70
   ],
   "en_boss_gate_adult_a1_01": [
-   361,
+   96,
    163,
    82,
    69,
@@ -44,7 +44,7 @@
    -69
   ],
   "en_boss_gate_adult_a1_02": [
-   612,
+   347,
    163,
    81,
    68,
@@ -52,7 +52,7 @@
    -68
   ],
   "en_boss_gate_adult_a1_03": [
-   1033,
+   768,
    163,
    84,
    67,
@@ -60,7 +60,7 @@
    -67
   ],
   "en_boss_gate_adult_a1_04": [
-   1118,
+   853,
    163,
    87,
    66,
@@ -68,7 +68,7 @@
    -66
   ],
   "en_boss_gate_adult_a1_05": [
-   1750,
+   1570,
    0,
    95,
    70,
@@ -84,7 +84,7 @@
    -72
   ],
   "en_boss_gate_adult_a1_07": [
-   1846,
+   1666,
    0,
    107,
    70,
@@ -92,8 +92,8 @@
    -70
   ],
   "en_boss_gate_adult_down_00": [
+   1774,
    0,
-   163,
    94,
    70,
    -47,
@@ -124,7 +124,7 @@
    -69
   ],
   "en_boss_gate_adult_down_04": [
-   1298,
+   1033,
    163,
    119,
    58,
@@ -132,7 +132,7 @@
    -60
   ],
   "en_boss_gate_adult_down_05": [
-   1418,
+   1153,
    163,
    129,
    38,
@@ -140,7 +140,7 @@
    -35
   ],
   "en_boss_gate_adult_down_06": [
-   1548,
+   1283,
    163,
    129,
    34,
@@ -148,15 +148,15 @@
    -31
   ],
   "en_boss_gate_adult_el_00": [
-   95,
-   163,
+   1869,
+   0,
    88,
    70,
    -45,
    -70
   ],
   "en_boss_gate_adult_el_01": [
-   444,
+   179,
    163,
    86,
    69,
@@ -164,7 +164,7 @@
    -69
   ],
   "en_boss_gate_adult_el_02": [
-   694,
+   429,
    163,
    86,
    68,
@@ -172,7 +172,7 @@
    -68
   ],
   "en_boss_gate_adult_el_03": [
-   781,
+   516,
    163,
    85,
    68,
@@ -180,7 +180,7 @@
    -68
   ],
   "en_boss_gate_adult_el_04": [
-   867,
+   602,
    163,
    84,
    68,
@@ -188,7 +188,7 @@
    -68
   ],
   "en_boss_gate_adult_el_05": [
-   952,
+   687,
    163,
    80,
    68,
@@ -196,7 +196,7 @@
    -68
   ],
   "en_boss_gate_adult_el_06": [
-   531,
+   266,
    163,
    80,
    69,
@@ -204,8 +204,8 @@
    -69
   ],
   "en_boss_gate_adult_el_07": [
-   184,
-   163,
+   1958,
+   0,
    80,
    70,
    -41,
@@ -220,7 +220,7 @@
    -162
   ],
   "en_boss_gate_adult_hit_01": [
-   1206,
+   941,
    163,
    91,
    66,
@@ -228,7 +228,7 @@
    -66
   ],
   "en_boss_gate_adult_hit_02": [
-   265,
+   0,
    163,
    95,
    70,
@@ -266,14 +266,6 @@
    73,
    -46,
    -73
-  ],
-  "en_boss_gate_adult_idle_03": [
-   1486,
-   0,
-   89,
-   71,
-   -44,
-   -71
   ],
   "en_boss_gate_adult_walk_00": [
    1028,
@@ -330,14 +322,6 @@
    73,
    -43,
    -73
-  ],
-  "en_boss_gate_adult_walk_07": [
-   1576,
-   0,
-   89,
-   71,
-   -44,
-   -71
   ]
  },
  "frames": [
@@ -371,21 +355,18 @@
   "en_boss_gate_adult_idle_00",
   "en_boss_gate_adult_idle_01",
   "en_boss_gate_adult_idle_02",
-  "en_boss_gate_adult_idle_03",
   "en_boss_gate_adult_walk_00",
   "en_boss_gate_adult_walk_01",
   "en_boss_gate_adult_walk_02",
   "en_boss_gate_adult_walk_03",
   "en_boss_gate_adult_walk_04",
   "en_boss_gate_adult_walk_05",
-  "en_boss_gate_adult_walk_06",
-  "en_boss_gate_adult_walk_07"
+  "en_boss_gate_adult_walk_06"
  ],
  "standing": [
   "en_boss_gate_adult_idle_00",
   "en_boss_gate_adult_idle_01",
-  "en_boss_gate_adult_idle_02",
-  "en_boss_gate_adult_idle_03"
+  "en_boss_gate_adult_idle_02"
  ],
  "attacks": [
   "attack",
@@ -495,8 +476,8 @@
     "frames": [
      "en_boss_gate_adult_idle_00",
      "en_boss_gate_adult_idle_01",
-     "en_boss_gate_adult_idle_02",
-     "en_boss_gate_adult_idle_03"
+     "en_boss_gate_adult_idle_01",
+     "en_boss_gate_adult_idle_02"
     ],
     "durs": [
      0.16,
@@ -512,10 +493,10 @@
      "en_boss_gate_adult_walk_01",
      "en_boss_gate_adult_walk_02",
      "en_boss_gate_adult_walk_03",
+     "en_boss_gate_adult_walk_03",
      "en_boss_gate_adult_walk_04",
      "en_boss_gate_adult_walk_05",
-     "en_boss_gate_adult_walk_06",
-     "en_boss_gate_adult_walk_07"
+     "en_boss_gate_adult_walk_06"
     ],
     "durs": [
      0.085,

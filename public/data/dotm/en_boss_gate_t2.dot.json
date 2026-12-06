@@ -124,7 +124,7 @@
    -83
   ],
   "en_boss_gate_t2_adult_down_04": [
-   602,
+   485,
    90,
    124,
    72,
@@ -132,7 +132,7 @@
    -70
   ],
   "en_boss_gate_t2_adult_down_05": [
-   727,
+   610,
    90,
    138,
    39,
@@ -140,7 +140,7 @@
    -37
   ],
   "en_boss_gate_t2_adult_el_00": [
-   117,
+   0,
    90,
    109,
    84,
@@ -148,7 +148,7 @@
    -84
   ],
   "en_boss_gate_t2_adult_el_01": [
-   322,
+   205,
    90,
    95,
    82,
@@ -156,7 +156,7 @@
    -82
   ],
   "en_boss_gate_t2_adult_el_02": [
-   418,
+   301,
    90,
    91,
    82,
@@ -164,7 +164,7 @@
    -82
   ],
   "en_boss_gate_t2_adult_el_03": [
-   510,
+   393,
    90,
    91,
    82,
@@ -172,7 +172,7 @@
    -82
   ],
   "en_boss_gate_t2_adult_el_04": [
-   227,
+   110,
    90,
    94,
    84,
@@ -220,14 +220,6 @@
    -87
   ],
   "en_boss_gate_t2_adult_idle_02": [
-   0,
-   90,
-   116,
-   85,
-   -58,
-   -85
-  ],
-  "en_boss_gate_t2_adult_idle_03": [
    1617,
    0,
    116,
@@ -261,14 +253,12 @@
   "en_boss_gate_t2_adult_el_07",
   "en_boss_gate_t2_adult_idle_00",
   "en_boss_gate_t2_adult_idle_01",
-  "en_boss_gate_t2_adult_idle_02",
-  "en_boss_gate_t2_adult_idle_03"
+  "en_boss_gate_t2_adult_idle_02"
  ],
  "standing": [
   "en_boss_gate_t2_adult_idle_00",
   "en_boss_gate_t2_adult_idle_01",
-  "en_boss_gate_t2_adult_idle_02",
-  "en_boss_gate_t2_adult_idle_03"
+  "en_boss_gate_t2_adult_idle_02"
  ],
  "attacks": [
   "attack",
@@ -368,8 +358,8 @@
     "frames": [
      "en_boss_gate_t2_adult_idle_00",
      "en_boss_gate_t2_adult_idle_01",
-     "en_boss_gate_t2_adult_idle_02",
-     "en_boss_gate_t2_adult_idle_03"
+     "en_boss_gate_t2_adult_idle_01",
+     "en_boss_gate_t2_adult_idle_02"
     ],
     "durs": [
      0.16,
@@ -384,7 +374,7 @@
      "en_boss_gate_t2_adult_idle_00",
      "en_boss_gate_t2_adult_idle_01",
      "en_boss_gate_t2_adult_idle_02",
-     "en_boss_gate_t2_adult_idle_03"
+     "en_boss_gate_t2_adult_idle_00"
     ],
     "durs": [
      0.12,

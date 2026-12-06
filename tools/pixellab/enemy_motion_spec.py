@@ -99,6 +99,16 @@ def jobs(ids):
 # 장 빼기(검수 2026-11-26): PixelLab이 덧그린 번쩍임·휘두름 자국이 있는 장은 빼고 씀(새 장을 만들지 않음).
 # 번호 = 주문 결과 f01부터 0. 쓰러짐은 뺀 뒤 가장 낮게 누운 장에서 멈춤.
 DROP = {
+    # boss_gate 새 그림(2026-12-06)
+    ('boss_gate', 'idle'): [3],
+    ('boss_gate', 'walk'): [7],
+    ('boss_gate_t1', 'idle'): [1],
+    ('boss_gate_t2', 'idle'): [2],
+    # boss_witch 새 그림(2026-12-06)
+    ('boss_witch', 'walk'): [5, 6],
+    # boss_shadow 새 그림(2026-12-06)
+    ('boss_shadow', 'walk'): [1, 6],
+    # boss_bat 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)
     ('boss_boar', 'a1'): [2, 3],
     ('boss_boar', 'hit'): [0, 1],
@@ -114,7 +124,6 @@ DROP = {
     # boss_gate 새 그림(2026-12-06)
     # boss_witch 새 그림(2026-12-06)
     # boss_shadow 새 그림(2026-12-06)
-    ('boss_shadow', 'walk'): [1, 6],
     # boss_bat 새 그림(2026-12-06)
     # boss_gate 새 그림(2026-12-06)
     # boss_witch 새 그림(2026-12-06)

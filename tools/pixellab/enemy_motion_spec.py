@@ -36,7 +36,7 @@ E = {
  'zombie':   ('a chibi green zombie wild boar with stitched scars, on four legs', 112, False,
               'lurches forward and snaps a big bite with its tusked jaw at the enemy in front of it, then staggers back to the start pose', None),
  'wisp':     ('a chibi blue flame spirit with a grinning face, floating', 80, True, None, None),
- 'boss_boar':  ('a big chibi boar king in gold-and-iron armor with a small crown', 176, False,
+ 'boss_boar':  ('a giant black wild boar standing on four legs, with a cloak of tangled dark green vines, big ivory tusks and glowing red eyes', 176, False,
                 'winds up and slams a huge armored fist forward in a heavy punch, leaning its whole body into it, then returns to the start pose',
                 'stamps one foot hard, then lowers its head with tusks pointed forward and leans far forward ready to charge, then returns to the start pose'),
  'boss_bat':   ('a big chibi bat king with a gold crown and a red collar, flying', 176, True, None,
@@ -99,6 +99,53 @@ def jobs(ids):
 # 장 빼기(검수 2026-11-26): PixelLab이 덧그린 번쩍임·휘두름 자국이 있는 장은 빼고 씀(새 장을 만들지 않음).
 # 번호 = 주문 결과 f01부터 0. 쓰러짐은 뺀 뒤 가장 낮게 누운 장에서 멈춤.
 DROP = {
+    # boss_boar 새 그림(2026-12-06)
+    ('boss_boar', 'a1'): [2, 3],
+    ('boss_boar', 'hit'): [0, 1],
+    ('boss_boar', 'down'): [1, 2],
+    ('boss_boar_t1', 'a1'): [2, 3],
+    ('boss_boar_t1', 'hit'): [0, 1],
+    ('boss_boar_t1', 'down'): [1, 2],
+    ('boss_boar_t2', 'idle'): [0, 1],
+    ('boss_boar_t2', 'hit'): [0],
+    ('boss_boar_t2', 'down'): [0],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    ('boss_witch', 'walk'): [5, 6],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    ('boss_gate', 'idle'): [3],
+    ('boss_gate', 'walk'): [7],
+    ('boss_gate_t1', 'idle'): [1],
+    ('boss_gate_t2', 'idle'): [2],
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    ('boss_shadow', 'walk'): [1, 6],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_bat 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    # boss_bat 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
     # 굶주린 왕 새 그림(2026-12-06): 덧그린 빛·자국 장, 칸 수를 예전과 같게
     ('overlord', 'down'): [0, 1],
     ('overlord', 'el'): [0],
@@ -110,22 +157,15 @@ DROP = {
     ('swarm', 'hit'): [0, 1], ('skeleton', 'hit'): [0, 1], ('healer', 'hit'): [0, 1], ('healer', 'walk'): [1, 2, 3],
     ('bat', 'hit'): [0], ('ghost', 'hit'): [0, 1], ('miniboss', 'hit'): [0, 1], ('miniboss', 'down'): [1],
     ('zombie', 'hit'): [0, 1], ('zombie', 'down'): [2],
-    ('boss_boar', 'walk'): [2, 4], ('boss_boar', 'hit'): [0],
-    ('boss_bat', 'hit'): [0], ('boss_bat', 'down'): [0, 1],
-    ('boss_shadow', 'hit'): [0, 1], ('boss_shadow', 'down'): [1], ('boss_shadow', 'el'): [2, 3], ('boss_shadow', 'idle'): [0, 1], ('boss_shadow', 'walk'): [1, 2],
     ('boss_bone', 'hit'): [0], ('boss_frost', 'hit'): [0, 1], ('boss_frost', 'down'): [1, 2], ('boss_frost', 'idle'): [0],
     # 새 보스 5종(2026-11-27): 맞기 덧그림 장
-    ('boss_mole', 'hit'): [0, 1], ('boss_gate', 'hit'): [2, 3], ('boss_mole', 'down'): [0, 1, 2], ('boss_lava', 'hit'): [0, 1, 2], ('boss_lava', 'el'): [4], ('boss_lava', 'down'): [0, 1, 2],
-    ('boss_witch', 'hit'): [0], ('boss_knight', 'hit'): [0, 1],
+    ('boss_mole', 'hit'): [0, 1], ('boss_mole', 'down'): [0, 1, 2], ('boss_lava', 'hit'): [0, 1, 2], ('boss_lava', 'el'): [4], ('boss_lava', 'down'): [0, 1, 2], ('boss_knight', 'hit'): [0, 1],
     # 하드 단계 보스(2026-11-27 검수): 덧그린 휘두름 자국·빛 장
-    ('boss_boar_t1', 'a1'): [2, 3], ('boss_bat_t1', 'down'): [0, 1, 2, 3], ('boss_shadow_t1', 'idle'): [1, 2], ('boss_shadow_t1', 'a1'): [3, 4, 5, 6],
     ('boss_bone_t1', 'a1'): [1, 2, 3], ('boss_frost_t1', 'idle'): [0, 1], ('boss_frost_t1', 'a1'): [1, 2, 3], ('boss_frost_t1', 'down'): [0, 1, 2],
     ('boss_knight_t1', 'idle'): [0, 1],
-    # 하드코어·신계 단계 보스
-    ('boss_boar_t2', 'down'): [0, 1, 2], ('boss_bat_t2', 'down'): [1], ('boss_shadow_t2', 'idle'): [1, 2], ('boss_bone_t2', 'a1'): [1, 2, 3], ('boss_bone_t2', 'down'): [0, 1, 2],
-    ('boss_lava_t1', 'idle'): [0, 1, 2], ('boss_lava_t1', 'a1'): [4, 5], ('boss_lava_t1', 'down'): [0, 1, 2, 3, 4], ('boss_lava_t2', 'idle'): [0, 1, 2],
-    ('boss_boar_t2', 'a1'): [4], ('boss_knight_t2', 'a1'): [3, 4, 5], ('boss_mole_t2', 'a1'): [3, 4], ('boss_mole_t2', 'el'): [4, 5, 6, 7],
-    ('boss_frost_t2', 'a1'): [3, 4, 5, 6], ('boss_shadow_t2', 'a1'): [2, 3, 4], ('boss_frost_t2', 'down'): [0, 1, 2], ('boss_witch_t2', 'el'): [0, 1, 2], ('boss_knight_t2', 'idle'): [1, 2], ('boss_gate_t1', 'a1'): [3, 4, 5], ('boss_mole_t1', 'a1'): [2, 3, 4],
+    # 하드코어·신계 단계 보스 ('boss_bone_t2', 'a1'): [1, 2, 3], ('boss_bone_t2', 'down'): [0, 1, 2],
+    ('boss_lava_t1', 'idle'): [0, 1, 2], ('boss_lava_t1', 'a1'): [4, 5], ('boss_lava_t1', 'down'): [0, 1, 2, 3, 4], ('boss_lava_t2', 'idle'): [0, 1, 2], ('boss_knight_t2', 'a1'): [3, 4, 5], ('boss_mole_t2', 'a1'): [3, 4], ('boss_mole_t2', 'el'): [4, 5, 6, 7],
+    ('boss_frost_t2', 'a1'): [3, 4, 5, 6], ('boss_frost_t2', 'down'): [0, 1, 2], ('boss_knight_t2', 'idle'): [1, 2], ('boss_mole_t1', 'a1'): [2, 3, 4],
     # 공격: 여러 번 뽑아 가장 나은 판(meta.json에 실제 쓴 문장)을 쓰고 자국 있는 장만 뺌
-    ('fast', 'a1'): [2, 3, 4], ('miniboss', 'a1'): [2], ('boss_boar', 'a1'): [1, 2, 3], ('boss_shadow', 'a1'): [1, 2, 3], ('boss_frost', 'a1'): [1, 2],
+    ('fast', 'a1'): [2, 3, 4], ('miniboss', 'a1'): [2], ('boss_frost', 'a1'): [1, 2],
 }

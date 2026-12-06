@@ -1,5 +1,5 @@
 {
- "note": "en_boss_bat_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_bat_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_bat_t2",
  "sheet": "dot-m-en_boss_bat_t2",
  "file": "assets/dotm/en_boss_bat_t2.png",
@@ -9,199 +9,215 @@
  "cols": 1,
  "anchorX": 71,
  "palette": [
-  "#170216",
   "#291a1f",
-  "#3e1e37",
-  "#4b2e43",
-  "#642337",
-  "#674356",
-  "#792c40",
-  "#8b374e",
-  "#9c4c92",
-  "#9e7e77",
-  "#a94554",
+  "#401e3a",
+  "#502c48",
+  "#531126",
+  "#5c203a",
+  "#613a4f",
+  "#6b415a",
+  "#802c3a",
+  "#a34058",
+  "#a97a77",
   "#b72f38",
-  "#e38df3",
-  "#eb4648",
-  "#f2d795",
-  "#f5e7f1"
+  "#c67245",
+  "#e03a3b",
+  "#ef9d55",
+  "#fbc055",
+  "#fdd964"
  ],
  "rects": {
   "en_boss_bat_t2_adult_down_00": [
-   1464,
-   0,
-   134,
-   91,
+   137,
+   145,
+   136,
+   108,
    -66,
-   -91
+   -111
   ],
   "en_boss_bat_t2_adult_down_01": [
-   125,
-   156,
-   121,
-   90,
-   -60,
-   -93
+   274,
+   145,
+   146,
+   105,
+   -72,
+   -108
   ],
   "en_boss_bat_t2_adult_down_02": [
-   247,
-   156,
-   118,
-   90,
-   -58,
-   -93
+   421,
+   145,
+   146,
+   105,
+   -73,
+   -111
   ],
   "en_boss_bat_t2_adult_down_03": [
-   366,
-   156,
-   98,
-   89,
-   -47,
-   -96
+   568,
+   145,
+   137,
+   104,
+   -67,
+   -110
   ],
   "en_boss_bat_t2_adult_down_04": [
-   465,
-   156,
-   110,
-   59,
-   -51,
-   -59
+   706,
+   145,
+   121,
+   93,
+   -55,
+   -104
   ],
   "en_boss_bat_t2_adult_down_05": [
-   576,
-   156,
-   135,
-   53,
-   -60,
-   -53
-  ],
-  "en_boss_bat_t2_adult_el_00": [
-   1599,
-   0,
-   131,
+   828,
+   145,
+   136,
    91,
-   -64,
+   -66,
    -92
   ],
-  "en_boss_bat_t2_adult_el_01": [
-   458,
-   0,
-   144,
-   132,
-   -71,
-   -135
+  "en_boss_bat_t2_adult_down_06": [
+   965,
+   145,
+   139,
+   80,
+   -67,
+   -81
   ],
-  "en_boss_bat_t2_adult_el_02": [
-   0,
-   0,
-   115,
-   155,
-   -57,
-   -161
+  "en_boss_bat_t2_adult_down_07": [
+   1105,
+   145,
+   141,
+   79,
+   -67,
+   -80
   ],
-  "en_boss_bat_t2_adult_el_03": [
-   116,
-   0,
-   113,
-   154,
-   -57,
-   -162
-  ],
-  "en_boss_bat_t2_adult_el_04": [
-   230,
-   0,
-   113,
-   154,
-   -57,
-   -163
-  ],
-  "en_boss_bat_t2_adult_el_05": [
-   344,
-   0,
-   113,
-   153,
-   -57,
-   -160
-  ],
-  "en_boss_bat_t2_adult_el_06": [
-   603,
-   0,
-   126,
-   106,
-   -62,
-   -109
-  ],
-  "en_boss_bat_t2_adult_el_07": [
-   730,
-   0,
-   120,
-   97,
-   -59,
-   -97
-  ],
-  "en_boss_bat_t2_adult_walk_00": [
-   971,
-   0,
-   121,
-   93,
-   -60,
-   -95
-  ],
-  "en_boss_bat_t2_adult_walk_01": [
-   1215,
-   0,
-   123,
-   92,
-   -61,
-   -95
-  ],
-  "en_boss_bat_t2_adult_walk_02": [
-   1731,
+  "en_boss_bat_t2_adult_el_00": [
+   635,
    0,
    125,
-   91,
+   131,
+   -61,
+   -129
+  ],
+  "en_boss_bat_t2_adult_el_01": [
+   0,
+   0,
+   126,
+   144,
+   -61,
+   -151
+  ],
+  "en_boss_bat_t2_adult_el_02": [
+   127,
+   0,
+   126,
+   144,
+   -61,
+   -155
+  ],
+  "en_boss_bat_t2_adult_el_03": [
+   254,
+   0,
+   126,
+   144,
+   -61,
+   -157
+  ],
+  "en_boss_bat_t2_adult_el_04": [
+   381,
+   0,
+   126,
+   143,
+   -61,
+   -156
+  ],
+  "en_boss_bat_t2_adult_el_05": [
+   508,
+   0,
+   126,
+   140,
+   -61,
+   -150
+  ],
+  "en_boss_bat_t2_adult_el_06": [
+   761,
+   0,
+   127,
+   118,
    -62,
-   -95
+   -126
+  ],
+  "en_boss_bat_t2_adult_el_07": [
+   0,
+   145,
+   136,
+   109,
+   -68,
+   -110
+  ],
+  "en_boss_bat_t2_adult_walk_00": [
+   1021,
+   0,
+   133,
+   113,
+   -66,
+   -115
+  ],
+  "en_boss_bat_t2_adult_walk_01": [
+   1293,
+   0,
+   140,
+   112,
+   -69,
+   -116
+  ],
+  "en_boss_bat_t2_adult_walk_02": [
+   1434,
+   0,
+   140,
+   112,
+   -69,
+   -116
   ],
   "en_boss_bat_t2_adult_walk_03": [
-   1857,
+   1575,
    0,
-   124,
-   91,
-   -61,
-   -95
+   140,
+   112,
+   -69,
+   -116
   ],
   "en_boss_bat_t2_adult_walk_04": [
+   1716,
    0,
-   156,
-   124,
-   91,
-   -61,
-   -95
+   140,
+   112,
+   -69,
+   -116
   ],
   "en_boss_bat_t2_adult_walk_05": [
-   1339,
+   1857,
    0,
-   124,
-   92,
-   -61,
-   -95
+   139,
+   112,
+   -69,
+   -114
   ],
   "en_boss_bat_t2_adult_walk_06": [
-   1093,
+   1155,
    0,
-   121,
-   93,
-   -60,
-   -95
+   137,
+   113,
+   -68,
+   -114
   ],
   "en_boss_bat_t2_adult_walk_07": [
-   851,
+   889,
    0,
-   119,
-   94,
-   -59,
-   -94
+   131,
+   114,
+   -65,
+   -114
   ]
  },
  "frames": [
@@ -211,6 +227,8 @@
   "en_boss_bat_t2_adult_down_03",
   "en_boss_bat_t2_adult_down_04",
   "en_boss_bat_t2_adult_down_05",
+  "en_boss_bat_t2_adult_down_06",
+  "en_boss_bat_t2_adult_down_07",
   "en_boss_bat_t2_adult_el_00",
   "en_boss_bat_t2_adult_el_01",
   "en_boss_bat_t2_adult_el_02",
@@ -241,10 +259,10 @@
     "frames": [
      "en_boss_bat_t2_adult_down_00",
      "en_boss_bat_t2_adult_down_01",
-     "en_boss_bat_t2_adult_down_02",
      "en_boss_bat_t2_adult_down_03",
      "en_boss_bat_t2_adult_down_04",
-     "en_boss_bat_t2_adult_down_05"
+     "en_boss_bat_t2_adult_down_06",
+     "en_boss_bat_t2_adult_down_07"
     ],
     "durs": [
      0.08,
@@ -268,10 +286,10 @@
      "en_boss_bat_t2_adult_el_07"
     ],
     "durs": [
+     0.063,
+     0.063,
      0.112,
      0.07,
-     0.053,
-     0.053,
      0.053,
      0.053,
      0.053,
@@ -327,13 +345,13 @@
     "frames": [
      "en_boss_bat_t2_adult_down_00",
      "en_boss_bat_t2_adult_down_01",
-     "en_boss_bat_t2_adult_down_02",
      "en_boss_bat_t2_adult_down_03",
      "en_boss_bat_t2_adult_down_04",
-     "en_boss_bat_t2_adult_down_05",
+     "en_boss_bat_t2_adult_down_06",
+     "en_boss_bat_t2_adult_down_07",
+     "en_boss_bat_t2_adult_down_06",
      "en_boss_bat_t2_adult_down_04",
      "en_boss_bat_t2_adult_down_03",
-     "en_boss_bat_t2_adult_down_02",
      "en_boss_bat_t2_adult_down_01",
      "en_boss_bat_t2_adult_down_00"
     ],

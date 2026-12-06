@@ -30,7 +30,7 @@ export const CODEX_CARDS = {
     'auto_ant_dog',
   ],
   // 보스 카드(2026-12-06, 굶주린 왕 D안): 도감 '적' 탭에서 찾은 보스 칸 그림 + 누르면 큰 카드. 실루엣은 없음(못 찾은 칸은 예전처럼 초상화를 검게)
-  boss: ['overlord'],
+  boss: ['overlord', 'boss_boar', 'boss_bat', 'boss_shadow', 'boss_witch', 'boss_gate'],
 };
 
 const KINDS = { spirits: 'spirit', chimeras: 'chimera' };

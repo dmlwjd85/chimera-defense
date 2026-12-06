@@ -1,5 +1,5 @@
 {
- "note": "en_boss_witch 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_witch 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_witch",
  "sheet": "dot-m-en_boss_witch",
  "file": "assets/dotm/en_boss_witch.png",
@@ -9,319 +9,335 @@
  "cols": 1,
  "anchorX": 64,
  "palette": [
-  "#1b0c08",
+  "#090403",
   "#291a1f",
-  "#413143",
-  "#433d2d",
-  "#515332",
-  "#543129",
-  "#605c3f",
-  "#6c493e",
-  "#6c6e44",
-  "#7e8052",
-  "#815955",
-  "#838f40",
-  "#939563",
-  "#9ca87b",
-  "#c0a880",
-  "#d190e4"
+  "#3d4028",
+  "#444c27",
+  "#482d1b",
+  "#5f6834",
+  "#65472c",
+  "#79583b",
+  "#8c6945",
+  "#986928",
+  "#aa8131",
+  "#b1886e",
+  "#d49c39",
+  "#dea57e",
+  "#f3c955",
+  "#f9eeaf"
  ],
  "rects": {
   "en_boss_witch_adult_a1_00": [
-   1199,
+   791,
    0,
-   82,
-   90,
-   -41,
-   -90
+   84,
+   114,
+   -45,
+   -114
   ],
   "en_boss_witch_adult_a1_01": [
-   525,
+   163,
    0,
-   89,
-   93,
+   67,
+   158,
    -43,
-   -93
+   -158
   ],
   "en_boss_witch_adult_a1_02": [
-   1282,
    0,
-   85,
-   90,
-   -46,
-   -90
+   0,
+   78,
+   169,
+   -56,
+   -169
   ],
   "en_boss_witch_adult_a1_03": [
-   1368,
+   79,
    0,
-   108,
-   90,
-   -48,
-   -90
+   83,
+   167,
+   -59,
+   -167
   ],
   "en_boss_witch_adult_a1_04": [
-   1477,
-   0,
-   111,
-   90,
-   -50,
-   -90
+   88,
+   170,
+   112,
+   92,
+   -43,
+   -92
   ],
   "en_boss_witch_adult_a1_05": [
-   1589,
+   1245,
    0,
-   109,
-   90,
-   -49,
-   -90
+   105,
+   94,
+   -41,
+   -94
   ],
   "en_boss_witch_adult_a1_06": [
-   332,
-   164,
-   107,
-   87,
-   -47,
-   -87
+   1842,
+   0,
+   114,
+   93,
+   -41,
+   -93
   ],
   "en_boss_witch_adult_a1_07": [
-   440,
-   164,
-   96,
-   87,
-   -41,
-   -87
+   1351,
+   0,
+   119,
+   94,
+   -43,
+   -94
   ],
   "en_boss_witch_adult_down_00": [
-   1944,
-   0,
-   78,
-   89,
-   -38,
-   -88
-  ],
-  "en_boss_witch_adult_down_01": [
-   704,
-   164,
-   79,
-   86,
-   -36,
-   -86
-  ],
-  "en_boss_witch_adult_down_02": [
-   869,
-   164,
-   100,
-   79,
-   -45,
-   -79
-  ],
-  "en_boss_witch_adult_down_03": [
-   970,
-   164,
-   107,
-   72,
-   -53,
-   -74
-  ],
-  "en_boss_witch_adult_down_04": [
-   1078,
-   164,
-   121,
-   53,
-   -63,
-   -52
-  ],
-  "en_boss_witch_adult_down_05": [
-   1200,
-   164,
-   126,
-   47,
-   -64,
-   -46
-  ],
-  "en_boss_witch_adult_el_00": [
-   784,
-   164,
-   84,
-   86,
-   -40,
-   -86
-  ],
-  "en_boss_witch_adult_el_01": [
-   446,
-   0,
-   78,
-   110,
-   -38,
-   -110
-  ],
-  "en_boss_witch_adult_el_02": [
-   269,
-   0,
-   88,
-   159,
-   -58,
-   -159
-  ],
-  "en_boss_witch_adult_el_03": [
-   0,
-   0,
+   654,
+   170,
    90,
-   163,
-   -63,
-   -163
-  ],
-  "en_boss_witch_adult_el_04": [
    91,
-   0,
-   89,
-   163,
-   -62,
-   -163
-  ],
-  "en_boss_witch_adult_el_05": [
-   181,
-   0,
-   87,
-   163,
-   -60,
-   -163
-  ],
-  "en_boss_witch_adult_el_06": [
-   358,
-   0,
-   87,
-   124,
-   -47,
-   -124
-  ],
-  "en_boss_witch_adult_el_07": [
-   615,
-   0,
-   87,
-   92,
-   -42,
-   -92
-  ],
-  "en_boss_witch_adult_hit_00": [
-   537,
-   164,
-   81,
-   87,
-   -40,
-   -87
-  ],
-  "en_boss_witch_adult_hit_01": [
-   868,
-   0,
-   81,
-   91,
-   -40,
+   -44,
    -91
   ],
-  "en_boss_witch_adult_hit_02": [
-   703,
-   0,
-   81,
-   92,
-   -42,
-   -92
-  ],
-  "en_boss_witch_adult_idle_00": [
-   1699,
-   0,
-   82,
+  "en_boss_witch_adult_down_01": [
+   1020,
+   170,
+   85,
    90,
-   -41,
+   -42,
    -90
   ],
-  "en_boss_witch_adult_idle_01": [
-   785,
+  "en_boss_witch_adult_down_02": [
+   1106,
+   170,
+   84,
+   89,
+   -40,
+   -89
+  ],
+  "en_boss_witch_adult_down_03": [
+   1191,
+   170,
+   86,
+   89,
+   -38,
+   -89
+  ],
+  "en_boss_witch_adult_down_04": [
+   1278,
+   170,
+   108,
+   70,
+   -46,
+   -72
+  ],
+  "en_boss_witch_adult_down_05": [
+   1387,
+   170,
+   123,
+   52,
+   -53,
+   -52
+  ],
+  "en_boss_witch_adult_down_06": [
+   1511,
+   170,
+   123,
+   49,
+   -53,
+   -49
+  ],
+  "en_boss_witch_adult_el_00": [
+   1471,
    0,
-   82,
+   93,
+   94,
+   -45,
+   -94
+  ],
+  "en_boss_witch_adult_el_01": [
+   696,
+   0,
+   94,
+   120,
+   -46,
+   -120
+  ],
+  "en_boss_witch_adult_el_02": [
+   324,
+   0,
+   93,
+   138,
+   -47,
+   -138
+  ],
+  "en_boss_witch_adult_el_03": [
+   231,
+   0,
    92,
-   -41,
+   140,
+   -48,
+   -140
+  ],
+  "en_boss_witch_adult_el_04": [
+   418,
+   0,
+   89,
+   138,
+   -48,
+   -138
+  ],
+  "en_boss_witch_adult_el_05": [
+   606,
+   0,
+   89,
+   133,
+   -47,
+   -133
+  ],
+  "en_boss_witch_adult_el_06": [
+   876,
+   0,
+   92,
+   114,
+   -46,
+   -114
+  ],
+  "en_boss_witch_adult_el_07": [
+   1565,
+   0,
+   93,
+   94,
+   -45,
+   -94
+  ],
+  "en_boss_witch_adult_hit_00": [
+   508,
+   0,
+   97,
+   135,
+   -45,
+   -135
+  ],
+  "en_boss_witch_adult_hit_01": [
+   969,
+   0,
+   89,
+   106,
+   -46,
+   -106
+  ],
+  "en_boss_witch_adult_hit_02": [
+   1059,
+   0,
+   91,
+   97,
+   -47,
+   -97
+  ],
+  "en_boss_witch_adult_hit_03": [
+   1151,
+   0,
+   93,
+   97,
+   -47,
+   -97
+  ],
+  "en_boss_witch_adult_idle_00": [
+   201,
+   170,
+   91,
+   92,
+   -45,
    -92
   ],
-  "en_boss_witch_adult_idle_02": [
-   950,
-   0,
-   82,
+  "en_boss_witch_adult_idle_01": [
+   745,
+   170,
+   90,
    91,
-   -41,
+   -44,
+   -91
+  ],
+  "en_boss_witch_adult_idle_02": [
+   836,
+   170,
+   91,
+   91,
+   -44,
    -91
   ],
   "en_boss_witch_adult_idle_03": [
-   0,
-   164,
-   82,
-   89,
-   -41,
-   -89
+   293,
+   170,
+   91,
+   92,
+   -45,
+   -92
   ],
   "en_boss_witch_adult_walk_00": [
-   83,
-   164,
-   81,
-   89,
-   -40,
-   -90
+   928,
+   170,
+   91,
+   91,
+   -45,
+   -92
   ],
   "en_boss_witch_adult_walk_01": [
-   1782,
+   1957,
    0,
-   80,
-   90,
-   -39,
-   -91
+   89,
+   93,
+   -45,
+   -94
   ],
   "en_boss_witch_adult_walk_02": [
-   1863,
    0,
-   80,
-   90,
-   -38,
-   -90
+   170,
+   87,
+   93,
+   -44,
+   -94
   ],
   "en_boss_witch_adult_walk_03": [
-   619,
-   164,
-   84,
+   385,
+   170,
    87,
-   -41,
-   -87
+   92,
+   -44,
+   -92
   ],
   "en_boss_witch_adult_walk_04": [
-   165,
-   164,
-   83,
-   89,
-   -40,
-   -89
+   473,
+   170,
+   88,
+   92,
+   -44,
+   -92
   ],
   "en_boss_witch_adult_walk_05": [
-   1033,
+   1659,
    0,
-   82,
-   91,
-   -39,
-   -91
+   90,
+   94,
+   -45,
+   -94
   ],
   "en_boss_witch_adult_walk_06": [
-   1116,
+   1750,
    0,
-   82,
    91,
-   -40,
-   -91
+   94,
+   -45,
+   -94
   ],
   "en_boss_witch_adult_walk_07": [
-   249,
-   164,
-   82,
-   89,
-   -41,
-   -89
+   562,
+   170,
+   91,
+   92,
+   -45,
+   -92
   ]
  },
  "frames": [
@@ -339,6 +355,7 @@
   "en_boss_witch_adult_down_03",
   "en_boss_witch_adult_down_04",
   "en_boss_witch_adult_down_05",
+  "en_boss_witch_adult_down_06",
   "en_boss_witch_adult_el_00",
   "en_boss_witch_adult_el_01",
   "en_boss_witch_adult_el_02",
@@ -350,6 +367,7 @@
   "en_boss_witch_adult_hit_00",
   "en_boss_witch_adult_hit_01",
   "en_boss_witch_adult_hit_02",
+  "en_boss_witch_adult_hit_03",
   "en_boss_witch_adult_idle_00",
   "en_boss_witch_adult_idle_01",
   "en_boss_witch_adult_idle_02",
@@ -375,7 +393,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 71,
+   "top": 77,
    "attack": {
     "frames": [
      "en_boss_witch_adult_a1_00",
@@ -391,9 +409,9 @@
      0.059,
      0.059,
      0.059,
+     0.059,
      0.104,
      0.065,
-     0.049,
      0.049,
      0.049
     ],
@@ -413,9 +431,9 @@
      "en_boss_witch_adult_down_00",
      "en_boss_witch_adult_down_01",
      "en_boss_witch_adult_down_02",
-     "en_boss_witch_adult_down_03",
      "en_boss_witch_adult_down_04",
-     "en_boss_witch_adult_down_05"
+     "en_boss_witch_adult_down_05",
+     "en_boss_witch_adult_down_06"
     ],
     "durs": [
      0.08,
@@ -466,8 +484,8 @@
    "hit": {
     "frames": [
      "en_boss_witch_adult_hit_00",
-     "en_boss_witch_adult_hit_01",
-     "en_boss_witch_adult_hit_02"
+     "en_boss_witch_adult_hit_02",
+     "en_boss_witch_adult_hit_03"
     ],
     "durs": [
      0.06,
@@ -518,11 +536,11 @@
      "en_boss_witch_adult_down_00",
      "en_boss_witch_adult_down_01",
      "en_boss_witch_adult_down_02",
-     "en_boss_witch_adult_down_03",
      "en_boss_witch_adult_down_04",
      "en_boss_witch_adult_down_05",
+     "en_boss_witch_adult_down_06",
+     "en_boss_witch_adult_down_05",
      "en_boss_witch_adult_down_04",
-     "en_boss_witch_adult_down_03",
      "en_boss_witch_adult_down_02",
      "en_boss_witch_adult_down_01",
      "en_boss_witch_adult_down_00"

@@ -1,5 +1,5 @@
 {
- "note": "en_boss_bat 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_bat 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_bat",
  "sheet": "dot-m-en_boss_bat",
  "file": "assets/dotm/en_boss_bat.png",
@@ -9,205 +9,240 @@
  "cols": 1,
  "anchorX": 73,
  "palette": [
-  "#180219",
   "#291a1f",
-  "#401c5a",
-  "#532e6a",
-  "#541026",
+  "#401c57",
+  "#531126",
+  "#572e6d",
   "#642769",
-  "#744884",
-  "#834d92",
-  "#84172e",
-  "#9e3732",
-  "#af5bdb",
-  "#b5627b",
-  "#c12a39",
-  "#d98c41",
-  "#f9c759",
-  "#fce7ce"
+  "#724283",
+  "#7c172d",
+  "#804890",
+  "#952f32",
+  "#b15833",
+  "#b95ada",
+  "#bd2a39",
+  "#bf5681",
+  "#dd8641",
+  "#f8e8d5",
+  "#fbc055"
  ],
  "rects": {
   "en_boss_bat_adult_down_00": [
-   343,
-   155,
-   130,
-   85,
-   -58,
-   -91
+   242,
+   153,
+   113,
+   95,
+   -57,
+   -97
   ],
   "en_boss_bat_adult_down_01": [
-   612,
-   155,
-   113,
-   77,
-   -40,
-   -74
+   475,
+   153,
+   121,
+   90,
+   -61,
+   -94
   ],
   "en_boss_bat_adult_down_02": [
-   726,
-   155,
-   122,
-   66,
-   -44,
-   -63
+   871,
+   153,
+   123,
+   86,
+   -60,
+   -90
+  ],
+  "en_boss_bat_adult_down_03": [
+   995,
+   153,
+   120,
+   84,
+   -58,
+   -87
+  ],
+  "en_boss_bat_adult_down_04": [
+   1116,
+   153,
+   115,
+   79,
+   -54,
+   -85
+  ],
+  "en_boss_bat_adult_down_05": [
+   1232,
+   153,
+   114,
+   64,
+   -56,
+   -64
   ],
   "en_boss_bat_adult_el_00": [
-   1233,
+   1884,
    0,
    144,
    98,
-   -69,
-   -102
-  ],
-  "en_boss_bat_adult_el_01": [
-   402,
-   0,
-   145,
-   132,
    -73,
-   -141
-  ],
-  "en_boss_bat_adult_el_02": [
-   265,
-   0,
-   136,
-   140,
-   -68,
-   -154
-  ],
-  "en_boss_bat_adult_el_03": [
-   0,
-   0,
-   132,
-   154,
-   -65,
-   -162
-  ],
-  "en_boss_bat_adult_el_04": [
-   133,
-   0,
-   131,
-   152,
-   -65,
-   -155
-  ],
-  "en_boss_bat_adult_el_05": [
-   677,
-   0,
-   139,
-   123,
-   -70,
-   -126
-  ],
-  "en_boss_bat_adult_el_06": [
-   108,
-   155,
-   107,
-   89,
-   -53,
-   -92
-  ],
-  "en_boss_bat_adult_el_07": [
-   0,
-   155,
-   107,
-   91,
-   -53,
-   -89
-  ],
-  "en_boss_bat_adult_hit_00": [
-   474,
-   155,
-   137,
-   83,
-   -67,
-   -87
-  ],
-  "en_boss_bat_adult_hit_01": [
-   216,
-   155,
-   126,
-   88,
-   -61,
-   -91
-  ],
-  "en_boss_bat_adult_hit_02": [
-   1513,
-   0,
-   114,
-   95,
-   -56,
-   -95
-  ],
-  "en_boss_bat_adult_walk_00": [
-   1628,
-   0,
-   120,
-   95,
-   -57,
    -100
   ],
-  "en_boss_bat_adult_walk_01": [
-   1378,
+  "en_boss_bat_adult_el_01": [
+   532,
+   0,
+   136,
+   141,
+   -72,
+   -151
+  ],
+  "en_boss_bat_adult_el_02": [
+   263,
+   0,
+   137,
+   142,
+   -72,
+   -157
+  ],
+  "en_boss_bat_adult_el_03": [
+   789,
+   0,
+   142,
+   139,
+   -74,
+   -156
+  ],
+  "en_boss_bat_adult_el_04": [
+   125,
+   0,
+   137,
+   144,
+   -72,
+   -158
+  ],
+  "en_boss_bat_adult_el_05": [
+   401,
+   0,
+   130,
+   142,
+   -69,
+   -150
+  ],
+  "en_boss_bat_adult_el_06": [
+   1485,
    0,
    134,
-   96,
-   -65,
-   -112
+   101,
+   -69,
+   -104
+  ],
+  "en_boss_bat_adult_el_07": [
+   1766,
+   0,
+   117,
+   99,
+   -58,
+   -98
+  ],
+  "en_boss_bat_adult_hit_00": [
+   0,
+   0,
+   124,
+   152,
+   -60,
+   -162
+  ],
+  "en_boss_bat_adult_hit_01": [
+   733,
+   153,
+   137,
+   89,
+   -67,
+   -99
+  ],
+  "en_boss_bat_adult_hit_02": [
+   597,
+   153,
+   135,
+   90,
+   -66,
+   -95
+  ],
+  "en_boss_bat_adult_hit_03": [
+   356,
+   153,
+   118,
+   95,
+   -58,
+   -96
+  ],
+  "en_boss_bat_adult_walk_00": [
+   0,
+   153,
+   130,
+   98,
+   -64,
+   -104
+  ],
+  "en_boss_bat_adult_walk_01": [
+   1620,
+   0,
+   145,
+   100,
+   -72,
+   -118
   ],
   "en_boss_bat_adult_walk_02": [
-   945,
+   1196,
    0,
-   143,
-   113,
-   -69,
-   -139
+   146,
+   107,
+   -73,
+   -132
   ],
   "en_boss_bat_adult_walk_03": [
-   548,
+   932,
    0,
-   128,
-   128,
-   -63,
-   -159
+   129,
+   133,
+   -66,
+   -162
   ],
   "en_boss_bat_adult_walk_04": [
-   817,
+   669,
    0,
-   127,
-   122,
-   -62,
-   -149
+   119,
+   141,
+   -60,
+   -162
   ],
   "en_boss_bat_adult_walk_05": [
-   1089,
+   1062,
    0,
-   143,
-   106,
-   -69,
-   -123
+   133,
+   125,
+   -67,
+   -135
   ],
   "en_boss_bat_adult_walk_06": [
-   1857,
+   1343,
    0,
-   147,
-   94,
-   -71,
-   -102
+   141,
+   102,
+   -69,
+   -104
   ],
   "en_boss_bat_adult_walk_07": [
-   1749,
-   0,
-   107,
-   95,
-   -53,
-   -95
+   131,
+   153,
+   110,
+   97,
+   -55,
+   -97
   ]
  },
  "frames": [
   "en_boss_bat_adult_down_00",
   "en_boss_bat_adult_down_01",
   "en_boss_bat_adult_down_02",
+  "en_boss_bat_adult_down_03",
+  "en_boss_bat_adult_down_04",
+  "en_boss_bat_adult_down_05",
   "en_boss_bat_adult_el_00",
   "en_boss_bat_adult_el_01",
   "en_boss_bat_adult_el_02",
@@ -219,6 +254,7 @@
   "en_boss_bat_adult_hit_00",
   "en_boss_bat_adult_hit_01",
   "en_boss_bat_adult_hit_02",
+  "en_boss_bat_adult_hit_03",
   "en_boss_bat_adult_walk_00",
   "en_boss_bat_adult_walk_01",
   "en_boss_bat_adult_walk_02",
@@ -240,8 +276,8 @@
    "down": {
     "frames": [
      "en_boss_bat_adult_down_00",
-     "en_boss_bat_adult_down_01",
-     "en_boss_bat_adult_down_02"
+     "en_boss_bat_adult_down_02",
+     "en_boss_bat_adult_down_05"
     ],
     "durs": [
      0.08,
@@ -289,8 +325,8 @@
    "hit": {
     "frames": [
      "en_boss_bat_adult_hit_00",
-     "en_boss_bat_adult_hit_01",
-     "en_boss_bat_adult_hit_02"
+     "en_boss_bat_adult_hit_02",
+     "en_boss_bat_adult_hit_03"
     ],
     "durs": [
      0.06,
@@ -324,9 +360,9 @@
    "fall": {
     "frames": [
      "en_boss_bat_adult_down_00",
-     "en_boss_bat_adult_down_01",
      "en_boss_bat_adult_down_02",
-     "en_boss_bat_adult_down_01",
+     "en_boss_bat_adult_down_05",
+     "en_boss_bat_adult_down_02",
      "en_boss_bat_adult_down_00"
     ],
     "durs": [

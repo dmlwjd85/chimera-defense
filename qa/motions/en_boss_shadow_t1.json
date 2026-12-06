@@ -2,37 +2,37 @@
  "species": "en_boss_shadow_t1",
  "motions": {
   "adult_a1": {
-   "n": 4,
-   "max|h%|": 23.1,
-   "foot±": 3
+   "n": 8,
+   "max|h%|": 44.5,
+   "foot±": 4
   },
   "adult_down": {
-   "n": 6,
-   "max|h%|": 44.2,
-   "foot±": 1
+   "n": 8,
+   "max|h%|": 45.5,
+   "foot±": 3
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 3.8,
-   "foot±": 0
+   "max|h%|": 49.1,
+   "foot±": 27
   },
   "adult_idle": {
-   "n": 2,
-   "max|h%|": 3.8,
-   "foot±": 0
+   "n": 4,
+   "max|h%|": 1.8,
+   "foot±": 3
   }
  },
  "main": {
   "sheet": [
    2048,
-   128
+   265
   ],
   "box": [
-   144,
-   132
+   143,
+   166
   ],
-  "frames": 20,
+  "frames": 28,
   "colors": 16,
-  "px": 262144
+  "px": 542720
  }
 }

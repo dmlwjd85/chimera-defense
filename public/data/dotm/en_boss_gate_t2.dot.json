@@ -1,5 +1,5 @@
 {
- "note": "en_boss_gate_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_gate_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_gate_t2",
  "sheet": "dot-m-en_boss_gate_t2",
  "file": "assets/dotm/en_boss_gate_t2.png",
@@ -9,231 +9,231 @@
  "cols": 1,
  "anchorX": 72,
  "palette": [
-  "#17050e",
+  "#0e050d",
   "#291a1f",
+  "#482735",
   "#493540",
-  "#54232f",
-  "#72313b",
-  "#7d6f79",
-  "#913345",
-  "#978591",
-  "#9d6237",
-  "#bb9aa7",
-  "#c82e43",
-  "#ca8b47",
-  "#d2c1ca",
-  "#f05540",
-  "#f1bf60",
-  "#f7903a"
+  "#5b262f",
+  "#76343b",
+  "#856b78",
+  "#8d5743",
+  "#a9333a",
+  "#ac6e49",
+  "#b2939f",
+  "#cb8651",
+  "#df4b3e",
+  "#e9c9cb",
+  "#eca960",
+  "#f4863c"
  ],
  "rects": {
   "en_boss_gate_t2_adult_a1_00": [
-   817,
-   0,
-   121,
-   93,
-   -60,
-   -91
-  ],
-  "en_boss_gate_t2_adult_a1_01": [
-   1445,
-   0,
-   115,
-   92,
-   -56,
-   -92
-  ],
-  "en_boss_gate_t2_adult_a1_02": [
-   471,
-   0,
-   110,
-   94,
-   -54,
-   -93
-  ],
-  "en_boss_gate_t2_adult_a1_03": [
-   582,
+   902,
    0,
    106,
+   86,
+   -54,
+   -84
+  ],
+  "en_boss_gate_t2_adult_a1_01": [
+   457,
+   0,
    94,
-   -52,
-   -94
-  ],
-  "en_boss_gate_t2_adult_a1_04": [
-   0,
-   0,
-   104,
-   97,
-   -51,
-   -97
-  ],
-  "en_boss_gate_t2_adult_a1_05": [
-   105,
-   0,
-   105,
-   95,
-   -51,
-   -95
-  ],
-  "en_boss_gate_t2_adult_a1_06": [
-   939,
-   0,
-   124,
-   93,
-   -61,
-   -91
-  ],
-  "en_boss_gate_t2_adult_a1_07": [
-   1561,
-   0,
-   129,
-   92,
-   -63,
-   -92
-  ],
-  "en_boss_gate_t2_adult_down_00": [
-   1691,
-   0,
-   128,
-   91,
-   -66,
-   -90
-  ],
-  "en_boss_gate_t2_adult_down_01": [
-   1820,
-   0,
-   126,
-   91,
-   -66,
-   -88
-  ],
-  "en_boss_gate_t2_adult_down_02": [
-   725,
-   98,
-   123,
    87,
-   -62,
-   -85
+   -48,
+   -83
   ],
-  "en_boss_gate_t2_adult_down_03": [
-   849,
-   98,
-   125,
-   83,
-   -62,
+  "en_boss_gate_t2_adult_a1_02": [
+   1009,
+   0,
+   91,
+   86,
+   -45,
+   -82
+  ],
+  "en_boss_gate_t2_adult_a1_03": [
+   1734,
+   0,
+   91,
+   85,
+   -45,
    -81
   ],
+  "en_boss_gate_t2_adult_a1_04": [
+   1101,
+   0,
+   93,
+   86,
+   -47,
+   -83
+  ],
+  "en_boss_gate_t2_adult_a1_05": [
+   1195,
+   0,
+   101,
+   86,
+   -52,
+   -85
+  ],
+  "en_boss_gate_t2_adult_a1_06": [
+   1297,
+   0,
+   111,
+   86,
+   -57,
+   -87
+  ],
+  "en_boss_gate_t2_adult_a1_07": [
+   113,
+   0,
+   119,
+   88,
+   -60,
+   -89
+  ],
+  "en_boss_gate_t2_adult_down_00": [
+   1409,
+   0,
+   110,
+   86,
+   -55,
+   -86
+  ],
+  "en_boss_gate_t2_adult_down_01": [
+   552,
+   0,
+   115,
+   87,
+   -58,
+   -87
+  ],
+  "en_boss_gate_t2_adult_down_02": [
+   233,
+   0,
+   119,
+   88,
+   -59,
+   -86
+  ],
+  "en_boss_gate_t2_adult_down_03": [
+   1826,
+   0,
+   128,
+   85,
+   -62,
+   -83
+  ],
   "en_boss_gate_t2_adult_down_04": [
-   975,
-   98,
-   129,
-   63,
-   -64,
-   -62
+   602,
+   90,
+   124,
+   72,
+   -58,
+   -70
   ],
   "en_boss_gate_t2_adult_down_05": [
-   1105,
-   98,
-   145,
-   44,
-   -72,
-   -42
+   727,
+   90,
+   138,
+   39,
+   -69,
+   -37
   ],
   "en_boss_gate_t2_adult_el_00": [
-   0,
-   98,
-   122,
-   91,
-   -61,
-   -90
+   117,
+   90,
+   109,
+   84,
+   -55,
+   -84
   ],
   "en_boss_gate_t2_adult_el_01": [
-   363,
-   98,
-   121,
+   322,
    90,
-   -61,
-   -88
+   95,
+   82,
+   -48,
+   -82
   ],
   "en_boss_gate_t2_adult_el_02": [
-   485,
-   98,
-   119,
+   418,
    90,
-   -60,
-   -88
+   91,
+   82,
+   -45,
+   -82
   ],
   "en_boss_gate_t2_adult_el_03": [
-   123,
-   98,
-   116,
+   510,
+   90,
    91,
+   82,
+   -45,
+   -82
+  ],
+  "en_boss_gate_t2_adult_el_04": [
+   227,
+   90,
+   94,
+   84,
+   -47,
+   -84
+  ],
+  "en_boss_gate_t2_adult_el_05": [
+   1520,
+   0,
+   96,
+   86,
+   -48,
+   -86
+  ],
+  "en_boss_gate_t2_adult_el_06": [
+   353,
+   0,
+   103,
+   88,
+   -51,
+   -88
+  ],
+  "en_boss_gate_t2_adult_el_07": [
+   0,
+   0,
+   112,
+   89,
+   -56,
+   -89
+  ],
+  "en_boss_gate_t2_adult_idle_00": [
+   668,
+   0,
+   116,
+   87,
+   -58,
+   -87
+  ],
+  "en_boss_gate_t2_adult_idle_01": [
+   785,
+   0,
+   116,
+   87,
    -58,
    -88
   ],
-  "en_boss_gate_t2_adult_el_04": [
-   605,
-   98,
-   119,
-   89,
-   -60,
-   -88
-  ],
-  "en_boss_gate_t2_adult_el_05": [
-   240,
-   98,
-   122,
-   91,
-   -61,
-   -90
-  ],
-  "en_boss_gate_t2_adult_el_06": [
-   689,
-   0,
-   127,
-   94,
-   -63,
-   -93
-  ],
-  "en_boss_gate_t2_adult_el_07": [
-   211,
-   0,
-   132,
-   95,
-   -65,
-   -94
-  ],
-  "en_boss_gate_t2_adult_idle_00": [
-   1064,
-   0,
-   126,
-   93,
-   -63,
-   -93
-  ],
-  "en_boss_gate_t2_adult_idle_01": [
-   344,
-   0,
-   126,
-   95,
-   -63,
-   -95
-  ],
   "en_boss_gate_t2_adult_idle_02": [
-   1191,
    0,
-   126,
-   93,
-   -63,
-   -93
+   90,
+   116,
+   85,
+   -58,
+   -86
   ],
   "en_boss_gate_t2_adult_idle_03": [
-   1318,
+   1617,
    0,
-   126,
-   93,
-   -63,
-   -92
+   116,
+   86,
+   -58,
+   -86
   ]
  },
  "frames": [
@@ -276,7 +276,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 2,
+   "top": 1,
    "attack": {
     "frames": [
      "en_boss_gate_t2_adult_a1_00",
@@ -291,9 +291,9 @@
     "durs": [
      0.059,
      0.059,
-     0.059,
      0.104,
      0.065,
+     0.049,
      0.049,
      0.049,
      0.049

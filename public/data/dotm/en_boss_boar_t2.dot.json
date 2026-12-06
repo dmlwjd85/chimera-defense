@@ -1,5 +1,5 @@
 {
- "note": "en_boss_boar_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_boar_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_boar_t2",
  "sheet": "dot-m-en_boss_boar_t2",
  "file": "assets/dotm/en_boss_boar_t2.png",
@@ -9,207 +9,231 @@
  "cols": 1,
  "anchorX": 61,
  "palette": [
-  "#070209",
-  "#18060d",
+  "#14040e",
   "#291a1f",
-  "#493032",
-  "#5e1520",
-  "#682799",
-  "#6b4146",
-  "#821f2c",
-  "#a22a2e",
-  "#ae6b6a",
-  "#cb7be9",
-  "#cc3026",
+  "#482e2f",
+  "#58323a",
+  "#5f1a24",
+  "#714245",
+  "#7220a0",
+  "#8c232d",
+  "#a46360",
+  "#ac3634",
+  "#c22f23",
+  "#c47aee",
   "#cd3f45",
-  "#eb5122",
-  "#f17c2b",
-  "#f7b64b"
+  "#e14c25",
+  "#ef7c2c",
+  "#fbb043"
  ],
  "rects": {
   "en_boss_boar_t2_adult_a1_00": [
-   789,
+   1836,
    0,
-   102,
-   103,
-   -55,
-   -101
+   124,
+   106,
+   -60,
+   -105
   ],
   "en_boss_boar_t2_adult_a1_01": [
-   465,
+   946,
    0,
-   107,
-   105,
-   -53,
-   -106
+   128,
+   113,
+   -63,
+   -110
   ],
   "en_boss_boar_t2_adult_a1_02": [
+   561,
    0,
-   0,
-   120,
-   160,
-   -55,
-   -167
+   135,
+   118,
+   -69,
+   -121
   ],
   "en_boss_boar_t2_adult_a1_03": [
-   121,
+   141,
    0,
-   106,
    155,
-   -44,
+   159,
+   -73,
    -166
   ],
   "en_boss_boar_t2_adult_a1_04": [
-   228,
    0,
-   128,
-   106,
-   -61,
-   -106
+   0,
+   140,
+   160,
+   -70,
+   -166
   ],
   "en_boss_boar_t2_adult_a1_05": [
-   1545,
+   297,
    0,
-   119,
-   101,
-   -52,
-   -101
+   137,
+   135,
+   -69,
+   -135
   ],
   "en_boss_boar_t2_adult_a1_06": [
-   892,
+   697,
    0,
-   109,
-   102,
-   -52,
-   -101
+   134,
+   116,
+   -67,
+   -114
+  ],
+  "en_boss_boar_t2_adult_a1_07": [
+   435,
+   0,
+   125,
+   125,
+   -62,
+   -123
   ],
   "en_boss_boar_t2_adult_down_00": [
-   1002,
+   1303,
    0,
-   104,
-   102,
-   -52,
-   -102
+   97,
+   109,
+   -47,
+   -108
   ],
   "en_boss_boar_t2_adult_down_01": [
-   232,
-   161,
-   110,
-   90,
-   -53,
-   -92
+   1401,
+   0,
+   99,
+   109,
+   -48,
+   -108
   ],
   "en_boss_boar_t2_adult_down_02": [
-   343,
+   116,
    161,
-   121,
-   73,
-   -58,
-   -73
+   111,
+   104,
+   -56,
+   -103
   ],
   "en_boss_boar_t2_adult_down_03": [
-   465,
+   826,
    161,
-   121,
-   70,
-   -58,
-   -69
+   118,
+   87,
+   -50,
+   -86
+  ],
+  "en_boss_boar_t2_adult_down_04": [
+   945,
+   161,
+   135,
+   78,
+   -60,
+   -76
+  ],
+  "en_boss_boar_t2_adult_down_05": [
+   1081,
+   161,
+   139,
+   73,
+   -64,
+   -71
   ],
   "en_boss_boar_t2_adult_el_00": [
-   357,
+   1725,
    0,
+   110,
    107,
-   106,
-   -53,
+   -54,
    -106
   ],
   "en_boss_boar_t2_adult_el_01": [
-   1665,
-   0,
-   108,
-   101,
-   -59,
-   -101
+   347,
+   161,
+   109,
+   103,
+   -55,
+   -103
   ],
   "en_boss_boar_t2_adult_el_02": [
-   115,
+   457,
    161,
-   116,
-   99,
-   -61,
-   -99
+   113,
+   103,
+   -58,
+   -103
   ],
   "en_boss_boar_t2_adult_el_03": [
-   1879,
-   0,
+   228,
+   161,
    118,
-   100,
+   104,
    -61,
-   -99
+   -104
   ],
   "en_boss_boar_t2_adult_el_04": [
-   1107,
-   0,
-   118,
-   102,
-   -61,
-   -99
-  ],
-  "en_boss_boar_t2_adult_el_05": [
-   0,
+   571,
    161,
-   114,
-   100,
-   -60,
-   -97
-  ],
-  "en_boss_boar_t2_adult_el_06": [
-   1226,
-   0,
-   109,
+   125,
    102,
-   -58,
-   -99
-  ],
-  "en_boss_boar_t2_adult_el_07": [
-   573,
-   0,
-   107,
-   104,
-   -53,
-   -104
-  ],
-  "en_boss_boar_t2_adult_idle_00": [
-   1774,
-   0,
-   104,
-   101,
-   -49,
-   -101
-  ],
-  "en_boss_boar_t2_adult_idle_01": [
-   1336,
-   0,
-   105,
-   102,
-   -48,
-   -101
-  ],
-  "en_boss_boar_t2_adult_idle_02": [
-   1442,
-   0,
-   102,
-   102,
-   -48,
+   -65,
    -102
   ],
-  "en_boss_boar_t2_adult_idle_03": [
-   681,
+  "en_boss_boar_t2_adult_el_05": [
+   697,
+   161,
+   128,
+   102,
+   -66,
+   -102
+  ],
+  "en_boss_boar_t2_adult_el_06": [
    0,
-   107,
-   104,
-   -53,
-   -104
+   161,
+   115,
+   105,
+   -58,
+   -105
+  ],
+  "en_boss_boar_t2_adult_el_07": [
+   1501,
+   0,
+   111,
+   108,
+   -55,
+   -108
+  ],
+  "en_boss_boar_t2_adult_idle_00": [
+   1075,
+   0,
+   113,
+   111,
+   -57,
+   -111
+  ],
+  "en_boss_boar_t2_adult_idle_01": [
+   832,
+   0,
+   113,
+   114,
+   -57,
+   -114
+  ],
+  "en_boss_boar_t2_adult_idle_02": [
+   1189,
+   0,
+   113,
+   111,
+   -56,
+   -111
+  ],
+  "en_boss_boar_t2_adult_idle_03": [
+   1613,
+   0,
+   111,
+   108,
+   -55,
+   -108
   ]
  },
  "frames": [
@@ -220,10 +244,13 @@
   "en_boss_boar_t2_adult_a1_04",
   "en_boss_boar_t2_adult_a1_05",
   "en_boss_boar_t2_adult_a1_06",
+  "en_boss_boar_t2_adult_a1_07",
   "en_boss_boar_t2_adult_down_00",
   "en_boss_boar_t2_adult_down_01",
   "en_boss_boar_t2_adult_down_02",
   "en_boss_boar_t2_adult_down_03",
+  "en_boss_boar_t2_adult_down_04",
+  "en_boss_boar_t2_adult_down_05",
   "en_boss_boar_t2_adult_el_00",
   "en_boss_boar_t2_adult_el_01",
   "en_boss_boar_t2_adult_el_02",
@@ -249,22 +276,22 @@
  ],
  "sets": {
   "adult": {
-   "top": 63,
+   "top": 52,
    "attack": {
     "frames": [
      "en_boss_boar_t2_adult_a1_00",
      "en_boss_boar_t2_adult_a1_01",
      "en_boss_boar_t2_adult_a1_02",
-     "en_boss_boar_t2_adult_a1_03",
      "en_boss_boar_t2_adult_a1_04",
      "en_boss_boar_t2_adult_a1_05",
-     "en_boss_boar_t2_adult_a1_06"
+     "en_boss_boar_t2_adult_a1_06",
+     "en_boss_boar_t2_adult_a1_07"
     ],
     "durs": [
      0.059,
      0.059,
      0.104,
-     0.065,
+     0.049,
      0.049,
      0.049,
      0.049
@@ -283,9 +310,9 @@
    "down": {
     "frames": [
      "en_boss_boar_t2_adult_down_00",
-     "en_boss_boar_t2_adult_down_01",
      "en_boss_boar_t2_adult_down_02",
-     "en_boss_boar_t2_adult_down_03"
+     "en_boss_boar_t2_adult_down_03",
+     "en_boss_boar_t2_adult_down_05"
     ],
     "durs": [
      0.08,
@@ -309,10 +336,10 @@
     "durs": [
      0.063,
      0.063,
+     0.063,
+     0.063,
      0.112,
      0.07,
-     0.053,
-     0.053,
      0.053,
      0.053
     ],
@@ -372,11 +399,11 @@
    "fall": {
     "frames": [
      "en_boss_boar_t2_adult_down_00",
-     "en_boss_boar_t2_adult_down_01",
      "en_boss_boar_t2_adult_down_02",
      "en_boss_boar_t2_adult_down_03",
+     "en_boss_boar_t2_adult_down_05",
+     "en_boss_boar_t2_adult_down_03",
      "en_boss_boar_t2_adult_down_02",
-     "en_boss_boar_t2_adult_down_01",
      "en_boss_boar_t2_adult_down_00"
     ],
     "durs": [

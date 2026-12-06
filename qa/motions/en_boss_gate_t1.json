@@ -2,37 +2,37 @@
  "species": "en_boss_gate_t1",
  "motions": {
   "adult_a1": {
-   "n": 5,
-   "max|h%|": 5.9,
-   "foot±": 5
+   "n": 8,
+   "max|h%|": 4.3,
+   "foot±": 0
   },
   "adult_down": {
-   "n": 8,
-   "max|h%|": 52.9,
-   "foot±": 4
+   "n": 7,
+   "max|h%|": 50.5,
+   "foot±": 1
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 5.9,
+   "max|h%|": 5.4,
    "foot±": 1
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 2.0,
-   "foot±": 1
+   "max|h%|": 2.2,
+   "foot±": 0
   }
  },
  "main": {
   "sheet": [
    2048,
-   205
+   187
   ],
   "box": [
-   150,
-   108
+   146,
+   98
   ],
-  "frames": 25,
+  "frames": 27,
   "colors": 16,
-  "px": 419840
+  "px": 382976
  }
 }

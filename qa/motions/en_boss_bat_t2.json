@@ -2,32 +2,32 @@
  "species": "en_boss_bat_t2",
  "motions": {
   "adult_down": {
-   "n": 6,
-   "max|h%|": 43.6,
-   "foot±": 7
+   "n": 8,
+   "max|h%|": 30.7,
+   "foot±": 11
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 64.9,
-   "foot±": 9
+   "max|h%|": 26.3,
+   "foot±": 13
   },
   "adult_walk": {
    "n": 8,
-   "max|h%|": 3.2,
+   "max|h%|": 1.8,
    "foot±": 4
   }
  },
  "main": {
   "sheet": [
    2048,
-   247
+   254
   ],
   "box": [
-   146,
-   164
+   147,
+   160
   ],
-  "frames": 22,
+  "frames": 24,
   "colors": 16,
-  "px": 505856
+  "px": 520192
  }
 }

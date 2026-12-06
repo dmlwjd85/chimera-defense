@@ -1,674 +1,301 @@
 {
- "note": "rabbit 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 옥토끼(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-rabbit.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/rabbit/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/rabbit_spirit_anthro_20261206/",
  "species": "rabbit_spirit",
- "sheet": "dot-m-rabbit_spirit",
- "file": "assets/dotm/rabbit_spirit.png",
- "frameW": 113,
- "frameH": 149,
- "foot": 147,
+ "sheet": "dot-m-rabbit_spirit_v2",
+ "file": "assets/dotm/rabbit_spirit_v2.png",
+ "frameW": 100,
+ "frameH": 141,
+ "foot": 139,
  "cols": 1,
- "anchorX": 56,
+ "anchorX": 50,
  "palette": [
-  "#120624",
-  "#200837",
   "#291a1f",
-  "#2d5b48",
-  "#407758",
-  "#559659",
-  "#6bb77d",
-  "#6d4c64",
-  "#8dd69b",
-  "#a29bb6",
-  "#b56a73",
-  "#bc824b",
-  "#c5c5d4",
-  "#e9ba64",
-  "#f6a2a1",
-  "#fefefe"
+  "#4b2a2c",
+  "#5e6663",
+  "#6d4236",
+  "#7e877f",
+  "#8d583d",
+  "#9fa196",
+  "#a8744b",
+  "#b9a2b1",
+  "#bbc9aa",
+  "#c69554",
+  "#dac7cb",
+  "#e58681",
+  "#e7be6f",
+  "#f8cb9b",
+  "#f8f2e9"
  ],
  "rects": {
-  "rabbit_myth_a1_00": [
-   1245,
-   145,
-   61,
-   103,
-   -31,
-   -103
-  ],
-  "rabbit_myth_a1_01": [
+  "rabbit_myth_blink_00": [
    0,
-   251,
-   61,
-   100,
-   -31,
-   -101
-  ],
-  "rabbit_myth_a1_02": [
-   624,
-   145,
-   65,
-   104,
-   -33,
-   -105
-  ],
-  "rabbit_myth_a1_03": [
-   1860,
-   145,
-   74,
-   101,
-   -32,
-   -102
-  ],
-  "rabbit_myth_a1_04": [
-   1514,
-   145,
-   69,
-   102,
-   -32,
-   -103
-  ],
-  "rabbit_myth_a1_05": [
-   1460,
-   0,
-   65,
-   106,
-   -31,
-   -107
-  ],
-  "rabbit_myth_a1_06": [
-   998,
-   0,
-   65,
-   107,
-   -31,
-   -107
-  ],
-  "rabbit_myth_a1_07": [
-   690,
-   145,
-   65,
-   104,
-   -32,
-   -104
-  ],
-  "rabbit_myth_a2_00": [
-   1584,
-   145,
-   67,
-   102,
-   -29,
-   -102
-  ],
-  "rabbit_myth_a2_01": [
-   356,
-   251,
-   75,
-   94,
-   -29,
-   -94
-  ],
-  "rabbit_myth_a2_02": [
-   432,
-   251,
+   121,
    91,
-   93,
-   -37,
-   -93
-  ],
-  "rabbit_myth_a2_03": [
-   0,
-   0,
-   54,
-   144,
-   -35,
-   -148
-  ],
-  "rabbit_myth_a2_04": [
-   202,
-   0,
-   51,
-   135,
-   -30,
-   -140
-  ],
-  "rabbit_myth_a2_05": [
-   1064,
-   0,
-   58,
-   107,
-   -29,
-   -111
-  ],
-  "rabbit_myth_a2_06": [
-   1123,
-   0,
-   62,
-   107,
-   -31,
-   -107
-  ],
-  "rabbit_myth_a2_07": [
-   756,
-   145,
-   65,
-   104,
-   -33,
-   -104
-  ],
-  "rabbit_myth_down_00": [
-   1652,
-   145,
-   65,
-   102,
-   -30,
-   -102
-  ],
-  "rabbit_myth_down_01": [
-   139,
-   251,
-   70,
-   99,
-   -32,
-   -99
-  ],
-  "rabbit_myth_down_02": [
-   524,
-   251,
-   95,
-   93,
-   -43,
-   -93
-  ],
-  "rabbit_myth_down_03": [
-   713,
-   251,
-   94,
-   86,
-   -45,
-   -86
-  ],
-  "rabbit_myth_down_04": [
-   620,
-   251,
-   92,
-   90,
-   -45,
-   -90
-  ],
-  "rabbit_myth_down_05": [
-   808,
-   251,
-   97,
-   86,
-   -48,
-   -86
-  ],
-  "rabbit_myth_down_06": [
-   906,
-   251,
-   108,
-   55,
-   -56,
-   -55
-  ],
-  "rabbit_myth_down_07": [
-   1015,
-   251,
-   109,
-   45,
-   -52,
-   -45
-  ],
-  "rabbit_myth_el_00": [
-   1935,
-   145,
-   72,
-   101,
-   -32,
-   -101
-  ],
-  "rabbit_myth_el_01": [
-   822,
-   145,
-   66,
-   104,
-   -37,
-   -104
-  ],
-  "rabbit_myth_el_02": [
-   55,
-   0,
-   75,
-   140,
-   -42,
-   -140
-  ],
-  "rabbit_myth_el_03": [
-   131,
-   0,
-   70,
-   137,
-   -44,
-   -137
-  ],
-  "rabbit_myth_el_04": [
-   1526,
-   0,
-   67,
-   106,
-   -41,
-   -106
-  ],
-  "rabbit_myth_el_05": [
-   1594,
-   0,
-   63,
-   106,
-   -36,
-   -106
-  ],
-  "rabbit_myth_el_06": [
-   1186,
-   0,
-   66,
-   107,
-   -32,
-   -107
-  ],
-  "rabbit_myth_el_07": [
-   0,
-   145,
-   66,
-   105,
-   -32,
-   -105
-  ],
-  "rabbit_myth_hit_00": [
-   1658,
-   0,
-   66,
-   106,
-   -34,
-   -106
-  ],
-  "rabbit_myth_hit_01": [
-   785,
-   0,
-   71,
-   108,
-   -39,
-   -111
-  ],
-  "rabbit_myth_hit_02": [
-   1725,
-   0,
-   70,
-   106,
-   -38,
-   -110
-  ],
-  "rabbit_myth_hit_03": [
-   889,
-   145,
-   71,
-   104,
-   -35,
-   -104
-  ],
-  "rabbit_myth_idle_00": [
-   1307,
-   145,
-   64,
-   103,
-   -31,
-   -103
-  ],
-  "rabbit_myth_idle_01": [
-   961,
-   145,
-   66,
-   104,
-   -31,
-   -104
-  ],
-  "rabbit_myth_idle_02": [
-   67,
-   145,
-   66,
-   105,
-   -31,
-   -105
-  ],
-  "rabbit_myth_idle_03": [
-   134,
-   145,
-   65,
-   105,
-   -32,
-   -105
-  ],
-  "rabbit_myth_leap_00": [
-   210,
-   251,
-   68,
    98,
-   -32,
+   -45,
    -98
   ],
-  "rabbit_myth_leap_01": [
-   254,
-   0,
-   70,
-   115,
-   -36,
-   -117
+  "rabbit_myth_blink_01": [
+   92,
+   121,
+   91,
+   98,
+   -45,
+   -98
   ],
-  "rabbit_myth_leap_02": [
-   655,
-   0,
-   67,
-   110,
-   -35,
-   -133
+  "rabbit_myth_base_00": [
+   184,
+   121,
+   91,
+   98,
+   -45,
+   -98
   ],
-  "rabbit_myth_leap_03": [
-   523,
-   0,
-   63,
-   112,
-   -31,
-   -143
+  "rabbit_myth_idle_00": [
+   276,
+   121,
+   91,
+   98,
+   -45,
+   -98
   ],
-  "rabbit_myth_leap_04": [
-   587,
-   0,
-   67,
-   111,
-   -33,
-   -141
-  ],
-  "rabbit_myth_leap_05": [
-   455,
-   0,
-   67,
-   113,
-   -34,
-   -129
-  ],
-  "rabbit_myth_leap_06": [
-   325,
-   0,
-   65,
-   115,
-   -34,
-   -117
-  ],
-  "rabbit_myth_leap_07": [
-   200,
-   145,
-   63,
-   105,
-   -32,
-   -105
-  ],
-  "rabbit_myth_ult_00": [
-   1718,
-   145,
-   65,
-   102,
-   -32,
-   -102
-  ],
-  "rabbit_myth_ult_01": [
-   1372,
-   145,
-   66,
-   103,
-   -32,
-   -103
-  ],
-  "rabbit_myth_ult_02": [
-   723,
-   0,
-   61,
-   110,
-   -35,
-   -113
-  ],
-  "rabbit_myth_ult_03": [
-   391,
-   0,
-   63,
-   115,
-   -41,
-   -137
-  ],
-  "rabbit_myth_ult_04": [
-   857,
-   0,
-   74,
-   108,
-   -41,
-   -144
-  ],
-  "rabbit_myth_ult_05": [
-   1253,
-   0,
-   73,
-   107,
-   -42,
-   -134
-  ],
-  "rabbit_myth_ult_06": [
-   1796,
-   0,
-   67,
-   106,
-   -37,
-   -123
-  ],
-  "rabbit_myth_ult_07": [
-   264,
-   145,
-   75,
-   105,
-   -33,
-   -105
-  ],
-  "rabbit_myth_ult_08": [
-   279,
-   251,
-   76,
+  "rabbit_myth_idle_01": [
+   277,
+   220,
+   92,
    97,
-   -33,
+   -46,
    -97
   ],
-  "rabbit_myth_ult_09": [
-   62,
-   251,
-   76,
+  "rabbit_myth_idle_02": [
+   646,
+   220,
+   93,
+   94,
+   -47,
+   -94
+  ],
+  "rabbit_myth_idle_03": [
+   740,
+   220,
+   91,
+   94,
+   -45,
+   -94
+  ],
+  "rabbit_myth_idle_04": [
+   832,
+   220,
+   91,
+   94,
+   -45,
+   -94
+  ],
+  "rabbit_myth_idle_05": [
+   370,
+   220,
+   91,
+   97,
+   -45,
+   -97
+  ],
+  "rabbit_myth_idle_06": [
+   432,
+   0,
+   90,
    100,
-   -33,
+   -44,
    -100
   ],
-  "rabbit_myth_ult_10": [
-   1784,
-   145,
-   75,
-   102,
-   -32,
-   -102
-  ],
-  "rabbit_myth_ult_11": [
-   1439,
-   145,
-   74,
-   103,
-   -31,
-   -103
-  ],
-  "rabbit_myth_ult_12": [
-   340,
-   145,
-   74,
-   105,
-   -31,
-   -105
-  ],
-  "rabbit_myth_ult_13": [
-   1028,
-   145,
-   74,
-   104,
-   -33,
-   -104
-  ],
-  "rabbit_myth_ult_14": [
-   1103,
-   145,
-   74,
-   104,
-   -33,
-   -104
-  ],
-  "rabbit_myth_ult_15": [
-   415,
-   145,
-   74,
-   105,
-   -33,
-   -105
+  "rabbit_myth_idle_07": [
+   368,
+   121,
+   89,
+   98,
+   -43,
+   -98
   ],
   "rabbit_myth_walk_00": [
-   1327,
-   0,
-   65,
-   107,
-   -32,
-   -107
+   458,
+   121,
+   91,
+   98,
+   -45,
+   -98
   ],
   "rabbit_myth_walk_01": [
-   1393,
-   0,
-   66,
-   107,
-   -32,
-   -108
+   550,
+   121,
+   94,
+   98,
+   -46,
+   -98
   ],
   "rabbit_myth_walk_02": [
-   490,
-   145,
-   67,
-   105,
-   -32,
-   -106
+   761,
+   0,
+   97,
+   99,
+   -49,
+   -99
   ],
   "rabbit_myth_walk_03": [
-   1178,
-   145,
-   66,
-   104,
-   -32,
-   -104
+   645,
+   121,
+   98,
+   98,
+   -48,
+   -98
   ],
   "rabbit_myth_walk_04": [
-   1864,
-   0,
-   65,
-   106,
-   -32,
-   -106
+   462,
+   220,
+   97,
+   97,
+   -47,
+   -97
   ],
   "rabbit_myth_walk_05": [
-   932,
+   859,
    0,
-   65,
-   108,
-   -32,
-   -108
+   99,
+   99,
+   -50,
+   -99
   ],
   "rabbit_myth_walk_06": [
-   1930,
+   335,
    0,
-   65,
-   106,
-   -32,
-   -106
+   96,
+   102,
+   -49,
+   -102
   ],
   "rabbit_myth_walk_07": [
-   558,
-   145,
-   65,
-   105,
-   -32,
-   -105
+   523,
+   0,
+   88,
+   100,
+   -42,
+   -100
+  ],
+  "rabbit_myth_attack_00": [
+   744,
+   121,
+   91,
+   98,
+   -45,
+   -98
+  ],
+  "rabbit_myth_attack_01": [
+   836,
+   121,
+   90,
+   98,
+   -45,
+   -98
+  ],
+  "rabbit_myth_attack_02": [
+   248,
+   0,
+   86,
+   106,
+   -44,
+   -106
+  ],
+  "rabbit_myth_attack_03": [
+   0,
+   0,
+   72,
+   120,
+   -44,
+   -140
+  ],
+  "rabbit_myth_attack_04": [
+   73,
+   0,
+   84,
+   114,
+   -47,
+   -127
+  ],
+  "rabbit_myth_attack_05": [
+   158,
+   0,
+   89,
+   107,
+   -43,
+   -107
+  ],
+  "rabbit_myth_attack_06": [
+   927,
+   121,
+   94,
+   98,
+   -45,
+   -98
+  ],
+  "rabbit_myth_skill_00": [
+   0,
+   220,
+   91,
+   98,
+   -45,
+   -98
+  ],
+  "rabbit_myth_skill_01": [
+   560,
+   220,
+   85,
+   97,
+   -45,
+   -97
+  ],
+  "rabbit_myth_skill_02": [
+   612,
+   0,
+   70,
+   100,
+   -44,
+   -100
+  ],
+  "rabbit_myth_skill_03": [
+   683,
+   0,
+   77,
+   100,
+   -45,
+   -100
+  ],
+  "rabbit_myth_skill_04": [
+   92,
+   220,
+   92,
+   98,
+   -45,
+   -98
+  ],
+  "rabbit_myth_skill_05": [
+   185,
+   220,
+   91,
+   98,
+   -45,
+   -98
   ]
  },
  "frames": [
-  "rabbit_myth_a1_00",
-  "rabbit_myth_a1_01",
-  "rabbit_myth_a1_02",
-  "rabbit_myth_a1_03",
-  "rabbit_myth_a1_04",
-  "rabbit_myth_a1_05",
-  "rabbit_myth_a1_06",
-  "rabbit_myth_a1_07",
-  "rabbit_myth_a2_00",
-  "rabbit_myth_a2_01",
-  "rabbit_myth_a2_02",
-  "rabbit_myth_a2_03",
-  "rabbit_myth_a2_04",
-  "rabbit_myth_a2_05",
-  "rabbit_myth_a2_06",
-  "rabbit_myth_a2_07",
-  "rabbit_myth_down_00",
-  "rabbit_myth_down_01",
-  "rabbit_myth_down_02",
-  "rabbit_myth_down_03",
-  "rabbit_myth_down_04",
-  "rabbit_myth_down_05",
-  "rabbit_myth_down_06",
-  "rabbit_myth_down_07",
-  "rabbit_myth_el_00",
-  "rabbit_myth_el_01",
-  "rabbit_myth_el_02",
-  "rabbit_myth_el_03",
-  "rabbit_myth_el_04",
-  "rabbit_myth_el_05",
-  "rabbit_myth_el_06",
-  "rabbit_myth_el_07",
-  "rabbit_myth_hit_00",
-  "rabbit_myth_hit_01",
-  "rabbit_myth_hit_02",
-  "rabbit_myth_hit_03",
+  "rabbit_myth_blink_00",
+  "rabbit_myth_blink_01",
+  "rabbit_myth_base_00",
   "rabbit_myth_idle_00",
   "rabbit_myth_idle_01",
   "rabbit_myth_idle_02",
   "rabbit_myth_idle_03",
-  "rabbit_myth_leap_00",
-  "rabbit_myth_leap_01",
-  "rabbit_myth_leap_02",
-  "rabbit_myth_leap_03",
-  "rabbit_myth_leap_04",
-  "rabbit_myth_leap_05",
-  "rabbit_myth_leap_06",
-  "rabbit_myth_leap_07",
-  "rabbit_myth_ult_00",
-  "rabbit_myth_ult_01",
-  "rabbit_myth_ult_02",
-  "rabbit_myth_ult_03",
-  "rabbit_myth_ult_04",
-  "rabbit_myth_ult_05",
-  "rabbit_myth_ult_06",
-  "rabbit_myth_ult_07",
-  "rabbit_myth_ult_08",
-  "rabbit_myth_ult_09",
-  "rabbit_myth_ult_10",
-  "rabbit_myth_ult_11",
-  "rabbit_myth_ult_12",
-  "rabbit_myth_ult_13",
-  "rabbit_myth_ult_14",
-  "rabbit_myth_ult_15",
+  "rabbit_myth_idle_04",
+  "rabbit_myth_idle_05",
+  "rabbit_myth_idle_06",
+  "rabbit_myth_idle_07",
   "rabbit_myth_walk_00",
   "rabbit_myth_walk_01",
   "rabbit_myth_walk_02",
@@ -676,13 +303,33 @@
   "rabbit_myth_walk_04",
   "rabbit_myth_walk_05",
   "rabbit_myth_walk_06",
-  "rabbit_myth_walk_07"
+  "rabbit_myth_walk_07",
+  "rabbit_myth_attack_00",
+  "rabbit_myth_attack_01",
+  "rabbit_myth_attack_02",
+  "rabbit_myth_attack_03",
+  "rabbit_myth_attack_04",
+  "rabbit_myth_attack_05",
+  "rabbit_myth_attack_06",
+  "rabbit_myth_skill_00",
+  "rabbit_myth_skill_01",
+  "rabbit_myth_skill_02",
+  "rabbit_myth_skill_03",
+  "rabbit_myth_skill_04",
+  "rabbit_myth_skill_05"
  ],
  "standing": [
+  "rabbit_myth_blink_00",
+  "rabbit_myth_blink_01",
+  "rabbit_myth_base_00",
   "rabbit_myth_idle_00",
   "rabbit_myth_idle_01",
   "rabbit_myth_idle_02",
-  "rabbit_myth_idle_03"
+  "rabbit_myth_idle_03",
+  "rabbit_myth_idle_04",
+  "rabbit_myth_idle_05",
+  "rabbit_myth_idle_06",
+  "rabbit_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -690,232 +337,53 @@
  ],
  "sets": {
   "myth": {
-   "top": 43,
-   "attack": {
-    "frames": [
-     "rabbit_myth_a1_00",
-     "rabbit_myth_a1_01",
-     "rabbit_myth_a1_02",
-     "rabbit_myth_a1_03",
-     "rabbit_myth_a1_04",
-     "rabbit_myth_a1_05",
-     "rabbit_myth_a1_06",
-     "rabbit_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "rabbit_myth_a2_00",
-     "rabbit_myth_a2_01",
-     "rabbit_myth_a2_02",
-     "rabbit_myth_a2_03",
-     "rabbit_myth_a2_04",
-     "rabbit_myth_a2_05",
-     "rabbit_myth_a2_06",
-     "rabbit_myth_a2_07"
-    ],
-    "durs": [
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 2,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.173,
-      "hit"
-     ]
-    ]
-   },
-   "down": {
-    "frames": [
-     "rabbit_myth_down_00",
-     "rabbit_myth_down_01",
-     "rabbit_myth_down_02",
-     "rabbit_myth_down_03",
-     "rabbit_myth_down_04",
-     "rabbit_myth_down_05",
-     "rabbit_myth_down_06",
-     "rabbit_myth_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "rabbit_myth_el_00",
-     "rabbit_myth_el_01",
-     "rabbit_myth_el_02",
-     "rabbit_myth_el_03",
-     "rabbit_myth_el_04",
-     "rabbit_myth_el_05",
-     "rabbit_myth_el_06",
-     "rabbit_myth_el_07"
-    ],
-    "durs": [
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 2,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.185,
-      "cast"
-     ],
-     [
-      0.195,
-      "hit"
-     ]
-    ]
-   },
-   "hit": {
-    "frames": [
-     "rabbit_myth_hit_00",
-     "rabbit_myth_hit_01",
-     "rabbit_myth_hit_02",
-     "rabbit_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 40,
    "idle": {
     "frames": [
      "rabbit_myth_idle_00",
      "rabbit_myth_idle_01",
      "rabbit_myth_idle_02",
-     "rabbit_myth_idle_03"
+     "rabbit_myth_idle_03",
+     "rabbit_myth_idle_04",
+     "rabbit_myth_idle_05",
+     "rabbit_myth_idle_06",
+     "rabbit_myth_idle_07",
+     "rabbit_myth_idle_00",
+     "rabbit_myth_idle_01",
+     "rabbit_myth_idle_02",
+     "rabbit_myth_idle_03",
+     "rabbit_myth_idle_04",
+     "rabbit_myth_idle_05",
+     "rabbit_myth_idle_06",
+     "rabbit_myth_idle_07",
+     "rabbit_myth_base_00",
+     "rabbit_myth_blink_00",
+     "rabbit_myth_blink_01",
+     "rabbit_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "leap": {
-    "frames": [
-     "rabbit_myth_leap_00",
-     "rabbit_myth_leap_01",
-     "rabbit_myth_leap_02",
-     "rabbit_myth_leap_03",
-     "rabbit_myth_leap_04",
-     "rabbit_myth_leap_05",
-     "rabbit_myth_leap_06",
-     "rabbit_myth_leap_07"
-    ],
-    "durs": [
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07
-    ]
-   },
-   "ult": {
-    "frames": [
-     "rabbit_myth_ult_00",
-     "rabbit_myth_ult_01",
-     "rabbit_myth_ult_02",
-     "rabbit_myth_ult_03",
-     "rabbit_myth_ult_04",
-     "rabbit_myth_ult_05",
-     "rabbit_myth_ult_06",
-     "rabbit_myth_ult_07",
-     "rabbit_myth_ult_08",
-     "rabbit_myth_ult_09",
-     "rabbit_myth_ult_10",
-     "rabbit_myth_ult_11",
-     "rabbit_myth_ult_12",
-     "rabbit_myth_ult_13",
-     "rabbit_myth_ult_14",
-     "rabbit_myth_ult_15"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 11,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.752,
-      "cast"
-     ],
-     [
-      0.762,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
@@ -929,51 +397,123 @@
      "rabbit_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "rabbit_myth_down_00",
-     "rabbit_myth_down_01",
-     "rabbit_myth_down_02",
-     "rabbit_myth_down_03",
-     "rabbit_myth_down_04",
-     "rabbit_myth_down_05",
-     "rabbit_myth_down_06",
-     "rabbit_myth_down_07",
-     "rabbit_myth_down_06",
-     "rabbit_myth_down_05",
-     "rabbit_myth_down_04",
-     "rabbit_myth_down_03",
-     "rabbit_myth_down_02",
-     "rabbit_myth_down_01",
-     "rabbit_myth_down_00"
+     "rabbit_myth_attack_00",
+     "rabbit_myth_attack_01",
+     "rabbit_myth_attack_02",
+     "rabbit_myth_attack_03",
+     "rabbit_myth_attack_04",
+     "rabbit_myth_attack_05",
+     "rabbit_myth_attack_06"
     ],
     "durs": [
      0.06,
      0.06,
      0.06,
      0.06,
+     0.1,
+     0.07,
+     0.06
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "rabbit_myth_attack_00",
+     "rabbit_myth_attack_01",
+     "rabbit_myth_attack_02",
+     "rabbit_myth_attack_03",
+     "rabbit_myth_attack_04",
+     "rabbit_myth_attack_05",
+     "rabbit_myth_attack_06"
+    ],
+    "durs": [
      0.06,
      0.06,
      0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.06,
+     0.1,
+     0.07,
+     0.06
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "rabbit_myth_skill_00",
+     "rabbit_myth_skill_01",
+     "rabbit_myth_skill_02",
+     "rabbit_myth_skill_03",
+     "rabbit_myth_skill_04",
+     "rabbit_myth_skill_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.29,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "rabbit_myth_skill_00",
+     "rabbit_myth_skill_01",
+     "rabbit_myth_skill_02",
+     "rabbit_myth_skill_03",
+     "rabbit_myth_skill_04",
+     "rabbit_myth_skill_05"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.362,
+      "hit"
+     ]
     ]
    }
   }

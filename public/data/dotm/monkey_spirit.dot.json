@@ -1,674 +1,301 @@
 {
- "note": "monkey 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 손오공(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-monkey.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/monkey/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/monkey_spirit_anthro_20261206/",
  "species": "monkey_spirit",
- "sheet": "dot-m-monkey_spirit",
- "file": "assets/dotm/monkey_spirit.png",
- "frameW": 113,
- "frameH": 148,
- "foot": 145,
+ "sheet": "dot-m-monkey_spirit_v2",
+ "file": "assets/dotm/monkey_spirit_v2.png",
+ "frameW": 105,
+ "frameH": 102,
+ "foot": 100,
  "cols": 1,
- "anchorX": 53,
+ "anchorX": 55,
  "palette": [
-  "#1a0211",
+  "#236696",
   "#291a1f",
-  "#475062",
-  "#5c2c21",
-  "#738d99",
-  "#7c4831",
-  "#8a1529",
-  "#a56439",
-  "#b7675b",
-  "#bc1523",
-  "#c38747",
-  "#e1a54c",
-  "#f39b7e",
-  "#f4c669",
-  "#f7efef",
-  "#fee67e"
+  "#370815",
+  "#3ac5de",
+  "#5d0c2e",
+  "#7f3828",
+  "#960f3e",
+  "#a85329",
+  "#c36a23",
+  "#d67651",
+  "#db2250",
+  "#e4921f",
+  "#f2ecc1",
+  "#f8b373",
+  "#fac028",
+  "#fbd657"
  ],
  "rects": {
-  "monkey_myth_a1_00": [
-   1200,
-   140,
-   89,
-   107,
-   -45,
-   -107
-  ],
-  "monkey_myth_a1_01": [
-   1290,
-   140,
-   94,
-   107,
-   -48,
-   -107
-  ],
-  "monkey_myth_a1_02": [
-   539,
-   140,
-   95,
-   111,
-   -50,
-   -111
-  ],
-  "monkey_myth_a1_03": [
-   357,
-   140,
-   95,
-   112,
-   -51,
-   -112
-  ],
-  "monkey_myth_a1_04": [
-   1890,
-   0,
-   95,
-   114,
-   -51,
-   -114
-  ],
-  "monkey_myth_a1_05": [
-   816,
-   140,
-   93,
-   110,
-   -49,
-   -110
-  ],
-  "monkey_myth_a1_06": [
-   436,
-   255,
-   90,
-   105,
-   -45,
-   -105
-  ],
-  "monkey_myth_a1_07": [
-   527,
-   255,
-   87,
-   105,
-   -43,
-   -105
-  ],
-  "monkey_myth_a2_00": [
-   1651,
-   140,
-   92,
-   106,
-   -45,
-   -106
-  ],
-  "monkey_myth_a2_01": [
-   1112,
-   140,
-   87,
-   108,
-   -46,
-   -108
-  ],
-  "monkey_myth_a2_02": [
-   1385,
-   140,
-   87,
-   107,
-   -46,
-   -107
-  ],
-  "monkey_myth_a2_03": [
-   1504,
-   0,
-   92,
-   120,
-   -50,
-   -120
-  ],
-  "monkey_myth_a2_04": [
-   1597,
-   0,
-   82,
-   118,
-   -49,
-   -118
-  ],
-  "monkey_myth_a2_05": [
-   187,
-   140,
-   79,
-   113,
-   -44,
-   -113
-  ],
-  "monkey_myth_a2_06": [
-   0,
-   140,
-   96,
-   114,
-   -42,
-   -114
-  ],
-  "monkey_myth_a2_07": [
-   910,
-   140,
-   96,
-   110,
-   -44,
-   -110
-  ],
-  "monkey_myth_down_00": [
-   1744,
-   140,
-   92,
-   106,
-   -44,
-   -106
-  ],
-  "monkey_myth_down_01": [
-   615,
-   255,
-   95,
-   105,
-   -44,
-   -105
-  ],
-  "monkey_myth_down_02": [
-   1616,
-   255,
-   96,
-   103,
-   -42,
-   -104
-  ],
-  "monkey_myth_down_03": [
-   1713,
-   255,
-   100,
-   103,
-   -42,
-   -104
-  ],
-  "monkey_myth_down_04": [
-   276,
-   362,
+  "monkey_myth_blink_00": [
+   272,
+   102,
    99,
    98,
-   -39,
+   -49,
    -98
   ],
-  "monkey_myth_down_05": [
-   376,
-   362,
+  "monkey_myth_blink_01": [
+   372,
+   102,
    99,
-   93,
-   -39,
-   -92
+   98,
+   -49,
+   -98
   ],
-  "monkey_myth_down_06": [
-   476,
-   362,
-   96,
-   77,
-   -39,
-   -77
-  ],
-  "monkey_myth_down_07": [
-   573,
-   362,
-   106,
-   60,
-   -53,
-   -59
-  ],
-  "monkey_myth_el_00": [
-   711,
-   255,
-   87,
-   105,
-   -45,
-   -105
-  ],
-  "monkey_myth_el_01": [
-   799,
-   255,
+  "monkey_myth_base_00": [
+   472,
+   102,
    99,
-   105,
-   -45,
-   -105
-  ],
-  "monkey_myth_el_02": [
-   267,
-   140,
-   89,
-   113,
-   -45,
-   -113
-  ],
-  "monkey_myth_el_03": [
-   0,
-   0,
-   74,
-   139,
-   -44,
-   -139
-  ],
-  "monkey_myth_el_04": [
-   180,
-   0,
-   73,
-   138,
-   -43,
-   -138
-  ],
-  "monkey_myth_el_05": [
-   453,
-   140,
-   85,
-   112,
-   -44,
-   -112
-  ],
-  "monkey_myth_el_06": [
-   1473,
-   140,
-   92,
-   107,
-   -45,
-   -107
-  ],
-  "monkey_myth_el_07": [
-   899,
-   255,
-   89,
-   105,
-   -44,
-   -105
-  ],
-  "monkey_myth_hit_00": [
-   1436,
-   255,
-   93,
-   104,
-   -45,
-   -104
-  ],
-  "monkey_myth_hit_01": [
-   180,
-   362,
-   95,
-   100,
-   -44,
-   -100
-  ],
-  "monkey_myth_hit_02": [
-   87,
-   362,
-   92,
-   101,
-   -43,
-   -101
-  ],
-  "monkey_myth_hit_03": [
-   1814,
-   255,
-   93,
-   103,
-   -46,
-   -103
+   98,
+   -49,
+   -98
   ],
   "monkey_myth_idle_00": [
-   989,
-   255,
-   89,
-   105,
-   -44,
-   -105
+   572,
+   102,
+   99,
+   98,
+   -49,
+   -98
   ],
   "monkey_myth_idle_01": [
-   1530,
-   255,
-   85,
-   104,
-   -43,
-   -104
+   100,
+   0,
+   99,
+   100,
+   -49,
+   -100
   ],
   "monkey_myth_idle_02": [
-   1079,
-   255,
-   86,
-   105,
-   -43,
-   -105
+   0,
+   0,
+   99,
+   101,
+   -49,
+   -101
   ],
   "monkey_myth_idle_03": [
-   1166,
-   255,
-   89,
-   105,
-   -44,
-   -105
-  ],
-  "monkey_myth_leap_00": [
-   1908,
-   255,
-   94,
-   103,
-   -44,
-   -103
-  ],
-  "monkey_myth_leap_01": [
-   1680,
+   200,
    0,
    99,
-   116,
-   -47,
-   -116
-  ],
-  "monkey_myth_leap_02": [
-   1007,
-   140,
-   104,
-   110,
+   100,
    -49,
-   -129
+   -100
   ],
-  "monkey_myth_leap_03": [
-   1780,
+  "monkey_myth_idle_04": [
+   300,
    0,
-   109,
-   116,
-   -53,
-   -141
-  ],
-  "monkey_myth_leap_04": [
-   1396,
-   0,
-   107,
-   122,
-   -51,
-   -146
-  ],
-  "monkey_myth_leap_05": [
-   357,
-   0,
-   106,
-   131,
-   -49,
-   -146
-  ],
-  "monkey_myth_leap_06": [
-   75,
-   0,
-   104,
-   139,
-   -44,
-   -139
-  ],
-  "monkey_myth_leap_07": [
-   635,
-   140,
-   99,
-   111,
-   -44,
-   -111
-  ],
-  "monkey_myth_ult_00": [
-   0,
-   362,
-   86,
-   102,
-   -40,
-   -102
-  ],
-  "monkey_myth_ult_01": [
-   1837,
-   140,
-   89,
-   106,
-   -43,
-   -107
-  ],
-  "monkey_myth_ult_02": [
-   1566,
-   140,
-   84,
-   107,
-   -47,
-   -117
-  ],
-  "monkey_myth_ult_03": [
-   735,
-   140,
-   80,
-   111,
-   -47,
-   -125
-  ],
-  "monkey_myth_ult_04": [
-   97,
-   140,
-   89,
-   114,
-   -49,
-   -131
-  ],
-  "monkey_myth_ult_05": [
-   644,
-   0,
-   103,
-   128,
-   -51,
-   -144
-  ],
-  "monkey_myth_ult_06": [
-   254,
-   0,
-   102,
-   132,
+   100,
+   100,
    -50,
-   -144
+   -100
   ],
-  "monkey_myth_ult_07": [
-   830,
+  "monkey_myth_idle_05": [
+   401,
    0,
-   89,
-   126,
-   -49,
-   -138
+   100,
+   100,
+   -50,
+   -100
   ],
-  "monkey_myth_ult_08": [
-   748,
-   0,
-   81,
-   128,
-   -48,
-   -141
-  ],
-  "monkey_myth_ult_09": [
-   464,
-   0,
-   84,
-   129,
-   -47,
-   -144
-  ],
-  "monkey_myth_ult_10": [
-   1005,
-   0,
-   83,
-   125,
-   -46,
-   -143
-  ],
-  "monkey_myth_ult_11": [
-   549,
-   0,
-   94,
-   129,
-   -49,
-   -145
-  ],
-  "monkey_myth_ult_12": [
-   1089,
-   0,
-   104,
-   125,
-   -52,
-   -144
-  ],
-  "monkey_myth_ult_13": [
-   920,
-   0,
-   84,
-   126,
-   -51,
-   -140
-  ],
-  "monkey_myth_ult_14": [
-   1194,
+  "monkey_myth_idle_06": [
+   502,
    0,
    99,
-   125,
-   -48,
-   -126
+   100,
+   -49,
+   -100
   ],
-  "monkey_myth_ult_15": [
-   1294,
+  "monkey_myth_idle_07": [
+   804,
    0,
-   101,
-   123,
-   -50,
-   -123
+   99,
+   99,
+   -49,
+   -99
   ],
   "monkey_myth_walk_00": [
-   1927,
-   140,
-   89,
-   106,
-   -44,
-   -106
+   672,
+   102,
+   99,
+   98,
+   -49,
+   -98
   ],
   "monkey_myth_walk_01": [
-   0,
-   255,
-   86,
-   106,
-   -43,
-   -106
+   772,
+   102,
+   101,
+   98,
+   -51,
+   -98
   ],
   "monkey_myth_walk_02": [
-   87,
-   255,
-   85,
-   106,
-   -43,
-   -106
+   874,
+   102,
+   101,
+   98,
+   -53,
+   -98
   ],
   "monkey_myth_walk_03": [
-   173,
-   255,
-   85,
-   106,
-   -43,
-   -106
+   773,
+   202,
+   101,
+   97,
+   -55,
+   -97
   ],
   "monkey_myth_walk_04": [
-   259,
-   255,
-   87,
-   106,
-   -44,
-   -106
+   875,
+   202,
+   98,
+   97,
+   -54,
+   -97
   ],
   "monkey_myth_walk_05": [
-   347,
-   255,
-   88,
-   106,
-   -44,
-   -106
+   904,
+   0,
+   100,
+   99,
+   -54,
+   -99
   ],
   "monkey_myth_walk_06": [
-   1256,
-   255,
-   89,
-   105,
-   -44,
-   -105
+   602,
+   0,
+   100,
+   100,
+   -53,
+   -100
   ],
   "monkey_myth_walk_07": [
-   1346,
-   255,
+   703,
+   0,
+   100,
+   100,
+   -51,
+   -100
+  ],
+  "monkey_myth_attack_00": [
+   0,
+   202,
+   99,
+   98,
+   -49,
+   -98
+  ],
+  "monkey_myth_attack_01": [
+   0,
+   301,
+   97,
+   96,
+   -48,
+   -96
+  ],
+  "monkey_myth_attack_02": [
+   98,
+   301,
+   97,
+   95,
+   -48,
+   -95
+  ],
+  "monkey_myth_attack_03": [
+   0,
+   102,
    89,
-   105,
-   -44,
-   -105
+   99,
+   -52,
+   -100
+  ],
+  "monkey_myth_attack_04": [
+   90,
+   102,
+   89,
+   99,
+   -52,
+   -100
+  ],
+  "monkey_myth_attack_05": [
+   180,
+   102,
+   91,
+   99,
+   -53,
+   -100
+  ],
+  "monkey_myth_skill_00": [
+   100,
+   202,
+   99,
+   98,
+   -49,
+   -98
+  ],
+  "monkey_myth_skill_01": [
+   200,
+   202,
+   94,
+   98,
+   -50,
+   -98
+  ],
+  "monkey_myth_skill_02": [
+   295,
+   202,
+   98,
+   98,
+   -49,
+   -98
+  ],
+  "monkey_myth_skill_03": [
+   394,
+   202,
+   89,
+   98,
+   -48,
+   -98
+  ],
+  "monkey_myth_skill_04": [
+   484,
+   202,
+   98,
+   98,
+   -49,
+   -98
+  ],
+  "monkey_myth_skill_05": [
+   583,
+   202,
+   89,
+   98,
+   -48,
+   -98
+  ],
+  "monkey_myth_skill_06": [
+   673,
+   202,
+   99,
+   98,
+   -49,
+   -98
   ]
  },
  "frames": [
-  "monkey_myth_a1_00",
-  "monkey_myth_a1_01",
-  "monkey_myth_a1_02",
-  "monkey_myth_a1_03",
-  "monkey_myth_a1_04",
-  "monkey_myth_a1_05",
-  "monkey_myth_a1_06",
-  "monkey_myth_a1_07",
-  "monkey_myth_a2_00",
-  "monkey_myth_a2_01",
-  "monkey_myth_a2_02",
-  "monkey_myth_a2_03",
-  "monkey_myth_a2_04",
-  "monkey_myth_a2_05",
-  "monkey_myth_a2_06",
-  "monkey_myth_a2_07",
-  "monkey_myth_down_00",
-  "monkey_myth_down_01",
-  "monkey_myth_down_02",
-  "monkey_myth_down_03",
-  "monkey_myth_down_04",
-  "monkey_myth_down_05",
-  "monkey_myth_down_06",
-  "monkey_myth_down_07",
-  "monkey_myth_el_00",
-  "monkey_myth_el_01",
-  "monkey_myth_el_02",
-  "monkey_myth_el_03",
-  "monkey_myth_el_04",
-  "monkey_myth_el_05",
-  "monkey_myth_el_06",
-  "monkey_myth_el_07",
-  "monkey_myth_hit_00",
-  "monkey_myth_hit_01",
-  "monkey_myth_hit_02",
-  "monkey_myth_hit_03",
+  "monkey_myth_blink_00",
+  "monkey_myth_blink_01",
+  "monkey_myth_base_00",
   "monkey_myth_idle_00",
   "monkey_myth_idle_01",
   "monkey_myth_idle_02",
   "monkey_myth_idle_03",
-  "monkey_myth_leap_00",
-  "monkey_myth_leap_01",
-  "monkey_myth_leap_02",
-  "monkey_myth_leap_03",
-  "monkey_myth_leap_04",
-  "monkey_myth_leap_05",
-  "monkey_myth_leap_06",
-  "monkey_myth_leap_07",
-  "monkey_myth_ult_00",
-  "monkey_myth_ult_01",
-  "monkey_myth_ult_02",
-  "monkey_myth_ult_03",
-  "monkey_myth_ult_04",
-  "monkey_myth_ult_05",
-  "monkey_myth_ult_06",
-  "monkey_myth_ult_07",
-  "monkey_myth_ult_08",
-  "monkey_myth_ult_09",
-  "monkey_myth_ult_10",
-  "monkey_myth_ult_11",
-  "monkey_myth_ult_12",
-  "monkey_myth_ult_13",
-  "monkey_myth_ult_14",
-  "monkey_myth_ult_15",
+  "monkey_myth_idle_04",
+  "monkey_myth_idle_05",
+  "monkey_myth_idle_06",
+  "monkey_myth_idle_07",
   "monkey_myth_walk_00",
   "monkey_myth_walk_01",
   "monkey_myth_walk_02",
@@ -676,13 +303,33 @@
   "monkey_myth_walk_04",
   "monkey_myth_walk_05",
   "monkey_myth_walk_06",
-  "monkey_myth_walk_07"
+  "monkey_myth_walk_07",
+  "monkey_myth_attack_00",
+  "monkey_myth_attack_01",
+  "monkey_myth_attack_02",
+  "monkey_myth_attack_03",
+  "monkey_myth_attack_04",
+  "monkey_myth_attack_05",
+  "monkey_myth_skill_00",
+  "monkey_myth_skill_01",
+  "monkey_myth_skill_02",
+  "monkey_myth_skill_03",
+  "monkey_myth_skill_04",
+  "monkey_myth_skill_05",
+  "monkey_myth_skill_06"
  ],
  "standing": [
+  "monkey_myth_blink_00",
+  "monkey_myth_blink_01",
+  "monkey_myth_base_00",
   "monkey_myth_idle_00",
   "monkey_myth_idle_01",
   "monkey_myth_idle_02",
-  "monkey_myth_idle_03"
+  "monkey_myth_idle_03",
+  "monkey_myth_idle_04",
+  "monkey_myth_idle_05",
+  "monkey_myth_idle_06",
+  "monkey_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -690,232 +337,53 @@
  ],
  "sets": {
   "myth": {
-   "top": 41,
-   "attack": {
-    "frames": [
-     "monkey_myth_a1_00",
-     "monkey_myth_a1_01",
-     "monkey_myth_a1_02",
-     "monkey_myth_a1_03",
-     "monkey_myth_a1_04",
-     "monkey_myth_a1_05",
-     "monkey_myth_a1_06",
-     "monkey_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "monkey_myth_a2_00",
-     "monkey_myth_a2_01",
-     "monkey_myth_a2_02",
-     "monkey_myth_a2_03",
-     "monkey_myth_a2_04",
-     "monkey_myth_a2_05",
-     "monkey_myth_a2_06",
-     "monkey_myth_a2_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 4,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.291,
-      "hit"
-     ]
-    ]
-   },
-   "down": {
-    "frames": [
-     "monkey_myth_down_00",
-     "monkey_myth_down_01",
-     "monkey_myth_down_02",
-     "monkey_myth_down_03",
-     "monkey_myth_down_04",
-     "monkey_myth_down_05",
-     "monkey_myth_down_06",
-     "monkey_myth_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "monkey_myth_el_00",
-     "monkey_myth_el_01",
-     "monkey_myth_el_02",
-     "monkey_myth_el_03",
-     "monkey_myth_el_04",
-     "monkey_myth_el_05",
-     "monkey_myth_el_06",
-     "monkey_myth_el_07"
-    ],
-    "durs": [
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.122,
-      "cast"
-     ],
-     [
-      0.132,
-      "hit"
-     ]
-    ]
-   },
-   "hit": {
-    "frames": [
-     "monkey_myth_hit_00",
-     "monkey_myth_hit_01",
-     "monkey_myth_hit_02",
-     "monkey_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 0,
    "idle": {
     "frames": [
      "monkey_myth_idle_00",
      "monkey_myth_idle_01",
      "monkey_myth_idle_02",
-     "monkey_myth_idle_03"
+     "monkey_myth_idle_03",
+     "monkey_myth_idle_04",
+     "monkey_myth_idle_05",
+     "monkey_myth_idle_06",
+     "monkey_myth_idle_07",
+     "monkey_myth_idle_00",
+     "monkey_myth_idle_01",
+     "monkey_myth_idle_02",
+     "monkey_myth_idle_03",
+     "monkey_myth_idle_04",
+     "monkey_myth_idle_05",
+     "monkey_myth_idle_06",
+     "monkey_myth_idle_07",
+     "monkey_myth_base_00",
+     "monkey_myth_blink_00",
+     "monkey_myth_blink_01",
+     "monkey_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "leap": {
-    "frames": [
-     "monkey_myth_leap_00",
-     "monkey_myth_leap_01",
-     "monkey_myth_leap_02",
-     "monkey_myth_leap_03",
-     "monkey_myth_leap_04",
-     "monkey_myth_leap_05",
-     "monkey_myth_leap_06",
-     "monkey_myth_leap_07"
-    ],
-    "durs": [
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07
-    ]
-   },
-   "ult": {
-    "frames": [
-     "monkey_myth_ult_00",
-     "monkey_myth_ult_01",
-     "monkey_myth_ult_02",
-     "monkey_myth_ult_03",
-     "monkey_myth_ult_04",
-     "monkey_myth_ult_05",
-     "monkey_myth_ult_06",
-     "monkey_myth_ult_07",
-     "monkey_myth_ult_08",
-     "monkey_myth_ult_09",
-     "monkey_myth_ult_10",
-     "monkey_myth_ult_11",
-     "monkey_myth_ult_12",
-     "monkey_myth_ult_13",
-     "monkey_myth_ult_14",
-     "monkey_myth_ult_15"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 5,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.374,
-      "cast"
-     ],
-     [
-      0.384,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
@@ -929,51 +397,123 @@
      "monkey_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "monkey_myth_down_00",
-     "monkey_myth_down_01",
-     "monkey_myth_down_02",
-     "monkey_myth_down_03",
-     "monkey_myth_down_04",
-     "monkey_myth_down_05",
-     "monkey_myth_down_06",
-     "monkey_myth_down_07",
-     "monkey_myth_down_06",
-     "monkey_myth_down_05",
-     "monkey_myth_down_04",
-     "monkey_myth_down_03",
-     "monkey_myth_down_02",
-     "monkey_myth_down_01",
-     "monkey_myth_down_00"
+     "monkey_myth_attack_00",
+     "monkey_myth_attack_01",
+     "monkey_myth_attack_02",
+     "monkey_myth_attack_03",
+     "monkey_myth_attack_04",
+     "monkey_myth_attack_05"
     ],
     "durs": [
      0.06,
      0.06,
      0.06,
      0.06,
+     0.1,
+     0.07
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "monkey_myth_attack_00",
+     "monkey_myth_attack_01",
+     "monkey_myth_attack_02",
+     "monkey_myth_attack_03",
+     "monkey_myth_attack_04",
+     "monkey_myth_attack_05"
+    ],
+    "durs": [
      0.06,
      0.06,
      0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.06,
+     0.1,
+     0.07
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "monkey_myth_skill_00",
+     "monkey_myth_skill_01",
+     "monkey_myth_skill_02",
+     "monkey_myth_skill_03",
+     "monkey_myth_skill_04",
+     "monkey_myth_skill_05",
+     "monkey_myth_skill_06"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.29,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "monkey_myth_skill_00",
+     "monkey_myth_skill_01",
+     "monkey_myth_skill_02",
+     "monkey_myth_skill_03",
+     "monkey_myth_skill_04",
+     "monkey_myth_skill_05",
+     "monkey_myth_skill_06"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.362,
+      "hit"
+     ]
     ]
    }
   }

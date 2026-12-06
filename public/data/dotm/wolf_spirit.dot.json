@@ -1,602 +1,325 @@
 {
- "note": "wolf 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 늑대 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-wolf.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/wolf/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/wolf_spirit_anthro_20261206/",
  "species": "wolf_spirit",
- "sheet": "dot-m-wolf_spirit",
- "file": "assets/dotm/wolf_spirit.png",
- "frameW": 133,
- "frameH": 154,
- "foot": 150,
+ "sheet": "dot-m-wolf_spirit_v2",
+ "file": "assets/dotm/wolf_spirit_v2.png",
+ "frameW": 129,
+ "frameH": 105,
+ "foot": 103,
  "cols": 1,
- "anchorX": 62,
+ "anchorX": 67,
  "palette": [
-  "#110418",
+  "#0b020f",
+  "#110517",
+  "#1f0a0b",
   "#291a1f",
-  "#533f46",
-  "#552e23",
-  "#5c4a51",
-  "#794e38",
-  "#897770",
-  "#9b8d81",
-  "#ac7142",
-  "#b195a9",
-  "#b3a597",
-  "#d49c55",
-  "#f0c46c",
-  "#f4ebb7",
-  "#f7fcfe",
-  "#f9de8c"
+  "#2d293b",
+  "#363242",
+  "#3e3b4c",
+  "#454354",
+  "#4d0152",
+  "#565467",
+  "#724935",
+  "#7b7c8b",
+  "#841fb9",
+  "#a5724a",
+  "#e7bb71",
+  "#efc7ee"
  ],
  "rects": {
-  "wolf_myth_a1_00": [
-   195,
-   260,
-   94,
-   104,
-   -45,
-   -104
-  ],
-  "wolf_myth_a1_01": [
-   588,
-   260,
-   94,
-   103,
-   -45,
-   -103
-  ],
-  "wolf_myth_a1_02": [
-   1287,
-   152,
-   102,
+  "wolf_myth_blink_00": [
+   357,
    105,
-   -52,
-   -105
-  ],
-  "wolf_myth_a1_03": [
-   214,
-   0,
-   104,
-   126,
-   -54,
-   -126
-  ],
-  "wolf_myth_a1_04": [
-   1402,
-   260,
-   104,
-   101,
-   -54,
-   -101
-  ],
-  "wolf_myth_a1_05": [
-   683,
-   260,
-   100,
-   103,
-   -50,
-   -103
-  ],
-  "wolf_myth_a1_06": [
-   1390,
-   152,
-   101,
-   105,
-   -51,
-   -105
-  ],
-  "wolf_myth_a1_07": [
-   1408,
-   0,
+   115,
    98,
-   108,
-   -49,
-   -108
+   -57,
+   -98
   ],
-  "wolf_myth_a2_00": [
-   1492,
-   152,
-   90,
+  "wolf_myth_blink_01": [
+   473,
    105,
-   -46,
-   -105
+   115,
+   98,
+   -57,
+   -98
   ],
-  "wolf_myth_a2_01": [
-   1583,
-   152,
-   84,
+  "wolf_myth_base_00": [
+   589,
    105,
-   -47,
-   -105
+   115,
+   98,
+   -57,
+   -98
   ],
-  "wolf_myth_a2_02": [
-   479,
-   152,
-   121,
-   106,
-   -50,
-   -106
+  "wolf_myth_idle_00": [
+   705,
+   105,
+   115,
+   98,
+   -57,
+   -98
   ],
-  "wolf_myth_a2_03": [
-   601,
-   152,
-   108,
-   106,
-   -49,
-   -106
+  "wolf_myth_idle_01": [
+   821,
+   105,
+   115,
+   98,
+   -57,
+   -98
   ],
-  "wolf_myth_a2_04": [
-   710,
-   152,
+  "wolf_myth_idle_02": [
+   119,
+   105,
+   117,
    99,
-   106,
-   -45,
-   -106
+   -59,
+   -99
   ],
-  "wolf_myth_a2_05": [
+  "wolf_myth_idle_03": [
+   814,
    0,
-   152,
-   90,
-   107,
-   -46,
-   -107
-  ],
-  "wolf_myth_a2_06": [
-   1507,
-   0,
-   91,
-   108,
-   -47,
-   -108
-  ],
-  "wolf_myth_a2_07": [
-   1599,
-   0,
-   97,
-   108,
-   -51,
-   -108
-  ],
-  "wolf_myth_down_00": [
-   1668,
-   152,
-   99,
-   105,
-   -48,
-   -105
-  ],
-  "wolf_myth_down_01": [
-   784,
-   260,
-   103,
-   103,
-   -49,
-   -103
-  ],
-  "wolf_myth_down_02": [
-   1507,
-   260,
-   103,
+   118,
    101,
-   -49,
+   -60,
    -101
   ],
-  "wolf_myth_down_03": [
-   1917,
-   260,
-   111,
+  "wolf_myth_idle_04": [
+   457,
+   0,
+   119,
+   102,
+   -61,
+   -102
+  ],
+  "wolf_myth_idle_05": [
+   577,
+   0,
+   119,
+   102,
+   -61,
+   -102
+  ],
+  "wolf_myth_idle_06": [
+   0,
+   105,
+   118,
    100,
    -60,
    -100
   ],
-  "wolf_myth_down_04": [
+  "wolf_myth_idle_07": [
    0,
-   366,
-   111,
-   91,
-   -60,
-   -91
-  ],
-  "wolf_myth_down_05": [
-   112,
-   366,
-   101,
-   79,
-   -55,
-   -79
-  ],
-  "wolf_myth_down_06": [
-   214,
-   366,
-   112,
-   57,
-   -54,
-   -55
-  ],
-  "wolf_myth_down_07": [
-   327,
-   366,
-   130,
-   41,
-   -62,
-   -39
-  ],
-  "wolf_myth_el_00": [
-   810,
-   152,
-   95,
-   106,
-   -45,
-   -106
-  ],
-  "wolf_myth_el_01": [
-   990,
-   0,
-   96,
-   111,
-   -45,
-   -111
-  ],
-  "wolf_myth_el_02": [
-   319,
-   0,
+   206,
+   116,
    98,
-   122,
-   -48,
-   -122
-  ],
-  "wolf_myth_el_03": [
-   107,
-   0,
-   106,
-   146,
-   -56,
-   -146
-  ],
-  "wolf_myth_el_04": [
-   0,
-   0,
-   106,
-   151,
-   -56,
-   -151
-  ],
-  "wolf_myth_el_05": [
-   418,
-   0,
-   105,
-   118,
-   -55,
-   -118
-  ],
-  "wolf_myth_el_06": [
-   1206,
-   0,
-   102,
-   110,
-   -49,
-   -110
-  ],
-  "wolf_myth_el_07": [
-   906,
-   152,
-   94,
-   106,
-   -46,
-   -106
-  ],
-  "wolf_myth_hit_00": [
-   888,
-   260,
-   98,
-   103,
-   -48,
-   -103
-  ],
-  "wolf_myth_hit_01": [
-   1201,
-   260,
-   99,
-   102,
-   -49,
-   -102
-  ],
-  "wolf_myth_hit_02": [
-   1768,
-   152,
-   97,
-   105,
-   -49,
-   -105
-  ],
-  "wolf_myth_hit_03": [
-   91,
-   152,
-   95,
-   107,
-   -48,
-   -107
-  ],
-  "wolf_myth_idle_00": [
-   1866,
-   152,
-   96,
-   105,
-   -47,
-   -105
-  ],
-  "wolf_myth_idle_01": [
-   290,
-   260,
-   97,
-   104,
-   -48,
-   -104
-  ],
-  "wolf_myth_idle_02": [
-   0,
-   260,
-   96,
-   105,
-   -48,
-   -105
-  ],
-  "wolf_myth_idle_03": [
-   1001,
-   152,
-   95,
-   106,
-   -47,
-   -106
-  ],
-  "wolf_myth_ult_00": [
-   97,
-   260,
-   97,
-   105,
-   -49,
-   -105
-  ],
-  "wolf_myth_ult_01": [
-   1611,
-   260,
-   98,
-   101,
-   -50,
-   -101
-  ],
-  "wolf_myth_ult_02": [
-   895,
-   0,
-   94,
-   112,
-   -46,
-   -118
-  ],
-  "wolf_myth_ult_03": [
-   524,
-   0,
-   86,
-   117,
-   -37,
-   -137
-  ],
-  "wolf_myth_ult_04": [
-   611,
-   0,
-   88,
-   114,
-   -38,
-   -139
-  ],
-  "wolf_myth_ult_05": [
-   802,
-   0,
-   92,
-   113,
-   -43,
-   -141
-  ],
-  "wolf_myth_ult_06": [
-   700,
-   0,
-   101,
-   114,
-   -48,
-   -133
-  ],
-  "wolf_myth_ult_07": [
-   1087,
-   0,
-   118,
-   111,
-   -54,
-   -113
-  ],
-  "wolf_myth_ult_08": [
-   987,
-   260,
-   111,
-   103,
-   -51,
-   -105
-  ],
-  "wolf_myth_ult_09": [
-   1710,
-   260,
-   105,
-   101,
-   -49,
-   -101
-  ],
-  "wolf_myth_ult_10": [
-   1816,
-   260,
-   100,
-   101,
-   -50,
-   -101
-  ],
-  "wolf_myth_ult_11": [
-   388,
-   260,
-   98,
-   104,
-   -48,
-   -104
-  ],
-  "wolf_myth_ult_12": [
-   487,
-   260,
-   100,
-   104,
-   -50,
-   -104
-  ],
-  "wolf_myth_ult_13": [
-   1301,
-   260,
-   100,
-   102,
-   -50,
-   -102
-  ],
-  "wolf_myth_ult_14": [
-   1099,
-   260,
-   101,
-   103,
-   -50,
-   -103
-  ],
-  "wolf_myth_ult_15": [
-   1309,
-   0,
-   98,
-   109,
-   -47,
-   -109
+   -58,
+   -98
   ],
   "wolf_myth_walk_00": [
-   1097,
-   152,
-   93,
-   106,
-   -45,
-   -107
+   117,
+   206,
+   115,
+   98,
+   -57,
+   -98
   ],
   "wolf_myth_walk_01": [
-   1697,
-   0,
-   92,
-   108,
-   -45,
-   -109
+   233,
+   206,
+   116,
+   98,
+   -58,
+   -98
   ],
   "wolf_myth_walk_02": [
-   187,
-   152,
-   95,
-   107,
-   -47,
-   -108
+   0,
+   305,
+   119,
+   97,
+   -61,
+   -97
   ],
   "wolf_myth_walk_03": [
-   283,
-   152,
+   120,
+   305,
+   117,
    97,
-   107,
-   -48,
-   -106
+   -59,
+   -97
   ],
   "wolf_myth_walk_04": [
-   381,
-   152,
-   97,
-   107,
-   -48,
-   -107
+   473,
+   305,
+   118,
+   96,
+   -60,
+   -96
   ],
   "wolf_myth_walk_05": [
-   1790,
-   0,
-   93,
-   108,
-   -46,
-   -108
+   238,
+   305,
+   119,
+   97,
+   -61,
+   -97
   ],
   "wolf_myth_walk_06": [
-   1884,
-   0,
-   92,
-   108,
-   -46,
-   -108
+   350,
+   206,
+   120,
+   98,
+   -62,
+   -98
   ],
   "wolf_myth_walk_07": [
-   1191,
-   152,
-   95,
-   106,
-   -47,
-   -106
+   471,
+   206,
+   117,
+   98,
+   -59,
+   -98
+  ],
+  "wolf_myth_attack_00": [
+   589,
+   206,
+   115,
+   98,
+   -57,
+   -98
+  ],
+  "wolf_myth_attack_01": [
+   705,
+   206,
+   116,
+   98,
+   -58,
+   -98
+  ],
+  "wolf_myth_attack_02": [
+   592,
+   305,
+   122,
+   92,
+   -61,
+   -92
+  ],
+  "wolf_myth_attack_03": [
+   845,
+   305,
+   119,
+   83,
+   -57,
+   -83
+  ],
+  "wolf_myth_attack_04": [
+   127,
+   403,
+   120,
+   82,
+   -58,
+   -82
+  ],
+  "wolf_myth_attack_05": [
+   248,
+   403,
+   122,
+   82,
+   -60,
+   -82
+  ],
+  "wolf_myth_attack_06": [
+   0,
+   403,
+   126,
+   83,
+   -64,
+   -83
+  ],
+  "wolf_myth_attack_07": [
+   715,
+   305,
+   129,
+   89,
+   -67,
+   -89
+  ],
+  "wolf_myth_skill_00": [
+   822,
+   206,
+   115,
+   98,
+   -57,
+   -98
+  ],
+  "wolf_myth_skill_01": [
+   358,
+   305,
+   114,
+   97,
+   -56,
+   -97
+  ],
+  "wolf_myth_skill_02": [
+   697,
+   0,
+   116,
+   102,
+   -57,
+   -102
+  ],
+  "wolf_myth_skill_03": [
+   0,
+   0,
+   112,
+   104,
+   -54,
+   -104
+  ],
+  "wolf_myth_skill_04": [
+   113,
+   0,
+   111,
+   104,
+   -54,
+   -104
+  ],
+  "wolf_myth_skill_05": [
+   225,
+   0,
+   112,
+   104,
+   -55,
+   -104
+  ],
+  "wolf_myth_skill_06": [
+   338,
+   0,
+   118,
+   103,
+   -59,
+   -103
+  ],
+  "wolf_myth_skill_07": [
+   237,
+   105,
+   119,
+   99,
+   -60,
+   -99
   ]
  },
  "frames": [
-  "wolf_myth_a1_00",
-  "wolf_myth_a1_01",
-  "wolf_myth_a1_02",
-  "wolf_myth_a1_03",
-  "wolf_myth_a1_04",
-  "wolf_myth_a1_05",
-  "wolf_myth_a1_06",
-  "wolf_myth_a1_07",
-  "wolf_myth_a2_00",
-  "wolf_myth_a2_01",
-  "wolf_myth_a2_02",
-  "wolf_myth_a2_03",
-  "wolf_myth_a2_04",
-  "wolf_myth_a2_05",
-  "wolf_myth_a2_06",
-  "wolf_myth_a2_07",
-  "wolf_myth_down_00",
-  "wolf_myth_down_01",
-  "wolf_myth_down_02",
-  "wolf_myth_down_03",
-  "wolf_myth_down_04",
-  "wolf_myth_down_05",
-  "wolf_myth_down_06",
-  "wolf_myth_down_07",
-  "wolf_myth_el_00",
-  "wolf_myth_el_01",
-  "wolf_myth_el_02",
-  "wolf_myth_el_03",
-  "wolf_myth_el_04",
-  "wolf_myth_el_05",
-  "wolf_myth_el_06",
-  "wolf_myth_el_07",
-  "wolf_myth_hit_00",
-  "wolf_myth_hit_01",
-  "wolf_myth_hit_02",
-  "wolf_myth_hit_03",
+  "wolf_myth_blink_00",
+  "wolf_myth_blink_01",
+  "wolf_myth_base_00",
   "wolf_myth_idle_00",
   "wolf_myth_idle_01",
   "wolf_myth_idle_02",
   "wolf_myth_idle_03",
-  "wolf_myth_ult_00",
-  "wolf_myth_ult_01",
-  "wolf_myth_ult_02",
-  "wolf_myth_ult_03",
-  "wolf_myth_ult_04",
-  "wolf_myth_ult_05",
-  "wolf_myth_ult_06",
-  "wolf_myth_ult_07",
-  "wolf_myth_ult_08",
-  "wolf_myth_ult_09",
-  "wolf_myth_ult_10",
-  "wolf_myth_ult_11",
-  "wolf_myth_ult_12",
-  "wolf_myth_ult_13",
-  "wolf_myth_ult_14",
-  "wolf_myth_ult_15",
+  "wolf_myth_idle_04",
+  "wolf_myth_idle_05",
+  "wolf_myth_idle_06",
+  "wolf_myth_idle_07",
   "wolf_myth_walk_00",
   "wolf_myth_walk_01",
   "wolf_myth_walk_02",
@@ -604,13 +327,36 @@
   "wolf_myth_walk_04",
   "wolf_myth_walk_05",
   "wolf_myth_walk_06",
-  "wolf_myth_walk_07"
+  "wolf_myth_walk_07",
+  "wolf_myth_attack_00",
+  "wolf_myth_attack_01",
+  "wolf_myth_attack_02",
+  "wolf_myth_attack_03",
+  "wolf_myth_attack_04",
+  "wolf_myth_attack_05",
+  "wolf_myth_attack_06",
+  "wolf_myth_attack_07",
+  "wolf_myth_skill_00",
+  "wolf_myth_skill_01",
+  "wolf_myth_skill_02",
+  "wolf_myth_skill_03",
+  "wolf_myth_skill_04",
+  "wolf_myth_skill_05",
+  "wolf_myth_skill_06",
+  "wolf_myth_skill_07"
  ],
  "standing": [
+  "wolf_myth_blink_00",
+  "wolf_myth_blink_01",
+  "wolf_myth_base_00",
   "wolf_myth_idle_00",
   "wolf_myth_idle_01",
   "wolf_myth_idle_02",
-  "wolf_myth_idle_03"
+  "wolf_myth_idle_03",
+  "wolf_myth_idle_04",
+  "wolf_myth_idle_05",
+  "wolf_myth_idle_06",
+  "wolf_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -618,210 +364,53 @@
  ],
  "sets": {
   "myth": {
-   "top": 45,
-   "attack": {
-    "frames": [
-     "wolf_myth_a1_00",
-     "wolf_myth_a1_01",
-     "wolf_myth_a1_02",
-     "wolf_myth_a1_03",
-     "wolf_myth_a1_04",
-     "wolf_myth_a1_05",
-     "wolf_myth_a1_06",
-     "wolf_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "wolf_myth_a2_00",
-     "wolf_myth_a2_01",
-     "wolf_myth_a2_02",
-     "wolf_myth_a2_03",
-     "wolf_myth_a2_04",
-     "wolf_myth_a2_05",
-     "wolf_myth_a2_06",
-     "wolf_myth_a2_07"
-    ],
-    "durs": [
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 2,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.173,
-      "hit"
-     ]
-    ]
-   },
-   "down": {
-    "frames": [
-     "wolf_myth_down_00",
-     "wolf_myth_down_01",
-     "wolf_myth_down_02",
-     "wolf_myth_down_03",
-     "wolf_myth_down_04",
-     "wolf_myth_down_05",
-     "wolf_myth_down_06",
-     "wolf_myth_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "wolf_myth_el_00",
-     "wolf_myth_el_01",
-     "wolf_myth_el_02",
-     "wolf_myth_el_03",
-     "wolf_myth_el_04",
-     "wolf_myth_el_05",
-     "wolf_myth_el_06",
-     "wolf_myth_el_07"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 4,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.311,
-      "cast"
-     ],
-     [
-      0.321,
-      "hit"
-     ]
-    ]
-   },
-   "hit": {
-    "frames": [
-     "wolf_myth_hit_00",
-     "wolf_myth_hit_01",
-     "wolf_myth_hit_02",
-     "wolf_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 2,
    "idle": {
     "frames": [
      "wolf_myth_idle_00",
      "wolf_myth_idle_01",
      "wolf_myth_idle_02",
-     "wolf_myth_idle_03"
+     "wolf_myth_idle_03",
+     "wolf_myth_idle_04",
+     "wolf_myth_idle_05",
+     "wolf_myth_idle_06",
+     "wolf_myth_idle_07",
+     "wolf_myth_idle_00",
+     "wolf_myth_idle_01",
+     "wolf_myth_idle_02",
+     "wolf_myth_idle_03",
+     "wolf_myth_idle_04",
+     "wolf_myth_idle_05",
+     "wolf_myth_idle_06",
+     "wolf_myth_idle_07",
+     "wolf_myth_base_00",
+     "wolf_myth_blink_00",
+     "wolf_myth_blink_01",
+     "wolf_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "ult": {
-    "frames": [
-     "wolf_myth_ult_00",
-     "wolf_myth_ult_01",
-     "wolf_myth_ult_02",
-     "wolf_myth_ult_03",
-     "wolf_myth_ult_04",
-     "wolf_myth_ult_05",
-     "wolf_myth_ult_06",
-     "wolf_myth_ult_07",
-     "wolf_myth_ult_08",
-     "wolf_myth_ult_09",
-     "wolf_myth_ult_10",
-     "wolf_myth_ult_11",
-     "wolf_myth_ult_12",
-     "wolf_myth_ult_13",
-     "wolf_myth_ult_14",
-     "wolf_myth_ult_15"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 7,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.5,
-      "cast"
-     ],
-     [
-      0.51,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
@@ -835,51 +424,135 @@
      "wolf_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "wolf_myth_down_00",
-     "wolf_myth_down_01",
-     "wolf_myth_down_02",
-     "wolf_myth_down_03",
-     "wolf_myth_down_04",
-     "wolf_myth_down_05",
-     "wolf_myth_down_06",
-     "wolf_myth_down_07",
-     "wolf_myth_down_06",
-     "wolf_myth_down_05",
-     "wolf_myth_down_04",
-     "wolf_myth_down_03",
-     "wolf_myth_down_02",
-     "wolf_myth_down_01",
-     "wolf_myth_down_00"
+     "wolf_myth_attack_00",
+     "wolf_myth_attack_01",
+     "wolf_myth_attack_02",
+     "wolf_myth_attack_03",
+     "wolf_myth_attack_04",
+     "wolf_myth_attack_05",
+     "wolf_myth_attack_06",
+     "wolf_myth_attack_07"
     ],
     "durs": [
      0.06,
      0.06,
+     0.1,
+     0.07,
      0.06,
      0.06,
      0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "wolf_myth_attack_00",
+     "wolf_myth_attack_01",
+     "wolf_myth_attack_02",
+     "wolf_myth_attack_03",
+     "wolf_myth_attack_04",
+     "wolf_myth_attack_05",
+     "wolf_myth_attack_06",
+     "wolf_myth_attack_07"
+    ],
+    "durs": [
      0.06,
      0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.1,
+     0.07,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "wolf_myth_skill_00",
+     "wolf_myth_skill_01",
+     "wolf_myth_skill_02",
+     "wolf_myth_skill_03",
+     "wolf_myth_skill_04",
+     "wolf_myth_skill_05",
+     "wolf_myth_skill_06",
+     "wolf_myth_skill_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.37,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "wolf_myth_skill_00",
+     "wolf_myth_skill_01",
+     "wolf_myth_skill_02",
+     "wolf_myth_skill_03",
+     "wolf_myth_skill_04",
+     "wolf_myth_skill_05",
+     "wolf_myth_skill_06",
+     "wolf_myth_skill_07"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.466,
+      "hit"
+     ]
     ]
    }
   }

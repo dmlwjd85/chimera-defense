@@ -1,791 +1,309 @@
 {
- "note": "bison 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 들소 영물(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-bison.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/bison/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/bison_spirit_anthro_20261206/",
  "species": "bison_spirit",
- "sheet": "dot-m-bison_spirit",
- "file": "assets/dotm/bison_spirit.png",
- "frameW": 129,
- "frameH": 151,
- "foot": 148,
+ "sheet": "dot-m-bison_spirit_v2",
+ "file": "assets/dotm/bison_spirit_v2.png",
+ "frameW": 138,
+ "frameH": 99,
+ "foot": 97,
  "cols": 1,
- "anchorX": 66,
+ "anchorX": 72,
  "palette": [
-  "#0c0421",
-  "#221f34",
+  "#131a3f",
+  "#1e3d7f",
+  "#1f5da9",
   "#291a1f",
-  "#383a53",
-  "#4d6052",
-  "#4e5974",
-  "#5a312c",
-  "#5b8eb6",
-  "#637485",
-  "#86503e",
-  "#92aaba",
-  "#a56b4d",
-  "#bd8558",
-  "#d59e61",
-  "#f2ca81",
-  "#feebac"
+  "#297fca",
+  "#3092da",
+  "#3e293a",
+  "#45bbf1",
+  "#564559",
+  "#6adcfa",
+  "#7d3e2a",
+  "#87717d",
+  "#b2673b",
+  "#dc9843",
+  "#f8cd60",
+  "#fcf0c5"
  ],
  "rects": {
-  "bison_myth_a1_00": [
-   396,
-   364,
-   100,
-   105,
-   -49,
-   -105
-  ],
-  "bison_myth_a1_01": [
-   1609,
-   364,
-   103,
-   103,
-   -52,
-   -103
-  ],
-  "bison_myth_a1_02": [
-   395,
+  "bison_myth_blink_00": [
    0,
-   102,
-   122,
-   -53,
-   -124
-  ],
-  "bison_myth_a1_03": [
-   498,
-   0,
-   99,
-   122,
-   -46,
-   -131
-  ],
-  "bison_myth_a1_04": [
-   201,
-   0,
-   95,
-   128,
-   -49,
-   -138
-  ],
-  "bison_myth_a1_05": [
-   297,
-   0,
-   97,
-   128,
-   -52,
-   -128
-  ],
-  "bison_myth_a1_06": [
-   745,
-   140,
-   110,
-   111,
-   -58,
-   -111
-  ],
-  "bison_myth_a1_07": [
-   1431,
-   254,
-   96,
-   107,
-   -48,
-   -107
-  ],
-  "bison_myth_a2_00": [
-   305,
-   472,
-   99,
-   101,
-   -51,
-   -101
-  ],
-  "bison_myth_a2_01": [
-   1528,
-   254,
-   99,
-   107,
-   -51,
-   -107
-  ],
-  "bison_myth_a2_02": [
-   856,
-   140,
-   99,
-   111,
-   -50,
-   -117
-  ],
-  "bison_myth_a2_03": [
-   1775,
-   0,
-   106,
-   113,
-   -54,
-   -124
-  ],
-  "bison_myth_a2_04": [
-   1359,
-   0,
-   109,
-   114,
-   -57,
-   -126
-  ],
-  "bison_myth_a2_05": [
-   598,
-   0,
-   106,
-   120,
-   -56,
-   -127
-  ],
-  "bison_myth_a2_06": [
-   1402,
-   140,
-   110,
-   110,
-   -60,
-   -111
-  ],
-  "bison_myth_a2_07": [
-   1189,
-   364,
-   100,
-   104,
-   -52,
-   -104
-  ],
-  "bison_myth_block_00": [
-   1513,
-   140,
-   96,
-   110,
-   -51,
-   -110
-  ],
-  "bison_myth_block_01": [
-   1469,
-   0,
-   95,
-   114,
-   -53,
-   -114
-  ],
-  "bison_myth_block_02": [
-   1927,
-   364,
-   105,
-   102,
-   -56,
-   -110
-  ],
-  "bison_myth_block_03": [
-   405,
-   472,
-   111,
-   99,
-   -59,
-   -100
-  ],
-  "bison_myth_block_04": [
-   0,
-   472,
-   102,
-   102,
-   -52,
-   -103
-  ],
-  "bison_myth_block_05": [
-   497,
-   364,
-   94,
-   105,
-   -45,
-   -106
-  ],
-  "bison_myth_down_00": [
-   0,
-   254,
-   101,
-   109,
-   -51,
-   -109
-  ],
-  "bison_myth_down_01": [
-   1882,
-   0,
-   107,
-   113,
-   -55,
-   -113
-  ],
-  "bison_myth_down_02": [
-   956,
-   140,
-   112,
-   111,
-   -59,
-   -111
-  ],
-  "bison_myth_down_03": [
-   699,
-   254,
-   114,
-   108,
-   -61,
-   -108
-  ],
-  "bison_myth_down_04": [
-   1290,
-   364,
-   118,
-   104,
-   -63,
-   -104
-  ],
-  "bison_myth_down_05": [
-   517,
-   472,
-   119,
-   95,
-   -64,
-   -95
-  ],
-  "bison_myth_down_06": [
-   637,
-   472,
-   125,
-   47,
-   -62,
-   -46
-  ],
-  "bison_myth_el_00": [
-   592,
-   364,
-   97,
-   105,
-   -50,
-   -105
-  ],
-  "bison_myth_el_01": [
-   1610,
-   140,
-   102,
-   110,
-   -52,
-   -110
-  ],
-  "bison_myth_el_02": [
-   0,
-   140,
-   105,
-   113,
-   -57,
-   -113
-  ],
-  "bison_myth_el_03": [
-   106,
-   140,
-   107,
-   113,
-   -61,
-   -113
-  ],
-  "bison_myth_el_04": [
-   214,
-   140,
-   109,
-   113,
-   -61,
-   -113
-  ],
-  "bison_myth_el_05": [
-   534,
-   140,
-   108,
-   112,
-   -58,
-   -112
-  ],
-  "bison_myth_el_06": [
-   102,
-   254,
-   105,
-   109,
-   -54,
-   -109
-  ],
-  "bison_myth_el_07": [
-   104,
-   364,
-   97,
-   106,
-   -49,
-   -106
-  ],
-  "bison_myth_grab_00": [
-   1409,
-   364,
-   103,
-   104,
-   -51,
-   -104
-  ],
-  "bison_myth_grab_01": [
-   1713,
-   140,
-   108,
-   110,
-   -52,
-   -116
-  ],
-  "bison_myth_grab_02": [
-   805,
-   0,
-   82,
-   119,
-   -45,
-   -136
-  ],
-  "bison_myth_grab_03": [
-   108,
-   0,
-   92,
-   130,
-   -50,
-   -146
-  ],
-  "bison_myth_grab_04": [
-   1565,
-   0,
-   102,
-   114,
-   -55,
-   -126
-  ],
-  "bison_myth_grab_05": [
-   1238,
-   0,
-   120,
-   115,
-   -64,
-   -115
-  ],
-  "bison_myth_grab_06": [
-   814,
-   254,
-   109,
-   108,
-   -61,
-   -108
-  ],
-  "bison_myth_grab_07": [
-   690,
-   364,
-   103,
-   105,
-   -55,
-   -105
-  ],
-  "bison_myth_hit_00": [
-   103,
-   472,
-   100,
-   102,
-   -51,
-   -102
-  ],
-  "bison_myth_hit_01": [
-   0,
-   0,
-   107,
-   139,
-   -54,
-   -149
-  ],
-  "bison_myth_hit_02": [
-   324,
-   140,
    98,
-   113,
-   -56,
-   -125
+   124,
+   94,
+   -61,
+   -94
   ],
-  "bison_myth_hit_03": [
-   423,
-   140,
-   110,
-   113,
-   -63,
-   -113
+  "bison_myth_blink_01": [
+   125,
+   98,
+   124,
+   94,
+   -61,
+   -94
+  ],
+  "bison_myth_base_00": [
+   250,
+   98,
+   124,
+   94,
+   -61,
+   -94
   ],
   "bison_myth_idle_00": [
-   794,
-   364,
-   96,
-   105,
-   -48,
-   -105
+   375,
+   98,
+   124,
+   94,
+   -61,
+   -94
   ],
   "bison_myth_idle_01": [
-   891,
-   364,
-   95,
-   105,
-   -48,
-   -105
+   500,
+   98,
+   124,
+   94,
+   -61,
+   -94
   ],
   "bison_myth_idle_02": [
-   987,
-   364,
+   510,
+   0,
+   124,
    95,
-   105,
-   -48,
-   -105
+   -61,
+   -95
   ],
   "bison_myth_idle_03": [
-   202,
-   364,
-   96,
-   106,
-   -48,
-   -106
-  ],
-  "bison_myth_sweep_00": [
-   1513,
-   364,
-   95,
-   104,
-   -46,
-   -104
-  ],
-  "bison_myth_sweep_01": [
-   208,
-   254,
-   90,
-   109,
-   -47,
-   -109
-  ],
-  "bison_myth_sweep_02": [
-   1822,
-   140,
-   101,
-   110,
-   -51,
-   -110
-  ],
-  "bison_myth_sweep_03": [
-   1069,
-   140,
-   102,
-   111,
-   -54,
-   -111
-  ],
-  "bison_myth_sweep_04": [
-   1172,
-   140,
-   104,
-   111,
-   -56,
-   -111
-  ],
-  "bison_myth_sweep_05": [
-   1924,
-   140,
-   107,
-   110,
-   -59,
-   -110
-  ],
-  "bison_myth_sweep_06": [
-   299,
-   254,
-   101,
-   109,
-   -55,
-   -109
-  ],
-  "bison_myth_sweep_07": [
-   1628,
-   254,
-   102,
-   107,
-   -51,
-   -107
-  ],
-  "bison_myth_ult_00": [
-   204,
-   472,
-   100,
-   102,
-   -51,
-   -102
-  ],
-  "bison_myth_ult_01": [
-   643,
-   140,
-   101,
-   112,
-   -50,
-   -111
-  ],
-  "bison_myth_ult_02": [
-   705,
+   635,
    0,
-   99,
-   120,
-   -45,
-   -131
-  ],
-  "bison_myth_ult_03": [
-   1668,
-   0,
-   106,
-   114,
-   -48,
-   -140
-  ],
-  "bison_myth_ult_04": [
-   1126,
-   0,
-   111,
-   117,
-   -54,
-   -144
-  ],
-  "bison_myth_ult_05": [
-   888,
-   0,
-   118,
-   119,
-   -60,
-   -138
-  ],
-  "bison_myth_ult_06": [
-   1007,
-   0,
-   118,
-   119,
-   -62,
-   -125
-  ],
-  "bison_myth_ult_07": [
-   1277,
-   140,
    124,
-   111,
-   -66,
-   -111
-  ],
-  "bison_myth_ult_08": [
-   924,
-   254,
-   110,
-   108,
-   -58,
-   -108
-  ],
-  "bison_myth_ult_09": [
-   1713,
-   364,
-   110,
-   103,
+   95,
    -61,
-   -103
+   -95
   ],
-  "bison_myth_ult_10": [
-   1824,
-   364,
-   102,
-   103,
-   -54,
-   -103
+  "bison_myth_idle_04": [
+   133,
+   0,
+   124,
+   96,
+   -62,
+   -96
   ],
-  "bison_myth_ult_11": [
-   1731,
-   254,
-   97,
-   107,
-   -49,
-   -107
+  "bison_myth_idle_05": [
+   258,
+   0,
+   125,
+   96,
+   -63,
+   -96
   ],
-  "bison_myth_ult_12": [
-   1035,
-   254,
+  "bison_myth_idle_06": [
+   384,
+   0,
+   125,
+   96,
+   -63,
+   -96
+  ],
+  "bison_myth_idle_07": [
+   625,
    98,
-   108,
-   -46,
-   -108
-  ],
-  "bison_myth_ult_13": [
-   401,
-   254,
-   97,
-   109,
-   -45,
-   -109
-  ],
-  "bison_myth_ult_14": [
-   1134,
-   254,
-   97,
-   108,
-   -46,
-   -108
-  ],
-  "bison_myth_ult_15": [
-   499,
-   254,
-   99,
-   109,
-   -49,
-   -109
+   124,
+   94,
+   -62,
+   -94
   ],
   "bison_myth_walk_00": [
-   1829,
-   254,
+   750,
    98,
-   107,
-   -49,
-   -108
+   124,
+   94,
+   -61,
+   -94
   ],
   "bison_myth_walk_01": [
-   1232,
-   254,
-   101,
-   108,
-   -51,
-   -110
+   875,
+   98,
+   123,
+   94,
+   -59,
+   -94
   ],
   "bison_myth_walk_02": [
-   1928,
-   254,
-   104,
-   107,
-   -52,
-   -108
+   0,
+   193,
+   119,
+   94,
+   -55,
+   -94
   ],
   "bison_myth_walk_03": [
-   1083,
-   364,
-   105,
-   105,
-   -53,
-   -105
+   126,
+   288,
+   120,
+   92,
+   -54,
+   -92
   ],
   "bison_myth_walk_04": [
-   0,
-   364,
-   103,
-   107,
-   -52,
-   -107
+   120,
+   193,
+   120,
+   94,
+   -55,
+   -94
   ],
   "bison_myth_walk_05": [
-   599,
-   254,
-   99,
-   109,
-   -50,
-   -109
+   760,
+   0,
+   122,
+   95,
+   -58,
+   -95
   ],
   "bison_myth_walk_06": [
-   1334,
-   254,
-   96,
-   108,
-   -48,
-   -108
+   883,
+   0,
+   124,
+   95,
+   -61,
+   -95
   ],
   "bison_myth_walk_07": [
-   299,
-   364,
-   96,
-   106,
-   -48,
-   -106
+   241,
+   193,
+   125,
+   94,
+   -62,
+   -94
+  ],
+  "bison_myth_attack_00": [
+   367,
+   193,
+   124,
+   94,
+   -61,
+   -94
+  ],
+  "bison_myth_attack_01": [
+   374,
+   288,
+   124,
+   91,
+   -59,
+   -91
+  ],
+  "bison_myth_attack_02": [
+   748,
+   193,
+   125,
+   93,
+   -61,
+   -93
+  ],
+  "bison_myth_attack_03": [
+   0,
+   0,
+   132,
+   97,
+   -72,
+   -98
+  ],
+  "bison_myth_attack_04": [
+   492,
+   193,
+   130,
+   94,
+   -68,
+   -95
+  ],
+  "bison_myth_attack_05": [
+   874,
+   193,
+   130,
+   93,
+   -66,
+   -93
+  ],
+  "bison_myth_skill_00": [
+   623,
+   193,
+   124,
+   94,
+   -61,
+   -94
+  ],
+  "bison_myth_skill_01": [
+   0,
+   288,
+   125,
+   93,
+   -62,
+   -93
+  ],
+  "bison_myth_skill_02": [
+   499,
+   288,
+   127,
+   91,
+   -63,
+   -91
+  ],
+  "bison_myth_skill_03": [
+   757,
+   288,
+   128,
+   90,
+   -64,
+   -91
+  ],
+  "bison_myth_skill_04": [
+   886,
+   288,
+   128,
+   90,
+   -64,
+   -91
+  ],
+  "bison_myth_skill_05": [
+   0,
+   382,
+   128,
+   90,
+   -64,
+   -91
+  ],
+  "bison_myth_skill_06": [
+   627,
+   288,
+   129,
+   91,
+   -65,
+   -91
+  ],
+  "bison_myth_skill_07": [
+   247,
+   288,
+   126,
+   92,
+   -63,
+   -92
   ]
  },
  "frames": [
-  "bison_myth_a1_00",
-  "bison_myth_a1_01",
-  "bison_myth_a1_02",
-  "bison_myth_a1_03",
-  "bison_myth_a1_04",
-  "bison_myth_a1_05",
-  "bison_myth_a1_06",
-  "bison_myth_a1_07",
-  "bison_myth_a2_00",
-  "bison_myth_a2_01",
-  "bison_myth_a2_02",
-  "bison_myth_a2_03",
-  "bison_myth_a2_04",
-  "bison_myth_a2_05",
-  "bison_myth_a2_06",
-  "bison_myth_a2_07",
-  "bison_myth_block_00",
-  "bison_myth_block_01",
-  "bison_myth_block_02",
-  "bison_myth_block_03",
-  "bison_myth_block_04",
-  "bison_myth_block_05",
-  "bison_myth_down_00",
-  "bison_myth_down_01",
-  "bison_myth_down_02",
-  "bison_myth_down_03",
-  "bison_myth_down_04",
-  "bison_myth_down_05",
-  "bison_myth_down_06",
-  "bison_myth_el_00",
-  "bison_myth_el_01",
-  "bison_myth_el_02",
-  "bison_myth_el_03",
-  "bison_myth_el_04",
-  "bison_myth_el_05",
-  "bison_myth_el_06",
-  "bison_myth_el_07",
-  "bison_myth_grab_00",
-  "bison_myth_grab_01",
-  "bison_myth_grab_02",
-  "bison_myth_grab_03",
-  "bison_myth_grab_04",
-  "bison_myth_grab_05",
-  "bison_myth_grab_06",
-  "bison_myth_grab_07",
-  "bison_myth_hit_00",
-  "bison_myth_hit_01",
-  "bison_myth_hit_02",
-  "bison_myth_hit_03",
+  "bison_myth_blink_00",
+  "bison_myth_blink_01",
+  "bison_myth_base_00",
   "bison_myth_idle_00",
   "bison_myth_idle_01",
   "bison_myth_idle_02",
   "bison_myth_idle_03",
-  "bison_myth_sweep_00",
-  "bison_myth_sweep_01",
-  "bison_myth_sweep_02",
-  "bison_myth_sweep_03",
-  "bison_myth_sweep_04",
-  "bison_myth_sweep_05",
-  "bison_myth_sweep_06",
-  "bison_myth_sweep_07",
-  "bison_myth_ult_00",
-  "bison_myth_ult_01",
-  "bison_myth_ult_02",
-  "bison_myth_ult_03",
-  "bison_myth_ult_04",
-  "bison_myth_ult_05",
-  "bison_myth_ult_06",
-  "bison_myth_ult_07",
-  "bison_myth_ult_08",
-  "bison_myth_ult_09",
-  "bison_myth_ult_10",
-  "bison_myth_ult_11",
-  "bison_myth_ult_12",
-  "bison_myth_ult_13",
-  "bison_myth_ult_14",
-  "bison_myth_ult_15",
+  "bison_myth_idle_04",
+  "bison_myth_idle_05",
+  "bison_myth_idle_06",
+  "bison_myth_idle_07",
   "bison_myth_walk_00",
   "bison_myth_walk_01",
   "bison_myth_walk_02",
@@ -793,13 +311,34 @@
   "bison_myth_walk_04",
   "bison_myth_walk_05",
   "bison_myth_walk_06",
-  "bison_myth_walk_07"
+  "bison_myth_walk_07",
+  "bison_myth_attack_00",
+  "bison_myth_attack_01",
+  "bison_myth_attack_02",
+  "bison_myth_attack_03",
+  "bison_myth_attack_04",
+  "bison_myth_attack_05",
+  "bison_myth_skill_00",
+  "bison_myth_skill_01",
+  "bison_myth_skill_02",
+  "bison_myth_skill_03",
+  "bison_myth_skill_04",
+  "bison_myth_skill_05",
+  "bison_myth_skill_06",
+  "bison_myth_skill_07"
  ],
  "standing": [
+  "bison_myth_blink_00",
+  "bison_myth_blink_01",
+  "bison_myth_base_00",
   "bison_myth_idle_00",
   "bison_myth_idle_01",
   "bison_myth_idle_02",
-  "bison_myth_idle_03"
+  "bison_myth_idle_03",
+  "bison_myth_idle_04",
+  "bison_myth_idle_05",
+  "bison_myth_idle_06",
+  "bison_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -807,270 +346,53 @@
  ],
  "sets": {
   "myth": {
-   "top": 43,
-   "attack": {
-    "frames": [
-     "bison_myth_a1_00",
-     "bison_myth_a1_01",
-     "bison_myth_a1_02",
-     "bison_myth_a1_03",
-     "bison_myth_a1_04",
-     "bison_myth_a1_05",
-     "bison_myth_a1_06",
-     "bison_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 4,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.291,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "bison_myth_a2_00",
-     "bison_myth_a2_01",
-     "bison_myth_a2_02",
-     "bison_myth_a2_03",
-     "bison_myth_a2_04",
-     "bison_myth_a2_05",
-     "bison_myth_a2_06",
-     "bison_myth_a2_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 4,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.291,
-      "hit"
-     ]
-    ]
-   },
-   "block": {
-    "frames": [
-     "bison_myth_block_00",
-     "bison_myth_block_01",
-     "bison_myth_block_02",
-     "bison_myth_block_03",
-     "bison_myth_block_04",
-     "bison_myth_block_05"
-    ],
-    "durs": [
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075
-    ]
-   },
-   "down": {
-    "frames": [
-     "bison_myth_down_00",
-     "bison_myth_down_01",
-     "bison_myth_down_02",
-     "bison_myth_down_03",
-     "bison_myth_down_04",
-     "bison_myth_down_05",
-     "bison_myth_down_06"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "bison_myth_el_00",
-     "bison_myth_el_01",
-     "bison_myth_el_02",
-     "bison_myth_el_03",
-     "bison_myth_el_04",
-     "bison_myth_el_05",
-     "bison_myth_el_06",
-     "bison_myth_el_07"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.248,
-      "cast"
-     ],
-     [
-      0.258,
-      "hit"
-     ]
-    ]
-   },
-   "grab": {
-    "frames": [
-     "bison_myth_grab_00",
-     "bison_myth_grab_01",
-     "bison_myth_grab_02",
-     "bison_myth_grab_03",
-     "bison_myth_grab_04",
-     "bison_myth_grab_05",
-     "bison_myth_grab_06",
-     "bison_myth_grab_07"
-    ],
-    "durs": [
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07
-    ]
-   },
-   "hit": {
-    "frames": [
-     "bison_myth_hit_00",
-     "bison_myth_hit_01",
-     "bison_myth_hit_02",
-     "bison_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 2,
    "idle": {
     "frames": [
      "bison_myth_idle_00",
      "bison_myth_idle_01",
      "bison_myth_idle_02",
-     "bison_myth_idle_03"
+     "bison_myth_idle_03",
+     "bison_myth_idle_04",
+     "bison_myth_idle_05",
+     "bison_myth_idle_06",
+     "bison_myth_idle_07",
+     "bison_myth_idle_00",
+     "bison_myth_idle_01",
+     "bison_myth_idle_02",
+     "bison_myth_idle_03",
+     "bison_myth_idle_04",
+     "bison_myth_idle_05",
+     "bison_myth_idle_06",
+     "bison_myth_idle_07",
+     "bison_myth_base_00",
+     "bison_myth_blink_00",
+     "bison_myth_blink_01",
+     "bison_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "sweep": {
-    "frames": [
-     "bison_myth_sweep_00",
-     "bison_myth_sweep_01",
-     "bison_myth_sweep_02",
-     "bison_myth_sweep_03",
-     "bison_myth_sweep_04",
-     "bison_myth_sweep_05",
-     "bison_myth_sweep_06",
-     "bison_myth_sweep_07"
-    ],
-    "durs": [
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065
-    ]
-   },
-   "ult": {
-    "frames": [
-     "bison_myth_ult_00",
-     "bison_myth_ult_01",
-     "bison_myth_ult_02",
-     "bison_myth_ult_03",
-     "bison_myth_ult_04",
-     "bison_myth_ult_05",
-     "bison_myth_ult_06",
-     "bison_myth_ult_07",
-     "bison_myth_ult_08",
-     "bison_myth_ult_09",
-     "bison_myth_ult_10",
-     "bison_myth_ult_11",
-     "bison_myth_ult_12",
-     "bison_myth_ult_13",
-     "bison_myth_ult_14",
-     "bison_myth_ult_15"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.248,
-      "cast"
-     ],
-     [
-      0.258,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
@@ -1084,47 +406,127 @@
      "bison_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "bison_myth_down_00",
-     "bison_myth_down_01",
-     "bison_myth_down_02",
-     "bison_myth_down_03",
-     "bison_myth_down_04",
-     "bison_myth_down_05",
-     "bison_myth_down_06",
-     "bison_myth_down_05",
-     "bison_myth_down_04",
-     "bison_myth_down_03",
-     "bison_myth_down_02",
-     "bison_myth_down_01",
-     "bison_myth_down_00"
+     "bison_myth_attack_00",
+     "bison_myth_attack_01",
+     "bison_myth_attack_02",
+     "bison_myth_attack_03",
+     "bison_myth_attack_04",
+     "bison_myth_attack_05"
     ],
     "durs": [
      0.06,
      0.06,
+     0.1,
+     0.07,
+     0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "bison_myth_attack_00",
+     "bison_myth_attack_01",
+     "bison_myth_attack_02",
+     "bison_myth_attack_03",
+     "bison_myth_attack_04",
+     "bison_myth_attack_05"
+    ],
+    "durs": [
      0.06,
      0.06,
+     0.1,
+     0.07,
      0.06,
-     0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "bison_myth_skill_00",
+     "bison_myth_skill_01",
+     "bison_myth_skill_02",
+     "bison_myth_skill_03",
+     "bison_myth_skill_04",
+     "bison_myth_skill_05",
+     "bison_myth_skill_06",
+     "bison_myth_skill_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.37,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "bison_myth_skill_00",
+     "bison_myth_skill_01",
+     "bison_myth_skill_02",
+     "bison_myth_skill_03",
+     "bison_myth_skill_04",
+     "bison_myth_skill_05",
+     "bison_myth_skill_06",
+     "bison_myth_skill_07"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.466,
+      "hit"
+     ]
     ]
    }
   }

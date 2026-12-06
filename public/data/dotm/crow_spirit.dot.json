@@ -1,602 +1,285 @@
 {
- "note": "crow 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 삼족오(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-crow.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/crow/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/crow_spirit_anthro_20261206/",
  "species": "crow_spirit",
- "sheet": "dot-m-crow_spirit",
- "file": "assets/dotm/crow_spirit.png",
- "frameW": 149,
- "frameH": 154,
- "foot": 151,
+ "sheet": "dot-m-crow_spirit_v2",
+ "file": "assets/dotm/crow_spirit_v2.png",
+ "frameW": 110,
+ "frameH": 111,
+ "foot": 108,
  "cols": 1,
- "anchorX": 68,
+ "anchorX": 61,
  "palette": [
-  "#050211",
+  "#190c0f",
   "#291a1f",
-  "#343645",
-  "#474a56",
-  "#5b5e69",
-  "#5c343b",
-  "#753019",
-  "#7f848b",
-  "#995b25",
-  "#a8acb7",
-  "#ca8835",
-  "#d41510",
-  "#e3e6ed",
-  "#f0b544",
-  "#f75038",
-  "#fad166"
+  "#2f2b40",
+  "#3a3851",
+  "#444169",
+  "#5a5587",
+  "#5c361b",
+  "#995423",
+  "#a51424",
+  "#b5722a",
+  "#da9529",
+  "#e1243b",
+  "#e19d99",
+  "#f3bf30",
+  "#f8e165",
+  "#f9eca2"
  ],
  "rects": {
-  "crow_myth_a1_00": [
-   396,
-   254,
-   95,
-   103,
-   -49,
-   -103
-  ],
-  "crow_myth_a1_01": [
-   1854,
-   144,
-   94,
-   104,
-   -53,
-   -104
-  ],
-  "crow_myth_a1_02": [
-   109,
-   144,
-   112,
-   108,
-   -57,
-   -108
-  ],
-  "crow_myth_a1_03": [
-   1797,
+  "crow_myth_blink_00": [
+   546,
    0,
-   124,
-   109,
-   -58,
-   -109
-  ],
-  "crow_myth_a1_04": [
-   1922,
-   0,
-   109,
-   109,
-   -56,
-   -109
-  ],
-  "crow_myth_a1_05": [
-   222,
-   144,
-   99,
-   106,
-   -55,
-   -106
-  ],
-  "crow_myth_a1_06": [
-   880,
-   144,
-   92,
-   105,
-   -51,
-   -105
-  ],
-  "crow_myth_a1_07": [
-   973,
-   144,
-   94,
-   105,
-   -49,
-   -105
-  ],
-  "crow_myth_a2_00": [
-   1949,
-   144,
-   96,
-   104,
-   -52,
-   -104
-  ],
-  "crow_myth_a2_01": [
-   322,
-   144,
-   144,
-   106,
-   -63,
-   -106
-  ],
-  "crow_myth_a2_02": [
-   0,
-   144,
-   108,
-   109,
-   -56,
-   -112
-  ],
-  "crow_myth_a2_03": [
-   0,
-   0,
-   110,
-   143,
-   -58,
-   -147
-  ],
-  "crow_myth_a2_04": [
-   111,
-   0,
-   101,
-   143,
-   -56,
-   -144
-  ],
-  "crow_myth_a2_05": [
-   514,
-   0,
-   98,
-   130,
-   -52,
-   -130
-  ],
-  "crow_myth_a2_06": [
-   1575,
-   0,
-   100,
-   112,
-   -50,
-   -112
-  ],
-  "crow_myth_a2_07": [
-   0,
-   254,
    93,
-   104,
-   -45,
-   -104
-  ],
-  "crow_myth_down_00": [
-   492,
-   254,
-   97,
-   103,
-   -46,
-   -105
-  ],
-  "crow_myth_down_01": [
-   94,
-   254,
-   98,
-   104,
-   -46,
-   -106
-  ],
-  "crow_myth_down_02": [
-   814,
-   254,
-   98,
-   102,
-   -48,
-   -104
-  ],
-  "crow_myth_down_03": [
-   1223,
-   254,
-   97,
-   101,
-   -50,
-   -101
-  ],
-  "crow_myth_down_04": [
-   1321,
-   254,
-   103,
    100,
-   -59,
+   -46,
    -100
   ],
-  "crow_myth_down_05": [
+  "crow_myth_blink_01": [
+   640,
    0,
-   359,
-   112,
-   95,
-   -66,
-   -95
-  ],
-  "crow_myth_down_06": [
-   456,
-   359,
-   113,
-   73,
-   -56,
-   -74
-  ],
-  "crow_myth_down_07": [
-   570,
-   359,
-   126,
-   54,
-   -61,
-   -55
-  ],
-  "crow_myth_el_00": [
-   913,
-   254,
-   101,
-   102,
-   -51,
-   -102
-  ],
-  "crow_myth_el_01": [
-   1068,
-   144,
-   110,
-   105,
-   -57,
-   -105
-  ],
-  "crow_myth_el_02": [
-   1676,
-   0,
-   120,
-   111,
-   -68,
-   -118
-  ],
-  "crow_myth_el_03": [
-   313,
-   0,
-   98,
-   135,
-   -56,
-   -146
-  ],
-  "crow_myth_el_04": [
-   213,
-   0,
-   99,
-   140,
-   -57,
-   -152
-  ],
-  "crow_myth_el_05": [
-   412,
-   0,
-   101,
-   132,
-   -56,
-   -141
-  ],
-  "crow_myth_el_06": [
-   590,
-   254,
-   122,
-   103,
-   -67,
-   -106
-  ],
-  "crow_myth_el_07": [
-   1179,
-   144,
-   95,
-   105,
-   -47,
-   -105
-  ],
-  "crow_myth_hit_00": [
-   1275,
-   144,
-   96,
-   105,
-   -49,
-   -105
-  ],
-  "crow_myth_hit_01": [
-   1425,
-   254,
-   102,
+   93,
    100,
-   -54,
+   -46,
    -100
   ],
-  "crow_myth_hit_02": [
-   226,
-   359,
-   110,
-   94,
-   -58,
-   -95
-  ],
-  "crow_myth_hit_03": [
-   1528,
-   254,
-   97,
+  "crow_myth_base_00": [
+   734,
+   0,
+   93,
    100,
-   -47,
-   -99
+   -46,
+   -100
   ],
   "crow_myth_idle_00": [
-   1372,
-   144,
-   95,
-   105,
-   -47,
-   -105
-  ],
-  "crow_myth_idle_01": [
-   467,
-   144,
-   95,
-   106,
-   -47,
-   -106
-  ],
-  "crow_myth_idle_02": [
-   563,
-   144,
-   95,
-   106,
-   -47,
-   -106
-  ],
-  "crow_myth_idle_03": [
-   1468,
-   144,
-   95,
-   105,
-   -47,
-   -105
-  ],
-  "crow_myth_ult_00": [
-   1015,
-   254,
-   103,
-   102,
-   -50,
-   -102
-  ],
-  "crow_myth_ult_01": [
-   1626,
-   254,
-   108,
+   828,
+   0,
+   93,
    100,
-   -52,
+   -46,
    -100
   ],
-  "crow_myth_ult_02": [
-   1735,
-   254,
-   114,
-   97,
-   -56,
-   -97
-  ],
-  "crow_myth_ult_03": [
-   337,
-   359,
-   118,
+  "crow_myth_idle_01": [
+   282,
+   110,
    94,
-   -59,
-   -94
-  ],
-  "crow_myth_ult_04": [
-   659,
-   144,
-   120,
-   106,
-   -59,
-   -107
-  ],
-  "crow_myth_ult_05": [
-   1255,
-   0,
-   114,
-   122,
-   -65,
-   -138
-  ],
-  "crow_myth_ult_06": [
-   613,
-   0,
-   107,
-   127,
-   -62,
-   -146
-  ],
-  "crow_myth_ult_07": [
-   1045,
-   0,
-   102,
-   125,
-   -59,
-   -140
-  ],
-  "crow_myth_ult_08": [
-   1370,
-   0,
    98,
-   121,
-   -57,
-   -132
+   -47,
+   -98
   ],
-  "crow_myth_ult_09": [
-   1148,
-   0,
-   106,
-   125,
-   -61,
-   -141
-  ],
-  "crow_myth_ult_10": [
-   721,
-   0,
-   111,
-   127,
-   -64,
-   -148
-  ],
-  "crow_myth_ult_11": [
-   833,
-   0,
-   107,
-   127,
-   -62,
-   -149
-  ],
-  "crow_myth_ult_12": [
-   941,
-   0,
-   103,
-   126,
-   -59,
-   -147
-  ],
-  "crow_myth_ult_13": [
-   1469,
-   0,
-   105,
-   120,
-   -54,
-   -127
-  ],
-  "crow_myth_ult_14": [
-   1850,
-   254,
-   125,
+  "crow_myth_idle_02": [
+   671,
+   110,
    97,
-   -55,
-   -97
-  ],
-  "crow_myth_ult_15": [
-   113,
-   359,
-   112,
    95,
-   -49,
+   -48,
    -95
   ],
-  "crow_myth_walk_00": [
-   1564,
-   144,
+  "crow_myth_idle_03": [
+   202,
+   211,
+   99,
+   93,
+   -50,
+   -93
+  ],
+  "crow_myth_idle_04": [
+   302,
+   211,
+   101,
+   92,
+   -52,
+   -92
+  ],
+  "crow_myth_idle_05": [
+   769,
+   110,
+   100,
+   94,
+   -51,
+   -94
+  ],
+  "crow_myth_idle_06": [
+   377,
+   110,
+   98,
+   97,
+   -50,
+   -97
+  ],
+  "crow_myth_idle_07": [
+   922,
+   0,
    95,
-   105,
-   -47,
-   -105
+   100,
+   -48,
+   -100
+  ],
+  "crow_myth_walk_00": [
+   0,
+   110,
+   93,
+   100,
+   -46,
+   -100
   ],
   "crow_myth_walk_01": [
-   193,
-   254,
+   476,
+   110,
    97,
-   104,
+   96,
    -49,
-   -106
+   -96
   ],
   "crow_myth_walk_02": [
-   780,
-   144,
+   604,
+   211,
    99,
-   106,
-   -51,
-   -108
+   89,
+   -50,
+   -89
   ],
   "crow_myth_walk_03": [
-   291,
-   254,
-   104,
-   104,
-   -54,
-   -106
+   704,
+   211,
+   100,
+   85,
+   -51,
+   -85
   ],
   "crow_myth_walk_04": [
-   1119,
-   254,
-   103,
+   805,
+   211,
    102,
+   85,
    -53,
-   -103
+   -85
   ],
   "crow_myth_walk_05": [
-   713,
-   254,
+   503,
+   211,
    100,
-   103,
+   90,
    -51,
-   -104
+   -90
   ],
   "crow_myth_walk_06": [
-   1660,
-   144,
-   97,
-   105,
-   -49,
-   -105
+   404,
+   211,
+   98,
+   91,
+   -50,
+   -91
   ],
   "crow_myth_walk_07": [
-   1758,
-   144,
-   95,
-   105,
-   -47,
-   -105
+   574,
+   110,
+   96,
+   96,
+   -49,
+   -96
+  ],
+  "crow_myth_attack_00": [
+   94,
+   110,
+   93,
+   100,
+   -46,
+   -100
+  ],
+  "crow_myth_attack_01": [
+   452,
+   0,
+   93,
+   102,
+   -44,
+   -101
+  ],
+  "crow_myth_attack_02": [
+   870,
+   110,
+   91,
+   94,
+   -43,
+   -101
+  ],
+  "crow_myth_attack_03": [
+   0,
+   211,
+   91,
+   94,
+   -43,
+   -101
+  ],
+  "crow_myth_attack_04": [
+   92,
+   211,
+   109,
+   94,
+   -61,
+   -94
+  ],
+  "crow_myth_skill_00": [
+   188,
+   110,
+   93,
+   100,
+   -46,
+   -100
+  ],
+  "crow_myth_skill_01": [
+   361,
+   0,
+   90,
+   104,
+   -43,
+   -104
+  ],
+  "crow_myth_skill_02": [
+   0,
+   0,
+   89,
+   109,
+   -43,
+   -109
+  ],
+  "crow_myth_skill_03": [
+   90,
+   0,
+   89,
+   109,
+   -44,
+   -109
+  ],
+  "crow_myth_skill_04": [
+   180,
+   0,
+   90,
+   109,
+   -44,
+   -109
+  ],
+  "crow_myth_skill_05": [
+   271,
+   0,
+   89,
+   107,
+   -43,
+   -107
   ]
  },
  "frames": [
-  "crow_myth_a1_00",
-  "crow_myth_a1_01",
-  "crow_myth_a1_02",
-  "crow_myth_a1_03",
-  "crow_myth_a1_04",
-  "crow_myth_a1_05",
-  "crow_myth_a1_06",
-  "crow_myth_a1_07",
-  "crow_myth_a2_00",
-  "crow_myth_a2_01",
-  "crow_myth_a2_02",
-  "crow_myth_a2_03",
-  "crow_myth_a2_04",
-  "crow_myth_a2_05",
-  "crow_myth_a2_06",
-  "crow_myth_a2_07",
-  "crow_myth_down_00",
-  "crow_myth_down_01",
-  "crow_myth_down_02",
-  "crow_myth_down_03",
-  "crow_myth_down_04",
-  "crow_myth_down_05",
-  "crow_myth_down_06",
-  "crow_myth_down_07",
-  "crow_myth_el_00",
-  "crow_myth_el_01",
-  "crow_myth_el_02",
-  "crow_myth_el_03",
-  "crow_myth_el_04",
-  "crow_myth_el_05",
-  "crow_myth_el_06",
-  "crow_myth_el_07",
-  "crow_myth_hit_00",
-  "crow_myth_hit_01",
-  "crow_myth_hit_02",
-  "crow_myth_hit_03",
+  "crow_myth_blink_00",
+  "crow_myth_blink_01",
+  "crow_myth_base_00",
   "crow_myth_idle_00",
   "crow_myth_idle_01",
   "crow_myth_idle_02",
   "crow_myth_idle_03",
-  "crow_myth_ult_00",
-  "crow_myth_ult_01",
-  "crow_myth_ult_02",
-  "crow_myth_ult_03",
-  "crow_myth_ult_04",
-  "crow_myth_ult_05",
-  "crow_myth_ult_06",
-  "crow_myth_ult_07",
-  "crow_myth_ult_08",
-  "crow_myth_ult_09",
-  "crow_myth_ult_10",
-  "crow_myth_ult_11",
-  "crow_myth_ult_12",
-  "crow_myth_ult_13",
-  "crow_myth_ult_14",
-  "crow_myth_ult_15",
+  "crow_myth_idle_04",
+  "crow_myth_idle_05",
+  "crow_myth_idle_06",
+  "crow_myth_idle_07",
   "crow_myth_walk_00",
   "crow_myth_walk_01",
   "crow_myth_walk_02",
@@ -604,13 +287,31 @@
   "crow_myth_walk_04",
   "crow_myth_walk_05",
   "crow_myth_walk_06",
-  "crow_myth_walk_07"
+  "crow_myth_walk_07",
+  "crow_myth_attack_00",
+  "crow_myth_attack_01",
+  "crow_myth_attack_02",
+  "crow_myth_attack_03",
+  "crow_myth_attack_04",
+  "crow_myth_skill_00",
+  "crow_myth_skill_01",
+  "crow_myth_skill_02",
+  "crow_myth_skill_03",
+  "crow_myth_skill_04",
+  "crow_myth_skill_05"
  ],
  "standing": [
+  "crow_myth_blink_00",
+  "crow_myth_blink_01",
+  "crow_myth_base_00",
   "crow_myth_idle_00",
   "crow_myth_idle_01",
   "crow_myth_idle_02",
-  "crow_myth_idle_03"
+  "crow_myth_idle_03",
+  "crow_myth_idle_04",
+  "crow_myth_idle_05",
+  "crow_myth_idle_06",
+  "crow_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -618,210 +319,53 @@
  ],
  "sets": {
   "myth": {
-   "top": 46,
-   "attack": {
-    "frames": [
-     "crow_myth_a1_00",
-     "crow_myth_a1_01",
-     "crow_myth_a1_02",
-     "crow_myth_a1_03",
-     "crow_myth_a1_04",
-     "crow_myth_a1_05",
-     "crow_myth_a1_06",
-     "crow_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "crow_myth_a2_00",
-     "crow_myth_a2_01",
-     "crow_myth_a2_02",
-     "crow_myth_a2_03",
-     "crow_myth_a2_04",
-     "crow_myth_a2_05",
-     "crow_myth_a2_06",
-     "crow_myth_a2_07"
-    ],
-    "durs": [
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.114,
-      "hit"
-     ]
-    ]
-   },
-   "down": {
-    "frames": [
-     "crow_myth_down_00",
-     "crow_myth_down_01",
-     "crow_myth_down_02",
-     "crow_myth_down_03",
-     "crow_myth_down_04",
-     "crow_myth_down_05",
-     "crow_myth_down_06",
-     "crow_myth_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "crow_myth_el_00",
-     "crow_myth_el_01",
-     "crow_myth_el_02",
-     "crow_myth_el_03",
-     "crow_myth_el_04",
-     "crow_myth_el_05",
-     "crow_myth_el_06",
-     "crow_myth_el_07"
-    ],
-    "durs": [
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.122,
-      "cast"
-     ],
-     [
-      0.132,
-      "hit"
-     ]
-    ]
-   },
-   "hit": {
-    "frames": [
-     "crow_myth_hit_00",
-     "crow_myth_hit_01",
-     "crow_myth_hit_02",
-     "crow_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 9,
    "idle": {
     "frames": [
      "crow_myth_idle_00",
      "crow_myth_idle_01",
      "crow_myth_idle_02",
-     "crow_myth_idle_03"
+     "crow_myth_idle_03",
+     "crow_myth_idle_04",
+     "crow_myth_idle_05",
+     "crow_myth_idle_06",
+     "crow_myth_idle_07",
+     "crow_myth_idle_00",
+     "crow_myth_idle_01",
+     "crow_myth_idle_02",
+     "crow_myth_idle_03",
+     "crow_myth_idle_04",
+     "crow_myth_idle_05",
+     "crow_myth_idle_06",
+     "crow_myth_idle_07",
+     "crow_myth_base_00",
+     "crow_myth_blink_00",
+     "crow_myth_blink_01",
+     "crow_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "ult": {
-    "frames": [
-     "crow_myth_ult_00",
-     "crow_myth_ult_01",
-     "crow_myth_ult_02",
-     "crow_myth_ult_03",
-     "crow_myth_ult_04",
-     "crow_myth_ult_05",
-     "crow_myth_ult_06",
-     "crow_myth_ult_07",
-     "crow_myth_ult_08",
-     "crow_myth_ult_09",
-     "crow_myth_ult_10",
-     "crow_myth_ult_11",
-     "crow_myth_ult_12",
-     "crow_myth_ult_13",
-     "crow_myth_ult_14",
-     "crow_myth_ult_15"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 4,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.311,
-      "cast"
-     ],
-     [
-      0.321,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
@@ -835,51 +379,115 @@
      "crow_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "crow_myth_down_00",
-     "crow_myth_down_01",
-     "crow_myth_down_02",
-     "crow_myth_down_03",
-     "crow_myth_down_04",
-     "crow_myth_down_05",
-     "crow_myth_down_06",
-     "crow_myth_down_07",
-     "crow_myth_down_06",
-     "crow_myth_down_05",
-     "crow_myth_down_04",
-     "crow_myth_down_03",
-     "crow_myth_down_02",
-     "crow_myth_down_01",
-     "crow_myth_down_00"
+     "crow_myth_attack_00",
+     "crow_myth_attack_01",
+     "crow_myth_attack_02",
+     "crow_myth_attack_03",
+     "crow_myth_attack_04"
     ],
     "durs": [
      0.06,
+     0.1,
+     0.07,
      0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.17,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "crow_myth_attack_00",
+     "crow_myth_attack_01",
+     "crow_myth_attack_02",
+     "crow_myth_attack_03",
+     "crow_myth_attack_04"
+    ],
+    "durs": [
      0.06,
+     0.1,
+     0.07,
      0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.06
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.17,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "crow_myth_skill_00",
+     "crow_myth_skill_01",
+     "crow_myth_skill_02",
+     "crow_myth_skill_03",
+     "crow_myth_skill_04",
+     "crow_myth_skill_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.29,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "crow_myth_skill_00",
+     "crow_myth_skill_01",
+     "crow_myth_skill_02",
+     "crow_myth_skill_03",
+     "crow_myth_skill_04",
+     "crow_myth_skill_05"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.362,
+      "hit"
+     ]
     ]
    }
   }

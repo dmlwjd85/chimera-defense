@@ -1,814 +1,270 @@
 {
- "note": "frog 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 두꺼비 왕(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-frog.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/spirit_motion/frog/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/frog_spirit_anthro_20261206/",
  "species": "frog_spirit",
- "sheet": "dot-m-frog_spirit",
- "file": "assets/dotm/frog_spirit.png",
- "frameW": 133,
- "frameH": 150,
- "foot": 146,
+ "sheet": "dot-m-frog_spirit_v2",
+ "file": "assets/dotm/frog_spirit_v2.png",
+ "frameW": 128,
+ "frameH": 113,
+ "foot": 111,
  "cols": 1,
- "anchorX": 69,
+ "anchorX": 67,
  "palette": [
-  "#070204",
+  "#185fc0",
   "#291a1f",
-  "#2a682c",
-  "#317532",
-  "#33113f",
-  "#478d30",
-  "#554523",
-  "#59265e",
-  "#65b129",
-  "#7a3075",
-  "#9a4e94",
-  "#be9848",
-  "#d9ba4e",
-  "#e0ed64",
-  "#f8e382",
-  "#fefefe"
+  "#355b27",
+  "#3bc6f4",
+  "#492a12",
+  "#4b1656",
+  "#6d9136",
+  "#745624",
+  "#7f2884",
+  "#97702f",
+  "#a6952a",
+  "#c1944a",
+  "#cbb935",
+  "#dab65f",
+  "#efd662",
+  "#fae89f"
  ],
  "rects": {
-  "frog_myth_a1_00": [
-   294,
-   367,
-   94,
-   103,
-   -45,
-   -103
-  ],
-  "frog_myth_a1_01": [
-   1712,
-   149,
-   99,
-   106,
-   -47,
-   -106
-  ],
-  "frog_myth_a1_02": [
-   697,
+  "frog_myth_blink_00": [
+   755,
    0,
-   105,
-   129,
-   -51,
-   -129
-  ],
-  "frog_myth_a1_03": [
-   1660,
-   0,
-   106,
-   110,
-   -56,
-   -110
-  ],
-  "frog_myth_a1_04": [
-   1767,
-   0,
-   110,
-   110,
-   -59,
-   -110
-  ],
-  "frog_myth_a1_05": [
-   181,
-   149,
    108,
-   109,
-   -56,
-   -109
-  ],
-  "frog_myth_a1_06": [
-   1812,
-   149,
-   103,
-   106,
-   -53,
-   -106
-  ],
-  "frog_myth_a1_07": [
-   378,
-   260,
-   95,
-   105,
-   -48,
-   -105
-  ],
-  "frog_myth_a2_00": [
-   1201,
-   260,
-   105,
-   104,
-   -49,
-   -104
-  ],
-  "frog_myth_a2_01": [
-   1307,
-   260,
-   117,
-   104,
-   -53,
-   -104
-  ],
-  "frog_myth_a2_02": [
-   770,
-   149,
-   109,
-   108,
-   -57,
-   -108
-  ],
-  "frog_myth_a2_03": [
-   1878,
-   0,
-   104,
-   110,
-   -56,
-   -113
-  ],
-  "frog_myth_a2_04": [
-   389,
-   367,
-   99,
-   103,
-   -50,
-   -114
-  ],
-  "frog_myth_a2_05": [
-   880,
-   149,
-   102,
-   108,
-   -54,
-   -111
-  ],
-  "frog_myth_a2_06": [
-   1916,
-   149,
-   106,
-   106,
-   -59,
-   -106
-  ],
-  "frog_myth_a2_07": [
-   489,
-   367,
-   105,
-   103,
-   -59,
-   -103
-  ],
-  "frog_myth_block_00": [
-   1425,
-   260,
-   90,
-   104,
-   -45,
-   -104
-  ],
-  "frog_myth_block_01": [
-   0,
-   149,
-   88,
-   110,
-   -43,
-   -109
-  ],
-  "frog_myth_block_02": [
-   0,
-   472,
-   89,
-   96,
-   -44,
-   -114
-  ],
-  "frog_myth_block_03": [
-   1614,
-   367,
-   100,
-   101,
-   -54,
-   -106
-  ],
-  "frog_myth_block_04": [
-   1326,
-   367,
-   103,
-   102,
-   -56,
-   -102
-  ],
-  "frog_myth_block_05": [
-   474,
-   260,
-   94,
-   105,
-   -49,
-   -105
-  ],
-  "frog_myth_down_00": [
-   1516,
-   260,
-   90,
-   104,
-   -45,
-   -104
-  ],
-  "frog_myth_down_01": [
-   1430,
-   367,
-   92,
-   102,
-   -46,
-   -102
-  ],
-  "frog_myth_down_02": [
-   1715,
-   367,
-   94,
-   101,
-   -47,
-   -101
-  ],
-  "frog_myth_down_03": [
-   1916,
-   367,
    97,
-   99,
-   -47,
-   -99
+   -53,
+   -97
   ],
-  "frog_myth_down_04": [
-   90,
-   472,
-   98,
-   96,
-   -44,
-   -96
-  ],
-  "frog_myth_down_05": [
-   189,
-   472,
+  "frog_myth_blink_01": [
+   864,
+   0,
    108,
-   77,
-   -54,
-   -76
+   97,
+   -53,
+   -97
   ],
-  "frog_myth_down_06": [
-   298,
-   472,
-   120,
-   53,
-   -62,
-   -52
-  ],
-  "frog_myth_down_07": [
-   419,
-   472,
-   133,
-   45,
-   -69,
-   -43
-  ],
-  "frog_myth_el_00": [
-   1810,
-   367,
-   105,
-   101,
-   -46,
-   -102
-  ],
-  "frog_myth_el_01": [
-   507,
-   0,
-   88,
-   141,
-   -46,
-   -140
-  ],
-  "frog_myth_el_02": [
-   0,
-   0,
-   100,
-   148,
-   -56,
-   -147
-  ],
-  "frog_myth_el_03": [
-   397,
+  "frog_myth_base_00": [
    0,
    109,
-   145,
-   -61,
-   -144
-  ],
-  "frog_myth_el_04": [
-   194,
-   0,
    108,
-   146,
-   -63,
-   -145
-  ],
-  "frog_myth_el_05": [
-   803,
-   0,
-   104,
-   122,
-   -58,
-   -121
-  ],
-  "frog_myth_el_06": [
-   983,
-   149,
-   106,
-   108,
-   -57,
-   -108
-  ],
-  "frog_myth_el_07": [
-   1607,
-   260,
-   94,
-   104,
-   -56,
-   -104
-  ],
-  "frog_myth_grab_00": [
-   89,
-   149,
-   91,
-   110,
-   -45,
-   -110
-  ],
-  "frog_myth_grab_01": [
-   101,
-   0,
-   92,
-   147,
-   -45,
-   -147
-  ],
-  "frog_myth_grab_02": [
-   303,
-   0,
-   93,
-   146,
-   -46,
-   -146
-  ],
-  "frog_myth_grab_03": [
-   1702,
-   260,
-   91,
-   104,
-   -48,
-   -104
-  ],
-  "frog_myth_grab_04": [
-   1794,
-   260,
-   89,
-   104,
-   -48,
-   -104
-  ],
-  "frog_myth_grab_05": [
-   1884,
-   260,
-   88,
-   104,
-   -48,
-   -104
-  ],
-  "frog_myth_grab_06": [
-   569,
-   260,
-   89,
-   105,
-   -45,
-   -105
-  ],
-  "frog_myth_grab_07": [
-   659,
-   260,
-   91,
-   105,
-   -44,
-   -105
-  ],
-  "frog_myth_hit_00": [
-   751,
-   260,
-   88,
-   105,
-   -45,
-   -105
-  ],
-  "frog_myth_hit_01": [
-   596,
-   0,
-   100,
-   133,
-   -52,
-   -146
-  ],
-  "frog_myth_hit_02": [
-   595,
-   367,
-   106,
-   103,
-   -60,
-   -112
-  ],
-  "frog_myth_hit_03": [
-   702,
-   367,
-   89,
-   103,
-   -45,
-   -104
+   97,
+   -53,
+   -97
   ],
   "frog_myth_idle_00": [
-   840,
-   260,
-   91,
-   105,
-   -47,
-   -105
+   109,
+   109,
+   108,
+   97,
+   -53,
+   -97
   ],
   "frog_myth_idle_01": [
-   0,
-   260,
-   92,
-   106,
-   -48,
-   -106
+   771,
+   109,
+   109,
+   95,
+   -54,
+   -95
   ],
   "frog_myth_idle_02": [
-   932,
-   260,
-   90,
-   105,
-   -46,
-   -105
+   0,
+   207,
+   111,
+   93,
+   -56,
+   -93
   ],
   "frog_myth_idle_03": [
-   1023,
-   260,
-   88,
-   105,
-   -44,
-   -105
-  ],
-  "frog_myth_sweep_00": [
-   1523,
-   367,
-   90,
-   102,
-   -42,
-   -102
-  ],
-  "frog_myth_sweep_01": [
-   0,
-   367,
-   92,
-   104,
-   -43,
-   -104
-  ],
-  "frog_myth_sweep_02": [
-   290,
-   149,
-   88,
-   109,
-   -47,
-   -109
-  ],
-  "frog_myth_sweep_03": [
-   379,
-   149,
-   104,
-   109,
-   -54,
-   -109
-  ],
-  "frog_myth_sweep_04": [
-   484,
-   149,
-   102,
-   109,
-   -50,
-   -109
-  ],
-  "frog_myth_sweep_05": [
-   587,
-   149,
-   92,
-   109,
-   -47,
-   -109
-  ],
-  "frog_myth_sweep_06": [
-   1262,
-   149,
-   86,
-   107,
-   -45,
-   -107
-  ],
-  "frog_myth_sweep_07": [
-   93,
-   367,
-   87,
-   104,
-   -44,
-   -104
-  ],
-  "frog_myth_ult_00": [
-   792,
-   367,
-   89,
-   103,
-   -43,
-   -103
-  ],
-  "frog_myth_ult_01": [
-   1235,
-   0,
-   103,
-   114,
-   -47,
-   -116
-  ],
-  "frog_myth_ult_02": [
-   1014,
-   0,
-   110,
-   118,
-   -54,
-   -132
-  ],
-  "frog_myth_ult_03": [
-   1125,
-   0,
-   109,
-   118,
-   -57,
-   -139
-  ],
-  "frog_myth_ult_04": [
-   1339,
-   0,
-   104,
-   113,
-   -57,
-   -139
-  ],
-  "frog_myth_ult_05": [
-   1444,
-   0,
-   100,
    112,
-   -55,
-   -137
-  ],
-  "frog_myth_ult_06": [
-   908,
-   0,
-   105,
-   119,
-   -58,
-   -130
-  ],
-  "frog_myth_ult_07": [
-   1545,
-   0,
-   114,
+   207,
    111,
-   -62,
-   -111
-  ],
-  "frog_myth_ult_08": [
-   181,
-   367,
-   112,
-   104,
-   -60,
-   -104
-  ],
-  "frog_myth_ult_09": [
-   882,
-   367,
-   110,
-   103,
-   -58,
-   -103
-  ],
-  "frog_myth_ult_10": [
-   993,
-   367,
-   110,
-   103,
-   -58,
-   -103
-  ],
-  "frog_myth_ult_11": [
-   1104,
-   367,
-   110,
-   103,
-   -58,
-   -103
-  ],
-  "frog_myth_ult_12": [
-   1215,
-   367,
-   110,
-   103,
-   -58,
-   -103
-  ],
-  "frog_myth_ult_13": [
    93,
-   260,
-   105,
-   106,
-   -55,
-   -106
+   -56,
+   -93
   ],
-  "frog_myth_ult_14": [
-   1349,
-   149,
+  "frog_myth_idle_04": [
+   224,
+   207,
+   111,
    93,
-   107,
-   -47,
-   -107
+   -56,
+   -93
   ],
-  "frog_myth_ult_15": [
-   1090,
-   149,
-   82,
-   108,
-   -40,
-   -108
+  "frog_myth_idle_05": [
+   881,
+   109,
+   109,
+   95,
+   -54,
+   -95
   ],
   "frog_myth_walk_00": [
-   199,
-   260,
-   89,
-   106,
-   -45,
-   -107
+   218,
+   109,
+   108,
+   97,
+   -53,
+   -97
   ],
   "frog_myth_walk_01": [
-   1443,
-   149,
-   88,
-   107,
-   -46,
-   -109
+   210,
+   0,
+   108,
+   101,
+   -54,
+   -101
   ],
   "frog_myth_walk_02": [
-   1532,
-   149,
-   89,
-   107,
-   -48,
-   -109
+   106,
+   0,
+   103,
+   104,
+   -53,
+   -104
   ],
   "frog_myth_walk_03": [
-   289,
-   260,
-   88,
-   106,
-   -48,
-   -106
-  ],
-  "frog_myth_walk_04": [
-   1173,
-   149,
-   88,
-   108,
-   -46,
-   -108
-  ],
-  "frog_myth_walk_05": [
-   680,
-   149,
-   89,
+   428,
+   0,
    109,
-   -45,
-   -109
+   100,
+   -55,
+   -100
   ],
-  "frog_myth_walk_06": [
-   1622,
-   149,
-   89,
-   107,
-   -44,
-   -107
+  "frog_myth_attack_00": [
+   327,
+   109,
+   108,
+   97,
+   -53,
+   -97
   ],
-  "frog_myth_walk_07": [
-   1112,
-   260,
-   88,
+  "frog_myth_attack_01": [
+   336,
+   207,
+   112,
+   92,
+   -56,
+   -94
+  ],
+  "frog_myth_attack_02": [
+   572,
+   207,
+   127,
+   85,
+   -67,
+   -89
+  ],
+  "frog_myth_attack_03": [
+   700,
+   207,
+   128,
+   85,
+   -67,
+   -89
+  ],
+  "frog_myth_attack_04": [
+   449,
+   207,
+   122,
+   86,
+   -63,
+   -90
+  ],
+  "frog_myth_attack_05": [
+   436,
+   109,
+   114,
+   97,
+   -59,
+   -97
+  ],
+  "frog_myth_skill_00": [
+   551,
+   109,
+   108,
+   97,
+   -53,
+   -97
+  ],
+  "frog_myth_skill_01": [
+   319,
+   0,
+   108,
+   101,
+   -54,
+   -102
+  ],
+  "frog_myth_skill_02": [
+   0,
+   0,
    105,
-   -44,
-   -105
+   108,
+   -54,
+   -112
+  ],
+  "frog_myth_skill_03": [
+   538,
+   0,
+   104,
+   99,
+   -53,
+   -103
+  ],
+  "frog_myth_skill_04": [
+   643,
+   0,
+   111,
+   98,
+   -55,
+   -102
+  ],
+  "frog_myth_skill_05": [
+   660,
+   109,
+   110,
+   96,
+   -55,
+   -96
   ]
  },
  "frames": [
-  "frog_myth_a1_00",
-  "frog_myth_a1_01",
-  "frog_myth_a1_02",
-  "frog_myth_a1_03",
-  "frog_myth_a1_04",
-  "frog_myth_a1_05",
-  "frog_myth_a1_06",
-  "frog_myth_a1_07",
-  "frog_myth_a2_00",
-  "frog_myth_a2_01",
-  "frog_myth_a2_02",
-  "frog_myth_a2_03",
-  "frog_myth_a2_04",
-  "frog_myth_a2_05",
-  "frog_myth_a2_06",
-  "frog_myth_a2_07",
-  "frog_myth_block_00",
-  "frog_myth_block_01",
-  "frog_myth_block_02",
-  "frog_myth_block_03",
-  "frog_myth_block_04",
-  "frog_myth_block_05",
-  "frog_myth_down_00",
-  "frog_myth_down_01",
-  "frog_myth_down_02",
-  "frog_myth_down_03",
-  "frog_myth_down_04",
-  "frog_myth_down_05",
-  "frog_myth_down_06",
-  "frog_myth_down_07",
-  "frog_myth_el_00",
-  "frog_myth_el_01",
-  "frog_myth_el_02",
-  "frog_myth_el_03",
-  "frog_myth_el_04",
-  "frog_myth_el_05",
-  "frog_myth_el_06",
-  "frog_myth_el_07",
-  "frog_myth_grab_00",
-  "frog_myth_grab_01",
-  "frog_myth_grab_02",
-  "frog_myth_grab_03",
-  "frog_myth_grab_04",
-  "frog_myth_grab_05",
-  "frog_myth_grab_06",
-  "frog_myth_grab_07",
-  "frog_myth_hit_00",
-  "frog_myth_hit_01",
-  "frog_myth_hit_02",
-  "frog_myth_hit_03",
+  "frog_myth_blink_00",
+  "frog_myth_blink_01",
+  "frog_myth_base_00",
   "frog_myth_idle_00",
   "frog_myth_idle_01",
   "frog_myth_idle_02",
   "frog_myth_idle_03",
-  "frog_myth_sweep_00",
-  "frog_myth_sweep_01",
-  "frog_myth_sweep_02",
-  "frog_myth_sweep_03",
-  "frog_myth_sweep_04",
-  "frog_myth_sweep_05",
-  "frog_myth_sweep_06",
-  "frog_myth_sweep_07",
-  "frog_myth_ult_00",
-  "frog_myth_ult_01",
-  "frog_myth_ult_02",
-  "frog_myth_ult_03",
-  "frog_myth_ult_04",
-  "frog_myth_ult_05",
-  "frog_myth_ult_06",
-  "frog_myth_ult_07",
-  "frog_myth_ult_08",
-  "frog_myth_ult_09",
-  "frog_myth_ult_10",
-  "frog_myth_ult_11",
-  "frog_myth_ult_12",
-  "frog_myth_ult_13",
-  "frog_myth_ult_14",
-  "frog_myth_ult_15",
+  "frog_myth_idle_04",
+  "frog_myth_idle_05",
   "frog_myth_walk_00",
   "frog_myth_walk_01",
   "frog_myth_walk_02",
   "frog_myth_walk_03",
-  "frog_myth_walk_04",
-  "frog_myth_walk_05",
-  "frog_myth_walk_06",
-  "frog_myth_walk_07"
+  "frog_myth_attack_00",
+  "frog_myth_attack_01",
+  "frog_myth_attack_02",
+  "frog_myth_attack_03",
+  "frog_myth_attack_04",
+  "frog_myth_attack_05",
+  "frog_myth_skill_00",
+  "frog_myth_skill_01",
+  "frog_myth_skill_02",
+  "frog_myth_skill_03",
+  "frog_myth_skill_04",
+  "frog_myth_skill_05"
  ],
  "standing": [
+  "frog_myth_blink_00",
+  "frog_myth_blink_01",
+  "frog_myth_base_00",
   "frog_myth_idle_00",
   "frog_myth_idle_01",
   "frog_myth_idle_02",
-  "frog_myth_idle_03"
+  "frog_myth_idle_03",
+  "frog_myth_idle_04",
+  "frog_myth_idle_05"
  ],
  "attacks": [
   "attack",
@@ -816,330 +272,163 @@
  ],
  "sets": {
   "myth": {
-   "top": 41,
-   "attack": {
-    "frames": [
-     "frog_myth_a1_00",
-     "frog_myth_a1_01",
-     "frog_myth_a1_02",
-     "frog_myth_a1_03",
-     "frog_myth_a1_04",
-     "frog_myth_a1_05",
-     "frog_myth_a1_06",
-     "frog_myth_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 2,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.173,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "frog_myth_a2_00",
-     "frog_myth_a2_01",
-     "frog_myth_a2_02",
-     "frog_myth_a2_03",
-     "frog_myth_a2_04",
-     "frog_myth_a2_05",
-     "frog_myth_a2_06",
-     "frog_myth_a2_07"
-    ],
-    "durs": [
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.114,
-      "hit"
-     ]
-    ]
-   },
-   "block": {
-    "frames": [
-     "frog_myth_block_00",
-     "frog_myth_block_01",
-     "frog_myth_block_02",
-     "frog_myth_block_03",
-     "frog_myth_block_04",
-     "frog_myth_block_05"
-    ],
-    "durs": [
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075
-    ]
-   },
-   "down": {
-    "frames": [
-     "frog_myth_down_00",
-     "frog_myth_down_01",
-     "frog_myth_down_02",
-     "frog_myth_down_03",
-     "frog_myth_down_04",
-     "frog_myth_down_05",
-     "frog_myth_down_06",
-     "frog_myth_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "frog_myth_el_00",
-     "frog_myth_el_01",
-     "frog_myth_el_02",
-     "frog_myth_el_03",
-     "frog_myth_el_04",
-     "frog_myth_el_05",
-     "frog_myth_el_06",
-     "frog_myth_el_07"
-    ],
-    "durs": [
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 2,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.185,
-      "cast"
-     ],
-     [
-      0.195,
-      "hit"
-     ]
-    ]
-   },
-   "grab": {
-    "frames": [
-     "frog_myth_grab_00",
-     "frog_myth_grab_01",
-     "frog_myth_grab_02",
-     "frog_myth_grab_03",
-     "frog_myth_grab_04",
-     "frog_myth_grab_05",
-     "frog_myth_grab_06",
-     "frog_myth_grab_07"
-    ],
-    "durs": [
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07
-    ]
-   },
-   "hit": {
-    "frames": [
-     "frog_myth_hit_00",
-     "frog_myth_hit_01",
-     "frog_myth_hit_02",
-     "frog_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 15,
    "idle": {
     "frames": [
      "frog_myth_idle_00",
      "frog_myth_idle_01",
      "frog_myth_idle_02",
-     "frog_myth_idle_03"
+     "frog_myth_idle_03",
+     "frog_myth_idle_04",
+     "frog_myth_idle_05",
+     "frog_myth_idle_00",
+     "frog_myth_idle_01",
+     "frog_myth_idle_02",
+     "frog_myth_idle_03",
+     "frog_myth_idle_04",
+     "frog_myth_idle_05",
+     "frog_myth_base_00",
+     "frog_myth_blink_00",
+     "frog_myth_blink_01",
+     "frog_myth_blink_00"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
+     0.05,
+     0.09,
+     0.05
     ],
     "loop": true
-   },
-   "sweep": {
-    "frames": [
-     "frog_myth_sweep_00",
-     "frog_myth_sweep_01",
-     "frog_myth_sweep_02",
-     "frog_myth_sweep_03",
-     "frog_myth_sweep_04",
-     "frog_myth_sweep_05",
-     "frog_myth_sweep_06",
-     "frog_myth_sweep_07"
-    ],
-    "durs": [
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065
-    ]
-   },
-   "ult": {
-    "frames": [
-     "frog_myth_ult_00",
-     "frog_myth_ult_01",
-     "frog_myth_ult_02",
-     "frog_myth_ult_03",
-     "frog_myth_ult_04",
-     "frog_myth_ult_05",
-     "frog_myth_ult_06",
-     "frog_myth_ult_07",
-     "frog_myth_ult_08",
-     "frog_myth_ult_09",
-     "frog_myth_ult_10",
-     "frog_myth_ult_11",
-     "frog_myth_ult_12",
-     "frog_myth_ult_13",
-     "frog_myth_ult_14",
-     "frog_myth_ult_15"
-    ],
-    "durs": [
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.122,
-      "cast"
-     ],
-     [
-      0.132,
-      "hit"
-     ]
-    ]
    },
    "move": {
     "frames": [
      "frog_myth_walk_00",
      "frog_myth_walk_01",
      "frog_myth_walk_02",
-     "frog_myth_walk_03",
-     "frog_myth_walk_04",
-     "frog_myth_walk_05",
-     "frog_myth_walk_06",
-     "frog_myth_walk_07"
+     "frog_myth_walk_03"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
    },
-   "fall": {
+   "attack": {
     "frames": [
-     "frog_myth_down_00",
-     "frog_myth_down_01",
-     "frog_myth_down_02",
-     "frog_myth_down_03",
-     "frog_myth_down_04",
-     "frog_myth_down_05",
-     "frog_myth_down_06",
-     "frog_myth_down_07",
-     "frog_myth_down_06",
-     "frog_myth_down_05",
-     "frog_myth_down_04",
-     "frog_myth_down_03",
-     "frog_myth_down_02",
-     "frog_myth_down_01",
-     "frog_myth_down_00"
+     "frog_myth_attack_00",
+     "frog_myth_attack_01",
+     "frog_myth_attack_02",
+     "frog_myth_attack_03",
+     "frog_myth_attack_04",
+     "frog_myth_attack_05"
     ],
     "durs": [
      0.06,
      0.06,
+     0.1,
+     0.07,
+     0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "frog_myth_attack_00",
+     "frog_myth_attack_01",
+     "frog_myth_attack_02",
+     "frog_myth_attack_03",
+     "frog_myth_attack_04",
+     "frog_myth_attack_05"
+    ],
+    "durs": [
      0.06,
      0.06,
+     0.1,
+     0.07,
      0.06,
-     0.06,
-     0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
+     0.06
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.23,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "frog_myth_skill_00",
+     "frog_myth_skill_01",
+     "frog_myth_skill_02",
+     "frog_myth_skill_03",
+     "frog_myth_skill_04",
+     "frog_myth_skill_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.29,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "frog_myth_skill_00",
+     "frog_myth_skill_01",
+     "frog_myth_skill_02",
+     "frog_myth_skill_03",
+     "frog_myth_skill_04",
+     "frog_myth_skill_05"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.362,
+      "hit"
+     ]
     ]
    }
   }

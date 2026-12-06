@@ -22,12 +22,27 @@ OUTC = np.array([0x29, 0x1a, 0x1f])
 # 종마다: 눈 자리(x0,x1,y0,y1 원본 160칸), 숨쉬기 경계 줄 둘, PixelLab 폴더(art-src/gemini_dot/<dir>/), 쓰는 장, 때리는 장
 SPEC = {
  'fox': {'dir': 'gumiho_motion', 'name': '구미호',
-         'eye': (110, 120, 92, 96), 'breathe': (104, 122),
+         'eye': (110, 120, 92, 96), 'eyeMode': 'keep', 'breathe': (104, 122),
          'idle': ('pixellab_idle_s4302', [0, 1, 2, 3, 4, 5, 6, 7]),   # 2026-12-06 "숨쉬기 너무 끊겨 보여" → 1px 늘이기 대신 PixelLab 숨쉬기(꼬리 살랑)
          'walk': ('pixellab_walk_s1', [0, 1, 2, 3, 4, 5, 6, 7]),
          'attack': ('pixellab_attack_s1', [0, 1, 2, 3, 4, 5, 6, 7]),
          'skill': ('pixellab_skill_s1', [0, 1, 2, 3, 4, 5, 6, 7])},
 }
+# 2026-12-06 나머지 13종: tools/pixellab/run_spirit_v2.py 결과(art-src/gemini_dot/spirit_motion/<종>/<동작>_s5101). 눈 상자는 원본 160칸 좌표(없으면 깜빡임 없음)
+NAMES = {'ant': '개미 장군', 'bear': '웅녀', 'bighorn': '큰뿔양 영물', 'bison': '들소 영물', 'crow': '삼족오', 'dog': '케르베로스', 'eagle': '독수리 영물',
+         'frog': '두꺼비 왕', 'grasshopper': '베짱이 영물', 'monkey': '손오공', 'rabbit': '옥토끼', 'rooster': '금계', 'wolf': '늑대 영물'}
+EYES = {'ant': (70, 76, 79, 84), 'bear': (110, 115, 83, 87), 'bighorn': (100, 107, 84, 88), 'bison': (116, 124, 99, 105), 'crow': (96, 104, 92, 99),
+        'dog': None, 'eagle': (100, 107, 88, 94), 'frog': (89, 100, 84, 95), 'grasshopper': (104, 114, 86, 98), 'monkey': ((78, 84, 84, 88), (90, 96, 84, 88)),
+        'rabbit': (82, 89, 89, 95), 'rooster': (102, 107, 82, 87), 'wolf': (114, 120, 84, 89)}
+ALL8 = [0, 1, 2, 3, 4, 5, 6, 7]
+for _sp, _n in NAMES.items():
+    SPEC[_sp] = {'dir': f'spirit_motion/{_sp}', 'name': _n, 'eye': EYES[_sp], 'breathe': (100, 120), **({'eyeFur': (93, 91)} if _sp == 'monkey' else {}),
+                 **{k: (f'{k}_s5101', ALL8) for k in ('idle', 'walk', 'attack', 'skill')}}
+import json as _j, os as _o
+_pk = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), '..', 'art-src', 'gemini_dot', 'spirit_motion', 'picks.json')
+if _o.path.exists(_pk):   # 검수 뒤 고른 씨앗·장(종 → 동작 → [폴더, 장 목록])
+    for _sp, _m in _j.load(open(_pk)).items():
+        for _k, _v in _m.items(): SPEC[_sp][_k] = tuple(_v)
 
 def load(p):
     a = np.zeros((176, 176, 4), np.uint8); im = np.asarray(Image.open(p).convert('RGBA')); a[:im.shape[0], :im.shape[1]] = im; a[a[..., 3] == 0] = 0; return a
@@ -55,12 +70,36 @@ def blink(a, eye, kind, pal):
         if a[ly, x, 3]: a[ly, x, :3] = OUTC; a[ly, x, 3] = 255
     return a
 
+def blink_fill(a, eye, kind, furxy=None):
+    """눈 자리 상자를 둘레(한 칸 바깥 테)에서 가장 흔한 색(바깥선 제외)으로 덮고, 감은 눈은 아래쪽에 바깥선 한 줄. 어두운 털에도 맞음."""
+    from collections import Counter
+    x0, x1, y0, y1 = eye; a = a.copy()
+    ring = [tuple(a[y, x]) for y in range(y0 - 2, y1 + 3) for x in range(x0 - 2, x1 + 3)
+            if (y < y0 or y > y1 or x < x0 or x > x1) and a[y, x, 3] and tuple(a[y, x, :3]) != tuple(OUTC)]
+    fur = np.array(Counter(ring).most_common(1)[0][0], np.uint8) if furxy is None else a[furxy[1], furxy[0]].copy()
+    ys = range(y0, y1 + 1) if kind == 'closed' else range(y0, y0 + (y1 - y0 + 1) // 2)
+    for y in ys:
+        for x in range(x0, x1 + 1):
+            if a[y, x, 3]: a[y, x] = fur
+    ly = y0 + (y1 - y0) * 2 // 3 if kind == 'closed' else y0 + (y1 - y0 + 1) // 2
+    for x in range(x0 + 1, x1):
+        if a[ly, x, 3]: a[ly, x, :3] = OUTC
+    return a
+
+def blinkf(ref, S, kind, pal):
+    if S.get('eye') is None: return None
+    if S.get('eyeMode') == 'keep': return blink(ref, S['eye'], kind, pal)
+    out = ref
+    for e in (S['eye'] if isinstance(S['eye'][0], (list, tuple)) else [S['eye']]): out = blink_fill(out, e, kind, S.get('eyeFur'))
+    return out
+
 def to_pal(path, pal):
     a = np.asarray(Image.open(path).convert('RGBA')).astype(int)
     al = a[..., 3] > 127
     lab, n = ndimage.label(al, structure=np.ones((3, 3)))
     if n > 1:
         sz = ndimage.sum(al, lab, range(1, n + 1)); al = np.isin(lab, [i + 1 for i, v in enumerate(sz) if v >= 0.04 * sz.max()])
+    al &= ndimage.convolve(al.astype(int), np.array([[0, 1, 0], [1, 0, 1], [0, 1, 0]]), mode='constant') > 0   # 위아래옆이 빈 외딴 점 빼기
     q = pal[((a[..., :3][:, :, None, :] - pal[None, None]) ** 2).sum(-1).argmin(-1)]
     q[al & ~ndimage.binary_erosion(al, N4, border_value=0)] = OUTC
     o = np.zeros(a.shape[:2] + (4,), np.uint8); o[..., :3] = q * al[..., None]; o[..., 3] = al * 255
@@ -82,7 +121,8 @@ def main(sp):
         fy, fx = np.where(f[..., 3] > 0); ry, rx = np.where(ref[..., 3] > 0)
         return int(rx.min() - fx.min()), int(ry.max() - fy.max())
     if 'idle' in S:   # PixelLab 숨쉬기(원본이 첫 장) + 원본에서 깜빡임
-        frames = [(f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal)), (f'{sp}_myth_base_00', ref)]
+        frames = [(f'{sp}_myth_blink_00', blinkf(ref, S, 'half', pal)), (f'{sp}_myth_blink_01', blinkf(ref, S, 'closed', pal)), (f'{sp}_myth_base_00', ref)]
+        frames = [(n, a) for n, a in frames if a is not None]
     else:
         frames = [(f'{sp}_myth_idle_00', ref), (f'{sp}_myth_idle_01', breathe(ref, S['breathe'][0])), (f'{sp}_myth_idle_02', breathe(ref, S['breathe'][1])),
                   (f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal))]
@@ -90,7 +130,7 @@ def main(sp):
     groups = {}
     for kind in ('idle', 'walk', 'attack', 'skill'):
         if kind not in S: continue
-        folder, picks = S[kind]; dx, dy = offset(folder); names = []
+        folder, picks = S[kind][:2]; dx, dy = offset(folder); names = []
         for k, i in enumerate(picks):
             o = to_pal(os.path.join(base, folder, f'f{i:02d}.png'), pal)
             c = place(o, dx, dy)
@@ -125,7 +165,8 @@ def main(sp):
     used = sorted({'#%02x%02x%02x' % p[:3] for p in sheet.get_flattened_data() if p[3]})
     if 'idle' in groups:   # 숨쉬기 8장 두 번(장마다 0.14초 = 한 숨 1.1초) 뒤 원본 장에서 한 번 깜빡임
         I = groups['idle']; b0 = f'{sp}_myth_base_00'
-        idle = {'frames': I * 2 + [b0, f'{sp}_myth_blink_00', f'{sp}_myth_blink_01', f'{sp}_myth_blink_00'], 'durs': [0.14] * (2 * len(I)) + [0.12, 0.05, 0.09, 0.05], 'loop': True}
+        if S.get('eye') is None: idle = {'frames': I, 'durs': [0.14] * len(I), 'loop': True}
+        else: idle = {'frames': I * 2 + [b0, f'{sp}_myth_blink_00', f'{sp}_myth_blink_01', f'{sp}_myth_blink_00'], 'durs': [0.14] * (2 * len(I)) + [0.12, 0.05, 0.09, 0.05], 'loop': True}
     else:
         i0, i1, i2 = (f'{sp}_myth_idle_0{k}' for k in range(3))
         br, bd = [i0, i1, i2, i1], [0.32, 0.24, 0.36, 0.24]
@@ -136,6 +177,7 @@ def main(sp):
         A = groups['attack']
         # 때리는 장 = 몸이 가장 앞(오른쪽)으로 나간 장
         hitk = max(range(len(A)), key=lambda k: rects[A[k]][0] * 0 + rects[A[k]][2] + rects[A[k]][4])
+        if len(S['attack']) > 2: hitk = S['attack'][2]   # picks.json에서 때리는 장을 직접 정한 경우
         durs = [0.06] * len(A); durs[max(0, hitk - 1)] = 0.10; durs[hitk] = 0.07
         t = sum(durs[:hitk]) + 0.01
         myth['attack'] = {'frames': A, 'durs': durs, 'hold': {'frame': hitk, 'sec': 0.09}, 'events': [[round(t, 3), 'hit']]}

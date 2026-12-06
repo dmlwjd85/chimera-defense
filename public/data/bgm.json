@@ -1,5 +1,5 @@
 {
- "note": "배경음악 곡 표. 곡은 제미나이 앱(Lyria)으로 2026-12-04에 만든 MP3를 tools/bgm/process_gemini.py 로 음량·루프만 다듬어 OGG로 넣음. 출처는 docs/에셋_출처.md 「배경음악」. 음량·페이드 값은 config.json 의 bgm.",
+ "note": "배경음악 곡 표. 곡은 제미나이 앱(Lyria)으로 2026-12-04(스테이지 곡은 2026-12-06 긴장감 있게 다시)에 만든 MP3를 tools/bgm/process_gemini.py 로 음량·루프만 다듬어 OGG로 넣음. 출처는 docs/에셋_출처.md 「배경음악」. 음량·페이드 값은 config.json 의 bgm.",
  "alias": {
   "arena": "boss"
  },
@@ -20,158 +20,158 @@
   "forest-1": {
    "file": "forest-1",
    "ko": "1 · 숲 어귀",
-   "title": "Sunlight on the Moss",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 90.558,
-   "bytes": 674186,
+   "title": "Under the Mossy Bough",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 111.177,
+   "bytes": 838598,
    "cut": [
-    3.379,
-    93.936
+    1.985,
+    113.162
    ],
-   "xfade": 2.8
+   "xfade": 1.765
   },
   "forest-2": {
    "file": "forest-2",
    "ko": "2 · 비 오는 습지",
-   "title": "Where the Water Rests",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 105.837,
-   "bytes": 752730,
+   "title": "Heavy Rain at the Perimeter",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 105.047,
+   "bytes": 836562,
    "cut": [
-    3.587,
-    109.424
+    3.553,
+    108.6
    ],
-   "xfade": 1.997
+   "xfade": 2.694
   },
   "forest-3": {
    "file": "forest-3",
    "ko": "3 · 달밤의 산길",
-   "title": "Ascent Under Moonlight",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 95.852,
-   "bytes": 655526,
+   "title": "Cold Ridge Ascent",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 111.688,
+   "bytes": 812325,
    "cut": [
-    2.543,
-    98.395
+    2.345,
+    114.033
    ],
-   "xfade": 1.997
+   "xfade": 1.718
   },
   "stage-4": {
    "file": "stage-4",
    "ko": "4 · 메마른 고원",
-   "title": "Stone Path At Midday",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 111.688,
-   "bytes": 824231,
+   "title": "Sun-Bleached Shield",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 115.682,
+   "bytes": 931349,
    "cut": [
-    5.213,
-    116.901
+    2.74,
+    118.422
    ],
-   "xfade": 2.8
+   "xfade": 2.183
   },
   "stage-5": {
    "file": "stage-5",
    "ko": "5 · 얼어붙은 호수",
-   "title": "Beneath the Thin Glaze",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 112.942,
-   "bytes": 826266,
+   "title": "Under the Thin Ice",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 112.849,
+   "bytes": 789506,
    "cut": [
-    3.889,
-    116.831
+    3.193,
+    116.042
    ],
-   "xfade": 2.8
+   "xfade": 2.508
   },
   "stage-6": {
    "file": "stage-6",
    "ko": "6 · 폭풍의 묘지",
-   "title": "Vigil Beneath The Rain",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 97.895,
-   "bytes": 709713,
+   "title": "Beneath the Iron Rain",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 115.821,
+   "bytes": 840857,
    "cut": [
-    3.39,
-    101.285
+    2.601,
+    118.422
    ],
-   "xfade": 2.8
+   "xfade": 1.997
   },
   "stage-7": {
    "file": "stage-7",
    "ko": "7 · 불의 산 기슭",
-   "title": "The Obsidian March",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 112.292,
-   "bytes": 869625,
+   "title": "Siege at the Crater",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 114.707,
+   "bytes": 849691,
    "cut": [
-    3.355,
-    115.647
+    3.738,
+    118.445
    ],
    "xfade": 2.8
   },
   "stage-8": {
    "file": "stage-8",
    "ko": "8 · 안개 늪",
-   "title": "Low Water Rising",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 104.025,
-   "bytes": 735306,
+   "title": "Beneath the Blackened Water",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 114.428,
+   "bytes": 822119,
    "cut": [
-    5.782,
-    109.807
+    3.32,
+    117.748
    ],
-   "xfade": 2.8
+   "xfade": 2.601
   },
   "stage-9": {
    "file": "stage-9",
    "ko": "9 · 달 없는 묘지",
-   "title": "The Unlit Grave",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 112.152,
-   "bytes": 741626,
+   "title": "Clockwork Dirge",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 98.081,
+   "bytes": 1140273,
    "cut": [
-    4.04,
-    116.193
+    5.329,
+    103.41
    ],
    "xfade": 2.8
   },
   "stage-10": {
    "file": "stage-10",
    "ko": "10 · 마계의 문턱",
-   "title": "Beneath Cathedral Stone",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 106.998,
-   "bytes": 712915,
+   "title": "The Iron Rampart",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 104.025,
+   "bytes": 801912,
    "cut": [
-    3.855,
-    110.852
+    3.924,
+    107.95
    ],
    "xfade": 2.8
   },
   "stage-11": {
    "file": "stage-11",
    "ko": "11 · 땅속 길",
-   "title": "Underground Prowl",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 90.558,
-   "bytes": 679356,
+   "title": "Weight of the Deep",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 109.134,
+   "bytes": 803152,
    "cut": [
-    3.239,
-    93.797
+    2.763,
+    111.897
    ],
-   "xfade": 2.8
+   "xfade": 2.183
   },
   "stage-12": {
    "file": "stage-12",
    "ko": "12 · 지구의 심장",
-   "title": "Beneath the Mantle",
-   "src": "제미나이 앱 Lyria (2026-12-04)",
-   "seconds": 115.914,
-   "bytes": 844816,
+   "title": "When the Ground Trembles",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 108.251,
+   "bytes": 824182,
    "cut": [
-    2.577,
-    118.491
+    2.183,
+    110.434
    ],
-   "xfade": 2.229
+   "xfade": 1.718
   },
   "boss": {
    "file": "boss",
@@ -211,6 +211,32 @@
     101.425
    ],
    "xfade": 2.647
+  },
+  "garden-cafe": {
+   "file": "garden-cafe",
+   "ko": "무릉도원 · 카페 재즈",
+   "title": "Sunbeams on the Rug",
+   "src": "제미나이 앱 Lyria (2026-12-06)",
+   "seconds": 105.883,
+   "bytes": 809243,
+   "cut": [
+    2.949,
+    108.832
+   ],
+   "xfade": 2.647
+  },
+  "garden-library": {
+   "file": "garden-library",
+   "ko": "무릉도원 · 조용한 책장",
+   "title": "Gold Leaf Solitude",
+   "src": "제미나이 앱 Lyria (2026-12-06)",
+   "seconds": 100.31,
+   "bytes": 687682,
+   "cut": [
+    2.659,
+    102.969
+   ],
+   "xfade": 1.672
   }
  }
 }

@@ -80,14 +80,15 @@ export function animalDetail(u, data) {
       const ids = kind === 'chimera' ? (u.parts ?? []) : [u.speciesId];
       const lines = ids.map((id) => ({ id, U: ULTS[id] })).filter((x) => x.U);
       if (kind === 'chimera') {
-        ultRows.push({ name: ultName(u, cfg), desc: `싸울 때마다 부위 동물의 기술을 번갈아 써요 · 게이지(${gauge})가 차면 다음 공격이 필살기` });
+        ultRows.push({ name: ultName(u, cfg), desc: `싸울 때마다 부위 동물의 기술을 번갈아 써요 · 게이지가 차면 머리 위 ⚡ — 톡 누르면 바로(안 누르면 잠시 뒤 저절로)` });
         for (const x of lines) ultRows.push({ name: `  ↳ ${partName(data, x.id)}의 ${x.U.name}`, desc: x.U.desc });
       } else {
         const U = ULTS[u.speciesId];
-        ultRows.push({ name: U?.name ?? ultName(u, cfg), desc: `${U?.desc ?? '큰 피해를 줘요'} · 때리고 맞고 처치할수록 게이지가 차고, 가득 차면 다음 공격이 필살기` });
+        ultRows.push({ name: U?.name ?? ultName(u, cfg), desc: `${U?.desc ?? '큰 피해를 줘요'} · 때리고 맞고 처치할수록 게이지가 차요. 차면 머리 위 ⚡ — 톡 누르면 바로(안 누르면 잠시 뒤 저절로)` });
       }
     } else {
-      ultRows.push({ name: '필살기', desc: '신화급이나 키메라가 되면 쓸 수 있어요 (게이지가 차면 자동으로 나가요)', locked: true });
+      const U = ULTS[u.speciesId], ST = { young: '아기라 아주 약하게 · 교전마다 1번', teen: '성장기라 약하게 · 교전마다 1번', adult: '성체라 조금 약하게 · 교전마다 2번' };
+      ultRows.push({ name: U?.name ?? '필살기', desc: `${U?.desc ?? '큰 피해를 줘요'} · ${ST[u.stage] ?? '약하게'} — 게이지가 차면 머리 위 ⚡, 톡 누르면 바로. 신화급이 되면 온전한 힘으로` });
     }
   }
   const tab1 = { key: 'moves', title: '⚔ 기술', sections: [{ icon: '⚔', title: '싸울 때 쓰는 기술', rows: skills }, ...(ultRows.length ? [{ icon: '💥', title: '필살기', rows: ultRows }] : [])] };

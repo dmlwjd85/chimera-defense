@@ -23,8 +23,8 @@ function fireUlt(id, { boss = false, data = D, enemies = null } = {}) {
   for (const x of st.field) { x.maxHp *= 3; x.hp = x.maxHp; }
   if (boss) st.enemies[0].boss = true;
   const evs = [];
-  u.ultGauge = 200; u.gauge = 1;
-  for (let i = 0; i < 80 && !evs.some((e) => e.type === 'ultFx'); i++) { tickGauntlet(st, data, 0.05); evs.push(...st.events.map((e) => ({ ...e }))); st.events.length = 0; u.ultGauge = 200; }
+  u.ultGauge = 200; u.gauge = 1; u.ultGo = true;
+  for (let i = 0; i < 80 && !evs.some((e) => e.type === 'ultFx'); i++) { tickGauntlet(st, data, 0.05); evs.push(...st.events.map((e) => ({ ...e }))); st.events.length = 0; u.ultGauge = 200; u.ultGo = true; }   // 2026-12-06 필살기는 톡(ultGo)으로 바로
   st.ultMax = 0;   // 그 뒤로는 아무도 필살기를 또 쓰지 않음(사라지는지·돌아오는지만 봄 — 2026-12-06 까마귀가 빨라져 다른 동물 필살기가 다시 터지던 문제)
   return { st, u, evs, fx: evs.find((e) => e.type === 'ultFx') };
 }

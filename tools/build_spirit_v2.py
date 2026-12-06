@@ -23,6 +23,7 @@ OUTC = np.array([0x29, 0x1a, 0x1f])
 SPEC = {
  'fox': {'dir': 'gumiho_motion', 'name': '구미호',
          'eye': (110, 120, 92, 96), 'breathe': (104, 122),
+         'idle': ('pixellab_idle_s4302', [0, 1, 2, 3, 4, 5, 6, 7]),   # 2026-12-06 "숨쉬기 너무 끊겨 보여" → 1px 늘이기 대신 PixelLab 숨쉬기(꼬리 살랑)
          'walk': ('pixellab_walk_s1', [0, 1, 2, 3, 4, 5, 6, 7]),
          'attack': ('pixellab_attack_s1', [0, 1, 2, 3, 4, 5, 6, 7]),
          'skill': ('pixellab_skill_s1', [0, 1, 2, 3, 4, 5, 6, 7])},
@@ -80,17 +81,20 @@ def main(sp):
         f = np.asarray(Image.open(os.path.join(base, folder, 'first.png')).convert('RGBA'))
         fy, fx = np.where(f[..., 3] > 0); ry, rx = np.where(ref[..., 3] > 0)
         return int(rx.min() - fx.min()), int(ry.max() - fy.max())
-    frames = [(f'{sp}_myth_idle_00', ref), (f'{sp}_myth_idle_01', breathe(ref, S['breathe'][0])), (f'{sp}_myth_idle_02', breathe(ref, S['breathe'][1])),
-              (f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal))]
+    if 'idle' in S:   # PixelLab 숨쉬기(원본이 첫 장) + 원본에서 깜빡임
+        frames = [(f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal)), (f'{sp}_myth_base_00', ref)]
+    else:
+        frames = [(f'{sp}_myth_idle_00', ref), (f'{sp}_myth_idle_01', breathe(ref, S['breathe'][0])), (f'{sp}_myth_idle_02', breathe(ref, S['breathe'][1])),
+                  (f'{sp}_myth_blink_00', blink(ref, S['eye'], 'half', pal)), (f'{sp}_myth_blink_01', blink(ref, S['eye'], 'closed', pal))]
     frames = [(n, place(a[:176, :176], 0, 0)) for n, a in frames]
     groups = {}
-    for kind in ('walk', 'attack', 'skill'):
+    for kind in ('idle', 'walk', 'attack', 'skill'):
         if kind not in S: continue
         folder, picks = S[kind]; dx, dy = offset(folder); names = []
         for k, i in enumerate(picks):
             o = to_pal(os.path.join(base, folder, f'f{i:02d}.png'), pal)
             c = place(o, dx, dy)
-            if kind == 'walk':   # 걷기: 가장 낮은 발을 발밑선에
+            if kind in ('walk', 'idle'):   # 걷기·숨쉬기: 가장 낮은 발을 발밑선에
                 fy = np.where(c[..., 3].any(1))[0].max(); c = np.roll(c, FOOT - fy, axis=0)
             n = f'{sp}_myth_{kind}_{k:02d}'; frames.append((n, c)); names.append(n)
         groups[kind] = names
@@ -119,9 +123,13 @@ def main(sp):
             if os.path.exists(os.path.join(PUB, p)): shutil.copy(os.path.join(PUB, p), os.path.join(bk, p.replace('/', '__')))
     sheet.save(os.path.join(PUB, 'assets', 'dotm', f'{sp}_spirit_v2.png'), optimize=True)
     used = sorted({'#%02x%02x%02x' % p[:3] for p in sheet.get_flattened_data() if p[3]})
-    i0, i1, i2 = (f'{sp}_myth_idle_0{k}' for k in range(3))
-    br, bd = [i0, i1, i2, i1], [0.32, 0.24, 0.36, 0.24]
-    idle = {'frames': br * 3 + [i0, f'{sp}_myth_blink_00', f'{sp}_myth_blink_01', f'{sp}_myth_blink_00'], 'durs': bd * 3 + [0.30, 0.05, 0.09, 0.05], 'loop': True}
+    if 'idle' in groups:   # 숨쉬기 8장 두 번(장마다 0.14초 = 한 숨 1.1초) 뒤 원본 장에서 한 번 깜빡임
+        I = groups['idle']; b0 = f'{sp}_myth_base_00'
+        idle = {'frames': I * 2 + [b0, f'{sp}_myth_blink_00', f'{sp}_myth_blink_01', f'{sp}_myth_blink_00'], 'durs': [0.14] * (2 * len(I)) + [0.12, 0.05, 0.09, 0.05], 'loop': True}
+    else:
+        i0, i1, i2 = (f'{sp}_myth_idle_0{k}' for k in range(3))
+        br, bd = [i0, i1, i2, i1], [0.32, 0.24, 0.36, 0.24]
+        idle = {'frames': br * 3 + [i0, f'{sp}_myth_blink_00', f'{sp}_myth_blink_01', f'{sp}_myth_blink_00'], 'durs': bd * 3 + [0.30, 0.05, 0.09, 0.05], 'loop': True}
     myth = {'top': max(0, top), 'idle': idle}
     if 'walk' in groups: myth['move'] = {'frames': groups['walk'], 'durs': [0.1] * len(groups['walk']), 'loop': True}
     if 'attack' in groups:
@@ -141,7 +149,7 @@ def main(sp):
     d = {'note': f"새 {S['name']}(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-{sp}.png)에서, 걷기·공격·기술 = PixelLab(원본을 첫 장으로, art-src/gemini_dot/{S['dir']}/). 맞기·쓰러짐은 코드 대체 동작. 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/{sp}_spirit_anthro_20261206/",
          'species': f'{sp}_spirit', 'sheet': f'dot-m-{sp}_spirit_v2', 'file': f'assets/dotm/{sp}_spirit_v2.png',
          'frameW': W, 'frameH': H, 'foot': foot, 'cols': 1, 'anchorX': L, 'palette': used, 'rects': rects,
-         'frames': [n for n, _ in frames], 'standing': [n for n, _ in frames if '_idle_' in n or '_blink_' in n],
+         'frames': [n for n, _ in frames], 'standing': [n for n, _ in frames if '_idle_' in n or '_blink_' in n or '_base_' in n],
          'attacks': ['attack', 'attack2'], 'sets': {'myth': myth}, 'stages': {'spirit': {'set': 'myth', 'scale': 0.5}}}
     json.dump(d, open(os.path.join(PUB, 'data', 'dotm', f'{sp}_spirit.dot.json'), 'w'), ensure_ascii=False, indent=1)
     out = os.path.join(base, 'frames'); os.makedirs(out, exist_ok=True)

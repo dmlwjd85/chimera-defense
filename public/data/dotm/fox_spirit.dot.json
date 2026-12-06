@@ -27,8 +27,32 @@
   "#fbf2e8"
  ],
  "rects": {
+  "fox_myth_blink_00": [
+   326,
+   211,
+   107,
+   98,
+   -53,
+   -98
+  ],
+  "fox_myth_blink_01": [
+   434,
+   211,
+   107,
+   98,
+   -53,
+   -98
+  ],
+  "fox_myth_base_00": [
+   542,
+   211,
+   107,
+   98,
+   -53,
+   -98
+  ],
   "fox_myth_idle_00": [
-   325,
+   650,
    211,
    107,
    98,
@@ -40,35 +64,59 @@
    211,
    107,
    99,
-   -53,
+   -52,
    -99
   ],
   "fox_myth_idle_02": [
+   326,
+   311,
+   110,
+   97,
+   -54,
+   -97
+  ],
+  "fox_myth_idle_03": [
+   552,
+   311,
+   112,
+   96,
+   -56,
+   -96
+  ],
+  "fox_myth_idle_04": [
+   665,
+   311,
+   112,
+   96,
+   -56,
+   -96
+  ],
+  "fox_myth_idle_05": [
+   437,
+   311,
+   114,
+   97,
+   -58,
+   -97
+  ],
+  "fox_myth_idle_06": [
+   758,
+   211,
+   113,
+   98,
+   -58,
+   -98
+  ],
+  "fox_myth_idle_07": [
    108,
    211,
-   107,
+   108,
    99,
-   -53,
+   -54,
    -99
   ],
-  "fox_myth_blink_00": [
-   433,
-   211,
-   107,
-   98,
-   -53,
-   -98
-  ],
-  "fox_myth_blink_01": [
-   541,
-   211,
-   107,
-   98,
-   -53,
-   -98
-  ],
   "fox_myth_walk_00": [
-   649,
+   872,
    211,
    107,
    98,
@@ -100,7 +148,7 @@
    -101
   ],
   "fox_myth_walk_04": [
-   216,
+   217,
    211,
    108,
    99,
@@ -108,8 +156,8 @@
    -99
   ],
   "fox_myth_walk_05": [
-   757,
-   211,
+   0,
+   311,
    109,
    98,
    -56,
@@ -132,15 +180,15 @@
    -100
   ],
   "fox_myth_attack_00": [
-   867,
-   211,
+   110,
+   311,
    107,
    98,
    -53,
    -98
   ],
   "fox_myth_attack_01": [
-   230,
+   900,
    311,
    111,
    90,
@@ -156,7 +204,7 @@
    -113
   ],
   "fox_myth_attack_03": [
-   108,
+   778,
    311,
    121,
    95,
@@ -196,7 +244,7 @@
    -103
   ],
   "fox_myth_skill_00": [
-   0,
+   218,
    311,
    107,
    98,
@@ -261,11 +309,17 @@
   ]
  },
  "frames": [
+  "fox_myth_blink_00",
+  "fox_myth_blink_01",
+  "fox_myth_base_00",
   "fox_myth_idle_00",
   "fox_myth_idle_01",
   "fox_myth_idle_02",
-  "fox_myth_blink_00",
-  "fox_myth_blink_01",
+  "fox_myth_idle_03",
+  "fox_myth_idle_04",
+  "fox_myth_idle_05",
+  "fox_myth_idle_06",
+  "fox_myth_idle_07",
   "fox_myth_walk_00",
   "fox_myth_walk_01",
   "fox_myth_walk_02",
@@ -292,11 +346,17 @@
   "fox_myth_skill_07"
  ],
  "standing": [
+  "fox_myth_blink_00",
+  "fox_myth_blink_01",
+  "fox_myth_base_00",
   "fox_myth_idle_00",
   "fox_myth_idle_01",
   "fox_myth_idle_02",
-  "fox_myth_blink_00",
-  "fox_myth_blink_01"
+  "fox_myth_idle_03",
+  "fox_myth_idle_04",
+  "fox_myth_idle_05",
+  "fox_myth_idle_06",
+  "fox_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -310,34 +370,42 @@
      "fox_myth_idle_00",
      "fox_myth_idle_01",
      "fox_myth_idle_02",
-     "fox_myth_idle_01",
+     "fox_myth_idle_03",
+     "fox_myth_idle_04",
+     "fox_myth_idle_05",
+     "fox_myth_idle_06",
+     "fox_myth_idle_07",
      "fox_myth_idle_00",
      "fox_myth_idle_01",
      "fox_myth_idle_02",
-     "fox_myth_idle_01",
-     "fox_myth_idle_00",
-     "fox_myth_idle_01",
-     "fox_myth_idle_02",
-     "fox_myth_idle_01",
-     "fox_myth_idle_00",
+     "fox_myth_idle_03",
+     "fox_myth_idle_04",
+     "fox_myth_idle_05",
+     "fox_myth_idle_06",
+     "fox_myth_idle_07",
+     "fox_myth_base_00",
      "fox_myth_blink_00",
      "fox_myth_blink_01",
      "fox_myth_blink_00"
     ],
     "durs": [
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.3,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
      0.05,
      0.09,
      0.05

@@ -740,7 +740,13 @@ export default class GardenScene extends Phaser.Scene {
     o.setScale(sc);
     o.propIndex = i; o.propId = p.id; o.users = new Set(); o.baseScale = sc; o.aerial = isAir(p.y); o.setInteractive({ draggable: true, useHandCursor: true });
     this.input.setDraggable(o, this.decor);
-    o.on('pointerdown', () => { if (this.decor) this.selectProp(o); else this.tapProp(o); });
+    // 톡 = 소품 반응, 길게 누르기(0.5초) = 바로 꾸미기로 넘어가 그 소품을 고름(2026-12-06 사용자 "길게 누르면 바로 편집창으로")
+    o.on('pointerdown', () => {
+      if (this.decor) { this.selectProp(o); return; }
+      o.press = this.time.delayedCall(500, () => { o.press = null; o.longed = true; this.toggleDecor(); this.selectProp(o); this.wobble(o, 3); this.pop(o.x, o.y - o.displayHeight - 8, '✏️ 꾸미기', 18, '#ffe9a0'); try { sfx('click'); } catch { /* */ } });
+    });
+    o.on('pointerup', () => { if (o.longed) { o.longed = false; return; } if (o.press) { o.press.remove(); o.press = null; if (!this.decor) this.tapProp(o); } });
+    o.on('pointerout', () => { if (o.press) { o.press.remove(); o.press = null; } });
     this.propObjs.push(o);
     return o;
   }
@@ -806,7 +812,7 @@ export default class GardenScene extends Phaser.Scene {
     const done = (r, what) => {
       if (!r.ok) { this.toast(r.reason === 'essence' ? `✨ 에센스가 ${r.cost - (this.save.essence ?? 0)} 모자라요 (연전에서 모아요)` : '살 수 없어요'); return; }
       if (r.bought || r.pages) { try { sfx('summon'); } catch { /* */ } this.toast(`${what} 열렸어요!`); }
-      this.persist(); this.setupWorld(); this.drawUi(); this.openShop();
+      this.persist(); this.setupWorld(); this.refreshProps(); this.palTab = null; this.palPage = 0; this.drawUi(); this.openShop();
     };
     // 땅 넓히기
     const cost = G.nextPageCost(this.save, this.D);

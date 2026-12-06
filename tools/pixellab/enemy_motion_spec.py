@@ -99,6 +99,17 @@ def jobs(ids):
 # 장 빼기(검수 2026-11-26): PixelLab이 덧그린 번쩍임·휘두름 자국이 있는 장은 빼고 씀(새 장을 만들지 않음).
 # 번호 = 주문 결과 f01부터 0. 쓰러짐은 뺀 뒤 가장 낮게 누운 장에서 멈춤.
 DROP = {
+    # boss_boar 새 그림(2026-12-06)
+    ('boss_boar', 'a1'): [2, 3],
+    ('boss_boar', 'hit'): [0, 1],
+    ('boss_boar', 'down'): [1, 2],
+    ('boss_boar_t1', 'a1'): [2, 3],
+    ('boss_boar_t1', 'hit'): [0, 1],
+    ('boss_boar_t1', 'down'): [1, 2],
+    ('boss_boar_t2', 'idle'): [0, 1],
+    ('boss_boar_t2', 'hit'): [0],
+    ('boss_boar_t2', 'down'): [0],
+    # boss_boar 새 그림(2026-12-06)
     # boss_gate 새 그림(2026-12-06)
     ('boss_gate', 'idle'): [3],
     ('boss_gate', 'walk'): [7],
@@ -110,15 +121,6 @@ DROP = {
     ('boss_shadow', 'walk'): [1, 6],
     # boss_bat 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)
-    ('boss_boar', 'a1'): [2, 3],
-    ('boss_boar', 'hit'): [0, 1],
-    ('boss_boar', 'down'): [1, 2],
-    ('boss_boar_t1', 'a1'): [2, 3],
-    ('boss_boar_t1', 'hit'): [0, 1],
-    ('boss_boar_t1', 'down'): [1, 2],
-    ('boss_boar_t2', 'a1'): [2, 3],
-    ('boss_boar_t2', 'hit'): [0, 1],
-    ('boss_boar_t2', 'down'): [1, 2],
     # boss_boar 새 그림(2026-12-06)
     # boss_bat 새 그림(2026-12-06)
     # boss_gate 새 그림(2026-12-06)

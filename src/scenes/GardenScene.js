@@ -9,6 +9,7 @@ import { writeSave, totalStars } from '../logic/meta.js';
 import * as G from '../logic/garden.js';
 import { sfx } from './sfx.js';
 import { queueArt } from './lazyArt.js';
+import { playBgm, BGM_TRACKS } from './bgm.js';
 
 const GROUND = { x0: 80, x1: 1200, y0: 450, y1: 650 };   // 동물이 걷는 풀밭(발 기준). x1은 넓힌 땅만큼 늘어남
 const PAGE = 1280;   // 땅 한 칸 너비(2026-12-06 사용자 "화면을 확장해서 옆으로 넘길 수 있게 · 3칸 정도")
@@ -16,13 +17,14 @@ const SKY_Y = 90;   // 꾸미기는 화면 전체(2026-12-06 "알 둥지를 나�
 const persp = (y) => 0.9 + 0.14 * Math.max(0, Math.min(1, (y - GROUND.y0) / (GROUND.y1 - GROUND.y0)));   // 원근 살짝
 const BASE = 0.34;                                        // 연전과 같은 동물 배율
 const PROP_SCALE = { pavilion: 2, peach: 2, pond: 2, lantern: 1.5, flowers: 1.5, bridge: 2, drum: 2, bell: 2, fountain: 2.4, nest: 2, feed: 2 };
-const NEW_H = { pine: 330, rock: 90, bench: 110, swing: 230, mushroom: 80, bamboo: 300, stump: 80, hay: 110, palm: 340, parasol: 230, sandcastle: 120, beachball: 56, surfboard: 170, sunbed: 90, shell: 44, float: 70, dogbed: 80, sofa: 130, ball: 44, bowl: 40, bone: 36, tower: 240, tunnel: 100, plant: 140 };   // 새 소품: 화면에 보일 높이(그림 크기와 상관없이)
+const NEW_H = { pine: 330, rock: 90, bench: 110, swing: 230, mushroom: 80, bamboo: 300, stump: 80, hay: 110, palm: 340, parasol: 230, sandcastle: 120, beachball: 56, surfboard: 170, sunbed: 90, shell: 44, float: 70, dogbed: 80, sofa: 130, ball: 44, bowl: 40, bone: 36, tower: 240, tunnel: 100, plant: 140, bookshelf: 290, armchair: 150, beanbag: 105, cushions: 90, rug: 70, lamp: 210, books: 70, desk: 140 };   // 새 소품: 화면에 보일 높이(그림 크기와 상관없이)
 // 높은 데 앉는 자리(소품 그림 안에서: 가운데 기준 가로 비율, 바닥 기준 세로 비율) — 새·원숭이
 const PERCH = { peach: [[-0.27, 0.72], [0.25, 0.76], [0, 0.9]], pavilion: [[-0.05, 0.9]], lantern: [[0, 0.93]], bridge: [[0.33, 0.86]], fountain: [[0, 0.88]],
   pine: [[-0.3, 0.55], [0.28, 0.62], [0, 0.93]], rock: [[0, 0.92]], bench: [[0.3, 0.9]], bamboo: [[-0.15, 0.7], [0.18, 0.82]], stump: [[0, 0.95]], palm: [[-0.25, 0.85], [0.1, 0.88]],
-  sandcastle: [[0, 0.95]], surfboard: [[0, 0.97]], sofa: [[0.38, 0.92]], tower: [[-0.05, 0.97], [0.3, 0.72]], plant: [[0, 0.92]] };
+  sandcastle: [[0, 0.95]], surfboard: [[0, 0.97]], sofa: [[0.38, 0.92]], tower: [[-0.05, 0.97], [0.3, 0.72]], plant: [[0, 0.92]],
+  bookshelf: [[-0.22, 0.98], [0.22, 0.98]], books: [[0, 0.95]], desk: [[0.2, 0.95]] };
 const SEAT = { brood: { nest: [[0, 0.42]] },
-  rest: { pavilion: [[0.05, 0.24]], rock: [[0, 0.85]], bench: [[-0.2, 0.5], [0.2, 0.5]], stump: [[0, 0.9]], surfboard: [[0, 0.3]], sunbed: [[0, 0.55]], float: [[0, 0.45]], dogbed: [[0, 0.4]], sofa: [[-0.2, 0.42], [0.2, 0.42]], tower: [[0, 0.3]] },
+  rest: { pavilion: [[0.05, 0.24]], rock: [[0, 0.85]], bench: [[-0.2, 0.5], [0.2, 0.5]], stump: [[0, 0.9]], surfboard: [[0, 0.3]], sunbed: [[0, 0.55]], float: [[0, 0.45]], dogbed: [[0, 0.4]], sofa: [[-0.2, 0.42], [0.2, 0.42]], tower: [[0, 0.3]], armchair: [[0, 0.42]], beanbag: [[0, 0.5]], cushions: [[0, 0.6]] },
   swing: { swing: [[0, 0.3]] } };
 const FOOT = 30;   // 동물 묶음(c)의 y에서 발까지
 const PROP_CAP = { peach: 4, pavilion: 2, bridge: 2 };   // 한 소품에 한꺼번에 어울리는 동물 수(기본 2) — 작은 연못에 여럿이 몰리지 않게
@@ -32,6 +34,7 @@ const PROP_Z = (y) => y * 0.1, PET_Z = 200;
 // 하늘에 띄운 소품(풀밭보다 높이): 땅 소품(나무 등) 앞, 동물 뒤
 const isAir = (y) => y < GROUND.y0 - 40;
 const propZ = (y) => (isAir(y) ? 100 + y * 0.01 : PROP_Z(y));
+const zOf = (id, y) => (id === 'rug' ? -5 : propZ(y));   // 카펫은 늘 바닥(다른 소품·동물 아래)
 const STAGE_NAME = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
 
 export default class GardenScene extends Phaser.Scene {
@@ -59,23 +62,28 @@ export default class GardenScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.ADDED_TO_SCENE, (o) => { if (!o.__ui) o.cameraFilter |= this.uiCam.id; });
     this.children.list.forEach((o) => { o.cameraFilter |= this.uiCam.id; });
     this.setupWorld();
+    this.playMusic();
     this.g.props.forEach((p, i) => this.makeProp(p, i));
     this.g.animals.forEach((a) => this.spawn(a));
     this.drawUi();
     // 꾸미기는 화면 전체(하늘까지): 나무 위에 둥지를 얹을 수 있음
-    this.input.on('drag', (pointer, obj, x, y) => { if (!this.decor || obj.propIndex == null) return; this.kickOff(obj); this.selX?.destroy(); this.selX = null; const px = Phaser.Math.Clamp(x, 40, this.worldW - 40), py = Phaser.Math.Clamp(y, SKY_Y, GROUND.y1 + 40); obj.setPosition(px, py).setDepth(propZ(py)); obj.aerial = isAir(py); });
+    this.input.on('drag', (pointer, obj, x, y) => { if (!this.decor || obj.propIndex == null) return; this.kickOff(obj); this.selX?.destroy(); this.selX = null; const px = Phaser.Math.Clamp(x, 40, this.worldW - 40), py = Phaser.Math.Clamp(y, SKY_Y, GROUND.y1 + 40); obj.setPosition(px, py).setDepth(zOf(obj.propId, py)); obj.aerial = isAir(py); });
+    this.input.dragDistanceThreshold = 10;   // 손가락이 살짝 떨려도 끌기로 보지 않음(✖가 바로 사라지던 것, 2026-12-06)
     this.input.on('dragstart', () => { this.swipe = null; });
     // 옆으로 넘기기: 빈 곳을 끌면 땅이 넘어감(놓으면 가까운 칸에 맞춤)
     this.input.on('pointerdown', (pointer, over) => { if (!over.length && !this.pk && !this.shop) this.swipe = { x: pointer.x, sx: this.viewX, moved: false }; });
     this.input.on('pointermove', (pointer) => { const w = this.swipe; if (!w || !pointer.isDown) return; if (Math.abs(pointer.x - w.x) > 8) w.moved = true; if (w.moved) { this.tweens.killTweensOf(this.cameras.main); this.viewX = Phaser.Math.Clamp(w.sx - (pointer.x - w.x) / this.cameras.main.zoom, 0, this.worldW - PAGE); } });
     this.input.on('pointerup', (pointer) => { const w = this.swipe; this.swipe = null; if (!w?.moved) return; const vx = this.viewX, d = vx - w.sx; let pg = Math.round(vx / PAGE); if (Math.abs(d) > 120) pg = d > 0 ? Math.ceil(vx / PAGE) : Math.floor(vx / PAGE); this.goPage(pg); });
-    this.input.on('dragend', (pointer, obj) => { if (obj.propIndex == null) return; G.moveProp(this.save, obj.propIndex, obj.x, obj.y); this.persist(); });
+    this.input.on('dragend', (pointer, obj) => { if (obj.propIndex == null) return; G.moveProp(this.save, obj.propIndex, obj.x, obj.y); this.persist(); if (this.decor) this.selectProp(obj); });   // 옮긴 다음에도 ✖가 다시 뜸
     if (!this.g.animals.length) this.time.delayedCall(500, () => this.openPicker());
   }
 
   persist() { writeSave(this.registry.get('storage'), this.save); }
 
   // ---------- 넓은 땅 · 테마 · 계절(2026-12-06) ----------
+  /** 테마 노래 틀기(곡 파일이 없으면 무릉도원 곡) */
+  playMusic() { try { const m = G.gardenMusic(this.g); playBgm(BGM_TRACKS[m] ? m : 'garden'); } catch { /* 음악은 덤 */ } }
+
   /** 화면에 고정(카메라가 넘어가도 제자리): 단추 묶음(api)·그림 둘 다 */
   fix(o) {
     if (!o) return o;
@@ -315,7 +323,7 @@ export default class GardenScene extends Phaser.Scene {
     if (act === 'nap') return { stand: [gx(x + side * W * 0.36), gy(y + 12)], at: [gx(x + side * W * 0.36), gy(y + 12)], face: side };
     // 소품이 동물 몸에 가리지 않게 몸 반쯤(half) 떨어져 섬. 마시기·들이받기는 바짝
     const half = 40 * persp(y);
-    const pad = { drink: 6, warm: 20 + half, play: 6 + half, ring: 6 + half, eat: 4 + half, peek: 6 + half, shake: -8, graze: half - 6, sniff: half - 4, kick: half - 10 }[act] ?? half;
+    const pad = { drink: 6, warm: 20 + half, play: 6 + half, ring: 6 + half, eat: 4 + half, peek: 6 + half, shake: -8, graze: half - 6, sniff: half - 4, kick: half - 10, read: 10 + half }[act] ?? half;
     const sx = gx(x + side * (W * 0.5 + pad)), sy = gy(y + (act === 'drink' && o.propId === 'pond' ? -H * 0.18 : 2));
     return { stand: [sx, sy], at: [sx, sy], face: -side };
   }
@@ -352,7 +360,7 @@ export default class GardenScene extends Phaser.Scene {
     else if (act === 'swim') { A.wl = spot.at[1] + 4; A.to = [spot.at[0], A.wl - 8 * s]; A.air = true; this.play(p, ['leap', 'move'], { loop: true, ts: 1.5 }); this.bubble(p, '!', '#8fd3ff', 20); }
     else if (act === 'cross') { A.dur = Math.max(2.4, Math.abs(spot.at[0] - p.c.x) / 62); A.pause = Math.random() < 0.6; this.play(p, ['move'], { loop: true }); }
     else if (act === 'nap') { A.dur = rnd(6, 10); A.nap = true; this.play(p, ['down', 'idle']); }
-    else { A.dur = { drink: 3.6, warm: rnd(5, 8), graze: 4.2, sniff: 3.4, play: 3.6, ring: 2.4, eat: 3.8, peek: 3, shake: 3.2, kick: 3.4 }[act] ?? 3; this.play(p, ['idle'], { loop: true }); }
+    else { A.dur = { drink: 3.6, warm: rnd(5, 8), graze: 4.2, sniff: 3.4, play: 3.6, ring: 2.4, eat: 3.8, peek: 3, shake: 3.2, kick: 3.4, read: rnd(6, 10) }[act] ?? 3; this.play(p, ['idle'], { loop: true }); }
     if (act === 'warm') this.lamp(o, true);
   }
 
@@ -465,6 +473,12 @@ export default class GardenScene extends Phaser.Scene {
         // 공 차기(2026-12-06): 톡 차면 통통 굴러가고, 쫓아가서 또 참
         beat(1.1, (n) => { if (n > 3) return; this.play(p, ['attack']); this.time.delayedCall(160, () => { if (o.active) this.roll(o, p.face); }); });
         if (A.t >= A.dur) { this.endAct(p); this.hop(p, 2); this.bubble(p, ['⚽', '♪', '😆'][Math.floor(Math.random() * 3)], '#ffe066'); }
+        break;
+      }
+      case 'read': {
+        // 책 읽기(도서관): 📖 넘기고 가끔 꾸벅
+        beat(rnd(1.4, 2.2), (n) => this.bubble(p, n % 3 === 0 ? 'z' : ['📖', '📚', '…', '💡'][Math.floor(Math.random() * 4)], n % 3 === 0 ? '#cfe6ff' : '#ffffff', n % 3 === 0 ? 16 : 18));
+        if (A.t >= A.dur) { this.endAct(p); this.bubble(p, '😊', '#fff', 18); }
         break;
       }
       case 'ring': {
@@ -617,7 +631,7 @@ export default class GardenScene extends Phaser.Scene {
   roll(o, dir = 1) {
     if (this.tweens.isTweening(o)) return;
     const tx = Phaser.Math.Clamp(o.x + dir * rnd(70, 140), GROUND.x0, GROUND.x1), ty = Phaser.Math.Clamp(o.y + rnd(-20, 20), GROUND.y0, GROUND.y1), s = o.baseScale;
-    this.tweens.add({ targets: o, x: tx, y: ty, angle: o.angle + dir * 360, duration: 700, ease: 'Cubic.out', onUpdate: () => o.setDepth(propZ(o.y)), onComplete: () => { o.setAngle(0); G.moveProp(this.save, o.propIndex, o.x, o.y); this.persist(); } });
+    this.tweens.add({ targets: o, x: tx, y: ty, angle: o.angle + dir * 360, duration: 700, ease: 'Cubic.out', onUpdate: () => o.setDepth(zOf(o.propId, o.y)), onComplete: () => { o.setAngle(0); G.moveProp(this.save, o.propIndex, o.x, o.y); this.persist(); } });
     this.tweens.add({ targets: o, scaleY: s * 0.85, duration: 90, yoyo: true, repeat: 2, onComplete: () => o.setScale(s) });
     try { sfx('click'); } catch { /* */ }
   }
@@ -666,6 +680,14 @@ export default class GardenScene extends Phaser.Scene {
       case 'tower': this.wobble(o, 3); this.pop(o.x - o.displayWidth * 0.05, o.y - H - 6, '🧶', 22); this.callPets(o, 2); return;
       case 'tunnel': this.pop(o.x, o.y - H - 4, '부스럭?', 16, '#fff'); this.callPets(o, 1); return;
       case 'plant': this.wobble(o, 4); this.butterfly(o.x, o.y - H * 0.8); break;
+      // 도서관(2026-12-06)
+      case 'bookshelf': this.wobble(o, 1); this.drop(o, ['📕', '📗', '📘', '📙'][Math.floor(Math.random() * 4)]); this.pop(o.x, o.y - H - 6, '툭!', 18, '#fff'); this.callPets(o, 1); return;
+      case 'armchair': this.tweens.add({ targets: o, angle: { from: -4, to: 4 }, duration: 380, yoyo: true, repeat: 2, ease: 'Sine.inOut', onComplete: () => o.setAngle(0) }); this.pop(o.x, o.y - H - 6, '흔들~', 16, '#ffe9a0'); this.callPets(o, 1); return;
+      case 'beanbag': case 'cushions': { const sc = o.baseScale; this.tweens.add({ targets: o, scaleY: sc * 0.78, scaleX: sc * 1.1, duration: 130, yoyo: true, onComplete: () => o.setScale(sc) }); this.puff(o.x, o.y - H * 0.6, 6, [0xffffff, 0xffe6f0, 0xfff3c4], 60); this.pop(o.x, o.y - H - 4, '푹신~', 18, '#ffd6e6'); this.callPets(o, 1); return; }
+      case 'rug': this.puff(o.x, o.y - H * 0.5, 6, [0xffe9a0, 0xffffff], 90); this.pop(o.x, o.y - H - 4, '✨ 뒹굴뒹굴', 16, '#ffe9a0'); this.callPets(o, 2); return;
+      case 'lamp': this.lamp(o, !o.glow); this.pop(o.x, o.y - H - 6, o.glow ? '딸깍 💡' : '딸깍', 16, '#ffe9a0'); this.callPets(o, 1); return;
+      case 'books': for (let i = 0; i < 3; i++) this.time.delayedCall(i * 140, () => this.pop(o.x + rnd(-20, 20), o.y - H - 4, '📄', 14)); this.pop(o.x, o.y - H - 20, '팔랑팔랑', 15, '#fff'); this.callPets(o, 1); return;
+      case 'desk': this.pop(o.x, o.y - H - 8, '📖 펼쳤다!', 18, '#fff'); this.callPets(o, 1); return;
       default: break;
     }
     try { sfx('click'); } catch { /* */ }
@@ -735,7 +757,7 @@ export default class GardenScene extends Phaser.Scene {
   makeProp(p, i) {
     const key = G.PROP_ART[p.id];
     if (!this.textures.exists(key)) return null;
-    const o = this.add.image(p.x, p.y, key).setOrigin(0.5, 1).setDepth(propZ(p.y));
+    const o = this.add.image(p.x, p.y, key).setOrigin(0.5, 1).setDepth(zOf(p.id, p.y));
     const sc = this.propScale(p.id, o);
     o.setScale(sc);
     o.propIndex = i; o.propId = p.id; o.users = new Set(); o.baseScale = sc; o.aerial = isAir(p.y); o.setInteractive({ draggable: true, useHandCursor: true });
@@ -768,7 +790,7 @@ export default class GardenScene extends Phaser.Scene {
     const add = (o) => { objs.push(this.fix(o)); return o; };
     const tabId = (this.palTab ??= this.g.theme), pg = (this.palPage ??= 0);
     add(this.add.rectangle(640, 668, 1280, 104, 0x1a1420, 0.78).setDepth(2000));
-    G.THEMES.forEach((th, i) => add(tab(this, 70, 634 + i * 34, 124, 30, G.THEME_NAME[th], th === tabId, () => { this.palTab = th; this.palPage = 0; this.drawPalette(); }, { size: 13, depth: 2002 })));
+    G.THEMES.forEach((th, i) => add(tab(this, 70, 630 + i * 25, 124, 23, G.THEME_NAME[th], th === tabId, () => { this.palTab = th; this.palPage = 0; this.drawPalette(); }, { size: 13, depth: 2002 })));
     const ids = G.GARDEN_PROPS.filter((id) => G.propTheme(id) === tabId), PER = 10, pages = Math.ceil(ids.length / PER), owned = this.g.owned.themes.includes(tabId);
     const page = Math.min(pg, pages - 1);
     ids.slice(page * PER, page * PER + PER).forEach((id, i) => {
@@ -812,28 +834,35 @@ export default class GardenScene extends Phaser.Scene {
     const done = (r, what) => {
       if (!r.ok) { this.toast(r.reason === 'essence' ? `✨ 에센스가 ${r.cost - (this.save.essence ?? 0)} 모자라요 (연전에서 모아요)` : '살 수 없어요'); return; }
       if (r.bought || r.pages) { try { sfx('summon'); } catch { /* */ } this.toast(`${what} 열렸어요!`); }
+      this.playMusic();
       this.persist(); this.setupWorld(); this.refreshProps(); this.palTab = null; this.palPage = 0; this.drawUi(); this.openShop();
     };
     // 땅 넓히기
     const cost = G.nextPageCost(this.save, this.D);
-    head(222, `🗺️ 땅 넓히기 · 지금 ${this.g.pages} / ${cfg.maxPages}칸`, '옆으로 넘겨서 더 넓게 꾸며요');
-    if (cost) add(button(this, 880, 232, 280, 52, `다음 땅 열기 ✨ ${cost}`, () => { const r = G.buyPage(this.save, this.D); done(r, '새 땅이'); if (r.ok) this.time.delayedCall(450, () => { this.closeShop(); this.goPage(this.g.pages - 1); }); }, { size: 18, depth: 3003, fill: ess >= cost ? 0x8a6a1a : undefined }));
-    else add(this.add.text(880, 232, '🌸 땅이 다 열렸어요', style(18, '#9cff6b', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002));
+    head(196, `🗺️ 땅 넓히기 · 지금 ${this.g.pages} / ${cfg.maxPages}칸`, '옆으로 넘겨서 더 넓게 꾸며요');
+    if (cost) add(button(this, 880, 206, 280, 50, `다음 땅 열기 ✨ ${cost}`, () => { const r = G.buyPage(this.save, this.D); done(r, '새 땅이'); if (r.ok) this.time.delayedCall(450, () => { this.closeShop(); this.goPage(this.g.pages - 1); }); }, { size: 18, depth: 3003, fill: ess >= cost ? 0x8a6a1a : undefined }));
+    else add(this.add.text(880, 206, '🌸 땅이 다 열렸어요', style(18, '#9cff6b', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002));
     // 계절
-    head(330, '🌦️ 계절', `봄은 처음부터 · 나머지는 ✨ ${cfg.seasonCost}씩`);
+    head(268, '🌦️ 계절', `봄은 처음부터 · 나머지는 ✨ ${cfg.seasonCost}씩`);
     G.SEASONS.forEach((se, i) => {
       const own = this.g.owned.seasons.includes(se), on = this.g.season === se;
       const label = `${G.SEASON_NAME[se]}\n${on ? '✔ 지금' : own ? '바꾸기' : `✨ ${cfg.seasonCost}`}`;
-      add(button(this, 470 + i * 182, 380, 168, 70, label, () => done(G.useSeason(this.save, this.D, se), G.SEASON_NAME[se]), { size: 16, depth: 3003, variant: on ? 'primary' : undefined }));
+      add(button(this, 470 + i * 182, 282, 168, 58, label, () => done(G.useSeason(this.save, this.D, se), G.SEASON_NAME[se]), { size: 16, depth: 3003, variant: on ? 'primary' : undefined }));
     });
     // 테마
-    head(446, '🎨 테마', `테마를 사면 배경과 그 테마 소품 8개가 열려요 · ✨ ${cfg.themeCost}씩`);
+    // 노래 고르기(공짜): 자동 = 테마 곡
+    head(346, '🎵 노래', '자동이면 테마에 맞는 곡');
+    [null, ...Object.keys(G.MUSIC_NAME).filter((k) => BGM_TRACKS[k])].forEach((id, i) => {
+      const on = (this.g.music ?? null) === id;
+      add(button(this, 412 + i * 148, 360, 140, 46, id ? G.MUSIC_NAME[id] : '🎶 자동', () => { G.setGardenMusic(this.save, id); this.playMusic(); this.persist(); this.openShop(); }, { size: 13, depth: 3003, variant: on ? 'primary' : undefined }));
+    });
+    head(428, '🎨 테마', `테마를 사면 배경과 그 테마 소품 8개가 열려요 · ✨ ${cfg.themeCost}씩`);
     G.THEMES.forEach((th, i) => {
       const own = this.g.owned.themes.includes(th), on = this.g.theme === th;
-      const key = G.THEME_BG[th], x = 470 + i * 240;
-      if (this.textures.exists(key)) add(this.add.image(x, 560, key).setDisplaySize(208, 117).setDepth(3002).setAlpha(own ? 1 : 0.6));
+      const key = G.THEME_BG[th], x = 400 + i * 214;
+      if (this.textures.exists(key)) add(this.add.image(x, 540, key).setDisplaySize(196, 110).setDepth(3002).setAlpha(own ? 1 : 0.6));
       const label = `${G.THEME_NAME[th]} ${on ? '✔' : own ? '· 바꾸기' : `· ✨ ${cfg.themeCost}`}`;
-      add(button(this, x, 640, 220, 44, label, () => done(G.useTheme(this.save, this.D, th), G.THEME_NAME[th]), { size: 15, depth: 3003, variant: on ? 'primary' : undefined }));
+      add(button(this, x, 624, 204, 44, label, () => done(G.useTheme(this.save, this.D, th), G.THEME_NAME[th]), { size: 15, depth: 3003, variant: on ? 'primary' : undefined }));
     });
   }
   closeShop() { const had = !!this.shop; (this.shop ?? []).forEach((o) => o.destroy()); this.shop = null; if (had) this.drawArrows(); }

@@ -1,0 +1,1138 @@
+{
+ "note": "ant 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "ant_spirit",
+ "sheet": "dot-m-ant_spirit",
+ "file": "assets/dotm/ant_spirit.png",
+ "frameW": 135,
+ "frameH": 152,
+ "foot": 147,
+ "cols": 1,
+ "anchorX": 68,
+ "palette": [
+  "#120210",
+  "#291a1f",
+  "#440e15",
+  "#661626",
+  "#752c2f",
+  "#84172a",
+  "#8a3139",
+  "#8f2425",
+  "#a13435",
+  "#af704e",
+  "#be5240",
+  "#bf8259",
+  "#c14c28",
+  "#cb4d3e",
+  "#dba577",
+  "#eec197"
+ ],
+ "rects": {
+  "ant_myth_a1_00": [
+   1825,
+   0,
+   82,
+   105,
+   -43,
+   -105
+  ],
+  "ant_myth_a1_01": [
+   1908,
+   0,
+   83,
+   105,
+   -44,
+   -105
+  ],
+  "ant_myth_a1_02": [
+   446,
+   149,
+   106,
+   104,
+   -44,
+   -104
+  ],
+  "ant_myth_a1_03": [
+   469,
+   255,
+   83,
+   103,
+   -44,
+   -103
+  ],
+  "ant_myth_a1_04": [
+   1398,
+   255,
+   89,
+   102,
+   -44,
+   -102
+  ],
+  "ant_myth_a1_05": [
+   553,
+   149,
+   101,
+   104,
+   -45,
+   -104
+  ],
+  "ant_myth_a1_06": [
+   655,
+   149,
+   106,
+   104,
+   -45,
+   -104
+  ],
+  "ant_myth_a1_07": [
+   762,
+   149,
+   99,
+   104,
+   -43,
+   -104
+  ],
+  "ant_myth_a2_00": [
+   862,
+   149,
+   85,
+   104,
+   -43,
+   -104
+  ],
+  "ant_myth_a2_01": [
+   553,
+   255,
+   97,
+   103,
+   -46,
+   -103
+  ],
+  "ant_myth_a2_02": [
+   1488,
+   255,
+   113,
+   102,
+   -59,
+   -102
+  ],
+  "ant_myth_a2_03": [
+   1602,
+   255,
+   112,
+   102,
+   -52,
+   -102
+  ],
+  "ant_myth_a2_04": [
+   1715,
+   255,
+   112,
+   102,
+   -57,
+   -102
+  ],
+  "ant_myth_a2_05": [
+   1828,
+   255,
+   113,
+   102,
+   -54,
+   -102
+  ],
+  "ant_myth_a2_06": [
+   0,
+   360,
+   112,
+   102,
+   -49,
+   -102
+  ],
+  "ant_myth_a2_07": [
+   651,
+   255,
+   87,
+   103,
+   -42,
+   -103
+  ],
+  "ant_myth_block_00": [
+   948,
+   149,
+   86,
+   104,
+   -41,
+   -104
+  ],
+  "ant_myth_block_01": [
+   1035,
+   149,
+   86,
+   104,
+   -41,
+   -104
+  ],
+  "ant_myth_block_02": [
+   739,
+   255,
+   84,
+   103,
+   -43,
+   -103
+  ],
+  "ant_myth_block_03": [
+   113,
+   360,
+   79,
+   102,
+   -46,
+   -102
+  ],
+  "ant_myth_block_04": [
+   193,
+   360,
+   78,
+   102,
+   -44,
+   -102
+  ],
+  "ant_myth_block_05": [
+   1422,
+   0,
+   82,
+   106,
+   -41,
+   -106
+  ],
+  "ant_myth_down_00": [
+   0,
+   149,
+   83,
+   105,
+   -44,
+   -105
+  ],
+  "ant_myth_down_01": [
+   1182,
+   0,
+   80,
+   107,
+   -43,
+   -107
+  ],
+  "ant_myth_down_02": [
+   462,
+   360,
+   88,
+   101,
+   -37,
+   -100
+  ],
+  "ant_myth_down_03": [
+   1405,
+   360,
+   93,
+   97,
+   -37,
+   -96
+  ],
+  "ant_myth_down_04": [
+   1499,
+   360,
+   83,
+   90,
+   -42,
+   -88
+  ],
+  "ant_myth_down_05": [
+   1583,
+   360,
+   119,
+   64,
+   -56,
+   -61
+  ],
+  "ant_myth_down_06": [
+   1703,
+   360,
+   113,
+   48,
+   -51,
+   -46
+  ],
+  "ant_myth_el_00": [
+   396,
+   0,
+   76,
+   130,
+   -42,
+   -130
+  ],
+  "ant_myth_el_01": [
+   0,
+   0,
+   76,
+   148,
+   -44,
+   -148
+  ],
+  "ant_myth_el_02": [
+   77,
+   0,
+   78,
+   147,
+   -47,
+   -147
+  ],
+  "ant_myth_el_03": [
+   156,
+   0,
+   78,
+   147,
+   -48,
+   -147
+  ],
+  "ant_myth_el_04": [
+   235,
+   0,
+   80,
+   147,
+   -48,
+   -147
+  ],
+  "ant_myth_el_05": [
+   316,
+   0,
+   79,
+   138,
+   -46,
+   -138
+  ],
+  "ant_myth_el_06": [
+   824,
+   255,
+   86,
+   103,
+   -44,
+   -103
+  ],
+  "ant_myth_el_07": [
+   911,
+   255,
+   87,
+   103,
+   -42,
+   -103
+  ],
+  "ant_myth_grab_00": [
+   999,
+   255,
+   86,
+   103,
+   -41,
+   -103
+  ],
+  "ant_myth_grab_01": [
+   704,
+   0,
+   80,
+   122,
+   -47,
+   -128
+  ],
+  "ant_myth_grab_02": [
+   785,
+   0,
+   78,
+   122,
+   -48,
+   -142
+  ],
+  "ant_myth_grab_03": [
+   864,
+   0,
+   79,
+   122,
+   -49,
+   -148
+  ],
+  "ant_myth_grab_04": [
+   1025,
+   0,
+   79,
+   118,
+   -49,
+   -145
+  ],
+  "ant_myth_grab_05": [
+   944,
+   0,
+   80,
+   122,
+   -47,
+   -130
+  ],
+  "ant_myth_grab_06": [
+   1505,
+   0,
+   88,
+   106,
+   -45,
+   -106
+  ],
+  "ant_myth_grab_07": [
+   1086,
+   255,
+   86,
+   103,
+   -43,
+   -103
+  ],
+  "ant_myth_hit_00": [
+   551,
+   360,
+   108,
+   101,
+   -48,
+   -101
+  ],
+  "ant_myth_hit_01": [
+   84,
+   149,
+   96,
+   105,
+   -48,
+   -105
+  ],
+  "ant_myth_hit_02": [
+   1122,
+   149,
+   97,
+   104,
+   -49,
+   -104
+  ],
+  "ant_myth_hit_03": [
+   1173,
+   255,
+   116,
+   103,
+   -56,
+   -103
+  ],
+  "ant_myth_idle_00": [
+   1220,
+   149,
+   85,
+   104,
+   -42,
+   -104
+  ],
+  "ant_myth_idle_01": [
+   1306,
+   149,
+   85,
+   104,
+   -41,
+   -105
+  ],
+  "ant_myth_idle_02": [
+   1392,
+   149,
+   85,
+   104,
+   -41,
+   -105
+  ],
+  "ant_myth_idle_03": [
+   1478,
+   149,
+   85,
+   104,
+   -42,
+   -104
+  ],
+  "ant_myth_sweep_00": [
+   1564,
+   149,
+   92,
+   104,
+   -43,
+   -104
+  ],
+  "ant_myth_sweep_01": [
+   1657,
+   149,
+   101,
+   104,
+   -45,
+   -104
+  ],
+  "ant_myth_sweep_02": [
+   1290,
+   255,
+   107,
+   103,
+   -49,
+   -103
+  ],
+  "ant_myth_sweep_03": [
+   660,
+   360,
+   100,
+   101,
+   -50,
+   -101
+  ],
+  "ant_myth_sweep_04": [
+   761,
+   360,
+   99,
+   101,
+   -50,
+   -101
+  ],
+  "ant_myth_sweep_05": [
+   272,
+   360,
+   102,
+   102,
+   -49,
+   -102
+  ],
+  "ant_myth_sweep_06": [
+   1759,
+   149,
+   109,
+   104,
+   -47,
+   -104
+  ],
+  "ant_myth_sweep_07": [
+   1869,
+   149,
+   92,
+   104,
+   -43,
+   -104
+  ],
+  "ant_myth_ult_00": [
+   375,
+   360,
+   86,
+   102,
+   -42,
+   -102
+  ],
+  "ant_myth_ult_01": [
+   968,
+   360,
+   83,
+   99,
+   -40,
+   -99
+  ],
+  "ant_myth_ult_02": [
+   1105,
+   0,
+   76,
+   115,
+   -41,
+   -116
+  ],
+  "ant_myth_ult_03": [
+   548,
+   0,
+   72,
+   124,
+   -42,
+   -135
+  ],
+  "ant_myth_ult_04": [
+   473,
+   0,
+   74,
+   128,
+   -43,
+   -145
+  ],
+  "ant_myth_ult_05": [
+   621,
+   0,
+   82,
+   123,
+   -43,
+   -145
+  ],
+  "ant_myth_ult_06": [
+   1144,
+   360,
+   80,
+   98,
+   -44,
+   -122
+  ],
+  "ant_myth_ult_07": [
+   1225,
+   360,
+   67,
+   98,
+   -44,
+   -118
+  ],
+  "ant_myth_ult_08": [
+   1052,
+   360,
+   91,
+   99,
+   -68,
+   -113
+  ],
+  "ant_myth_ult_09": [
+   1594,
+   0,
+   71,
+   106,
+   -51,
+   -106
+  ],
+  "ant_myth_ult_10": [
+   1293,
+   360,
+   111,
+   98,
+   -44,
+   -98
+  ],
+  "ant_myth_ult_11": [
+   861,
+   360,
+   106,
+   101,
+   -41,
+   -101
+  ],
+  "ant_myth_ult_12": [
+   0,
+   255,
+   103,
+   104,
+   -40,
+   -104
+  ],
+  "ant_myth_ult_13": [
+   181,
+   149,
+   102,
+   105,
+   -40,
+   -105
+  ],
+  "ant_myth_ult_14": [
+   104,
+   255,
+   101,
+   104,
+   -40,
+   -104
+  ],
+  "ant_myth_ult_15": [
+   206,
+   255,
+   101,
+   104,
+   -40,
+   -104
+  ],
+  "ant_myth_walk_00": [
+   284,
+   149,
+   84,
+   105,
+   -42,
+   -105
+  ],
+  "ant_myth_walk_01": [
+   1263,
+   0,
+   79,
+   107,
+   -40,
+   -107
+  ],
+  "ant_myth_walk_02": [
+   1666,
+   0,
+   75,
+   106,
+   -38,
+   -106
+  ],
+  "ant_myth_walk_03": [
+   308,
+   255,
+   74,
+   104,
+   -38,
+   -104
+  ],
+  "ant_myth_walk_04": [
+   369,
+   149,
+   76,
+   105,
+   -39,
+   -105
+  ],
+  "ant_myth_walk_05": [
+   1343,
+   0,
+   78,
+   107,
+   -39,
+   -107
+  ],
+  "ant_myth_walk_06": [
+   1742,
+   0,
+   82,
+   106,
+   -40,
+   -106
+  ],
+  "ant_myth_walk_07": [
+   383,
+   255,
+   85,
+   104,
+   -42,
+   -104
+  ]
+ },
+ "frames": [
+  "ant_myth_a1_00",
+  "ant_myth_a1_01",
+  "ant_myth_a1_02",
+  "ant_myth_a1_03",
+  "ant_myth_a1_04",
+  "ant_myth_a1_05",
+  "ant_myth_a1_06",
+  "ant_myth_a1_07",
+  "ant_myth_a2_00",
+  "ant_myth_a2_01",
+  "ant_myth_a2_02",
+  "ant_myth_a2_03",
+  "ant_myth_a2_04",
+  "ant_myth_a2_05",
+  "ant_myth_a2_06",
+  "ant_myth_a2_07",
+  "ant_myth_block_00",
+  "ant_myth_block_01",
+  "ant_myth_block_02",
+  "ant_myth_block_03",
+  "ant_myth_block_04",
+  "ant_myth_block_05",
+  "ant_myth_down_00",
+  "ant_myth_down_01",
+  "ant_myth_down_02",
+  "ant_myth_down_03",
+  "ant_myth_down_04",
+  "ant_myth_down_05",
+  "ant_myth_down_06",
+  "ant_myth_el_00",
+  "ant_myth_el_01",
+  "ant_myth_el_02",
+  "ant_myth_el_03",
+  "ant_myth_el_04",
+  "ant_myth_el_05",
+  "ant_myth_el_06",
+  "ant_myth_el_07",
+  "ant_myth_grab_00",
+  "ant_myth_grab_01",
+  "ant_myth_grab_02",
+  "ant_myth_grab_03",
+  "ant_myth_grab_04",
+  "ant_myth_grab_05",
+  "ant_myth_grab_06",
+  "ant_myth_grab_07",
+  "ant_myth_hit_00",
+  "ant_myth_hit_01",
+  "ant_myth_hit_02",
+  "ant_myth_hit_03",
+  "ant_myth_idle_00",
+  "ant_myth_idle_01",
+  "ant_myth_idle_02",
+  "ant_myth_idle_03",
+  "ant_myth_sweep_00",
+  "ant_myth_sweep_01",
+  "ant_myth_sweep_02",
+  "ant_myth_sweep_03",
+  "ant_myth_sweep_04",
+  "ant_myth_sweep_05",
+  "ant_myth_sweep_06",
+  "ant_myth_sweep_07",
+  "ant_myth_ult_00",
+  "ant_myth_ult_01",
+  "ant_myth_ult_02",
+  "ant_myth_ult_03",
+  "ant_myth_ult_04",
+  "ant_myth_ult_05",
+  "ant_myth_ult_06",
+  "ant_myth_ult_07",
+  "ant_myth_ult_08",
+  "ant_myth_ult_09",
+  "ant_myth_ult_10",
+  "ant_myth_ult_11",
+  "ant_myth_ult_12",
+  "ant_myth_ult_13",
+  "ant_myth_ult_14",
+  "ant_myth_ult_15",
+  "ant_myth_walk_00",
+  "ant_myth_walk_01",
+  "ant_myth_walk_02",
+  "ant_myth_walk_03",
+  "ant_myth_walk_04",
+  "ant_myth_walk_05",
+  "ant_myth_walk_06",
+  "ant_myth_walk_07"
+ ],
+ "standing": [
+  "ant_myth_idle_00",
+  "ant_myth_idle_01",
+  "ant_myth_idle_02",
+  "ant_myth_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "myth": {
+   "top": 43,
+   "attack": {
+    "frames": [
+     "ant_myth_a1_00",
+     "ant_myth_a1_01",
+     "ant_myth_a1_02",
+     "ant_myth_a1_03",
+     "ant_myth_a1_04",
+     "ant_myth_a1_05",
+     "ant_myth_a1_06",
+     "ant_myth_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ant_myth_a2_00",
+     "ant_myth_a2_01",
+     "ant_myth_a2_02",
+     "ant_myth_a2_03",
+     "ant_myth_a2_04",
+     "ant_myth_a2_05",
+     "ant_myth_a2_06",
+     "ant_myth_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "block": {
+    "frames": [
+     "ant_myth_block_00",
+     "ant_myth_block_01",
+     "ant_myth_block_02",
+     "ant_myth_block_03",
+     "ant_myth_block_04",
+     "ant_myth_block_05"
+    ],
+    "durs": [
+     0.075,
+     0.075,
+     0.075,
+     0.075,
+     0.075,
+     0.075
+    ]
+   },
+   "down": {
+    "frames": [
+     "ant_myth_down_00",
+     "ant_myth_down_01",
+     "ant_myth_down_02",
+     "ant_myth_down_03",
+     "ant_myth_down_04",
+     "ant_myth_down_05",
+     "ant_myth_down_06"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ant_myth_el_00",
+     "ant_myth_el_01",
+     "ant_myth_el_02",
+     "ant_myth_el_03",
+     "ant_myth_el_04",
+     "ant_myth_el_05",
+     "ant_myth_el_06",
+     "ant_myth_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "grab": {
+    "frames": [
+     "ant_myth_grab_00",
+     "ant_myth_grab_01",
+     "ant_myth_grab_02",
+     "ant_myth_grab_03",
+     "ant_myth_grab_04",
+     "ant_myth_grab_05",
+     "ant_myth_grab_06",
+     "ant_myth_grab_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ant_myth_hit_00",
+     "ant_myth_hit_01",
+     "ant_myth_hit_02",
+     "ant_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ant_myth_idle_00",
+     "ant_myth_idle_01",
+     "ant_myth_idle_02",
+     "ant_myth_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "sweep": {
+    "frames": [
+     "ant_myth_sweep_00",
+     "ant_myth_sweep_01",
+     "ant_myth_sweep_02",
+     "ant_myth_sweep_03",
+     "ant_myth_sweep_04",
+     "ant_myth_sweep_05",
+     "ant_myth_sweep_06",
+     "ant_myth_sweep_07"
+    ],
+    "durs": [
+     0.065,
+     0.065,
+     0.065,
+     0.065,
+     0.065,
+     0.065,
+     0.065,
+     0.065
+    ]
+   },
+   "ult": {
+    "frames": [
+     "ant_myth_ult_00",
+     "ant_myth_ult_01",
+     "ant_myth_ult_02",
+     "ant_myth_ult_03",
+     "ant_myth_ult_04",
+     "ant_myth_ult_05",
+     "ant_myth_ult_06",
+     "ant_myth_ult_07",
+     "ant_myth_ult_08",
+     "ant_myth_ult_09",
+     "ant_myth_ult_10",
+     "ant_myth_ult_11",
+     "ant_myth_ult_12",
+     "ant_myth_ult_13",
+     "ant_myth_ult_14",
+     "ant_myth_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ant_myth_walk_00",
+     "ant_myth_walk_01",
+     "ant_myth_walk_02",
+     "ant_myth_walk_03",
+     "ant_myth_walk_04",
+     "ant_myth_walk_05",
+     "ant_myth_walk_06",
+     "ant_myth_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ant_myth_down_00",
+     "ant_myth_down_01",
+     "ant_myth_down_02",
+     "ant_myth_down_03",
+     "ant_myth_down_04",
+     "ant_myth_down_05",
+     "ant_myth_down_06",
+     "ant_myth_down_05",
+     "ant_myth_down_04",
+     "ant_myth_down_03",
+     "ant_myth_down_02",
+     "ant_myth_down_01",
+     "ant_myth_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "spirit": {
+   "set": "myth",
+   "scale": 0.5
+  }
+ }
+}

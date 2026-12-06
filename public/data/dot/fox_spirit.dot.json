@@ -1,13 +1,13 @@
 {
- "note": "fox 신화급 도트(2026-12-06 새 네 발 모습, 새 동작 시트의 대기 장). 칸 높이·발밑 줄은 예전 그대로, 너비만 새 그림에 맞춤(예전 칸 너비는 backup 참고). 만든 도구 tools/build_foxbear_v2.py, 예전 그림 art-src/backup/fox_spirit_anthro_20261206/",
+ "note": "fox 신화급 도트(2026-12-06 새 구미호: 네 발 도안, 원본 대기 장). 그림 1칸 = 화면 1px. 만든 도구 tools/build_spirit_v2.py",
  "species": "fox_spirit",
  "sheet": "dot-fox_spirit",
  "file": "assets/dot/fox_spirit.png",
- "frameW": 111,
- "frameH": 107,
- "foot": 104,
+ "frameW": 107,
+ "frameH": 101,
+ "foot": 98,
  "cols": 1,
- "anchorX": 55,
+ "anchorX": 53,
  "palette": [
   "#291a1f",
   "#350f08",
@@ -37,7 +37,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 4,
+   "top": 1,
    "idle": {
     "frames": [
      "fox_myth_idle_01",

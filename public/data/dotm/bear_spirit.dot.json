@@ -1,13 +1,13 @@
 {
- "note": "새 웅녀(네 발 갈색 곰·금 잎 관·옥구슬) 동작 도트 v2(2026-12-06). 대기·숨쉬기·깜빡임 = 제미나이 도트 원본, 걷기·공격·기술·필살기 = PixelLab(원본을 첫 장으로). 맞기·쓰러짐 등은 그리지 않아 코드 대체 동작(이 새 그림으로 움찔·가라앉기). 만든 도구 tools/build_foxbear_v2.py. 예전 사람 모양: art-src/backup/bear_spirit_anthro_20261206/",
+ "note": "새 웅녀(네 발 도안) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-bear.png)에서, 기술 = PixelLab 글 동작(art-src/gemini_dot/spirit_motion/bear/), 걷기·공격·맞기·넘어짐·막기·승리 = PixelLab 뼈대 동작(art-src/gemini_dot/spirit_skel/bear/, tools/pixellab/skel*.py). 만든 도구 tools/build_spirit_v2.py. 예전 의인화: art-src/backup/bear_spirit_anthro_20261206/",
  "species": "bear_spirit",
  "sheet": "dot-m-bear_spirit_v2",
  "file": "assets/dotm/bear_spirit_v2.png",
- "frameW": 129,
- "frameH": 120,
- "foot": 118,
+ "frameW": 156,
+ "frameH": 128,
+ "foot": 126,
  "cols": 1,
- "anchorX": 53,
+ "anchorX": 76,
  "palette": [
   "#170912",
   "#291a1f",
@@ -27,253 +27,499 @@
   "#f7f0d4"
  ],
  "rects": {
-  "bear_myth_idle_00": [
-   0,
-   221,
-   103,
-   98,
-   -52,
-   -98
-  ],
-  "bear_myth_idle_01": [
-   104,
-   120,
-   103,
-   99,
-   -52,
-   -99
-  ],
-  "bear_myth_idle_02": [
-   208,
-   120,
-   103,
-   99,
-   -52,
-   -99
-  ],
   "bear_myth_blink_00": [
-   104,
-   221,
+   0,
+   336,
    103,
    98,
-   -52,
+   -51,
    -98
   ],
   "bear_myth_blink_01": [
-   208,
-   221,
+   104,
+   336,
    103,
    98,
-   -52,
+   -51,
    -98
+  ],
+  "bear_myth_base_00": [
+   208,
+   336,
+   103,
+   98,
+   -51,
+   -98
+  ],
+  "bear_myth_idle_00": [
+   312,
+   336,
+   103,
+   98,
+   -51,
+   -98
+  ],
+  "bear_myth_idle_01": [
+   831,
+   336,
+   103,
+   97,
+   -51,
+   -97
+  ],
+  "bear_myth_idle_02": [
+   533,
+   435,
+   101,
+   96,
+   -50,
+   -96
+  ],
+  "bear_myth_idle_03": [
+   635,
+   435,
+   102,
+   96,
+   -51,
+   -96
+  ],
+  "bear_myth_idle_04": [
+   416,
+   336,
+   102,
+   98,
+   -51,
+   -98
+  ],
+  "bear_myth_idle_05": [
+   223,
+   235,
+   103,
+   99,
+   -51,
+   -99
+  ],
+  "bear_myth_idle_06": [
+   826,
+   127,
+   103,
+   100,
+   -51,
+   -100
+  ],
+  "bear_myth_idle_07": [
+   0,
+   235,
+   103,
+   100,
+   -51,
+   -100
   ],
   "bear_myth_walk_00": [
-   312,
-   221,
-   103,
-   98,
-   -52,
-   -98
+   0,
+   435,
+   105,
+   97,
+   -54,
+   -97
   ],
   "bear_myth_walk_01": [
-   312,
-   120,
-   104,
+   327,
+   235,
+   103,
    99,
    -52,
    -99
   ],
   "bear_myth_walk_02": [
-   664,
-   0,
-   104,
-   100,
+   106,
+   435,
+   109,
+   97,
    -52,
-   -100
+   -97
   ],
   "bear_myth_walk_03": [
-   417,
-   120,
-   104,
-   99,
+   841,
+   435,
+   107,
+   95,
    -52,
-   -99
+   -95
   ],
   "bear_myth_walk_04": [
-   416,
-   221,
+   216,
+   435,
    103,
-   98,
+   97,
    -52,
-   -98
+   -97
   ],
   "bear_myth_walk_05": [
-   520,
-   221,
-   103,
-   98,
-   -53,
-   -98
+   320,
+   435,
+   106,
+   97,
+   -55,
+   -97
   ],
   "bear_myth_walk_06": [
-   522,
-   120,
-   103,
-   99,
-   -53,
-   -99
+   428,
+   533,
+   109,
+   93,
+   -59,
+   -93
   ],
   "bear_myth_walk_07": [
-   626,
-   120,
-   103,
-   99,
-   -52,
-   -99
-  ],
-  "bear_myth_atk_00": [
-   624,
-   221,
-   103,
-   98,
-   -52,
-   -98
-  ],
-  "bear_myth_atk_01": [
-   728,
-   221,
-   103,
-   98,
-   -53,
-   -98
-  ],
-  "bear_myth_atk_02": [
-   769,
    0,
-   109,
-   100,
-   -53,
-   -100
-  ],
-  "bear_myth_atk_03": [
-   539,
-   0,
-   124,
-   102,
-   -53,
-   -102
-  ],
-  "bear_myth_atk_04": [
-   879,
-   0,
-   125,
-   100,
-   -52,
-   -100
-  ],
-  "bear_myth_atk_05": [
-   730,
-   120,
-   127,
-   99,
-   -51,
-   -99
-  ],
-  "bear_myth_atk_06": [
-   832,
-   221,
-   126,
-   98,
-   -50,
-   -98
-  ],
-  "bear_myth_atk_07": [
-   0,
-   320,
-   117,
-   98,
-   -50,
-   -98
-  ],
-  "bear_myth_ult_00": [
-   118,
-   320,
-   103,
-   98,
-   -52,
-   -98
-  ],
-  "bear_myth_ult_01": [
-   0,
-   120,
-   103,
-   100,
-   -51,
-   -100
-  ],
-  "bear_myth_ult_02": [
-   336,
-   0,
-   99,
-   113,
-   -51,
-   -113
-  ],
-  "bear_myth_ult_03": [
-   0,
-   0,
+   533,
    111,
-   119,
-   -52,
-   -119
+   95,
+   -61,
+   -95
   ],
-  "bear_myth_ult_04": [
-   112,
-   0,
-   112,
+  "bear_myth_attack_00": [
+   104,
+   235,
    118,
+   100,
    -52,
+   -101
+  ],
+  "bear_myth_attack_01": [
+   0,
+   127,
+   126,
+   107,
+   -53,
+   -110
+  ],
+  "bear_myth_attack_02": [
+   284,
+   0,
+   98,
+   113,
+   -54,
+   -120
+  ],
+  "bear_myth_attack_03": [
+   804,
+   0,
+   91,
+   108,
+   -53,
    -118
   ],
-  "bear_myth_ult_05": [
-   225,
+  "bear_myth_attack_04": [
+   586,
    0,
+   115,
    110,
-   114,
-   -51,
+   -49,
    -114
   ],
-  "bear_myth_ult_06": [
-   436,
-   0,
+  "bear_myth_attack_05": [
+   855,
+   533,
+   112,
+   85,
+   -49,
+   -85
+  ],
+  "bear_myth_attack_06": [
+   538,
+   533,
+   106,
+   93,
+   -49,
+   -93
+  ],
+  "bear_myth_attack_07": [
+   427,
+   435,
+   105,
+   97,
+   -51,
+   -97
+  ],
+  "bear_myth_attack_08": [
+   519,
+   336,
+   103,
+   98,
+   -52,
+   -98
+  ],
+  "bear_myth_skill_00": [
+   623,
+   336,
+   103,
+   98,
+   -51,
+   -98
+  ],
+  "bear_myth_skill_01": [
+   127,
+   127,
    102,
    106,
    -51,
    -106
   ],
-  "bear_myth_ult_07": [
-   858,
-   120,
+  "bear_myth_skill_02": [
+   94,
+   0,
+   92,
+   124,
+   -49,
+   -125
+  ],
+  "bear_myth_skill_03": [
+   0,
+   0,
+   93,
+   126,
+   -49,
+   -127
+  ],
+  "bear_myth_skill_04": [
+   187,
+   0,
+   96,
+   119,
+   -51,
+   -120
+  ],
+  "bear_myth_skill_05": [
+   383,
+   0,
+   101,
+   112,
+   -53,
+   -113
+  ],
+  "bear_myth_skill_06": [
+   622,
+   127,
    103,
+   102,
+   -51,
+   -102
+  ],
+  "bear_myth_hit_00": [
+   702,
+   0,
+   101,
+   109,
+   -67,
+   -109
+  ],
+  "bear_myth_hit_01": [
+   896,
+   0,
+   100,
+   108,
+   -64,
+   -108
+  ],
+  "bear_myth_hit_02": [
+   522,
+   127,
+   99,
+   103,
+   -58,
+   -103
+  ],
+  "bear_myth_hit_03": [
+   431,
+   235,
+   102,
+   99,
+   -53,
+   -99
+  ],
+  "bear_myth_fall_00": [
+   485,
+   0,
+   100,
+   111,
+   -61,
+   -111
+  ],
+  "bear_myth_fall_01": [
+   534,
+   235,
+   114,
+   99,
+   -59,
+   -99
+  ],
+  "bear_myth_fall_02": [
+   134,
+   629,
+   142,
+   73,
+   -70,
+   -73
+  ],
+  "bear_myth_fall_03": [
+   434,
+   629,
+   156,
+   61,
+   -76,
+   -61
+  ],
+  "bear_myth_fall_04": [
+   277,
+   629,
+   156,
+   62,
+   -76,
+   -62
+  ],
+  "bear_myth_fall_05": [
+   591,
+   629,
+   156,
+   61,
+   -76,
+   -61
+  ],
+  "bear_myth_fall_06": [
+   0,
+   629,
+   133,
+   81,
+   -66,
+   -81
+  ],
+  "bear_myth_fall_07": [
+   112,
+   533,
+   108,
+   95,
+   -55,
+   -95
+  ],
+  "bear_myth_fall_08": [
+   727,
+   336,
+   103,
+   98,
+   -51,
+   -98
+  ],
+  "bear_myth_block_00": [
+   649,
+   235,
+   101,
+   99,
+   -52,
+   -99
+  ],
+  "bear_myth_block_01": [
+   726,
+   127,
+   99,
+   101,
+   -53,
+   -101
+  ],
+  "bear_myth_block_02": [
+   645,
+   533,
+   104,
+   93,
+   -52,
+   -93
+  ],
+  "bear_myth_block_03": [
+   751,
+   235,
+   102,
    99,
    -51,
    -99
   ],
-  "bear_myth_ult_08": [
-   222,
-   320,
+  "bear_myth_victory_00": [
+   221,
+   533,
    103,
-   98,
+   95,
+   -51,
+   -95
+  ],
+  "bear_myth_victory_01": [
+   424,
+   127,
+   97,
+   104,
+   -51,
+   -111
+  ],
+  "bear_myth_victory_02": [
+   230,
+   127,
+   95,
+   105,
+   -51,
+   -119
+  ],
+  "bear_myth_victory_03": [
+   326,
+   127,
+   97,
+   105,
+   -51,
+   -118
+  ],
+  "bear_myth_victory_04": [
+   854,
+   235,
+   101,
+   99,
+   -51,
+   -102
+  ],
+  "bear_myth_victory_05": [
+   750,
+   533,
+   104,
+   91,
    -52,
-   -98
+   -91
+  ],
+  "bear_myth_victory_06": [
+   325,
+   533,
+   102,
+   95,
+   -51,
+   -95
+  ],
+  "bear_myth_victory_07": [
+   738,
+   435,
+   102,
+   96,
+   -51,
+   -96
   ]
  },
  "frames": [
+  "bear_myth_blink_00",
+  "bear_myth_blink_01",
+  "bear_myth_base_00",
   "bear_myth_idle_00",
   "bear_myth_idle_01",
   "bear_myth_idle_02",
-  "bear_myth_blink_00",
-  "bear_myth_blink_01",
+  "bear_myth_idle_03",
+  "bear_myth_idle_04",
+  "bear_myth_idle_05",
+  "bear_myth_idle_06",
+  "bear_myth_idle_07",
   "bear_myth_walk_00",
   "bear_myth_walk_01",
   "bear_myth_walk_02",
@@ -282,30 +528,60 @@
   "bear_myth_walk_05",
   "bear_myth_walk_06",
   "bear_myth_walk_07",
-  "bear_myth_atk_00",
-  "bear_myth_atk_01",
-  "bear_myth_atk_02",
-  "bear_myth_atk_03",
-  "bear_myth_atk_04",
-  "bear_myth_atk_05",
-  "bear_myth_atk_06",
-  "bear_myth_atk_07",
-  "bear_myth_ult_00",
-  "bear_myth_ult_01",
-  "bear_myth_ult_02",
-  "bear_myth_ult_03",
-  "bear_myth_ult_04",
-  "bear_myth_ult_05",
-  "bear_myth_ult_06",
-  "bear_myth_ult_07",
-  "bear_myth_ult_08"
+  "bear_myth_attack_00",
+  "bear_myth_attack_01",
+  "bear_myth_attack_02",
+  "bear_myth_attack_03",
+  "bear_myth_attack_04",
+  "bear_myth_attack_05",
+  "bear_myth_attack_06",
+  "bear_myth_attack_07",
+  "bear_myth_attack_08",
+  "bear_myth_skill_00",
+  "bear_myth_skill_01",
+  "bear_myth_skill_02",
+  "bear_myth_skill_03",
+  "bear_myth_skill_04",
+  "bear_myth_skill_05",
+  "bear_myth_skill_06",
+  "bear_myth_hit_00",
+  "bear_myth_hit_01",
+  "bear_myth_hit_02",
+  "bear_myth_hit_03",
+  "bear_myth_fall_00",
+  "bear_myth_fall_01",
+  "bear_myth_fall_02",
+  "bear_myth_fall_03",
+  "bear_myth_fall_04",
+  "bear_myth_fall_05",
+  "bear_myth_fall_06",
+  "bear_myth_fall_07",
+  "bear_myth_fall_08",
+  "bear_myth_block_00",
+  "bear_myth_block_01",
+  "bear_myth_block_02",
+  "bear_myth_block_03",
+  "bear_myth_victory_00",
+  "bear_myth_victory_01",
+  "bear_myth_victory_02",
+  "bear_myth_victory_03",
+  "bear_myth_victory_04",
+  "bear_myth_victory_05",
+  "bear_myth_victory_06",
+  "bear_myth_victory_07"
  ],
  "standing": [
+  "bear_myth_blink_00",
+  "bear_myth_blink_01",
+  "bear_myth_base_00",
   "bear_myth_idle_00",
   "bear_myth_idle_01",
   "bear_myth_idle_02",
-  "bear_myth_blink_00",
-  "bear_myth_blink_01"
+  "bear_myth_idle_03",
+  "bear_myth_idle_04",
+  "bear_myth_idle_05",
+  "bear_myth_idle_06",
+  "bear_myth_idle_07"
  ],
  "attacks": [
   "attack",
@@ -313,192 +589,48 @@
  ],
  "sets": {
   "myth": {
-   "top": 20,
-   "attack": {
-    "frames": [
-     "bear_myth_atk_01",
-     "bear_myth_atk_02",
-     "bear_myth_atk_03",
-     "bear_myth_atk_04",
-     "bear_myth_atk_05",
-     "bear_myth_atk_06",
-     "bear_myth_atk_07",
-     "bear_myth_atk_00"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 5,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.35,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "bear_myth_atk_02",
-     "bear_myth_atk_04",
-     "bear_myth_atk_05",
-     "bear_myth_atk_06",
-     "bear_myth_atk_07",
-     "bear_myth_atk_07",
-     "bear_myth_atk_00",
-     "bear_myth_atk_00"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "skill": {
-    "frames": [
-     "bear_myth_ult_01",
-     "bear_myth_ult_03",
-     "bear_myth_ult_05",
-     "bear_myth_ult_06",
-     "bear_myth_ult_07",
-     "bear_myth_ult_08",
-     "bear_myth_ult_00",
-     "bear_myth_ult_00"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.248,
-      "cast"
-     ],
-     [
-      0.258,
-      "hit"
-     ]
-    ]
-   },
-   "ult": {
-    "frames": [
-     "bear_myth_ult_00",
-     "bear_myth_ult_01",
-     "bear_myth_ult_02",
-     "bear_myth_ult_03",
-     "bear_myth_ult_03",
-     "bear_myth_ult_04",
-     "bear_myth_ult_04",
-     "bear_myth_ult_03",
-     "bear_myth_ult_04",
-     "bear_myth_ult_05",
-     "bear_myth_ult_06",
-     "bear_myth_ult_07",
-     "bear_myth_ult_08",
-     "bear_myth_ult_00",
-     "bear_myth_ult_00",
-     "bear_myth_ult_00"
-    ],
-    "durs": [
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.063,
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 10,
-     "sec": 0.14
-    },
-    "events": [
-     [
-      0.689,
-      "cast"
-     ],
-     [
-      0.699,
-      "hit"
-     ]
-    ]
-   },
+   "top": 27,
    "idle": {
     "frames": [
      "bear_myth_idle_00",
      "bear_myth_idle_01",
      "bear_myth_idle_02",
-     "bear_myth_idle_01",
+     "bear_myth_idle_03",
+     "bear_myth_idle_04",
+     "bear_myth_idle_05",
+     "bear_myth_idle_06",
+     "bear_myth_idle_07",
      "bear_myth_idle_00",
      "bear_myth_idle_01",
      "bear_myth_idle_02",
-     "bear_myth_idle_01",
-     "bear_myth_idle_00",
-     "bear_myth_idle_01",
-     "bear_myth_idle_02",
-     "bear_myth_idle_01",
-     "bear_myth_idle_00",
+     "bear_myth_idle_03",
+     "bear_myth_idle_04",
+     "bear_myth_idle_05",
+     "bear_myth_idle_06",
+     "bear_myth_idle_07",
+     "bear_myth_base_00",
      "bear_myth_blink_00",
      "bear_myth_blink_01",
      "bear_myth_blink_00"
     ],
     "durs": [
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.32,
-     0.24,
-     0.36,
-     0.24,
-     0.3,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.14,
+     0.12,
      0.05,
      0.09,
      0.05
@@ -517,16 +649,252 @@
      "bear_myth_walk_07"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
     ],
     "loop": true
+   },
+   "attack": {
+    "frames": [
+     "bear_myth_attack_00",
+     "bear_myth_attack_01",
+     "bear_myth_attack_02",
+     "bear_myth_attack_03",
+     "bear_myth_attack_04",
+     "bear_myth_attack_05",
+     "bear_myth_attack_06",
+     "bear_myth_attack_07",
+     "bear_myth_attack_08"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.1,
+     0.07,
+     0.06,
+     0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "bear_myth_attack_00",
+     "bear_myth_attack_01",
+     "bear_myth_attack_02",
+     "bear_myth_attack_03",
+     "bear_myth_attack_04",
+     "bear_myth_attack_05",
+     "bear_myth_attack_06",
+     "bear_myth_attack_07",
+     "bear_myth_attack_08"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.1,
+     0.07,
+     0.06,
+     0.06,
+     0.06
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "skill": {
+    "frames": [
+     "bear_myth_skill_00",
+     "bear_myth_skill_01",
+     "bear_myth_skill_02",
+     "bear_myth_skill_03",
+     "bear_myth_skill_04",
+     "bear_myth_skill_05",
+     "bear_myth_skill_06"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.22,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "events": [
+     [
+      0.29,
+      "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "bear_myth_skill_00",
+     "bear_myth_skill_01",
+     "bear_myth_skill_02",
+     "bear_myth_skill_03",
+     "bear_myth_skill_04",
+     "bear_myth_skill_05",
+     "bear_myth_skill_06"
+    ],
+    "durs": [
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.28600000000000003,
+     0.10400000000000001,
+     0.10400000000000001,
+     0.10400000000000001
+    ],
+    "events": [
+     [
+      0.362,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "bear_myth_hit_00",
+     "bear_myth_hit_01",
+     "bear_myth_hit_02",
+     "bear_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.08,
+     0.09
+    ]
+   },
+   "fall": {
+    "frames": [
+     "bear_myth_fall_00",
+     "bear_myth_fall_01",
+     "bear_myth_fall_02",
+     "bear_myth_fall_03",
+     "bear_myth_fall_04",
+     "bear_myth_fall_05",
+     "bear_myth_fall_06",
+     "bear_myth_fall_07",
+     "bear_myth_fall_08"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.6,
+     0.12,
+     0.12,
+     0.12
+    ]
+   },
+   "down": {
+    "frames": [
+     "bear_myth_fall_00",
+     "bear_myth_fall_01",
+     "bear_myth_fall_02",
+     "bear_myth_fall_03",
+     "bear_myth_fall_04",
+     "bear_myth_fall_05"
+    ],
+    "durs": [
+     0.06,
+     0.07,
+     0.07,
+     0.09,
+     0.07,
+     0.4
+    ],
+    "stay": true
+   },
+   "block": {
+    "frames": [
+     "bear_myth_block_00",
+     "bear_myth_block_01",
+     "bear_myth_block_02",
+     "bear_myth_block_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.36
+    ]
+   },
+   "victory": {
+    "frames": [
+     "bear_myth_victory_00",
+     "bear_myth_victory_01",
+     "bear_myth_victory_02",
+     "bear_myth_victory_03",
+     "bear_myth_victory_04",
+     "bear_myth_victory_05",
+     "bear_myth_victory_06",
+     "bear_myth_victory_07"
+    ],
+    "durs": [
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09,
+     0.09
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "bear_myth_victory_00",
+     "bear_myth_victory_01",
+     "bear_myth_victory_02",
+     "bear_myth_victory_03",
+     "bear_myth_victory_04",
+     "bear_myth_victory_05",
+     "bear_myth_victory_06",
+     "bear_myth_victory_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ]
    }
   }
  },

@@ -108,3 +108,36 @@ test('종 모이기 자리: 마릿수만큼, 풀밭 안, 종을 가리지 않고
     }
   }
 });
+
+test('무릉도원 상점(2026-12-06): 땅 3칸 더 · 계절 · 테마를 에센스로 사고, 테마 소품은 테마를 사야 놓음', () => {
+  const s = withStars(0); s.essence = 1000;
+  const g = G.gardenOf(s), c = G.gcfgGarden(D);
+  assert.equal(g.pages, 1); assert.equal(g.theme, 'garden'); assert.equal(g.season, 'spring');
+  for (let i = 0; i < 3; i++) assert.ok(G.buyPage(s, D).ok);
+  assert.equal(g.pages, 4); assert.equal(G.buyPage(s, D).reason, 'max');
+  assert.equal(s.essence, 1000 - c.pageCosts.reduce((a, b) => a + b, 0));
+  assert.equal(G.addProp(s, D, 'palm', 300, 500).reason, 'locked');
+  const e0 = s.essence;
+  assert.ok(G.useTheme(s, D, 'beach').bought); assert.equal(s.essence, e0 - c.themeCost); assert.equal(g.theme, 'beach');
+  assert.ok(G.addProp(s, D, 'palm', 300, 500).ok);
+  assert.ok(!G.useTheme(s, D, 'garden').bought); assert.equal(g.theme, 'garden');
+  assert.ok(G.useSeason(s, D, 'winter').bought); assert.equal(g.season, 'winter');
+  s.essence = 0;
+  assert.equal(G.useSeason(s, D, 'autumn').reason, 'essence'); assert.equal(g.season, 'winter');
+  // 하늘에 띄운 소품(나무 위 둥지)에서는 날아오르는 행동만
+  assert.equal(G.pickPropAct({ id: 'dog' }, 'nest', () => 0, () => true, true), null);
+  assert.equal(G.pickPropAct({ id: 'crow' }, 'nest', () => 0, () => true, true).act, 'brood');
+});
+
+test('무릉도원 테마마다 소품 배치가 따로(바꾸면 그 테마 배치로, 돌아오면 원래대로)', () => {
+  const s = withStars(0); s.essence = 1000;
+  assert.ok(G.addProp(s, D, 'peach', 300, 500).ok);
+  assert.ok(G.useTheme(s, D, 'beach').ok);
+  assert.equal(s.garden.props.length, 0);
+  assert.ok(G.addProp(s, D, 'palm', 400, 520).ok);
+  assert.ok(G.useTheme(s, D, 'garden').ok);
+  assert.deepEqual(s.garden.props.map((p) => p.id), ['peach']);
+  assert.ok(G.useTheme(s, D, 'beach').ok);
+  assert.deepEqual(s.garden.props.map((p) => p.id), ['palm']);
+  G.gardenOf(s); assert.deepEqual(s.garden.layouts.garden.map((p) => p.id), ['peach']);
+});

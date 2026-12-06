@@ -13,6 +13,8 @@ import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: �
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
 import { codexCardKey, codexCardPath, codexCardsForTab, codexBigCard, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../logic/codexCards.js';   // 도감 카드 그림 + 미발견 실루엣: 보이는 못 찾은 칸만 실루엣을 불러옴
+import { unlockAudio, playCodexSfx, warmSfx, BASE_ANIMAL_IDS } from './sfx.js';   // 큰 카드를 열 때 그 동물(키메라는 얼굴) 소리
+import { codexSfxName } from '../logic/codexSfx.js';
 
 const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
@@ -73,12 +75,19 @@ export default class CodexScene extends Phaser.Scene {
     tok.list.forEach((o) => { o.setTint?.(PAL.shade); if (o.type === 'Arc') o.setVisible(false); });
   }
 
+  /** 큰 카드(동물은 자세히)를 열 때 그 소리를 한 번. 없으면 조용히, 소리 오류가 카드를 막지 않음 */
+  playEntry(kind, id) {
+    try { playCodexSfx(codexSfxName(kind, id, this.data2)); } catch { /* 카드는 그대로 */ }
+  }
+
   create(d) {
     this.events.once('shutdown', () => { dropMotionSheets(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
     this.data2 = buildData(this.registry.get('raw'));
     migrateChimeraGrades(this.registry.get('save'), this.data2);
     this.save = this.registry.get('save');
     this.tab = d?.tab ?? 'units';
+    this.input.on('pointerdown', unlockAudio);   // 모바일·PWA: 첫 터치로 소리 잠금 해제
+    try { warmSfx(BASE_ANIMAL_IDS.map((id) => 'voice_' + id)); } catch { /* 미리 받기 실패해도 나중에 재생 */ }
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 640, 45, '도감', 36);
@@ -152,6 +161,7 @@ export default class CodexScene extends Phaser.Scene {
 
   /** 동물 한 마리의 도감 쪽: 사는 곳·먹이·천적, 먹이사슬 인연, 신화급 모습, 에센스로 정 붙이기. */
   showDetail(u) {
+    this.playEntry('unit', u.id);
     this.detail?.forEach((o) => o.destroy());
     const D = this.data2, S = this.save, T = D.tales ?? {}, objs = [];
     const add = (o) => { objs.push(o.setDepth?.(3002) ?? o); return o; };
@@ -248,6 +258,7 @@ export default class CodexScene extends Phaser.Scene {
 
   /** 신화급 자세히(7살도 알게): 큰 그림 · 성체 둘 → 신화급 그림식 · 나라 · 짧은 옛이야기 · 필살기(무엇을 도와주나) · 좋은 점/약한 점 */
   showMyth(u) {
+    this.playEntry('spirit', u.id);
     this.detail?.forEach((o) => o.destroy());
     const D = this.data2, T = D.tales ?? {}, objs = [];
     const add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
@@ -378,6 +389,7 @@ export default class CodexScene extends Phaser.Scene {
 
   /** 키메라 카드 크게 보기(2026-12-05 도감 카드): 큰 카드 · 이름 · 섞인 동물 · 설명 · 등급 */
   showChimera(r) {
+    this.playEntry('chimera', r.id);
     this.detail?.forEach((o) => o.destroy());
     const D = this.data2, S = this.save, objs = [];
     const add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
@@ -480,6 +492,7 @@ export default class CodexScene extends Phaser.Scene {
 
   /** 보스 큰 카드(2026-12-06): 왼쪽 카드 그림, 오른쪽 이름·설명. 카드를 못 불러오면 예전 초상화 */
   showBoss(e) {
+    this.playEntry('boss', e.id);
     this.detail?.forEach((o) => o.destroy());
     const objs = [], add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
     objs.push(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.8).setInteractive().setDepth(3000));

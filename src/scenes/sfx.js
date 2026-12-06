@@ -515,6 +515,43 @@ export function voiceLine(name, db = 0) {
   } catch { return false; }
 }
 
+/**
+ * 도감 전용 재생: 효과음 끄기를 따르고, 앞 소리를 끊은 뒤 하나만 낸다(voiceLine).
+ * 합성음으로 대신하지 않는다. 이름이 없거나 파일이 아직/없으면 false 로 조용히 넘어간다.
+ * 첫 터치 전 잠금이면 잠금을 풀고, 파일이 곧 도착하면 한 번 더 시도한다.
+ */
+export function playCodexSfx(name) {
+  if (!name) return false;
+  try {
+    unlockAudio();
+    if (muted) return false;
+    const c = ensure();
+    if (!c) { SFX_PLAYS.push(name); return false; }   // Node 시험: 호출만 기록
+    const go = () => { if (!muted) voiceLine(name); };
+    if (c.state === 'suspended') {
+      c.resume()?.then?.(() => tryCodexPlay(name, go)).catch?.(() => {});
+      return false;
+    }
+    return tryCodexPlay(name, go);
+  } catch { return false; }
+}
+
+function tryCodexPlay(name, go) {
+  loadAll();
+  if (pickBuffer(name)) { go(); return true; }
+  const d = SFX_MAP[name] || SOUND_FILES[name];
+  if (!d?.files?.length) return false;   // 매핑 없음 → 조용히
+  const t0 = ctx.currentTime;
+  const tick = () => {
+    if (muted) return;
+    if (pickBuffer(name)) { go(); return; }
+    if (ctx.currentTime - t0 > 2) return;
+    setTimeout(tick, 50);
+  };
+  setTimeout(tick, 30);
+  return false;
+}
+
 /** 곧 쓸 소리 파일을 미리 받아 둠(첫 울음이 대신 소리로 나지 않게). 소리를 내지는 않음 */
 export function warmSfx(names) {
   try { if (!ensure()) return; loadAll(); for (const n of names ?? []) { const m = SFX_MAP[n]; if (m) for (const f of m.files) loadQ.want(f, true); } } catch { /* 못 받아도 대신 소리 */ }

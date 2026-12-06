@@ -70,7 +70,8 @@ test('bgm: 음량은 효과음보다 작은 값이고 config 에 있음', () => 
 
 test('bgm: 장면별로 고르는 곡', () => {
   applyBgmConfig(map, cfg.bgm);
-  for (const k of ['Title', 'StageSelect', 'Codex', 'Unlock', 'Talent', 'Deck', 'Duel', 'Garden']) assert.equal(musicForScene(k, {}).track, 'title', k);
+  for (const k of ['Title', 'StageSelect', 'Codex', 'Unlock', 'Talent', 'Deck', 'Duel']) assert.equal(musicForScene(k, {}).track, 'title', k);
+  assert.equal(musicForScene('Garden', {}), null);   // 무릉도원은 테마 곡을 장면이 직접 틂
   assert.equal(musicForScene('Gauntlet', { stageId: 'stage-5' }).track, 'stage-5');
   assert.equal(musicForScene('Gauntlet', {}).track, 'forest-1');
   assert.equal(musicForScene('Gauntlet', { endless: true }).track, 'forest-1');

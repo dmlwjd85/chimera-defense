@@ -1,0 +1,16 @@
+{
+  "note": "도감에서 큰 카드(동물은 자세히)를 열 때 나는 소리. 새 파일을 만들지 않고 이미 있는 울음(voice_<종>)과 보스 등장(vo_<id>_enter)을 연결한다. 칸이 없거나 파일이 없으면 조용히 넘어간다.",
+  "unitCryPrefix": "voice_",
+  "bossEnterPrefix": "vo_",
+  "bossEnterSuffix": "_enter",
+  "chimeraHead": {
+    "cheese_thief": "fox",
+    "bear_tiger": "tiger",
+    "wolf_in_sheep": "wolf",
+    "jackalope": "rabbit",
+    "thunderbird": "eagle",
+    "phoenix": "rooster",
+    "bullfrog": "frog"
+  },
+  "chimeraHeadSource": "이야기 키메라 7종은 레시피에 머리 칸이 없어서, 도감 큰 카드 그림의 얼굴로 정했다. 자동 키메라(auto_*)는 기본으로 레시피 look(더 센 쪽). 이름에 재료 동물 이름이 하나만 들어 있으면 그 동물이 얼굴이다. 이름이 둘을 가리키거나 하나도 없으면 look을 쓴다."
+}

@@ -1,11 +1,11 @@
 {
- "note": "새 산군(네 발 주황 호랑이·금빛 불꽃 갈기) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-tiger.png)에서, 걷기 = PixelLab(원본을 첫 장으로) 1204안. 공격·맞기·쓰러짐은 아직 그리지 않아 코드 대체 동작(대기 장으로 내딛기·움찔·가라앉기). 만든 도구 tools/build_sangun_v2.py. 예전 의인화 시트: assets/dotm/tiger_spirit.png + art-src/backup/tiger_spirit_anthro_dotjson_20261206/",
+ "note": "새 산군(네 발 주황 호랑이·금빛 불꽃 갈기) 동작 도트 v2. 대기·숨쉬기·깜빡임 = 제미나이 도트 원본(art-src/gemini_dot/spirit-tiger.png)에서, 걷기 = PixelLab(원본을 첫 장으로) 1204안. 공격(기본·기본2·기술 같은 그림) = PixelLab 덮치며 앞발 할퀴기 2102안. 맞기·쓰러짐은 아직 그리지 않아 코드 대체 동작(움찔·가라앉기). 만든 도구 tools/build_sangun_v2.py. 예전 의인화 시트: assets/dotm/tiger_spirit.png + art-src/backup/tiger_spirit_anthro_dotjson_20261206/",
  "species": "tiger_spirit",
  "sheet": "dot-m-tiger_spirit_v2",
  "file": "assets/dotm/tiger_spirit_v2.png",
- "frameW": 106,
- "frameH": 98,
- "foot": 96,
+ "frameW": 134,
+ "frameH": 99,
+ "foot": 97,
  "cols": 1,
  "anchorX": 54,
  "palette": [
@@ -28,7 +28,7 @@
  ],
  "rects": {
   "tiger_myth_idle_00": [
-   206,
+   308,
    0,
    102,
    96,
@@ -36,7 +36,7 @@
    -96
   ],
   "tiger_myth_idle_01": [
-   0,
+   102,
    0,
    102,
    97,
@@ -44,7 +44,7 @@
    -97
   ],
   "tiger_myth_idle_02": [
-   103,
+   205,
    0,
    102,
    97,
@@ -52,7 +52,7 @@
    -97
   ],
   "tiger_myth_blink_00": [
-   309,
+   411,
    0,
    102,
    96,
@@ -60,7 +60,7 @@
    -96
   ],
   "tiger_myth_blink_01": [
-   412,
+   514,
    0,
    102,
    96,
@@ -68,7 +68,7 @@
    -96
   ],
   "tiger_myth_walk_00": [
-   515,
+   617,
    0,
    102,
    96,
@@ -76,52 +76,108 @@
    -96
   ],
   "tiger_myth_walk_01": [
-   721,
-   0,
+   114,
+   99,
    103,
    95,
    -52,
    -95
   ],
   "tiger_myth_walk_02": [
-   825,
-   0,
+   218,
+   99,
    102,
    95,
    -51,
    -95
   ],
   "tiger_myth_walk_03": [
-   207,
-   98,
+   528,
+   99,
    103,
    94,
    -51,
    -94
   ],
   "tiger_myth_walk_04": [
-   0,
-   98,
+   321,
+   99,
    101,
    95,
    -50,
    -95
   ],
   "tiger_myth_walk_05": [
-   102,
-   98,
+   423,
+   99,
    104,
    95,
    -54,
    -95
   ],
   "tiger_myth_walk_06": [
-   618,
+   720,
    0,
    102,
    96,
    -52,
    -96
+  ],
+  "tiger_myth_attack_00": [
+   823,
+   0,
+   102,
+   96,
+   -51,
+   -96
+  ],
+  "tiger_myth_attack_01": [
+   0,
+   0,
+   101,
+   98,
+   -49,
+   -98
+  ],
+  "tiger_myth_attack_02": [
+   0,
+   99,
+   113,
+   96,
+   -49,
+   -96
+  ],
+  "tiger_myth_attack_03": [
+   738,
+   99,
+   124,
+   91,
+   -48,
+   -91
+  ],
+  "tiger_myth_attack_04": [
+   0,
+   196,
+   124,
+   85,
+   -44,
+   -85
+  ],
+  "tiger_myth_attack_05": [
+   863,
+   99,
+   109,
+   91,
+   -45,
+   -91
+  ],
+  "tiger_myth_attack_06": [
+   632,
+   99,
+   105,
+   93,
+   -50,
+   -93
   ]
  },
  "frames": [
@@ -136,7 +192,14 @@
   "tiger_myth_walk_03",
   "tiger_myth_walk_04",
   "tiger_myth_walk_05",
-  "tiger_myth_walk_06"
+  "tiger_myth_walk_06",
+  "tiger_myth_attack_00",
+  "tiger_myth_attack_01",
+  "tiger_myth_attack_02",
+  "tiger_myth_attack_03",
+  "tiger_myth_attack_04",
+  "tiger_myth_attack_05",
+  "tiger_myth_attack_06"
  ],
  "standing": [
   "tiger_myth_idle_00",
@@ -151,7 +214,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 0,
+   "top": 1,
    "idle": {
     "frames": [
      "tiger_myth_idle_00",
@@ -193,34 +256,33 @@
    },
    "attack": {
     "frames": [
-     "tiger_myth_idle_00",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_00"
+     "tiger_myth_attack_00",
+     "tiger_myth_attack_01",
+     "tiger_myth_attack_02",
+     "tiger_myth_attack_03",
+     "tiger_myth_attack_04",
+     "tiger_myth_attack_05",
+     "tiger_myth_attack_06"
     ],
     "durs": [
-     0.12,
-     0.12,
+     0.06,
+     0.06,
+     0.06,
+     0.1,
      0.07,
-     0.11,
-     0.2,
-     0.28
+     0.05,
+     0.05
     ],
     "hold": {
-     "frame": 3,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.31,
+      0.291,
       "hit"
      ]
-    ],
-    "fx": {
-     "lunge": 4
-    }
+    ]
    },
    "move": {
     "frames": [
@@ -245,65 +307,63 @@
    },
    "attack2": {
     "frames": [
-     "tiger_myth_idle_00",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_00"
+     "tiger_myth_attack_00",
+     "tiger_myth_attack_01",
+     "tiger_myth_attack_02",
+     "tiger_myth_attack_03",
+     "tiger_myth_attack_04",
+     "tiger_myth_attack_05",
+     "tiger_myth_attack_06"
     ],
     "durs": [
-     0.12,
-     0.12,
+     0.06,
+     0.06,
+     0.06,
+     0.1,
      0.07,
-     0.11,
-     0.2,
-     0.28
+     0.05,
+     0.05
     ],
     "hold": {
-     "frame": 3,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.31,
+      0.291,
       "hit"
      ]
-    ],
-    "fx": {
-     "lunge": 4
-    }
+    ]
    },
    "skill": {
     "frames": [
-     "tiger_myth_idle_00",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_02",
-     "tiger_myth_idle_01",
-     "tiger_myth_idle_00"
+     "tiger_myth_attack_00",
+     "tiger_myth_attack_01",
+     "tiger_myth_attack_02",
+     "tiger_myth_attack_03",
+     "tiger_myth_attack_04",
+     "tiger_myth_attack_05",
+     "tiger_myth_attack_06"
     ],
     "durs": [
-     0.12,
-     0.12,
+     0.06,
+     0.06,
+     0.06,
+     0.1,
      0.07,
-     0.11,
-     0.2,
-     0.28
+     0.05,
+     0.05
     ],
     "hold": {
-     "frame": 3,
+     "frame": 4,
      "sec": 0.09
     },
     "events": [
      [
-      0.31,
+      0.291,
       "cast"
      ]
-    ],
-    "fx": {
-     "lunge": 4
-    }
+    ]
    }
   }
  },

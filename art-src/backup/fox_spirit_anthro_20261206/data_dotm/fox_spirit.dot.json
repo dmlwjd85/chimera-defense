@@ -1,0 +1,957 @@
+{
+ "note": "fox 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "fox_spirit",
+ "sheet": "dot-m-fox_spirit",
+ "file": "assets/dotm/fox_spirit.png",
+ "frameW": 134,
+ "frameH": 136,
+ "foot": 134,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#14042b",
+  "#291a1f",
+  "#42bdef",
+  "#4b7bb4",
+  "#5c4941",
+  "#87bfe9",
+  "#a78a76",
+  "#b9823d",
+  "#ceb7a9",
+  "#d08a8f",
+  "#d4e3ed",
+  "#e5a8a9",
+  "#f0c16a",
+  "#f9f5ef",
+  "#faf2e5",
+  "#fbc6bd"
+ ],
+ "rects": {
+  "fox_myth_a1_00": [
+   1947,
+   136,
+   96,
+   103,
+   -48,
+   -103
+  ],
+  "fox_myth_a1_01": [
+   804,
+   242,
+   98,
+   102,
+   -48,
+   -103
+  ],
+  "fox_myth_a1_02": [
+   0,
+   136,
+   101,
+   105,
+   -46,
+   -106
+  ],
+  "fox_myth_a1_03": [
+   1078,
+   0,
+   97,
+   106,
+   -46,
+   -107
+  ],
+  "fox_myth_a1_04": [
+   102,
+   136,
+   96,
+   105,
+   -46,
+   -107
+  ],
+  "fox_myth_a1_05": [
+   0,
+   242,
+   95,
+   103,
+   -47,
+   -104
+  ],
+  "fox_myth_a1_06": [
+   1398,
+   242,
+   91,
+   101,
+   -48,
+   -102
+  ],
+  "fox_myth_a1_07": [
+   96,
+   242,
+   87,
+   103,
+   -48,
+   -103
+  ],
+  "fox_myth_a2_00": [
+   184,
+   242,
+   92,
+   103,
+   -46,
+   -103
+  ],
+  "fox_myth_a2_01": [
+   903,
+   242,
+   94,
+   102,
+   -46,
+   -103
+  ],
+  "fox_myth_a2_02": [
+   277,
+   242,
+   123,
+   103,
+   -46,
+   -104
+  ],
+  "fox_myth_a2_03": [
+   998,
+   242,
+   118,
+   102,
+   -47,
+   -103
+  ],
+  "fox_myth_a2_04": [
+   401,
+   242,
+   112,
+   103,
+   -47,
+   -104
+  ],
+  "fox_myth_a2_05": [
+   199,
+   136,
+   107,
+   105,
+   -46,
+   -106
+  ],
+  "fox_myth_a2_06": [
+   307,
+   136,
+   102,
+   105,
+   -46,
+   -106
+  ],
+  "fox_myth_a2_07": [
+   410,
+   136,
+   100,
+   105,
+   -47,
+   -105
+  ],
+  "fox_myth_down_00": [
+   1490,
+   242,
+   96,
+   101,
+   -46,
+   -102
+  ],
+  "fox_myth_down_01": [
+   1774,
+   242,
+   97,
+   99,
+   -45,
+   -100
+  ],
+  "fox_myth_down_02": [
+   263,
+   346,
+   96,
+   98,
+   -46,
+   -99
+  ],
+  "fox_myth_down_03": [
+   445,
+   346,
+   96,
+   97,
+   -49,
+   -97
+  ],
+  "fox_myth_down_04": [
+   657,
+   346,
+   92,
+   88,
+   -53,
+   -89
+  ],
+  "fox_myth_down_05": [
+   750,
+   346,
+   101,
+   82,
+   -57,
+   -82
+  ],
+  "fox_myth_el_00": [
+   1176,
+   0,
+   98,
+   106,
+   -49,
+   -106
+  ],
+  "fox_myth_el_01": [
+   197,
+   0,
+   96,
+   114,
+   -49,
+   -114
+  ],
+  "fox_myth_el_02": [
+   0,
+   0,
+   95,
+   135,
+   -48,
+   -135
+  ],
+  "fox_myth_el_03": [
+   96,
+   0,
+   100,
+   115,
+   -51,
+   -115
+  ],
+  "fox_myth_el_04": [
+   294,
+   0,
+   95,
+   110,
+   -48,
+   -110
+  ],
+  "fox_myth_el_05": [
+   1275,
+   0,
+   93,
+   106,
+   -48,
+   -106
+  ],
+  "fox_myth_el_06": [
+   1187,
+   136,
+   96,
+   104,
+   -48,
+   -104
+  ],
+  "fox_myth_el_07": [
+   514,
+   242,
+   95,
+   103,
+   -47,
+   -103
+  ],
+  "fox_myth_hit_00": [
+   1587,
+   242,
+   94,
+   101,
+   -45,
+   -102
+  ],
+  "fox_myth_hit_01": [
+   1872,
+   242,
+   96,
+   99,
+   -47,
+   -100
+  ],
+  "fox_myth_hit_02": [
+   511,
+   136,
+   96,
+   105,
+   -49,
+   -106
+  ],
+  "fox_myth_hit_03": [
+   1369,
+   0,
+   98,
+   106,
+   -52,
+   -107
+  ],
+  "fox_myth_idle_00": [
+   610,
+   242,
+   96,
+   103,
+   -47,
+   -103
+  ],
+  "fox_myth_idle_01": [
+   1117,
+   242,
+   96,
+   102,
+   -47,
+   -102
+  ],
+  "fox_myth_idle_02": [
+   707,
+   242,
+   96,
+   103,
+   -47,
+   -103
+  ],
+  "fox_myth_idle_03": [
+   1284,
+   136,
+   95,
+   104,
+   -47,
+   -104
+  ],
+  "fox_myth_leap_00": [
+   1468,
+   0,
+   98,
+   106,
+   -49,
+   -106
+  ],
+  "fox_myth_leap_01": [
+   390,
+   0,
+   101,
+   110,
+   -52,
+   -120
+  ],
+  "fox_myth_leap_02": [
+   588,
+   0,
+   102,
+   107,
+   -53,
+   -130
+  ],
+  "fox_myth_leap_03": [
+   1567,
+   0,
+   101,
+   106,
+   -54,
+   -133
+  ],
+  "fox_myth_leap_04": [
+   1669,
+   0,
+   98,
+   106,
+   -51,
+   -129
+  ],
+  "fox_myth_leap_05": [
+   691,
+   0,
+   96,
+   107,
+   -48,
+   -119
+  ],
+  "fox_myth_leap_06": [
+   492,
+   0,
+   95,
+   108,
+   -46,
+   -110
+  ],
+  "fox_myth_leap_07": [
+   1768,
+   0,
+   95,
+   106,
+   -46,
+   -106
+  ],
+  "fox_myth_ult_00": [
+   1380,
+   136,
+   94,
+   104,
+   -45,
+   -104
+  ],
+  "fox_myth_ult_01": [
+   1475,
+   136,
+   94,
+   104,
+   -44,
+   -104
+  ],
+  "fox_myth_ult_02": [
+   608,
+   136,
+   94,
+   105,
+   -44,
+   -105
+  ],
+  "fox_myth_ult_03": [
+   703,
+   136,
+   95,
+   105,
+   -45,
+   -105
+  ],
+  "fox_myth_ult_04": [
+   799,
+   136,
+   95,
+   105,
+   -45,
+   -105
+  ],
+  "fox_myth_ult_05": [
+   895,
+   136,
+   97,
+   105,
+   -47,
+   -105
+  ],
+  "fox_myth_ult_06": [
+   1570,
+   136,
+   98,
+   104,
+   -50,
+   -104
+  ],
+  "fox_myth_ult_07": [
+   1214,
+   242,
+   96,
+   102,
+   -52,
+   -102
+  ],
+  "fox_myth_ult_08": [
+   1682,
+   242,
+   91,
+   100,
+   -50,
+   -100
+  ],
+  "fox_myth_ult_09": [
+   0,
+   346,
+   87,
+   99,
+   -48,
+   -99
+  ],
+  "fox_myth_ult_10": [
+   88,
+   346,
+   86,
+   99,
+   -47,
+   -99
+  ],
+  "fox_myth_ult_11": [
+   175,
+   346,
+   87,
+   99,
+   -48,
+   -99
+  ],
+  "fox_myth_ult_12": [
+   1311,
+   242,
+   86,
+   102,
+   -48,
+   -102
+  ],
+  "fox_myth_ult_13": [
+   1669,
+   136,
+   85,
+   104,
+   -48,
+   -104
+  ],
+  "fox_myth_ult_14": [
+   360,
+   346,
+   84,
+   98,
+   -46,
+   -99
+  ],
+  "fox_myth_ult_15": [
+   542,
+   346,
+   114,
+   97,
+   -45,
+   -98
+  ],
+  "fox_myth_walk_00": [
+   993,
+   136,
+   96,
+   105,
+   -47,
+   -106
+  ],
+  "fox_myth_walk_01": [
+   788,
+   0,
+   96,
+   107,
+   -47,
+   -108
+  ],
+  "fox_myth_walk_02": [
+   1864,
+   0,
+   95,
+   106,
+   -47,
+   -107
+  ],
+  "fox_myth_walk_03": [
+   1755,
+   136,
+   95,
+   104,
+   -47,
+   -104
+  ],
+  "fox_myth_walk_04": [
+   1090,
+   136,
+   96,
+   105,
+   -47,
+   -105
+  ],
+  "fox_myth_walk_05": [
+   885,
+   0,
+   96,
+   107,
+   -47,
+   -107
+  ],
+  "fox_myth_walk_06": [
+   982,
+   0,
+   95,
+   107,
+   -47,
+   -107
+  ],
+  "fox_myth_walk_07": [
+   1851,
+   136,
+   95,
+   104,
+   -47,
+   -104
+  ]
+ },
+ "frames": [
+  "fox_myth_a1_00",
+  "fox_myth_a1_01",
+  "fox_myth_a1_02",
+  "fox_myth_a1_03",
+  "fox_myth_a1_04",
+  "fox_myth_a1_05",
+  "fox_myth_a1_06",
+  "fox_myth_a1_07",
+  "fox_myth_a2_00",
+  "fox_myth_a2_01",
+  "fox_myth_a2_02",
+  "fox_myth_a2_03",
+  "fox_myth_a2_04",
+  "fox_myth_a2_05",
+  "fox_myth_a2_06",
+  "fox_myth_a2_07",
+  "fox_myth_down_00",
+  "fox_myth_down_01",
+  "fox_myth_down_02",
+  "fox_myth_down_03",
+  "fox_myth_down_04",
+  "fox_myth_down_05",
+  "fox_myth_el_00",
+  "fox_myth_el_01",
+  "fox_myth_el_02",
+  "fox_myth_el_03",
+  "fox_myth_el_04",
+  "fox_myth_el_05",
+  "fox_myth_el_06",
+  "fox_myth_el_07",
+  "fox_myth_hit_00",
+  "fox_myth_hit_01",
+  "fox_myth_hit_02",
+  "fox_myth_hit_03",
+  "fox_myth_idle_00",
+  "fox_myth_idle_01",
+  "fox_myth_idle_02",
+  "fox_myth_idle_03",
+  "fox_myth_leap_00",
+  "fox_myth_leap_01",
+  "fox_myth_leap_02",
+  "fox_myth_leap_03",
+  "fox_myth_leap_04",
+  "fox_myth_leap_05",
+  "fox_myth_leap_06",
+  "fox_myth_leap_07",
+  "fox_myth_ult_00",
+  "fox_myth_ult_01",
+  "fox_myth_ult_02",
+  "fox_myth_ult_03",
+  "fox_myth_ult_04",
+  "fox_myth_ult_05",
+  "fox_myth_ult_06",
+  "fox_myth_ult_07",
+  "fox_myth_ult_08",
+  "fox_myth_ult_09",
+  "fox_myth_ult_10",
+  "fox_myth_ult_11",
+  "fox_myth_ult_12",
+  "fox_myth_ult_13",
+  "fox_myth_ult_14",
+  "fox_myth_ult_15",
+  "fox_myth_walk_00",
+  "fox_myth_walk_01",
+  "fox_myth_walk_02",
+  "fox_myth_walk_03",
+  "fox_myth_walk_04",
+  "fox_myth_walk_05",
+  "fox_myth_walk_06",
+  "fox_myth_walk_07"
+ ],
+ "standing": [
+  "fox_myth_idle_00",
+  "fox_myth_idle_01",
+  "fox_myth_idle_02",
+  "fox_myth_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "myth": {
+   "top": 31,
+   "attack": {
+    "frames": [
+     "fox_myth_a1_00",
+     "fox_myth_a1_01",
+     "fox_myth_a1_02",
+     "fox_myth_a1_03",
+     "fox_myth_a1_04",
+     "fox_myth_a1_05",
+     "fox_myth_a1_06",
+     "fox_myth_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "fox_myth_a2_00",
+     "fox_myth_a2_01",
+     "fox_myth_a2_02",
+     "fox_myth_a2_03",
+     "fox_myth_a2_04",
+     "fox_myth_a2_05",
+     "fox_myth_a2_06",
+     "fox_myth_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "fox_myth_down_00",
+     "fox_myth_down_01",
+     "fox_myth_down_02",
+     "fox_myth_down_03",
+     "fox_myth_down_04",
+     "fox_myth_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "fox_myth_el_00",
+     "fox_myth_el_01",
+     "fox_myth_el_02",
+     "fox_myth_el_03",
+     "fox_myth_el_04",
+     "fox_myth_el_05",
+     "fox_myth_el_06",
+     "fox_myth_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "fox_myth_hit_00",
+     "fox_myth_hit_01",
+     "fox_myth_hit_02",
+     "fox_myth_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "fox_myth_idle_00",
+     "fox_myth_idle_01",
+     "fox_myth_idle_02",
+     "fox_myth_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "leap": {
+    "frames": [
+     "fox_myth_leap_00",
+     "fox_myth_leap_01",
+     "fox_myth_leap_02",
+     "fox_myth_leap_03",
+     "fox_myth_leap_04",
+     "fox_myth_leap_05",
+     "fox_myth_leap_06",
+     "fox_myth_leap_07"
+    ],
+    "durs": [
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07,
+     0.07
+    ]
+   },
+   "ult": {
+    "frames": [
+     "fox_myth_ult_00",
+     "fox_myth_ult_01",
+     "fox_myth_ult_02",
+     "fox_myth_ult_03",
+     "fox_myth_ult_04",
+     "fox_myth_ult_05",
+     "fox_myth_ult_06",
+     "fox_myth_ult_07",
+     "fox_myth_ult_08",
+     "fox_myth_ult_09",
+     "fox_myth_ult_10",
+     "fox_myth_ult_11",
+     "fox_myth_ult_12",
+     "fox_myth_ult_13",
+     "fox_myth_ult_14",
+     "fox_myth_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "fox_myth_walk_00",
+     "fox_myth_walk_01",
+     "fox_myth_walk_02",
+     "fox_myth_walk_03",
+     "fox_myth_walk_04",
+     "fox_myth_walk_05",
+     "fox_myth_walk_06",
+     "fox_myth_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "fox_myth_down_00",
+     "fox_myth_down_01",
+     "fox_myth_down_02",
+     "fox_myth_down_03",
+     "fox_myth_down_04",
+     "fox_myth_down_05",
+     "fox_myth_down_04",
+     "fox_myth_down_03",
+     "fox_myth_down_02",
+     "fox_myth_down_01",
+     "fox_myth_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "spirit": {
+   "set": "myth",
+   "scale": 0.5
+  }
+ }
+}

@@ -3,46 +3,46 @@
  "motions": {
   "adult_a1": {
    "n": 8,
-   "max|h%|": 4.5,
+   "max|h%|": 83.7,
    "foot±": 0
   },
   "adult_down": {
-   "n": 6,
-   "max|h%|": 47.2,
+   "n": 7,
+   "max|h%|": 46.7,
    "foot±": 2
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 83.1,
+   "max|h%|": 52.2,
    "foot±": 0
   },
   "adult_hit": {
-   "n": 3,
-   "max|h%|": 3.4,
+   "n": 4,
+   "max|h%|": 46.7,
    "foot±": 0
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 3.4,
+   "max|h%|": 1.1,
    "foot±": 0
   },
   "adult_walk": {
-   "n": 8,
-   "max|h%|": 2.2,
+   "n": 6,
+   "max|h%|": 1.1,
    "foot±": 1
   }
  },
  "main": {
   "sheet": [
    2048,
-   253
+   262
   ],
   "box": [
-   126,
-   165
+   135,
+   170
   ],
   "frames": 37,
   "colors": 16,
-  "px": 518144
+  "px": 536576
  }
 }

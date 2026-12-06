@@ -1,5 +1,5 @@
 {
- "note": "en_boss_witch_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "en_boss_witch_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py 2026-12-06 새 컷 모습에 맞춘 새 그림(PixelLab), 칸 규격·장 수는 예전 값 유지.",
  "species": "en_boss_witch_t2",
  "sheet": "dot-m-en_boss_witch_t2",
  "file": "assets/dotm/en_boss_witch_t2.png",
@@ -9,223 +9,223 @@
  "cols": 1,
  "anchorX": 71,
  "palette": [
-  "#070308",
-  "#0e0a13",
+  "#090208",
+  "#150812",
   "#291a1f",
-  "#353038",
-  "#4a3949",
-  "#561a32",
-  "#565b30",
-  "#644254",
-  "#735562",
-  "#761e3b",
-  "#7f8349",
-  "#898685",
-  "#9e6572",
-  "#a7a387",
-  "#cbbd97",
-  "#dbd3c8"
+  "#40422a",
+  "#4c2d2b",
+  "#603f2b",
+  "#694949",
+  "#714f32",
+  "#7d1928",
+  "#826240",
+  "#9a6466",
+  "#a87d47",
+  "#ac1829",
+  "#bb9e76",
+  "#e52b28",
+  "#eddda0"
  ],
  "rects": {
   "en_boss_witch_t2_adult_a1_00": [
-   647,
+   847,
    0,
-   107,
-   99,
-   -54,
-   -99
+   105,
+   119,
+   -51,
+   -119
   ],
   "en_boss_witch_t2_adult_a1_01": [
-   1094,
+   1704,
    0,
-   113,
-   97,
-   -52,
-   -97
+   110,
+   115,
+   -50,
+   -115
   ],
   "en_boss_witch_t2_adult_a1_02": [
-   1437,
-   0,
-   120,
-   95,
-   -53,
-   -95
-  ],
-  "en_boss_witch_t2_adult_a1_03": [
-   1667,
-   0,
-   123,
-   94,
-   -54,
-   -94
-  ],
-  "en_boss_witch_t2_adult_a1_04": [
-   1791,
-   0,
-   123,
-   94,
-   -54,
-   -94
-  ],
-  "en_boss_witch_t2_adult_a1_05": [
-   1915,
-   0,
-   122,
-   94,
-   -54,
-   -94
-  ],
-  "en_boss_witch_t2_adult_a1_06": [
-   1317,
-   0,
-   119,
-   96,
-   -52,
-   -96
-  ],
-  "en_boss_witch_t2_adult_a1_07": [
-   755,
-   0,
-   120,
-   99,
-   -54,
-   -99
-  ],
-  "en_boss_witch_t2_adult_down_00": [
-   1558,
-   0,
-   108,
-   95,
-   -53,
-   -96
-  ],
-  "en_boss_witch_t2_adult_down_01": [
-   0,
-   161,
-   107,
-   94,
-   -51,
-   -94
-  ],
-  "en_boss_witch_t2_adult_down_02": [
-   108,
-   161,
-   111,
-   93,
-   -52,
-   -93
-  ],
-  "en_boss_witch_t2_adult_down_03": [
-   220,
-   161,
-   110,
-   91,
-   -51,
-   -91
-  ],
-  "en_boss_witch_t2_adult_down_04": [
-   331,
-   161,
-   115,
-   82,
-   -52,
-   -82
-  ],
-  "en_boss_witch_t2_adult_down_05": [
-   447,
-   161,
-   135,
-   64,
-   -65,
-   -64
-  ],
-  "en_boss_witch_t2_adult_down_06": [
-   583,
-   161,
-   144,
-   54,
-   -71,
-   -53
-  ],
-  "en_boss_witch_t2_adult_down_07": [
-   728,
-   161,
-   141,
-   53,
-   -71,
-   -52
-  ],
-  "en_boss_witch_t2_adult_el_00": [
    105,
    0,
-   104,
-   158,
-   -61,
-   -158
+   132,
+   157,
+   -79,
+   -157
+  ],
+  "en_boss_witch_t2_adult_a1_03": [
+   107,
+   161,
+   136,
+   102,
+   -88,
+   -102
+  ],
+  "en_boss_witch_t2_adult_a1_04": [
+   460,
+   161,
+   129,
+   100,
+   -82,
+   -100
+  ],
+  "en_boss_witch_t2_adult_a1_05": [
+   590,
+   161,
+   111,
+   100,
+   -74,
+   -100
+  ],
+  "en_boss_witch_t2_adult_a1_06": [
+   244,
+   161,
+   93,
+   102,
+   -55,
+   -102
+  ],
+  "en_boss_witch_t2_adult_a1_07": [
+   1171,
+   0,
+   101,
+   118,
+   -54,
+   -118
+  ],
+  "en_boss_witch_t2_adult_down_00": [
+   1491,
+   0,
+   106,
+   116,
+   -54,
+   -116
+  ],
+  "en_boss_witch_t2_adult_down_01": [
+   1815,
+   0,
+   105,
+   115,
+   -56,
+   -115
+  ],
+  "en_boss_witch_t2_adult_down_02": [
+   1921,
+   0,
+   105,
+   113,
+   -54,
+   -113
+  ],
+  "en_boss_witch_t2_adult_down_03": [
+   0,
+   161,
+   106,
+   107,
+   -53,
+   -107
+  ],
+  "en_boss_witch_t2_adult_down_04": [
+   338,
+   161,
+   121,
+   101,
+   -53,
+   -99
+  ],
+  "en_boss_witch_t2_adult_el_00": [
+   641,
+   0,
+   99,
+   136,
+   -50,
+   -136
   ],
   "en_boss_witch_t2_adult_el_01": [
+   440,
+   0,
+   96,
+   146,
+   -48,
+   -146
+  ],
+  "en_boss_witch_t2_adult_el_02": [
+   238,
+   0,
+   99,
+   149,
+   -49,
+   -149
+  ],
+  "en_boss_witch_t2_adult_el_03": [
    0,
    0,
    104,
    160,
-   -61,
+   -51,
    -160
   ],
-  "en_boss_witch_t2_adult_el_02": [
-   210,
+  "en_boss_witch_t2_adult_el_04": [
+   338,
+   0,
+   101,
+   148,
+   -50,
+   -148
+  ],
+  "en_boss_witch_t2_adult_el_05": [
+   537,
    0,
    103,
-   150,
-   -61,
-   -150
+   139,
+   -52,
+   -139
   ],
-  "en_boss_witch_t2_adult_el_03": [
-   314,
+  "en_boss_witch_t2_adult_el_06": [
+   741,
    0,
-   111,
-   123,
-   -57,
-   -123
+   105,
+   125,
+   -55,
+   -125
   ],
-  "en_boss_witch_t2_adult_el_04": [
-   426,
+  "en_boss_witch_t2_adult_el_07": [
+   1598,
    0,
-   111,
-   100,
-   -54,
-   -100
+   105,
+   116,
+   -56,
+   -116
   ],
   "en_boss_witch_t2_adult_idle_00": [
-   876,
+   1273,
    0,
    108,
-   99,
+   118,
    -54,
-   -99
+   -118
   ],
   "en_boss_witch_t2_adult_idle_01": [
-   1208,
+   953,
    0,
    108,
-   97,
+   119,
    -54,
-   -97
+   -119
   ],
   "en_boss_witch_t2_adult_idle_02": [
-   985,
+   1062,
    0,
    108,
-   99,
+   119,
    -54,
-   -99
+   -119
   ],
   "en_boss_witch_t2_adult_idle_03": [
-   538,
+   1382,
    0,
    108,
-   100,
+   118,
    -54,
-   -100
+   -118
   ]
  },
  "frames": [
@@ -242,14 +242,14 @@
   "en_boss_witch_t2_adult_down_02",
   "en_boss_witch_t2_adult_down_03",
   "en_boss_witch_t2_adult_down_04",
-  "en_boss_witch_t2_adult_down_05",
-  "en_boss_witch_t2_adult_down_06",
-  "en_boss_witch_t2_adult_down_07",
   "en_boss_witch_t2_adult_el_00",
   "en_boss_witch_t2_adult_el_01",
   "en_boss_witch_t2_adult_el_02",
   "en_boss_witch_t2_adult_el_03",
   "en_boss_witch_t2_adult_el_04",
+  "en_boss_witch_t2_adult_el_05",
+  "en_boss_witch_t2_adult_el_06",
+  "en_boss_witch_t2_adult_el_07",
   "en_boss_witch_t2_adult_idle_00",
   "en_boss_witch_t2_adult_idle_01",
   "en_boss_witch_t2_adult_idle_02",
@@ -267,7 +267,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 60,
+   "top": 41,
    "attack": {
     "frames": [
      "en_boss_witch_t2_adult_a1_00",
@@ -280,11 +280,11 @@
      "en_boss_witch_t2_adult_a1_07"
     ],
     "durs": [
-     0.059,
-     0.059,
-     0.059,
      0.104,
      0.065,
+     0.049,
+     0.049,
+     0.049,
      0.049,
      0.049,
      0.049
@@ -307,9 +307,9 @@
      "en_boss_witch_t2_adult_down_02",
      "en_boss_witch_t2_adult_down_03",
      "en_boss_witch_t2_adult_down_04",
-     "en_boss_witch_t2_adult_down_05",
-     "en_boss_witch_t2_adult_down_06",
-     "en_boss_witch_t2_adult_down_07"
+     "en_boss_witch_t2_adult_down_04",
+     "en_boss_witch_t2_adult_down_04",
+     "en_boss_witch_t2_adult_down_04"
     ],
     "durs": [
      0.08,
@@ -321,20 +321,23 @@
      0.08,
      0.08
     ],
-    "stay": true
+    "stay": true,
+    "fx": {
+     "sink": 3
+    }
    },
    "skill": {
     "frames": [
      "en_boss_witch_t2_adult_el_00",
-     "en_boss_witch_t2_adult_el_01",
      "en_boss_witch_t2_adult_el_02",
-     "en_boss_witch_t2_adult_el_03",
-     "en_boss_witch_t2_adult_el_04"
+     "en_boss_witch_t2_adult_el_04",
+     "en_boss_witch_t2_adult_el_05",
+     "en_boss_witch_t2_adult_el_07"
     ],
     "durs": [
      0.063,
      0.112,
-     0.07,
+     0.053,
      0.053,
      0.053
     ],
@@ -398,15 +401,15 @@
      "en_boss_witch_t2_adult_down_02",
      "en_boss_witch_t2_adult_down_03",
      "en_boss_witch_t2_adult_down_04",
-     "en_boss_witch_t2_adult_down_05",
-     "en_boss_witch_t2_adult_down_06",
-     "en_boss_witch_t2_adult_down_07",
-     "en_boss_witch_t2_adult_down_06",
-     "en_boss_witch_t2_adult_down_05",
-     "en_boss_witch_t2_adult_down_04",
      "en_boss_witch_t2_adult_down_03",
      "en_boss_witch_t2_adult_down_02",
      "en_boss_witch_t2_adult_down_01",
+     "en_boss_witch_t2_adult_down_00",
+     "en_boss_witch_t2_adult_down_00",
+     "en_boss_witch_t2_adult_down_00",
+     "en_boss_witch_t2_adult_down_00",
+     "en_boss_witch_t2_adult_down_00",
+     "en_boss_witch_t2_adult_down_00",
      "en_boss_witch_t2_adult_down_00"
     ],
     "durs": [
@@ -414,10 +417,10 @@
      0.06,
      0.06,
      0.06,
-     0.06,
-     0.06,
-     0.06,
      0.5,
+     0.05,
+     0.05,
+     0.05,
      0.05,
      0.05,
      0.05,

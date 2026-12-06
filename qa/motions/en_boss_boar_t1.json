@@ -3,36 +3,46 @@
  "motions": {
   "adult_a1": {
    "n": 6,
-   "max|h%|": 15.0,
-   "foot±": 21
+   "max|h%|": 6.5,
+   "foot±": 0
   },
   "adult_down": {
-   "n": 6,
-   "max|h%|": 23.4,
+   "n": 4,
+   "max|h%|": 33.3,
    "foot±": 1
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 0.9,
+   "max|h%|": 5.4,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 1.1,
    "foot±": 2
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 1.9,
+   "max|h%|": 2.2,
    "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.1,
+   "foot±": 2
   }
  },
  "main": {
   "sheet": [
    2048,
-   230
+   192
   ],
   "box": [
-   132,
-   138
+   135,
+   102
   ],
-  "frames": 24,
+  "frames": 32,
   "colors": 16,
-  "px": 471040
+  "px": 393216
  }
 }

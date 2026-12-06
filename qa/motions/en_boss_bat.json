@@ -2,37 +2,37 @@
  "species": "en_boss_bat",
  "motions": {
   "adult_down": {
-   "n": 3,
-   "max|h%|": 30.5,
+   "n": 6,
+   "max|h%|": 34.0,
    "foot±": 6
   },
   "adult_el": {
    "n": 8,
-   "max|h%|": 62.1,
-   "foot±": 14
+   "max|h%|": 48.5,
+   "foot±": 17
   },
   "adult_hit": {
-   "n": 3,
-   "max|h%|": 12.6,
-   "foot±": 4
+   "n": 4,
+   "max|h%|": 56.7,
+   "foot±": 10
   },
   "adult_walk": {
    "n": 8,
-   "max|h%|": 34.7,
-   "foot±": 31
+   "max|h%|": 59.8,
+   "foot±": 5
   }
  },
  "main": {
   "sheet": [
    2048,
-   246
+   254
   ],
   "box": [
-   151,
-   166
+   154,
+   164
   ],
-  "frames": 22,
+  "frames": 26,
   "colors": 16,
-  "px": 503808
+  "px": 520192
  }
 }

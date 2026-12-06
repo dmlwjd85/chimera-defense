@@ -1,775 +1,295 @@
 {
- "note": "bear 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "note": "새 웅녀(네 발 갈색 곰·금 잎 관·옥구슬) 동작 도트 v2(2026-12-06). 대기·숨쉬기·깜빡임 = 제미나이 도트 원본, 걷기·공격·기술·필살기 = PixelLab(원본을 첫 장으로). 맞기·쓰러짐 등은 그리지 않아 코드 대체 동작(이 새 그림으로 움찔·가라앉기). 만든 도구 tools/build_foxbear_v2.py. 예전 사람 모양: art-src/backup/bear_spirit_anthro_20261206/",
  "species": "bear_spirit",
- "sheet": "dot-m-bear_spirit",
- "file": "assets/dotm/bear_spirit.png",
- "frameW": 144,
- "frameH": 147,
- "foot": 143,
+ "sheet": "dot-m-bear_spirit_v2",
+ "file": "assets/dotm/bear_spirit_v2.png",
+ "frameW": 129,
+ "frameH": 120,
+ "foot": 118,
  "cols": 1,
- "anchorX": 65,
+ "anchorX": 53,
  "palette": [
+  "#170912",
   "#291a1f",
-  "#2a1d1f",
-  "#412e2b",
-  "#434338",
-  "#5f423c",
-  "#647453",
-  "#7a8f71",
-  "#88a182",
-  "#88ab5c",
-  "#a4b889",
-  "#b8cda2",
-  "#ba986e",
-  "#dd4a4a",
-  "#ddb688",
-  "#e6d593",
-  "#f0e3cc"
+  "#3d5e4a",
+  "#492a2a",
+  "#598562",
+  "#5b3330",
+  "#7ab17e",
+  "#844f39",
+  "#a46d4b",
+  "#c08656",
+  "#d0a787",
+  "#dfa157",
+  "#f1be6e",
+  "#f6e2ad",
+  "#f7d48c",
+  "#f7f0d4"
  ],
  "rects": {
-  "bear_myth_a1_00": [
-   1851,
-   253,
-   89,
-   102,
-   -44,
-   -102
-  ],
-  "bear_myth_a1_01": [
-   1941,
-   253,
-   89,
-   102,
-   -44,
-   -102
-  ],
-  "bear_myth_a1_02": [
-   536,
-   0,
-   82,
-   127,
-   -44,
-   -135
-  ],
-  "bear_myth_a1_03": [
-   369,
-   0,
-   71,
-   129,
-   -44,
-   -142
-  ],
-  "bear_myth_a1_04": [
-   811,
-   0,
-   76,
-   124,
-   -45,
-   -134
-  ],
-  "bear_myth_a1_05": [
-   1292,
-   253,
-   96,
-   103,
-   -44,
-   -103
-  ],
-  "bear_myth_a1_06": [
-   547,
-   253,
-   94,
-   104,
-   -44,
-   -104
-  ],
-  "bear_myth_a1_07": [
-   451,
-   143,
-   93,
-   107,
-   -44,
-   -107
-  ],
-  "bear_myth_a2_00": [
-   1389,
-   253,
-   89,
-   103,
-   -44,
-   -103
-  ],
-  "bear_myth_a2_01": [
-   545,
-   143,
-   90,
-   107,
-   -44,
-   -107
-  ],
-  "bear_myth_a2_02": [
-   955,
-   0,
-   95,
-   116,
-   -49,
-   -120
-  ],
-  "bear_myth_a2_03": [
-   1051,
-   0,
-   98,
-   115,
-   -52,
-   -125
-  ],
-  "bear_myth_a2_04": [
-   1150,
-   0,
-   98,
-   115,
-   -53,
-   -125
-  ],
-  "bear_myth_a2_05": [
-   1249,
-   0,
-   96,
-   115,
-   -51,
-   -117
-  ],
-  "bear_myth_a2_06": [
-   1853,
-   0,
-   91,
-   109,
-   -46,
-   -109
-  ],
-  "bear_myth_a2_07": [
-   1588,
-   143,
-   89,
-   105,
-   -44,
-   -105
-  ],
-  "bear_myth_block_00": [
-   642,
-   253,
-   89,
-   104,
-   -44,
-   -103
-  ],
-  "bear_myth_block_01": [
-   0,
-   359,
-   94,
-   102,
-   -48,
-   -101
-  ],
-  "bear_myth_block_02": [
-   1113,
-   143,
-   96,
-   106,
-   -51,
-   -105
-  ],
-  "bear_myth_block_03": [
-   1210,
-   143,
-   97,
-   106,
-   -52,
-   -105
-  ],
-  "bear_myth_block_04": [
-   732,
-   253,
-   91,
-   104,
-   -45,
-   -103
-  ],
-  "bear_myth_block_05": [
-   824,
-   253,
-   92,
-   104,
-   -45,
-   -103
-  ],
-  "bear_myth_down_00": [
-   1678,
-   143,
-   90,
-   105,
-   -42,
-   -105
-  ],
-  "bear_myth_down_01": [
-   1479,
-   253,
-   93,
-   103,
-   -44,
-   -103
-  ],
-  "bear_myth_down_02": [
-   856,
-   359,
-   100,
-   98,
-   -47,
-   -99
-  ],
-  "bear_myth_down_03": [
-   1199,
-   359,
-   104,
-   96,
-   -47,
-   -95
-  ],
-  "bear_myth_down_04": [
-   1378,
-   359,
-   124,
-   76,
-   -57,
-   -76
-  ],
-  "bear_myth_down_05": [
-   1503,
-   359,
-   144,
-   53,
-   -65,
-   -52
-  ],
-  "bear_myth_down_06": [
-   1648,
-   359,
-   131,
-   46,
-   -65,
-   -45
-  ],
-  "bear_myth_el_00": [
-   1346,
-   0,
-   88,
-   112,
-   -45,
-   -112
-  ],
-  "bear_myth_el_01": [
-   278,
-   0,
-   90,
-   132,
-   -51,
-   -132
-  ],
-  "bear_myth_el_02": [
-   187,
-   0,
-   90,
-   139,
-   -56,
-   -139
-  ],
-  "bear_myth_el_03": [
-   0,
-   0,
-   95,
-   142,
-   -58,
-   -142
-  ],
-  "bear_myth_el_04": [
-   96,
-   0,
-   90,
-   140,
-   -56,
-   -140
-  ],
-  "bear_myth_el_05": [
-   441,
-   0,
-   94,
-   129,
-   -52,
-   -129
-  ],
-  "bear_myth_el_06": [
-   1674,
-   0,
-   92,
-   110,
-   -44,
-   -110
-  ],
-  "bear_myth_el_07": [
-   917,
-   253,
-   90,
-   104,
-   -43,
-   -104
-  ],
-  "bear_myth_grab_00": [
-   95,
-   359,
-   93,
-   102,
-   -45,
-   -100
-  ],
-  "bear_myth_grab_01": [
-   1008,
-   253,
-   102,
-   104,
-   -51,
-   -102
-  ],
-  "bear_myth_grab_02": [
-   1435,
-   0,
-   99,
-   112,
-   -50,
-   -119
-  ],
-  "bear_myth_grab_03": [
-   619,
-   0,
-   91,
-   126,
-   -53,
-   -144
-  ],
-  "bear_myth_grab_04": [
-   711,
-   0,
-   99,
-   125,
-   -55,
-   -138
-  ],
-  "bear_myth_grab_05": [
-   189,
-   359,
-   106,
-   102,
-   -56,
-   -100
-  ],
-  "bear_myth_grab_06": [
-   296,
-   359,
-   100,
-   102,
-   -48,
-   -100
-  ],
-  "bear_myth_grab_07": [
-   636,
-   143,
-   93,
-   107,
-   -43,
-   -105
-  ],
-  "bear_myth_hit_00": [
-   553,
-   359,
-   85,
-   101,
-   -44,
-   -101
-  ],
-  "bear_myth_hit_01": [
-   957,
-   359,
-   87,
-   98,
-   -43,
-   -104
-  ],
-  "bear_myth_hit_02": [
-   730,
-   143,
-   102,
-   107,
-   -53,
-   -125
-  ],
-  "bear_myth_hit_03": [
-   1769,
-   143,
-   108,
-   105,
-   -56,
-   -123
-  ],
   "bear_myth_idle_00": [
-   1111,
-   253,
-   89,
-   104,
-   -44,
-   -104
+   0,
+   221,
+   103,
+   98,
+   -52,
+   -98
   ],
   "bear_myth_idle_01": [
-   1878,
-   143,
-   89,
-   105,
-   -44,
-   -105
-  ],
-  "bear_myth_idle_02": [
-   90,
-   143,
-   89,
-   108,
-   -44,
-   -108
-  ],
-  "bear_myth_idle_03": [
-   1945,
-   0,
-   89,
-   109,
-   -44,
-   -109
-  ],
-  "bear_myth_sweep_00": [
-   1201,
-   253,
-   90,
-   104,
-   -44,
-   -102
-  ],
-  "bear_myth_sweep_01": [
-   1573,
-   253,
-   93,
+   230,
+   120,
    103,
-   -46,
-   -101
-  ],
-  "bear_myth_sweep_02": [
-   1308,
-   143,
-   96,
-   106,
-   -50,
-   -104
-  ],
-  "bear_myth_sweep_03": [
-   833,
-   143,
    99,
-   107,
-   -53,
-   -105
-  ],
-  "bear_myth_sweep_04": [
-   0,
-   253,
-   100,
-   105,
-   -51,
-   -103
-  ],
-  "bear_myth_sweep_05": [
-   101,
-   253,
-   97,
-   105,
-   -48,
-   -103
-  ],
-  "bear_myth_sweep_06": [
-   1667,
-   253,
-   94,
-   103,
-   -44,
-   -101
-  ],
-  "bear_myth_sweep_07": [
-   1405,
-   143,
-   91,
-   106,
-   -43,
-   -104
-  ],
-  "bear_myth_ult_00": [
-   1497,
-   143,
-   90,
-   106,
-   -44,
-   -106
-  ],
-  "bear_myth_ult_01": [
-   199,
-   253,
-   85,
-   105,
-   -44,
-   -105
-  ],
-  "bear_myth_ult_02": [
-   397,
-   359,
-   78,
-   102,
-   -45,
-   -102
-  ],
-  "bear_myth_ult_03": [
-   1045,
-   359,
-   75,
-   98,
-   -49,
-   -98
-  ],
-  "bear_myth_ult_04": [
-   1121,
-   359,
-   77,
-   98,
-   -51,
-   -98
-  ],
-  "bear_myth_ult_05": [
-   780,
-   359,
-   75,
-   99,
-   -50,
+   -52,
    -99
   ],
-  "bear_myth_ult_06": [
-   639,
-   359,
-   68,
-   101,
-   -41,
-   -101
+  "bear_myth_idle_02": [
+   334,
+   120,
+   103,
+   99,
+   -52,
+   -99
   ],
-  "bear_myth_ult_07": [
-   888,
-   0,
-   66,
-   121,
-   -44,
-   -122
+  "bear_myth_blink_00": [
+   104,
+   221,
+   103,
+   98,
+   -52,
+   -98
   ],
-  "bear_myth_ult_08": [
-   1535,
-   0,
-   66,
-   112,
-   -43,
-   -134
-  ],
-  "bear_myth_ult_09": [
-   1602,
-   0,
-   71,
-   111,
-   -45,
-   -139
-  ],
-  "bear_myth_ult_10": [
-   285,
-   253,
-   86,
-   105,
-   -50,
-   -135
-  ],
-  "bear_myth_ult_11": [
-   1767,
-   0,
-   85,
-   110,
-   -49,
-   -122
-  ],
-  "bear_myth_ult_12": [
-   476,
-   359,
-   76,
-   102,
-   -48,
-   -102
-  ],
-  "bear_myth_ult_13": [
-   1304,
-   359,
-   73,
-   95,
-   -45,
-   -95
-  ],
-  "bear_myth_ult_14": [
-   708,
-   359,
-   71,
-   100,
-   -43,
-   -100
-  ],
-  "bear_myth_ult_15": [
-   372,
-   253,
-   85,
-   105,
-   -46,
-   -105
+  "bear_myth_blink_01": [
+   208,
+   221,
+   103,
+   98,
+   -52,
+   -98
   ],
   "bear_myth_walk_00": [
-   1762,
-   253,
-   88,
+   312,
+   221,
    103,
-   -43,
-   -104
+   98,
+   -52,
+   -98
   ],
   "bear_myth_walk_01": [
-   458,
-   253,
-   88,
-   105,
-   -43,
-   -106
+   438,
+   120,
+   104,
+   99,
+   -52,
+   -99
   ],
   "bear_myth_walk_02": [
-   933,
-   143,
-   89,
-   107,
-   -44,
-   -108
+   769,
+   0,
+   104,
+   100,
+   -52,
+   -100
   ],
   "bear_myth_walk_03": [
-   180,
-   143,
-   89,
-   108,
-   -44,
-   -109
+   664,
+   0,
+   104,
+   101,
+   -52,
+   -101
   ],
   "bear_myth_walk_04": [
-   270,
-   143,
-   90,
-   108,
-   -45,
-   -109
+   416,
+   221,
+   103,
+   98,
+   -52,
+   -98
   ],
   "bear_myth_walk_05": [
-   361,
-   143,
-   89,
-   108,
-   -44,
-   -106
+   520,
+   221,
+   103,
+   98,
+   -53,
+   -98
   ],
   "bear_myth_walk_06": [
-   1023,
-   143,
-   89,
-   107,
-   -42,
-   -105
+   543,
+   120,
+   103,
+   99,
+   -53,
+   -99
   ],
   "bear_myth_walk_07": [
+   647,
+   120,
+   103,
+   99,
+   -52,
+   -99
+  ],
+  "bear_myth_atk_00": [
+   624,
+   221,
+   103,
+   98,
+   -52,
+   -98
+  ],
+  "bear_myth_atk_01": [
+   728,
+   221,
+   103,
+   98,
+   -53,
+   -98
+  ],
+  "bear_myth_atk_02": [
+   874,
    0,
-   143,
-   89,
    109,
-   -42,
-   -107
+   100,
+   -53,
+   -100
+  ],
+  "bear_myth_atk_03": [
+   539,
+   0,
+   124,
+   102,
+   -53,
+   -102
+  ],
+  "bear_myth_atk_04": [
+   0,
+   120,
+   125,
+   100,
+   -52,
+   -100
+  ],
+  "bear_myth_atk_05": [
+   751,
+   120,
+   127,
+   99,
+   -51,
+   -99
+  ],
+  "bear_myth_atk_06": [
+   832,
+   221,
+   126,
+   98,
+   -50,
+   -98
+  ],
+  "bear_myth_atk_07": [
+   0,
+   320,
+   117,
+   98,
+   -50,
+   -98
+  ],
+  "bear_myth_ult_00": [
+   118,
+   320,
+   103,
+   98,
+   -52,
+   -98
+  ],
+  "bear_myth_ult_01": [
+   126,
+   120,
+   103,
+   100,
+   -51,
+   -100
+  ],
+  "bear_myth_ult_02": [
+   336,
+   0,
+   99,
+   113,
+   -51,
+   -113
+  ],
+  "bear_myth_ult_03": [
+   0,
+   0,
+   111,
+   119,
+   -52,
+   -119
+  ],
+  "bear_myth_ult_04": [
+   112,
+   0,
+   112,
+   118,
+   -52,
+   -118
+  ],
+  "bear_myth_ult_05": [
+   225,
+   0,
+   110,
+   114,
+   -51,
+   -114
+  ],
+  "bear_myth_ult_06": [
+   436,
+   0,
+   102,
+   106,
+   -51,
+   -106
+  ],
+  "bear_myth_ult_07": [
+   879,
+   120,
+   103,
+   99,
+   -51,
+   -99
+  ],
+  "bear_myth_ult_08": [
+   222,
+   320,
+   103,
+   98,
+   -52,
+   -98
   ]
  },
  "frames": [
-  "bear_myth_a1_00",
-  "bear_myth_a1_01",
-  "bear_myth_a1_02",
-  "bear_myth_a1_03",
-  "bear_myth_a1_04",
-  "bear_myth_a1_05",
-  "bear_myth_a1_06",
-  "bear_myth_a1_07",
-  "bear_myth_a2_00",
-  "bear_myth_a2_01",
-  "bear_myth_a2_02",
-  "bear_myth_a2_03",
-  "bear_myth_a2_04",
-  "bear_myth_a2_05",
-  "bear_myth_a2_06",
-  "bear_myth_a2_07",
-  "bear_myth_block_00",
-  "bear_myth_block_01",
-  "bear_myth_block_02",
-  "bear_myth_block_03",
-  "bear_myth_block_04",
-  "bear_myth_block_05",
-  "bear_myth_down_00",
-  "bear_myth_down_01",
-  "bear_myth_down_02",
-  "bear_myth_down_03",
-  "bear_myth_down_04",
-  "bear_myth_down_05",
-  "bear_myth_down_06",
-  "bear_myth_el_00",
-  "bear_myth_el_01",
-  "bear_myth_el_02",
-  "bear_myth_el_03",
-  "bear_myth_el_04",
-  "bear_myth_el_05",
-  "bear_myth_el_06",
-  "bear_myth_el_07",
-  "bear_myth_grab_00",
-  "bear_myth_grab_01",
-  "bear_myth_grab_02",
-  "bear_myth_grab_03",
-  "bear_myth_grab_04",
-  "bear_myth_grab_05",
-  "bear_myth_grab_06",
-  "bear_myth_grab_07",
-  "bear_myth_hit_00",
-  "bear_myth_hit_01",
-  "bear_myth_hit_02",
-  "bear_myth_hit_03",
   "bear_myth_idle_00",
   "bear_myth_idle_01",
   "bear_myth_idle_02",
-  "bear_myth_idle_03",
-  "bear_myth_sweep_00",
-  "bear_myth_sweep_01",
-  "bear_myth_sweep_02",
-  "bear_myth_sweep_03",
-  "bear_myth_sweep_04",
-  "bear_myth_sweep_05",
-  "bear_myth_sweep_06",
-  "bear_myth_sweep_07",
+  "bear_myth_blink_00",
+  "bear_myth_blink_01",
+  "bear_myth_walk_00",
+  "bear_myth_walk_01",
+  "bear_myth_walk_02",
+  "bear_myth_walk_03",
+  "bear_myth_walk_04",
+  "bear_myth_walk_05",
+  "bear_myth_walk_06",
+  "bear_myth_walk_07",
+  "bear_myth_atk_00",
+  "bear_myth_atk_01",
+  "bear_myth_atk_02",
+  "bear_myth_atk_03",
+  "bear_myth_atk_04",
+  "bear_myth_atk_05",
+  "bear_myth_atk_06",
+  "bear_myth_atk_07",
   "bear_myth_ult_00",
   "bear_myth_ult_01",
   "bear_myth_ult_02",
@@ -778,28 +298,14 @@
   "bear_myth_ult_05",
   "bear_myth_ult_06",
   "bear_myth_ult_07",
-  "bear_myth_ult_08",
-  "bear_myth_ult_09",
-  "bear_myth_ult_10",
-  "bear_myth_ult_11",
-  "bear_myth_ult_12",
-  "bear_myth_ult_13",
-  "bear_myth_ult_14",
-  "bear_myth_ult_15",
-  "bear_myth_walk_00",
-  "bear_myth_walk_01",
-  "bear_myth_walk_02",
-  "bear_myth_walk_03",
-  "bear_myth_walk_04",
-  "bear_myth_walk_05",
-  "bear_myth_walk_06",
-  "bear_myth_walk_07"
+  "bear_myth_ult_08"
  ],
  "standing": [
   "bear_myth_idle_00",
   "bear_myth_idle_01",
   "bear_myth_idle_02",
-  "bear_myth_idle_03"
+  "bear_myth_blink_00",
+  "bear_myth_blink_01"
  ],
  "attacks": [
   "attack",
@@ -807,17 +313,17 @@
  ],
  "sets": {
   "myth": {
-   "top": 35,
+   "top": 20,
    "attack": {
     "frames": [
-     "bear_myth_a1_00",
-     "bear_myth_a1_01",
-     "bear_myth_a1_02",
-     "bear_myth_a1_03",
-     "bear_myth_a1_04",
-     "bear_myth_a1_05",
-     "bear_myth_a1_06",
-     "bear_myth_a1_07"
+     "bear_myth_atk_01",
+     "bear_myth_atk_02",
+     "bear_myth_atk_03",
+     "bear_myth_atk_04",
+     "bear_myth_atk_05",
+     "bear_myth_atk_06",
+     "bear_myth_atk_07",
+     "bear_myth_atk_00"
     ],
     "durs": [
      0.059,
@@ -842,14 +348,14 @@
    },
    "attack2": {
     "frames": [
-     "bear_myth_a2_00",
-     "bear_myth_a2_01",
-     "bear_myth_a2_02",
-     "bear_myth_a2_03",
-     "bear_myth_a2_04",
-     "bear_myth_a2_05",
-     "bear_myth_a2_06",
-     "bear_myth_a2_07"
+     "bear_myth_atk_02",
+     "bear_myth_atk_04",
+     "bear_myth_atk_05",
+     "bear_myth_atk_06",
+     "bear_myth_atk_07",
+     "bear_myth_atk_07",
+     "bear_myth_atk_00",
+     "bear_myth_atk_00"
     ],
     "durs": [
      0.059,
@@ -872,55 +378,16 @@
      ]
     ]
    },
-   "block": {
-    "frames": [
-     "bear_myth_block_00",
-     "bear_myth_block_01",
-     "bear_myth_block_02",
-     "bear_myth_block_03",
-     "bear_myth_block_04",
-     "bear_myth_block_05"
-    ],
-    "durs": [
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075,
-     0.075
-    ]
-   },
-   "down": {
-    "frames": [
-     "bear_myth_down_00",
-     "bear_myth_down_01",
-     "bear_myth_down_02",
-     "bear_myth_down_03",
-     "bear_myth_down_04",
-     "bear_myth_down_05",
-     "bear_myth_down_06"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
    "skill": {
     "frames": [
-     "bear_myth_el_00",
-     "bear_myth_el_01",
-     "bear_myth_el_02",
-     "bear_myth_el_03",
-     "bear_myth_el_04",
-     "bear_myth_el_05",
-     "bear_myth_el_06",
-     "bear_myth_el_07"
+     "bear_myth_ult_01",
+     "bear_myth_ult_03",
+     "bear_myth_ult_05",
+     "bear_myth_ult_06",
+     "bear_myth_ult_07",
+     "bear_myth_ult_08",
+     "bear_myth_ult_00",
+     "bear_myth_ult_00"
     ],
     "durs": [
      0.063,
@@ -947,97 +414,24 @@
      ]
     ]
    },
-   "grab": {
-    "frames": [
-     "bear_myth_grab_00",
-     "bear_myth_grab_01",
-     "bear_myth_grab_02",
-     "bear_myth_grab_03",
-     "bear_myth_grab_04",
-     "bear_myth_grab_05",
-     "bear_myth_grab_06",
-     "bear_myth_grab_07"
-    ],
-    "durs": [
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07,
-     0.07
-    ]
-   },
-   "hit": {
-    "frames": [
-     "bear_myth_hit_00",
-     "bear_myth_hit_01",
-     "bear_myth_hit_02",
-     "bear_myth_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
-   "idle": {
-    "frames": [
-     "bear_myth_idle_00",
-     "bear_myth_idle_01",
-     "bear_myth_idle_02",
-     "bear_myth_idle_03"
-    ],
-    "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
-    ],
-    "loop": true
-   },
-   "sweep": {
-    "frames": [
-     "bear_myth_sweep_00",
-     "bear_myth_sweep_01",
-     "bear_myth_sweep_02",
-     "bear_myth_sweep_03",
-     "bear_myth_sweep_04",
-     "bear_myth_sweep_05",
-     "bear_myth_sweep_06",
-     "bear_myth_sweep_07"
-    ],
-    "durs": [
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065,
-     0.065
-    ]
-   },
    "ult": {
     "frames": [
      "bear_myth_ult_00",
      "bear_myth_ult_01",
      "bear_myth_ult_02",
      "bear_myth_ult_03",
+     "bear_myth_ult_03",
+     "bear_myth_ult_04",
+     "bear_myth_ult_04",
+     "bear_myth_ult_03",
      "bear_myth_ult_04",
      "bear_myth_ult_05",
      "bear_myth_ult_06",
      "bear_myth_ult_07",
      "bear_myth_ult_08",
-     "bear_myth_ult_09",
-     "bear_myth_ult_10",
-     "bear_myth_ult_11",
-     "bear_myth_ult_12",
-     "bear_myth_ult_13",
-     "bear_myth_ult_14",
-     "bear_myth_ult_15"
+     "bear_myth_ult_00",
+     "bear_myth_ult_00",
+     "bear_myth_ult_00"
     ],
     "durs": [
      0.063,
@@ -1072,6 +466,45 @@
      ]
     ]
    },
+   "idle": {
+    "frames": [
+     "bear_myth_idle_00",
+     "bear_myth_idle_01",
+     "bear_myth_idle_02",
+     "bear_myth_idle_01",
+     "bear_myth_idle_00",
+     "bear_myth_idle_01",
+     "bear_myth_idle_02",
+     "bear_myth_idle_01",
+     "bear_myth_idle_00",
+     "bear_myth_idle_01",
+     "bear_myth_idle_02",
+     "bear_myth_idle_01",
+     "bear_myth_idle_00",
+     "bear_myth_blink_00",
+     "bear_myth_blink_01",
+     "bear_myth_blink_00"
+    ],
+    "durs": [
+     0.32,
+     0.24,
+     0.36,
+     0.24,
+     0.32,
+     0.24,
+     0.36,
+     0.24,
+     0.32,
+     0.24,
+     0.36,
+     0.24,
+     0.3,
+     0.05,
+     0.09,
+     0.05
+    ],
+    "loop": true
+   },
    "move": {
     "frames": [
      "bear_myth_walk_00",
@@ -1094,38 +527,6 @@
      0.085
     ],
     "loop": true
-   },
-   "fall": {
-    "frames": [
-     "bear_myth_down_00",
-     "bear_myth_down_01",
-     "bear_myth_down_02",
-     "bear_myth_down_03",
-     "bear_myth_down_04",
-     "bear_myth_down_05",
-     "bear_myth_down_06",
-     "bear_myth_down_05",
-     "bear_myth_down_04",
-     "bear_myth_down_03",
-     "bear_myth_down_02",
-     "bear_myth_down_01",
-     "bear_myth_down_00"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.5,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05,
-     0.05
-    ]
    }
   }
  },

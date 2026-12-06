@@ -4,7 +4,7 @@
 //  - 켤 때(BootScene): 아래 LAZY에 맞는 그림은 올리지 않고 주소만 적어 둠(stashArt)
 //  - 쓰는 화면의 preload(): queueArt(this, [그림 이름…]) → Phaser가 create 전에 불러옴
 //  - 같은 그림을 두 화면이 함께 쓰면 마지막 화면이 닫힐 때 내림
-const LAZY = /^(story-|bg-stage-|bg-forest-)/;
+const LAZY = /^(story-|bg-stage-|bg-forest-|bg-garden)/;   // 무릉도원 배경 3장(2026-12-06 테마)도 그 화면에서만
 const src = new Map();    // 그림 이름 → 주소(묶음의 data URI 또는 파일 길)
 const users = new Map();  // 그림 이름 → 쓰는 화면 이름들
 

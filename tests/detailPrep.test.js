@@ -152,7 +152,7 @@ test('상세보기: 모든 동물·단계·키메라에 능력치와 기술 설�
       const rows = d.tabs.flatMap((t) => t.sections.flatMap((s) => s.rows));
       assert.ok(rows.every((r) => r.name && r.desc), `${sp.id}/${stage} 빈 설명 없음`);
       const ult = d.tabs[0].sections.find((s) => s.title === '필살기').rows[0];
-      assert.equal(!!ult.locked, stage !== 'spirit', `${sp.id}/${stage} 필살기 잠금`);
+      assert.equal(!!ult.locked, false, `${sp.id}/${stage} 필살기 열림(2026-12-06 모든 동물 필살기)`);
       const born = d.tabs[1].sections[0].rows;
       assert.equal(born.length, 3);
       assert.equal(!!born[1].locked, !(stage === 'adult' || stage === 'spirit'));

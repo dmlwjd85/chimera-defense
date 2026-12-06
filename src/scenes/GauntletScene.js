@@ -9,7 +9,7 @@ import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, restoreRun } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
-import { starterChoices, swapStarter, startStageOf, encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, faceoff, seatStyles, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, holdClash, clashUlt, clashUltName, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
+import { starterChoices, swapStarter, startStageOf, encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, faceoff, seatStyles, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, holdClash, clashUlt, clashUltName, armUlt, ultReady, ultNeed, hasUltG, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
 import { queueBossFx, bossWarnMarks, bossSlamFx, bossWarnColor } from './bossfx.js';   // 보스 필살기 보스별 연출(2026-12-02)
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
@@ -95,6 +95,8 @@ const fightXY2 = (side, seat) => {
 //  근접(사거리 1)은 맞붙는 곳 바로 뒤까지 달려가고, 사거리 3·4는 그만큼 떨어져 섬. 같은 사거리끼리는 열 순서대로 반 발짝씩 뒤.
 //  응원(support)은 사거리가 짧아도 3으로 침(뒤에서 응원). 적: 원거리 3 · 응원 4 · 나머지 근접
 const RANGE_GAP = { 1: 92, 2: 150, 3: 196, 4: 256 }, RANGE_COL = 26;
+/** 교전 시작 때 성문·차원문에서 뛰어나와 자리 잡는 시간(초, 화면 시간) */
+const SORTIE = 1.5;
 const rangeOf = (side, o) => {
   if (side === 'e') return o.style === 'support' ? 4 : o.style === 'ranged' || (o.range ?? 1) > 1 ? 3 : 1;
   const st = styleOf(o), r = Math.max(1, Math.min(4, o.stats?.range ?? 1));
@@ -937,6 +939,10 @@ export default class GauntletScene extends Phaser.Scene {
     const bar = this.add.rectangle(-33, 48, 66, 8, PAL.success).setOrigin(0, 0.5);
     const gBg = this.add.rectangle(0, 55, 66, 4, PAL.shade).setOrigin(0.5);
     const gBar = this.add.rectangle(-33, 55, 66, 4, PAL.info).setOrigin(0, 0.5);
+    // 필살기 게이지(2026-12-06 "게이지 모이면 필살기"): 행동 줄 바로 아래 주황 줄, 차면 머리 위 ⚡ — 톡 누르면 다음 공격이 필살기
+    const uBg = this.add.rectangle(0, 60, 66, 3, PAL.shade).setOrigin(0.5).setVisible(false);
+    const uBar = this.add.rectangle(-33, 60, 66, 3, 0xff9a2e).setOrigin(0, 0.5).setVisible(false);
+    const ultI = this.add.text(0, top - 46, '⚡', style(26, '#ffd23a', { stroke: '#3a1600', strokeThickness: 5 })).setOrigin(0.5, 1).setVisible(false);
     const name = this.add.text(0, 67, `${u.legend ? '⭐' : ''}${u.companion ? '🤝' : ''}${STYLE_ICON[styleOf(u)] ?? ''}${hitIcons(u, this.D)} ${u.stats.name}`, style(12, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     const tag = this.add.text(0, top - 24, '', style(12, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 1);
     // 기적의 키메라: 발밑 무지개 고리(빙글빙글)
@@ -970,7 +976,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 진화까지 먹이(정비 때만): 🍖●○ 성체까지
     const meal = this.add.text(0, 85, '', style(13, '#ffc9a0', { stroke: '#000', strokeThickness: 3, backgroundColor: '#00000066', padding: { x: 4, y: 1 } })).setOrigin(0.5);
     const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
-    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, name, tag, crown, pref, tac, stat, meal].filter(Boolean));
+    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, uBg, uBar, name, tag, ultI, crown, pref, tac, stat, meal].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
     c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; if (this._foAuto) exitFaceoff(this); this.dropUnit(v); if (faceoffOn(this)) dragFaceoff(this, seatXY, null); else this.refreshPreview(); });
@@ -988,11 +994,11 @@ export default class GauntletScene extends Phaser.Scene {
       if (v.lpFired) { v.lpFired = false; return; }
       if (v.dragging || this.modalOpen) return;
       if (this.pickFood) { this.feed(u.uid); return; }
-      if (this.state?.phase === 'fight') { if (!GauntletScene.detailHinted) { GauntletScene.detailHinted = true; this.toast('💡 동물을 꾹 누르면 기술·능력치를 볼 수 있어요 (전투는 멈춰요)', '#9fe0ff'); } this.peekLabel('u' + u.uid); const r = tapShield(this.state, u.uid); if (!r.ok && r.reason === 'noTaps') this.toast('보호막은 교전마다 3번'); return; }
+      if (this.state?.phase === 'fight') { if (!GauntletScene.detailHinted) { GauntletScene.detailHinted = true; this.toast('💡 동물을 꾹 누르면 기술·능력치를 볼 수 있어요 (전투는 멈춰요)', '#9fe0ff'); } this.peekLabel('u' + u.uid); if (ultReady(this.state, u, this.D)) { const ra = armUlt(this.state, u.uid, this.D); if (ra.ok || ra.reason === 'already') return; } const r = tapShield(this.state, u.uid); if (!r.ok && r.reason === 'noTaps') this.toast('보호막은 교전마다 3번'); return; }
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
       if (this.state?.phase === 'regroup' && Math.hypot(p.upX - p.downX, p.upY - p.downY) < 8) this.unitMenu(u, v);
     });
-    const v = { c, rig, tok, bar, barBg, gBar, gBg, name, tag, ring, top, aura, pref, tac, stat, meal, key: `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`, ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
+    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, name, tag, ring, top, aura, pref, tac, stat, meal, key: `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`, ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
     rig?.inst.play('idle', { loop: true });
     return v;
   }
@@ -1089,7 +1095,48 @@ export default class GauntletScene extends Phaser.Scene {
     this.inspectHover = null; this.inspectId = null; this.inspectUntil = 0;
     this.midOpening(!!spec.boss);
     if (!spec.boss) this.planPortalTaunts();
-    this.paused = 0.35;   // 배너 뜨고 바로 돌격
+    const run = this.startSortie();
+    this.paused = 0.35 + run;   // 배너 뜨고(문에서 뛰어나와 자리 잡는 동안 전투 시계는 멈춤) 바로 돌격
+  }
+
+  /**
+   * 출전(2026-12-06 사용자 "처음에 서로 문에서부터 달려나와서 각자 사거리와 열에 맞게 움직이면서 싸우게"):
+   * 교전이 시작되면 우리 편은 성문에서, 적은 차원문에서 앞 열부터 차례로 뛰어나와 자기 자리(사거리·라인)로 달려감.
+   * 뛰어나오는 동안(SORTIE초, 화면 시간)은 전투 시계를 멈춰 둠 → 싸움 규칙·시간 계산은 그대로.
+   */
+  sortieGate(side) {
+    const L = this.BF.landmarks?.[this.art]?.[side === 'u' ? 'castle' : 'portal'];
+    const y = (base) => Math.max(LANE_B.min, Math.min(LANE_B.max, base - 30));
+    if (!L) return side === 'u' ? { x: -40, y: FIGHT_LANE_Y[1] } : { x: 1320, y: FIGHT_LANE_Y[1] };
+    return side === 'u' ? { x: Math.max(40, L.x + L.w * 0.55), y: y(L.base) } : { x: Math.min(1240, L.x + L.w * 0.5), y: y(L.base) };
+  }
+  startSortie() {
+    const s = this.state, T = SORTIE;
+    if (s.duel) return 0;
+    const go = (side, v, o) => {
+      const gate = this.sortieGate(side), seat = o.seat ?? 1, c = Math.floor(seat / 3), l = seat % 3;
+      const wait = Math.min(T * 0.45, c * 0.22 + l * 0.07 + Math.random() * 0.06);
+      v.sortie = { x: gate.x + (Math.random() - 0.5) * 16, y: gate.y + (l - 1) * 10, wait, end: T, t: 0 };
+      v.c.setPosition(v.sortie.x, v.sortie.y).setAlpha(0);
+    };
+    for (const u of s.field) { if (!u || u.down || u.resting) continue; const v = this.uViews.get(u.uid); if (v && !v.dragging) go('u', v, u); }
+    for (const e of s.enemies) { if (e.hp <= 0) continue; const v = this.eViews.get(e.eid); if (v) go('e', v, e); }
+    return T;
+  }
+  /** 출전 중이면 문에서 자리까지 달려가는 위치로 옮기고 true. 끝났으면 표시를 지움 */
+  stepSortie(v, tx, ty) {
+    const S = v.sortie, s = this.state;
+    if (!S) return false;
+    S.t += (this.realDt || 0.016) * Math.max(1, this.speed ?? 1);
+    const k = Math.max(0, Math.min(1, (S.t - S.wait) / Math.max(0.2, S.end - S.wait)));
+    if (s.phase !== 'fight' || k >= 1) { v.sortie = null; v.c.setAlpha(1); return false; }
+    if (k <= 0) { v.c.setAlpha(0); v.c.setPosition(S.x, S.y); v.walking = false; return true; }
+    const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;   // 문을 나서며 속도를 붙이고 자리 앞에서 늦춤
+    const px = v.c.x;
+    v.c.setAlpha(Math.min(1, k * 6));
+    v.c.x = S.x + (tx - S.x) * e; v.c.y = S.y + (ty - S.y) * e;
+    v.walking = k < 0.98; v.walkDir = v.c.x < px ? -1 : 1;
+    return true;
   }
 
   /**
@@ -1369,9 +1416,11 @@ export default class GauntletScene extends Phaser.Scene {
         const tx = Math.max(70, Math.min(1210, home.x + v.ox)), ty = at.bench && !fight ? home.y + 6 : Math.max(190, Math.min(fight ? LANE_B.max : 570, home.y + v.oy));   // 화면 밖으로 안 나가게(대기석은 케이지 안에)
         const f = v.lunge || v.kick || v.cu || v.dash || v.hop ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
         const px = v.c.x;
-        v.c.x += (tx - v.c.x) * f;
-        v.c.y += (ty - v.c.y) * f;
-        v.walking = !(v.lunge || v.kick || v.cu || v.dash || v.hop) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
+        if (!(fight && this.stepSortie(v, tx, ty))) {
+          v.c.x += (tx - v.c.x) * f;
+          v.c.y += (ty - v.c.y) * f;
+          v.walking = !(v.lunge || v.kick || v.cu || v.dash || v.hop) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
+        }
         const peek = this.labelOpen('u' + u.uid);
         v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0));
         this.applyLabel(v, peek);
@@ -1385,6 +1434,17 @@ export default class GauntletScene extends Phaser.Scene {
         this.clar?.icons(v, fight && !u.down && !this.calm() ? this.clar.unitStatus(u, s) : [], v.top - 2);
       }
       v.gBar.setScale(Math.min(1, u.gauge ?? 0), 1).setVisible(s.phase === 'fight');
+      { // 필살기 게이지·⚡(2026-12-06)
+        const on = s.phase === 'fight' && !u.down && hasUltG(u, this.D), need = on ? ultNeed(s, u, this.D) : 1, rdy = on && ultReady(s, u, this.D);
+        v.uBg?.setVisible(on); v.uBar?.setVisible(on).setScale(on ? Math.min(1, (u.ultGauge ?? 0) / need) : 0, 1).setFillStyle(rdy ? 0xffe14d : 0xff9a2e);
+        if (v.ultI) {
+          const show = rdy && !this.finaleOn?.();
+          v.ultI.setVisible(show);
+          if (show) { const t0 = this.time.now; v.ultI.setText(u.ultGo ? '⚡!' : '⚡').setScale(u.ultGo ? 1.35 : 1 + 0.12 * Math.sin(t0 / 130)).setY(v.top - 46 - 4 * Math.abs(Math.sin(t0 / 260))); }
+          if (show && !v.ultTold) { v.ultTold = true; sfx('hold'); if (!GauntletScene.ultHinted) { GauntletScene.ultHinted = true; this.toast('⚡ 필살기 준비! 머리 위 ⚡ 동물을 톡 누르면 바로 써요 (안 누르면 잠시 뒤 저절로)', '#ffd23a'); } }
+          if (!show) v.ultTold = false;
+        }
+      }
       const melee = u.stats.range <= 1;
       v.tag.setText(this.calm() && !(u.deepT > s.time) && !u.suppressed ? (v.buffIcons ?? '') : u.resting ? `🤕부상${u.injured ? ' ' + u.injured : ''}` : u.wobbly && s.phase === 'fight' ? '🫠흐물' : (u.deepT ?? 0) > s.time && s.phase === 'fight' ? '⚠깊숙이' : u.suppressed && s.phase === 'fight' ? '⛓제압' : u.pinnedBy != null && s.phase === 'fight' ? '✋붙잡힘' : u.awake && s.phase === 'fight' ? '🔥각성' : s.star === u.uid ? '⭐주인공' : s.focus === u.uid && s.phase === 'fight' ? '🎯' : '');
       this.stunStars(v, s.phase === 'fight' && (u.stunLeft ?? 0) > 0.15 && !u.down && !v.dive, this.realDt || 0.016);
@@ -1462,10 +1522,12 @@ export default class GauntletScene extends Phaser.Scene {
       if (v.dive) v.walking = false;
       else if (!v.dying && !v.away && !this.tweens.isTweening(v.c)) {
         const f = v.lunge || v.kick || v.cu || v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * (s.charging ? 4 : cl ? 10 : 4.5));
-        const px = v.c.x;
-        v.c.x += (Math.max(70, Math.min(1210, at.x + v.ox)) - v.c.x) * f;
-        v.c.y += (at.y + v.oy + (e.flying ? -this.BF.flyLift + Math.sin(this.time.now / 300 + e.eid) * 5 : 0) - v.c.y) * (v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * 8));
-        v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
+        const px = v.c.x, ex = Math.max(70, Math.min(1210, at.x + v.ox)), ey = at.y + v.oy + (e.flying ? -this.BF.flyLift + Math.sin(this.time.now / 300 + e.eid) * 5 : 0);
+        if (!this.stepSortie(v, ex, ey)) {
+          v.c.x += (ex - v.c.x) * f;
+          v.c.y += (ey - v.c.y) * (v.dash ? 1 : Math.min(1, (this.realDt || 0.016) * 8));
+          v.walking = !(v.lunge || v.kick || v.cu) && Math.abs(v.c.x - px) > WALK_PX * (this.realDt || 0.016);
+        }
       }
       const peekE = this.labelOpen('e' + e.eid);
       v.c.setScale(at.s * v.z * (v.look?.scale ?? 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
@@ -1589,6 +1651,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!u) continue;
       const v = this.uViews.get(c.uid), ev = this.eViews.get(c.eid);
       if (!v || !ev) continue;
+      if (s.charging || v.sortie || ev.sortie) continue;   // 문에서 뛰어나와 맞부딪히기 전에는 힘싸움 구름·자세 없음
       // 힘겨루기 자세: 서로 이마를 맞대고 앞으로 기울임(미는 쪽이 더 숙임) + 맞닿은 곳 불꽃·발밑 흙먼지
       if (!v.dying && !v.dash && !v.dive) { v.lean = 8 + Math.max(0, c.push) * 6 + Math.sin(this.time.now / 90 + c.uid) * 1.5; v.c.setAngle(v.lean); }
       if (!ev.dying && !ev.dash && !ev.dive) { ev.lean = -(8 + Math.max(0, -c.push) * 6) + Math.sin(this.time.now / 95 + c.eid) * 1.5; ev.c.setAngle(ev.lean); }
@@ -1702,7 +1765,7 @@ export default class GauntletScene extends Phaser.Scene {
     sfx(e.boss ? 'bigKill' : 'kill');
     if (e.boss) { const bx = v.c.x; this.time.delayedCall(250, () => this.bossVo(e, 'down', bx)); }
     // 여운 있게(2026-11-27): 튕겨 나가며 하얗게 번쩍 → 옆으로 쓰러져 잠깐 누움 → 빛 가루가 되어 천천히 사라짐
-    v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false); v.hpT?.setVisible(false);
+    v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.uBg?.setVisible(false); v.uBar?.setVisible(false); v.ultI?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false); v.hpT?.setVisible(false);
     // 체력바 잔상·머리 위 글자·아이콘·기절 별도 같이 숨김(마지막 적은 규칙 목록에서 빠져 더는 안 고쳐지므로)
     for (const o of v.c.list) if (o.type === 'Text' || (o.type === 'Rectangle' && o.height <= 10)) o.setVisible(false);
     this.stunStars(v, false);
@@ -1913,6 +1976,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (ev.q === 'perfect') { sfx('hold'); vibe([12, 30, 18]); } else { sfx('click'); vibe(ev.q === 'miss' ? 6 : 12); }
         break;
       }
+      case 'ultArm': { const a = this.uViews.get(ev.uid); if (a) { this.floatAt(a.c.x, a.c.y - 120, '⚡ 필살기!', '#ffd23a', 22); this.fx.ring?.(a.c.x, a.c.y - 20, 0xffb02e, 1.2, 320); } sfx('hold'); vibe(20); break; }
       case 'tapShield': { const a = this.uViews.get(ev.uid); if (a) { this.flashShield(a.c.x, a.c.y - 20, PAL.info, 1200); this.floatAt(a.c.x, a.c.y - 110, '🧿 막아!', '#8fd3ff', 18); } sfx('shield'); vibe(15); break; }
       case 'herb': { const a = this.uViews.get(ev.uid); if (a) this.floatAt(a.c.x, a.c.y - 100, '🌱 쑥쑥', '#9cff6b', 16); break; }
       case 'guard': {

@@ -1,30 +1,30 @@
 {
- "note": "fox 신화급 도트(2026-11-26 PixelLab 확정: 손 달린 사람 모양). 그림 1칸 = 화면 1px.",
+ "note": "fox 신화급 도트(2026-12-06 새 네 발 모습, 새 동작 시트의 대기 장). 칸 높이·발밑 줄은 예전 그대로, 너비만 새 그림에 맞춤(예전 칸 너비는 backup 참고). 만든 도구 tools/build_foxbear_v2.py, 예전 그림 art-src/backup/fox_spirit_anthro_20261206/",
  "species": "fox_spirit",
  "sheet": "dot-fox_spirit",
  "file": "assets/dot/fox_spirit.png",
- "frameW": 99,
+ "frameW": 111,
  "frameH": 107,
  "foot": 104,
  "cols": 1,
- "anchorX": 49,
+ "anchorX": 55,
  "palette": [
-  "#14042b",
   "#291a1f",
-  "#42bdef",
-  "#4b7bb4",
-  "#5c4941",
-  "#87bfe9",
-  "#a78a76",
-  "#b9823d",
-  "#ceb7a9",
-  "#d08a8f",
-  "#d4e3ed",
-  "#e5a8a9",
-  "#f0c16a",
-  "#f9f5ef",
-  "#faf2e5",
-  "#fbc6bd"
+  "#350f08",
+  "#5c2f2f",
+  "#7e5561",
+  "#986d77",
+  "#9a5237",
+  "#b0878b",
+  "#c7a2a3",
+  "#d33b45",
+  "#d97a49",
+  "#dfc6be",
+  "#eb9653",
+  "#efdacd",
+  "#f8d397",
+  "#fac36c",
+  "#fbf2e8"
  ],
  "frames": [
   "fox_myth_idle_01"
@@ -37,7 +37,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 1,
+   "top": 4,
    "idle": {
     "frames": [
      "fox_myth_idle_01",

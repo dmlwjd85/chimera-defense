@@ -59,6 +59,9 @@ export function gcfg(data) {
     // 2026-11-27 사용자 "보는 맛이 있게 적당히 하고 위력을 낮춰서 여러가지 기술 자주": 게이지 2배 빠르게(ultSlow 2→1), 교전마다 3번(1→3), 피해 1.2→0.7, 부가 효과 ×0.6
     // 2026-11-27 밤 "필살기 더 자주": 게이지 절반에서 발동(ultSlow 1→0.5), 교전당 3→6번
     ultSlow: 0.5, ultMax: 6, ultDmg: 0.7, ultPow: 0.6,
+    // 2026-12-06 "캐릭터들 게이지 모이면 필살기": 모든 동물이 필살기 게이지를 모음. 차면 머리 위 ⚡, 동물을 톡 누르면 다음 공격이 필살기(auto초 뒤엔 저절로).
+    // 단계가 낮을수록 게이지가 느리고(need ×) 약하고(pow ×) 교전당 횟수(max)가 적음. 신화·키메라(myth)는 예전 값 그대로(누르기만 생김).
+    allUlt: { on: true, auto: 5, need: { young: 2.6, teen: 2.2, adult: 2, myth: 1 }, pow: { young: 0.3, teen: 0.4, adult: 0.5, myth: 1 }, max: { young: 1, teen: 1, adult: 2, myth: 6 } },
     // growLv.adult 99: 레벨로는 성장기까지만 출전(성체로 시작하면 바로 신화급·키메라가 태어나서)
     // 종마다 장점·단점(연전): hp·dmg·interval·taken %, dodge(피하기 더함), heal(응원 회복 배수), push(힘싸움 미는 힘 배수)
     speciesTune: {
@@ -272,6 +275,43 @@ export function commandFocus(state, data, eid) {
 }
 
 /** 손맛: 빨간 화살표로 노려진 우리 동물을 톡 누르면 1.2초 보호막(한 번 노릴 때 한 번, 교전마다 3번까지) */
+/** 필살기 단계(2026-12-06): 신화급·키메라 = myth, 그 밖은 자기 단계(young·teen·adult) */
+export const ultTier = (u) => (u.kind === 'chimera' || u.stage === 'spirit' ? 'myth' : u.kind === 'weak' ? 'young' : u.stage ?? 'adult');
+const AU = (data) => gcfg(data).allUlt ?? {};
+/** 이 동물이 필살기를 쓰는가(연전) */
+export function hasUltG(u, data) {
+  if (!u || u.companion) return movesOf(u, data.config, true).includes('ult');
+  if (AU(data).on) return true;
+  return movesOf(u, data.config, true).includes('ult');
+}
+/** 필살기 게이지가 다 찼다고 보는 양 */
+export function ultNeed(state, u, data) {
+  const m = data.config.moves; if (!m) return Infinity;
+  const t = ultTier(u), k = AU(data).on ? AU(data).need?.[t] ?? 1 : 1;
+  return m.ult.gauge * (state.ultSlow ?? 1) * k;
+}
+export const ultMaxOf = (state, u, data) => (AU(data).on ? Math.min(state.ultMax ?? 99, AU(data).max?.[ultTier(u)] ?? 99) : state.ultMax ?? 99);
+/** 필살기 준비됐나(게이지 가득 + 이번 교전 횟수 남음) */
+export const ultReady = (state, u, data) => hasUltG(u, data) && (u.ultGauge ?? 0) >= ultNeed(state, u, data) && (u.ultUsed ?? 0) < ultMaxOf(state, u, data);
+/** 게이지 채우기(연전): 모든 동물. 신화·키메라 밖은 hasUltG가 열어 줌 */
+export function chargeUltG(u, data, kind, amount = 1) {
+  if (!hasUltG(u, data)) return;
+  const m = data.config.moves; if (!m) return;
+  const was = u.ultGauge ?? 0;
+  if (movesOf(u, data.config, true).includes('ult')) chargeUlt(u, data.config, kind, amount, true);
+  else { const add = kind === 'hit' ? m.ult.perHit : kind === 'kill' ? m.ult.perKill : kind === 'hurt' ? m.ult.perHurtPct * amount : 0; u.ultGauge = Math.min(m.ult.gauge * 3, was + add * (u.stats?.ultCharge ?? 1)); }
+}
+/** 동물을 톡 → 준비된 필살기를 다음 공격에 씀 */
+export function armUlt(state, uid, data) {
+  if (state.phase !== 'fight') return fail('noFight');
+  const u = findU(state, uid);
+  if (!u || !aliveU(u)) return fail('notFound');
+  if (!ultReady(state, u, data)) return fail('notReady');
+  if (u.ultGo) return fail('already');
+  u.ultGo = true; state.events.push({ type: 'ultArm', uid });
+  return { ok: true };
+}
+
 export function tapShield(state, uid) {
   if (state.phase !== 'fight') return fail('noFight');
   const u = findU(state, uid);
@@ -610,7 +650,7 @@ export function startEncounter(state, data) {
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
-  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(2026-12-04 칸 모양): 🦅학익진 > 🐟어린진 > 🧱방진 > 🦅학익진 — 1열 모양으로 정함(faceoff.js). 유리한 쪽 피해 +adv%
   { const fc = g.formation; if (fc) { const fu = formOfField(state), fe = shapeOf(state.eSeats); const adv = shapeAdv(fu, fe, fc.beats); state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
@@ -1221,7 +1261,7 @@ const ULT_ICON = { bison: 'stun', ant: 'slow', fox: 'stun', crow: 'curse', eagle
 function teamUlt(state, data, u, t, g) {
   // 키메라는 부위 동물 기술을 번갈아 씀(여러 가지 기술을 보게)
   const id = u.kind === 'chimera' ? (u.parts ?? [])[((u.ultUsed ?? 1) - 1) % Math.max(1, (u.parts ?? []).length)] : u.speciesId;
-  const RU = roleUlt(state, data, u, id, { aliveE, fighters, healA, aid, noteStatus, setHp, lowest, refOf, target: t, base: u.lastUltBase ?? 0 });   // 역할별 새 규칙(없으면 null)
+  const RU = AU(data).on && ultTier(u) !== 'myth' ? null : roleUlt(state, data, u, id, { aliveE, fighters, healA, aid, noteStatus, setHp, lowest, refOf, target: t, base: u.lastUltBase ?? 0 });   // 역할별 새 규칙(없으면 null)
   const U = RU ? { name: RU.name, desc: RU.desc } : ULTS[id] ?? { name: '필살 일격', desc: '큰 피해' };
   const es = state.enemies.filter(aliveE), us = fighters(state);
   const buff = (stat, percent, left) => { state.allyBuffs.push({ stat, percent, left }); noteStatus(state, 'buff', u, us, stat === 'taken' ? 'shield' : stat === 'dmg' ? 'atk' : 'haste', U.name, left, true); };
@@ -1557,8 +1597,13 @@ function pickEnemyTarget(state, e, g) {
 
 function pickMoveG(state, u, target, cfg) {
   const m = cfg.moves, have = movesOf(u, cfg, true);   // 연전: 산군은 장면이 전용 v6 연출로 필살기를 보여 줌
+  const D0 = state.dataRef;
+  if (m && D0 && ultReady(state, u, D0)) {   // 2026-12-06 모든 동물: 준비되면 톡(ultGo)으로 바로, 안 누르면 allUlt.auto초 뒤 저절로
+    u.ultReadyAt ??= state.time;
+    const au = AU(D0);
+    if (!au.on || u.ultGo || state.time - u.ultReadyAt >= (au.auto ?? 5)) return 'ult';
+  }
   if (!m || have.length === 1) return 'a1';
-  if (have.includes('ult') && (u.ultGauge ?? 0) >= m.ult.gauge * (state.ultSlow ?? 1) && (u.ultUsed ?? 0) < (state.ultMax ?? 99)) return 'ult';
   const w = {};
   for (const k of have) if (k !== 'ult') w[k] = m.weights[k] ?? 0;
   if (w.a2 != null && target.hp / target.maxHp < m.rules.a2.lowHp) w.a2 *= m.rules.a2.lowHpMult;
@@ -1614,10 +1659,10 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   a = Math.min(a, e.hp);
   e.hp -= a;
   if (who && who.uid != null) for (const book of [state.dmgWave, state.dmgRun]) { const r = (book[who.uid] ??= { name: who.stats.name, speciesId: who.speciesId, soul: !!who.soul, dmg: 0 }); r.dmg += a; r.name = who.stats.name; }
-  if (src) chargeUlt(src, data.config, 'hit', 1, true);
+  if (src) chargeUltG(src, data, 'hit', 1);
   if (e.hp <= 0.001) {
     e.hp = 0; state.kills += 1; state.eSeats[state.eSeats.indexOf(e.eid)] = null;
-    if (src) { chargeUlt(src, data.config, 'kill', 1, true); if (src.soul) src.soulKills = (src.soulKills ?? 0) + 1; }
+    if (src) { chargeUltG(src, data, 'kill', 1); if (src.soul) src.soulKills = (src.soulKills ?? 0) + 1; }
     // 반짝이 줍기·곳간 채우기: 그 동물이 쓰러뜨리면 금화
     { const gb = who && who.uid != null && who.stats ? findEffect(who, 'goldBonus') : null; if (gb && !state.duel) { state.gold += gb.amount; state.events.push({ type: 'sig', uid: who.uid, name: `💰 +${gb.amount}`, kind: 'gold' }); } }
     if (e.boss) state.bossKilled = true;
@@ -1651,7 +1696,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   state.lastLost = lost;
   hpNote(state, { side: 'u', id: u.uid, d: -lost, kind: info?.kind ?? 'hit', by: refOf(src), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, shieldBy: shOn ? u.shieldBy ?? null : null, kill: hp0 - a <= 0, raw: a });
   u.hp -= a;
-  chargeUlt(u, data.config, 'hurt', (a / u.maxHp) * 100, true);
+  chargeUltG(u, data, 'hurt', (a / u.maxHp) * 100);
   if (u.hp <= 0 && !state.phoenixUsed && state.dataRef && eco(state, state.dataRef, 'phoenix')) { state.phoenixUsed = true; u.hp = 0; setHp(state, u, u.maxHp * 0.3, 'revive', u, 'phoenix'); state.events.push({ type: 'phoenix', uid: u.uid }); say(state, `${u.stats.name} 불사조 깃털로 일어남!`); return a; }
   if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeLastPiece(state, data, u, slimeSplit(state, data, u)); }
   return a;
@@ -1728,11 +1773,13 @@ function unitAct(state, data, u, g) {
     if (el === 'grass') t.stunLeft = Math.max(t.stunLeft ?? 0, def.root ?? 0.8);
     if (el === 'light') hits[0][1] *= 1.3;
   } else if (move === 'ult') {
-    big = true; u.ultGauge = 0; u.ultUsed = (u.ultUsed ?? 0) + 1;
+    big = true; u.ultGauge = 0; u.ultUsed = (u.ultUsed ?? 0) + 1; u.ultGo = false; u.ultReadyAt = null;
     u.lastUltBase = base;
-    const sk = teamUlt(state, data, u, t, g);
+    const pw = AU(data).on ? AU(data).pow?.[ultTier(u)] ?? 1 : 1;
+    const gU = pw === 1 ? g : { ...g, ultDmg: g.ultDmg * pw, ultPow: (g.ultPow ?? 1) * pw };
+    const sk = teamUlt(state, data, u, t, gU);
     name = sk.name;
-    hits.push([t, base * g.ultDmg * sk.dmgMul]);
+    hits.push([t, base * gU.ultDmg * sk.dmgMul]);
     ultAfter = sk.after;   // 날려 보내기는 피해를 준 다음에 적용(맞는 순간엔 그 자리에 있어야 함)
     for (const [e2, m2] of sk.hits) hits.push([e2, base * m2]);   // 딜러 필살기: 연속 베기·낙뢰·광선·회오리 피해
     state.events.push({ type: 'ultFx', uid: u.uid, kind: sk.kind, name: sk.name, desc: sk.desc, fx: sk.fx });

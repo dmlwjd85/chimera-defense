@@ -8,7 +8,9 @@ import { createGauntlet, autoRun } from '../src/logic/gauntlet.js';
 
 const BASE = loadData();
 // formation(배치·역할 보너스, 2026-11-29)은 이 비교와 상관없으니 끈 채로: 'raid.json이 비면 raid 도입 전과 같다'만 확인
-const OFF = buildData({ ...loadRaw(), raid: {}, formation: null });
+// 2026-12-06 모든 동물 필살기(allUlt)도 예전 결과와 견줄 때는 끔
+const noAll = (r) => ({ ...r, config: { ...r.config, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false } } } });
+const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {
   const st = createGauntlet(D, id, seed * 7919, { hard, spells: ['meteor', 'wall'] });
@@ -22,7 +24,7 @@ test('raid.json이 비면 예전(main) 게임과 결과가 똑같다', () => {
   for (const line of want.filter((l) => l.startsWith('forest-1,'))) {
     const [id, seed, hard] = line.split(',');
     assert.equal(fp(OFF, id, +seed, hard === 'true'), line);
-    assert.equal(fp(buildData({ ...loadRaw(), raid: null, formation: null }), id, +seed, hard === 'true'), line);
+    assert.equal(fp(buildData(noAll({ ...loadRaw(), raid: null, formation: null })), id, +seed, hard === 'true'), line);
   }
 });
 

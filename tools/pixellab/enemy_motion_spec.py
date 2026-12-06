@@ -109,6 +109,11 @@ DROP = {
     ('boss_boar_t2', 'idle'): [0, 1],
     ('boss_boar_t2', 'hit'): [0],
     ('boss_boar_t2', 'down'): [0],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    ('boss_witch', 'walk'): [5, 6],
+    # boss_bat 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)
     # boss_gate 새 그림(2026-12-06)
     ('boss_gate', 'idle'): [3],
@@ -116,9 +121,15 @@ DROP = {
     ('boss_gate_t1', 'idle'): [1],
     ('boss_gate_t2', 'idle'): [2],
     # boss_witch 새 그림(2026-12-06)
-    ('boss_witch', 'walk'): [5, 6],
     # boss_shadow 새 그림(2026-12-06)
     ('boss_shadow', 'walk'): [1, 6],
+    # boss_bat 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_boar 새 그림(2026-12-06)
+    # boss_gate 새 그림(2026-12-06)
+    # boss_witch 새 그림(2026-12-06)
+    # boss_shadow 새 그림(2026-12-06)
     # boss_bat 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)

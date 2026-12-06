@@ -23,7 +23,7 @@
   },
   "adult_idle": {
    "n": 4,
-   "max|h%|": 3.6,
+   "max|h%|": 0.9,
    "foot±": 4
   },
   "adult_walk": {

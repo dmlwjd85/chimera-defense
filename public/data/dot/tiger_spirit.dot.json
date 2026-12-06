@@ -1,5 +1,5 @@
 {
- "note": "tiger 신화급 도트(2026-11-26 PixelLab 확정: 손 달린 사람 모양). 그림 1칸 = 화면 1px.",
+ "note": "tiger 신화급 도트(2026-12-06 새 산군: 네 발 주황 호랑이·금빛 불꽃 갈기, 새 동작 시트의 대기 장). 그림 1칸 = 화면 1px. 만든 도구 tools/build_sangun_static_v2.py, 예전 그림 art-src/backup/tiger_spirit_dot_static_anthro_20261206/",
  "species": "tiger_spirit",
  "sheet": "dot-tiger_spirit",
  "file": "assets/dot/tiger_spirit.png",
@@ -9,22 +9,22 @@
  "cols": 1,
  "anchorX": 50,
  "palette": [
-  "#190632",
   "#291a1f",
-  "#445c8b",
-  "#5b8dc1",
-  "#77bdf4",
-  "#89152f",
-  "#954923",
-  "#b56339",
-  "#b60828",
-  "#c5e7fc",
-  "#ccc7de",
-  "#df8935",
-  "#f4f1fa",
-  "#f80307",
-  "#fcaf38",
-  "#fcd765"
+  "#511d15",
+  "#73341e",
+  "#7c574d",
+  "#a04e25",
+  "#a8877a",
+  "#b61431",
+  "#c05d2a",
+  "#ceb098",
+  "#d47d2f",
+  "#f63b48",
+  "#f68f34",
+  "#f7e4c7",
+  "#f8ab13",
+  "#fbdc35",
+  "#fdf378"
  ],
  "frames": [
   "tiger_myth_idle_01"
@@ -37,7 +37,7 @@
  ],
  "sets": {
   "myth": {
-   "top": 1,
+   "top": 10,
    "idle": {
     "frames": [
      "tiger_myth_idle_01",

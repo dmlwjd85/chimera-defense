@@ -424,7 +424,7 @@ export function planEncounters(stage, data, rng, tier = 'normal', count = null) 
     const boss = i === N - 1 ? stage.boss ?? null : null;
     // 난이도로 늘어나는 마릿수는 뒤로 갈수록 붙음(제곱): 앞 교전은 노멀과 비슷하고 마지막 일반 교전에서 SQ.max에 닿음
     const tt = i / Math.max(1, N - 2), baseMax = Math.min(SQ.max, g.squadMax);
-    const size = boss ? SQ.boss : Math.round(g.squadMin + (baseMax - g.squadMin) * tt + (SQ.max - baseMax) * tt * tt);
+    const size = boss ? SQ.boss + (tier === 'god' && stage.id === g.godFinal?.stage ? g.godFinal?.squad ?? 0 : 0) : Math.round(g.squadMin + (baseMax - g.squadMin) * tt + (SQ.max - baseMax) * tt * tt);
     const ids = [];
     if (boss) ids.push(boss);
     for (const x of spec.extra ?? []) if (x !== boss && ids.length < size) ids.push(x);
@@ -737,6 +737,13 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   const atk0 = def.attack || g.zeroAttack;
   const atk = 5 * Math.pow((atk0 * (def.spawnCount > 1 ? def.spawnCount * 0.5 : 1)) / 5, g.squash) * (def.boss ? g.bossAtk * (g.bossTune?.[id]?.atk ?? 1) : g.enemyAtk);
   e.attack = Math.max(1, Math.round(atk * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * upA * (TM?.atk ?? 1)));
+  // 신계 마지막 보스(2026-12-07 사용자 "신계 마지막 보스는 난이도 더 올려줘"): 그 스테이지 보스만 더 단단·아프게, 필살기 자주, 2단계도 켬
+  const GF = g.godFinal;
+  if (GF && def.boss && !def.miniboss && tierKey(state) === 'god' && state.stage.id === GF.stage && !state.endless) {
+    e.godFinal = true;
+    e.hp = e.maxHp = Math.round(e.maxHp * (GF.hp ?? 1)); e.attack = Math.round(e.attack * (GF.atk ?? 1));
+    if (GF.interval) e.interval = (e.interval || g.zeroInterval) * GF.interval;
+  }
   // 대결: 친구 동물은 계산한 수치 그대로(스테이지 배율·성장 없음)
   if (def.raw) { e.hp = e.maxHp = def.hp; e.attack = def.attack; e.interval = def.interval; e.animal = def.animal; e.animalStage = def.stage; if (def.chimera) e.chimera = { ...def.chimera }; if (def.companion) e.companion = true; }
   if (e.heal) e.heal = { ...e.heal, percent: e.heal.percent * g.healMult };
@@ -871,7 +878,7 @@ function sub(state, data, d, g) {
     if (e.elite === 'regen') setHp(state, e, Math.min(e.maxHp, e.hp + e.maxHp * 0.015 * d), 'regen', e, 'regen');
     // 하드 보스 2단계: 체력 절반 아래에서 더 세지고 기술이 잦아짐
     // 보스 단계(2026-11-27): 2단계 보스부터 노멀도 체력 절반에서 2단계, 3단계 보스부터 25%에서 광폭화
-    if (!e.raid && !state.hard && e.boss && g.bossSkill && stageTier(state) >= 2 && !e.phase2 && e.hp < e.maxHp / 2) { e.phase2 = true; e.attack = Math.round(e.attack * g.bossSkill.phase2Atk); if (e.pattern) e.pattern = { ...e.pattern, every: e.pattern.every * 0.75 }; state.events.push({ type: 'phase2', eid: e.eid }); say(state, `${e.name} 2단계!`); }
+    if (!e.raid && (!state.hard || e.godFinal) && e.boss && g.bossSkill && stageTier(state) >= 2 && !e.phase2 && e.hp < e.maxHp / 2) { e.phase2 = true; e.attack = Math.round(e.attack * g.bossSkill.phase2Atk); if (e.pattern) e.pattern = { ...e.pattern, every: e.pattern.every * 0.75 }; state.events.push({ type: 'phase2', eid: e.eid }); say(state, `${e.name} 2단계!`); }
     if (!e.raid && e.boss && g.bossSkill && stageTier(state) + (state.hard ? 1 : 0) >= 3 && !e.phase3 && e.hp < e.maxHp * g.bossSkill.phase3At) { e.phase3 = true; e.attack = Math.round(e.attack * g.bossSkill.phase3Atk); e.interval *= g.bossSkill.phase3Speed; if (e.slamT > 2) e.slamT = 2; state.events.push({ type: 'phase3', eid: e.eid }); say(state, `${e.name} 광폭화!`); }
     if (!e.raid && state.hard && g.bossPhase2 && e.boss && !e.phase2 && e.hp < e.maxHp / 2) { e.phase2 = true; e.attack = Math.round(e.attack * 1.4); if (e.pattern) e.pattern = { ...e.pattern, every: e.pattern.every * 0.6, count: (e.pattern.count ?? 1) + 1 }; state.events.push({ type: 'phase2', eid: e.eid }); say(state, `${e.name}: 2단계!`); }
     if (e.shieldLeft > 0) e.shieldLeft -= d;
@@ -1993,7 +2000,7 @@ function bossTimers(state, data, e, d) {
   if (e.boss && bs && !state.bossWarn && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
     e.slamT = (e.slamT ?? bs.every[stageTier(state)]) - d;
     if (e.slamT <= 0) {
-      e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1);
+      e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1);
       const live = fighters(state);
       if (live.length) {
         const byLane = [0, 1, 2].map((l) => live.filter((u) => laneOf(u.seat) === l).length);

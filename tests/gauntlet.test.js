@@ -556,3 +556,15 @@ test('응원 이상 해제: 기절한 친구를 풀어 주고(도움 사건), �
   tickGauntlet(st, D, 0.05); sup.gauge = 1; tickGauntlet(st, D, 0.05);
   assert.ok(b.stunLeft > 20);
 });
+
+test('신계 마지막 보스(12스테이지)만 더 세짐: 체력·공격·필살기 간격, 호위 +1', async () => {
+  const { createGauntlet, startEncounter, squadSizes } = await import('../src/logic/gauntlet.js');
+  const D2 = (await import('../tools/sim.mjs')).loadData();
+  const boss = (tier) => { const st = createGauntlet(D2, 'stage-12', 7, { tier, hard: tier !== 'normal' }); st.enc = st.plan.length - 1; startEncounter(st, D2); return { b: st.enemies.find((e) => e.boss && !e.miniboss), n: st.enemies.length }; };
+  const a = boss('hardcore'), g = boss('god');
+  assert.ok(g.b.godFinal && !a.b.godFinal);
+  assert.ok(g.b.maxHp > a.b.maxHp * 1.3 && g.b.attack > a.b.attack * 1.15);
+  assert.ok(g.n >= a.n + 1);
+  const st5 = createGauntlet(D2, 'stage-5', 7, { tier: 'god', hard: true }); st5.enc = st5.plan.length - 1; startEncounter(st5, D2);
+  assert.ok(!st5.enemies.some((e) => e.godFinal));
+});

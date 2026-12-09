@@ -5,7 +5,7 @@ import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage, unitToken } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
-import { myDuelDeck, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion } from '../logic/duel.js';
+import { myDuelDeck, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
 import { companionInst } from '../logic/gauntlet.js';
 import { sfx } from './sfx.js';
 import { queueMotionSheets } from './rigs.js';
@@ -29,7 +29,7 @@ export default class DuelScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#101820');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     title(this, 640, 40, '⚔ 덱 대결', 34);
-    this.add.text(640, 78, '내 덱을 코드로 친구에게 주고, 친구 코드를 넣어 그 덱과 3판 2선승으로 싸워요', style(15, '#d8d2c2')).setOrigin(0.5);
+    this.add.text(640, 78, '연습 상대와 바로 싸우거나, 친구 코드를 넣어 친구 덱과 3판 2선승으로 싸워요', style(15, '#d8d2c2')).setOrigin(0.5);
     this.layer = [];
     this.paint(d?.last ?? null);
     button(this, 120, 686, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
@@ -72,40 +72,64 @@ export default class DuelScene extends Phaser.Scene {
     add(this.add.text(64, 466, '친구가 내 덱과 싸울 때 내 덱의 작전', style(14, '#d8d2c2')));
     PLANS.forEach((p, i) => add(button(this, 140 + i * 160, 504, 150, 38, (S.duel.plan === p ? '✔ ' : '') + PLAN_LABEL[p], () => { S.duel.plan = p; this.save(); this.paint(last); }, { size: 15, fill: S.duel.plan === p ? 0x5a4a14 : 0x24303f })));
     const code = encodeDeck(deck, S.duel.plan ?? 'front', D, comp);
-    add(this.add.text(335, 566, code, style(comp ? 22 : 26, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
+    add(this.add.text(335, 566, code, style(30, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
     add(button(this, 335, 622, 200, 38, '📋 코드 복사', async () => { try { await navigator.clipboard.writeText(code); this.toast('복사했어요! 친구에게 알려 주세요'); } catch { this.toast('복사가 안 되면 칠판에 적어 주세요'); } sfx('click'); }, { size: 15, fill: 0x2e5a3a }));
     // ---- 오른쪽: 친구 덱과 싸우기 ----
     add(panel(this, 650, 100, 590, 552));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
     if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
-    add(button(this, 945, 200, 280, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));
-    const foes = Object.entries(S.duel.foes ?? {}).slice(-6).reverse();
-    if (!foes.length) add(this.add.text(945, 300, '아직 넣은 친구 코드가 없어요', style(15, '#8899aa')).setOrigin(0.5));
-    foes.forEach(([c, f], i) => {
-      const y = 270 + i * 62, dec = decodeDeck(c, D);
+    add(button(this, 945, 196, 300, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));
+    // 연습 상대 셋(친구 코드 없이도 바로) + 넣은 친구 덱(최근 4개)
+    const presets = presetFoes(D), pcodes = new Set(presets.map((p) => p.code));
+    const rows = [...presets.map((p) => [p.code, { ...(S.duel.foes?.[p.code] ?? { w: 0, l: 0 }), name: p.name }]), ...Object.entries(S.duel.foes ?? {}).filter(([c]) => !pcodes.has(c)).slice(-4).reverse()];
+    if (rows.length === presets.length) add(this.add.text(945, 248 + rows.length * 56 + 10, '친구 코드를 넣으면 여기에 생겨요', style(13, '#8899aa')).setOrigin(0.5, 0));
+    rows.forEach(([c, f], i) => {
+      const y = 240 + i * 56, dec = decodeDeck(c, D);
+      if (i === presets.length) add(this.add.rectangle(945, y - 6, 540, 2, 0x5a6a7a, 0.7));
       add(this.add.text(674, y, f.name ?? foeLabel(c), style(16, '#ffffff')));
-      if (!dec.error) dec.deck.forEach((u, k) => { const im = speciesImage(this, u.id, u.stage, 690 + k * 34, y + 30, 30); if (im) add(im); });
-      if (!dec.error && dec.companion) { const ci = companionInst(D, dec.companion); if (ci) { const t = add(unitToken(this, { ...ci, stats: {} }, D)); t.setPosition(690 + dec.deck.length * 34 + 6, y + 30).setScale(0.5); add(this.add.text(690 + dec.deck.length * 34 + 22, y + 22, '🤝', style(12, '#ffd84d'))); } }
+      if (!dec.error) dec.deck.forEach((u, k) => { const im = speciesImage(this, u.id, u.stage, 690 + k * 32, y + 32, 28); if (im) add(im); });
+      if (!dec.error && dec.companion) { const ci = companionInst(D, dec.companion); if (ci) { const t = add(unitToken(this, { ...ci, stats: {} }, D)); t.setPosition(690 + dec.deck.length * 32 + 6, y + 30).setScale(0.45); } }
       add(this.add.text(900, y + 6, `${f.w}승 ${f.l}패 · ${PLAN_LABEL[dec.plan] ?? ''}`, style(13, '#cfe8ff')));
-      add(button(this, 1150, y + 20, 130, 40, '▶ 대결', () => this.fight(c), { size: 16, fill: 0x8a6a1a, stroke: PAL.gold }));
+      add(button(this, 1150, y + 22, 130, 40, '▶ 대결', () => this.fight(c, f.name), { size: 16, fill: 0x8a6a1a, stroke: PAL.gold }));
     });
   }
 
+  /** 친구 코드 넣기(2026-12-09): 폰·앱에서 막히는 window.prompt 대신 화면 위 입력 칸 */
   addFoe() {
-    const raw = window.prompt('친구 덱 코드를 넣어 주세요 (예: K110-1011-...)');
-    if (!raw) return;
-    const r = decodeDeck(raw, this.D);
-    if (r.error) { this.toast(r.error, '#ff8a7a'); return; }
-    const code = encodeDeck(r.deck, r.plan, this.D, r.companion);
-    const name = (window.prompt('친구 이름(별명)을 적어 주세요 (안 적어도 돼요)') ?? '').trim().slice(0, 8) || null;
-    this.S.duel.foes[code] ??= { w: 0, l: 0, name };
-    this.save(); this.paint(null);
-    this.toast('친구 덱을 넣었어요! ▶ 대결');
+    if (this.form) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font-family:inherit';
+    wrap.innerHTML = `<div style="background:#141a2e;border:2px solid #d4b06a;border-radius:16px;padding:18px 20px;width:min(88vw,420px);color:#fff;box-sizing:border-box">
+      <div style="font-size:18px;font-weight:700;margin-bottom:10px;color:#ffe2b8">➕ 친구 덱 코드</div>
+      <input data-k="code" placeholder="예: KE3U-0M" autocomplete="off" autocapitalize="characters" spellcheck="false" style="width:100%;box-sizing:border-box;font-size:22px;padding:10px;border-radius:10px;border:1px solid #58b0ff;background:#0d1222;color:#9cff6b;letter-spacing:2px;text-transform:uppercase">
+      <input data-k="name" placeholder="친구 이름(안 적어도 돼요)" maxlength="8" style="width:100%;box-sizing:border-box;font-size:16px;padding:8px 10px;margin-top:8px;border-radius:10px;border:1px solid #3a4656;background:#0d1222;color:#fff">
+      <div data-k="err" style="min-height:20px;margin-top:6px;font-size:14px;color:#ff8a7a"></div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:6px">
+        <button data-k="no" style="font-size:16px;padding:9px 16px;border-radius:10px;border:0;background:#3a3f4a;color:#fff">취소</button>
+        <button data-k="ok" style="font-size:16px;padding:9px 18px;border-radius:10px;border:0;background:#3a7bd5;color:#fff;font-weight:700">넣기</button></div></div>`;
+    document.body.appendChild(wrap);
+    const q = (k) => wrap.querySelector(`[data-k="${k}"]`);
+    const kb = this.input.keyboard; if (kb) kb.enabled = false;
+    const close = () => { wrap.remove(); this.form = null; if (kb) kb.enabled = true; };
+    this.form = wrap;
+    this.events.once('shutdown', () => { if (this.form) close(); });
+    const ok = () => {
+      const r = decodeDeck(q('code').value, this.D);
+      if (r.error) { q('err').textContent = r.error; sfx('down'); return; }
+      const code = encodeDeck(r.deck, r.plan, this.D, r.companion), name = q('name').value.trim().slice(0, 8) || null;
+      this.S.duel.foes[code] ??= { w: 0, l: 0, name };
+      if (name) this.S.duel.foes[code].name = name;
+      close(); this.save(); this.paint(null); this.toast('친구 덱을 넣었어요! ▶ 대결'); sfx('click');
+    };
+    q('ok').onclick = ok; q('no').onclick = close;
+    wrap.addEventListener('pointerdown', (e) => { if (e.target === wrap) close(); });
+    wrap.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') ok(); if (e.key === 'Escape') close(); });
+    setTimeout(() => q('code').focus(), 50);
   }
 
-  fight(code) {
+  fight(code, name = null) {
     const r = decodeDeck(code, this.D);
     if (r.error) { this.toast(r.error, '#ff8a7a'); return; }
-    this.scene.start('Gauntlet', { duel: { code, foe: r, name: this.S.duel.foes[code]?.name ?? null } });
+    this.scene.start('Gauntlet', { duel: { code, foe: r, name: name ?? this.S.duel.foes[code]?.name ?? null } });
   }
 }

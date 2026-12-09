@@ -82,6 +82,7 @@ export default class CodexScene extends Phaser.Scene {
   }
 
   create(d) {
+    this.cardLoading = false;
     this.events.once('shutdown', () => { dropMotionSheets(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
     this.data2 = buildData(this.registry.get('raw'));
     migrateChimeraGrades(this.registry.get('save'), this.data2);

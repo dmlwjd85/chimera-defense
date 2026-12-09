@@ -20,6 +20,7 @@ export default class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
 
   create(d) {
+    this.meterCard = null;   // 지난 결과 화면의 전투 기록 창 표시 지우기
     d = d?.report ? d : { report: { clear: false, essence: 0, lines: [], xp: [], newRecipes: [], newSpecies: [], newFlops: [], achievements: [], hintsMade: [] }, wave: 0, total: 12, life: 0, stageId: 'forest-1' };
     const D = this.D = buildData(this.registry.get('raw'));
     const r = d.report, save = this.registry.get('save'), storage = this.registry.get('storage');

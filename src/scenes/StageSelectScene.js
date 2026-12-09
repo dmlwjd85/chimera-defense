@@ -26,6 +26,7 @@ export default class StageSelectScene extends Phaser.Scene {
   constructor() { super('StageSelect'); }
 
   create() {
+    this.chal = null;   // 장면을 다시 열 때 지난 도전 창 표시가 남아 🏆 도전이 먹통이던 문제(2026-12-09)
     const data = this.D = buildData(this.registry.get('raw'));
     const save = this.S = this.registry.get('save');
     const cfg = data.config;

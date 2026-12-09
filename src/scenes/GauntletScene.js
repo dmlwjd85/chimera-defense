@@ -49,6 +49,7 @@ import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미�
 import { updateFormationUi, hybridIcons } from './formationUi.js';
 import { enterFaceoff, exitFaceoff, dragFaceoff, faceoffOn, verdictLine, shapeName } from './faceoffUi.js';   // 진영 대치(2026-12-04)
 import { seatNote } from '../logic/faceoff.js';
+import { reportFight } from '../net/ladder.js';   // 서버 등수(2026-12-09)
 import { liveBegin, liveTick, liveLock, liveRegroup, liveGo, liveFinish, liveQuit } from './liveDuelUi.js';   // 실시간 대결(2026-12-09)
 import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
 import { previewChimeraGrade, chimeraGradeLine } from '../logic/chimeraGrade.js';   // 키메라 등급
@@ -4169,6 +4170,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s && s.phase !== 'ended') {
       s.phase = 'ended'; s.result = 'lose'; s.quit = true;
       if (this.live) liveQuit(this);
+      else if (this.duelIn?.ladder) reportFight(this.duelIn.ladder.id, this.duelIn.ladder.target, false);   // 서버 등수: 나가면 진 것
       else if (s.duel) { const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} }); rec.losses += 1; }
       else { s.wavesCleared = Math.round((s.enc * s.stage.waves.length) / s.plan.length); settleRun(this.save, s, this.D); clearRun(this.save); }
       writeSave(this.registry.get('storage'), this.save);
@@ -4185,10 +4187,11 @@ export default class GauntletScene extends Phaser.Scene {
       const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} });
       const win = s.result === 'clear';
       if (win) rec.wins += 1; else rec.losses += 1;
-      const f = (rec.foes[s.duel.code] ??= { w: 0, l: 0, name: s.duel.name ?? null });
-      if (win) f.w += 1; else f.l += 1;
+      if (!this.duelIn?.ladder) { const f = (rec.foes[s.duel.code] ??= { w: 0, l: 0, name: s.duel.name ?? null }); if (win) f.w += 1; else f.l += 1; }   // 서버 등수 덱은 친구 목록에 안 넣음
       writeSave(this.registry.get('storage'), this.save);
       this.fx.banner(win ? '대결 승리!' : '대결 패배…', win ? '#ffd84d' : '#ff8a7a', `나 ${s.wins} : ${s.losses} 친구`);
+      const lad = this.duelIn?.ladder;
+      if (lad) { const sent = reportFight(lad.id, lad.target, win); this.time.delayedCall(2400, () => sent.then(() => this.scene.start('Ladder', { last: { win, name: s.duel.name } }))); return; }
       this.time.delayedCall(2400, () => this.scene.start('Duel', { last: { win, wins: s.wins, losses: s.losses, code: s.duel.code } }));
       return;
     }

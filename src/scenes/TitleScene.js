@@ -63,7 +63,10 @@ export default class TitleScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.game.events.off('installable', onAble); this.game.events.off('installed', onDone); });
     // 에센스·업적: 메뉴 뒷판 위 줄 왼쪽(시작 단추 너비 칸)
     this.add.text(X0 + sw / 2, rowA - 10, `✨ 에센스 ${save.essence}`, style(TYPE.body, TXT.gold)).setOrigin(0.5).setDepth(7);
-    this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/5`, style(TYPE.caption, TXT.sub)).setOrigin(0.5).setDepth(7);
+    // 업적 100개(2026-12-09): 누르면 업적·안내 화면
+    { const total = this.registry.get('raw')?.achievements?.list?.length ?? 100;
+      const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });
+      at.on('pointerup', () => this.scene.start('Achieve')); }
     // 🔄 업데이트(설치한 앱용): 새 버전이 올라왔는지 보고, 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
     const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
       fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,

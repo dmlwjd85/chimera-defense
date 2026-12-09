@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { achName } from '../logic/achievements.js';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -10,7 +11,6 @@ import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28):
 import { VIEW, shopView, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
 
-const ACH = { firstSummon: '첫 소환', firstSpirit: '첫 영물', firstChimera: '첫 키메라', allRecipes: '레시피 7개 모두 발견', flawlessBoss: '무결점 보스 처치' };
 
 /**
  * 결과 화면(2026-11-26 단순화): 별 → 받은 것 한 줄 → 전설 새기기 → 해금 게이지 → 버튼 셋.
@@ -133,7 +133,7 @@ export default class ResultScene extends Phaser.Scene {
     (r.lines ?? []).forEach(([t, v], i) => { add(this.add.text(95, 136 + i * 26, t, style(16))); add(this.add.text(590, 136 + i * 26, `+${v}`, style(16, '#ffd84d')).setOrigin(1, 0)); });
     let y = 146 + (r.lines?.length ?? 0) * 26;
     if (r.gauge) { add(this.add.text(85, y, `🎁 해금 게이지 +${r.gauge.gain}`, style(18, '#9cff6b'))); y += 28; r.gauge.parts.forEach(([t, v]) => { add(this.add.text(95, y, `${t} +${v}`, style(14, '#cfe8ff'))); y += 22; }); }
-    const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `업적: ${ACH[a]}`)];
+    const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `🏆 업적: ${achName(D, a)}`)];
     // 신화급 등급 새 기록(도감 등급 모음)
     for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
     for (const x of r.chimeraGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }

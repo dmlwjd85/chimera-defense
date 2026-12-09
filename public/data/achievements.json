@@ -1,0 +1,916 @@
+{
+ "note": "업적 100개(2026-12-09 사용자 \"업적 100개로 늘리고 안내까지\"). metric: src/logic/achievements.js. flag = 판 중에 직접 줌(meta.settleRun)",
+ "groups": {
+  "first": "🌱 처음",
+  "stage": "🏳️ 스테이지",
+  "tier": "🔥 난이도",
+  "star": "⭐ 별",
+  "codex": "📖 도감",
+  "battle": "⚔️ 전투",
+  "growth": "🌳 성장",
+  "challenge": "♾️ 도전",
+  "garden": "🍑 무릉도원"
+ },
+ "list": [
+  {
+   "id": "firstRun",
+   "group": "first",
+   "icon": "🚪",
+   "name": "첫 출전",
+   "desc": "아무 스테이지나 한 판 해 보세요(이기든 지든)",
+   "metric": "runs",
+   "target": 1
+  },
+  {
+   "id": "firstSummon",
+   "group": "first",
+   "icon": "🎲",
+   "name": "첫 소환",
+   "desc": "판 중에 동물을 한 번 불러 보세요",
+   "metric": "flag",
+   "target": 1
+  },
+  {
+   "id": "firstChimera",
+   "group": "first",
+   "icon": "🧬",
+   "name": "첫 키메라",
+   "desc": "정비 때 두 동물을 합성해 키메라를 만들어 보세요",
+   "metric": "recipes",
+   "target": 1
+  },
+  {
+   "id": "firstSpirit",
+   "group": "first",
+   "icon": "✨",
+   "name": "첫 영물",
+   "desc": "동물을 끝까지 키워 영물로 깨워 보세요",
+   "metric": "flag",
+   "target": 1
+  },
+  {
+   "id": "flawlessBoss",
+   "group": "first",
+   "icon": "💎",
+   "name": "무결점 보스",
+   "desc": "생명을 하나도 잃지 않고 보스까지 잡고 클리어하세요",
+   "metric": "flag",
+   "target": 1
+  },
+  {
+   "id": "allRecipes",
+   "group": "first",
+   "icon": "📜",
+   "name": "레시피 7개 모두 발견",
+   "desc": "처음 동물로 만들 수 있는 키메라를 모두 찾아보세요",
+   "metric": "flag",
+   "target": 1
+  },
+  {
+   "id": "clear_forest-1",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "숲 어귀 정복",
+   "desc": "1 · 숲 어귀 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:forest-1",
+   "target": 1
+  },
+  {
+   "id": "clear_forest-2",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "비 오는 습지 정복",
+   "desc": "2 · 비 오는 습지 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:forest-2",
+   "target": 1
+  },
+  {
+   "id": "clear_forest-3",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "달밤의 산길 정복",
+   "desc": "3 · 달밤의 산길 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:forest-3",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-4",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "메마른 고원 정복",
+   "desc": "4 · 메마른 고원 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-4",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-5",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "얼어붙은 호수 정복",
+   "desc": "5 · 얼어붙은 호수 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-5",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-6",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "폭풍의 묘지 정복",
+   "desc": "6 · 폭풍의 묘지 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-6",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-7",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "불의 산 기슭 정복",
+   "desc": "7 · 불의 산 기슭 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-7",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-8",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "안개 늪 정복",
+   "desc": "8 · 안개 늪 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-8",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-9",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "달 없는 묘지 정복",
+   "desc": "9 · 달 없는 묘지 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-9",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-10",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "마계의 문턱 정복",
+   "desc": "10 · 마계의 문턱 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-10",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-11",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "땅속 길 정복",
+   "desc": "11 · 땅속 길 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-11",
+   "target": 1
+  },
+  {
+   "id": "clear_stage-12",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "지구의 심장 정복",
+   "desc": "12 · 지구의 심장 스테이지를 노멀 이상으로 깨세요",
+   "metric": "clear:stage-12",
+   "target": 1
+  },
+  {
+   "id": "hard_1",
+   "group": "tier",
+   "icon": "🔥",
+   "name": "하드 첫 정복",
+   "desc": "하드 난이도로 스테이지 1곳을 깨세요 (스테이지 고르기에서 난이도를 바꿔요)",
+   "metric": "tier:hard",
+   "target": 1
+  },
+  {
+   "id": "hard_3",
+   "group": "tier",
+   "icon": "🔥",
+   "name": "하드 세 정복",
+   "desc": "하드 난이도로 스테이지 3곳을 깨세요",
+   "metric": "tier:hard",
+   "target": 3
+  },
+  {
+   "id": "hard_6",
+   "group": "tier",
+   "icon": "🔥",
+   "name": "하드 여섯 정복",
+   "desc": "하드 난이도로 스테이지 6곳을 깨세요",
+   "metric": "tier:hard",
+   "target": 6
+  },
+  {
+   "id": "hard_12",
+   "group": "tier",
+   "icon": "🔥",
+   "name": "하드 완전 정복",
+   "desc": "하드 난이도로 스테이지 12곳을 깨세요",
+   "metric": "tier:hard",
+   "target": 12
+  },
+  {
+   "id": "hardcore_1",
+   "group": "tier",
+   "icon": "💀",
+   "name": "하드코어 첫 정복",
+   "desc": "하드코어 난이도로 스테이지 1곳을 깨세요 (스테이지 고르기에서 난이도를 바꿔요)",
+   "metric": "tier:hardcore",
+   "target": 1
+  },
+  {
+   "id": "hardcore_3",
+   "group": "tier",
+   "icon": "💀",
+   "name": "하드코어 세 정복",
+   "desc": "하드코어 난이도로 스테이지 3곳을 깨세요",
+   "metric": "tier:hardcore",
+   "target": 3
+  },
+  {
+   "id": "hardcore_6",
+   "group": "tier",
+   "icon": "💀",
+   "name": "하드코어 여섯 정복",
+   "desc": "하드코어 난이도로 스테이지 6곳을 깨세요",
+   "metric": "tier:hardcore",
+   "target": 6
+  },
+  {
+   "id": "hardcore_12",
+   "group": "tier",
+   "icon": "💀",
+   "name": "하드코어 완전 정복",
+   "desc": "하드코어 난이도로 스테이지 12곳을 깨세요",
+   "metric": "tier:hardcore",
+   "target": 12
+  },
+  {
+   "id": "god_1",
+   "group": "tier",
+   "icon": "⚡",
+   "name": "신계 첫 정복",
+   "desc": "신계 난이도로 스테이지 1곳을 깨세요 (스테이지 고르기에서 난이도를 바꿔요)",
+   "metric": "tier:god",
+   "target": 1
+  },
+  {
+   "id": "god_3",
+   "group": "tier",
+   "icon": "⚡",
+   "name": "신계 세 정복",
+   "desc": "신계 난이도로 스테이지 3곳을 깨세요",
+   "metric": "tier:god",
+   "target": 3
+  },
+  {
+   "id": "god_6",
+   "group": "tier",
+   "icon": "⚡",
+   "name": "신계 여섯 정복",
+   "desc": "신계 난이도로 스테이지 6곳을 깨세요",
+   "metric": "tier:god",
+   "target": 6
+  },
+  {
+   "id": "god_12",
+   "group": "tier",
+   "icon": "⚡",
+   "name": "신계 완전 정복",
+   "desc": "신계 난이도로 스테이지 12곳을 깨세요",
+   "metric": "tier:god",
+   "target": 12
+  },
+  {
+   "id": "stars_5",
+   "group": "star",
+   "icon": "⭐",
+   "name": "별 다섯",
+   "desc": "스테이지 별을 모두 합쳐 5개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
+   "metric": "stars",
+   "target": 5
+  },
+  {
+   "id": "stars_10",
+   "group": "star",
+   "icon": "⭐",
+   "name": "별 열",
+   "desc": "스테이지 별을 모두 합쳐 10개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
+   "metric": "stars",
+   "target": 10
+  },
+  {
+   "id": "stars_18",
+   "group": "star",
+   "icon": "⭐",
+   "name": "별 열여덟",
+   "desc": "스테이지 별을 모두 합쳐 18개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
+   "metric": "stars",
+   "target": 18
+  },
+  {
+   "id": "stars_27",
+   "group": "star",
+   "icon": "⭐",
+   "name": "별 스물일곱",
+   "desc": "스테이지 별을 모두 합쳐 27개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
+   "metric": "stars",
+   "target": 27
+  },
+  {
+   "id": "stars_36",
+   "group": "star",
+   "icon": "⭐",
+   "name": "모든 별",
+   "desc": "스테이지 별을 모두 합쳐 36개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
+   "metric": "stars",
+   "target": 36
+  },
+  {
+   "id": "species_5",
+   "group": "codex",
+   "icon": "📗",
+   "name": "동물 도감 5",
+   "desc": "동물 5종을 만나 도감에 올리세요(해금 게이지로 새 동물을 열어요)",
+   "metric": "species",
+   "target": 5
+  },
+  {
+   "id": "species_10",
+   "group": "codex",
+   "icon": "📗",
+   "name": "동물 도감 10",
+   "desc": "동물 10종을 만나 도감에 올리세요(해금 게이지로 새 동물을 열어요)",
+   "metric": "species",
+   "target": 10
+  },
+  {
+   "id": "species_15",
+   "group": "codex",
+   "icon": "📗",
+   "name": "동물 도감 15",
+   "desc": "동물 15종을 만나 도감에 올리세요(해금 게이지로 새 동물을 열어요)",
+   "metric": "species",
+   "target": 15
+  },
+  {
+   "id": "recipes_3",
+   "group": "codex",
+   "icon": "🧪",
+   "name": "키메라 도감 3",
+   "desc": "서로 다른 키메라 3종을 만들어 보세요",
+   "metric": "recipes",
+   "target": 3
+  },
+  {
+   "id": "recipes_10",
+   "group": "codex",
+   "icon": "🧪",
+   "name": "키메라 도감 10",
+   "desc": "서로 다른 키메라 10종을 만들어 보세요",
+   "metric": "recipes",
+   "target": 10
+  },
+  {
+   "id": "recipes_20",
+   "group": "codex",
+   "icon": "🧪",
+   "name": "키메라 도감 20",
+   "desc": "서로 다른 키메라 20종을 만들어 보세요",
+   "metric": "recipes",
+   "target": 20
+  },
+  {
+   "id": "recipes_30",
+   "group": "codex",
+   "icon": "🧪",
+   "name": "키메라 도감 30",
+   "desc": "서로 다른 키메라 30종을 만들어 보세요",
+   "metric": "recipes",
+   "target": 30
+  },
+  {
+   "id": "recipes_40",
+   "group": "codex",
+   "icon": "🧪",
+   "name": "키메라 박사",
+   "desc": "서로 다른 키메라 40종을 만들어 보세요",
+   "metric": "recipes",
+   "target": 40
+  },
+  {
+   "id": "spirits_3",
+   "group": "codex",
+   "icon": "🌟",
+   "name": "영물 3",
+   "desc": "영물 3종을 깨우세요(동물 레벨 10 또는 판 중 각성)",
+   "metric": "spirits",
+   "target": 3
+  },
+  {
+   "id": "spirits_7",
+   "group": "codex",
+   "icon": "🌟",
+   "name": "영물 7",
+   "desc": "영물 7종을 깨우세요(동물 레벨 10 또는 판 중 각성)",
+   "metric": "spirits",
+   "target": 7
+  },
+  {
+   "id": "spirits_15",
+   "group": "codex",
+   "icon": "🌟",
+   "name": "모든 영물",
+   "desc": "영물 15종을 깨우세요(동물 레벨 10 또는 판 중 각성)",
+   "metric": "spirits",
+   "target": 15
+  },
+  {
+   "id": "enemies_8",
+   "group": "codex",
+   "icon": "👹",
+   "name": "적 도감 8",
+   "desc": "적 8종과 싸워 도감에 올리세요",
+   "metric": "enemies",
+   "target": 8
+  },
+  {
+   "id": "enemies_16",
+   "group": "codex",
+   "icon": "👹",
+   "name": "적 도감 16",
+   "desc": "적 16종과 싸워 도감에 올리세요",
+   "metric": "enemies",
+   "target": 16
+  },
+  {
+   "id": "enemies_24",
+   "group": "codex",
+   "icon": "👹",
+   "name": "적 박사",
+   "desc": "적 24종과 싸워 도감에 올리세요",
+   "metric": "enemies",
+   "target": 24
+  },
+  {
+   "id": "relics_5",
+   "group": "codex",
+   "icon": "🏺",
+   "name": "유물 5",
+   "desc": "유물 5가지를 한 번씩 얻어 보세요(정비 보상·보물상자)",
+   "metric": "relics",
+   "target": 5
+  },
+  {
+   "id": "relics_15",
+   "group": "codex",
+   "icon": "🏺",
+   "name": "유물 15",
+   "desc": "유물 15가지를 한 번씩 얻어 보세요(정비 보상·보물상자)",
+   "metric": "relics",
+   "target": 15
+  },
+  {
+   "id": "relics_30",
+   "group": "codex",
+   "icon": "🏺",
+   "name": "유물 30",
+   "desc": "유물 30가지를 한 번씩 얻어 보세요(정비 보상·보물상자)",
+   "metric": "relics",
+   "target": 30
+  },
+  {
+   "id": "legends_1",
+   "group": "codex",
+   "icon": "📯",
+   "name": "전설 1",
+   "desc": "전설 조각을 모아 전설 레시피 1개를 밝히세요",
+   "metric": "legends",
+   "target": 1
+  },
+  {
+   "id": "legends_3",
+   "group": "codex",
+   "icon": "📯",
+   "name": "전설 3",
+   "desc": "전설 조각을 모아 전설 레시피 3개를 밝히세요",
+   "metric": "legends",
+   "target": 3
+  },
+  {
+   "id": "miracles_1",
+   "group": "codex",
+   "icon": "🌈",
+   "name": "기적의 키메라 1",
+   "desc": "강(江)이 다른 짝을 합성해 기적의 키메라 1종을 만드세요",
+   "metric": "miracles",
+   "target": 1
+  },
+  {
+   "id": "miracles_5",
+   "group": "codex",
+   "icon": "🌈",
+   "name": "기적의 키메라 5",
+   "desc": "강(江)이 다른 짝을 합성해 기적의 키메라 5종을 만드세요",
+   "metric": "miracles",
+   "target": 5
+  },
+  {
+   "id": "bonds_3",
+   "group": "codex",
+   "icon": "🤝",
+   "name": "인연 셋",
+   "desc": "함께 싸우면 힘이 나는 인연 3가지를 찾아보세요",
+   "metric": "bonds",
+   "target": 3
+  },
+  {
+   "id": "flops_5",
+   "group": "codex",
+   "icon": "💥",
+   "name": "흑역사 다섯",
+   "desc": "안 맞는 짝을 합성해 실패해 보세요 5번(도감 흑역사 탭)",
+   "metric": "flops",
+   "target": 5
+  },
+  {
+   "id": "runs_10",
+   "group": "battle",
+   "icon": "🚩",
+   "name": "출전 10번",
+   "desc": "판을 10번 해 보세요(이기든 지든)",
+   "metric": "runs",
+   "target": 10
+  },
+  {
+   "id": "runs_50",
+   "group": "battle",
+   "icon": "🚩",
+   "name": "출전 50번",
+   "desc": "판을 50번 해 보세요(이기든 지든)",
+   "metric": "runs",
+   "target": 50
+  },
+  {
+   "id": "runs_100",
+   "group": "battle",
+   "icon": "🚩",
+   "name": "출전 100번",
+   "desc": "판을 100번 해 보세요(이기든 지든)",
+   "metric": "runs",
+   "target": 100
+  },
+  {
+   "id": "wins_10",
+   "group": "battle",
+   "icon": "⚔️",
+   "name": "교전 승리 10",
+   "desc": "교전을 모두 합쳐 10번 이기세요",
+   "metric": "encWins",
+   "target": 10
+  },
+  {
+   "id": "wins_50",
+   "group": "battle",
+   "icon": "⚔️",
+   "name": "교전 승리 50",
+   "desc": "교전을 모두 합쳐 50번 이기세요",
+   "metric": "encWins",
+   "target": 50
+  },
+  {
+   "id": "wins_200",
+   "group": "battle",
+   "icon": "⚔️",
+   "name": "교전 승리 200",
+   "desc": "교전을 모두 합쳐 200번 이기세요",
+   "metric": "encWins",
+   "target": 200
+  },
+  {
+   "id": "wins_500",
+   "group": "battle",
+   "icon": "⚔️",
+   "name": "교전 승리 500",
+   "desc": "교전을 모두 합쳐 500번 이기세요",
+   "metric": "encWins",
+   "target": 500
+  },
+  {
+   "id": "boss_1",
+   "group": "battle",
+   "icon": "👑",
+   "name": "첫 보스 사냥",
+   "desc": "스테이지 마지막 보스를 1번 쓰러뜨리세요",
+   "metric": "bosses",
+   "target": 1
+  },
+  {
+   "id": "boss_10",
+   "group": "battle",
+   "icon": "👑",
+   "name": "보스 사냥 10",
+   "desc": "스테이지 마지막 보스를 10번 쓰러뜨리세요",
+   "metric": "bosses",
+   "target": 10
+  },
+  {
+   "id": "boss_30",
+   "group": "battle",
+   "icon": "👑",
+   "name": "보스 사냥 30",
+   "desc": "스테이지 마지막 보스를 30번 쓰러뜨리세요",
+   "metric": "bosses",
+   "target": 30
+  },
+  {
+   "id": "boss_100",
+   "group": "battle",
+   "icon": "👑",
+   "name": "보스 사냥 100",
+   "desc": "스테이지 마지막 보스를 100번 쓰러뜨리세요",
+   "metric": "bosses",
+   "target": 100
+  },
+  {
+   "id": "flawless_5",
+   "group": "battle",
+   "icon": "💎",
+   "name": "무결점 5",
+   "desc": "생명을 하나도 잃지 않고 5번 클리어하세요",
+   "metric": "flawless",
+   "target": 5
+  },
+  {
+   "id": "flawless_20",
+   "group": "battle",
+   "icon": "💎",
+   "name": "무결점 20",
+   "desc": "생명을 하나도 잃지 않고 20번 클리어하세요",
+   "metric": "flawless",
+   "target": 20
+  },
+  {
+   "id": "essence_100",
+   "group": "growth",
+   "icon": "💠",
+   "name": "에센스 100",
+   "desc": "판에서 얻은 에센스를 모두 합쳐 100 모으세요(써도 쌓여요)",
+   "metric": "essence",
+   "target": 100
+  },
+  {
+   "id": "essence_1000",
+   "group": "growth",
+   "icon": "💠",
+   "name": "에센스 1,000",
+   "desc": "판에서 얻은 에센스를 모두 합쳐 1,000 모으세요(써도 쌓여요)",
+   "metric": "essence",
+   "target": 1000
+  },
+  {
+   "id": "essence_5000",
+   "group": "growth",
+   "icon": "💠",
+   "name": "에센스 5,000",
+   "desc": "판에서 얻은 에센스를 모두 합쳐 5,000 모으세요(써도 쌓여요)",
+   "metric": "essence",
+   "target": 5000
+  },
+  {
+   "id": "essence_20000",
+   "group": "growth",
+   "icon": "💠",
+   "name": "에센스 20,000",
+   "desc": "판에서 얻은 에센스를 모두 합쳐 20,000 모으세요(써도 쌓여요)",
+   "metric": "essence",
+   "target": 20000
+  },
+  {
+   "id": "talents_1",
+   "group": "growth",
+   "icon": "🌳",
+   "name": "별자리 1",
+   "desc": "별자리 나무에서 특성 1개를 밝히세요",
+   "metric": "talents",
+   "target": 1
+  },
+  {
+   "id": "talents_5",
+   "group": "growth",
+   "icon": "🌳",
+   "name": "별자리 5",
+   "desc": "별자리 나무에서 특성 5개를 밝히세요",
+   "metric": "talents",
+   "target": 5
+  },
+  {
+   "id": "talents_15",
+   "group": "growth",
+   "icon": "🌳",
+   "name": "별자리 15",
+   "desc": "별자리 나무에서 특성 15개를 밝히세요",
+   "metric": "talents",
+   "target": 15
+  },
+  {
+   "id": "lv10_1",
+   "group": "growth",
+   "icon": "🎓",
+   "name": "레벨 10 동물 1",
+   "desc": "동물 1종을 레벨 10까지 키우세요(같은 동물로 계속 출전)",
+   "metric": "lv10",
+   "target": 1
+  },
+  {
+   "id": "lv10_5",
+   "group": "growth",
+   "icon": "🎓",
+   "name": "레벨 10 동물 5",
+   "desc": "동물 5종을 레벨 10까지 키우세요(같은 동물로 계속 출전)",
+   "metric": "lv10",
+   "target": 5
+  },
+  {
+   "id": "lv10_15",
+   "group": "growth",
+   "icon": "🎓",
+   "name": "레벨 10 동물 15",
+   "desc": "동물 15종을 레벨 10까지 키우세요(같은 동물로 계속 출전)",
+   "metric": "lv10",
+   "target": 15
+  },
+  {
+   "id": "endless_5",
+   "group": "challenge",
+   "icon": "♾️",
+   "name": "무제한 5층",
+   "desc": "무제한 도전에서 5층까지 올라가세요",
+   "metric": "endless",
+   "target": 5
+  },
+  {
+   "id": "endless_10",
+   "group": "challenge",
+   "icon": "♾️",
+   "name": "무제한 10층",
+   "desc": "무제한 도전에서 10층까지 올라가세요",
+   "metric": "endless",
+   "target": 10
+  },
+  {
+   "id": "endless_20",
+   "group": "challenge",
+   "icon": "♾️",
+   "name": "무제한 20층",
+   "desc": "무제한 도전에서 20층까지 올라가세요",
+   "metric": "endless",
+   "target": 20
+  },
+  {
+   "id": "daily_1",
+   "group": "challenge",
+   "icon": "📅",
+   "name": "일일 도전 1",
+   "desc": "일일 도전을 1번 깨세요(하루 한 번 덤)",
+   "metric": "daily",
+   "target": 1
+  },
+  {
+   "id": "daily_7",
+   "group": "challenge",
+   "icon": "📅",
+   "name": "일일 도전 7",
+   "desc": "일일 도전을 7번 깨세요(하루 한 번 덤)",
+   "metric": "daily",
+   "target": 7
+  },
+  {
+   "id": "daily_30",
+   "group": "challenge",
+   "icon": "📅",
+   "name": "일일 도전 30",
+   "desc": "일일 도전을 30번 깨세요(하루 한 번 덤)",
+   "metric": "daily",
+   "target": 30
+  },
+  {
+   "id": "streak_3",
+   "group": "challenge",
+   "icon": "🔥",
+   "name": "3일 연속",
+   "desc": "일일 도전을 3일 잇달아 깨세요",
+   "metric": "streak",
+   "target": 3
+  },
+  {
+   "id": "streak_7",
+   "group": "challenge",
+   "icon": "🔥",
+   "name": "7일 연속",
+   "desc": "일일 도전을 7일 잇달아 깨세요",
+   "metric": "streak",
+   "target": 7
+  },
+  {
+   "id": "gAnimals_3",
+   "group": "garden",
+   "icon": "🐾",
+   "name": "동물 친구 3",
+   "desc": "무릉도원에 동물 3마리를 데려오세요",
+   "metric": "gAnimals",
+   "target": 3
+  },
+  {
+   "id": "gAnimals_6",
+   "group": "garden",
+   "icon": "🐾",
+   "name": "동물 친구 6",
+   "desc": "무릉도원에 동물 6마리를 데려오세요",
+   "metric": "gAnimals",
+   "target": 6
+  },
+  {
+   "id": "gAnimals_10",
+   "group": "garden",
+   "icon": "🐾",
+   "name": "동물 친구 10",
+   "desc": "무릉도원에 동물 10마리를 데려오세요",
+   "metric": "gAnimals",
+   "target": 10
+  },
+  {
+   "id": "gProps_20",
+   "group": "garden",
+   "icon": "🏮",
+   "name": "꾸미기 20",
+   "desc": "무릉도원에 소품 20개를 놓으세요",
+   "metric": "gProps",
+   "target": 20
+  },
+  {
+   "id": "gProps_40",
+   "group": "garden",
+   "icon": "🏮",
+   "name": "꾸미기 40",
+   "desc": "무릉도원에 소품 40개를 놓으세요",
+   "metric": "gProps",
+   "target": 40
+  },
+  {
+   "id": "gPages_2",
+   "group": "garden",
+   "icon": "🗺️",
+   "name": "땅 2칸",
+   "desc": "상점에서 땅을 넓혀 2칸으로 만드세요",
+   "metric": "gPages",
+   "target": 2
+  },
+  {
+   "id": "gPages_4",
+   "group": "garden",
+   "icon": "🗺️",
+   "name": "땅 4칸",
+   "desc": "상점에서 땅을 넓혀 4칸으로 만드세요",
+   "metric": "gPages",
+   "target": 4
+  },
+  {
+   "id": "gThemes",
+   "group": "garden",
+   "icon": "🎨",
+   "name": "테마 수집가",
+   "desc": "무릉도원 테마 4가지를 모두 여세요(상점)",
+   "metric": "gThemes",
+   "target": 4
+  },
+  {
+   "id": "gSeasons",
+   "group": "garden",
+   "icon": "🍁",
+   "name": "사계절",
+   "desc": "봄·여름·가을·겨울을 모두 여세요(상점)",
+   "metric": "gSeasons",
+   "target": 4
+  },
+  {
+   "id": "gPets_30",
+   "group": "garden",
+   "icon": "🤚",
+   "name": "쓰다듬기 30",
+   "desc": "무릉도원 동물을 30번 쓰다듬으세요",
+   "metric": "gPets",
+   "target": 30
+  },
+  {
+   "id": "gPets_300",
+   "group": "garden",
+   "icon": "🤚",
+   "name": "쓰다듬기 300",
+   "desc": "무릉도원 동물을 300번 쓰다듬으세요",
+   "metric": "gPets",
+   "target": 300
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
+import { makeSmoothScroll } from './smoothScroll.js';
 import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { ULTS, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
@@ -102,23 +103,9 @@ export default class CodexScene extends Phaser.Scene {
   }
 
   makeScroll(before) {
+    // 2026-12-09 매끄러운 스크롤(관성·휠 부드럽게·화면 밖 안 그림·고해상도 좌표): smoothScroll.js
     const fresh = this.children.list.filter((o) => !before.has(o) && (o.depth ?? 0) < 3000);
-    const page = this.add.container(0, 0);
-    let bottom = 0;
-    for (const o of fresh) { page.add(o); const b = o.getBounds?.(); if (b) bottom = Math.max(bottom, b.bottom); }
-    const top = 136, viewH = 506, maxScroll = Math.max(0, bottom - (top + viewH) + 20);
-    const shape = this.make.graphics({ add: false }); shape.fillStyle(0xffffff).fillRect(40, 132, 1200, 516);
-    page.setMask(shape.createGeometryMask());
-    if (!maxScroll) return;
-    let sy = 0;
-    const set = (v) => { sy = Math.max(-maxScroll, Math.min(0, v)); page.y = sy; bar.y = 140 + (-sy / maxScroll) * (viewH - 80); };
-    const bar = this.add.rectangle(1232, 140, 8, 80, PAL.rim, 0.8).setOrigin(0.5, 0);
-    this.add.text(1232, 652, '⇕', style(14, '#d4b06a')).setOrigin(0.5, 0);
-    this.input.on('wheel', (p, objs, dx, dy) => set(sy - dy * 0.6));
-    let drag = null;
-    this.input.on('pointerdown', (p) => { if (p.y > 130 && p.y < 650) drag = { y: p.y, s: sy, moved: false }; });
-    this.input.on('pointermove', (p) => { if (drag && p.isDown) { if (Math.abs(p.y - drag.y) > 6) drag.moved = true; set(drag.s + (p.y - drag.y)); } });
-    this.input.on('pointerup', () => { drag = null; });
+    makeSmoothScroll(this, fresh, { x: 40, top: 136, w: 1200, h: 506, barX: 1232, barColor: PAL.rim });
   }
 
   /** 도감 카드 그림이 불러와져 있으면 그 이미지를, 없으면 null(→ 예전 그림) */
@@ -150,7 +137,7 @@ export default class CodexScene extends Phaser.Scene {
       tok.setPosition(c.x + 40, c.y + 45).setAlpha(seen ? 1 : 0.5);
       if (!seen) tok.list.forEach((o) => o.setTint?.(PAL.shade));
       this.add.text(c.x + 80, c.y + 8, seen ? `${u.name}  Lv.${lv.level}${S.favor?.[u.id] ? '  ' + '♥'.repeat(S.favor[u.id]) : ''}` : '???', style(17, lv.level >= 10 ? '#ffd84d' : '#ffffff'));
-      if (seen) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerdown', () => this.showDetail(u)); this.add.text(c.x + c.w - 8, c.y + c.h - 18, '자세히 ▸', style(11, '#d4b06a')).setOrigin(1, 0); }
+      if (seen) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { if (!this.scrollDragged) this.showDetail(u); }); this.add.text(c.x + c.w - 8, c.y + c.h - 18, '자세히 ▸', style(11, '#d4b06a')).setOrigin(1, 0); }
       this.add.text(c.x + 80, c.y + 32, `${CONT[u.continent]} · 영물 ${seen ? u.stageNames.spirit : '???'}`, style(12, '#aabbcc'));
       if (seen) {
         this.add.text(c.x + 80, c.y + 52, `"${u.codex}"`, style(12, '#dddddd', { wordWrap: { width: 200 } }));
@@ -239,7 +226,7 @@ export default class CodexScene extends Phaser.Scene {
       if (bd && !card) { g.lineStyle(BORDER.outline, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.9).strokeCircle(c.x + 48, c.y + 52, 41); }
       if (bd && card) this.add.graphics().lineStyle(BORDER.outline, Phaser.Display.Color.HexStringToColor(bd.color).color, 0.95).strokeRoundedRect(c.x + 1, c.y + 5, 94, 94, 8);   // 등급 테두리: 카드 둘레
       if (got) {
-        const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('spirit', u.id, () => this.showMyth(u)));
+        const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => !this.scrollDragged && this.openCard('spirit', u.id, () => this.showMyth(u)));
         this.add.text(c.x + c.w - 8, c.y + c.h - 18, '그림으로 보기 ▸', style(11, '#ffd84d')).setOrigin(1, 0);
         this.add.text(c.x + 96, c.y + 36, `${m?.source ?? ''} · ✦ ${u.spiritSkill.name}`, style(12, '#e8c3ff'));
         this.add.text(c.x + 96, c.y + 56, T.skills?.[`${u.id}_spirit`]?.[1] ?? u.spiritSkill.desc, style(12, '#efe3c8', { wordWrap: { width: 275 } }));
@@ -360,7 +347,7 @@ export default class CodexScene extends Phaser.Scene {
       if (cross) { [PAL.danger, PAL.warning, PAL.gold, PAL.success, 0x5ab0ff, PAL.magic].forEach((col, k) => g.fillStyle(col, 0.9).fillRect(c.x + 8 + k * 12, c.y + c.h - 6, 12, 3)); }
       const card = known ? this.cardImage('chimera', r.id, 'list', c.x + 40, c.y + 50, 76) : null;   // 찾은 키메라는 카드 그림(누르면 크게), 못 찾은 칸은 새 실루엣(없으면 예전 그림)
       if (card) {
-        const z = this.add.zone(c.x + 40, c.y + 50, 80, 80).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('chimera', r.id, () => this.showChimera(r)));
+        const z = this.add.zone(c.x + 40, c.y + 50, 80, 80).setInteractive({ useHandCursor: true }); z.on('pointerup', () => !this.scrollDragged && this.openCard('chimera', r.id, () => this.showChimera(r)));
         this.add.text(c.x + 74, c.y + 84, '🔍', style(13, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
       } else {
         const sil = !known ? this.silImage('chimera', r.id, c.x + 40, c.y + 50, 76) : null;
@@ -479,7 +466,7 @@ export default class CodexScene extends Phaser.Scene {
     D.enemies.forEach((e, i) => {
       const c = this.cell(i, 4, 290, 100), seen = S.codex.enemies.includes(e.id);
       const bossCard = seen && e.boss ? this.cardImage('boss', e.id, 'list', c.x + 30, c.y + 40, 58) : null;   // 보스 카드 그림이 있으면 그걸, 누르면 큰 카드
-      if (bossCard) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => this.openCard('boss', e.id, () => this.showBoss(e))); }
+      if (bossCard) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => !this.scrollDragged && this.openCard('boss', e.id, () => this.showBoss(e))); }
       else if (this.textures.exists('enemy-' + e.id)) { const im = this.add.image(c.x + 30, c.y + 40, 'enemy-' + e.id).setDisplaySize(e.boss ? 58 : 46, e.boss ? 58 : 46).setFlipX(enemyPortraitFlip(e.id)); if (!seen) im.setTint(PAL.shade).setAlpha(0.4); }
       else this.add.rectangle(c.x + 30, c.y + 40, e.boss ? 44 : 30, e.boss ? 44 : 30, Phaser.Display.Color.HexStringToColor(e.color).color).setAlpha(seen ? 1 : 0.15);
       this.add.text(c.x + 65, c.y + 8, seen ? e.name : '???', style(17));

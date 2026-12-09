@@ -130,7 +130,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const cards = [
       { icon: '♾', name: '무제한 도전', col: 0x1d4a6a, line: PAL.info, lines: ['스테이지 1부터 끝없이 이어 싸움', `스테이지마다 교전 셋(마지막은 보스) · ${endlessStages(data).length}스테이지를 돌면 더 센 다음 바퀴`, `생명 ${data.config.gauntlet?.life ?? 2} · 기록은 이긴 층 수`], rec: `🏆 내 최고 ${save.endless?.best ?? 0}층`, go: () => this.scene.start('Gauntlet', { endless: true }) },
       { icon: '☀', name: '일일 도전', col: 0x5a4a14, line: PAL.gold, lines: [`오늘의 미션 · ${R.name}`, R.desc, `${st?.name ?? ''} · 한 번 지면 끝 · 모두 같은 적`], rec: today?.cleared ? `✔ 오늘 성공${save.dailyStreak?.day === dy.day && save.dailyStreak.n > 1 ? ` · 🔥 ${save.dailyStreak.n}일 연속` : ''}` : `🎁 처음 깨면 💎 ${data.config.gauntlet?.daily?.shards ?? 12}${today ? ` · 오늘 ${today.tries}번 도전` : ''}`, go: () => this.scene.start('Gauntlet', { daily: dy }) },
-      { icon: '⚔', name: '덱 대결', col: 0x5a1e1e, line: PAL.danger, lines: ['3판 2선승 · 연습 상대 3팀', '친구 코드(9자)를 넣으면 친구 덱과도', '내 덱 코드를 친구에게 알려 줘요'], rec: `${save.duel?.wins ?? 0}승 ${save.duel?.losses ?? 0}패`, go: () => this.scene.start('Duel') },
+      { icon: '⚔', name: '덱 대결', col: 0x5a1e1e, line: PAL.danger, lines: ['3판 2선승 · 연습 상대 3팀', '🏅 서버 등수: 내 덱 등록 · 도전', '📡 실시간: 방 번호로 친구와 같이'], rec: `${save.duel?.wins ?? 0}승 ${save.duel?.losses ?? 0}패`, go: () => this.scene.start('Duel') },
     ];
     cards.forEach((c, i) => {
       const x = 180 + i * 312, y = 190, W = 296, H = 330;

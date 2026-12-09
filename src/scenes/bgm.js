@@ -32,7 +32,7 @@ export function stageTrack(stageId) {
   return BGM_TRACKS[k] ? k : 'title';
 }
 
-const MENU = new Set(['Title', 'StageSelect', 'Codex', 'Unlock', 'Talent', 'Deck', 'Duel', 'Achieve', 'LiveDuel']);   // 무릉도원(Garden)은 테마 곡을 그 장면이 직접 고름(2026-12-06)
+const MENU = new Set(['Title', 'StageSelect', 'Codex', 'Unlock', 'Talent', 'Deck', 'Duel', 'Achieve', 'LiveDuel', 'Ladder']);   // 무릉도원(Garden)은 테마 곡을 그 장면이 직접 고름(2026-12-06)
 /**
  * 장면이 시작될 때 틀 곡. 반환: { track, delayMs? } | { track, onlyIfSilent: true } | null(그대로 둠)
  * Gauntlet = 실제 전투 장면(Battle 은 예전 장면).

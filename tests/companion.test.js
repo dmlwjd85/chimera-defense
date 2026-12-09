@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
 import { createGauntlet, companionInst, isBig, soloMult, bigTaken, swapUnit, tickGauntlet, autoRun, teamPace } from '../src/logic/gauntlet.js';
 import { defaultSave } from '../src/logic/meta.js';
-import { myDuelDeck, myCompanions, duelCompanion, encodeDeck, decodeDeck, duelData, DUEL } from '../src/logic/duel.js';
+import { myDuelDeck, myCompanions, duelCompanion, encodeDeck, encodeDeckLong, decodeDeck, duelData, DUEL, presetFoes } from '../src/logic/duel.js';
 
 const D = loadData();
 const story = D.recipes.find((r) => !r.auto);
@@ -27,20 +27,22 @@ test('고른 동행은 저장되고, 해금 목록에 없으면 무시(낡은 �
   assert.equal(duelCompanion(s, D), null, '해금 안 한 키메라');
 });
 
-test('덱 코드: 동행이 있으면 K2로 함께 담기고, 예전 K1 코드도 그대로 읽힘', () => {
+test('덱 코드: 짧은 코드(동행 포함 12자 이하)로 담기고, 예전 K1·K2 코드도 그대로 읽힘', () => {
   const s = saveWith(['bear'], [story.id]);
   const deck = myDuelDeck(s, D);
   for (const comp of [{ kind: 'spirit', id: 'bear' }, { kind: 'chimera', id: story.id }]) {
     const code = encodeDeck(deck, 'guard', D, comp);
-    assert.ok(code.startsWith('K2'));
+    assert.ok(code.replace(/-/g, '').length <= 11, code);
+    for (const c of [code, encodeDeckLong(deck, 'guard', D, comp)]) { const b = decodeDeck(c, D); assert.deepEqual(b.companion, comp); assert.equal(b.plan, 'guard'); }
     const back = decodeDeck(code, D);
     assert.deepEqual(back.companion, comp); assert.equal(back.plan, 'guard');
     assert.deepEqual(back.deck.map((u) => u.id), deck.map((u) => u.id));
     const bad = code.slice(0, 4) + (code[4] === 'A' ? 'B' : 'A') + code.slice(5);
     assert.ok(decodeDeck(bad, D).error, '틀린 글자 잡기');
   }
-  const old = encodeDeck(deck, 'front', D);
+  const old = encodeDeckLong(deck, 'front', D);
   assert.ok(old.startsWith('K1'));
+  assert.ok(encodeDeck(deck, 'front', D).replace(/-/g, '').length <= 9);
   const ob = decodeDeck(old, D);
   assert.equal(ob.companion, null); assert.equal(ob.deck.length, deck.length);
 });
@@ -143,4 +145,10 @@ test('동행 몫(config.companion.deck): 동행을 데려간 쪽 덱 동물만 �
   // 종마다 따로(deckBy): 산군 동행이면 −30%
   const withT = hpOf(mk(D2, { kind: 'spirit', id: 'tiger' }));
   withT.forEach((h, i) => assert.ok(Math.abs(h / none[i] - 0.7) < 0.02, `산군 동행 덱 체력 70% (${h} / ${none[i]})`));
+});
+
+test('연습 상대 덱 셋: 코드가 읽히고 대결 데이터가 만들어짐(친구 코드 없이도 대결 가능)', () => {
+  const ps = presetFoes(D);
+  assert.equal(ps.length, 3);
+  for (const p of ps) { const r = decodeDeck(p.code, D); assert.ok(!r.error, p.code); assert.ok(duelData(D, r).plan.length === DUEL.rounds); }
 });

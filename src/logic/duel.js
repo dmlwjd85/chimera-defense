@@ -44,14 +44,34 @@ export function duelCompanion(save, data) {
   if (!c) return null;
   return myCompanions(save, data).find((x) => x.kind === c.kind && x.id === c.id) ?? null;
 }
-/** 덱(+동행) → 코드(예: K1-0A2B-...). 동행이 있으면 K2 + 종류 1자 + 번호 2자 + 신화급 등급 1자. 해금 안 한 동물은 못 넣음 */
+/** 덱(+동행) → 짧은 코드(2026-12-09 "코드 조금 간단하게"): 보통 9자(예: KC3A-7QX2-C), 동행이 있으면 11자.
+ *  K + 머리 1자(작전·동행·빌드 유무) + [동행 2자] + 동물마다 1자(종·단계) [+ 빌드 1자] + 확인 1자. 번호가 커서 안 들어가면 예전 긴 코드로 */
 export function encodeDeck(deck, plan, data, companion = null) {
+  const pi = Math.max(0, PLANS.indexOf(plan)), hasB = deck.some((u) => u.build), comp = companion ? 1 : 0;
+  let body = 'K' + ABC[10 + pi * 4 + comp * 2 + (hasB ? 1 : 0)];
+  if (companion) {
+    const list = companion.kind === 'chimera' ? chimList(data) : data.units, ci = list.findIndex((x) => x.id === companion.id);
+    if (ci < 0) throw new Error('unknown companion ' + companion.id);
+    if (ci >= N) return encodeDeckLong(deck, plan, data, companion);
+    body += ABC[(companion.kind === 'chimera' ? 6 : 0) + Math.max(0, Math.min(5, +companion.grade || 0))] + ABC[ci];
+  }
+  for (const u of deck) {
+    const si = data.units.findIndex((x) => x.id === u.id);
+    if (si < 0) throw new Error('unknown animal ' + u.id);
+    if (si * 2 + 1 >= N) return encodeDeckLong(deck, plan, data, companion);
+    body += ABC[si * 2 + Math.max(0, STAGES.indexOf(u.stage))] + (hasB ? ABC[Math.max(0, BUILD_KEYS.indexOf(u.build ?? null))] : '');
+  }
+  body += ABC[sum(body)];
+  return body.match(/.{1,4}/g).join('-');
+}
+/** 예전 긴 코드(K1·K2) — 이미 친구에게 준 코드도 읽히게 남겨 둠 */
+export function encodeDeckLong(deck, plan, data, companion = null) {
   const pi = PLANS.indexOf(plan) < 0 ? 0 : PLANS.indexOf(plan);
   let body = 'K' + (companion ? '2' : '1') + ABC[pi];
   if (companion) {
     const list = companion.kind === 'chimera' ? chimList(data) : data.units, ci = list.findIndex((x) => x.id === companion.id);
     if (ci < 0 || ci >= N * N) throw new Error('unknown companion ' + companion.id);
-    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N] + ABC[Math.max(0, Math.min(9, +companion.grade || 0))];   // 등급 1자(신화급·키메라). 없으면 0. 읽을 때 최대 5
+    body += ABC[companion.kind === 'chimera' ? 1 : 0] + ABC[Math.floor(ci / N)] + ABC[ci % N] + ABC[Math.max(0, Math.min(9, +companion.grade || 0))];
   }
   for (const u of deck) {
     const si = data.units.findIndex((x) => x.id === u.id);
@@ -64,9 +84,12 @@ export function encodeDeck(deck, plan, data, companion = null) {
 /** 코드 → { deck, plan, companion } 또는 { error } (예전 K1 코드도 그대로 읽음) */
 export function decodeDeck(code, data) {
   const s = String(code ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  if (s.length < 4 || s[0] !== 'K' || (s[1] !== '1' && s[1] !== '2')) return { error: '코드가 아니에요' };
+  if (s.length < 4 || s[0] !== 'K') return { error: '코드가 아니에요' };
   const body = s.slice(0, -1), chk = s.slice(-1);
   if (ABC[sum(body)] !== chk) return { error: '코드 글자가 하나 틀렸어요' };
+  const h = ABC.indexOf(s[1]) - 10;
+  if (h >= 0 && h < 12) return decodeShort(body, h, data);
+  if (s[1] !== '1' && s[1] !== '2') return { error: '코드가 아니에요' };
   const plan = PLANS[ABC.indexOf(body[2])] ?? 'front';
   let i = 3, companion = null;
   if (s[1] === '2') {
@@ -85,6 +108,41 @@ export function decodeDeck(code, data) {
   }
   if (deck.length < 3 || deck.length > 6) return { error: '동물 수가 맞지 않아요' };
   return { deck, plan, companion };
+}
+
+/** 짧은 코드 읽기 */
+function decodeShort(body, h, data) {
+  const plan = PLANS[h >> 2] ?? 'front', comp = (h >> 1) & 1, hasB = h & 1;
+  let i = 2, companion = null;
+  if (comp) {
+    const kg = ABC.indexOf(body[2]), ci = ABC.indexOf(body[3]), chim = kg >= 6, gr = kg % 6;
+    const x = (chim ? chimList(data) : data.units)[ci];
+    companion = x ? { kind: chim ? 'chimera' : 'spirit', id: x.id, ...(gr > 0 ? { grade: gr } : {}) } : null;
+    if (!companion || !companionInst(data, companion)) return { error: '모르는 동행이 들어 있어요' };
+    i = 4;
+  }
+  const step = hasB ? 2 : 1, deck = [];
+  if ((body.length - i) % step) return { error: '코드 길이가 맞지 않아요' };
+  for (; i < body.length; i += step) {
+    const v = ABC.indexOf(body[i]), u = data.units[v >> 1], st = STAGES[v & 1], b = hasB ? BUILD_KEYS[ABC.indexOf(body[i + 1])] : null;
+    if (v < 0 || !u || b === undefined) return { error: '모르는 동물이 들어 있어요' };
+    deck.push({ id: u.id, stage: st, build: b });
+  }
+  if (deck.length < 3 || deck.length > 6) return { error: '동물 수가 맞지 않아요' };
+  return { deck, plan, companion };
+}
+
+/** 연습 상대(2026-12-09 "도전 먹통인데 실제 할 수 있도록"): 친구 코드가 없어도 바로 싸워 볼 수 있는 덱 셋 */
+export const PRESET_FOES = [
+  { key: 'p1', name: '🐣 연습 상대', ids: ['rabbit', 'rooster', 'frog', 'ant'], stage: 'young', plan: 'front' },
+  { key: 'p2', name: '🐺 늑대 무리', ids: ['wolf', 'dog', 'fox', 'crow', 'bighorn'], stage: 'young', plan: 'hunt' },
+  { key: 'p3', name: '🐯 산군 친위대', ids: ['tiger', 'bear', 'bison', 'eagle', 'monkey', 'wolf'], stage: 'teen', plan: 'guard' },
+];
+export function presetFoes(data) {
+  return PRESET_FOES.map((p) => {
+    const deck = p.ids.filter((id) => data.unitById[id]).map((id) => ({ id, stage: p.stage, build: null }));
+    return deck.length >= 3 ? { ...p, code: encodeDeck(deck, p.plan, data) } : null;
+  }).filter(Boolean);
 }
 
 /** 동행 보정 값(config.companion) */

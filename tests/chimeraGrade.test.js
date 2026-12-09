@@ -11,7 +11,7 @@ import { createBattle, makeUnit, merge } from '../src/logic/battle.js';
 import { unitStats } from '../src/logic/stats.js';
 import { defaultSave, loadSave, writeSave, SAVE_KEY, battleOptions, settleRun } from '../src/logic/meta.js';
 import { animalDetail } from '../src/logic/detail.js';
-import { encodeDeck, decodeDeck, myCompanions } from '../src/logic/duel.js';
+import { encodeDeck, encodeDeckLong, decodeDeck, myCompanions } from '../src/logic/duel.js';
 import { companionInst, previewStats } from '../src/logic/gauntlet.js';
 import { myDuelDeck } from '../src/logic/duel.js';
 
@@ -166,7 +166,7 @@ test('덱 코드: 키메라 동행 등급이 담기고, 예전 코드(등급 0)�
   const back = decodeDeck(encodeDeck(deck, 'front', D, chim), D);
   assert.equal(back.companion.kind, 'chimera'); assert.equal(back.companion.grade, 4);
   // 예전 형식: 등급 칸이 0
-  const old = encodeDeck(deck, 'front', D, { kind: 'chimera', id: story.id });
+  const old = encodeDeckLong(deck, 'front', D, { kind: 'chimera', id: story.id });
   const ob = decodeDeck(old, D);
   assert.equal(ob.companion.kind, 'chimera'); assert.equal(ob.companion.grade, undefined);
   const inst = companionInst(D, { kind: 'chimera', id: story.id, grade: 9 });

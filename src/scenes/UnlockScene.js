@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
+import { achList } from '../logic/achievements.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { buyUnlock, writeSave } from '../logic/meta.js';
 import { VIEW, unlockRowView, hintUnlockView, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
 
-const ACH = { firstSummon: '첫 소환', firstSpirit: '첫 영물', firstChimera: '첫 키메라', allRecipes: '레시피 7개 모두 발견', flawlessBoss: '생명을 하나도 잃지 않고 보스 처치' };
 
 export default class UnlockScene extends Phaser.Scene {
   constructor() { super('Unlock'); }
@@ -45,11 +45,8 @@ export default class UnlockScene extends Phaser.Scene {
         if (r.ok) { writeSave(this.registry.get('storage'), save); const rc = D.recipeById[r.hint.recipe]; this.scene.restart({ msg: `힌트: ??? 의 재료에 ${D.unitById[r.hint.part].name}이(가) 들어간다 (출처: ${rc.source})` }); }
         else this.scene.restart({ msg: r.reason === 'essence' ? '에센스 부족' : '공개할 힌트 없음' });
       }, hintDone ? DONE_BTN : {}).setEnabled(!hintDone && save.essence >= U.hint.cost); }
-    this.add.text(240, 500, '업적', style(20, '#ffe2b8'));
-    Object.entries(ACH).forEach(([id, name], i) => {
-      const got = save.achievements.includes(id);
-      this.add.text(260 + (i % 2) * 400, 535 + Math.floor(i / 2) * 30, `${got ? '★' : '☆'} ${name}`, style(16, got ? '#ffd84d' : '#777777'));
-    });
+    { const all = achList(save, D), n = all.filter((a) => a.done).length;
+      button(this, 640, 560, 420, 60, `🏆 업적 ${n} / ${all.length} · 얻는 법 보기`, () => this.scene.start('Achieve'), { size: 18 }); }
     button(this, 120, 685, 160, 44, '← 타이틀', () => this.scene.start('Title'));
   }
 }

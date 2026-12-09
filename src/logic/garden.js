@@ -228,6 +228,7 @@ export function petAnimal(save, data, animal, today = new Date().toISOString().s
   const n = g.pets[sp] ?? 0;
   if (!sp || !data.unitById?.[sp] || n >= cfg.petDaily) return { ok: true, gained: 0, left: 0 };
   g.pets[sp] = n + 1;
+  save.stats ??= {}; save.stats.pets = (save.stats.pets ?? 0) + 1;   // 업적(쓰다듬기)
   save.speciesXp ??= {};
   save.speciesXp[sp] = (save.speciesXp[sp] ?? 0) + cfg.petXp;
   return { ok: true, gained: cfg.petXp, left: cfg.petDaily - n - 1 };

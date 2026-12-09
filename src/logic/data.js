@@ -42,6 +42,7 @@ export function buildData(raw) {
     formation: raw.formation && typeof raw.formation === 'object' ? raw.formation : null,   // 배치·역할 구성 보너스(public/data/formation.json, 없으면 꺼짐)
     ultimates: raw.ultimates && typeof raw.ultimates === 'object' ? raw.ultimates : null,   // 역할별 필살기(public/data/ultimates.json, 없으면 예전 규칙)
     hints: raw.hints && typeof raw.hints === 'object' ? raw.hints : null,
+    achievements: raw.achievements?.list ? raw.achievements : { groups: {}, list: [] },   // 업적 100개(public/data/achievements.json)
     slime: raw.slime && typeof raw.slime === 'object' && raw.slime.on !== false ? raw.slime : null,   // 슬라임 반전(public/data/slime.json, 없으면 예전 슬라임)   // 패배 힌트(public/data/hints.json, 없으면 힌트 없음)
     raid: raw.raid && typeof raw.raid === 'object' ? raw.raid : null,   // 보스 레이드 패턴(public/data/raid.json, 없거나 비면 지금 규칙)   // 교전 땅·성·차원문 자리(public/data/battlefield.json)
   };

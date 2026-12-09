@@ -49,6 +49,7 @@ import { MeterHud, LiveMeter, showMeterCard } from './meterUi.js';   // 딜 미�
 import { updateFormationUi, hybridIcons } from './formationUi.js';
 import { enterFaceoff, exitFaceoff, dragFaceoff, faceoffOn, verdictLine, shapeName } from './faceoffUi.js';   // 진영 대치(2026-12-04)
 import { seatNote } from '../logic/faceoff.js';
+import { liveBegin, liveTick, liveLock, liveRegroup, liveGo, liveFinish, liveQuit } from './liveDuelUi.js';   // 실시간 대결(2026-12-09)
 import { gradeOdds, oddsLine, gradeDef, gradePips } from '../logic/spiritGrade.js';   // 신화급 등급(반딧불~은하수)
 import { previewChimeraGrade, chimeraGradeLine } from '../logic/chimeraGrade.js';   // 키메라 등급
 import { disguiseRig, slimeAura, onSplit, splitArrive, onSwallow, onCopy, onReform, onGone, slimeCard } from './slimeUi.js';   // 슬라임 반전
@@ -163,7 +164,7 @@ export default class GauntletScene extends Phaser.Scene {
       { const st0 = data.stageById?.[this.bootStage]; queueArt(this, ['bg-' + (st0?.art ?? st0?.id ?? this.bootStage)]); }   // 이 판 배경만 올림
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
-      if (d?.duel) { { const cs = [duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); queueMotionSheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } queueMotionSheets(this, myDuelDeck(this.registry.get('save'), data).map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDuelDeck(this.registry.get('save'), data).map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
+      if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); queueMotionSheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } queueMotionSheets(this, myDeck.map((x) => x.id)); queueMotionSheets(this, d.duel.foe.deck.map((x) => x.id)); queueMotionSheets(this, poolExtraIds([...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
       else {
       queueMotionSheets(this, pool);
       queueMotionSheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
@@ -181,6 +182,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
     this.duelIn = d?.duel ?? null;
+    this.live = d?.duel?.live ? { ...d.duel.live } : null;   // 실시간 대결: { code, role, seed, host }
     if (this.duelIn) { this.dd = duelData(this.D, this.duelIn.foe); this.D = this.dd.data; }
     this.stageId = this.duelIn ? 'arena' : this.bootStage ?? d?.stageId ?? 'forest-1';
     this.special = d?.resume ? 'endless' : d?.endless ? 'endless' : d?.daily ? 'daily' : null;   // 무제한 도전 · 일일 도전
@@ -364,7 +366,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.cheerBound = true;
     this.input.on('pointerdown', this.cheerFn = (p) => {
       const s = this.state;
-      if (s?.phase !== 'fight') return;
+      if (s?.phase !== 'fight' || this.live) return;   // 실시간 대결: 싸우는 동안 판에 손대지 않음(두 기기 같게)
       // 좌표는 화면이 아니라 장면 기준(worldX·worldY): 폰·큰 화면은 K배로 그려서 화면 좌표와 다름(2026-11-28 고침 — 폰에서 응원이 엉뚱한 데 눌리던 문제)
       const px = p.worldX, py = p.worldY;
       // 지휘(표적 찍기): 누른 곳에서 가장 가까운 적. 맞붙은 적은 응원이 먼저라, 🎯 단추를 누른 뒤에만 찍힘
@@ -384,18 +386,20 @@ export default class GauntletScene extends Phaser.Scene {
   /** 덱 대결: 내 대표 덱(해금한 동물·레벨 단계) vs 친구 덱(컴퓨터). 3판 2선승, 마법·유물·금화 없음 */
   beginDuel() {
     this.bindCheer();
-    const mine = myDuelDeck(this.save, this.D);
+    const mine = this.live ? this.live.host.deck : myDuelDeck(this.save, this.D);   // 실시간: 두 기기 모두 왼쪽은 방장 덱
     const teenAt = gcfg(this.D).growLv?.teen ?? 4;
-    const seed = Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
+    const seed = this.live ? this.live.seed : Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
     this.state = createGauntlet(this.D, 'arena', seed, {
       pool: mine.map((x) => x.id), levels: Object.fromEntries(mine.map((x) => [x.id, x.stage === 'teen' ? teenAt : 1])), builds: Object.fromEntries(mine.filter((x) => x.build).map((x) => [x.id, x.build])),
-      spells: [], plan: this.dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: this.dd.foePlan, code: this.duelIn.code, name: this.duelIn.name }, prelude: true, companion: duelCompanion(this.save, this.D),
+      spells: [], plan: this.dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: this.dd.foePlan, code: this.duelIn.code, name: this.duelIn.name }, prelude: true, companion: this.live ? this.live.host.companion : duelCompanion(this.save, this.D),
     });
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
+    if (this.live) { setPlan(this.state, this.D, this.live.host.plan ?? 'front'); liveBegin(this); }
     this.drawHud();
     this.state.events.length = 0;
     this.time.delayedCall(80, () => this.showRegroup());
   }
+  seatXYe(k) { return seatXY('e', k); }
 
   begin(hard, tier = null, extra = {}) {
     this.bindCheer();
@@ -838,6 +842,7 @@ export default class GauntletScene extends Phaser.Scene {
   hideRally() { this.rallyUi?.forEach((o) => o.destroy()); this.rallyUi = null; }
 
   showRally() {
+    if (this.live) return;   // 실시간 대결: 판에 손대는 단추 없음
     this.rallyUi?.forEach((o) => o.destroy());
     const ring = this.add.circle(640, 520, 74, 0xffd84d, 0.25).setStrokeStyle(5, 0xffd84d, 1).setDepth(1900);
     const b = button(this, 640, 520, 260, 70, '⚡ 역전의 함성!', () => { const r = useRally(this.state, this.D); if (r.ok) { this.paused = Math.max(this.paused ?? 0, 0.1); vibe(60); } }, { depth: 1901, size: 26, fill: 0x8a3a14, stroke: PAL.gold });
@@ -978,13 +983,13 @@ export default class GauntletScene extends Phaser.Scene {
     const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
     c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, uBg, uBar, name, tag, ultI, crown, pref, tac, stat, meal].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
-    c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen) return; c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
+    c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen || liveLock(this)) return; c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; if (this._foAuto) exitFaceoff(this); this.dropUnit(v); if (faceoffOn(this)) dragFaceoff(this, seatXY, null); else this.refreshPreview(); });
     c.on('pointerover', () => this.hoverLabel('u' + u.uid, true));
     c.on('pointerout', () => this.hoverLabel('u' + u.uid, false));
     // 전투 중 꾹 누르기(0.45초)·오른쪽 클릭 → 상세보기(전투는 멈춤). 짧게 누르면 예전처럼 보호막
     c.on('pointerdown', (p) => {
-      if (this.modalOpen || this.state?.phase !== 'fight') return;
+      if (this.modalOpen || this.state?.phase !== 'fight' || this.live) return;
       if (p.rightButtonDown?.()) { v.lpFired = true; this.openDetail(u.uid); return; }
       v.lp?.remove(); v.lp = this.time.delayedCall(450, () => { v.lp = null; v.lpFired = true; this.openDetail(u.uid); });
     });
@@ -992,7 +997,7 @@ export default class GauntletScene extends Phaser.Scene {
     c.on('pointerup', (p) => {
       v.lp?.remove(); v.lp = null;
       if (v.lpFired) { v.lpFired = false; return; }
-      if (v.dragging || this.modalOpen) return;
+      if (v.dragging || this.modalOpen || liveLock(this)) return;
       if (this.pickFood) { this.feed(u.uid); return; }
       if (this.state?.phase === 'fight') { if (!GauntletScene.detailHinted) { GauntletScene.detailHinted = true; this.toast('💡 동물을 꾹 누르면 기술·능력치를 볼 수 있어요 (전투는 멈춰요)', '#9fe0ff'); } this.peekLabel('u' + u.uid); if (ultReady(this.state, u, this.D)) { const ra = armUlt(this.state, u.uid, this.D); if (ra.ok || ra.reason === 'already') return; } const r = tapShield(this.state, u.uid); if (!r.ok && r.reason === 'noTaps') this.toast('보호막은 교전마다 3번'); return; }
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
@@ -1337,7 +1342,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (fightNow !== !!this.meterWas) this.sweepTweens();   // 교전이 시작·끝날 때: 사라진 그림에 매달린 되풀이 트윈 치우기
     if (fightNow && !this.meterWas) this.meterStart();
     this.holdTick(dt);
-    if (dt > 0) tickGauntlet(this.state, this.D, dt);
+    if (this.live) { if (dt > 0) liveTick(this, dt); } else if (dt > 0) tickGauntlet(this.state, this.D, dt);
     if (fightNow) this.meterRead();   // 장부 새 줄(사건 처리·마무리 연출보다 먼저 → 마지막 일격까지 들어감)
     if (this.tut && this.state.phase === 'fight') { this.tutAt('tick'); if ((this.state.clashes ?? []).length) this.tutAt('clash'); }
     this.drain();
@@ -3455,6 +3460,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (this.runKept && savedRunOf(this.save, this.stageId)?.enc === s.enc) this.addUi(button(this, 930, 114, 170, 30, '💾 저장하고 나가기', () => { this.leaving = true; this.scene.start('StageSelect'); }, { depth: 2002, fill: 0x1d4a6a, stroke: 0x9fe0ff, size: 14 }));
     if (this.meterLast) this.addMeterBtn();
     if (this._foKeep) { this._foKeep = false; enterFaceoff(this, seatXY); }   // 진영 대치 화면을 보던 중이면 다시 그 화면으로
+    if (this.live) liveRegroup(this);
   }
 
   /**
@@ -4004,6 +4010,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   goNext() {
+    if (this.live) { liveGo(this); return; }
     const s = this.state;
     if (s.offer && !s.offer.taken) { this.toast('보상을 먼저 하나 고름'); return; }
     const first = s.prelude;
@@ -4161,7 +4168,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.leaving = true;
     if (s && s.phase !== 'ended') {
       s.phase = 'ended'; s.result = 'lose'; s.quit = true;
-      if (s.duel) { const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} }); rec.losses += 1; }
+      if (this.live) liveQuit(this);
+      else if (s.duel) { const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} }); rec.losses += 1; }
       else { s.wavesCleared = Math.round((s.enc * s.stage.waves.length) / s.plan.length); settleRun(this.save, s, this.D); clearRun(this.save); }
       writeSave(this.registry.get('storage'), this.save);
     }
@@ -4172,6 +4180,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.leaving = true;
     const s = this.state;
     if (!s.endless && !s.daily && !s.duel) clearRun(this.save);   // 판이 끝나면 저장한 판은 지움
+    if (this.live) { liveFinish(this); return; }
     if (s.duel) {
       const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} });
       const win = s.result === 'clear';

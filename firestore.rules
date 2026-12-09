@@ -1,10 +1,27 @@
 rules_version = '2';
-// 키메라 디펜스 계정 저장: 자기 기록(saves/<내 uid>)만 읽고 쓸 수 있음
+// 키메라 디펜스
+// - saves/<내 uid>: 계정 저장. 자기 기록만 읽고 씀
+// - duelRooms/<4자리>: 실시간 대결 방(2026-12-09). 익명 로그인 이상이면 방 번호를 아는 사람만 읽음(목록 보기 없음)
+//   방장이 만들고, 비어 있는 손님 칸에 한 명만 들어옴. 방장·손님만 고칠 수 있고 2시간 지난 방은 새로 만들 수 있음
 service cloud.firestore {
   match /databases/{database}/documents {
     match /saves/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid
-        && (request.resource == null || request.resource.data.save.size() < 900000);
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /duelRooms/{code} {
+      function small() { return request.resource.data.keys().size() < 40 && request.resource.data.host.uid is string; }
+      function stale() { return resource.data.at < request.time - duration.value(2, 'h'); }
+      function isHost() { return resource.data.host.uid == request.auth.uid; }
+      function isGuest() { return resource.data.guest != null && resource.data.guest.uid == request.auth.uid; }
+      function joining() { return resource.data.guest == null && request.resource.data.guest.uid == request.auth.uid
+        && request.resource.data.host == resource.data.host; }
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create: if request.auth != null && code.matches('^[0-9]{4}$') && small()
+        && request.resource.data.host.uid == request.auth.uid && request.resource.data.at == request.time;
+      allow update: if request.auth != null && small() && (isHost() || isGuest() || joining()
+        || (stale() && request.resource.data.host.uid == request.auth.uid && request.resource.data.at == request.time));
+      allow delete: if request.auth != null && isHost();
     }
   }
 }

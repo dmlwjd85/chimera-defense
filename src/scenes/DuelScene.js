@@ -33,6 +33,7 @@ export default class DuelScene extends Phaser.Scene {
     this.layer = [];
     this.paint(d?.last ?? null);
     button(this, 120, 686, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
+    button(this, 945, 686, 300, 48, '📡 실시간 대결 (방 번호)', () => this.scene.start('LiveDuel'), { size: 18, fill: 0x8a3a14, stroke: PAL.gold });
   }
 
   save() { writeSave(this.registry.get('storage'), this.S); }

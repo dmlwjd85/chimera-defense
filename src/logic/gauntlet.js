@@ -635,7 +635,7 @@ function newAnimal(state, data, speciesId, stage = 'young') {
   u.build = state.builds?.[speciesId] ?? null; applyBuild(u);
   return prep(u);
 }
-const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge ?? Math.random() * 0.3, ultGauge: u.ultGauge ?? 0, elCd: 0, skillT: {}, statusT: {} });
+const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge ?? ((u.uid ?? 0) * 0.6180339887 % 1) * 0.3,   /* 무작위 대신 번호로(실시간 대결에서 두 기기가 같게) */ ultGauge: u.ultGauge ?? 0, elCd: 0, skillT: {}, statusT: {} });
 
 /** Put the encounter's enemies on their seats. */
 export function startEncounter(state, data) {

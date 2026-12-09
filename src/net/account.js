@@ -23,7 +23,7 @@ async function boot() {
   bootP ??= Promise.all([import('firebase/app'), import('firebase/auth')]).then(([{ initializeApp }, auth]) => {
     const app = initializeApp(cfg);
     fb = { auth, app, a: auth.getAuth(app), store: null, db: null };
-    auth.onAuthStateChanged(fb.a, (u) => { user = u; for (const w of watchers) w(u); });
+    auth.onAuthStateChanged(fb.a, (u) => { user = u && !u.isAnonymous ? u : null; for (const w of watchers) w(user); });   // 실시간 대결용 익명 로그인은 '로그인'으로 치지 않음(계정 저장 안 함)
     // 리다이렉트 로그인으로 돌아왔을 때만 결과를 받음(평소엔 이 확인이 몇 초씩 걸려 기다리지 않음)
     let redir = false; try { redir = sessionStorage.getItem('chimera-redirect') === '1'; sessionStorage.removeItem('chimera-redirect'); } catch { /* */ }
     if (redir) auth.getRedirectResult(fb.a).catch(() => {});
@@ -49,6 +49,15 @@ export function warmup(now = false) {
 }
 
 export const currentUser = () => user;
+
+/** 실시간 대결(2026-12-09): Firestore와 내 uid. 로그인 안 했으면 익명으로 들어감(계정 저장과 상관없음). 못 하면 null */
+export async function liveDb() {
+  const f = await boot();
+  if (!f) return null;
+  await storeOf();
+  if (!f.a.currentUser) await f.auth.signInAnonymously(f.a);
+  return { store: f.store, db: f.db, uid: f.a.currentUser.uid };
+}
 export const shortName = (u) => (u?.displayName || u?.email || '').split(/[ @]/)[0].slice(0, 8);
 
 /** 가입할 때 쓸 별명: 적은 값이 있으면 그대로, 없으면 이메일 @ 앞부분(12자) */

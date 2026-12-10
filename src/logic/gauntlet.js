@@ -2615,7 +2615,7 @@ export function moveAnimal(state, data, from, to) {
     state.events.push({ type: 'moved', uid: a.uid });
     return { ok: true, kind: 'move' };
   }
-  const kind = mergeKind(a, b, data);
+  const kind = state.duel ? 'swap' : mergeKind(a, b, data);   // 덱 대결: 합성 없음(모두 성체라 바로 키메라가 되지 않게, 2026-12-10)
   if (kind === 'swap' || a.resting || b.resting) {
     const put = (r, u) => { if (r.where === 'seat') { state.seats[r.index] = u.uid; u.seat = r.index; if (!state.field.includes(u)) state.field.push(u); } else { state.bench[r.index] = u; state.field = state.field.filter((x) => x !== u); u.seat = null; } };
     put(from, b); put(to, a);
@@ -2862,7 +2862,7 @@ export function mergeOddsG(state, data, from, to) {
   const at = (r) => (r.where === 'seat' ? state.field.find((u) => u.uid === state.seats[r.index]) ?? null : state.bench[r.index] ?? null);
   const a = at(from), b = at(to);
   if (!a || !b || a === b) return null;
-  if (a.resting || b.resting) return { kind: 'swap', chance: 100 };
+  if (a.resting || b.resting || state.duel) return { kind: 'swap', chance: 100 };
   return mergeOdds(a, b, data, geneCtx(state, data));
 }
 

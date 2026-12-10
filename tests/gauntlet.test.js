@@ -332,7 +332,7 @@ test('덱 대결: 코드 주고받기(틀린 글자 잡기), 해금한 동물만
   const save = defaultSave(D);
   const mine = Du.myDuelDeck(save, D);
   const open = new Set((await import('../src/logic/meta.js')).rosterPool(save, D) ?? D.units.map((u) => u.id));
-  assert.ok(mine.length >= 3 && mine.every((u) => open.has(u.id) && u.stage !== 'adult'), '해금한 동물, 성장기까지');
+  assert.ok(mine.length >= 3 && mine.every((u) => open.has(u.id) && u.stage === 'adult' && !u.build), '해금한 동물, 모두 기본 성체(2026-12-10)');
   const code = Du.encodeDeck(mine, 'hunt', D);
   const back = Du.decodeDeck(code, D);
   assert.deepEqual(back.deck.map((u) => u.id), mine.map((u) => u.id)); assert.equal(back.plan, 'hunt');
@@ -343,6 +343,12 @@ test('덱 대결: 코드 주고받기(틀린 글자 잡기), 해금한 동물만
   assert.ok(st.enemies.every((e) => e.animal), '상대는 동물');
   G.autoRun(st, dd.data);
   assert.equal(st.phase, 'ended'); assert.ok(st.wins === 2 || st.losses === 2);
+  // 모두 성체로 시작하고, 정비에서 끌어 겹쳐도 합성되지 않고 자리만 바뀜
+  const ad = G.createGauntlet(dd.data, 'arena', 7, { pool: mine.map((u) => u.id), levels: Object.fromEntries(mine.map((u) => [u.id, 99])), plan: dd.plan, duel: { hpMul: Du.DUEL.hpMul, need: 2, foePlan: dd.foePlan }, prelude: true });
+  assert.ok(ad.field.every((u) => u.stage === 'adult'), '성체로 출전');
+  assert.ok(back.deck.every((u) => u.stage === 'adult' && u.build === null), '코드를 읽어도 성체');
+  const n0 = ad.field.length, r = G.moveAnimal(ad, dd.data, { where: 'seat', index: ad.seats.findIndex((x) => x != null) }, { where: 'seat', index: ad.seats.findLastIndex((x) => x != null) });
+  assert.equal(r.kind, 'swap'); assert.equal(ad.field.length, n0);
 });
 
 test('각성하면 약점 하나가 뒤집히고 도감(flips)에 남음 · 정비 합성은 염색체 굴림', async () => {

@@ -2,7 +2,7 @@
 import sys, json, base64, io, time, urllib.request, argparse, os
 from PIL import Image
 API = 'https://api.pixellab.ai/v2'
-TOK = os.environ.get('PIXELLAB_API_TOKEN') or open('/home/claude/plab/.token').read().strip()
+TOK = os.environ.get('PIXELLAB_API_TOKEN') or open(os.environ.get('PIXELLAB_TOKEN_FILE', '/home/claude/plab/.token')).read().strip()   # 토큰은 환경 변수나 파일에서만(대화·저장소에 적지 않음)
 def req(method, path, body=None):
     import urllib.error, random
     for k in range(12):   # 너무 많이 보내면 429 → 기다렸다 다시

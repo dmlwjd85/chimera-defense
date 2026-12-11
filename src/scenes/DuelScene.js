@@ -37,6 +37,29 @@ export default class DuelScene extends Phaser.Scene {
     button(this, 1010, 686, 300, 48, '📡 실시간 대결 (방 번호)', () => this.scene.start('LiveDuel'), { size: 18, fill: 0x8a3a14, stroke: PAL.gold });
   }
 
+  /** 데려가기 고르기(2026-12-10 "데려가기만 도감에서 한 마리"): 도감에 오른 신화급·키메라를 그림으로 늘어놓고 눌러서 하나 */
+  pickCompanion(last) {
+    const { D, S } = this, comps = myCompanions(S, D), cur = duelCompanion(S, D);
+    if (!comps.length) return;
+    const objs = [], add = (o) => { objs.push(o); return o; };
+    const close = () => { objs.forEach((o) => o.destroy()); };
+    add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(60).setInteractive()).on('pointerup', close);
+    const cols = 6, rows = Math.ceil(comps.length / cols), h = Math.min(560, 120 + rows * 116);
+    add(this.add.rectangle(640, 360, 1060, h, 0x1a1530, 0.98).setStrokeStyle(3, PAL.gold).setDepth(61).setInteractive());
+    const top = 360 - h / 2;
+    add(this.add.text(640, top + 26, '📖 도감에서 데려갈 한 마리', style(22, '#ffe6b0')).setOrigin(0.5).setDepth(62));
+    comps.slice(0, cols * 4).forEach((c, i) => {
+      const x = 640 - ((Math.min(cols, comps.length) - 1) * 168) / 2 + (i % cols) * 168, y = top + 110 + Math.floor(i / cols) * 116, on = cur && cur.kind === c.kind && cur.id === c.id;
+      add(this.add.rectangle(x, y, 156, 106, on ? 0x4a3a14 : 0x2a2140, 1).setStrokeStyle(2, on ? PAL.gold : 0x6a5a8a).setDepth(62).setInteractive({ useHandCursor: true }))
+        .on('pointerup', () => { S.duel.companion = { kind: c.kind, id: c.id }; this.save(); close(); this.paint(last); sfx('click'); });
+      const inst = companionInst(D, c);
+      if (inst) { const t = add(unitToken(this, { ...inst, stats: {} }, D)); t.setPosition(x, y - 14).setScale(0.62).setDepth(63); }
+      add(this.add.text(x, y + 34, `${c.kind === 'chimera' ? '🧬' : '✨'} ${c.name}`, style(13, on ? '#ffd84d' : '#ffffff')).setOrigin(0.5).setDepth(63));
+      if (c.gradeName) add(this.add.text(x, y + 50, c.gradeName, style(11, '#c9b8e8')).setOrigin(0.5).setDepth(63));
+    });
+    add(button(this, 640, top + h - 30, 160, 40, '닫기', close, { size: 16, fill: 0x3a3f4a })).setDepth?.(63);
+  }
+
   save() { writeSave(this.registry.get('storage'), this.S); }
   toast(msg, color = '#ffd84d') {
     const t = this.add.text(640, 620, msg, style(18, color, { backgroundColor: '#0d1222dd', padding: { x: 14, y: 6 } })).setOrigin(0.5).setDepth(50);
@@ -49,28 +72,25 @@ export default class DuelScene extends Phaser.Scene {
     const { D, S } = this;
     // ---- 왼쪽: 내 대표 덱 ----
     add(panel(this, 40, 100, 590, 552));
-    add(this.add.text(64, 116, '🐾 내 대표 덱 (해금한 동물만)', style(20, '#ffe6b0')));
+    add(this.add.text(64, 116, '🐾 내 대표 덱 · 모두 기본 성체', style(20, '#ffe6b0')));
     const deck = myDuelDeck(S, D);
     deck.forEach((u, i) => {
       const x = 110 + (i % 3) * 180, y = 186 + Math.floor(i / 3) * 112;
       const im = speciesImage(this, u.id, u.stage, x, y - 14, 76); if (im) add(im);
-      add(this.add.text(x, y + 36, `${D.unitById[u.id].name}${u.stage === 'teen' ? ' (성장기)' : ' (어린)'}`, style(14, '#ffffff')).setOrigin(0.5));
+      add(this.add.text(x, y + 36, `${D.unitById[u.id].stageNames?.adult ?? D.unitById[u.id].name}`, style(14, '#ffffff')).setOrigin(0.5));
     });
     // ---- 동행 칸(2026-11-29): 해금한 신화급·키메라 한 마리. 덱 6마리와 따로 한 칸 ----
     const comps = myCompanions(S, D), comp = duelCompanion(S, D);
     add(this.add.rectangle(335, 410, 550, 92, 0x2a2140, 0.85).setStrokeStyle(BORDER.outline, comp ? PAL.gold : 0x6a5a8a));
-    add(this.add.text(72, 370, '🤝 동행 한 마리 (해금한 신화급·키메라)', style(15, '#ffd84d')));
+    add(this.add.text(72, 370, '🤝 데려가기 한 마리 (도감에서 고르기)', style(15, '#ffd84d')));
     if (comp) {
       const inst = companionInst(D, comp);
       const tok = add(unitToken(this, { ...inst, stats: {} }, D)); tok.setPosition(112, 420).setScale(0.85);
       add(this.add.text(160, 396, `${comp.kind === 'chimera' ? `🧬 키메라${comp.gradeName ? ` · ${comp.gradeName}` : ''}` : `✨ 신화급${comp.gradeName ? ` · ${comp.gradeName}` : ''}`} ${comp.name}`, style(17, '#ffffff')));
       add(this.add.text(160, 422, '덱과 따로 출전 · 혼자 다 하면 힘이 빠져요', style(12, '#c9b8e8')));
-    } else add(this.add.text(84, 404, comps.length ? '비어 있어요. ▶를 눌러 골라요' : '아직 없어요. 스토리에서 신화급이나 키메라를 만들어 봐요', style(14, '#a89cc0')));
-    const cycle = (d) => { const i = comp ? comps.findIndex((c) => c.kind === comp.kind && c.id === comp.id) : -1; const n = comps[(i + d + comps.length + (i < 0 && d < 0 ? 1 : 0)) % comps.length]; S.duel.companion = n ? { kind: n.kind, id: n.id } : null; this.save(); this.paint(last); sfx('click'); };
-    const bl = add(button(this, 476, 410, 40, 36, '◀', () => cycle(-1), { size: 16, fill: 0x3a2a5a })); bl.setEnabled?.(comps.length > 0);
-    const br = add(button(this, 522, 410, 40, 36, '▶', () => cycle(1), { size: 16, fill: 0x3a2a5a })); br.setEnabled?.(comps.length > 0);
-    const bx = add(button(this, 578, 410, 56, 36, '비우기', () => { S.duel.companion = null; this.save(); this.paint(last); }, { size: 12, fill: 0x4a2a2a })); bx.setEnabled?.(!!comp);
-    if (comps.length) add(this.add.text(600, 440, `${comp ? comps.findIndex((c) => c.kind === comp.kind && c.id === comp.id) + 1 : 0}/${comps.length}`, style(11, '#a89cc0')).setOrigin(1, 0));
+    } else add(this.add.text(84, 404, comps.length ? '비어 있어요. 📖 도감을 눌러 골라요' : '아직 없어요. 스토리에서 신화급이나 키메라를 만들어 봐요', style(14, '#a89cc0')));
+    const bp = add(button(this, 500, 410, 104, 40, '📖 도감', () => this.pickCompanion(last), { size: 16, fill: 0x3a2a5a, stroke: PAL.gold })); bp.setEnabled?.(comps.length > 0);
+    const bx = add(button(this, 588, 410, 60, 36, '비우기', () => { S.duel.companion = null; this.save(); this.paint(last); }, { size: 12, fill: 0x4a2a2a })); bx.setEnabled?.(!!comp);
     add(this.add.text(64, 466, '친구가 내 덱과 싸울 때 내 덱의 작전', style(14, '#d8d2c2')));
     PLANS.forEach((p, i) => add(button(this, 140 + i * 160, 504, 150, 38, (S.duel.plan === p ? '✔ ' : '') + PLAN_LABEL[p], () => { S.duel.plan = p; this.save(); this.paint(last); }, { size: 15, fill: S.duel.plan === p ? 0x5a4a14 : 0x24303f })));
     const code = encodeDeck(deck, S.duel.plan ?? 'front', D, comp);

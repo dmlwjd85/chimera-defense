@@ -1,11 +1,13 @@
 // 덱 대결(1안, 2026-11-27): 내 대표 덱을 짧은 코드로 나누고, 친구 덱 코드를 넣으면 그 덱(컴퓨터가 움직임)과 3판 2선승으로 싸움.
 // 서버 없이 코드만 주고받음. 덱은 싱글 스토리에서 해금한 동물만, 출전 단계는 종 레벨(성장기까지)만큼.
 import { previewStats, baseStyle, BUILDS, SEATS, seatOrder, companionInst, companionScale, companionDeckCut } from './gauntlet.js';
-import { levelsOf, rosterPool } from './meta.js';
+import { rosterPool } from './meta.js';
 import { deckOf } from './soul.js';
 
 const ABC = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 I·O 뺌
 const STAGES = ['young', 'teen'];
+/** 덱 대결은 모두 기본 성체(2026-12-10 "덱 대결은 기본 성체로 하고 데려가기만 도감에서 한 마리"): 레벨·빌드 없이 같은 조건 */
+export const DUEL_STAGE = 'adult';
 const BUILD_KEYS = [null, ...Object.keys(BUILDS)];
 export const PLANS = ['front', 'hunt', 'guard'];
 export const PLAN_LABEL = { front: '💪 앞싸움', hunt: '🎯 노리기', guard: '🛡 지키기' };
@@ -16,8 +18,7 @@ export function myDuelDeck(save, data) {
   const open = rosterPool(save, data) ?? data.units.map((u) => u.id);
   const ids = deckOf(save, data, open).filter((id) => open.includes(id));
   for (const id of open) if (ids.length < 6 && !ids.includes(id)) ids.push(id);
-  const lv = levelsOf(save, data), teenAt = data.config.gauntlet?.growLv?.teen ?? 4;
-  return ids.slice(0, 6).map((id) => ({ id, stage: (lv[id] ?? 1) >= teenAt ? 'teen' : 'young', build: save.advanced ? save.builds?.[id] ?? null : null }));
+  return ids.slice(0, 6).map((id) => ({ id, stage: DUEL_STAGE, build: null }));
 }
 
 const sum = (s) => [...s].reduce((a, c) => a + ABC.indexOf(c) * 7 + 3, 0) % ABC.length;
@@ -104,7 +105,7 @@ export function decodeDeck(code, data) {
   for (; i + 2 <= body.length - 1; i += 3) {
     const u = data.units[ABC.indexOf(body[i])], st = STAGES[ABC.indexOf(body[i + 1])], b = BUILD_KEYS[ABC.indexOf(body[i + 2])];
     if (!u || !st || b === undefined) return { error: '모르는 동물이 들어 있어요' };
-    deck.push({ id: u.id, stage: st, build: b });
+    deck.push({ id: u.id, stage: DUEL_STAGE, build: null });   // 덱 대결은 모두 기본 성체(2026-12-10) — 예전 코드의 단계·빌드는 무시
   }
   if (deck.length < 3 || deck.length > 6) return { error: '동물 수가 맞지 않아요' };
   return { deck, plan, companion };
@@ -126,7 +127,7 @@ function decodeShort(body, h, data) {
   for (; i < body.length; i += step) {
     const v = ABC.indexOf(body[i]), u = data.units[v >> 1], st = STAGES[v & 1], b = hasB ? BUILD_KEYS[ABC.indexOf(body[i + 1])] : null;
     if (v < 0 || !u || b === undefined) return { error: '모르는 동물이 들어 있어요' };
-    deck.push({ id: u.id, stage: st, build: b });
+    deck.push({ id: u.id, stage: DUEL_STAGE, build: null });   // 덱 대결은 모두 기본 성체(2026-12-10) — 예전 코드의 단계·빌드는 무시
   }
   if (deck.length < 3 || deck.length > 6) return { error: '동물 수가 맞지 않아요' };
   return { deck, plan, companion };
@@ -134,13 +135,13 @@ function decodeShort(body, h, data) {
 
 /** 연습 상대(2026-12-09 "도전 먹통인데 실제 할 수 있도록"): 친구 코드가 없어도 바로 싸워 볼 수 있는 덱 셋 */
 export const PRESET_FOES = [
-  { key: 'p1', name: '🐣 연습 상대', ids: ['rabbit', 'rooster', 'frog', 'ant'], stage: 'young', plan: 'front' },
-  { key: 'p2', name: '🐺 늑대 무리', ids: ['wolf', 'dog', 'fox', 'crow', 'bighorn'], stage: 'young', plan: 'hunt' },
-  { key: 'p3', name: '🐯 산군 친위대', ids: ['tiger', 'bear', 'bison', 'eagle', 'monkey', 'wolf'], stage: 'teen', plan: 'guard' },
+  { key: 'p1', name: '🐣 연습 상대', ids: ['rabbit', 'rooster', 'frog', 'ant'], plan: 'front' },
+  { key: 'p2', name: '🐺 늑대 무리', ids: ['wolf', 'dog', 'fox', 'crow', 'bighorn'], plan: 'hunt' },
+  { key: 'p3', name: '🐯 산군 친위대', ids: ['tiger', 'bear', 'bison', 'eagle', 'monkey', 'wolf'], plan: 'guard' },
 ];
 export function presetFoes(data) {
   return PRESET_FOES.map((p) => {
-    const deck = p.ids.filter((id) => data.unitById[id]).map((id) => ({ id, stage: p.stage, build: null }));
+    const deck = p.ids.filter((id) => data.unitById[id]).map((id) => ({ id, stage: DUEL_STAGE, build: null }));
     return deck.length >= 3 ? { ...p, code: encodeDeck(deck, p.plan, data) } : null;
   }).filter(Boolean);
 }

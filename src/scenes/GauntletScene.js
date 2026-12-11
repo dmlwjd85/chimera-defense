@@ -388,10 +388,10 @@ export default class GauntletScene extends Phaser.Scene {
   beginDuel() {
     this.bindCheer();
     const mine = this.live ? this.live.host.deck : myDuelDeck(this.save, this.D);   // 실시간: 두 기기 모두 왼쪽은 방장 덱
-    const teenAt = gcfg(this.D).growLv?.teen ?? 4;
+    const adultAt = gcfg(this.D).growLv?.adult ?? 99;
     const seed = this.live ? this.live.seed : Number(new URLSearchParams(window.location.search).get('seed')) || Date.now() % 100000;
     this.state = createGauntlet(this.D, 'arena', seed, {
-      pool: mine.map((x) => x.id), levels: Object.fromEntries(mine.map((x) => [x.id, x.stage === 'teen' ? teenAt : 1])), builds: Object.fromEntries(mine.filter((x) => x.build).map((x) => [x.id, x.build])),
+      pool: mine.map((x) => x.id), levels: Object.fromEntries(mine.map((x) => [x.id, adultAt])), builds: {},   // 덱 대결: 모두 기본 성체(2026-12-10)
       spells: [], plan: this.dd.plan, duel: { hpMul: DUEL.hpMul, need: DUEL.need, foePlan: this.dd.foePlan, code: this.duelIn.code, name: this.duelIn.name }, prelude: true, companion: this.live ? this.live.host.companion : duelCompanion(this.save, this.D),
     });
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
@@ -4090,7 +4090,7 @@ export default class GauntletScene extends Phaser.Scene {
     const b = to.where === 'seat' ? this.state.field.find((u) => u.uid === this.state.seats[to.index]) : this.state.bench[to.index];
     // 성체끼리 합성은 확인 창을 먼저. 취소하면 moveAnimal을 부르지 않아 두 동물이 제자리로 돌아감.
     // 합성은 정비(regroup)에서만 되므로 교전을 따로 멈출 필요는 없음.
-    if (a && b && a !== b && needsMergeConfirm(a, b, this.D)) {
+    if (a && b && a !== b && !this.state.duel && needsMergeConfirm(a, b, this.D)) {   // 덱 대결은 합성 없음
       const homeOf = (ref) => (ref.where === 'seat' ? seatXY('u', ref.index) : BENCH(ref.index));
       const va = this.uViews.get(a.uid), ha = homeOf(from);
       if (va) va.c.setPosition(ha.x, ha.y);

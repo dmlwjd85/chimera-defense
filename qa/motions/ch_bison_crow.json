@@ -1,0 +1,58 @@
+{
+ "species": "ch_bison_crow",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 8.2,
+   "foot±": 4
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 7.1,
+   "foot±": 11
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 25.9,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 30.6,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 3.5,
+   "foot±": 8
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.4,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 21.2,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.4,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   364
+  ],
+  "box": [
+   129,
+   147
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 745472
+ }
+}

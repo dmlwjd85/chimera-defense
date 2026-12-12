@@ -1,0 +1,883 @@
+{
+ "note": "ch_frog_grasshopper 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_frog_grasshopper",
+ "sheet": "dot-m-auto_frog_grasshopper",
+ "file": "assets/dotm/auto_frog_grasshopper.png",
+ "frameW": 126,
+ "frameH": 147,
+ "foot": 113,
+ "cols": 1,
+ "anchorX": 52,
+ "palette": [
+  "#040d03",
+  "#291a1f",
+  "#2d5123",
+  "#376d33",
+  "#468336",
+  "#60753c",
+  "#619941",
+  "#69b42f",
+  "#6cad3e",
+  "#744134",
+  "#88cb55",
+  "#8d8d4e",
+  "#9ba95e",
+  "#a1a948",
+  "#e0ec6f",
+  "#ecf9ec"
+ ],
+ "rects": {
+  "ch_frog_grasshopper_adult_a1_00": [
+   1594,
+   127,
+   84,
+   65,
+   -41,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_a1_01": [
+   536,
+   127,
+   89,
+   69,
+   -41,
+   -69
+  ],
+  "ch_frog_grasshopper_adult_a1_02": [
+   1478,
+   0,
+   89,
+   75,
+   -41,
+   -75
+  ],
+  "ch_frog_grasshopper_adult_a1_03": [
+   1120,
+   0,
+   82,
+   77,
+   -41,
+   -77
+  ],
+  "ch_frog_grasshopper_adult_a1_04": [
+   1310,
+   0,
+   83,
+   76,
+   -41,
+   -76
+  ],
+  "ch_frog_grasshopper_adult_a1_05": [
+   96,
+   127,
+   83,
+   71,
+   -41,
+   -71
+  ],
+  "ch_frog_grasshopper_adult_a1_06": [
+   452,
+   127,
+   83,
+   70,
+   -41,
+   -70
+  ],
+  "ch_frog_grasshopper_adult_a1_07": [
+   1151,
+   127,
+   83,
+   66,
+   -41,
+   -66
+  ],
+  "ch_frog_grasshopper_adult_a2_00": [
+   602,
+   200,
+   83,
+   62,
+   -41,
+   -62
+  ],
+  "ch_frog_grasshopper_adult_a2_01": [
+   1929,
+   0,
+   82,
+   72,
+   -41,
+   -76
+  ],
+  "ch_frog_grasshopper_adult_a2_02": [
+   735,
+   0,
+   93,
+   89,
+   -43,
+   -102
+  ],
+  "ch_frog_grasshopper_adult_a2_03": [
+   455,
+   0,
+   104,
+   93,
+   -52,
+   -113
+  ],
+  "ch_frog_grasshopper_adult_a2_04": [
+   829,
+   0,
+   101,
+   89,
+   -48,
+   -114
+  ],
+  "ch_frog_grasshopper_adult_a2_05": [
+   1015,
+   0,
+   104,
+   81,
+   -52,
+   -105
+  ],
+  "ch_frog_grasshopper_adult_a2_06": [
+   180,
+   127,
+   94,
+   71,
+   -47,
+   -84
+  ],
+  "ch_frog_grasshopper_adult_a2_07": [
+   1653,
+   0,
+   83,
+   73,
+   -41,
+   -73
+  ],
+  "ch_frog_grasshopper_adult_down_00": [
+   1679,
+   127,
+   84,
+   65,
+   -41,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_down_01": [
+   0,
+   200,
+   86,
+   64,
+   -43,
+   -64
+  ],
+  "ch_frog_grasshopper_adult_down_02": [
+   941,
+   200,
+   89,
+   59,
+   -44,
+   -59
+  ],
+  "ch_frog_grasshopper_adult_down_03": [
+   1031,
+   200,
+   93,
+   54,
+   -47,
+   -54
+  ],
+  "ch_frog_grasshopper_adult_down_04": [
+   1125,
+   200,
+   93,
+   51,
+   -47,
+   -51
+  ],
+  "ch_frog_grasshopper_adult_down_05": [
+   1219,
+   200,
+   93,
+   49,
+   -47,
+   -49
+  ],
+  "ch_frog_grasshopper_adult_down_06": [
+   1313,
+   200,
+   93,
+   46,
+   -47,
+   -46
+  ],
+  "ch_frog_grasshopper_adult_down_07": [
+   1407,
+   200,
+   96,
+   45,
+   -47,
+   -45
+  ],
+  "ch_frog_grasshopper_adult_el_00": [
+   87,
+   200,
+   83,
+   64,
+   -41,
+   -64
+  ],
+  "ch_frog_grasshopper_adult_el_01": [
+   1067,
+   127,
+   83,
+   67,
+   -41,
+   -70
+  ],
+  "ch_frog_grasshopper_adult_el_02": [
+   275,
+   127,
+   83,
+   71,
+   -41,
+   -74
+  ],
+  "ch_frog_grasshopper_adult_el_03": [
+   1737,
+   0,
+   83,
+   73,
+   -41,
+   -76
+  ],
+  "ch_frog_grasshopper_adult_el_04": [
+   1394,
+   0,
+   83,
+   76,
+   -41,
+   -79
+  ],
+  "ch_frog_grasshopper_adult_el_05": [
+   1568,
+   0,
+   84,
+   75,
+   -41,
+   -78
+  ],
+  "ch_frog_grasshopper_adult_el_06": [
+   626,
+   127,
+   84,
+   69,
+   -41,
+   -71
+  ],
+  "ch_frog_grasshopper_adult_el_07": [
+   801,
+   127,
+   84,
+   68,
+   -41,
+   -67
+  ],
+  "ch_frog_grasshopper_adult_hit_00": [
+   431,
+   200,
+   86,
+   63,
+   -43,
+   -64
+  ],
+  "ch_frog_grasshopper_adult_hit_01": [
+   1235,
+   127,
+   85,
+   66,
+   -42,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_hit_02": [
+   1321,
+   127,
+   82,
+   66,
+   -40,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_idle_00": [
+   518,
+   200,
+   83,
+   63,
+   -41,
+   -63
+  ],
+  "ch_frog_grasshopper_adult_idle_01": [
+   686,
+   200,
+   83,
+   62,
+   -41,
+   -62
+  ],
+  "ch_frog_grasshopper_adult_idle_02": [
+   171,
+   200,
+   83,
+   64,
+   -41,
+   -64
+  ],
+  "ch_frog_grasshopper_adult_idle_03": [
+   1764,
+   127,
+   83,
+   65,
+   -41,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_ult_00": [
+   854,
+   200,
+   86,
+   60,
+   -25,
+   -28
+  ],
+  "ch_frog_grasshopper_adult_ult_01": [
+   1848,
+   127,
+   82,
+   65,
+   -25,
+   -36
+  ],
+  "ch_frog_grasshopper_adult_ult_02": [
+   931,
+   0,
+   83,
+   83,
+   -25,
+   -54
+  ],
+  "ch_frog_grasshopper_adult_ult_03": [
+   220,
+   0,
+   71,
+   112,
+   -25,
+   -83
+  ],
+  "ch_frog_grasshopper_adult_ult_04": [
+   0,
+   0,
+   73,
+   126,
+   -22,
+   -97
+  ],
+  "ch_frog_grasshopper_adult_ult_05": [
+   74,
+   0,
+   69,
+   120,
+   -19,
+   -110
+  ],
+  "ch_frog_grasshopper_adult_ult_06": [
+   144,
+   0,
+   75,
+   117,
+   -27,
+   -114
+  ],
+  "ch_frog_grasshopper_adult_ult_07": [
+   370,
+   0,
+   84,
+   105,
+   -32,
+   -112
+  ],
+  "ch_frog_grasshopper_adult_ult_08": [
+   560,
+   0,
+   92,
+   93,
+   -35,
+   -104
+  ],
+  "ch_frog_grasshopper_adult_ult_09": [
+   1203,
+   0,
+   106,
+   77,
+   -40,
+   -88
+  ],
+  "ch_frog_grasshopper_adult_ult_10": [
+   1821,
+   0,
+   107,
+   73,
+   -39,
+   -60
+  ],
+  "ch_frog_grasshopper_adult_ult_11": [
+   0,
+   127,
+   95,
+   72,
+   -32,
+   -40
+  ],
+  "ch_frog_grasshopper_adult_ult_12": [
+   1404,
+   127,
+   101,
+   66,
+   -27,
+   -34
+  ],
+  "ch_frog_grasshopper_adult_ult_13": [
+   359,
+   127,
+   92,
+   71,
+   -25,
+   -42
+  ],
+  "ch_frog_grasshopper_adult_ult_14": [
+   653,
+   0,
+   81,
+   91,
+   -25,
+   -62
+  ],
+  "ch_frog_grasshopper_adult_ult_15": [
+   292,
+   0,
+   77,
+   111,
+   -25,
+   -82
+  ],
+  "ch_frog_grasshopper_adult_walk_00": [
+   255,
+   200,
+   85,
+   64,
+   -42,
+   -64
+  ],
+  "ch_frog_grasshopper_adult_walk_01": [
+   1506,
+   127,
+   87,
+   66,
+   -44,
+   -66
+  ],
+  "ch_frog_grasshopper_adult_walk_02": [
+   886,
+   127,
+   88,
+   68,
+   -46,
+   -68
+  ],
+  "ch_frog_grasshopper_adult_walk_03": [
+   711,
+   127,
+   89,
+   69,
+   -46,
+   -70
+  ],
+  "ch_frog_grasshopper_adult_walk_04": [
+   975,
+   127,
+   91,
+   68,
+   -45,
+   -70
+  ],
+  "ch_frog_grasshopper_adult_walk_05": [
+   341,
+   200,
+   89,
+   64,
+   -43,
+   -67
+  ],
+  "ch_frog_grasshopper_adult_walk_06": [
+   770,
+   200,
+   83,
+   62,
+   -39,
+   -65
+  ],
+  "ch_frog_grasshopper_adult_walk_07": [
+   1931,
+   127,
+   83,
+   65,
+   -41,
+   -65
+  ]
+ },
+ "frames": [
+  "ch_frog_grasshopper_adult_a1_00",
+  "ch_frog_grasshopper_adult_a1_01",
+  "ch_frog_grasshopper_adult_a1_02",
+  "ch_frog_grasshopper_adult_a1_03",
+  "ch_frog_grasshopper_adult_a1_04",
+  "ch_frog_grasshopper_adult_a1_05",
+  "ch_frog_grasshopper_adult_a1_06",
+  "ch_frog_grasshopper_adult_a1_07",
+  "ch_frog_grasshopper_adult_a2_00",
+  "ch_frog_grasshopper_adult_a2_01",
+  "ch_frog_grasshopper_adult_a2_02",
+  "ch_frog_grasshopper_adult_a2_03",
+  "ch_frog_grasshopper_adult_a2_04",
+  "ch_frog_grasshopper_adult_a2_05",
+  "ch_frog_grasshopper_adult_a2_06",
+  "ch_frog_grasshopper_adult_a2_07",
+  "ch_frog_grasshopper_adult_down_00",
+  "ch_frog_grasshopper_adult_down_01",
+  "ch_frog_grasshopper_adult_down_02",
+  "ch_frog_grasshopper_adult_down_03",
+  "ch_frog_grasshopper_adult_down_04",
+  "ch_frog_grasshopper_adult_down_05",
+  "ch_frog_grasshopper_adult_down_06",
+  "ch_frog_grasshopper_adult_down_07",
+  "ch_frog_grasshopper_adult_el_00",
+  "ch_frog_grasshopper_adult_el_01",
+  "ch_frog_grasshopper_adult_el_02",
+  "ch_frog_grasshopper_adult_el_03",
+  "ch_frog_grasshopper_adult_el_04",
+  "ch_frog_grasshopper_adult_el_05",
+  "ch_frog_grasshopper_adult_el_06",
+  "ch_frog_grasshopper_adult_el_07",
+  "ch_frog_grasshopper_adult_hit_00",
+  "ch_frog_grasshopper_adult_hit_01",
+  "ch_frog_grasshopper_adult_hit_02",
+  "ch_frog_grasshopper_adult_idle_00",
+  "ch_frog_grasshopper_adult_idle_01",
+  "ch_frog_grasshopper_adult_idle_02",
+  "ch_frog_grasshopper_adult_idle_03",
+  "ch_frog_grasshopper_adult_ult_00",
+  "ch_frog_grasshopper_adult_ult_01",
+  "ch_frog_grasshopper_adult_ult_02",
+  "ch_frog_grasshopper_adult_ult_03",
+  "ch_frog_grasshopper_adult_ult_04",
+  "ch_frog_grasshopper_adult_ult_05",
+  "ch_frog_grasshopper_adult_ult_06",
+  "ch_frog_grasshopper_adult_ult_07",
+  "ch_frog_grasshopper_adult_ult_08",
+  "ch_frog_grasshopper_adult_ult_09",
+  "ch_frog_grasshopper_adult_ult_10",
+  "ch_frog_grasshopper_adult_ult_11",
+  "ch_frog_grasshopper_adult_ult_12",
+  "ch_frog_grasshopper_adult_ult_13",
+  "ch_frog_grasshopper_adult_ult_14",
+  "ch_frog_grasshopper_adult_ult_15",
+  "ch_frog_grasshopper_adult_walk_00",
+  "ch_frog_grasshopper_adult_walk_01",
+  "ch_frog_grasshopper_adult_walk_02",
+  "ch_frog_grasshopper_adult_walk_03",
+  "ch_frog_grasshopper_adult_walk_04",
+  "ch_frog_grasshopper_adult_walk_05",
+  "ch_frog_grasshopper_adult_walk_06",
+  "ch_frog_grasshopper_adult_walk_07"
+ ],
+ "standing": [
+  "ch_frog_grasshopper_adult_idle_00",
+  "ch_frog_grasshopper_adult_idle_01",
+  "ch_frog_grasshopper_adult_idle_02",
+  "ch_frog_grasshopper_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 49,
+   "attack": {
+    "frames": [
+     "ch_frog_grasshopper_adult_a1_00",
+     "ch_frog_grasshopper_adult_a1_01",
+     "ch_frog_grasshopper_adult_a1_02",
+     "ch_frog_grasshopper_adult_a1_03",
+     "ch_frog_grasshopper_adult_a1_04",
+     "ch_frog_grasshopper_adult_a1_05",
+     "ch_frog_grasshopper_adult_a1_06",
+     "ch_frog_grasshopper_adult_a1_07"
+    ],
+    "durs": [
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 1,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.114,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_frog_grasshopper_adult_a2_00",
+     "ch_frog_grasshopper_adult_a2_01",
+     "ch_frog_grasshopper_adult_a2_02",
+     "ch_frog_grasshopper_adult_a2_03",
+     "ch_frog_grasshopper_adult_a2_04",
+     "ch_frog_grasshopper_adult_a2_05",
+     "ch_frog_grasshopper_adult_a2_06",
+     "ch_frog_grasshopper_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.291,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_frog_grasshopper_adult_down_00",
+     "ch_frog_grasshopper_adult_down_01",
+     "ch_frog_grasshopper_adult_down_02",
+     "ch_frog_grasshopper_adult_down_03",
+     "ch_frog_grasshopper_adult_down_04",
+     "ch_frog_grasshopper_adult_down_05",
+     "ch_frog_grasshopper_adult_down_06",
+     "ch_frog_grasshopper_adult_down_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_frog_grasshopper_adult_el_00",
+     "ch_frog_grasshopper_adult_el_01",
+     "ch_frog_grasshopper_adult_el_02",
+     "ch_frog_grasshopper_adult_el_03",
+     "ch_frog_grasshopper_adult_el_04",
+     "ch_frog_grasshopper_adult_el_05",
+     "ch_frog_grasshopper_adult_el_06",
+     "ch_frog_grasshopper_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_frog_grasshopper_adult_hit_00",
+     "ch_frog_grasshopper_adult_hit_01",
+     "ch_frog_grasshopper_adult_hit_02"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_frog_grasshopper_adult_idle_00",
+     "ch_frog_grasshopper_adult_idle_01",
+     "ch_frog_grasshopper_adult_idle_02",
+     "ch_frog_grasshopper_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_frog_grasshopper_adult_ult_00",
+     "ch_frog_grasshopper_adult_ult_01",
+     "ch_frog_grasshopper_adult_ult_02",
+     "ch_frog_grasshopper_adult_ult_03",
+     "ch_frog_grasshopper_adult_ult_04",
+     "ch_frog_grasshopper_adult_ult_05",
+     "ch_frog_grasshopper_adult_ult_06",
+     "ch_frog_grasshopper_adult_ult_07",
+     "ch_frog_grasshopper_adult_ult_08",
+     "ch_frog_grasshopper_adult_ult_09",
+     "ch_frog_grasshopper_adult_ult_10",
+     "ch_frog_grasshopper_adult_ult_11",
+     "ch_frog_grasshopper_adult_ult_12",
+     "ch_frog_grasshopper_adult_ult_13",
+     "ch_frog_grasshopper_adult_ult_14",
+     "ch_frog_grasshopper_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_frog_grasshopper_adult_walk_00",
+     "ch_frog_grasshopper_adult_walk_01",
+     "ch_frog_grasshopper_adult_walk_02",
+     "ch_frog_grasshopper_adult_walk_03",
+     "ch_frog_grasshopper_adult_walk_04",
+     "ch_frog_grasshopper_adult_walk_05",
+     "ch_frog_grasshopper_adult_walk_06",
+     "ch_frog_grasshopper_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_frog_grasshopper_adult_down_00",
+     "ch_frog_grasshopper_adult_down_01",
+     "ch_frog_grasshopper_adult_down_02",
+     "ch_frog_grasshopper_adult_down_03",
+     "ch_frog_grasshopper_adult_down_04",
+     "ch_frog_grasshopper_adult_down_05",
+     "ch_frog_grasshopper_adult_down_06",
+     "ch_frog_grasshopper_adult_down_07",
+     "ch_frog_grasshopper_adult_down_06",
+     "ch_frog_grasshopper_adult_down_05",
+     "ch_frog_grasshopper_adult_down_04",
+     "ch_frog_grasshopper_adult_down_03",
+     "ch_frog_grasshopper_adult_down_02",
+     "ch_frog_grasshopper_adult_down_01",
+     "ch_frog_grasshopper_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "frog_grasshopper"
+}

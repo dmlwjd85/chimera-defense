@@ -3,8 +3,8 @@
  "species": "auto_ant_grasshopper",
  "sheet": "dot-m-auto_ant_grasshopper",
  "file": "assets/dotm/auto_ant_grasshopper.png",
- "frameW": 109,
- "frameH": 114,
+ "frameW": 125,
+ "frameH": 146,
  "foot": 112,
  "cols": 1,
  "anchorX": 56,
@@ -28,31 +28,31 @@
  ],
  "rects": {
   "ch_ant_grasshopper_adult_a1_00": [
-   1684,
-   0,
+   699,
+   131,
    99,
    86,
    -49,
    -86
   ],
   "ch_ant_grasshopper_adult_a1_01": [
-   1198,
-   0,
+   213,
+   131,
    98,
    88,
    -49,
    -89
   ],
   "ch_ant_grasshopper_adult_a1_02": [
-   1297,
-   0,
+   312,
+   131,
    96,
    88,
    -49,
    -89
   ],
   "ch_ant_grasshopper_adult_a1_03": [
-   1008,
+   1767,
    0,
    94,
    90,
@@ -60,7 +60,7 @@
    -91
   ],
   "ch_ant_grasshopper_adult_a1_04": [
-   1103,
+   1862,
    0,
    94,
    89,
@@ -68,47 +68,47 @@
    -90
   ],
   "ch_ant_grasshopper_adult_a1_05": [
-   1589,
-   0,
+   604,
+   131,
    94,
    87,
    -49,
    -88
   ],
   "ch_ant_grasshopper_adult_a1_06": [
-   97,
-   113,
+   1194,
+   131,
    99,
    84,
    -49,
    -85
   ],
   "ch_ant_grasshopper_adult_a1_07": [
-   1405,
-   113,
+   505,
+   221,
    102,
    80,
    -49,
    -81
   ],
   "ch_ant_grasshopper_adult_a2_00": [
-   802,
-   113,
+   1899,
+   131,
    97,
    82,
    -49,
    -83
   ],
   "ch_ant_grasshopper_adult_a2_01": [
-   1394,
-   0,
+   409,
+   131,
    97,
    88,
    -49,
    -89
   ],
   "ch_ant_grasshopper_adult_a2_02": [
-   715,
+   1265,
    0,
    99,
    99,
@@ -116,7 +116,7 @@
    -100
   ],
   "ch_ant_grasshopper_adult_a2_03": [
-   0,
+   360,
    0,
    89,
    112,
@@ -124,7 +124,7 @@
    -113
   ],
   "ch_ant_grasshopper_adult_a2_04": [
-   257,
+   617,
    0,
    94,
    109,
@@ -132,7 +132,7 @@
    -110
   ],
   "ch_ant_grasshopper_adult_a2_05": [
-   526,
+   980,
    0,
    97,
    103,
@@ -140,7 +140,7 @@
    -104
   ],
   "ch_ant_grasshopper_adult_a2_06": [
-   907,
+   1666,
    0,
    100,
    92,
@@ -148,63 +148,63 @@
    -93
   ],
   "ch_ant_grasshopper_adult_a2_07": [
-   400,
-   113,
+   1497,
+   131,
    102,
    83,
    -49,
    -84
   ],
   "ch_ant_grasshopper_adult_down_00": [
-   197,
-   113,
+   1294,
+   131,
    99,
    84,
    -49,
    -84
   ],
   "ch_ant_grasshopper_adult_down_01": [
-   503,
-   113,
+   1600,
+   131,
    96,
    83,
    -50,
    -83
   ],
   "ch_ant_grasshopper_adult_down_02": [
-   107,
-   199,
+   1654,
+   221,
    99,
    73,
    -52,
    -74
   ],
   "ch_ant_grasshopper_adult_down_03": [
-   207,
-   199,
+   1857,
+   221,
    107,
    52,
    -56,
    -52
   ],
   "ch_ant_grasshopper_adult_down_04": [
-   315,
-   199,
+   0,
+   304,
    108,
    50,
    -56,
    -50
   ],
   "ch_ant_grasshopper_adult_el_00": [
-   900,
-   113,
+   0,
+   221,
    92,
    82,
    -49,
    -83
   ],
   "ch_ant_grasshopper_adult_el_01": [
-   815,
+   1476,
    0,
    91,
    96,
@@ -212,7 +212,7 @@
    -97
   ],
   "ch_ant_grasshopper_adult_el_02": [
-   438,
+   798,
    0,
    87,
    105,
@@ -220,7 +220,7 @@
    -106
   ],
   "ch_ant_grasshopper_adult_el_03": [
-   90,
+   450,
    0,
    82,
    110,
@@ -228,7 +228,7 @@
    -111
   ],
   "ch_ant_grasshopper_adult_el_04": [
-   173,
+   533,
    0,
    83,
    110,
@@ -236,7 +236,7 @@
    -111
   ],
   "ch_ant_grasshopper_adult_el_05": [
-   352,
+   712,
    0,
    85,
    107,
@@ -244,7 +244,7 @@
    -108
   ],
   "ch_ant_grasshopper_adult_el_06": [
-   624,
+   1174,
    0,
    90,
    100,
@@ -252,136 +252,264 @@
    -101
   ],
   "ch_ant_grasshopper_adult_el_07": [
-   1099,
-   113,
+   199,
+   221,
    99,
    81,
    -49,
    -81
   ],
   "ch_ant_grasshopper_adult_hit_00": [
-   1199,
-   113,
+   299,
+   221,
    99,
    81,
    -49,
    -82
   ],
   "ch_ant_grasshopper_adult_hit_01": [
-   1492,
-   0,
+   507,
+   131,
    96,
    88,
    -49,
    -89
   ],
   "ch_ant_grasshopper_adult_hit_02": [
-   1784,
-   0,
+   799,
+   131,
    97,
    86,
    -49,
    -87
   ],
   "ch_ant_grasshopper_adult_hit_03": [
-   0,
-   113,
+   1097,
+   131,
    96,
    85,
    -49,
    -85
   ],
   "ch_ant_grasshopper_adult_idle_00": [
-   600,
-   113,
+   1697,
+   131,
    100,
    83,
    -49,
    -83
   ],
   "ch_ant_grasshopper_adult_idle_01": [
-   1882,
-   0,
+   897,
+   131,
    100,
    86,
    -49,
    -86
   ],
   "ch_ant_grasshopper_adult_idle_02": [
-   701,
-   113,
+   1798,
+   131,
    100,
    83,
    -49,
    -83
   ],
   "ch_ant_grasshopper_adult_idle_03": [
-   1508,
-   113,
+   608,
+   221,
    99,
    80,
    -49,
    -80
   ],
-  "ch_ant_grasshopper_adult_walk_00": [
-   1920,
+  "ch_ant_grasshopper_adult_ult_00": [
+   1754,
+   221,
+   102,
+   73,
+   -33,
+   -41
+  ],
+  "ch_ant_grasshopper_adult_ult_01": [
+   998,
+   131,
+   98,
+   86,
+   -33,
+   -55
+  ],
+  "ch_ant_grasshopper_adult_ult_02": [
+   886,
+   0,
+   93,
+   105,
+   -33,
+   -74
+  ],
+  "ch_ant_grasshopper_adult_ult_03": [
+   267,
+   0,
+   92,
+   117,
+   -33,
+   -86
+  ],
+  "ch_ant_grasshopper_adult_ult_04": [
+   90,
+   0,
+   86,
+   128,
+   -33,
+   -97
+  ],
+  "ch_ant_grasshopper_adult_ult_05": [
+   0,
+   0,
+   89,
+   130,
+   -33,
+   -99
+  ],
+  "ch_ant_grasshopper_adult_ult_06": [
+   177,
+   0,
+   89,
+   118,
+   -31,
+   -97
+  ],
+  "ch_ant_grasshopper_adult_ult_07": [
+   1365,
+   0,
+   110,
+   99,
+   -50,
+   -85
+  ],
+  "ch_ant_grasshopper_adult_ult_08": [
+   0,
+   131,
    113,
+   89,
+   -48,
+   -57
+  ],
+  "ch_ant_grasshopper_adult_ult_09": [
+   1331,
+   221,
+   116,
+   74,
+   -48,
+   -42
+  ],
+  "ch_ant_grasshopper_adult_ult_10": [
+   1448,
+   221,
+   105,
+   74,
+   -36,
+   -42
+  ],
+  "ch_ant_grasshopper_adult_ult_11": [
+   1554,
+   221,
+   99,
+   74,
+   -32,
+   -42
+  ],
+  "ch_ant_grasshopper_adult_ult_12": [
+   708,
+   221,
+   100,
+   80,
+   -33,
+   -48
+  ],
+  "ch_ant_grasshopper_adult_ult_13": [
+   114,
+   131,
+   98,
+   89,
+   -33,
+   -57
+  ],
+  "ch_ant_grasshopper_adult_ult_14": [
+   1568,
+   0,
+   97,
+   95,
+   -33,
+   -63
+  ],
+  "ch_ant_grasshopper_adult_ult_15": [
+   1078,
+   0,
+   95,
+   101,
+   -33,
+   -69
+  ],
+  "ch_ant_grasshopper_adult_walk_00": [
+   1121,
+   221,
    102,
    77,
    -51,
    -78
   ],
   "ch_ant_grasshopper_adult_walk_01": [
-   0,
-   199,
+   1224,
+   221,
    106,
    76,
    -53,
    -77
   ],
   "ch_ant_grasshopper_adult_walk_02": [
-   1299,
-   113,
+   399,
+   221,
    105,
    81,
    -53,
    -81
   ],
   "ch_ant_grasshopper_adult_walk_03": [
-   297,
-   113,
+   1394,
+   131,
    102,
    84,
    -53,
    -84
   ],
   "ch_ant_grasshopper_adult_walk_04": [
-   993,
-   113,
+   93,
+   221,
    105,
    82,
    -55,
    -82
   ],
   "ch_ant_grasshopper_adult_walk_05": [
-   1708,
-   113,
+   909,
+   221,
    107,
    79,
    -55,
    -79
   ],
   "ch_ant_grasshopper_adult_walk_06": [
-   1816,
-   113,
+   1017,
+   221,
    103,
    78,
    -51,
    -78
   ],
   "ch_ant_grasshopper_adult_walk_07": [
-   1608,
-   113,
+   809,
+   221,
    99,
    80,
    -49,
@@ -426,6 +554,22 @@
   "ch_ant_grasshopper_adult_idle_01",
   "ch_ant_grasshopper_adult_idle_02",
   "ch_ant_grasshopper_adult_idle_03",
+  "ch_ant_grasshopper_adult_ult_00",
+  "ch_ant_grasshopper_adult_ult_01",
+  "ch_ant_grasshopper_adult_ult_02",
+  "ch_ant_grasshopper_adult_ult_03",
+  "ch_ant_grasshopper_adult_ult_04",
+  "ch_ant_grasshopper_adult_ult_05",
+  "ch_ant_grasshopper_adult_ult_06",
+  "ch_ant_grasshopper_adult_ult_07",
+  "ch_ant_grasshopper_adult_ult_08",
+  "ch_ant_grasshopper_adult_ult_09",
+  "ch_ant_grasshopper_adult_ult_10",
+  "ch_ant_grasshopper_adult_ult_11",
+  "ch_ant_grasshopper_adult_ult_12",
+  "ch_ant_grasshopper_adult_ult_13",
+  "ch_ant_grasshopper_adult_ult_14",
+  "ch_ant_grasshopper_adult_ult_15",
   "ch_ant_grasshopper_adult_walk_00",
   "ch_ant_grasshopper_adult_walk_01",
   "ch_ant_grasshopper_adult_walk_02",
@@ -594,6 +738,58 @@
     ],
     "loop": true
    },
+   "ult": {
+    "frames": [
+     "ch_ant_grasshopper_adult_ult_00",
+     "ch_ant_grasshopper_adult_ult_01",
+     "ch_ant_grasshopper_adult_ult_02",
+     "ch_ant_grasshopper_adult_ult_03",
+     "ch_ant_grasshopper_adult_ult_04",
+     "ch_ant_grasshopper_adult_ult_05",
+     "ch_ant_grasshopper_adult_ult_06",
+     "ch_ant_grasshopper_adult_ult_07",
+     "ch_ant_grasshopper_adult_ult_08",
+     "ch_ant_grasshopper_adult_ult_09",
+     "ch_ant_grasshopper_adult_ult_10",
+     "ch_ant_grasshopper_adult_ult_11",
+     "ch_ant_grasshopper_adult_ult_12",
+     "ch_ant_grasshopper_adult_ult_13",
+     "ch_ant_grasshopper_adult_ult_14",
+     "ch_ant_grasshopper_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
    "move": {
     "frames": [
      "ch_ant_grasshopper_adult_walk_00",
@@ -616,6 +812,30 @@
      0.085
     ],
     "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_grasshopper_adult_down_00",
+     "ch_ant_grasshopper_adult_down_01",
+     "ch_ant_grasshopper_adult_down_02",
+     "ch_ant_grasshopper_adult_down_03",
+     "ch_ant_grasshopper_adult_down_04",
+     "ch_ant_grasshopper_adult_down_03",
+     "ch_ant_grasshopper_adult_down_02",
+     "ch_ant_grasshopper_adult_down_01",
+     "ch_ant_grasshopper_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
    }
   }
  },

@@ -1,0 +1,864 @@
+{
+ "note": "ch_ant_bighorn 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_bighorn",
+ "sheet": "dot-m-auto_ant_bighorn",
+ "file": "assets/dotm/auto_ant_bighorn.png",
+ "frameW": 124,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 58,
+ "palette": [
+  "#1b0304",
+  "#291a1f",
+  "#50141a",
+  "#741e25",
+  "#7c5247",
+  "#8d1d24",
+  "#997e75",
+  "#ae755a",
+  "#b83832",
+  "#c88e6e",
+  "#cc322b",
+  "#ccbdb0",
+  "#dfb894",
+  "#e46f52",
+  "#eeaf7a",
+  "#fae8c6"
+ ],
+ "rects": {
+  "ch_ant_bighorn_adult_a1_00": [
+   94,
+   219,
+   93,
+   88,
+   -45,
+   -89
+  ],
+  "ch_ant_bighorn_adult_a1_01": [
+   282,
+   219,
+   94,
+   87,
+   -46,
+   -88
+  ],
+  "ch_ant_bighorn_adult_a1_02": [
+   758,
+   219,
+   98,
+   85,
+   -49,
+   -86
+  ],
+  "ch_ant_bighorn_adult_a1_03": [
+   1143,
+   219,
+   101,
+   83,
+   -52,
+   -84
+  ],
+  "ch_ant_bighorn_adult_a1_04": [
+   1437,
+   219,
+   101,
+   82,
+   -52,
+   -83
+  ],
+  "ch_ant_bighorn_adult_a1_05": [
+   1245,
+   219,
+   97,
+   83,
+   -49,
+   -84
+  ],
+  "ch_ant_bighorn_adult_a1_06": [
+   857,
+   219,
+   94,
+   85,
+   -47,
+   -86
+  ],
+  "ch_ant_bighorn_adult_a1_07": [
+   1602,
+   121,
+   92,
+   89,
+   -46,
+   -89
+  ],
+  "ch_ant_bighorn_adult_a2_00": [
+   188,
+   219,
+   93,
+   88,
+   -44,
+   -88
+  ],
+  "ch_ant_bighorn_adult_a2_01": [
+   942,
+   121,
+   93,
+   91,
+   -44,
+   -92
+  ],
+  "ch_ant_bighorn_adult_a2_02": [
+   1709,
+   0,
+   93,
+   101,
+   -48,
+   -102
+  ],
+  "ch_ant_bighorn_adult_a2_03": [
+   668,
+   0,
+   94,
+   110,
+   -47,
+   -114
+  ],
+  "ch_ant_bighorn_adult_a2_04": [
+   763,
+   0,
+   100,
+   109,
+   -51,
+   -115
+  ],
+  "ch_ant_bighorn_adult_a2_05": [
+   1139,
+   0,
+   102,
+   107,
+   -53,
+   -110
+  ],
+  "ch_ant_bighorn_adult_a2_06": [
+   1333,
+   0,
+   99,
+   105,
+   -51,
+   -106
+  ],
+  "ch_ant_bighorn_adult_a2_07": [
+   1803,
+   0,
+   92,
+   100,
+   -46,
+   -100
+  ],
+  "ch_ant_bighorn_adult_down_00": [
+   658,
+   121,
+   93,
+   92,
+   -45,
+   -92
+  ],
+  "ch_ant_bighorn_adult_down_01": [
+   1036,
+   121,
+   94,
+   91,
+   -45,
+   -91
+  ],
+  "ch_ant_bighorn_adult_down_02": [
+   1539,
+   219,
+   96,
+   82,
+   -46,
+   -83
+  ],
+  "ch_ant_bighorn_adult_down_03": [
+   1636,
+   219,
+   108,
+   66,
+   -56,
+   -66
+  ],
+  "ch_ant_bighorn_adult_down_04": [
+   1745,
+   219,
+   112,
+   52,
+   -57,
+   -52
+  ],
+  "ch_ant_bighorn_adult_down_05": [
+   1858,
+   219,
+   117,
+   48,
+   -58,
+   -48
+  ],
+  "ch_ant_bighorn_adult_el_00": [
+   377,
+   219,
+   94,
+   87,
+   -46,
+   -87
+  ],
+  "ch_ant_bighorn_adult_el_01": [
+   92,
+   121,
+   95,
+   95,
+   -48,
+   -95
+  ],
+  "ch_ant_bighorn_adult_el_02": [
+   1242,
+   0,
+   90,
+   107,
+   -46,
+   -107
+  ],
+  "ch_ant_bighorn_adult_el_03": [
+   576,
+   0,
+   91,
+   113,
+   -46,
+   -113
+  ],
+  "ch_ant_bighorn_adult_el_04": [
+   484,
+   0,
+   91,
+   114,
+   -46,
+   -114
+  ],
+  "ch_ant_bighorn_adult_el_05": [
+   864,
+   0,
+   92,
+   109,
+   -47,
+   -109
+  ],
+  "ch_ant_bighorn_adult_el_06": [
+   1523,
+   0,
+   94,
+   102,
+   -47,
+   -102
+  ],
+  "ch_ant_bighorn_adult_el_07": [
+   372,
+   121,
+   96,
+   94,
+   -46,
+   -94
+  ],
+  "ch_ant_bighorn_adult_hit_00": [
+   1319,
+   121,
+   94,
+   90,
+   -46,
+   -90
+  ],
+  "ch_ant_bighorn_adult_hit_01": [
+   952,
+   219,
+   96,
+   85,
+   -46,
+   -85
+  ],
+  "ch_ant_bighorn_adult_hit_02": [
+   567,
+   219,
+   95,
+   86,
+   -46,
+   -86
+  ],
+  "ch_ant_bighorn_adult_hit_03": [
+   1695,
+   121,
+   94,
+   89,
+   -46,
+   -89
+  ],
+  "ch_ant_bighorn_adult_idle_00": [
+   1131,
+   121,
+   93,
+   91,
+   -46,
+   -91
+  ],
+  "ch_ant_bighorn_adult_idle_01": [
+   469,
+   121,
+   93,
+   93,
+   -46,
+   -93
+  ],
+  "ch_ant_bighorn_adult_idle_02": [
+   1225,
+   121,
+   93,
+   91,
+   -46,
+   -91
+  ],
+  "ch_ant_bighorn_adult_idle_03": [
+   1790,
+   121,
+   93,
+   89,
+   -46,
+   -89
+  ],
+  "ch_ant_bighorn_adult_ult_00": [
+   1049,
+   219,
+   93,
+   85,
+   -30,
+   -53
+  ],
+  "ch_ant_bighorn_adult_ult_01": [
+   1343,
+   219,
+   93,
+   83,
+   -30,
+   -51
+  ],
+  "ch_ant_bighorn_adult_ult_02": [
+   1896,
+   0,
+   89,
+   98,
+   -31,
+   -66
+  ],
+  "ch_ant_bighorn_adult_ult_03": [
+   1433,
+   0,
+   89,
+   105,
+   -32,
+   -84
+  ],
+  "ch_ant_bighorn_adult_ult_04": [
+   1048,
+   0,
+   90,
+   108,
+   -32,
+   -102
+  ],
+  "ch_ant_bighorn_adult_ult_05": [
+   384,
+   0,
+   99,
+   115,
+   -35,
+   -112
+  ],
+  "ch_ant_bighorn_adult_ult_06": [
+   0,
+   0,
+   93,
+   120,
+   -35,
+   -113
+  ],
+  "ch_ant_bighorn_adult_ult_07": [
+   94,
+   0,
+   97,
+   120,
+   -34,
+   -108
+  ],
+  "ch_ant_bighorn_adult_ult_08": [
+   192,
+   0,
+   97,
+   119,
+   -31,
+   -109
+  ],
+  "ch_ant_bighorn_adult_ult_09": [
+   290,
+   0,
+   93,
+   117,
+   -30,
+   -111
+  ],
+  "ch_ant_bighorn_adult_ult_10": [
+   957,
+   0,
+   90,
+   109,
+   -30,
+   -85
+  ],
+  "ch_ant_bighorn_adult_ult_11": [
+   563,
+   121,
+   94,
+   93,
+   -30,
+   -61
+  ],
+  "ch_ant_bighorn_adult_ult_12": [
+   663,
+   219,
+   94,
+   86,
+   -30,
+   -54
+  ],
+  "ch_ant_bighorn_adult_ult_13": [
+   472,
+   219,
+   94,
+   87,
+   -30,
+   -55
+  ],
+  "ch_ant_bighorn_adult_ult_14": [
+   1414,
+   121,
+   94,
+   90,
+   -30,
+   -58
+  ],
+  "ch_ant_bighorn_adult_ult_15": [
+   1618,
+   0,
+   90,
+   102,
+   -30,
+   -70
+  ],
+  "ch_ant_bighorn_adult_walk_00": [
+   1884,
+   121,
+   91,
+   89,
+   -44,
+   -89
+  ],
+  "ch_ant_bighorn_adult_walk_01": [
+   1509,
+   121,
+   92,
+   90,
+   -45,
+   -91
+  ],
+  "ch_ant_bighorn_adult_walk_02": [
+   752,
+   121,
+   92,
+   92,
+   -45,
+   -95
+  ],
+  "ch_ant_bighorn_adult_walk_03": [
+   188,
+   121,
+   90,
+   95,
+   -44,
+   -97
+  ],
+  "ch_ant_bighorn_adult_walk_04": [
+   0,
+   121,
+   91,
+   97,
+   -44,
+   -97
+  ],
+  "ch_ant_bighorn_adult_walk_05": [
+   279,
+   121,
+   92,
+   95,
+   -45,
+   -95
+  ],
+  "ch_ant_bighorn_adult_walk_06": [
+   845,
+   121,
+   96,
+   92,
+   -48,
+   -92
+  ],
+  "ch_ant_bighorn_adult_walk_07": [
+   0,
+   219,
+   93,
+   89,
+   -46,
+   -89
+  ]
+ },
+ "frames": [
+  "ch_ant_bighorn_adult_a1_00",
+  "ch_ant_bighorn_adult_a1_01",
+  "ch_ant_bighorn_adult_a1_02",
+  "ch_ant_bighorn_adult_a1_03",
+  "ch_ant_bighorn_adult_a1_04",
+  "ch_ant_bighorn_adult_a1_05",
+  "ch_ant_bighorn_adult_a1_06",
+  "ch_ant_bighorn_adult_a1_07",
+  "ch_ant_bighorn_adult_a2_00",
+  "ch_ant_bighorn_adult_a2_01",
+  "ch_ant_bighorn_adult_a2_02",
+  "ch_ant_bighorn_adult_a2_03",
+  "ch_ant_bighorn_adult_a2_04",
+  "ch_ant_bighorn_adult_a2_05",
+  "ch_ant_bighorn_adult_a2_06",
+  "ch_ant_bighorn_adult_a2_07",
+  "ch_ant_bighorn_adult_down_00",
+  "ch_ant_bighorn_adult_down_01",
+  "ch_ant_bighorn_adult_down_02",
+  "ch_ant_bighorn_adult_down_03",
+  "ch_ant_bighorn_adult_down_04",
+  "ch_ant_bighorn_adult_down_05",
+  "ch_ant_bighorn_adult_el_00",
+  "ch_ant_bighorn_adult_el_01",
+  "ch_ant_bighorn_adult_el_02",
+  "ch_ant_bighorn_adult_el_03",
+  "ch_ant_bighorn_adult_el_04",
+  "ch_ant_bighorn_adult_el_05",
+  "ch_ant_bighorn_adult_el_06",
+  "ch_ant_bighorn_adult_el_07",
+  "ch_ant_bighorn_adult_hit_00",
+  "ch_ant_bighorn_adult_hit_01",
+  "ch_ant_bighorn_adult_hit_02",
+  "ch_ant_bighorn_adult_hit_03",
+  "ch_ant_bighorn_adult_idle_00",
+  "ch_ant_bighorn_adult_idle_01",
+  "ch_ant_bighorn_adult_idle_02",
+  "ch_ant_bighorn_adult_idle_03",
+  "ch_ant_bighorn_adult_ult_00",
+  "ch_ant_bighorn_adult_ult_01",
+  "ch_ant_bighorn_adult_ult_02",
+  "ch_ant_bighorn_adult_ult_03",
+  "ch_ant_bighorn_adult_ult_04",
+  "ch_ant_bighorn_adult_ult_05",
+  "ch_ant_bighorn_adult_ult_06",
+  "ch_ant_bighorn_adult_ult_07",
+  "ch_ant_bighorn_adult_ult_08",
+  "ch_ant_bighorn_adult_ult_09",
+  "ch_ant_bighorn_adult_ult_10",
+  "ch_ant_bighorn_adult_ult_11",
+  "ch_ant_bighorn_adult_ult_12",
+  "ch_ant_bighorn_adult_ult_13",
+  "ch_ant_bighorn_adult_ult_14",
+  "ch_ant_bighorn_adult_ult_15",
+  "ch_ant_bighorn_adult_walk_00",
+  "ch_ant_bighorn_adult_walk_01",
+  "ch_ant_bighorn_adult_walk_02",
+  "ch_ant_bighorn_adult_walk_03",
+  "ch_ant_bighorn_adult_walk_04",
+  "ch_ant_bighorn_adult_walk_05",
+  "ch_ant_bighorn_adult_walk_06",
+  "ch_ant_bighorn_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_bighorn_adult_idle_00",
+  "ch_ant_bighorn_adult_idle_01",
+  "ch_ant_bighorn_adult_idle_02",
+  "ch_ant_bighorn_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 22,
+   "attack": {
+    "frames": [
+     "ch_ant_bighorn_adult_a1_00",
+     "ch_ant_bighorn_adult_a1_01",
+     "ch_ant_bighorn_adult_a1_02",
+     "ch_ant_bighorn_adult_a1_03",
+     "ch_ant_bighorn_adult_a1_04",
+     "ch_ant_bighorn_adult_a1_05",
+     "ch_ant_bighorn_adult_a1_06",
+     "ch_ant_bighorn_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_bighorn_adult_a2_00",
+     "ch_ant_bighorn_adult_a2_01",
+     "ch_ant_bighorn_adult_a2_02",
+     "ch_ant_bighorn_adult_a2_03",
+     "ch_ant_bighorn_adult_a2_04",
+     "ch_ant_bighorn_adult_a2_05",
+     "ch_ant_bighorn_adult_a2_06",
+     "ch_ant_bighorn_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_bighorn_adult_down_00",
+     "ch_ant_bighorn_adult_down_01",
+     "ch_ant_bighorn_adult_down_02",
+     "ch_ant_bighorn_adult_down_03",
+     "ch_ant_bighorn_adult_down_04",
+     "ch_ant_bighorn_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_bighorn_adult_el_00",
+     "ch_ant_bighorn_adult_el_01",
+     "ch_ant_bighorn_adult_el_02",
+     "ch_ant_bighorn_adult_el_03",
+     "ch_ant_bighorn_adult_el_04",
+     "ch_ant_bighorn_adult_el_05",
+     "ch_ant_bighorn_adult_el_06",
+     "ch_ant_bighorn_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_bighorn_adult_hit_00",
+     "ch_ant_bighorn_adult_hit_01",
+     "ch_ant_bighorn_adult_hit_02",
+     "ch_ant_bighorn_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_bighorn_adult_idle_00",
+     "ch_ant_bighorn_adult_idle_01",
+     "ch_ant_bighorn_adult_idle_02",
+     "ch_ant_bighorn_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_bighorn_adult_ult_00",
+     "ch_ant_bighorn_adult_ult_01",
+     "ch_ant_bighorn_adult_ult_02",
+     "ch_ant_bighorn_adult_ult_03",
+     "ch_ant_bighorn_adult_ult_04",
+     "ch_ant_bighorn_adult_ult_05",
+     "ch_ant_bighorn_adult_ult_06",
+     "ch_ant_bighorn_adult_ult_07",
+     "ch_ant_bighorn_adult_ult_08",
+     "ch_ant_bighorn_adult_ult_09",
+     "ch_ant_bighorn_adult_ult_10",
+     "ch_ant_bighorn_adult_ult_11",
+     "ch_ant_bighorn_adult_ult_12",
+     "ch_ant_bighorn_adult_ult_13",
+     "ch_ant_bighorn_adult_ult_14",
+     "ch_ant_bighorn_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_bighorn_adult_walk_00",
+     "ch_ant_bighorn_adult_walk_01",
+     "ch_ant_bighorn_adult_walk_02",
+     "ch_ant_bighorn_adult_walk_03",
+     "ch_ant_bighorn_adult_walk_04",
+     "ch_ant_bighorn_adult_walk_05",
+     "ch_ant_bighorn_adult_walk_06",
+     "ch_ant_bighorn_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_bighorn_adult_down_00",
+     "ch_ant_bighorn_adult_down_01",
+     "ch_ant_bighorn_adult_down_02",
+     "ch_ant_bighorn_adult_down_03",
+     "ch_ant_bighorn_adult_down_04",
+     "ch_ant_bighorn_adult_down_05",
+     "ch_ant_bighorn_adult_down_04",
+     "ch_ant_bighorn_adult_down_03",
+     "ch_ant_bighorn_adult_down_02",
+     "ch_ant_bighorn_adult_down_01",
+     "ch_ant_bighorn_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_bighorn"
+}

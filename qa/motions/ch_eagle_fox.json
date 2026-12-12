@@ -1,0 +1,58 @@
+{
+ "species": "ch_eagle_fox",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 4.3,
+   "foot±": 10
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 44.9,
+   "foot±": 17
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 56.5,
+   "foot±": 2
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 55.1,
+   "foot±": 11
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 7.2,
+   "foot±": 2
+  },
+  "adult_idle": {
+   "n": 3,
+   "max|h%|": 2.9,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 63.8,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.9,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   251
+  ],
+  "box": [
+   121,
+   148
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 514048
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "species": "ch_rooster_tiger",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 28.1,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 9
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 29.2,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 21.3,
+   "foot±": 9
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 6.7,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 0.0,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 39.3,
+   "foot±": 33
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.1,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   393
+  ],
+  "box": [
+   134,
+   149
+  ],
+  "frames": 64,
+  "colors": 16,
+  "px": 804864
+ }
+}

@@ -3,8 +3,8 @@
  "species": "auto_crow_rooster",
  "sheet": "dot-m-auto_crow_rooster",
  "file": "assets/dotm/auto_crow_rooster.png",
- "frameW": 114,
- "frameH": 115,
+ "frameW": 127,
+ "frameH": 147,
  "foot": 113,
  "cols": 1,
  "anchorX": 59,
@@ -28,23 +28,23 @@
  ],
  "rects": {
   "ch_crow_rooster_adult_a1_00": [
-   1337,
-   113,
+   673,
+   213,
    98,
    85,
    -46,
    -85
   ],
   "ch_crow_rooster_adult_a1_01": [
-   1048,
-   113,
+   287,
+   213,
    101,
    86,
    -48,
    -86
   ],
   "ch_crow_rooster_adult_a1_02": [
-   794,
+   1626,
    0,
    100,
    96,
@@ -52,7 +52,7 @@
    -100
   ],
   "ch_crow_rooster_adult_a1_03": [
-   210,
+   859,
    0,
    95,
    107,
@@ -60,7 +60,7 @@
    -112
   ],
   "ch_crow_rooster_adult_a1_04": [
-   306,
+   1047,
    0,
    95,
    102,
@@ -68,7 +68,7 @@
    -105
   ],
   "ch_crow_rooster_adult_a1_05": [
-   601,
+   1342,
    0,
    95,
    97,
@@ -76,31 +76,31 @@
    -97
   ],
   "ch_crow_rooster_adult_a1_06": [
-   1483,
-   0,
+   577,
+   117,
    93,
    90,
    -47,
    -91
   ],
   "ch_crow_rooster_adult_a1_07": [
-   765,
-   113,
+   1905,
+   117,
    92,
    88,
    -46,
    -88
   ],
   "ch_crow_rooster_adult_a2_00": [
-   1436,
-   113,
+   772,
+   213,
    93,
    85,
    -45,
    -85
   ],
   "ch_crow_rooster_adult_a2_01": [
-   504,
+   1245,
    0,
    96,
    99,
@@ -108,7 +108,7 @@
    -101
   ],
   "ch_crow_rooster_adult_a2_02": [
-   895,
+   1727,
    0,
    104,
    96,
@@ -116,31 +116,31 @@
    -108
   ],
   "ch_crow_rooster_adult_a2_03": [
-   1286,
-   0,
+   191,
+   117,
    104,
    93,
    -53,
    -112
   ],
   "ch_crow_rooster_adult_a2_04": [
-   187,
-   113,
+   1327,
+   117,
    104,
    89,
    -54,
    -112
   ],
   "ch_crow_rooster_adult_a2_05": [
-   1187,
-   0,
+   92,
+   117,
    98,
    94,
    -54,
    -111
   ],
   "ch_crow_rooster_adult_a2_06": [
-   1000,
+   1832,
    0,
    94,
    96,
@@ -148,7 +148,7 @@
    -103
   ],
   "ch_crow_rooster_adult_a2_07": [
-   1095,
+   1927,
    0,
    91,
    95,
@@ -156,95 +156,95 @@
    -95
   ],
   "ch_crow_rooster_adult_down_00": [
-   1150,
-   113,
+   389,
+   213,
    95,
    86,
    -47,
    -86
   ],
   "ch_crow_rooster_adult_down_01": [
-   1530,
-   113,
+   866,
+   213,
    95,
    85,
    -47,
    -85
   ],
   "ch_crow_rooster_adult_down_02": [
-   98,
-   204,
+   1648,
+   213,
    96,
    81,
    -47,
    -83
   ],
   "ch_crow_rooster_adult_down_03": [
-   1820,
-   113,
+   1156,
+   213,
    95,
    84,
    -49,
    -85
   ],
   "ch_crow_rooster_adult_down_04": [
-   195,
-   204,
+   1745,
+   213,
    93,
    78,
    -44,
    -81
   ],
   "ch_crow_rooster_adult_down_05": [
-   289,
-   204,
+   1839,
+   213,
    103,
    68,
    -55,
    -69
   ],
   "ch_crow_rooster_adult_down_06": [
-   393,
-   204,
+   0,
+   302,
    110,
    58,
    -55,
    -58
   ],
   "ch_crow_rooster_adult_down_07": [
-   504,
-   204,
+   111,
+   302,
    108,
    52,
    -54,
    -52
   ],
   "ch_crow_rooster_adult_el_00": [
-   858,
-   113,
+   0,
+   213,
    95,
    88,
    -44,
    -88
   ],
   "ch_crow_rooster_adult_el_01": [
-   1246,
-   113,
+   485,
+   213,
    90,
    86,
    -43,
    -86
   ],
   "ch_crow_rooster_adult_el_02": [
-   1391,
-   0,
+   485,
+   117,
    91,
    91,
    -48,
    -93
   ],
   "ch_crow_rooster_adult_el_03": [
-   402,
+   1143,
    0,
    101,
    100,
@@ -252,7 +252,7 @@
    -102
   ],
   "ch_crow_rooster_adult_el_04": [
-   0,
+   465,
    0,
    106,
    112,
@@ -260,7 +260,7 @@
    -114
   ],
   "ch_crow_rooster_adult_el_05": [
-   107,
+   572,
    0,
    102,
    111,
@@ -268,7 +268,7 @@
    -113
   ],
   "ch_crow_rooster_adult_el_06": [
-   697,
+   1438,
    0,
    96,
    97,
@@ -276,136 +276,264 @@
    -99
   ],
   "ch_crow_rooster_adult_el_07": [
-   0,
-   204,
+   1449,
+   213,
    97,
    82,
    -44,
    -82
   ],
   "ch_crow_rooster_adult_hit_00": [
-   1626,
-   113,
+   962,
+   213,
    97,
    85,
    -45,
    -85
   ],
   "ch_crow_rooster_adult_hit_01": [
-   1724,
-   113,
+   1060,
+   213,
    95,
    85,
    -45,
    -85
   ],
   "ch_crow_rooster_adult_hit_02": [
-   1916,
-   113,
+   1252,
+   213,
    97,
    84,
    -47,
    -85
   ],
   "ch_crow_rooster_adult_hit_03": [
-   292,
-   113,
+   1432,
+   117,
    97,
    89,
    -48,
    -90
   ],
   "ch_crow_rooster_adult_idle_00": [
-   390,
-   113,
+   1530,
+   117,
    93,
    89,
    -46,
    -89
   ],
   "ch_crow_rooster_adult_idle_01": [
-   954,
-   113,
+   96,
+   213,
    93,
    88,
    -46,
    -88
   ],
   "ch_crow_rooster_adult_idle_02": [
-   484,
-   113,
+   1624,
+   117,
    92,
    89,
    -46,
    -89
   ],
   "ch_crow_rooster_adult_idle_03": [
-   1577,
-   0,
+   671,
+   117,
    92,
    90,
    -46,
    -90
   ],
-  "ch_crow_rooster_adult_walk_00": [
-   1670,
+  "ch_crow_rooster_adult_ult_00": [
+   576,
+   213,
+   96,
+   86,
+   -30,
+   -54
+  ],
+  "ch_crow_rooster_adult_ult_01": [
+   1547,
+   213,
+   100,
+   82,
+   -32,
+   -50
+  ],
+  "ch_crow_rooster_adult_ult_02": [
+   296,
+   117,
+   95,
+   93,
+   -35,
+   -63
+  ],
+  "ch_crow_rooster_adult_ult_03": [
    0,
+   0,
+   90,
+   116,
+   -43,
+   -93
+  ],
+  "ch_crow_rooster_adult_ult_04": [
+   182,
+   0,
+   93,
+   114,
+   -42,
+   -101
+  ],
+  "ch_crow_rooster_adult_ult_05": [
+   371,
+   0,
+   93,
+   113,
+   -41,
+   -107
+  ],
+  "ch_crow_rooster_adult_ult_06": [
+   276,
+   0,
+   94,
+   114,
+   -42,
+   -111
+  ],
+  "ch_crow_rooster_adult_ult_07": [
+   91,
+   0,
+   90,
+   115,
+   -37,
+   -105
+  ],
+  "ch_crow_rooster_adult_ult_08": [
+   770,
+   0,
+   88,
+   109,
+   -33,
+   -89
+  ],
+  "ch_crow_rooster_adult_ult_09": [
+   0,
+   117,
+   91,
+   95,
+   -30,
+   -63
+  ],
+  "ch_crow_rooster_adult_ult_10": [
+   392,
+   117,
+   92,
+   92,
+   -28,
+   -60
+  ],
+  "ch_crow_rooster_adult_ult_11": [
+   190,
+   213,
+   96,
+   87,
+   -30,
+   -55
+  ],
+  "ch_crow_rooster_adult_ult_12": [
+   1350,
+   213,
+   98,
+   83,
+   -31,
+   -51
+  ],
+  "ch_crow_rooster_adult_ult_13": [
+   1535,
+   0,
+   90,
+   97,
+   -35,
+   -67
+  ],
+  "ch_crow_rooster_adult_ult_14": [
+   955,
+   0,
+   91,
+   104,
+   -38,
+   -73
+  ],
+  "ch_crow_rooster_adult_ult_15": [
+   675,
+   0,
+   94,
+   110,
+   -41,
+   -82
+  ],
+  "ch_crow_rooster_adult_walk_00": [
+   764,
+   117,
    93,
    90,
    -46,
    -90
   ],
   "ch_crow_rooster_adult_walk_01": [
-   1764,
-   0,
+   858,
+   117,
    92,
    90,
    -45,
    -90
   ],
   "ch_crow_rooster_adult_walk_02": [
-   1857,
-   0,
+   951,
+   117,
    93,
    90,
    -46,
    -90
   ],
   "ch_crow_rooster_adult_walk_03": [
-   1951,
-   0,
+   1045,
+   117,
    94,
    90,
    -48,
    -91
   ],
   "ch_crow_rooster_adult_walk_04": [
-   577,
-   113,
+   1717,
+   117,
    94,
    89,
    -48,
    -91
   ],
   "ch_crow_rooster_adult_walk_05": [
-   0,
-   113,
+   1140,
+   117,
    93,
    90,
    -47,
    -92
   ],
   "ch_crow_rooster_adult_walk_06": [
-   672,
-   113,
+   1812,
+   117,
    92,
    89,
    -46,
    -91
   ],
   "ch_crow_rooster_adult_walk_07": [
-   94,
-   113,
+   1234,
+   117,
    92,
    90,
    -46,
@@ -453,6 +581,22 @@
   "ch_crow_rooster_adult_idle_01",
   "ch_crow_rooster_adult_idle_02",
   "ch_crow_rooster_adult_idle_03",
+  "ch_crow_rooster_adult_ult_00",
+  "ch_crow_rooster_adult_ult_01",
+  "ch_crow_rooster_adult_ult_02",
+  "ch_crow_rooster_adult_ult_03",
+  "ch_crow_rooster_adult_ult_04",
+  "ch_crow_rooster_adult_ult_05",
+  "ch_crow_rooster_adult_ult_06",
+  "ch_crow_rooster_adult_ult_07",
+  "ch_crow_rooster_adult_ult_08",
+  "ch_crow_rooster_adult_ult_09",
+  "ch_crow_rooster_adult_ult_10",
+  "ch_crow_rooster_adult_ult_11",
+  "ch_crow_rooster_adult_ult_12",
+  "ch_crow_rooster_adult_ult_13",
+  "ch_crow_rooster_adult_ult_14",
+  "ch_crow_rooster_adult_ult_15",
   "ch_crow_rooster_adult_walk_00",
   "ch_crow_rooster_adult_walk_01",
   "ch_crow_rooster_adult_walk_02",
@@ -626,6 +770,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_crow_rooster_adult_ult_00",
+     "ch_crow_rooster_adult_ult_01",
+     "ch_crow_rooster_adult_ult_02",
+     "ch_crow_rooster_adult_ult_03",
+     "ch_crow_rooster_adult_ult_04",
+     "ch_crow_rooster_adult_ult_05",
+     "ch_crow_rooster_adult_ult_06",
+     "ch_crow_rooster_adult_ult_07",
+     "ch_crow_rooster_adult_ult_08",
+     "ch_crow_rooster_adult_ult_09",
+     "ch_crow_rooster_adult_ult_10",
+     "ch_crow_rooster_adult_ult_11",
+     "ch_crow_rooster_adult_ult_12",
+     "ch_crow_rooster_adult_ult_13",
+     "ch_crow_rooster_adult_ult_14",
+     "ch_crow_rooster_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

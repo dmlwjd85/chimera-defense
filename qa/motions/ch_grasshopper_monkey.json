@@ -1,0 +1,58 @@
+{
+ "species": "ch_grasshopper_monkey",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 32.2,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 19.5,
+   "foot±": 14
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 31.0,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 29.9,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 4.6,
+   "foot±": 2
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 43.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.4,
+   "foot±": 5
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   313
+  ],
+  "box": [
+   125,
+   149
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 641024
+ }
+}

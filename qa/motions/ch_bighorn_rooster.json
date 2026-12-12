@@ -1,0 +1,58 @@
+{
+ "species": "ch_bighorn_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 11.1,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 7.8,
+   "foot±": 7
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 32.2,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 6.7,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 5.6,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 21.1,
+   "foot±": 33
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.3,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   365
+  ],
+  "box": [
+   132,
+   142
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 747520
+ }
+}

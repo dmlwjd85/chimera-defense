@@ -1,0 +1,58 @@
+{
+ "species": "ch_crow_frog",
+ "motions": {
+  "adult_a1": {
+   "n": 7,
+   "max|h%|": 16.0,
+   "foot±": 8
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 17.3,
+   "foot±": 40
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 54.3,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 33.3,
+   "foot±": 9
+  },
+  "adult_hit": {
+   "n": 3,
+   "max|h%|": 14.8,
+   "foot±": 5
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 28.4,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 6.2,
+   "foot±": 4
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   244
+  ],
+  "box": [
+   110,
+   150
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 499712
+ }
+}

@@ -3,8 +3,8 @@
  "species": "thunderbird",
  "sheet": "dot-m-thunderbird",
  "file": "assets/dotm/thunderbird.png",
- "frameW": 109,
- "frameH": 118,
+ "frameW": 119,
+ "frameH": 151,
  "foot": 114,
  "cols": 1,
  "anchorX": 53,
@@ -28,7 +28,7 @@
  ],
  "rects": {
   "ch_thunderbird_adult_a1_00": [
-   482,
+   1251,
    0,
    93,
    76,
@@ -36,31 +36,31 @@
    -75
   ],
   "ch_thunderbird_adult_a1_01": [
-   648,
-   115,
+   0,
+   186,
    106,
    55,
    -50,
    -63
   ],
   "ch_thunderbird_adult_a1_02": [
-   755,
-   115,
+   107,
+   186,
    83,
    55,
    -36,
    -70
   ],
   "ch_thunderbird_adult_a1_03": [
-   1648,
-   0,
+   931,
+   115,
    66,
    60,
    -27,
    -74
   ],
   "ch_thunderbird_adult_a1_04": [
-   293,
+   1664,
    115,
    69,
    57,
@@ -68,15 +68,15 @@
    -74
   ],
   "ch_thunderbird_adult_a1_05": [
-   945,
-   115,
+   297,
+   186,
    77,
    53,
    -34,
    -71
   ],
   "ch_thunderbird_adult_a1_06": [
-   363,
+   1734,
    115,
    104,
    57,
@@ -84,7 +84,7 @@
    -64
   ],
   "ch_thunderbird_adult_a1_07": [
-   659,
+   1428,
    0,
    89,
    75,
@@ -92,7 +92,7 @@
    -73
   ],
   "ch_thunderbird_adult_a2_00": [
-   1007,
+   1864,
    0,
    95,
    70,
@@ -100,47 +100,47 @@
    -71
   ],
   "ch_thunderbird_adult_a2_01": [
-   839,
-   115,
+   191,
+   186,
    105,
    54,
    -51,
    -59
   ],
   "ch_thunderbird_adult_a2_02": [
-   1763,
-   115,
+   1115,
+   186,
    93,
    49,
    -41,
    -62
   ],
   "ch_thunderbird_adult_a2_03": [
-   1023,
-   115,
+   375,
+   186,
    71,
    52,
    -28,
    -66
   ],
   "ch_thunderbird_adult_a2_04": [
-   1295,
-   115,
+   647,
+   186,
    80,
    51,
    -32,
    -68
   ],
   "ch_thunderbird_adult_a2_05": [
-   1095,
-   115,
+   447,
+   186,
    100,
    52,
    -48,
    -64
   ],
   "ch_thunderbird_adult_a2_06": [
-   468,
+   1839,
    115,
    104,
    56,
@@ -148,71 +148,71 @@
    -61
   ],
   "ch_thunderbird_adult_a2_07": [
-   1289,
-   0,
+   186,
+   115,
    86,
    69,
    -44,
    -69
   ],
   "ch_thunderbird_adult_down_00": [
-   1103,
    0,
+   115,
    90,
    70,
    -45,
    -71
   ],
   "ch_thunderbird_adult_down_01": [
-   1196,
-   115,
+   548,
+   186,
    98,
    52,
    -50,
    -60
   ],
   "ch_thunderbird_adult_down_02": [
-   1376,
-   115,
+   728,
+   186,
    89,
    51,
    -45,
    -61
   ],
   "ch_thunderbird_adult_down_03": [
-   1857,
-   115,
+   1209,
+   186,
    80,
    49,
    -40,
    -55
   ],
   "ch_thunderbird_adult_down_04": [
-   1938,
-   115,
+   1290,
+   186,
    81,
    35,
    -35,
    -42
   ],
   "ch_thunderbird_adult_down_05": [
-   0,
-   174,
+   1372,
+   186,
    84,
    29,
    -39,
    -29
   ],
   "ch_thunderbird_adult_el_00": [
-   1471,
-   0,
+   368,
+   115,
    90,
    66,
    -47,
    -65
   ],
   "ch_thunderbird_adult_el_01": [
-   155,
+   763,
    0,
    83,
    81,
@@ -220,15 +220,15 @@
    -85
   ],
   "ch_thunderbird_adult_el_02": [
-   1715,
-   0,
+   1100,
+   115,
    84,
    59,
    -45,
    -68
   ],
   "ch_thunderbird_adult_el_03": [
-   0,
+   1371,
    115,
    85,
    58,
@@ -236,23 +236,23 @@
    -66
   ],
   "ch_thunderbird_adult_el_04": [
-   1800,
-   0,
+   1185,
+   115,
    83,
    59,
    -43,
    -67
   ],
   "ch_thunderbird_adult_el_05": [
-   1562,
-   0,
+   845,
+   115,
    85,
    62,
    -45,
    -64
   ],
   "ch_thunderbird_adult_el_06": [
-   832,
+   1601,
    0,
    82,
    73,
@@ -260,7 +260,7 @@
    -72
   ],
   "ch_thunderbird_adult_el_07": [
-   576,
+   1345,
    0,
    82,
    76,
@@ -268,7 +268,7 @@
    -74
   ],
   "ch_thunderbird_adult_hit_00": [
-   399,
+   1085,
    0,
    82,
    79,
@@ -276,23 +276,23 @@
    -77
   ],
   "ch_thunderbird_adult_hit_01": [
-   1194,
-   0,
+   91,
+   115,
    94,
    70,
    -47,
    -72
   ],
   "ch_thunderbird_adult_hit_02": [
-   1884,
-   0,
+   1269,
+   115,
    101,
    59,
    -51,
    -65
   ],
   "ch_thunderbird_adult_hit_03": [
-   86,
+   1457,
    115,
    102,
    58,
@@ -300,7 +300,7 @@
    -58
   ],
   "ch_thunderbird_adult_idle_00": [
-   749,
+   1518,
    0,
    82,
    75,
@@ -324,15 +324,143 @@
    -111
   ],
   "ch_thunderbird_adult_idle_03": [
-   239,
+   925,
    0,
    79,
    80,
    -39,
    -78
   ],
+  "ch_thunderbird_adult_ult_00": [
+   1684,
+   0,
+   87,
+   73,
+   -27,
+   -38
+  ],
+  "ch_thunderbird_adult_ult_01": [
+   459,
+   115,
+   95,
+   66,
+   -31,
+   -31
+  ],
+  "ch_thunderbird_adult_ult_02": [
+   555,
+   115,
+   94,
+   65,
+   -31,
+   -40
+  ],
+  "ch_thunderbird_adult_ult_03": [
+   518,
+   0,
+   82,
+   91,
+   -26,
+   -78
+  ],
+  "ch_thunderbird_adult_ult_04": [
+   448,
+   0,
+   69,
+   95,
+   -20,
+   -90
+  ],
+  "ch_thunderbird_adult_ult_05": [
+   601,
+   0,
+   87,
+   87,
+   -23,
+   -82
+  ],
+  "ch_thunderbird_adult_ult_06": [
+   299,
+   0,
+   74,
+   96,
+   -23,
+   -87
+  ],
+  "ch_thunderbird_adult_ult_07": [
+   374,
+   0,
+   73,
+   96,
+   -23,
+   -80
+  ],
+  "ch_thunderbird_adult_ult_08": [
+   155,
+   0,
+   71,
+   100,
+   -21,
+   -75
+  ],
+  "ch_thunderbird_adult_ult_09": [
+   227,
+   0,
+   71,
+   98,
+   -19,
+   -63
+  ],
+  "ch_thunderbird_adult_ult_10": [
+   689,
+   0,
+   73,
+   85,
+   -18,
+   -51
+  ],
+  "ch_thunderbird_adult_ult_11": [
+   847,
+   0,
+   77,
+   81,
+   -22,
+   -47
+  ],
+  "ch_thunderbird_adult_ult_12": [
+   1168,
+   0,
+   82,
+   77,
+   -24,
+   -43
+  ],
+  "ch_thunderbird_adult_ult_13": [
+   650,
+   115,
+   95,
+   65,
+   -31,
+   -31
+  ],
+  "ch_thunderbird_adult_ult_14": [
+   998,
+   115,
+   101,
+   60,
+   -35,
+   -25
+  ],
+  "ch_thunderbird_adult_ult_15": [
+   746,
+   115,
+   98,
+   65,
+   -34,
+   -35
+  ],
   "ch_thunderbird_adult_walk_00": [
-   915,
+   1772,
    0,
    91,
    72,
@@ -340,23 +468,23 @@
    -72
   ],
   "ch_thunderbird_adult_walk_01": [
-   1466,
-   115,
+   818,
+   186,
    99,
    51,
    -48,
    -56
   ],
   "ch_thunderbird_adult_walk_02": [
-   1566,
-   115,
+   918,
+   186,
    96,
    51,
    -46,
    -60
   ],
   "ch_thunderbird_adult_walk_03": [
-   573,
+   1944,
    115,
    74,
    56,
@@ -364,15 +492,15 @@
    -61
   ],
   "ch_thunderbird_adult_walk_04": [
-   1663,
-   115,
+   1015,
+   186,
    99,
    50,
    -48,
    -59
   ],
   "ch_thunderbird_adult_walk_05": [
-   189,
+   1560,
    115,
    103,
    58,
@@ -380,15 +508,15 @@
    -61
   ],
   "ch_thunderbird_adult_walk_06": [
-   1376,
-   0,
+   273,
+   115,
    94,
    67,
    -48,
    -66
   ],
   "ch_thunderbird_adult_walk_07": [
-   319,
+   1005,
    0,
    79,
    80,
@@ -435,6 +563,22 @@
   "ch_thunderbird_adult_idle_01",
   "ch_thunderbird_adult_idle_02",
   "ch_thunderbird_adult_idle_03",
+  "ch_thunderbird_adult_ult_00",
+  "ch_thunderbird_adult_ult_01",
+  "ch_thunderbird_adult_ult_02",
+  "ch_thunderbird_adult_ult_03",
+  "ch_thunderbird_adult_ult_04",
+  "ch_thunderbird_adult_ult_05",
+  "ch_thunderbird_adult_ult_06",
+  "ch_thunderbird_adult_ult_07",
+  "ch_thunderbird_adult_ult_08",
+  "ch_thunderbird_adult_ult_09",
+  "ch_thunderbird_adult_ult_10",
+  "ch_thunderbird_adult_ult_11",
+  "ch_thunderbird_adult_ult_12",
+  "ch_thunderbird_adult_ult_13",
+  "ch_thunderbird_adult_ult_14",
+  "ch_thunderbird_adult_ult_15",
   "ch_thunderbird_adult_walk_00",
   "ch_thunderbird_adult_walk_01",
   "ch_thunderbird_adult_walk_02",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_thunderbird_adult_ult_00",
+     "ch_thunderbird_adult_ult_01",
+     "ch_thunderbird_adult_ult_02",
+     "ch_thunderbird_adult_ult_03",
+     "ch_thunderbird_adult_ult_04",
+     "ch_thunderbird_adult_ult_05",
+     "ch_thunderbird_adult_ult_06",
+     "ch_thunderbird_adult_ult_07",
+     "ch_thunderbird_adult_ult_08",
+     "ch_thunderbird_adult_ult_09",
+     "ch_thunderbird_adult_ult_10",
+     "ch_thunderbird_adult_ult_11",
+     "ch_thunderbird_adult_ult_12",
+     "ch_thunderbird_adult_ult_13",
+     "ch_thunderbird_adult_ult_14",
+     "ch_thunderbird_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

@@ -1,0 +1,849 @@
+{
+ "note": "ch_ant_rabbit 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_rabbit",
+ "sheet": "dot-m-auto_ant_rabbit",
+ "file": "assets/dotm/auto_ant_rabbit.png",
+ "frameW": 130,
+ "frameH": 146,
+ "foot": 112,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#1c0202",
+  "#291a1f",
+  "#470b0f",
+  "#5d161d",
+  "#7e2628",
+  "#8e1e23",
+  "#aa3322",
+  "#b1a7ab",
+  "#b6472f",
+  "#c34422",
+  "#c85b6d",
+  "#cd5732",
+  "#d04a20",
+  "#df794f",
+  "#ec8c97",
+  "#f1eee8"
+ ],
+ "rects": {
+  "ch_ant_rabbit_adult_a1_00": [
+   1456,
+   0,
+   92,
+   87,
+   -45,
+   -87
+  ],
+  "ch_ant_rabbit_adult_a1_01": [
+   0,
+   114,
+   94,
+   85,
+   -45,
+   -85
+  ],
+  "ch_ant_rabbit_adult_a1_02": [
+   746,
+   114,
+   95,
+   83,
+   -45,
+   -83
+  ],
+  "ch_ant_rabbit_adult_a1_03": [
+   1766,
+   114,
+   96,
+   81,
+   -45,
+   -81
+  ],
+  "ch_ant_rabbit_adult_a1_04": [
+   842,
+   114,
+   95,
+   83,
+   -45,
+   -83
+  ],
+  "ch_ant_rabbit_adult_a1_05": [
+   95,
+   114,
+   93,
+   85,
+   -45,
+   -85
+  ],
+  "ch_ant_rabbit_adult_a1_06": [
+   1863,
+   114,
+   91,
+   81,
+   -44,
+   -81
+  ],
+  "ch_ant_rabbit_adult_a1_07": [
+   1394,
+   114,
+   89,
+   82,
+   -44,
+   -82
+  ],
+  "ch_ant_rabbit_adult_a2_00": [
+   993,
+   0,
+   94,
+   92,
+   -46,
+   -94
+  ],
+  "ch_ant_rabbit_adult_a2_01": [
+   365,
+   0,
+   87,
+   104,
+   -46,
+   -107
+  ],
+  "ch_ant_rabbit_adult_a2_02": [
+   814,
+   0,
+   87,
+   97,
+   -46,
+   -100
+  ],
+  "ch_ant_rabbit_adult_a2_03": [
+   724,
+   0,
+   89,
+   99,
+   -46,
+   -102
+  ],
+  "ch_ant_rabbit_adult_a2_04": [
+   902,
+   0,
+   90,
+   97,
+   -46,
+   -100
+  ],
+  "ch_ant_rabbit_adult_a2_05": [
+   1088,
+   0,
+   90,
+   92,
+   -46,
+   -95
+  ],
+  "ch_ant_rabbit_adult_a2_06": [
+   189,
+   114,
+   89,
+   85,
+   -44,
+   -87
+  ],
+  "ch_ant_rabbit_adult_a2_07": [
+   938,
+   114,
+   88,
+   83,
+   -43,
+   -83
+  ],
+  "ch_ant_rabbit_adult_down_00": [
+   95,
+   200,
+   89,
+   80,
+   -43,
+   -80
+  ],
+  "ch_ant_rabbit_adult_down_01": [
+   740,
+   200,
+   88,
+   76,
+   -41,
+   -76
+  ],
+  "ch_ant_rabbit_adult_down_02": [
+   1223,
+   200,
+   96,
+   67,
+   -47,
+   -67
+  ],
+  "ch_ant_rabbit_adult_down_03": [
+   1423,
+   200,
+   110,
+   46,
+   -54,
+   -46
+  ],
+  "ch_ant_rabbit_adult_down_04": [
+   1534,
+   200,
+   109,
+   41,
+   -54,
+   -41
+  ],
+  "ch_ant_rabbit_adult_el_00": [
+   1955,
+   114,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_ant_rabbit_adult_el_01": [
+   1027,
+   114,
+   94,
+   83,
+   -46,
+   -86
+  ],
+  "ch_ant_rabbit_adult_el_02": [
+   1642,
+   0,
+   97,
+   86,
+   -47,
+   -88
+  ],
+  "ch_ant_rabbit_adult_el_03": [
+   466,
+   114,
+   98,
+   84,
+   -47,
+   -85
+  ],
+  "ch_ant_rabbit_adult_el_04": [
+   1740,
+   0,
+   97,
+   86,
+   -47,
+   -87
+  ],
+  "ch_ant_rabbit_adult_el_05": [
+   1269,
+   0,
+   96,
+   88,
+   -47,
+   -89
+  ],
+  "ch_ant_rabbit_adult_el_06": [
+   279,
+   114,
+   93,
+   85,
+   -45,
+   -86
+  ],
+  "ch_ant_rabbit_adult_el_07": [
+   1484,
+   114,
+   91,
+   82,
+   -44,
+   -83
+  ],
+  "ch_ant_rabbit_adult_hit_00": [
+   274,
+   200,
+   93,
+   79,
+   -46,
+   -81
+  ],
+  "ch_ant_rabbit_adult_hit_01": [
+   557,
+   200,
+   93,
+   77,
+   -47,
+   -78
+  ],
+  "ch_ant_rabbit_adult_hit_02": [
+   368,
+   200,
+   90,
+   79,
+   -44,
+   -80
+  ],
+  "ch_ant_rabbit_adult_hit_03": [
+   1576,
+   114,
+   88,
+   82,
+   -42,
+   -83
+  ],
+  "ch_ant_rabbit_adult_idle_00": [
+   1366,
+   0,
+   89,
+   88,
+   -44,
+   -88
+  ],
+  "ch_ant_rabbit_adult_idle_01": [
+   0,
+   0,
+   89,
+   113,
+   -44,
+   -113
+  ],
+  "ch_ant_rabbit_adult_idle_02": [
+   90,
+   0,
+   89,
+   110,
+   -44,
+   -110
+  ],
+  "ch_ant_rabbit_adult_idle_03": [
+   1122,
+   114,
+   89,
+   83,
+   -44,
+   -83
+  ],
+  "ch_ant_rabbit_adult_ult_00": [
+   185,
+   200,
+   88,
+   80,
+   -26,
+   -48
+  ],
+  "ch_ant_rabbit_adult_ult_01": [
+   829,
+   200,
+   90,
+   75,
+   -25,
+   -43
+  ],
+  "ch_ant_rabbit_adult_ult_02": [
+   920,
+   200,
+   104,
+   74,
+   -30,
+   -43
+  ],
+  "ch_ant_rabbit_adult_ult_03": [
+   634,
+   0,
+   89,
+   100,
+   -24,
+   -76
+  ],
+  "ch_ant_rabbit_adult_ult_04": [
+   453,
+   0,
+   82,
+   102,
+   -24,
+   -83
+  ],
+  "ch_ant_rabbit_adult_ult_05": [
+   276,
+   0,
+   88,
+   108,
+   -26,
+   -92
+  ],
+  "ch_ant_rabbit_adult_ult_06": [
+   180,
+   0,
+   95,
+   109,
+   -31,
+   -98
+  ],
+  "ch_ant_rabbit_adult_ult_07": [
+   536,
+   0,
+   97,
+   102,
+   -32,
+   -96
+  ],
+  "ch_ant_rabbit_adult_ult_08": [
+   1665,
+   114,
+   100,
+   82,
+   -31,
+   -72
+  ],
+  "ch_ant_rabbit_adult_ult_09": [
+   0,
+   200,
+   94,
+   81,
+   -30,
+   -50
+  ],
+  "ch_ant_rabbit_adult_ult_10": [
+   651,
+   200,
+   88,
+   77,
+   -23,
+   -46
+  ],
+  "ch_ant_rabbit_adult_ult_11": [
+   1025,
+   200,
+   96,
+   71,
+   -24,
+   -39
+  ],
+  "ch_ant_rabbit_adult_ult_12": [
+   1122,
+   200,
+   100,
+   68,
+   -25,
+   -36
+  ],
+  "ch_ant_rabbit_adult_ult_13": [
+   1320,
+   200,
+   102,
+   65,
+   -26,
+   -33
+  ],
+  "ch_ant_rabbit_adult_ult_14": [
+   459,
+   200,
+   97,
+   78,
+   -29,
+   -46
+  ],
+  "ch_ant_rabbit_adult_ult_15": [
+   1179,
+   0,
+   89,
+   89,
+   -30,
+   -60
+  ],
+  "ch_ant_rabbit_adult_walk_00": [
+   565,
+   114,
+   89,
+   84,
+   -44,
+   -84
+  ],
+  "ch_ant_rabbit_adult_walk_01": [
+   655,
+   114,
+   90,
+   84,
+   -44,
+   -86
+  ],
+  "ch_ant_rabbit_adult_walk_02": [
+   1549,
+   0,
+   92,
+   87,
+   -43,
+   -87
+  ],
+  "ch_ant_rabbit_adult_walk_03": [
+   1838,
+   0,
+   92,
+   86,
+   -43,
+   -87
+  ],
+  "ch_ant_rabbit_adult_walk_04": [
+   1931,
+   0,
+   92,
+   86,
+   -43,
+   -87
+  ],
+  "ch_ant_rabbit_adult_walk_05": [
+   373,
+   114,
+   92,
+   85,
+   -43,
+   -86
+  ],
+  "ch_ant_rabbit_adult_walk_06": [
+   1212,
+   114,
+   91,
+   83,
+   -44,
+   -84
+  ],
+  "ch_ant_rabbit_adult_walk_07": [
+   1304,
+   114,
+   89,
+   83,
+   -44,
+   -83
+  ]
+ },
+ "frames": [
+  "ch_ant_rabbit_adult_a1_00",
+  "ch_ant_rabbit_adult_a1_01",
+  "ch_ant_rabbit_adult_a1_02",
+  "ch_ant_rabbit_adult_a1_03",
+  "ch_ant_rabbit_adult_a1_04",
+  "ch_ant_rabbit_adult_a1_05",
+  "ch_ant_rabbit_adult_a1_06",
+  "ch_ant_rabbit_adult_a1_07",
+  "ch_ant_rabbit_adult_a2_00",
+  "ch_ant_rabbit_adult_a2_01",
+  "ch_ant_rabbit_adult_a2_02",
+  "ch_ant_rabbit_adult_a2_03",
+  "ch_ant_rabbit_adult_a2_04",
+  "ch_ant_rabbit_adult_a2_05",
+  "ch_ant_rabbit_adult_a2_06",
+  "ch_ant_rabbit_adult_a2_07",
+  "ch_ant_rabbit_adult_down_00",
+  "ch_ant_rabbit_adult_down_01",
+  "ch_ant_rabbit_adult_down_02",
+  "ch_ant_rabbit_adult_down_03",
+  "ch_ant_rabbit_adult_down_04",
+  "ch_ant_rabbit_adult_el_00",
+  "ch_ant_rabbit_adult_el_01",
+  "ch_ant_rabbit_adult_el_02",
+  "ch_ant_rabbit_adult_el_03",
+  "ch_ant_rabbit_adult_el_04",
+  "ch_ant_rabbit_adult_el_05",
+  "ch_ant_rabbit_adult_el_06",
+  "ch_ant_rabbit_adult_el_07",
+  "ch_ant_rabbit_adult_hit_00",
+  "ch_ant_rabbit_adult_hit_01",
+  "ch_ant_rabbit_adult_hit_02",
+  "ch_ant_rabbit_adult_hit_03",
+  "ch_ant_rabbit_adult_idle_00",
+  "ch_ant_rabbit_adult_idle_01",
+  "ch_ant_rabbit_adult_idle_02",
+  "ch_ant_rabbit_adult_idle_03",
+  "ch_ant_rabbit_adult_ult_00",
+  "ch_ant_rabbit_adult_ult_01",
+  "ch_ant_rabbit_adult_ult_02",
+  "ch_ant_rabbit_adult_ult_03",
+  "ch_ant_rabbit_adult_ult_04",
+  "ch_ant_rabbit_adult_ult_05",
+  "ch_ant_rabbit_adult_ult_06",
+  "ch_ant_rabbit_adult_ult_07",
+  "ch_ant_rabbit_adult_ult_08",
+  "ch_ant_rabbit_adult_ult_09",
+  "ch_ant_rabbit_adult_ult_10",
+  "ch_ant_rabbit_adult_ult_11",
+  "ch_ant_rabbit_adult_ult_12",
+  "ch_ant_rabbit_adult_ult_13",
+  "ch_ant_rabbit_adult_ult_14",
+  "ch_ant_rabbit_adult_ult_15",
+  "ch_ant_rabbit_adult_walk_00",
+  "ch_ant_rabbit_adult_walk_01",
+  "ch_ant_rabbit_adult_walk_02",
+  "ch_ant_rabbit_adult_walk_03",
+  "ch_ant_rabbit_adult_walk_04",
+  "ch_ant_rabbit_adult_walk_05",
+  "ch_ant_rabbit_adult_walk_06",
+  "ch_ant_rabbit_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_rabbit_adult_idle_00",
+  "ch_ant_rabbit_adult_idle_01",
+  "ch_ant_rabbit_adult_idle_02",
+  "ch_ant_rabbit_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 0,
+   "attack": {
+    "frames": [
+     "ch_ant_rabbit_adult_a1_00",
+     "ch_ant_rabbit_adult_a1_01",
+     "ch_ant_rabbit_adult_a1_02",
+     "ch_ant_rabbit_adult_a1_03",
+     "ch_ant_rabbit_adult_a1_04",
+     "ch_ant_rabbit_adult_a1_05",
+     "ch_ant_rabbit_adult_a1_06",
+     "ch_ant_rabbit_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_rabbit_adult_a2_00",
+     "ch_ant_rabbit_adult_a2_01",
+     "ch_ant_rabbit_adult_a2_02",
+     "ch_ant_rabbit_adult_a2_03",
+     "ch_ant_rabbit_adult_a2_04",
+     "ch_ant_rabbit_adult_a2_05",
+     "ch_ant_rabbit_adult_a2_06",
+     "ch_ant_rabbit_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_rabbit_adult_down_00",
+     "ch_ant_rabbit_adult_down_01",
+     "ch_ant_rabbit_adult_down_02",
+     "ch_ant_rabbit_adult_down_03",
+     "ch_ant_rabbit_adult_down_04"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_rabbit_adult_el_00",
+     "ch_ant_rabbit_adult_el_01",
+     "ch_ant_rabbit_adult_el_02",
+     "ch_ant_rabbit_adult_el_03",
+     "ch_ant_rabbit_adult_el_04",
+     "ch_ant_rabbit_adult_el_05",
+     "ch_ant_rabbit_adult_el_06",
+     "ch_ant_rabbit_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_rabbit_adult_hit_00",
+     "ch_ant_rabbit_adult_hit_01",
+     "ch_ant_rabbit_adult_hit_02",
+     "ch_ant_rabbit_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_rabbit_adult_idle_00",
+     "ch_ant_rabbit_adult_idle_01",
+     "ch_ant_rabbit_adult_idle_02",
+     "ch_ant_rabbit_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_rabbit_adult_ult_00",
+     "ch_ant_rabbit_adult_ult_01",
+     "ch_ant_rabbit_adult_ult_02",
+     "ch_ant_rabbit_adult_ult_03",
+     "ch_ant_rabbit_adult_ult_04",
+     "ch_ant_rabbit_adult_ult_05",
+     "ch_ant_rabbit_adult_ult_06",
+     "ch_ant_rabbit_adult_ult_07",
+     "ch_ant_rabbit_adult_ult_08",
+     "ch_ant_rabbit_adult_ult_09",
+     "ch_ant_rabbit_adult_ult_10",
+     "ch_ant_rabbit_adult_ult_11",
+     "ch_ant_rabbit_adult_ult_12",
+     "ch_ant_rabbit_adult_ult_13",
+     "ch_ant_rabbit_adult_ult_14",
+     "ch_ant_rabbit_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_rabbit_adult_walk_00",
+     "ch_ant_rabbit_adult_walk_01",
+     "ch_ant_rabbit_adult_walk_02",
+     "ch_ant_rabbit_adult_walk_03",
+     "ch_ant_rabbit_adult_walk_04",
+     "ch_ant_rabbit_adult_walk_05",
+     "ch_ant_rabbit_adult_walk_06",
+     "ch_ant_rabbit_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_rabbit_adult_down_00",
+     "ch_ant_rabbit_adult_down_01",
+     "ch_ant_rabbit_adult_down_02",
+     "ch_ant_rabbit_adult_down_03",
+     "ch_ant_rabbit_adult_down_04",
+     "ch_ant_rabbit_adult_down_03",
+     "ch_ant_rabbit_adult_down_02",
+     "ch_ant_rabbit_adult_down_01",
+     "ch_ant_rabbit_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_rabbit"
+}

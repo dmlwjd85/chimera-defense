@@ -1,0 +1,58 @@
+{
+ "species": "ch_dog_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 7.7,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 7.7,
+   "foot±": 2
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 16.5,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 8.8,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 3.3,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 27.5,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 4.4,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   382
+  ],
+  "box": [
+   131,
+   147
+  ],
+  "frames": 64,
+  "colors": 16,
+  "px": 782336
+ }
+}

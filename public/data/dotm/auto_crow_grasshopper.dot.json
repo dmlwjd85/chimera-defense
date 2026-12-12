@@ -1,0 +1,864 @@
+{
+ "note": "ch_crow_grasshopper 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_crow_grasshopper",
+ "sheet": "dot-m-auto_crow_grasshopper",
+ "file": "assets/dotm/auto_crow_grasshopper.png",
+ "frameW": 107,
+ "frameH": 150,
+ "foot": 116,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#06070e",
+  "#071a05",
+  "#213349",
+  "#222d3f",
+  "#291a1f",
+  "#334d5c",
+  "#376a34",
+  "#3d3b42",
+  "#4c7c3f",
+  "#5e585f",
+  "#61b23b",
+  "#637486",
+  "#639b4c",
+  "#84c15e",
+  "#bbc2c6",
+  "#f6fcf9"
+ ],
+ "rects": {
+  "ch_crow_grasshopper_adult_a1_00": [
+   220,
+   191,
+   77,
+   66,
+   -37,
+   -66
+  ],
+  "ch_crow_grasshopper_adult_a1_01": [
+   522,
+   111,
+   76,
+   74,
+   -36,
+   -77
+  ],
+  "ch_crow_grasshopper_adult_a1_02": [
+   1745,
+   0,
+   70,
+   83,
+   -33,
+   -96
+  ],
+  "ch_crow_grasshopper_adult_a1_03": [
+   497,
+   0,
+   66,
+   96,
+   -35,
+   -109
+  ],
+  "ch_crow_grasshopper_adult_a1_04": [
+   955,
+   0,
+   66,
+   94,
+   -34,
+   -106
+  ],
+  "ch_crow_grasshopper_adult_a1_05": [
+   818,
+   0,
+   71,
+   95,
+   -36,
+   -95
+  ],
+  "ch_crow_grasshopper_adult_a1_06": [
+   1816,
+   0,
+   74,
+   82,
+   -37,
+   -82
+  ],
+  "ch_crow_grasshopper_adult_a1_07": [
+   71,
+   191,
+   73,
+   69,
+   -36,
+   -69
+  ],
+  "ch_crow_grasshopper_adult_a2_00": [
+   232,
+   111,
+   67,
+   76,
+   -31,
+   -77
+  ],
+  "ch_crow_grasshopper_adult_a2_01": [
+   0,
+   111,
+   87,
+   79,
+   -39,
+   -92
+  ],
+  "ch_crow_grasshopper_adult_a2_02": [
+   1166,
+   0,
+   89,
+   87,
+   -44,
+   -107
+  ],
+  "ch_crow_grasshopper_adult_a2_03": [
+   564,
+   0,
+   103,
+   96,
+   -54,
+   -116
+  ],
+  "ch_crow_grasshopper_adult_a2_04": [
+   337,
+   0,
+   92,
+   98,
+   -50,
+   -117
+  ],
+  "ch_crow_grasshopper_adult_a2_05": [
+   668,
+   0,
+   71,
+   96,
+   -40,
+   -108
+  ],
+  "ch_crow_grasshopper_adult_a2_06": [
+   1022,
+   0,
+   72,
+   94,
+   -38,
+   -98
+  ],
+  "ch_crow_grasshopper_adult_a2_07": [
+   300,
+   111,
+   73,
+   76,
+   -38,
+   -76
+  ],
+  "ch_crow_grasshopper_adult_down_00": [
+   1245,
+   111,
+   72,
+   71,
+   -36,
+   -71
+  ],
+  "ch_crow_grasshopper_adult_down_01": [
+   1318,
+   111,
+   74,
+   71,
+   -36,
+   -71
+  ],
+  "ch_crow_grasshopper_adult_down_02": [
+   1753,
+   111,
+   76,
+   70,
+   -36,
+   -71
+  ],
+  "ch_crow_grasshopper_adult_down_03": [
+   369,
+   191,
+   80,
+   62,
+   -36,
+   -63
+  ],
+  "ch_crow_grasshopper_adult_down_04": [
+   450,
+   191,
+   82,
+   55,
+   -36,
+   -56
+  ],
+  "ch_crow_grasshopper_adult_down_05": [
+   533,
+   191,
+   82,
+   52,
+   -36,
+   -53
+  ],
+  "ch_crow_grasshopper_adult_el_00": [
+   298,
+   191,
+   70,
+   64,
+   -35,
+   -64
+  ],
+  "ch_crow_grasshopper_adult_el_01": [
+   1458,
+   0,
+   72,
+   85,
+   -40,
+   -85
+  ],
+  "ch_crow_grasshopper_adult_el_02": [
+   740,
+   0,
+   77,
+   96,
+   -46,
+   -100
+  ],
+  "ch_crow_grasshopper_adult_el_03": [
+   133,
+   0,
+   68,
+   102,
+   -40,
+   -106
+  ],
+  "ch_crow_grasshopper_adult_el_04": [
+   430,
+   0,
+   66,
+   98,
+   -40,
+   -102
+  ],
+  "ch_crow_grasshopper_adult_el_05": [
+   1531,
+   0,
+   74,
+   85,
+   -42,
+   -85
+  ],
+  "ch_crow_grasshopper_adult_el_06": [
+   1606,
+   0,
+   72,
+   84,
+   -40,
+   -84
+  ],
+  "ch_crow_grasshopper_adult_el_07": [
+   746,
+   111,
+   69,
+   73,
+   -38,
+   -73
+  ],
+  "ch_crow_grasshopper_adult_hit_00": [
+   145,
+   191,
+   74,
+   69,
+   -38,
+   -69
+  ],
+  "ch_crow_grasshopper_adult_hit_01": [
+   1830,
+   111,
+   76,
+   70,
+   -39,
+   -70
+  ],
+  "ch_crow_grasshopper_adult_hit_02": [
+   88,
+   111,
+   74,
+   77,
+   -38,
+   -77
+  ],
+  "ch_crow_grasshopper_adult_hit_03": [
+   1891,
+   0,
+   70,
+   82,
+   -35,
+   -82
+  ],
+  "ch_crow_grasshopper_adult_idle_00": [
+   1174,
+   111,
+   70,
+   72,
+   -35,
+   -72
+  ],
+  "ch_crow_grasshopper_adult_idle_01": [
+   816,
+   111,
+   70,
+   73,
+   -35,
+   -73
+  ],
+  "ch_crow_grasshopper_adult_idle_02": [
+   887,
+   111,
+   70,
+   73,
+   -35,
+   -73
+  ],
+  "ch_crow_grasshopper_adult_idle_03": [
+   1907,
+   111,
+   70,
+   70,
+   -35,
+   -70
+  ],
+  "ch_crow_grasshopper_adult_ult_00": [
+   1393,
+   111,
+   71,
+   71,
+   -19,
+   -39
+  ],
+  "ch_crow_grasshopper_adult_ult_01": [
+   1465,
+   111,
+   72,
+   71,
+   -19,
+   -39
+  ],
+  "ch_crow_grasshopper_adult_ult_02": [
+   599,
+   111,
+   72,
+   74,
+   -19,
+   -43
+  ],
+  "ch_crow_grasshopper_adult_ult_03": [
+   1388,
+   0,
+   69,
+   86,
+   -22,
+   -63
+  ],
+  "ch_crow_grasshopper_adult_ult_04": [
+   1256,
+   0,
+   65,
+   87,
+   -21,
+   -81
+  ],
+  "ch_crow_grasshopper_adult_ult_05": [
+   890,
+   0,
+   64,
+   95,
+   -21,
+   -97
+  ],
+  "ch_crow_grasshopper_adult_ult_06": [
+   271,
+   0,
+   65,
+   101,
+   -21,
+   -113
+  ],
+  "ch_crow_grasshopper_adult_ult_07": [
+   68,
+   0,
+   64,
+   103,
+   -21,
+   -112
+  ],
+  "ch_crow_grasshopper_adult_ult_08": [
+   202,
+   0,
+   68,
+   102,
+   -22,
+   -98
+  ],
+  "ch_crow_grasshopper_adult_ult_09": [
+   0,
+   0,
+   67,
+   110,
+   -20,
+   -82
+  ],
+  "ch_crow_grasshopper_adult_ult_10": [
+   1095,
+   0,
+   70,
+   93,
+   -19,
+   -61
+  ],
+  "ch_crow_grasshopper_adult_ult_11": [
+   1538,
+   111,
+   72,
+   71,
+   -19,
+   -39
+  ],
+  "ch_crow_grasshopper_adult_ult_12": [
+   958,
+   111,
+   71,
+   73,
+   -19,
+   -41
+  ],
+  "ch_crow_grasshopper_adult_ult_13": [
+   163,
+   111,
+   68,
+   77,
+   -18,
+   -45
+  ],
+  "ch_crow_grasshopper_adult_ult_14": [
+   1679,
+   0,
+   65,
+   84,
+   -17,
+   -52
+  ],
+  "ch_crow_grasshopper_adult_ult_15": [
+   1322,
+   0,
+   65,
+   87,
+   -17,
+   -57
+  ],
+  "ch_crow_grasshopper_adult_walk_00": [
+   1611,
+   111,
+   69,
+   71,
+   -35,
+   -71
+  ],
+  "ch_crow_grasshopper_adult_walk_01": [
+   1030,
+   111,
+   71,
+   73,
+   -36,
+   -73
+  ],
+  "ch_crow_grasshopper_adult_walk_02": [
+   672,
+   111,
+   73,
+   74,
+   -38,
+   -74
+  ],
+  "ch_crow_grasshopper_adult_walk_03": [
+   374,
+   111,
+   74,
+   76,
+   -40,
+   -76
+  ],
+  "ch_crow_grasshopper_adult_walk_04": [
+   449,
+   111,
+   72,
+   76,
+   -38,
+   -76
+  ],
+  "ch_crow_grasshopper_adult_walk_05": [
+   1102,
+   111,
+   71,
+   73,
+   -36,
+   -73
+  ],
+  "ch_crow_grasshopper_adult_walk_06": [
+   1681,
+   111,
+   71,
+   71,
+   -35,
+   -71
+  ],
+  "ch_crow_grasshopper_adult_walk_07": [
+   0,
+   191,
+   70,
+   70,
+   -35,
+   -70
+  ]
+ },
+ "frames": [
+  "ch_crow_grasshopper_adult_a1_00",
+  "ch_crow_grasshopper_adult_a1_01",
+  "ch_crow_grasshopper_adult_a1_02",
+  "ch_crow_grasshopper_adult_a1_03",
+  "ch_crow_grasshopper_adult_a1_04",
+  "ch_crow_grasshopper_adult_a1_05",
+  "ch_crow_grasshopper_adult_a1_06",
+  "ch_crow_grasshopper_adult_a1_07",
+  "ch_crow_grasshopper_adult_a2_00",
+  "ch_crow_grasshopper_adult_a2_01",
+  "ch_crow_grasshopper_adult_a2_02",
+  "ch_crow_grasshopper_adult_a2_03",
+  "ch_crow_grasshopper_adult_a2_04",
+  "ch_crow_grasshopper_adult_a2_05",
+  "ch_crow_grasshopper_adult_a2_06",
+  "ch_crow_grasshopper_adult_a2_07",
+  "ch_crow_grasshopper_adult_down_00",
+  "ch_crow_grasshopper_adult_down_01",
+  "ch_crow_grasshopper_adult_down_02",
+  "ch_crow_grasshopper_adult_down_03",
+  "ch_crow_grasshopper_adult_down_04",
+  "ch_crow_grasshopper_adult_down_05",
+  "ch_crow_grasshopper_adult_el_00",
+  "ch_crow_grasshopper_adult_el_01",
+  "ch_crow_grasshopper_adult_el_02",
+  "ch_crow_grasshopper_adult_el_03",
+  "ch_crow_grasshopper_adult_el_04",
+  "ch_crow_grasshopper_adult_el_05",
+  "ch_crow_grasshopper_adult_el_06",
+  "ch_crow_grasshopper_adult_el_07",
+  "ch_crow_grasshopper_adult_hit_00",
+  "ch_crow_grasshopper_adult_hit_01",
+  "ch_crow_grasshopper_adult_hit_02",
+  "ch_crow_grasshopper_adult_hit_03",
+  "ch_crow_grasshopper_adult_idle_00",
+  "ch_crow_grasshopper_adult_idle_01",
+  "ch_crow_grasshopper_adult_idle_02",
+  "ch_crow_grasshopper_adult_idle_03",
+  "ch_crow_grasshopper_adult_ult_00",
+  "ch_crow_grasshopper_adult_ult_01",
+  "ch_crow_grasshopper_adult_ult_02",
+  "ch_crow_grasshopper_adult_ult_03",
+  "ch_crow_grasshopper_adult_ult_04",
+  "ch_crow_grasshopper_adult_ult_05",
+  "ch_crow_grasshopper_adult_ult_06",
+  "ch_crow_grasshopper_adult_ult_07",
+  "ch_crow_grasshopper_adult_ult_08",
+  "ch_crow_grasshopper_adult_ult_09",
+  "ch_crow_grasshopper_adult_ult_10",
+  "ch_crow_grasshopper_adult_ult_11",
+  "ch_crow_grasshopper_adult_ult_12",
+  "ch_crow_grasshopper_adult_ult_13",
+  "ch_crow_grasshopper_adult_ult_14",
+  "ch_crow_grasshopper_adult_ult_15",
+  "ch_crow_grasshopper_adult_walk_00",
+  "ch_crow_grasshopper_adult_walk_01",
+  "ch_crow_grasshopper_adult_walk_02",
+  "ch_crow_grasshopper_adult_walk_03",
+  "ch_crow_grasshopper_adult_walk_04",
+  "ch_crow_grasshopper_adult_walk_05",
+  "ch_crow_grasshopper_adult_walk_06",
+  "ch_crow_grasshopper_adult_walk_07"
+ ],
+ "standing": [
+  "ch_crow_grasshopper_adult_idle_00",
+  "ch_crow_grasshopper_adult_idle_01",
+  "ch_crow_grasshopper_adult_idle_02",
+  "ch_crow_grasshopper_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 44,
+   "attack": {
+    "frames": [
+     "ch_crow_grasshopper_adult_a1_00",
+     "ch_crow_grasshopper_adult_a1_01",
+     "ch_crow_grasshopper_adult_a1_02",
+     "ch_crow_grasshopper_adult_a1_03",
+     "ch_crow_grasshopper_adult_a1_04",
+     "ch_crow_grasshopper_adult_a1_05",
+     "ch_crow_grasshopper_adult_a1_06",
+     "ch_crow_grasshopper_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_crow_grasshopper_adult_a2_00",
+     "ch_crow_grasshopper_adult_a2_01",
+     "ch_crow_grasshopper_adult_a2_02",
+     "ch_crow_grasshopper_adult_a2_03",
+     "ch_crow_grasshopper_adult_a2_04",
+     "ch_crow_grasshopper_adult_a2_05",
+     "ch_crow_grasshopper_adult_a2_06",
+     "ch_crow_grasshopper_adult_a2_07"
+    ],
+    "durs": [
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 1,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.114,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_crow_grasshopper_adult_down_00",
+     "ch_crow_grasshopper_adult_down_01",
+     "ch_crow_grasshopper_adult_down_02",
+     "ch_crow_grasshopper_adult_down_03",
+     "ch_crow_grasshopper_adult_down_04",
+     "ch_crow_grasshopper_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_crow_grasshopper_adult_el_00",
+     "ch_crow_grasshopper_adult_el_01",
+     "ch_crow_grasshopper_adult_el_02",
+     "ch_crow_grasshopper_adult_el_03",
+     "ch_crow_grasshopper_adult_el_04",
+     "ch_crow_grasshopper_adult_el_05",
+     "ch_crow_grasshopper_adult_el_06",
+     "ch_crow_grasshopper_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_crow_grasshopper_adult_hit_00",
+     "ch_crow_grasshopper_adult_hit_01",
+     "ch_crow_grasshopper_adult_hit_02",
+     "ch_crow_grasshopper_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_crow_grasshopper_adult_idle_00",
+     "ch_crow_grasshopper_adult_idle_01",
+     "ch_crow_grasshopper_adult_idle_02",
+     "ch_crow_grasshopper_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_crow_grasshopper_adult_ult_00",
+     "ch_crow_grasshopper_adult_ult_01",
+     "ch_crow_grasshopper_adult_ult_02",
+     "ch_crow_grasshopper_adult_ult_03",
+     "ch_crow_grasshopper_adult_ult_04",
+     "ch_crow_grasshopper_adult_ult_05",
+     "ch_crow_grasshopper_adult_ult_06",
+     "ch_crow_grasshopper_adult_ult_07",
+     "ch_crow_grasshopper_adult_ult_08",
+     "ch_crow_grasshopper_adult_ult_09",
+     "ch_crow_grasshopper_adult_ult_10",
+     "ch_crow_grasshopper_adult_ult_11",
+     "ch_crow_grasshopper_adult_ult_12",
+     "ch_crow_grasshopper_adult_ult_13",
+     "ch_crow_grasshopper_adult_ult_14",
+     "ch_crow_grasshopper_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_crow_grasshopper_adult_walk_00",
+     "ch_crow_grasshopper_adult_walk_01",
+     "ch_crow_grasshopper_adult_walk_02",
+     "ch_crow_grasshopper_adult_walk_03",
+     "ch_crow_grasshopper_adult_walk_04",
+     "ch_crow_grasshopper_adult_walk_05",
+     "ch_crow_grasshopper_adult_walk_06",
+     "ch_crow_grasshopper_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_crow_grasshopper_adult_down_00",
+     "ch_crow_grasshopper_adult_down_01",
+     "ch_crow_grasshopper_adult_down_02",
+     "ch_crow_grasshopper_adult_down_03",
+     "ch_crow_grasshopper_adult_down_04",
+     "ch_crow_grasshopper_adult_down_05",
+     "ch_crow_grasshopper_adult_down_04",
+     "ch_crow_grasshopper_adult_down_03",
+     "ch_crow_grasshopper_adult_down_02",
+     "ch_crow_grasshopper_adult_down_01",
+     "ch_crow_grasshopper_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "crow_grasshopper"
+}

@@ -1,0 +1,837 @@
+{
+ "note": "ch_bison_grasshopper 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_bison_grasshopper",
+ "sheet": "dot-m-auto_bison_grasshopper",
+ "file": "assets/dotm/auto_bison_grasshopper.png",
+ "frameW": 126,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#100606",
+  "#185819",
+  "#291a1f",
+  "#31862d",
+  "#3f2c2d",
+  "#518b3a",
+  "#562821",
+  "#5baf49",
+  "#6a2c20",
+  "#754d45",
+  "#7a3726",
+  "#7cd768",
+  "#8a3d23",
+  "#a75431",
+  "#a7fb88",
+  "#f6fcf9"
+ ],
+ "rects": {
+  "ch_bison_grasshopper_adult_a1_00": [
+   104,
+   213,
+   105,
+   85,
+   -53,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_a1_01": [
+   210,
+   213,
+   101,
+   85,
+   -49,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_a1_02": [
+   934,
+   122,
+   100,
+   86,
+   -49,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_a1_03": [
+   312,
+   213,
+   101,
+   85,
+   -50,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_a1_04": [
+   1035,
+   122,
+   102,
+   86,
+   -51,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_a1_05": [
+   1138,
+   122,
+   103,
+   86,
+   -51,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_a1_06": [
+   620,
+   122,
+   103,
+   87,
+   -51,
+   -87
+  ],
+  "ch_bison_grasshopper_adult_a1_07": [
+   304,
+   122,
+   104,
+   88,
+   -52,
+   -88
+  ],
+  "ch_bison_grasshopper_adult_a2_00": [
+   1669,
+   213,
+   104,
+   83,
+   -52,
+   -83
+  ],
+  "ch_bison_grasshopper_adult_a2_01": [
+   0,
+   122,
+   101,
+   90,
+   -49,
+   -90
+  ],
+  "ch_bison_grasshopper_adult_a2_02": [
+   1097,
+   0,
+   99,
+   103,
+   -49,
+   -103
+  ],
+  "ch_bison_grasshopper_adult_a2_03": [
+   693,
+   0,
+   100,
+   109,
+   -50,
+   -110
+  ],
+  "ch_bison_grasshopper_adult_a2_04": [
+   794,
+   0,
+   102,
+   106,
+   -51,
+   -107
+  ],
+  "ch_bison_grasshopper_adult_a2_05": [
+   1501,
+   0,
+   104,
+   95,
+   -52,
+   -96
+  ],
+  "ch_bison_grasshopper_adult_a2_06": [
+   1242,
+   122,
+   103,
+   86,
+   -51,
+   -87
+  ],
+  "ch_bison_grasshopper_adult_a2_07": [
+   1816,
+   0,
+   102,
+   91,
+   -50,
+   -92
+  ],
+  "ch_bison_grasshopper_adult_down_00": [
+   1346,
+   122,
+   105,
+   86,
+   -52,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_down_01": [
+   414,
+   213,
+   106,
+   85,
+   -52,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_down_02": [
+   0,
+   300,
+   105,
+   80,
+   -50,
+   -80
+  ],
+  "ch_bison_grasshopper_adult_down_03": [
+   106,
+   300,
+   104,
+   77,
+   -49,
+   -77
+  ],
+  "ch_bison_grasshopper_adult_el_00": [
+   521,
+   213,
+   103,
+   85,
+   -51,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_el_01": [
+   1713,
+   0,
+   102,
+   92,
+   -51,
+   -92
+  ],
+  "ch_bison_grasshopper_adult_el_02": [
+   897,
+   0,
+   99,
+   104,
+   -49,
+   -104
+  ],
+  "ch_bison_grasshopper_adult_el_03": [
+   491,
+   0,
+   99,
+   115,
+   -51,
+   -115
+  ],
+  "ch_bison_grasshopper_adult_el_04": [
+   591,
+   0,
+   101,
+   112,
+   -52,
+   -113
+  ],
+  "ch_bison_grasshopper_adult_el_05": [
+   1197,
+   0,
+   104,
+   102,
+   -53,
+   -103
+  ],
+  "ch_bison_grasshopper_adult_el_06": [
+   1606,
+   0,
+   106,
+   94,
+   -54,
+   -95
+  ],
+  "ch_bison_grasshopper_adult_el_07": [
+   724,
+   122,
+   104,
+   87,
+   -52,
+   -89
+  ],
+  "ch_bison_grasshopper_adult_hit_00": [
+   1043,
+   213,
+   103,
+   84,
+   -51,
+   -84
+  ],
+  "ch_bison_grasshopper_adult_hit_01": [
+   1452,
+   122,
+   100,
+   86,
+   -49,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_hit_02": [
+   1553,
+   122,
+   101,
+   86,
+   -51,
+   -87
+  ],
+  "ch_bison_grasshopper_adult_hit_03": [
+   102,
+   122,
+   100,
+   90,
+   -49,
+   -91
+  ],
+  "ch_bison_grasshopper_adult_idle_00": [
+   829,
+   122,
+   104,
+   87,
+   -52,
+   -87
+  ],
+  "ch_bison_grasshopper_adult_idle_01": [
+   625,
+   213,
+   103,
+   85,
+   -51,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_idle_02": [
+   729,
+   213,
+   104,
+   85,
+   -52,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_idle_03": [
+   1655,
+   122,
+   103,
+   86,
+   -51,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_ult_00": [
+   1774,
+   213,
+   103,
+   83,
+   -34,
+   -51
+  ],
+  "ch_bison_grasshopper_adult_ult_01": [
+   1147,
+   213,
+   103,
+   84,
+   -34,
+   -52
+  ],
+  "ch_bison_grasshopper_adult_ult_02": [
+   203,
+   122,
+   100,
+   89,
+   -36,
+   -58
+  ],
+  "ch_bison_grasshopper_adult_ult_03": [
+   1302,
+   0,
+   95,
+   102,
+   -39,
+   -71
+  ],
+  "ch_bison_grasshopper_adult_ult_04": [
+   0,
+   0,
+   93,
+   121,
+   -41,
+   -90
+  ],
+  "ch_bison_grasshopper_adult_ult_05": [
+   94,
+   0,
+   97,
+   121,
+   -41,
+   -105
+  ],
+  "ch_bison_grasshopper_adult_ult_06": [
+   192,
+   0,
+   99,
+   120,
+   -37,
+   -112
+  ],
+  "ch_bison_grasshopper_adult_ult_07": [
+   391,
+   0,
+   99,
+   116,
+   -34,
+   -109
+  ],
+  "ch_bison_grasshopper_adult_ult_08": [
+   997,
+   0,
+   99,
+   104,
+   -33,
+   -98
+  ],
+  "ch_bison_grasshopper_adult_ult_09": [
+   409,
+   122,
+   105,
+   88,
+   -35,
+   -80
+  ],
+  "ch_bison_grasshopper_adult_ult_10": [
+   1919,
+   0,
+   104,
+   91,
+   -32,
+   -63
+  ],
+  "ch_bison_grasshopper_adult_ult_11": [
+   1251,
+   213,
+   102,
+   84,
+   -30,
+   -52
+  ],
+  "ch_bison_grasshopper_adult_ult_12": [
+   1878,
+   213,
+   103,
+   81,
+   -31,
+   -49
+  ],
+  "ch_bison_grasshopper_adult_ult_13": [
+   515,
+   122,
+   104,
+   88,
+   -34,
+   -57
+  ],
+  "ch_bison_grasshopper_adult_ult_14": [
+   1398,
+   0,
+   102,
+   98,
+   -36,
+   -67
+  ],
+  "ch_bison_grasshopper_adult_ult_15": [
+   292,
+   0,
+   98,
+   117,
+   -36,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_walk_00": [
+   1354,
+   213,
+   104,
+   84,
+   -52,
+   -84
+  ],
+  "ch_bison_grasshopper_adult_walk_01": [
+   834,
+   213,
+   105,
+   85,
+   -53,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_walk_02": [
+   1759,
+   122,
+   104,
+   86,
+   -52,
+   -87
+  ],
+  "ch_bison_grasshopper_adult_walk_03": [
+   1864,
+   122,
+   101,
+   86,
+   -49,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_walk_04": [
+   1459,
+   213,
+   102,
+   84,
+   -50,
+   -84
+  ],
+  "ch_bison_grasshopper_adult_walk_05": [
+   940,
+   213,
+   102,
+   85,
+   -50,
+   -85
+  ],
+  "ch_bison_grasshopper_adult_walk_06": [
+   1562,
+   213,
+   106,
+   84,
+   -54,
+   -86
+  ],
+  "ch_bison_grasshopper_adult_walk_07": [
+   0,
+   213,
+   103,
+   86,
+   -51,
+   -86
+  ]
+ },
+ "frames": [
+  "ch_bison_grasshopper_adult_a1_00",
+  "ch_bison_grasshopper_adult_a1_01",
+  "ch_bison_grasshopper_adult_a1_02",
+  "ch_bison_grasshopper_adult_a1_03",
+  "ch_bison_grasshopper_adult_a1_04",
+  "ch_bison_grasshopper_adult_a1_05",
+  "ch_bison_grasshopper_adult_a1_06",
+  "ch_bison_grasshopper_adult_a1_07",
+  "ch_bison_grasshopper_adult_a2_00",
+  "ch_bison_grasshopper_adult_a2_01",
+  "ch_bison_grasshopper_adult_a2_02",
+  "ch_bison_grasshopper_adult_a2_03",
+  "ch_bison_grasshopper_adult_a2_04",
+  "ch_bison_grasshopper_adult_a2_05",
+  "ch_bison_grasshopper_adult_a2_06",
+  "ch_bison_grasshopper_adult_a2_07",
+  "ch_bison_grasshopper_adult_down_00",
+  "ch_bison_grasshopper_adult_down_01",
+  "ch_bison_grasshopper_adult_down_02",
+  "ch_bison_grasshopper_adult_down_03",
+  "ch_bison_grasshopper_adult_el_00",
+  "ch_bison_grasshopper_adult_el_01",
+  "ch_bison_grasshopper_adult_el_02",
+  "ch_bison_grasshopper_adult_el_03",
+  "ch_bison_grasshopper_adult_el_04",
+  "ch_bison_grasshopper_adult_el_05",
+  "ch_bison_grasshopper_adult_el_06",
+  "ch_bison_grasshopper_adult_el_07",
+  "ch_bison_grasshopper_adult_hit_00",
+  "ch_bison_grasshopper_adult_hit_01",
+  "ch_bison_grasshopper_adult_hit_02",
+  "ch_bison_grasshopper_adult_hit_03",
+  "ch_bison_grasshopper_adult_idle_00",
+  "ch_bison_grasshopper_adult_idle_01",
+  "ch_bison_grasshopper_adult_idle_02",
+  "ch_bison_grasshopper_adult_idle_03",
+  "ch_bison_grasshopper_adult_ult_00",
+  "ch_bison_grasshopper_adult_ult_01",
+  "ch_bison_grasshopper_adult_ult_02",
+  "ch_bison_grasshopper_adult_ult_03",
+  "ch_bison_grasshopper_adult_ult_04",
+  "ch_bison_grasshopper_adult_ult_05",
+  "ch_bison_grasshopper_adult_ult_06",
+  "ch_bison_grasshopper_adult_ult_07",
+  "ch_bison_grasshopper_adult_ult_08",
+  "ch_bison_grasshopper_adult_ult_09",
+  "ch_bison_grasshopper_adult_ult_10",
+  "ch_bison_grasshopper_adult_ult_11",
+  "ch_bison_grasshopper_adult_ult_12",
+  "ch_bison_grasshopper_adult_ult_13",
+  "ch_bison_grasshopper_adult_ult_14",
+  "ch_bison_grasshopper_adult_ult_15",
+  "ch_bison_grasshopper_adult_walk_00",
+  "ch_bison_grasshopper_adult_walk_01",
+  "ch_bison_grasshopper_adult_walk_02",
+  "ch_bison_grasshopper_adult_walk_03",
+  "ch_bison_grasshopper_adult_walk_04",
+  "ch_bison_grasshopper_adult_walk_05",
+  "ch_bison_grasshopper_adult_walk_06",
+  "ch_bison_grasshopper_adult_walk_07"
+ ],
+ "standing": [
+  "ch_bison_grasshopper_adult_idle_00",
+  "ch_bison_grasshopper_adult_idle_01",
+  "ch_bison_grasshopper_adult_idle_02",
+  "ch_bison_grasshopper_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 28,
+   "attack": {
+    "frames": [
+     "ch_bison_grasshopper_adult_a1_00",
+     "ch_bison_grasshopper_adult_a1_01",
+     "ch_bison_grasshopper_adult_a1_02",
+     "ch_bison_grasshopper_adult_a1_03",
+     "ch_bison_grasshopper_adult_a1_04",
+     "ch_bison_grasshopper_adult_a1_05",
+     "ch_bison_grasshopper_adult_a1_06",
+     "ch_bison_grasshopper_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_bison_grasshopper_adult_a2_00",
+     "ch_bison_grasshopper_adult_a2_01",
+     "ch_bison_grasshopper_adult_a2_02",
+     "ch_bison_grasshopper_adult_a2_03",
+     "ch_bison_grasshopper_adult_a2_04",
+     "ch_bison_grasshopper_adult_a2_05",
+     "ch_bison_grasshopper_adult_a2_06",
+     "ch_bison_grasshopper_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_bison_grasshopper_adult_down_00",
+     "ch_bison_grasshopper_adult_down_01",
+     "ch_bison_grasshopper_adult_down_02",
+     "ch_bison_grasshopper_adult_down_03"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true,
+    "fx": {
+     "sink": 3
+    }
+   },
+   "skill": {
+    "frames": [
+     "ch_bison_grasshopper_adult_el_00",
+     "ch_bison_grasshopper_adult_el_01",
+     "ch_bison_grasshopper_adult_el_02",
+     "ch_bison_grasshopper_adult_el_03",
+     "ch_bison_grasshopper_adult_el_04",
+     "ch_bison_grasshopper_adult_el_05",
+     "ch_bison_grasshopper_adult_el_06",
+     "ch_bison_grasshopper_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_bison_grasshopper_adult_hit_00",
+     "ch_bison_grasshopper_adult_hit_01",
+     "ch_bison_grasshopper_adult_hit_02",
+     "ch_bison_grasshopper_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_bison_grasshopper_adult_idle_00",
+     "ch_bison_grasshopper_adult_idle_01",
+     "ch_bison_grasshopper_adult_idle_02",
+     "ch_bison_grasshopper_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bison_grasshopper_adult_ult_00",
+     "ch_bison_grasshopper_adult_ult_01",
+     "ch_bison_grasshopper_adult_ult_02",
+     "ch_bison_grasshopper_adult_ult_03",
+     "ch_bison_grasshopper_adult_ult_04",
+     "ch_bison_grasshopper_adult_ult_05",
+     "ch_bison_grasshopper_adult_ult_06",
+     "ch_bison_grasshopper_adult_ult_07",
+     "ch_bison_grasshopper_adult_ult_08",
+     "ch_bison_grasshopper_adult_ult_09",
+     "ch_bison_grasshopper_adult_ult_10",
+     "ch_bison_grasshopper_adult_ult_11",
+     "ch_bison_grasshopper_adult_ult_12",
+     "ch_bison_grasshopper_adult_ult_13",
+     "ch_bison_grasshopper_adult_ult_14",
+     "ch_bison_grasshopper_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_bison_grasshopper_adult_walk_00",
+     "ch_bison_grasshopper_adult_walk_01",
+     "ch_bison_grasshopper_adult_walk_02",
+     "ch_bison_grasshopper_adult_walk_03",
+     "ch_bison_grasshopper_adult_walk_04",
+     "ch_bison_grasshopper_adult_walk_05",
+     "ch_bison_grasshopper_adult_walk_06",
+     "ch_bison_grasshopper_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_bison_grasshopper_adult_down_00",
+     "ch_bison_grasshopper_adult_down_01",
+     "ch_bison_grasshopper_adult_down_02",
+     "ch_bison_grasshopper_adult_down_03",
+     "ch_bison_grasshopper_adult_down_02",
+     "ch_bison_grasshopper_adult_down_01",
+     "ch_bison_grasshopper_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bison_grasshopper"
+}

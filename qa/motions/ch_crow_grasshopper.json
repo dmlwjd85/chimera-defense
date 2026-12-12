@@ -1,0 +1,58 @@
+{
+ "species": "ch_crow_grasshopper",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 37.1,
+   "foot±": 13
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 40.0,
+   "foot±": 20
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 25.7,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 45.7,
+   "foot±": 4
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 17.1,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 4.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 57.1,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 8.6,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   261
+  ],
+  "box": [
+   107,
+   150
+  ],
+  "frames": 62,
+  "colors": 16,
+  "px": 534528
+ }
+}

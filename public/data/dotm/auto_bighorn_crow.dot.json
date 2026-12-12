@@ -1,0 +1,838 @@
+{
+ "note": "ch_bighorn_crow 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_bighorn_crow",
+ "sheet": "dot-m-auto_bighorn_crow",
+ "file": "assets/dotm/auto_bighorn_crow.png",
+ "frameW": 108,
+ "frameH": 147,
+ "foot": 113,
+ "cols": 1,
+ "anchorX": 51,
+ "palette": [
+  "#0c0606",
+  "#291a1f",
+  "#3b3132",
+  "#403e42",
+  "#4f4d56",
+  "#6d4d33",
+  "#767580",
+  "#815e45",
+  "#97775d",
+  "#ae8c6a",
+  "#cba980",
+  "#cdbeaf",
+  "#e5be8f",
+  "#efd5b1",
+  "#f6e7ca",
+  "#fcf9f0"
+ ],
+ "rects": {
+  "ch_bighorn_crow_adult_a1_00": [
+   1251,
+   109,
+   64,
+   76,
+   -30,
+   -76
+  ],
+  "ch_bighorn_crow_adult_a1_01": [
+   1357,
+   0,
+   64,
+   80,
+   -30,
+   -82
+  ],
+  "ch_bighorn_crow_adult_a1_02": [
+   88,
+   0,
+   73,
+   100,
+   -32,
+   -106
+  ],
+  "ch_bighorn_crow_adult_a1_03": [
+   162,
+   0,
+   65,
+   100,
+   -35,
+   -114
+  ],
+  "ch_bighorn_crow_adult_a1_04": [
+   455,
+   109,
+   69,
+   77,
+   -37,
+   -87
+  ],
+  "ch_bighorn_crow_adult_a1_05": [
+   525,
+   109,
+   67,
+   77,
+   -36,
+   -78
+  ],
+  "ch_bighorn_crow_adult_a1_06": [
+   1553,
+   109,
+   64,
+   75,
+   -33,
+   -75
+  ],
+  "ch_bighorn_crow_adult_a1_07": [
+   1617,
+   0,
+   64,
+   78,
+   -33,
+   -78
+  ],
+  "ch_bighorn_crow_adult_a2_00": [
+   593,
+   109,
+   64,
+   77,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_a2_01": [
+   642,
+   0,
+   73,
+   88,
+   -35,
+   -93
+  ],
+  "ch_bighorn_crow_adult_a2_02": [
+   485,
+   0,
+   83,
+   89,
+   -40,
+   -104
+  ],
+  "ch_bighorn_crow_adult_a2_03": [
+   302,
+   0,
+   93,
+   90,
+   -46,
+   -114
+  ],
+  "ch_bighorn_crow_adult_a2_04": [
+   716,
+   0,
+   92,
+   88,
+   -48,
+   -105
+  ],
+  "ch_bighorn_crow_adult_a2_05": [
+   569,
+   0,
+   72,
+   89,
+   -41,
+   -90
+  ],
+  "ch_bighorn_crow_adult_a2_06": [
+   1143,
+   0,
+   71,
+   81,
+   -40,
+   -81
+  ],
+  "ch_bighorn_crow_adult_a2_07": [
+   1682,
+   0,
+   63,
+   78,
+   -32,
+   -78
+  ],
+  "ch_bighorn_crow_adult_down_00": [
+   658,
+   109,
+   64,
+   77,
+   -30,
+   -77
+  ],
+  "ch_bighorn_crow_adult_down_01": [
+   1316,
+   109,
+   65,
+   76,
+   -30,
+   -76
+  ],
+  "ch_bighorn_crow_adult_down_02": [
+   67,
+   188,
+   74,
+   67,
+   -33,
+   -68
+  ],
+  "ch_bighorn_crow_adult_down_03": [
+   142,
+   188,
+   86,
+   50,
+   -42,
+   -50
+  ],
+  "ch_bighorn_crow_adult_down_04": [
+   229,
+   188,
+   88,
+   34,
+   -42,
+   -34
+  ],
+  "ch_bighorn_crow_adult_el_00": [
+   1746,
+   0,
+   65,
+   78,
+   -33,
+   -78
+  ],
+  "ch_bighorn_crow_adult_el_01": [
+   1215,
+   0,
+   77,
+   81,
+   -40,
+   -82
+  ],
+  "ch_bighorn_crow_adult_el_02": [
+   1812,
+   0,
+   100,
+   78,
+   -50,
+   -83
+  ],
+  "ch_bighorn_crow_adult_el_03": [
+   1913,
+   0,
+   100,
+   78,
+   -51,
+   -87
+  ],
+  "ch_bighorn_crow_adult_el_04": [
+   723,
+   109,
+   100,
+   77,
+   -51,
+   -87
+  ],
+  "ch_bighorn_crow_adult_el_05": [
+   1382,
+   109,
+   100,
+   76,
+   -50,
+   -83
+  ],
+  "ch_bighorn_crow_adult_el_06": [
+   824,
+   109,
+   77,
+   77,
+   -40,
+   -80
+  ],
+  "ch_bighorn_crow_adult_el_07": [
+   0,
+   109,
+   64,
+   78,
+   -33,
+   -78
+  ],
+  "ch_bighorn_crow_adult_hit_00": [
+   1817,
+   109,
+   65,
+   73,
+   -30,
+   -73
+  ],
+  "ch_bighorn_crow_adult_hit_01": [
+   1618,
+   109,
+   65,
+   75,
+   -31,
+   -75
+  ],
+  "ch_bighorn_crow_adult_hit_02": [
+   65,
+   109,
+   64,
+   78,
+   -32,
+   -78
+  ],
+  "ch_bighorn_crow_adult_idle_00": [
+   130,
+   109,
+   64,
+   78,
+   -32,
+   -78
+  ],
+  "ch_bighorn_crow_adult_idle_01": [
+   902,
+   109,
+   64,
+   77,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_idle_02": [
+   967,
+   109,
+   64,
+   77,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_idle_03": [
+   195,
+   109,
+   64,
+   78,
+   -32,
+   -78
+  ],
+  "ch_bighorn_crow_adult_ult_00": [
+   1684,
+   109,
+   64,
+   75,
+   -15,
+   -43
+  ],
+  "ch_bighorn_crow_adult_ult_01": [
+   1883,
+   109,
+   67,
+   73,
+   -16,
+   -41
+  ],
+  "ch_bighorn_crow_adult_ult_02": [
+   1483,
+   109,
+   69,
+   76,
+   -16,
+   -44
+  ],
+  "ch_bighorn_crow_adult_ult_03": [
+   949,
+   0,
+   65,
+   84,
+   -15,
+   -59
+  ],
+  "ch_bighorn_crow_adult_ult_04": [
+   1079,
+   0,
+   63,
+   82,
+   -18,
+   -75
+  ],
+  "ch_bighorn_crow_adult_ult_05": [
+   1293,
+   0,
+   63,
+   81,
+   -18,
+   -82
+  ],
+  "ch_bighorn_crow_adult_ult_06": [
+   228,
+   0,
+   73,
+   96,
+   -24,
+   -101
+  ],
+  "ch_bighorn_crow_adult_ult_07": [
+   396,
+   0,
+   88,
+   90,
+   -31,
+   -90
+  ],
+  "ch_bighorn_crow_adult_ult_08": [
+   1032,
+   109,
+   88,
+   77,
+   -31,
+   -69
+  ],
+  "ch_bighorn_crow_adult_ult_09": [
+   0,
+   0,
+   87,
+   108,
+   -30,
+   -82
+  ],
+  "ch_bighorn_crow_adult_ult_10": [
+   809,
+   0,
+   74,
+   87,
+   -22,
+   -55
+  ],
+  "ch_bighorn_crow_adult_ult_11": [
+   1951,
+   109,
+   63,
+   73,
+   -12,
+   -41
+  ],
+  "ch_bighorn_crow_adult_ult_12": [
+   0,
+   188,
+   66,
+   73,
+   -14,
+   -41
+  ],
+  "ch_bighorn_crow_adult_ult_13": [
+   1749,
+   109,
+   67,
+   75,
+   -16,
+   -43
+  ],
+  "ch_bighorn_crow_adult_ult_14": [
+   1015,
+   0,
+   63,
+   83,
+   -17,
+   -51
+  ],
+  "ch_bighorn_crow_adult_ult_15": [
+   884,
+   0,
+   64,
+   85,
+   -19,
+   -58
+  ],
+  "ch_bighorn_crow_adult_walk_00": [
+   1121,
+   109,
+   64,
+   77,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_walk_01": [
+   260,
+   109,
+   64,
+   78,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_walk_02": [
+   1487,
+   0,
+   64,
+   79,
+   -32,
+   -78
+  ],
+  "ch_bighorn_crow_adult_walk_03": [
+   1422,
+   0,
+   64,
+   80,
+   -32,
+   -79
+  ],
+  "ch_bighorn_crow_adult_walk_04": [
+   1552,
+   0,
+   64,
+   79,
+   -33,
+   -78
+  ],
+  "ch_bighorn_crow_adult_walk_05": [
+   325,
+   109,
+   64,
+   78,
+   -33,
+   -77
+  ],
+  "ch_bighorn_crow_adult_walk_06": [
+   1186,
+   109,
+   64,
+   77,
+   -32,
+   -77
+  ],
+  "ch_bighorn_crow_adult_walk_07": [
+   390,
+   109,
+   64,
+   78,
+   -32,
+   -78
+  ]
+ },
+ "frames": [
+  "ch_bighorn_crow_adult_a1_00",
+  "ch_bighorn_crow_adult_a1_01",
+  "ch_bighorn_crow_adult_a1_02",
+  "ch_bighorn_crow_adult_a1_03",
+  "ch_bighorn_crow_adult_a1_04",
+  "ch_bighorn_crow_adult_a1_05",
+  "ch_bighorn_crow_adult_a1_06",
+  "ch_bighorn_crow_adult_a1_07",
+  "ch_bighorn_crow_adult_a2_00",
+  "ch_bighorn_crow_adult_a2_01",
+  "ch_bighorn_crow_adult_a2_02",
+  "ch_bighorn_crow_adult_a2_03",
+  "ch_bighorn_crow_adult_a2_04",
+  "ch_bighorn_crow_adult_a2_05",
+  "ch_bighorn_crow_adult_a2_06",
+  "ch_bighorn_crow_adult_a2_07",
+  "ch_bighorn_crow_adult_down_00",
+  "ch_bighorn_crow_adult_down_01",
+  "ch_bighorn_crow_adult_down_02",
+  "ch_bighorn_crow_adult_down_03",
+  "ch_bighorn_crow_adult_down_04",
+  "ch_bighorn_crow_adult_el_00",
+  "ch_bighorn_crow_adult_el_01",
+  "ch_bighorn_crow_adult_el_02",
+  "ch_bighorn_crow_adult_el_03",
+  "ch_bighorn_crow_adult_el_04",
+  "ch_bighorn_crow_adult_el_05",
+  "ch_bighorn_crow_adult_el_06",
+  "ch_bighorn_crow_adult_el_07",
+  "ch_bighorn_crow_adult_hit_00",
+  "ch_bighorn_crow_adult_hit_01",
+  "ch_bighorn_crow_adult_hit_02",
+  "ch_bighorn_crow_adult_idle_00",
+  "ch_bighorn_crow_adult_idle_01",
+  "ch_bighorn_crow_adult_idle_02",
+  "ch_bighorn_crow_adult_idle_03",
+  "ch_bighorn_crow_adult_ult_00",
+  "ch_bighorn_crow_adult_ult_01",
+  "ch_bighorn_crow_adult_ult_02",
+  "ch_bighorn_crow_adult_ult_03",
+  "ch_bighorn_crow_adult_ult_04",
+  "ch_bighorn_crow_adult_ult_05",
+  "ch_bighorn_crow_adult_ult_06",
+  "ch_bighorn_crow_adult_ult_07",
+  "ch_bighorn_crow_adult_ult_08",
+  "ch_bighorn_crow_adult_ult_09",
+  "ch_bighorn_crow_adult_ult_10",
+  "ch_bighorn_crow_adult_ult_11",
+  "ch_bighorn_crow_adult_ult_12",
+  "ch_bighorn_crow_adult_ult_13",
+  "ch_bighorn_crow_adult_ult_14",
+  "ch_bighorn_crow_adult_ult_15",
+  "ch_bighorn_crow_adult_walk_00",
+  "ch_bighorn_crow_adult_walk_01",
+  "ch_bighorn_crow_adult_walk_02",
+  "ch_bighorn_crow_adult_walk_03",
+  "ch_bighorn_crow_adult_walk_04",
+  "ch_bighorn_crow_adult_walk_05",
+  "ch_bighorn_crow_adult_walk_06",
+  "ch_bighorn_crow_adult_walk_07"
+ ],
+ "standing": [
+  "ch_bighorn_crow_adult_idle_00",
+  "ch_bighorn_crow_adult_idle_01",
+  "ch_bighorn_crow_adult_idle_02",
+  "ch_bighorn_crow_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 36,
+   "attack": {
+    "frames": [
+     "ch_bighorn_crow_adult_a1_00",
+     "ch_bighorn_crow_adult_a1_01",
+     "ch_bighorn_crow_adult_a1_02",
+     "ch_bighorn_crow_adult_a1_03",
+     "ch_bighorn_crow_adult_a1_04",
+     "ch_bighorn_crow_adult_a1_05",
+     "ch_bighorn_crow_adult_a1_06",
+     "ch_bighorn_crow_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_bighorn_crow_adult_a2_00",
+     "ch_bighorn_crow_adult_a2_01",
+     "ch_bighorn_crow_adult_a2_02",
+     "ch_bighorn_crow_adult_a2_03",
+     "ch_bighorn_crow_adult_a2_04",
+     "ch_bighorn_crow_adult_a2_05",
+     "ch_bighorn_crow_adult_a2_06",
+     "ch_bighorn_crow_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_bighorn_crow_adult_down_00",
+     "ch_bighorn_crow_adult_down_01",
+     "ch_bighorn_crow_adult_down_02",
+     "ch_bighorn_crow_adult_down_03",
+     "ch_bighorn_crow_adult_down_04"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_bighorn_crow_adult_el_00",
+     "ch_bighorn_crow_adult_el_01",
+     "ch_bighorn_crow_adult_el_02",
+     "ch_bighorn_crow_adult_el_03",
+     "ch_bighorn_crow_adult_el_04",
+     "ch_bighorn_crow_adult_el_05",
+     "ch_bighorn_crow_adult_el_06",
+     "ch_bighorn_crow_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.374,
+      "cast"
+     ],
+     [
+      0.384,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_bighorn_crow_adult_hit_00",
+     "ch_bighorn_crow_adult_hit_01",
+     "ch_bighorn_crow_adult_hit_02"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_bighorn_crow_adult_idle_00",
+     "ch_bighorn_crow_adult_idle_01",
+     "ch_bighorn_crow_adult_idle_02",
+     "ch_bighorn_crow_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bighorn_crow_adult_ult_00",
+     "ch_bighorn_crow_adult_ult_01",
+     "ch_bighorn_crow_adult_ult_02",
+     "ch_bighorn_crow_adult_ult_03",
+     "ch_bighorn_crow_adult_ult_04",
+     "ch_bighorn_crow_adult_ult_05",
+     "ch_bighorn_crow_adult_ult_06",
+     "ch_bighorn_crow_adult_ult_07",
+     "ch_bighorn_crow_adult_ult_08",
+     "ch_bighorn_crow_adult_ult_09",
+     "ch_bighorn_crow_adult_ult_10",
+     "ch_bighorn_crow_adult_ult_11",
+     "ch_bighorn_crow_adult_ult_12",
+     "ch_bighorn_crow_adult_ult_13",
+     "ch_bighorn_crow_adult_ult_14",
+     "ch_bighorn_crow_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_bighorn_crow_adult_walk_00",
+     "ch_bighorn_crow_adult_walk_01",
+     "ch_bighorn_crow_adult_walk_02",
+     "ch_bighorn_crow_adult_walk_03",
+     "ch_bighorn_crow_adult_walk_04",
+     "ch_bighorn_crow_adult_walk_05",
+     "ch_bighorn_crow_adult_walk_06",
+     "ch_bighorn_crow_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_bighorn_crow_adult_down_00",
+     "ch_bighorn_crow_adult_down_01",
+     "ch_bighorn_crow_adult_down_02",
+     "ch_bighorn_crow_adult_down_03",
+     "ch_bighorn_crow_adult_down_04",
+     "ch_bighorn_crow_adult_down_03",
+     "ch_bighorn_crow_adult_down_02",
+     "ch_bighorn_crow_adult_down_01",
+     "ch_bighorn_crow_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bighorn_crow"
+}

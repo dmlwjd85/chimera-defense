@@ -1,0 +1,58 @@
+{
+ "species": "ch_eagle_grasshopper",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 14.3,
+   "foot±": 2
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 20.8,
+   "foot±": 9
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 58.4,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 45.5,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 2.6,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.3,
+   "foot±": 1
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 27.3,
+   "foot±": 33
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 6.5,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   263
+  ],
+  "box": [
+   108,
+   145
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 538624
+ }
+}

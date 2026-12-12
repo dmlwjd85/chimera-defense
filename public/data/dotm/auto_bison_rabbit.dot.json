@@ -3,8 +3,8 @@
  "species": "auto_bison_rabbit",
  "sheet": "dot-m-auto_bison_rabbit",
  "file": "assets/dotm/auto_bison_rabbit.png",
- "frameW": 98,
- "frameH": 117,
+ "frameW": 115,
+ "frameH": 149,
  "foot": 115,
  "cols": 1,
  "anchorX": 52,
@@ -28,47 +28,47 @@
  ],
  "rects": {
   "ch_bison_rabbit_adult_a1_00": [
-   1752,
-   0,
+   582,
+   124,
    82,
    91,
    -41,
    -91
   ],
   "ch_bison_rabbit_adult_a1_01": [
-   1194,
-   106,
+   0,
+   217,
    82,
    87,
    -41,
    -87
   ],
   "ch_bison_rabbit_adult_a1_02": [
-   1367,
-   106,
+   587,
+   217,
    84,
    82,
    -44,
    -83
   ],
   "ch_bison_rabbit_adult_a1_03": [
-   1452,
-   106,
+   755,
+   217,
    88,
    81,
    -45,
    -82
   ],
   "ch_bison_rabbit_adult_a1_04": [
-   755,
-   106,
+   1593,
+   124,
    87,
    88,
    -44,
    -89
   ],
   "ch_bison_rabbit_adult_a1_05": [
-   0,
+   398,
    0,
    82,
    105,
@@ -76,7 +76,7 @@
    -106
   ],
   "ch_bison_rabbit_adult_a1_06": [
-   837,
+   1575,
    0,
    82,
    93,
@@ -84,15 +84,15 @@
    -94
   ],
   "ch_bison_rabbit_adult_a1_07": [
-   169,
-   106,
+   1007,
+   124,
    82,
    90,
    -41,
    -90
   ],
   "ch_bison_rabbit_adult_a2_00": [
-   586,
+   1239,
    0,
    83,
    94,
@@ -100,7 +100,7 @@
    -95
   ],
   "ch_bison_rabbit_adult_a2_01": [
-   166,
+   564,
    0,
    85,
    102,
@@ -108,7 +108,7 @@
    -103
   ],
   "ch_bison_rabbit_adult_a2_02": [
-   83,
+   481,
    0,
    82,
    103,
@@ -116,7 +116,7 @@
    -113
   ],
   "ch_bison_rabbit_adult_a2_03": [
-   333,
+   731,
    0,
    83,
    101,
@@ -124,7 +124,7 @@
    -116
   ],
   "ch_bison_rabbit_adult_a2_04": [
-   417,
+   986,
    0,
    83,
    97,
@@ -132,7 +132,7 @@
    -112
   ],
   "ch_bison_rabbit_adult_a2_05": [
-   501,
+   1154,
    0,
    84,
    96,
@@ -140,7 +140,7 @@
    -106
   ],
   "ch_bison_rabbit_adult_a2_06": [
-   670,
+   1323,
    0,
    83,
    94,
@@ -148,7 +148,7 @@
    -98
   ],
   "ch_bison_rabbit_adult_a2_07": [
-   1087,
+   1908,
    0,
    82,
    92,
@@ -156,63 +156,63 @@
    -92
   ],
   "ch_bison_rabbit_adult_down_00": [
-   1170,
    0,
+   124,
    82,
    92,
    -41,
    -92
   ],
   "ch_bison_rabbit_adult_down_01": [
-   252,
-   106,
+   1090,
+   124,
    83,
    90,
    -41,
    -90
   ],
   "ch_bison_rabbit_adult_down_02": [
-   585,
-   106,
+   1423,
+   124,
    86,
    89,
    -43,
    -89
   ],
   "ch_bison_rabbit_adult_down_03": [
-   843,
-   106,
+   1681,
+   124,
    90,
    88,
    -48,
    -89
   ],
   "ch_bison_rabbit_adult_down_04": [
-   1541,
-   106,
+   844,
+   217,
    96,
    79,
    -52,
    -80
   ],
   "ch_bison_rabbit_adult_down_05": [
-   1638,
-   106,
+   941,
+   217,
    96,
    76,
    -51,
    -76
   ],
   "ch_bison_rabbit_adult_el_00": [
-   336,
-   106,
+   1174,
+   124,
    82,
    90,
    -41,
    -90
   ],
   "ch_bison_rabbit_adult_el_01": [
-   920,
+   1658,
    0,
    82,
    93,
@@ -220,7 +220,7 @@
    -94
   ],
   "ch_bison_rabbit_adult_el_02": [
-   754,
+   1407,
    0,
    82,
    94,
@@ -228,55 +228,55 @@
    -95
   ],
   "ch_bison_rabbit_adult_el_03": [
-   1835,
-   0,
+   665,
+   124,
    88,
    91,
    -44,
    -92
   ],
   "ch_bison_rabbit_adult_el_04": [
-   934,
-   106,
+   1772,
+   124,
    89,
    88,
    -44,
    -89
   ],
   "ch_bison_rabbit_adult_el_05": [
-   1277,
-   106,
+   249,
+   217,
    89,
    85,
    -43,
    -86
   ],
   "ch_bison_rabbit_adult_el_06": [
-   1024,
-   106,
+   1862,
+   124,
    85,
    88,
    -42,
    -88
   ],
   "ch_bison_rabbit_adult_el_07": [
-   672,
-   106,
+   1510,
+   124,
    82,
    89,
    -41,
    -89
   ],
   "ch_bison_rabbit_adult_hit_00": [
-   1110,
-   106,
+   1948,
+   124,
    83,
    88,
    -41,
    -89
   ],
   "ch_bison_rabbit_adult_hit_01": [
-   252,
+   650,
    0,
    80,
    102,
@@ -284,63 +284,191 @@
    -102
   ],
   "ch_bison_rabbit_adult_idle_00": [
-   1253,
-   0,
+   83,
+   124,
    82,
    92,
    -41,
    -92
   ],
   "ch_bison_rabbit_adult_idle_01": [
-   1336,
-   0,
+   166,
+   124,
    82,
    92,
    -41,
    -92
   ],
   "ch_bison_rabbit_adult_idle_02": [
-   1419,
-   0,
+   249,
+   124,
    82,
    92,
    -41,
    -92
   ],
   "ch_bison_rabbit_adult_idle_03": [
-   1502,
-   0,
+   332,
+   124,
    82,
    92,
    -41,
    -92
   ],
+  "ch_bison_rabbit_adult_ult_00": [
+   83,
+   217,
+   82,
+   87,
+   -24,
+   -55
+  ],
+  "ch_bison_rabbit_adult_ult_01": [
+   672,
+   217,
+   82,
+   82,
+   -24,
+   -50
+  ],
+  "ch_bison_rabbit_adult_ult_02": [
+   339,
+   217,
+   82,
+   84,
+   -26,
+   -53
+  ],
+  "ch_bison_rabbit_adult_ult_03": [
+   0,
+   0,
+   79,
+   123,
+   -28,
+   -92
+  ],
+  "ch_bison_rabbit_adult_ult_04": [
+   80,
+   0,
+   78,
+   123,
+   -27,
+   -99
+  ],
+  "ch_bison_rabbit_adult_ult_05": [
+   240,
+   0,
+   74,
+   122,
+   -27,
+   -105
+  ],
+  "ch_bison_rabbit_adult_ult_06": [
+   159,
+   0,
+   80,
+   123,
+   -27,
+   -113
+  ],
+  "ch_bison_rabbit_adult_ult_07": [
+   315,
+   0,
+   82,
+   108,
+   -29,
+   -102
+  ],
+  "ch_bison_rabbit_adult_ult_08": [
+   815,
+   0,
+   86,
+   99,
+   -30,
+   -97
+  ],
+  "ch_bison_rabbit_adult_ult_09": [
+   1490,
+   0,
+   84,
+   94,
+   -26,
+   -83
+  ],
+  "ch_bison_rabbit_adult_ult_10": [
+   1070,
+   0,
+   83,
+   97,
+   -22,
+   -65
+  ],
+  "ch_bison_rabbit_adult_ult_11": [
+   422,
+   217,
+   83,
+   83,
+   -20,
+   -51
+  ],
+  "ch_bison_rabbit_adult_ult_12": [
+   506,
+   217,
+   80,
+   83,
+   -20,
+   -51
+  ],
+  "ch_bison_rabbit_adult_ult_13": [
+   166,
+   217,
+   82,
+   86,
+   -23,
+   -54
+  ],
+  "ch_bison_rabbit_adult_ult_14": [
+   1741,
+   0,
+   82,
+   93,
+   -25,
+   -61
+  ],
+  "ch_bison_rabbit_adult_ult_15": [
+   902,
+   0,
+   83,
+   98,
+   -27,
+   -66
+  ],
   "ch_bison_rabbit_adult_walk_00": [
-   419,
-   106,
+   1257,
+   124,
    82,
    90,
    -41,
    -90
   ],
   "ch_bison_rabbit_adult_walk_01": [
-   502,
-   106,
+   1340,
+   124,
    82,
    90,
    -41,
    -91
   ],
   "ch_bison_rabbit_adult_walk_02": [
-   1924,
-   0,
+   754,
+   124,
    83,
    91,
    -42,
    -92
   ],
   "ch_bison_rabbit_adult_walk_03": [
-   1003,
+   1824,
    0,
    83,
    93,
@@ -348,32 +476,32 @@
    -93
   ],
   "ch_bison_rabbit_adult_walk_04": [
-   1585,
-   0,
+   415,
+   124,
    83,
    92,
    -41,
    -92
   ],
   "ch_bison_rabbit_adult_walk_05": [
-   0,
-   106,
+   838,
+   124,
    83,
    91,
    -41,
    -91
   ],
   "ch_bison_rabbit_adult_walk_06": [
-   84,
-   106,
+   922,
+   124,
    84,
    91,
    -42,
    -91
   ],
   "ch_bison_rabbit_adult_walk_07": [
-   1669,
-   0,
+   499,
+   124,
    82,
    92,
    -41,
@@ -417,6 +545,22 @@
   "ch_bison_rabbit_adult_idle_01",
   "ch_bison_rabbit_adult_idle_02",
   "ch_bison_rabbit_adult_idle_03",
+  "ch_bison_rabbit_adult_ult_00",
+  "ch_bison_rabbit_adult_ult_01",
+  "ch_bison_rabbit_adult_ult_02",
+  "ch_bison_rabbit_adult_ult_03",
+  "ch_bison_rabbit_adult_ult_04",
+  "ch_bison_rabbit_adult_ult_05",
+  "ch_bison_rabbit_adult_ult_06",
+  "ch_bison_rabbit_adult_ult_07",
+  "ch_bison_rabbit_adult_ult_08",
+  "ch_bison_rabbit_adult_ult_09",
+  "ch_bison_rabbit_adult_ult_10",
+  "ch_bison_rabbit_adult_ult_11",
+  "ch_bison_rabbit_adult_ult_12",
+  "ch_bison_rabbit_adult_ult_13",
+  "ch_bison_rabbit_adult_ult_14",
+  "ch_bison_rabbit_adult_ult_15",
   "ch_bison_rabbit_adult_walk_00",
   "ch_bison_rabbit_adult_walk_01",
   "ch_bison_rabbit_adult_walk_02",
@@ -585,6 +729,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bison_rabbit_adult_ult_00",
+     "ch_bison_rabbit_adult_ult_01",
+     "ch_bison_rabbit_adult_ult_02",
+     "ch_bison_rabbit_adult_ult_03",
+     "ch_bison_rabbit_adult_ult_04",
+     "ch_bison_rabbit_adult_ult_05",
+     "ch_bison_rabbit_adult_ult_06",
+     "ch_bison_rabbit_adult_ult_07",
+     "ch_bison_rabbit_adult_ult_08",
+     "ch_bison_rabbit_adult_ult_09",
+     "ch_bison_rabbit_adult_ult_10",
+     "ch_bison_rabbit_adult_ult_11",
+     "ch_bison_rabbit_adult_ult_12",
+     "ch_bison_rabbit_adult_ult_13",
+     "ch_bison_rabbit_adult_ult_14",
+     "ch_bison_rabbit_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

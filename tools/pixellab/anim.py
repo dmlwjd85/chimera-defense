@@ -20,6 +20,13 @@ ap.add_argument('--padx', type=int, default=None); ap.add_argument('--seed', typ
 ap.add_argument('--keybg', action='store_true', help='흰·밝은 털이 배경으로 지워지지 않게: 초록 바탕에 그리고(배경 지우기 끔) 받은 뒤 초록만 지움')
 ap.add_argument('--last', action='store_true', help='마지막 장 = 첫 장(반복 동작이 끊기지 않게, 제자리로 돌아오게)')
 a = ap.parse_args()
+# 남은 생성 횟수 바닥(2026-12-12): 이만큼은 다른 작업용으로 남겨 두고 멈춤(PIXELLAB_FLOOR, 기본 400)
+try:
+    _left = req('GET', '/balance')['subscription']['generations']
+    if _left < float(os.environ.get('PIXELLAB_FLOOR', '400')):
+        print(f'floor: left {_left} — 멈춤'); sys.exit(0)
+except SystemExit: raise
+except Exception: pass
 src = Image.open(a.src).convert('RGBA')
 src = src.crop(src.getbbox())
 C = a.canvas; can = Image.new('RGBA', (C, C), (0, 255, 0, 255) if a.keybg else (0, 0, 0, 0))

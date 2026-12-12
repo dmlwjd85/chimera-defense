@@ -3,8 +3,8 @@
  "species": "auto_crow_tiger",
  "sheet": "dot-m-auto_crow_tiger",
  "file": "assets/dotm/auto_crow_tiger.png",
- "frameW": 114,
- "frameH": 117,
+ "frameW": 131,
+ "frameH": 148,
  "foot": 114,
  "cols": 1,
  "anchorX": 60,
@@ -28,127 +28,127 @@
  ],
  "rects": {
   "ch_crow_tiger_adult_a1_00": [
-   1816,
-   0,
+   1286,
+   110,
    108,
    73,
    -55,
    -73
   ],
   "ch_crow_tiger_adult_a1_01": [
-   1732,
-   107,
+   1396,
+   185,
    110,
    71,
    -56,
    -72
   ],
   "ch_crow_tiger_adult_a1_02": [
-   1925,
-   0,
+   1395,
+   110,
    111,
    73,
    -57,
    -73
   ],
   "ch_crow_tiger_adult_a1_03": [
-   0,
-   107,
+   1507,
+   110,
    111,
    73,
    -57,
    -73
   ],
   "ch_crow_tiger_adult_a1_04": [
-   112,
-   107,
+   1619,
+   110,
    111,
    73,
    -57,
    -73
   ],
   "ch_crow_tiger_adult_a1_05": [
-   224,
-   107,
+   1731,
+   110,
    109,
    73,
    -56,
    -73
   ],
   "ch_crow_tiger_adult_a1_06": [
-   978,
-   107,
+   535,
+   185,
    108,
    72,
    -55,
    -73
   ],
   "ch_crow_tiger_adult_a1_07": [
-   1087,
-   107,
+   644,
+   185,
    106,
    72,
    -53,
    -72
   ],
   "ch_crow_tiger_adult_a2_00": [
-   1194,
-   107,
+   751,
+   185,
    107,
    72,
    -55,
    -72
   ],
   "ch_crow_tiger_adult_a2_01": [
-   1843,
-   107,
+   1507,
+   185,
    108,
    71,
    -56,
    -70
   ],
   "ch_crow_tiger_adult_a2_02": [
-   325,
-   181,
+   0,
+   259,
    107,
    68,
    -55,
    -79
   ],
   "ch_crow_tiger_adult_a2_03": [
-   546,
-   181,
+   221,
+   259,
    103,
    66,
    -51,
    -83
   ],
   "ch_crow_tiger_adult_a2_04": [
-   433,
-   181,
+   108,
+   259,
    112,
    67,
    -60,
    -77
   ],
   "ch_crow_tiger_adult_a2_05": [
-   0,
-   181,
+   1616,
+   185,
    107,
    71,
    -55,
    -70
   ],
   "ch_crow_tiger_adult_a2_06": [
-   108,
-   181,
+   1724,
+   185,
    107,
    71,
    -55,
    -71
   ],
   "ch_crow_tiger_adult_a2_07": [
-   640,
+   1928,
    0,
    104,
    74,
@@ -156,47 +156,47 @@
    -74
   ],
   "ch_crow_tiger_adult_down_00": [
-   745,
    0,
+   110,
    106,
    74,
    -53,
    -74
   ],
   "ch_crow_tiger_adult_down_01": [
-   852,
-   0,
+   107,
+   110,
    107,
    74,
    -54,
    -74
   ],
   "ch_crow_tiger_adult_down_02": [
-   216,
-   181,
+   1938,
+   185,
    108,
    69,
    -54,
    -69
   ],
   "ch_crow_tiger_adult_down_03": [
-   650,
-   181,
+   325,
+   259,
    105,
    63,
    -51,
    -63
   ],
   "ch_crow_tiger_adult_el_00": [
-   960,
-   0,
+   215,
+   110,
    107,
    74,
    -54,
    -74
   ],
   "ch_crow_tiger_adult_el_01": [
-   216,
+   412,
    0,
    106,
    103,
@@ -204,7 +204,7 @@
    -104
   ],
   "ch_crow_tiger_adult_el_02": [
-   0,
+   196,
    0,
    107,
    106,
@@ -212,7 +212,7 @@
    -112
   ],
   "ch_crow_tiger_adult_el_03": [
-   108,
+   304,
    0,
    107,
    105,
@@ -220,7 +220,7 @@
    -115
   ],
   "ch_crow_tiger_adult_el_04": [
-   323,
+   621,
    0,
    105,
    100,
@@ -228,7 +228,7 @@
    -113
   ],
   "ch_crow_tiger_adult_el_05": [
-   429,
+   727,
    0,
    103,
    100,
@@ -236,7 +236,7 @@
    -106
   ],
   "ch_crow_tiger_adult_el_06": [
-   533,
+   1149,
    0,
    106,
    85,
@@ -244,136 +244,264 @@
    -85
   ],
   "ch_crow_tiger_adult_el_07": [
-   1302,
-   107,
+   859,
+   185,
    106,
    72,
    -53,
    -72
   ],
   "ch_crow_tiger_adult_hit_00": [
-   1068,
-   0,
+   323,
+   110,
    107,
    74,
    -54,
    -74
   ],
   "ch_crow_tiger_adult_hit_01": [
-   1176,
-   0,
+   431,
+   110,
    107,
    74,
    -55,
    -74
   ],
   "ch_crow_tiger_adult_hit_02": [
-   334,
-   107,
+   1841,
+   110,
    108,
    73,
    -56,
    -73
   ],
   "ch_crow_tiger_adult_hit_03": [
-   1409,
-   107,
+   966,
+   185,
    108,
    72,
    -55,
    -73
   ],
   "ch_crow_tiger_adult_idle_00": [
-   1284,
-   0,
+   539,
+   110,
    105,
    74,
    -52,
    -74
   ],
   "ch_crow_tiger_adult_idle_01": [
-   1390,
-   0,
+   645,
+   110,
    105,
    74,
    -52,
    -74
   ],
   "ch_crow_tiger_adult_idle_02": [
-   1496,
-   0,
+   751,
+   110,
    105,
    74,
    -52,
    -74
   ],
   "ch_crow_tiger_adult_idle_03": [
-   443,
-   107,
+   0,
+   185,
    106,
    73,
    -53,
    -73
   ],
-  "ch_crow_tiger_adult_walk_00": [
-   550,
+  "ch_crow_tiger_adult_ult_00": [
+   857,
+   110,
+   108,
+   74,
+   -39,
+   -42
+  ],
+  "ch_crow_tiger_adult_ult_01": [
+   1600,
+   0,
+   106,
+   79,
+   -41,
+   -49
+  ],
+  "ch_crow_tiger_adult_ult_02": [
+   940,
+   0,
+   103,
+   92,
+   -42,
+   -62
+  ],
+  "ch_crow_tiger_adult_ult_03": [
+   519,
+   0,
+   101,
+   101,
+   -43,
+   -70
+  ],
+  "ch_crow_tiger_adult_ult_04": [
+   0,
+   0,
+   96,
+   109,
+   -40,
+   -92
+  ],
+  "ch_crow_tiger_adult_ult_05": [
+   97,
+   0,
+   98,
+   108,
+   -38,
+   -104
+  ],
+  "ch_crow_tiger_adult_ult_06": [
+   831,
+   0,
+   108,
+   93,
+   -42,
+   -99
+  ],
+  "ch_crow_tiger_adult_ult_07": [
+   1256,
+   0,
+   113,
+   83,
+   -43,
+   -88
+  ],
+  "ch_crow_tiger_adult_ult_08": [
+   1707,
+   0,
+   112,
+   76,
+   -42,
+   -80
+  ],
+  "ch_crow_tiger_adult_ult_09": [
+   1485,
+   0,
+   114,
+   80,
+   -43,
+   -69
+  ],
+  "ch_crow_tiger_adult_ult_10": [
+   1370,
+   0,
+   114,
+   82,
+   -43,
+   -50
+  ],
+  "ch_crow_tiger_adult_ult_11": [
+   1075,
+   185,
+   106,
+   72,
+   -36,
+   -40
+  ],
+  "ch_crow_tiger_adult_ult_12": [
+   1832,
+   185,
+   105,
+   70,
+   -36,
+   -38
+  ],
+  "ch_crow_tiger_adult_ult_13": [
+   966,
+   110,
+   105,
+   74,
+   -37,
+   -42
+  ],
+  "ch_crow_tiger_adult_ult_14": [
+   1820,
+   0,
    107,
+   76,
+   -40,
+   -45
+  ],
+  "ch_crow_tiger_adult_ult_15": [
+   1044,
+   0,
+   104,
+   87,
+   -41,
+   -57
+  ],
+  "ch_crow_tiger_adult_walk_00": [
+   107,
+   185,
    106,
    73,
    -53,
    -73
   ],
   "ch_crow_tiger_adult_walk_01": [
-   1602,
-   0,
+   1072,
+   110,
    106,
    74,
    -53,
    -74
   ],
   "ch_crow_tiger_adult_walk_02": [
-   657,
-   107,
+   214,
+   185,
    106,
    73,
    -53,
    -73
   ],
   "ch_crow_tiger_adult_walk_03": [
-   1518,
-   107,
+   1182,
+   185,
    106,
    72,
    -53,
    -72
   ],
   "ch_crow_tiger_adult_walk_04": [
-   1625,
-   107,
+   1289,
+   185,
    106,
    72,
    -53,
    -72
   ],
   "ch_crow_tiger_adult_walk_05": [
-   764,
-   107,
+   321,
+   185,
    106,
    73,
    -53,
    -73
   ],
   "ch_crow_tiger_adult_walk_06": [
-   1709,
-   0,
+   1179,
+   110,
    106,
    74,
    -53,
    -74
   ],
   "ch_crow_tiger_adult_walk_07": [
-   871,
-   107,
+   428,
+   185,
    106,
    73,
    -53,
@@ -417,6 +545,22 @@
   "ch_crow_tiger_adult_idle_01",
   "ch_crow_tiger_adult_idle_02",
   "ch_crow_tiger_adult_idle_03",
+  "ch_crow_tiger_adult_ult_00",
+  "ch_crow_tiger_adult_ult_01",
+  "ch_crow_tiger_adult_ult_02",
+  "ch_crow_tiger_adult_ult_03",
+  "ch_crow_tiger_adult_ult_04",
+  "ch_crow_tiger_adult_ult_05",
+  "ch_crow_tiger_adult_ult_06",
+  "ch_crow_tiger_adult_ult_07",
+  "ch_crow_tiger_adult_ult_08",
+  "ch_crow_tiger_adult_ult_09",
+  "ch_crow_tiger_adult_ult_10",
+  "ch_crow_tiger_adult_ult_11",
+  "ch_crow_tiger_adult_ult_12",
+  "ch_crow_tiger_adult_ult_13",
+  "ch_crow_tiger_adult_ult_14",
+  "ch_crow_tiger_adult_ult_15",
   "ch_crow_tiger_adult_walk_00",
   "ch_crow_tiger_adult_walk_01",
   "ch_crow_tiger_adult_walk_02",
@@ -585,6 +729,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_crow_tiger_adult_ult_00",
+     "ch_crow_tiger_adult_ult_01",
+     "ch_crow_tiger_adult_ult_02",
+     "ch_crow_tiger_adult_ult_03",
+     "ch_crow_tiger_adult_ult_04",
+     "ch_crow_tiger_adult_ult_05",
+     "ch_crow_tiger_adult_ult_06",
+     "ch_crow_tiger_adult_ult_07",
+     "ch_crow_tiger_adult_ult_08",
+     "ch_crow_tiger_adult_ult_09",
+     "ch_crow_tiger_adult_ult_10",
+     "ch_crow_tiger_adult_ult_11",
+     "ch_crow_tiger_adult_ult_12",
+     "ch_crow_tiger_adult_ult_13",
+     "ch_crow_tiger_adult_ult_14",
+     "ch_crow_tiger_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

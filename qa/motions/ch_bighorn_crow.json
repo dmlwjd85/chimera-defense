@@ -1,0 +1,58 @@
+{
+ "species": "ch_bighorn_crow",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 28.2,
+   "foot±": 14
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 15.4,
+   "foot±": 24
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 56.4,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 3.8,
+   "foot±": 10
+  },
+  "adult_hit": {
+   "n": 3,
+   "max|h%|": 6.4,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 38.5,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.6,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   261
+  ],
+  "box": [
+   108,
+   147
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 534528
+ }
+}

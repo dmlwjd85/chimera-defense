@@ -1,0 +1,894 @@
+{
+ "note": "ch_ant_rooster 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_rooster",
+ "sheet": "dot-m-auto_ant_rooster",
+ "file": "assets/dotm/auto_ant_rooster.png",
+ "frameW": 140,
+ "frameH": 151,
+ "foot": 116,
+ "cols": 1,
+ "anchorX": 58,
+ "palette": [
+  "#0d3425",
+  "#14070b",
+  "#275836",
+  "#291a1f",
+  "#460d16",
+  "#5a8051",
+  "#6f0e1e",
+  "#72ac61",
+  "#971e25",
+  "#99c86c",
+  "#c34d40",
+  "#c73a28",
+  "#d70723",
+  "#d9c859",
+  "#e3724c",
+  "#f7efc3"
+ ],
+ "rects": {
+  "ch_ant_rooster_adult_a1_00": [
+   580,
+   117,
+   96,
+   94,
+   -47,
+   -94
+  ],
+  "ch_ant_rooster_adult_a1_01": [
+   0,
+   117,
+   97,
+   96,
+   -47,
+   -96
+  ],
+  "ch_ant_rooster_adult_a1_02": [
+   1658,
+   0,
+   99,
+   97,
+   -47,
+   -97
+  ],
+  "ch_ant_rooster_adult_a1_03": [
+   1043,
+   0,
+   101,
+   100,
+   -47,
+   -100
+  ],
+  "ch_ant_rooster_adult_a1_04": [
+   849,
+   0,
+   101,
+   102,
+   -47,
+   -102
+  ],
+  "ch_ant_rooster_adult_a1_05": [
+   1457,
+   0,
+   93,
+   98,
+   -47,
+   -98
+  ],
+  "ch_ant_rooster_adult_a1_06": [
+   294,
+   117,
+   93,
+   95,
+   -47,
+   -95
+  ],
+  "ch_ant_rooster_adult_a1_07": [
+   872,
+   117,
+   93,
+   93,
+   -47,
+   -93
+  ],
+  "ch_ant_rooster_adult_a2_00": [
+   1255,
+   0,
+   93,
+   99,
+   -46,
+   -99
+  ],
+  "ch_ant_rooster_adult_a2_01": [
+   572,
+   0,
+   88,
+   110,
+   -44,
+   -111
+  ],
+  "ch_ant_rooster_adult_a2_02": [
+   0,
+   0,
+   88,
+   116,
+   -47,
+   -117
+  ],
+  "ch_ant_rooster_adult_a2_03": [
+   89,
+   0,
+   94,
+   115,
+   -50,
+   -116
+  ],
+  "ch_ant_rooster_adult_a2_04": [
+   478,
+   0,
+   93,
+   111,
+   -48,
+   -111
+  ],
+  "ch_ant_rooster_adult_a2_05": [
+   753,
+   0,
+   95,
+   103,
+   -47,
+   -103
+  ],
+  "ch_ant_rooster_adult_a2_06": [
+   98,
+   117,
+   99,
+   96,
+   -49,
+   -96
+  ],
+  "ch_ant_rooster_adult_a2_07": [
+   729,
+   214,
+   100,
+   89,
+   -51,
+   -89
+  ],
+  "ch_ant_rooster_adult_down_00": [
+   1787,
+   117,
+   97,
+   91,
+   -46,
+   -91
+  ],
+  "ch_ant_rooster_adult_down_01": [
+   830,
+   214,
+   100,
+   89,
+   -48,
+   -88
+  ],
+  "ch_ant_rooster_adult_down_02": [
+   1889,
+   214,
+   109,
+   81,
+   -54,
+   -82
+  ],
+  "ch_ant_rooster_adult_down_03": [
+   0,
+   306,
+   115,
+   67,
+   -57,
+   -66
+  ],
+  "ch_ant_rooster_adult_down_04": [
+   116,
+   306,
+   117,
+   63,
+   -58,
+   -62
+  ],
+  "ch_ant_rooster_adult_down_05": [
+   234,
+   306,
+   116,
+   61,
+   -57,
+   -60
+  ],
+  "ch_ant_rooster_adult_down_06": [
+   351,
+   306,
+   116,
+   61,
+   -57,
+   -60
+  ],
+  "ch_ant_rooster_adult_down_07": [
+   468,
+   306,
+   116,
+   60,
+   -57,
+   -59
+  ],
+  "ch_ant_rooster_adult_el_00": [
+   677,
+   117,
+   98,
+   94,
+   -48,
+   -94
+  ],
+  "ch_ant_rooster_adult_el_01": [
+   1758,
+   0,
+   102,
+   97,
+   -49,
+   -97
+  ],
+  "ch_ant_rooster_adult_el_02": [
+   1551,
+   0,
+   106,
+   98,
+   -53,
+   -99
+  ],
+  "ch_ant_rooster_adult_el_03": [
+   1349,
+   0,
+   107,
+   99,
+   -52,
+   -100
+  ],
+  "ch_ant_rooster_adult_el_04": [
+   1861,
+   0,
+   107,
+   97,
+   -50,
+   -100
+  ],
+  "ch_ant_rooster_adult_el_05": [
+   318,
+   214,
+   96,
+   90,
+   -47,
+   -97
+  ],
+  "ch_ant_rooster_adult_el_06": [
+   1885,
+   117,
+   94,
+   91,
+   -47,
+   -96
+  ],
+  "ch_ant_rooster_adult_el_07": [
+   0,
+   214,
+   93,
+   91,
+   -47,
+   -92
+  ],
+  "ch_ant_rooster_adult_hit_00": [
+   1153,
+   214,
+   96,
+   88,
+   -47,
+   -88
+  ],
+  "ch_ant_rooster_adult_hit_01": [
+   1561,
+   214,
+   99,
+   86,
+   -48,
+   -86
+  ],
+  "ch_ant_rooster_adult_hit_02": [
+   1359,
+   214,
+   94,
+   87,
+   -47,
+   -87
+  ],
+  "ch_ant_rooster_adult_hit_03": [
+   415,
+   214,
+   94,
+   90,
+   -47,
+   -90
+  ],
+  "ch_ant_rooster_adult_idle_00": [
+   388,
+   117,
+   95,
+   95,
+   -47,
+   -95
+  ],
+  "ch_ant_rooster_adult_idle_01": [
+   198,
+   117,
+   95,
+   96,
+   -47,
+   -96
+  ],
+  "ch_ant_rooster_adult_idle_02": [
+   484,
+   117,
+   95,
+   95,
+   -47,
+   -95
+  ],
+  "ch_ant_rooster_adult_idle_03": [
+   966,
+   117,
+   95,
+   93,
+   -47,
+   -93
+  ],
+  "ch_ant_rooster_adult_ult_00": [
+   1661,
+   214,
+   102,
+   86,
+   -34,
+   -54
+  ],
+  "ch_ant_rooster_adult_ult_01": [
+   1454,
+   214,
+   106,
+   87,
+   -34,
+   -54
+  ],
+  "ch_ant_rooster_adult_ult_02": [
+   94,
+   214,
+   96,
+   91,
+   -28,
+   -61
+  ],
+  "ch_ant_rooster_adult_ult_03": [
+   661,
+   0,
+   91,
+   109,
+   -36,
+   -84
+  ],
+  "ch_ant_rooster_adult_ult_04": [
+   184,
+   0,
+   91,
+   115,
+   -36,
+   -98
+  ],
+  "ch_ant_rooster_adult_ult_05": [
+   276,
+   0,
+   100,
+   114,
+   -35,
+   -101
+  ],
+  "ch_ant_rooster_adult_ult_06": [
+   377,
+   0,
+   100,
+   112,
+   -36,
+   -99
+  ],
+  "ch_ant_rooster_adult_ult_07": [
+   1145,
+   0,
+   109,
+   100,
+   -31,
+   -88
+  ],
+  "ch_ant_rooster_adult_ult_08": [
+   931,
+   214,
+   130,
+   89,
+   -48,
+   -61
+  ],
+  "ch_ant_rooster_adult_ult_09": [
+   510,
+   214,
+   127,
+   90,
+   -50,
+   -61
+  ],
+  "ch_ant_rooster_adult_ult_10": [
+   1062,
+   117,
+   124,
+   93,
+   -48,
+   -61
+  ],
+  "ch_ant_rooster_adult_ult_11": [
+   1381,
+   117,
+   124,
+   92,
+   -48,
+   -60
+  ],
+  "ch_ant_rooster_adult_ult_12": [
+   191,
+   214,
+   126,
+   91,
+   -50,
+   -59
+  ],
+  "ch_ant_rooster_adult_ult_13": [
+   1764,
+   214,
+   124,
+   85,
+   -48,
+   -56
+  ],
+  "ch_ant_rooster_adult_ult_14": [
+   1250,
+   214,
+   108,
+   88,
+   -35,
+   -59
+  ],
+  "ch_ant_rooster_adult_ult_15": [
+   951,
+   0,
+   91,
+   101,
+   -34,
+   -76
+  ],
+  "ch_ant_rooster_adult_walk_00": [
+   1506,
+   117,
+   97,
+   92,
+   -47,
+   -92
+  ],
+  "ch_ant_rooster_adult_walk_01": [
+   1187,
+   117,
+   97,
+   93,
+   -44,
+   -93
+  ],
+  "ch_ant_rooster_adult_walk_02": [
+   776,
+   117,
+   95,
+   94,
+   -44,
+   -94
+  ],
+  "ch_ant_rooster_adult_walk_03": [
+   1604,
+   117,
+   90,
+   92,
+   -44,
+   -96
+  ],
+  "ch_ant_rooster_adult_walk_04": [
+   1062,
+   214,
+   90,
+   89,
+   -44,
+   -94
+  ],
+  "ch_ant_rooster_adult_walk_05": [
+   638,
+   214,
+   90,
+   90,
+   -44,
+   -92
+  ],
+  "ch_ant_rooster_adult_walk_06": [
+   1695,
+   117,
+   91,
+   92,
+   -45,
+   -92
+  ],
+  "ch_ant_rooster_adult_walk_07": [
+   1285,
+   117,
+   95,
+   93,
+   -47,
+   -93
+  ]
+ },
+ "frames": [
+  "ch_ant_rooster_adult_a1_00",
+  "ch_ant_rooster_adult_a1_01",
+  "ch_ant_rooster_adult_a1_02",
+  "ch_ant_rooster_adult_a1_03",
+  "ch_ant_rooster_adult_a1_04",
+  "ch_ant_rooster_adult_a1_05",
+  "ch_ant_rooster_adult_a1_06",
+  "ch_ant_rooster_adult_a1_07",
+  "ch_ant_rooster_adult_a2_00",
+  "ch_ant_rooster_adult_a2_01",
+  "ch_ant_rooster_adult_a2_02",
+  "ch_ant_rooster_adult_a2_03",
+  "ch_ant_rooster_adult_a2_04",
+  "ch_ant_rooster_adult_a2_05",
+  "ch_ant_rooster_adult_a2_06",
+  "ch_ant_rooster_adult_a2_07",
+  "ch_ant_rooster_adult_down_00",
+  "ch_ant_rooster_adult_down_01",
+  "ch_ant_rooster_adult_down_02",
+  "ch_ant_rooster_adult_down_03",
+  "ch_ant_rooster_adult_down_04",
+  "ch_ant_rooster_adult_down_05",
+  "ch_ant_rooster_adult_down_06",
+  "ch_ant_rooster_adult_down_07",
+  "ch_ant_rooster_adult_el_00",
+  "ch_ant_rooster_adult_el_01",
+  "ch_ant_rooster_adult_el_02",
+  "ch_ant_rooster_adult_el_03",
+  "ch_ant_rooster_adult_el_04",
+  "ch_ant_rooster_adult_el_05",
+  "ch_ant_rooster_adult_el_06",
+  "ch_ant_rooster_adult_el_07",
+  "ch_ant_rooster_adult_hit_00",
+  "ch_ant_rooster_adult_hit_01",
+  "ch_ant_rooster_adult_hit_02",
+  "ch_ant_rooster_adult_hit_03",
+  "ch_ant_rooster_adult_idle_00",
+  "ch_ant_rooster_adult_idle_01",
+  "ch_ant_rooster_adult_idle_02",
+  "ch_ant_rooster_adult_idle_03",
+  "ch_ant_rooster_adult_ult_00",
+  "ch_ant_rooster_adult_ult_01",
+  "ch_ant_rooster_adult_ult_02",
+  "ch_ant_rooster_adult_ult_03",
+  "ch_ant_rooster_adult_ult_04",
+  "ch_ant_rooster_adult_ult_05",
+  "ch_ant_rooster_adult_ult_06",
+  "ch_ant_rooster_adult_ult_07",
+  "ch_ant_rooster_adult_ult_08",
+  "ch_ant_rooster_adult_ult_09",
+  "ch_ant_rooster_adult_ult_10",
+  "ch_ant_rooster_adult_ult_11",
+  "ch_ant_rooster_adult_ult_12",
+  "ch_ant_rooster_adult_ult_13",
+  "ch_ant_rooster_adult_ult_14",
+  "ch_ant_rooster_adult_ult_15",
+  "ch_ant_rooster_adult_walk_00",
+  "ch_ant_rooster_adult_walk_01",
+  "ch_ant_rooster_adult_walk_02",
+  "ch_ant_rooster_adult_walk_03",
+  "ch_ant_rooster_adult_walk_04",
+  "ch_ant_rooster_adult_walk_05",
+  "ch_ant_rooster_adult_walk_06",
+  "ch_ant_rooster_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_rooster_adult_idle_00",
+  "ch_ant_rooster_adult_idle_01",
+  "ch_ant_rooster_adult_idle_02",
+  "ch_ant_rooster_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 21,
+   "attack": {
+    "frames": [
+     "ch_ant_rooster_adult_a1_00",
+     "ch_ant_rooster_adult_a1_01",
+     "ch_ant_rooster_adult_a1_02",
+     "ch_ant_rooster_adult_a1_03",
+     "ch_ant_rooster_adult_a1_04",
+     "ch_ant_rooster_adult_a1_05",
+     "ch_ant_rooster_adult_a1_06",
+     "ch_ant_rooster_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_rooster_adult_a2_00",
+     "ch_ant_rooster_adult_a2_01",
+     "ch_ant_rooster_adult_a2_02",
+     "ch_ant_rooster_adult_a2_03",
+     "ch_ant_rooster_adult_a2_04",
+     "ch_ant_rooster_adult_a2_05",
+     "ch_ant_rooster_adult_a2_06",
+     "ch_ant_rooster_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_rooster_adult_down_00",
+     "ch_ant_rooster_adult_down_01",
+     "ch_ant_rooster_adult_down_02",
+     "ch_ant_rooster_adult_down_03",
+     "ch_ant_rooster_adult_down_04",
+     "ch_ant_rooster_adult_down_05",
+     "ch_ant_rooster_adult_down_06",
+     "ch_ant_rooster_adult_down_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_rooster_adult_el_00",
+     "ch_ant_rooster_adult_el_01",
+     "ch_ant_rooster_adult_el_02",
+     "ch_ant_rooster_adult_el_03",
+     "ch_ant_rooster_adult_el_04",
+     "ch_ant_rooster_adult_el_05",
+     "ch_ant_rooster_adult_el_06",
+     "ch_ant_rooster_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_rooster_adult_hit_00",
+     "ch_ant_rooster_adult_hit_01",
+     "ch_ant_rooster_adult_hit_02",
+     "ch_ant_rooster_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_rooster_adult_idle_00",
+     "ch_ant_rooster_adult_idle_01",
+     "ch_ant_rooster_adult_idle_02",
+     "ch_ant_rooster_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_rooster_adult_ult_00",
+     "ch_ant_rooster_adult_ult_01",
+     "ch_ant_rooster_adult_ult_02",
+     "ch_ant_rooster_adult_ult_03",
+     "ch_ant_rooster_adult_ult_04",
+     "ch_ant_rooster_adult_ult_05",
+     "ch_ant_rooster_adult_ult_06",
+     "ch_ant_rooster_adult_ult_07",
+     "ch_ant_rooster_adult_ult_08",
+     "ch_ant_rooster_adult_ult_09",
+     "ch_ant_rooster_adult_ult_10",
+     "ch_ant_rooster_adult_ult_11",
+     "ch_ant_rooster_adult_ult_12",
+     "ch_ant_rooster_adult_ult_13",
+     "ch_ant_rooster_adult_ult_14",
+     "ch_ant_rooster_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 8,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.563,
+      "cast"
+     ],
+     [
+      0.573,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_rooster_adult_walk_00",
+     "ch_ant_rooster_adult_walk_01",
+     "ch_ant_rooster_adult_walk_02",
+     "ch_ant_rooster_adult_walk_03",
+     "ch_ant_rooster_adult_walk_04",
+     "ch_ant_rooster_adult_walk_05",
+     "ch_ant_rooster_adult_walk_06",
+     "ch_ant_rooster_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_rooster_adult_down_00",
+     "ch_ant_rooster_adult_down_01",
+     "ch_ant_rooster_adult_down_02",
+     "ch_ant_rooster_adult_down_03",
+     "ch_ant_rooster_adult_down_04",
+     "ch_ant_rooster_adult_down_05",
+     "ch_ant_rooster_adult_down_06",
+     "ch_ant_rooster_adult_down_07",
+     "ch_ant_rooster_adult_down_06",
+     "ch_ant_rooster_adult_down_05",
+     "ch_ant_rooster_adult_down_04",
+     "ch_ant_rooster_adult_down_03",
+     "ch_ant_rooster_adult_down_02",
+     "ch_ant_rooster_adult_down_01",
+     "ch_ant_rooster_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_rooster"
+}

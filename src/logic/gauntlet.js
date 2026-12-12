@@ -2363,12 +2363,13 @@ function endEncounter(state, data, win) {
       state.events.push({ type: 'herb', uid: kid.uid });
     }
   }
+  // 정비로 바뀐 뒤 새 개체의 보정을 계산하되 다음 교전의 진형을 미리 고정하지 않는다.
+  state.phase = 'regroup';
+  refreshMods(state, data);
   // 지면 그 교전은 넘어감(보스는 다시)
   if (win || !spec.boss) state.enc += 1;
   if (state.endless && state.enc >= state.plan.length) state.plan.push(...endlessSegment(state, data, (state.plan.at(-1).seg ?? 0) + 1));   // 다음 스테이지 구간
   state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length);
-  state.phase = 'regroup';
-  refreshMods(state, data);  // 활약상·약초로 자란 동물도 정비 화면부터 보정 적용
   // 노멀에서 지면 보상은 그대로 고름(죽음의 소용돌이 방지), 활약상 성장은 이겼을 때만
   state.offer = rollRewards(state, data);
   state.events.push({ type: 'regroup' });

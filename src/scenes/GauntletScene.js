@@ -1354,7 +1354,16 @@ export default class GauntletScene extends Phaser.Scene {
     this.holdTick(dt);
     if (this.live) { if (dt > 0) liveTick(this, dt); } else if (dt > 0) tickGauntlet(this.state, this.D, dt);
     if (fightNow) this.meterRead();   // 장부 새 줄(사건 처리·마무리 연출보다 먼저 → 마지막 일격까지 들어감)
-    if (this.tut && this.state.phase === 'fight') { this.tutAt('tick'); if ((this.state.clashes ?? []).length) this.tutAt('clash'); }
+    // 튜토리얼 힘싸움(2026-12-12 버그: 문에서 뛰어나오는 중(sortie)에 '힘싸움'을 알리고 멈추면 막대·단추가 안 그려져 못 넘어감)
+    //  → 실제로 누를 막대가 그려진 뒤에만 알림. 그래도 누를 곳이 2초 넘게 없으면 이 단계는 건너뜀(갇히지 않게)
+    if (this.tut && this.state.phase === 'fight') {
+      this.tutAt('tick');
+      if ((this.clashBars ?? []).length) this.tutAt('clash');
+      if (this.tut?.wait === 'cheer') {
+        if ((this.clashBars ?? []).length) this.cheerNoBarAt = null;
+        else if ((this.cheerNoBarAt ??= this.time.now) && this.time.now - this.cheerNoBarAt > 2000) { this.cheerNoBarAt = null; this.tutLearn('cheer', '힘싸움은 다음에 또 와요 · 막대나 발밑 💪를 꾹!'); }
+      }
+    }
     this.drain();
     if (fightNow && this.state.phase !== 'fight') this.meterEnd();
     this.meterWas = this.state.phase === 'fight';

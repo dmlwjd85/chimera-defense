@@ -2,7 +2,7 @@ import { makeRng } from './rng.js';
 import { tickMana, castSpell } from './spells.js';
 import { tickSoul } from './soul.js';
 import { gradeCfg, rollGrade } from './spiritGrade.js';
-import { chimeraCfg, rollChimeraGrade, recordChimeraGrade } from './chimeraGrade.js';
+import { chimeraCfg, rollChimeraGrade, rollSpiritPairGrade, recordChimeraGrade } from './chimeraGrade.js';
 import { pairKey } from './data.js';
 import { summonCost, waveReward, sellPrice, skipGold } from './economy.js';
 import { newRollCtx, rollSummon, advanceRollCtx, ownedSpecies } from './roulette.js';
@@ -314,8 +314,9 @@ export function merge(state, data, fromRef, toRef) {
   if (kind === 'evolve' || kind === 'spirit' || kind === 'gradeUp') inst.white = !!(to.white || (kind === 'gradeUp' && from.white));
   if (kind === 'spirit' && gradeCfg(data)) inst.grade = rollGrade(state, data, to.speciesId, !!(to.white || from.white));   // 신화급 등급 굴림(정·특성·흰 털)
   if (kind === 'chimera' && chimeraCfg(data) && inst.parts) {
-    inst.grade = rollChimeraGrade(state, data, inst.parts);   // 키메라 등급: 재료 두 종의 영물 등급 평균 올림(+1 기회)
-    if (from.stage === 'spirit' && to.stage === 'spirit') inst.grade = Math.max(inst.grade ?? 1, Math.ceil(((+from.grade || 1) + (+to.grade || 1)) / 2));   // 영물끼리: 그 두 영물의 등급 평균 올림 이상
+    inst.grade = from.stage === 'spirit' && to.stage === 'spirit'
+      ? rollSpiritPairGrade(state, data, inst.parts, from.grade, to.grade)   // 영물끼리: 높은 확률로 은하수(2026-12-11)
+      : rollChimeraGrade(state, data, inst.parts);   // 키메라 등급: 재료 두 종의 영물 등급 평균 올림(+1 기회)
     recordChimeraGrade(state, inst.speciesId, inst.grade);
   }
   const unit = makeUnit(state, data, inst);

@@ -9,7 +9,9 @@ import { createGauntlet, autoRun } from '../src/logic/gauntlet.js';
 const BASE = loadData();
 // formation(배치·역할 보너스, 2026-11-29)은 이 비교와 상관없으니 끈 채로: 'raid.json이 비면 raid 도입 전과 같다'만 확인
 // 2026-12-06 모든 동물 필살기(allUlt)도 예전 결과와 견줄 때는 끔
-const noAll = (r) => ({ ...r, config: { ...r.config, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false } } } });
+// 2026-12-11 성장 배수·종 차이 줄이기도 예전 값으로(지문은 그 전 숫자로 찍음)
+const OLD_STAGE = { young: { damage: 1.0, hold: 1.0, status: 1.0 }, teen: { damage: 1.4, hold: 1.25, status: 1.1 }, adult: { damage: 1.8, hold: 1.5, status: 1.25 }, spirit: { damage: 3.2, hold: 2.0, status: 1.5 } };
+const noAll = (r) => ({ ...r, config: { ...r.config, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false } } } });
 const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {

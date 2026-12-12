@@ -15,6 +15,7 @@ export function loadPlanData() {
   delete raw.config.sameSpecies;
   delete raw.config.tempo;
   delete raw.config.difficulty;
+  delete raw.config.speciesSpread;   // 계획서 숫자 그대로(종 차이 줄이기 없이)
   return buildData(raw);
 }
 

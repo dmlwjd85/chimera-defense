@@ -46,7 +46,7 @@
   "merge.spiritConfirm": "영물이 되면 같은 영물끼리 합쳐 등급을 올리거나, 다른 영물과 합쳐 키메라에 도전할 수 있어요. 합칠까요?",
   "merge.gradeUp": "{name} 등급 올리기 → {grade}",
   "merge.gradeUpConfirm": "두 영물이 하나가 되어 한 등급 올라요. 전투에 나가는 수는 한 마리 줄어요.",
-  "merge.spiritPairConfirm": "영물끼리라 키메라 확률이 더 높아요. 실패하면 슬라임이 돼요.",
+  "merge.spiritPairConfirm": "영물끼리라 키메라 확률이 더 높고, 성공하면 {galaxy}% 확률로 은하수 등급! 실패하면 슬라임이 돼요.",
   "merge.chimera": "{name} 탄생 · 🧬 성공 {chance}%",
   "merge.unknown": "??? (모르는 조합)",
   "merge.weakKnown": "슬라임 확정",

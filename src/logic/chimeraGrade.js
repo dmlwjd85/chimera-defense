@@ -86,6 +86,17 @@ export function rollChimeraGrade(state, data, parts) {
   return g;
 }
 
+/** 영물 둘로 만든 키메라가 은하수로 태어날 확률(2026-12-11 "영물로 키메라 만들면 높은 확률로 은하수"). 꺼져 있으면 0 */
+export const spiritGalaxyChance = (data) => (chimeraCfg(data) ? +(chimeraCfg(data).spiritPairGalaxy ?? 0) : 0);
+
+/** 영물 둘 합성 등급: spiritPairGalaxy 확률로 은하수, 아니면 두 영물 등급 평균 올림 이상(기본 굴림과 비교해 큰 쪽) */
+export function rollSpiritPairGrade(state, data, parts, gA, gB) {
+  const base = rollChimeraGrade(state, data, parts) ?? 1;
+  const avg = Math.ceil(((+gA || 1) + (+gB || 1)) / 2);
+  const r = state.rng ? state.rng() : Math.random();
+  return r < spiritGalaxyChance(data) ? GRADE_MAX : Math.max(base, avg);
+}
+
 export function recordChimeraGrade(state, recipeId, g) {
   if (!recipeId || !g) return;
   const f = (state.finds ??= {}); f.chimeraGrades ??= {};

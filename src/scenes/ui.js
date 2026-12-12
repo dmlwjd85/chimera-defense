@@ -61,15 +61,15 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const size = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
   const text = scene.add.text(x, y, label, titleStyle(size, opts.color ?? TXT.main, { align: 'center', strokeThickness: STROKE.text })).setOrigin(0.5).setDepth(depth + 1);
   text.setShadow(0, 2, '#1c1024', 0, true, false);
-  let enabled = true, hover = false, down = false;
+  let enabled = true, hover = false, down = false, ox = 0, oy = 0;   // ox·oy: moveTo로 옮긴 만큼
   const draw = () => {
     g.clear();
     const m = drawButton(g, x0, y0, w, h, enabled ? v : 'off', { hover: hover && enabled, down: down && enabled, r: opts.r ?? RADIUS.md });
-    text.setY(y - m.lip / 2 + m.off);
+    text.setY(y + oy - m.lip / 2 + m.off);
   };
   draw();
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 1);
-  zone.on('pointerover', () => { hover = true; draw(); if (opts.tip) showTip(scene, opts.tip, x, y0 - 8); });
+  zone.on('pointerover', () => { hover = true; draw(); if (opts.tip) showTip(scene, opts.tip, x + ox, y0 + oy - 8); });
   zone.on('pointerout', () => { hover = false; down = false; draw(); hideTip(scene); });
   zone.on('pointerup', () => { if (down) { down = false; draw(); } });
   zone.on('pointerdown', (p, lx, ly, ev) => {
@@ -86,6 +86,10 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
     setEnabled(b) { if (b === enabled) return api; enabled = b; draw(); text.setAlpha(b ? 1 : 0.6); return api; },
     setVariant(nv) { v = nv; draw(); return api; },
     setVisible(b) { g.setVisible(b); zone.setVisible(b); text.setVisible(b); if (b) zone.setInteractive(); else zone.disableInteractive(); return api; },
+    /** 가운데를 (nx, ny)로 옮김 */
+    moveTo(nx, ny) { ox = nx - x; oy = ny - y; g.setPosition(ox, oy); zone.setPosition(nx, ny); text.setX(nx); draw(); return api; },
+    get x() { return x + ox; },
+    get y() { return y + oy; },
     destroy() { g.destroy(); zone.destroy(); text.destroy(); },
   };
   return api;

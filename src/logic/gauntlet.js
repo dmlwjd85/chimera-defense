@@ -2368,6 +2368,7 @@ function endEncounter(state, data, win) {
   if (state.endless && state.enc >= state.plan.length) state.plan.push(...endlessSegment(state, data, (state.plan.at(-1).seg ?? 0) + 1));   // 다음 스테이지 구간
   state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length);
   state.phase = 'regroup';
+  refreshMods(state, data);  // 활약상·약초로 자란 동물도 정비 화면부터 보정 적용
   // 노멀에서 지면 보상은 그대로 고름(죽음의 소용돌이 방지), 활약상 성장은 이겼을 때만
   state.offer = rollRewards(state, data);
   state.events.push({ type: 'regroup' });
@@ -2530,8 +2531,10 @@ export function takeReward(state, data, kind, arg, drop = null) {
     o.taken = 'food';
     if (u.meals < need) { state.events.push({ type: 'reward', kind, uid: u.uid, meal: u.meals, need }); return { ok: true, unit: u, meal: u.meals, need }; }
     const grown = grow(state, data, u);
+    // 새 개체에도 전열·종·유물 보정을 즉시 반영한다.
+    if (state.field.includes(grown)) refreshMods(state, data);
     state.events.push({ type: 'reward', kind, uid: grown.uid, grew: true });
-    return { ok: true, unit: grown };
+    return { ok: true, unit: grown, grew: true };
   }
   if (kind === 'relic') {
     if (!o.relic?.includes(arg)) return fail('notFound');
@@ -2568,6 +2571,7 @@ function grow(state, data, u) {
   const n = prep(makeUnit(state, data, inst));
   if (u.soul) { n.soul = true; n.soulKills = u.soulKills ?? 0; }
   replace(state, u, n);
+  if (state.star === u.uid) state.star = n.uid;
   return n;
 }
 

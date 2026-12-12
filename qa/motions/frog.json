@@ -21,6 +21,11 @@
    "max|h%|": 51.1,
    "foot±": 0
   },
+  "baby_push": {
+   "n": 6,
+   "max|h%|": 51.1,
+   "foot±": 14
+  },
   "baby_walk": {
    "n": 8,
    "max|h%|": 42.2,
@@ -49,6 +54,11 @@
   "teen_idle": {
    "n": 4,
    "max|h%|": 1.6,
+   "foot±": 0
+  },
+  "teen_push": {
+   "n": 6,
+   "max|h%|": 54.7,
    "foot±": 0
   },
   "teen_walk": {
@@ -95,6 +105,11 @@
    "n": 4,
    "max|h%|": 2.6,
    "foot±": 0
+  },
+  "adult_push": {
+   "n": 6,
+   "max|h%|": 43.6,
+   "foot±": 2
   },
   "adult_sweep": {
    "n": 8,
@@ -146,6 +161,11 @@
    "max|h%|": 1.0,
    "foot±": 0
   },
+  "myth_push": {
+   "n": 6,
+   "max|h%|": 3.8,
+   "foot±": 0
+  },
   "myth_sweep": {
    "n": 8,
    "max|h%|": 3.8,
@@ -165,27 +185,27 @@
  "main": {
   "sheet": [
    2048,
-   485
+   559
   ],
   "box": [
    117,
    119
   ],
-  "frames": 136,
+  "frames": 154,
   "colors": 16,
-  "px": 993280
+  "px": 1144832
  },
  "spirit": {
   "sheet": [
    2048,
-   568
+   573
   ],
   "box": [
-   133,
+   143,
    150
   ],
-  "frames": 86,
+  "frames": 92,
   "colors": 16,
-  "px": 1163264
+  "px": 1173504
  }
 }

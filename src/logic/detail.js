@@ -5,6 +5,7 @@ import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
 import { gradeOfUnit, gradeDef, gradePips, gradeCfg } from './spiritGrade.js';
 import { gradeOfChimera, chimeraCfg, chimeraGradeMult } from './chimeraGrade.js';
+import { spHp } from './stats.js';
 
 export const STAGE_LABEL = { young: '어린', teen: '성장기', adult: '성체', spirit: '신화급' };
 export const STYLE_LABEL = {
@@ -128,7 +129,7 @@ export function animalDetail(u, data) {
     } else {
       // 체력은 같은 종 성체와 견줘 보여 줌(2026-11-29 '반딧불을 성체와 비슷한 체력으로'), 공격·필살기는 예전 신화급 대비
       const sp = data.unitById?.[u.speciesId], am = data.config?.stageMult?.adult;
-      const adultHp = sp && am ? Math.round(sp.hp * am.damage) : null;
+      const adultHp = sp && am ? Math.round(spHp(sp, data) * am.damage) : null;
       power = [st.hp && adultHp ? `체력 ${st.hp}(성체 ${adultHp})` : gD.hp !== 1 ? `체력 ${pct(gD.hp) > 0 ? '+' : ''}${pct(gD.hp)}%` : null,
         gD.dmg !== 1 ? `공격 ${pct(gD.dmg) > 0 ? '+' : ''}${pct(gD.dmg)}%` : null,
         gD.ult > 1 ? `필살기 게이지 ${pct(gD.ult)}% 빨리` : gD.ult < 1 ? `필살기 게이지 ${-pct(gD.ult)}% 느리게` : null].filter(Boolean).join(' · ') || '보통 신화급의 힘';

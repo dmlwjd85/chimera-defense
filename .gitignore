@@ -13,3 +13,4 @@ Thumbs.db
 public/assets/art-pack.json
 public/assets/art-pack-m.json
 
+__pycache__/

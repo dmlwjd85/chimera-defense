@@ -1,0 +1,270 @@
+{
+ "note": "기적 키메라 중 동작 시트가 없는 것(2026-12-11 기준): 짝 → [몸 look, 부위 tintOf, 이름]. tools/pixellab/chimera_motion_spec.py가 읽음",
+ "list": {
+  "bear_rooster": [
+   "bear",
+   "rooster",
+   "꼬끼곰"
+  ],
+  "bear_crow": [
+   "bear",
+   "crow",
+   "반짝곰"
+  ],
+  "bear_eagle": [
+   "eagle",
+   "bear",
+   "날곰"
+  ],
+  "bear_frog": [
+   "bear",
+   "frog",
+   "개굴곰"
+  ],
+  "bear_grasshopper": [
+   "bear",
+   "grasshopper",
+   "노래곰"
+  ],
+  "rooster_tiger": [
+   "tiger",
+   "rooster",
+   "범닭"
+  ],
+  "eagle_tiger": [
+   "tiger",
+   "eagle",
+   "날개범"
+  ],
+  "frog_tiger": [
+   "tiger",
+   "frog",
+   "개굴범"
+  ],
+  "grasshopper_tiger": [
+   "tiger",
+   "grasshopper",
+   "풀피리범"
+  ],
+  "ant_tiger": [
+   "tiger",
+   "ant",
+   "범일꾼"
+  ],
+  "fox_rooster": [
+   "fox",
+   "rooster",
+   "닭된여우"
+  ],
+  "eagle_fox": [
+   "eagle",
+   "fox",
+   "하늘여우"
+  ],
+  "fox_frog": [
+   "frog",
+   "fox",
+   "꾀개굴"
+  ],
+  "ant_fox": [
+   "ant",
+   "fox",
+   "부지런여우"
+  ],
+  "rabbit_rooster": [
+   "rabbit",
+   "rooster",
+   "깡총닭"
+  ],
+  "crow_rabbit": [
+   "crow",
+   "rabbit",
+   "까망토"
+  ],
+  "eagle_rabbit": [
+   "eagle",
+   "rabbit",
+   "날개토"
+  ],
+  "frog_rabbit": [
+   "frog",
+   "rabbit",
+   "폴깡이"
+  ],
+  "grasshopper_rabbit": [
+   "rabbit",
+   "grasshopper",
+   "풀피리토"
+  ],
+  "ant_rabbit": [
+   "ant",
+   "rabbit",
+   "부지런토"
+  ],
+  "rooster_wolf": [
+   "wolf",
+   "rooster",
+   "새벽늑대"
+  ],
+  "bighorn_rooster": [
+   "bighorn",
+   "rooster",
+   "뿔볏닭"
+  ],
+  "grasshopper_rooster": [
+   "rooster",
+   "grasshopper",
+   "노래닭"
+  ],
+  "ant_rooster": [
+   "ant",
+   "rooster",
+   "새벽일꾼"
+  ],
+  "dog_rooster": [
+   "dog",
+   "rooster",
+   "멍꼬끼"
+  ],
+  "monkey_rooster": [
+   "monkey",
+   "rooster",
+   "재주닭"
+  ],
+  "bison_crow": [
+   "bison",
+   "crow",
+   "까마소"
+  ],
+  "crow_wolf": [
+   "wolf",
+   "crow",
+   "그림자늑대"
+  ],
+  "bighorn_crow": [
+   "crow",
+   "bighorn",
+   "까망양"
+  ],
+  "crow_frog": [
+   "crow",
+   "frog",
+   "까굴이"
+  ],
+  "crow_grasshopper": [
+   "crow",
+   "grasshopper",
+   "까악가수"
+  ],
+  "ant_crow": [
+   "crow",
+   "ant",
+   "반짝일꾼"
+  ],
+  "crow_monkey": [
+   "crow",
+   "monkey",
+   "까불이"
+  ],
+  "bison_grasshopper": [
+   "bison",
+   "grasshopper",
+   "쿵짝소"
+  ],
+  "ant_bison": [
+   "bison",
+   "ant",
+   "황소개미"
+  ],
+  "eagle_wolf": [
+   "eagle",
+   "wolf",
+   "하늘늑대"
+  ],
+  "frog_wolf": [
+   "wolf",
+   "frog",
+   "달개굴"
+  ],
+  "grasshopper_wolf": [
+   "wolf",
+   "grasshopper",
+   "달밤가수"
+  ],
+  "ant_wolf": [
+   "wolf",
+   "ant",
+   "줄늑대"
+  ],
+  "bighorn_eagle": [
+   "eagle",
+   "bighorn",
+   "구름양"
+  ],
+  "eagle_grasshopper": [
+   "eagle",
+   "grasshopper",
+   "하늘가수"
+  ],
+  "ant_eagle": [
+   "eagle",
+   "ant",
+   "날개미"
+  ],
+  "dog_eagle": [
+   "eagle",
+   "dog",
+   "날멍이"
+  ],
+  "bighorn_frog": [
+   "frog",
+   "bighorn",
+   "뿔개굴"
+  ],
+  "bighorn_grasshopper": [
+   "bighorn",
+   "grasshopper",
+   "음메짱이"
+  ],
+  "ant_bighorn": [
+   "bighorn",
+   "ant",
+   "뿔일꾼"
+  ],
+  "frog_grasshopper": [
+   "frog",
+   "grasshopper",
+   "개굴짱이"
+  ],
+  "ant_frog": [
+   "frog",
+   "ant",
+   "개굴개미"
+  ],
+  "dog_frog": [
+   "frog",
+   "dog",
+   "개굴멍"
+  ],
+  "frog_monkey": [
+   "frog",
+   "monkey",
+   "폴짝숭이"
+  ],
+  "dog_grasshopper": [
+   "dog",
+   "grasshopper",
+   "노래멍"
+  ],
+  "grasshopper_monkey": [
+   "monkey",
+   "grasshopper",
+   "재롱짱이"
+  ],
+  "ant_dog": [
+   "dog",
+   "ant",
+   "여왕멍"
+  ]
+ }
+}

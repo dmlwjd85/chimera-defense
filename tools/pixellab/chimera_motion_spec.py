@@ -65,8 +65,13 @@ KWHO = {'crow_tiger': 'a chibi striped orange tiger with a steel plate on its fo
         'frog_rooster': 'a chibi round orange rooster with a turquoise wing patch and green webbed frog feet'}
 C.update({k: (KWHO[k], 128, v[6], v[7], v[8]) for k, v in K.items()})
 FLY = {k for k, v in S.items() if v[6]}
+# 기적 키메라 53종(2026-12-11): miracle_motion_spec.py 한 곳에서 관리(몸 = look, 부위 = tintOf). 원화 = 게임 정지 그림의 대기 장
+import json as _json, os as _os
+from miracle_motion_spec import who as _mwho, BODY as _MB, FRAMES as _MFR, ult_action as _mult
+MIRACLE = {k: (v[0], v[1]) for k, v in _json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'miracle_list.json')))['list'].items() if k not in C}
+C.update({k: (_mwho(lk, tn), 128, _MB[lk][1], _MB[lk][2], _MB[lk][3]) for k, (lk, tn) in MIRACLE.items()})
 
-FRAMES = {'idle': 4, 'walk': 8, 'a1': 8, 'a2': 8, 'el': 8, 'hit': 4, 'down': 8}
+FRAMES = {'idle': 4, 'walk': 8, 'a1': 8, 'a2': 8, 'el': 8, 'ult': 16, 'hit': 4, 'down': 8}
 LAST = {'idle', 'walk'}
 MOTIONS = ['idle', 'walk', 'a1', 'a2', 'el', 'hit', 'down']
 
@@ -79,6 +84,9 @@ def action(cid, m):
     elif m == 'a1': t = f'{who} {a1}'
     elif m == 'a2': t = f'{who} {a2}'
     elif m == 'el': t = f'{who} {el}'
+    elif m == 'ult':   # 필살기(2026-12-11): 모으기 → 솟구침 → 그 몸다운 마무리 한 방 → 당당한 자세
+        lk = MIRACLE.get(cid, (None,))[0]
+        return _mult(who, _MB[lk][4] if lk else 'strikes down with all its strength') + '. ' + COMMON
     elif m == 'hit': t = f'{who} gets hit: the whole body flinches backward with a pained squint, then recovers to the start pose'
     elif cid in FLY: t = f'{who} gets knocked out of the air, tumbles and falls flat on the ground, eyes shut, lies still'
     else: t = (f'{who} melts and flattens into a jelly puddle with its eyes still on top, lies still' if cid == 'slime' else

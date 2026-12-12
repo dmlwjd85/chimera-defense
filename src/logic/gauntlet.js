@@ -41,7 +41,7 @@ export function gcfg(data) {
   return {
     encounters: 12, startUnits: 3, squadMin: 2, squadMax: 6, timeLimit: 60, healPct: 30, restBackPct: 50, life: 5,
     stagger: 0.15, enemyHp: 20, enemyAtk: 1.5, bossHp: 4, bossAtk: 1, growth: 0.05, atkGrowth: 0.04, squash: 0.55, summonCap: 2, bossBase: 6000, bossTune: { boss_bone: { hp: 0.45, atk: 0.55 } }, minionHp: 0.5, summonerHp: 0.7, bossSquad: 3, healMult: 0.3, hardHp: 1, lossRevive: 80, mvpGrow: true, stageHpPow: 0.5, stageAtkPow: 0.4, zeroAttack: 4, zeroInterval: 1.3,
-    backMelee: 0.5, frontRanged: 0.75, taunt: 2, startStage: 'young', manaRegen: 0.6,
+    backMelee: 0.5, frontRanged: 0.75, supportDmg: 0.6, rangedDmg: 0.8, multCap: 2.2, taunt: 2, startStage: 'young', manaRegen: 0.6,
     hardEssence: 1.5, hardShards: 2, lowStars: 5,
     // 지휘·지구본 찜·무제한 도전·일일 도전(2026-11-28)
     command: { on: true, uses: 2, dur: 6, cd: 2, bonus: 15 }, globeWish: 2,
@@ -103,7 +103,7 @@ export function gcfg(data) {
     tripChance: 0.5, flyEscape: 0.5, tripStun: 1.1, tripHurt: 0.06,
     hunters: ['tiger', 'wolf', 'monkey', 'eagle', 'fox'], interceptors: ['rabbit', 'bighorn', 'ant'], taunters: ['bear', 'bison'],
     enemyDivers: ['fast', 'ghost', 'bat', 'boss_bat'], phasers: ['ghost'], enemyGuards: ['skeleton', 'tough'],
-    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, lineGimmick: { brace: 10, beat: 30, gap: 1.15, gapSharp: 1.3 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
+    temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { on: false /* 2026-12-13 "힘싸움 돕는 기능 없애줘": 꾹 누르기 끔(필살기 줄은 저절로 참) */, rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, lineGimmick: { brace: 10, beat: 30, gap: 1.15, gapSharp: 1.3 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
   };
 }
 
@@ -648,7 +648,7 @@ export function startEncounter(state, data) {
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
-  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
+  state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = g.clashHold?.on === false ? 0 : (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
   for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
@@ -1125,6 +1125,7 @@ export function holdClash(state, uid, data, dt) {
   if (state.phase !== 'fight' || state.charging) return fail('noFight');
   const c = clashOfU(state, uid);
   if (!c) return fail('noClash');
+  if (gcfg(data).clashHold?.on === false) return fail('off');
   if ((state.holdLeft ?? 0) <= 0) return fail('noHold');
   const H = gcfg(data).clashHold ?? {}, d = Math.min(dt, state.holdLeft);
   state.holdLeft -= d; c.held = state.time;
@@ -1551,15 +1552,19 @@ function pickUnitTarget(state, u) {
   }
   // 치고 빠지기: 힘겨루기에 묶이지 않은 적, 뒷줄·약한 적을 노림
   if (st === 'skirm') {
+    // 2026-12-12 "원거리 능력이 없으면 탱커를 같이 뚫어야": 적 탱커가 서 있는 동안 근접 딜러는 뒷줄(원거리·응원)을 그냥은 못 노림.
+    //  뒷줄로 가려면 돌파(사냥 작전 — 빙 돌아 뛰거나 점프, 탱커가 막을 수 있음)·지휘. 우리 쪽으로 넘어온 적은 그대로 칠 수 있음
+    const wallUp = u.stats.range <= 1 && es.some((e) => e.style === 'bruiser');
+    const open = (e) => !wallUp || !(e.style === 'ranged' || e.style === 'support') || (e.deepT ?? 0) > state.time || !!e.advance;
     // 같은 라인과 맞붙음: 같은 라인 적 먼저(없으면 가까운 라인)
-    const reach = es.filter((e) => !e.flying || u.stats.canHitFlying);
+    const reach = es.filter((e) => (!e.flying || u.stats.canHitFlying) && open(e));
     const near = Math.min(...reach.map((e) => laneDist(e.seat, u.seat)));
     const lane = reach.filter((e) => laneDist(e.seat, u.seat) === near);
     if (lane.length && state.rng() < 0.75) { const loose0 = lane.filter((e) => !clashOfE(state, e.eid)); const p0 = loose0.length ? loose0 : lane; return state.rng() < 0.55 ? lowest(p0) : p0[Math.floor(state.rng() * p0.length)]; }
-    const loose = es.filter((e) => !clashOfE(state, e.eid) && (!e.flying || u.stats.canHitFlying));
+    const loose = es.filter((e) => !clashOfE(state, e.eid) && (!e.flying || u.stats.canHitFlying) && open(e));
     // 떼어 내기: 2대1로 끼어든 적을 먼저
     const gang = es.filter((e) => (state.clashes ?? []).some((c) => c.helpers.includes(e.eid)));
-    const pool = loose.length ? loose : gang.length ? gang : es;
+    const pool = loose.length ? loose : gang.length ? gang : reach.length ? reach : es;
     return state.rng() < 0.55 ? lowest(pool) : pool[Math.floor(state.rng() * pool.length)];
   }
   if (u.stats.range > 1) {
@@ -1743,8 +1748,13 @@ function unitAct(state, data, u, g) {
   mult *= 1 + buffSum(state, 'dmg') / 100;
   if (u.stance === 'deal') mult *= nativeStance(u) === 'deal' ? 1.35 : 1.25;
   if (t.curseLeft > 0) mult *= 1.2;
+  // 역할별 화력(2026-12-13 "서포터는 약한 원거리 공격과 버프·회복에 집중, 원거리 딜러 공격력은 줄여"): 응원꾼 ×supportDmg, 원거리 딜러 ×rangedDmg
+  //  (초당 피해 기준: 근접 딜러 평균 117 · 원거리 79→63 · 응원 54→32 — 위험을 지고 탱커를 뚫는 근접이 가장 셈)
+  if (st === 'support') mult *= g.supportDmg ?? 0.6;
+  else if (st === 'ranged' && !melee) mult *= g.rangedDmg ?? 0.8;
   // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
   if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
+  mult = Math.min(mult, g.multCap ?? 2.2);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 2.2배까지 — 피해 부풀기 막기)
   const base = hitDamage(state, u, t) * mult;
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
@@ -1805,7 +1815,9 @@ function unitAct(state, data, u, g) {
   }
   // 우리 돌파: 적 후열을 노렸을 때 적 브루저가 막을 수 있음(무리 성향에 따라, 넋 없음). 막으면 그 브루저가 맞고 힘싸움을 우리가 밀어붙임
   const dived = u.diveMark?.eid === t.eid; u.diveMark = null;
-  if (dived && (t.style === 'ranged' || t.style === 'support')) {
+  // 예고 없이 돌아 들어감(지휘로 뒷줄을 찍었을 때 등, 2026-12-12): 근접 딜러가 탱커 줄 뒤를 치러 가면 똑같이 막힐 수 있음(급소 보너스는 없음)
+  const sneak = !dived && melee && st === 'skirm' && !((t.deepT ?? 0) > state.time) && !t.advance && state.enemies.some((x) => aliveE(x) && x.style === 'bruiser' && x !== t);
+  if ((dived || sneak) && (t.style === 'ranged' || t.style === 'support')) {
     // 빈 라인(2026-11-27): 적이 비워 둔 라인으로 파고들면 막기·낚아채기를 반쯤 피하지만, 옆 라인 적에게 옆구리를 맞음(매복)
     const lg = gcfg(data).lineup ?? {}, openE = emptyLanes(state, 'e').has(laneOf(u.seat));
     if (openE) { flankHit(state, data, 'e', u, laneOf(u.seat)); if (!aliveU(u)) return; }
@@ -1828,12 +1840,14 @@ function unitAct(state, data, u, g) {
       return;
     }
     }
+    if (dived) {
     // 뚫었다: 급소 공격(피해 ↑) + 잠깐 기절(응원·사격이 멈춤)
     for (const h of hits) if (h[0] === t) h[1] *= g.diveBonus * (1 + (eco(state, data, 'diveBonus') ?? 0) / 100);
     t.stunLeft = Math.max(t.stunLeft ?? 0, g.diveStun); t.gauge = 0;
     // 위험 부담 ②: 뚫고 들어간 딜러는 잠깐 적진 깊숙이(집중 공격, 받는 피해 +)
     u.deepT = state.time + g.deepT; u.deepEid = t.eid;
     dstat(state, 'uBreach'); state.events.push({ type: 'breach', side: 'u', uid: u.uid, eid: t.eid, deep: true, mv: diveMove(u, g) });
+    }
   }
   // 적 돌격대도 요리조리: 맞붙지 않았으면 평타를 가끔 피함
   if ((move === 'a1' || move === 'a2') && t.style === 'skirm' && !clashOfE(state, t.eid) && state.rng() < g.dodge) {

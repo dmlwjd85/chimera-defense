@@ -22,20 +22,24 @@ export function legacyOut(k, a = 0.28, b = 0.7) {
  * dx·dy(px)만큼 달려갔다 돌아오는 시간표.
  * 반환: { t, dur, dx, dy, arrive, leave } — arrive/leave는 dur 대비 비율(0~1)
  */
-export function dashPlan(dx, dy) {
-  const dist = Math.hypot(dx ?? 0, dy ?? 0);
-  const arrive = Math.max(DASH_MIN_ARRIVE, dist / DASH_MAX_SPEED);
-  const leave = Math.max(DASH_MIN_ARRIVE, dist / DASH_MAX_SPEED);
+export function dashPlan(dx, dy, opt = {}) {
+  // opt.bow(px): 옆으로 빙 돌아가는 길(탱커 줄을 피해 돌아 뛰기) · opt.lift(px): 점프(뛰어넘는 종만) · opt.speed: 달리기 빠르기
+  const bow = opt.bow ?? 0, lift = opt.lift ?? 0;
+  const dist = Math.hypot(dx ?? 0, dy ?? 0) * (bow ? 1 + Math.min(0.5, Math.abs(bow) / 260) : 1);
+  const sp = opt.speed ?? DASH_MAX_SPEED;
+  const arrive = Math.max(DASH_MIN_ARRIVE, dist / sp);
+  const leave = Math.max(DASH_MIN_ARRIVE, dist / sp);
   const dur = arrive + DASH_HOLD + leave;
-  return { t: 0, dur, dx: dx ?? 0, dy: dy ?? 0, arrive: arrive / dur, leave: (arrive + DASH_HOLD) / dur };
+  return { t: 0, dur, dx: dx ?? 0, dy: dy ?? 0, arrive: arrive / dur, leave: (arrive + DASH_HOLD) / dur, bow, lift };
 }
 
-/** 진행 k(0~1 = t/dur)에서 본래 자리 대비 오프셋. back이면 돌아오는 중 */
+/** 진행 k(0~1 = t/dur)에서 본래 자리 대비 오프셋. back이면 돌아오는 중.
+ *  돌아올 때도 달려서 옴(깡충 뛰는 건 점프하는 종만 — lift) */
 export function dashOffset(dash, k) {
   const a = dash.arrive ?? 0.28, b = dash.leave ?? 0.7;
   const out = k < a ? smooth(k / a) : k < b ? 1 : 1 - smooth((k - b) / (1 - b));
-  const hop = k > b && k < 1 ? Math.sin(((k - b) / (1 - b)) * Math.PI) * 26 : 0;
-  return { ox: dash.dx * out, oy: dash.dy * out - hop, back: k > b, out };
+  const side = Math.sin(out * Math.PI);   // 가는 길·오는 길 가운데에서 가장 큼, 닿은 자리·제자리에서는 0
+  return { ox: dash.dx * out, oy: dash.dy * out + (dash.bow ?? 0) * side - (dash.lift ?? 0) * side, back: k > b, out };
 }
 
 /** 60프레임으로 걸어 가며 숫자로 재기(재현·시험용). formula: 'plan' | 'legacy' */

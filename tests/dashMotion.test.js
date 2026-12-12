@@ -53,3 +53,17 @@ test('legacyOut은 예전 장면 공식과 같음(0.27초 닿음·0.7부터 돌�
   const old = (k) => (k < 0.28 ? 1 - Math.pow(1 - k / 0.28, 3) : k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3);
   for (const k of [0, 0.1, 0.28, 0.5, 0.7, 0.85, 1]) assert.ok(Math.abs(legacyOut(k) - old(k)) < 1e-12, String(k));
 });
+
+// 2026-12-12 순간이동 없음: 돌아 뛰기(bow)·점프(lift)는 가는 길 가운데에서만, 닿은 자리·제자리에서는 0. 돌아올 때 깡충 뛰지 않음
+test('dashPlan: 빙 돌아가는 길은 더 오래 걸리고 닿은 자리에서는 굽이가 0', async () => {
+  const { dashPlan, dashOffset, DASH_MAX_SPEED } = await import('../src/logic/dashMotion.js');
+  const straight = dashPlan(400, 0), around = dashPlan(400, 0, { bow: 88 }), jump = dashPlan(400, 0, { lift: 84 });
+  assert.ok(around.dur > straight.dur);
+  assert.ok(Math.abs(dashOffset(around, (around.arrive + around.leave) / 2).oy) < 1e-6);
+  assert.ok(dashOffset(around, around.arrive / 2).oy > 40);
+  assert.ok(dashOffset(jump, jump.arrive / 2).oy < -40);
+  // 곧은 길: 돌아올 때도 땅에 붙어 달림
+  for (let k = 0; k <= 1; k += 0.02) assert.ok(Math.abs(dashOffset(straight, k).oy) < 1e-6);
+  // 평균 속도는 한도 안
+  assert.ok(400 / (straight.arrive * straight.dur) <= DASH_MAX_SPEED + 1);
+});

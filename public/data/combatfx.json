@@ -93,8 +93,15 @@
     "mana": "🔮",
     "snare": "🪤",
     "stun": "💫",
-    "push": "↩"
+    "push": "↩",
+    "mark": "🎯",
+    "charm": "💗",
+    "deep": "⚠",
+    "sup": "⛓",
+    "pin": "✋"
   },
+  "statusWords": {"atk": "공격 ▲", "haste": "빨라짐 ▲", "shield": "보호막", "poison": "독", "burn": "불", "slow": "느려짐", "curse": "저주", "stun": "기절", "snare": "덫", "push": "밀려남", "mark": "약점"},
+  "causeIcons": {"clash": "💪", "clashUlt": "💪", "flank": "↯", "thorns": "🌵", "trip": "💫", "snatch": "🪝", "charge": "🐗", "rout": "💥", "swallow": "🐸", "guard": "🛡", "eguard": "🛡", "intercept": "⚔"},
   "iconEvery": 0.2,
   "bubbleGap": 900,
   "finale": {

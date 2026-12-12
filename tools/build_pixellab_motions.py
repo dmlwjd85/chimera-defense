@@ -24,7 +24,8 @@ STAGE_OF = {'baby': 'young', 'teen': 'teen', 'adult': 'adult', 'myth': 'spirit'}
 CLIP = {'idle': ('idle', 0.16), 'walk': ('move', 0.085), 'a1': ('attack', 0.065), 'a2': ('attack2', 0.065),
         'el': ('skill', 0.07), 'ult': ('ult', 0.07), 'hit': ('hit', 0.06), 'down': ('down', 0.08),
         # 돌파·막기(2026-11-27, tools/pixellab/intercept_spec.py): 점프 · 막아서기 · 다리걸기 · 발목잡기
-        'leap': ('leap', 0.07), 'block': ('block', 0.075), 'sweep': ('sweep', 0.065), 'grab': ('grab', 0.07)}
+        'leap': ('leap', 0.07), 'block': ('block', 0.075), 'sweep': ('sweep', 0.065), 'grab': ('grab', 0.07),
+        'push': ('push', 0.11)}   # 힘싸움 밀기(2026-12-13, 반복)
 ATTACKS = {'a1', 'a2', 'el', 'ult'}
 FLYERS = {'eagle', 'crow'}
 MIN_BLOB = 14   # 이보다 작은 떨어진 덩어리는 지움(외딴 점·찌꺼기)
@@ -156,6 +157,7 @@ def build(sp):
                 ims = [clean(Image.open(f), pfn) for f in fs]
                 if st == 'myth': ims = [recolor(im, sp) for im in ims]
                 if not ims: continue
+                if m == 'push' and len(ims) >= 7: ims = ims[2:6] + [ims[4], ims[3]]   # 밀기: 일어서고 앉는 앞뒤 장은 빼고 미는 장만 오가며 반복
                 if m == 'down':   # 가장 낮게 누운 장까지만 쓰고 거기서 멈춤(다시 일어서는 장 버림)
                     hs = [(im.getbbox() or (0, 0, 0, 0))[3] - (im.getbbox() or (0, 0, 0, 0))[1] for im in ims]
                     ims = ims[:hs.index(min(hs)) + 1]
@@ -166,7 +168,7 @@ def build(sp):
                     q.append({'h%': round(100 * (h - ref_h) / ref_h, 1), 'foot': bb[3] - 1 - foot_c})
                     frames.append((f'{sp}_{st}_{m}_{i:02d}', im, st, anchor_c, foot_c))
                 clip = {'frames': [f'{sp}_{st}_{m}_{i:02d}' for i in range(len(ims))], 'durs': [dur] * len(ims)}
-                if m in ('idle', 'walk'): clip['loop'] = True
+                if m in ('idle', 'walk', 'push'): clip['loop'] = True
                 if m == 'down':
                     clip['stay'] = True
                     # 다시 뽑아도 눕지 않고 주저앉는 데서 끝난 것(대기 키의 80%보다 높음)은 코드로 살짝 가라앉혀 쓰러진 느낌을 보탬

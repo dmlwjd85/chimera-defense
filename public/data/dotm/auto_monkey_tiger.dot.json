@@ -3,8 +3,8 @@
  "species": "auto_monkey_tiger",
  "sheet": "dot-m-auto_monkey_tiger",
  "file": "assets/dotm/auto_monkey_tiger.png",
- "frameW": 111,
- "frameH": 113,
+ "frameW": 121,
+ "frameH": 144,
  "foot": 110,
  "cols": 1,
  "anchorX": 54,
@@ -28,23 +28,23 @@
  ],
  "rects": {
   "ch_monkey_tiger_adult_a1_00": [
-   1018,
-   97,
+   101,
+   189,
    100,
    77,
    -50,
    -77
   ],
   "ch_monkey_tiger_adult_a1_01": [
-   1614,
-   0,
+   605,
+   107,
    101,
    79,
    -51,
    -80
   ],
   "ch_monkey_tiger_adult_a1_02": [
-   796,
+   1664,
    0,
    105,
    81,
@@ -52,7 +52,7 @@
    -82
   ],
   "ch_monkey_tiger_adult_a1_03": [
-   578,
+   1446,
    0,
    108,
    82,
@@ -60,7 +60,7 @@
    -82
   ],
   "ch_monkey_tiger_adult_a1_04": [
-   687,
+   1555,
    0,
    108,
    82,
@@ -68,7 +68,7 @@
    -82
   ],
   "ch_monkey_tiger_adult_a1_05": [
-   902,
+   1770,
    0,
    102,
    81,
@@ -76,39 +76,39 @@
    -81
   ],
   "ch_monkey_tiger_adult_a1_06": [
-   1716,
-   0,
+   707,
+   107,
    100,
    79,
    -50,
    -80
   ],
   "ch_monkey_tiger_adult_a1_07": [
-   0,
-   97,
+   1013,
+   107,
    100,
    78,
    -50,
    -78
   ],
   "ch_monkey_tiger_adult_a2_00": [
-   1119,
-   97,
+   202,
+   189,
    102,
    77,
    -50,
    -77
   ],
   "ch_monkey_tiger_adult_a2_01": [
-   101,
-   97,
+   1114,
+   107,
    104,
    78,
    -52,
    -79
   ],
   "ch_monkey_tiger_adult_a2_02": [
-   1005,
+   1873,
    0,
    102,
    81,
@@ -116,103 +116,103 @@
    -91
   ],
   "ch_monkey_tiger_adult_a2_03": [
-   1108,
    0,
+   107,
    101,
    81,
    -52,
    -97
   ],
   "ch_monkey_tiger_adult_a2_04": [
-   1633,
-   97,
+   915,
+   189,
    101,
    75,
    -51,
    -89
   ],
   "ch_monkey_tiger_adult_a2_05": [
-   1222,
-   97,
+   305,
+   189,
    102,
    77,
    -50,
    -77
   ],
   "ch_monkey_tiger_adult_a2_06": [
-   1735,
-   97,
+   1017,
+   189,
    100,
    75,
    -49,
    -75
   ],
   "ch_monkey_tiger_adult_a2_07": [
-   206,
-   97,
+   1219,
+   107,
    99,
    78,
    -49,
    -78
   ],
   "ch_monkey_tiger_adult_down_00": [
-   1325,
-   97,
+   408,
+   189,
    103,
    77,
    -51,
    -76
   ],
   "ch_monkey_tiger_adult_down_01": [
-   0,
-   176,
+   1324,
+   189,
    107,
    74,
    -53,
    -73
   ],
   "ch_monkey_tiger_adult_down_02": [
-   318,
-   176,
+   1737,
+   189,
    102,
    64,
    -46,
    -65
   ],
   "ch_monkey_tiger_adult_down_03": [
-   421,
-   176,
+   1840,
+   189,
    104,
    55,
    -48,
    -55
   ],
   "ch_monkey_tiger_adult_down_04": [
-   526,
-   176,
+   0,
+   268,
    106,
    52,
    -50,
    -52
   ],
   "ch_monkey_tiger_adult_down_05": [
-   633,
-   176,
+   107,
+   268,
    110,
    50,
    -53,
    -50
   ],
   "ch_monkey_tiger_adult_el_00": [
-   1429,
-   97,
+   512,
+   189,
    100,
    76,
    -50,
    -77
   ],
   "ch_monkey_tiger_adult_el_01": [
-   479,
+   1149,
    0,
    98,
    87,
@@ -220,7 +220,7 @@
    -90
   ],
   "ch_monkey_tiger_adult_el_02": [
-   189,
+   766,
    0,
    95,
    94,
@@ -228,7 +228,7 @@
    -103
   ],
   "ch_monkey_tiger_adult_el_03": [
-   285,
+   862,
    0,
    94,
    94,
@@ -236,7 +236,7 @@
    -108
   ],
   "ch_monkey_tiger_adult_el_04": [
-   0,
+   480,
    0,
    94,
    96,
@@ -244,7 +244,7 @@
    -111
   ],
   "ch_monkey_tiger_adult_el_05": [
-   95,
+   575,
    0,
    93,
    95,
@@ -252,7 +252,7 @@
    -104
   ],
   "ch_monkey_tiger_adult_el_06": [
-   380,
+   1050,
    0,
    98,
    88,
@@ -260,136 +260,256 @@
    -91
   ],
   "ch_monkey_tiger_adult_el_07": [
-   306,
-   97,
+   1319,
+   107,
    101,
    78,
    -50,
    -78
   ],
   "ch_monkey_tiger_adult_hit_00": [
-   1836,
-   97,
+   1118,
+   189,
    104,
    75,
    -52,
    -75
   ],
   "ch_monkey_tiger_adult_hit_01": [
-   213,
-   176,
+   1632,
+   189,
    104,
    72,
    -52,
    -72
   ],
   "ch_monkey_tiger_adult_hit_02": [
-   108,
-   176,
+   1432,
+   189,
    104,
    74,
    -52,
    -74
   ],
   "ch_monkey_tiger_adult_hit_03": [
-   1530,
-   97,
+   613,
+   189,
    102,
    76,
    -52,
    -76
   ],
   "ch_monkey_tiger_adult_idle_00": [
-   408,
-   97,
+   1421,
+   107,
    100,
    78,
    -50,
    -78
   ],
   "ch_monkey_tiger_adult_idle_01": [
-   1312,
-   0,
+   204,
+   107,
    99,
    80,
    -49,
    -80
   ],
   "ch_monkey_tiger_adult_idle_02": [
-   1412,
-   0,
+   304,
+   107,
    99,
    80,
    -49,
    -80
   ],
   "ch_monkey_tiger_adult_idle_03": [
-   509,
-   97,
+   1522,
+   107,
    100,
    78,
    -50,
    -78
   ],
+  "ch_monkey_tiger_adult_ult_00": [
+   1223,
+   189,
+   100,
+   75,
+   -33,
+   -43
+  ],
+  "ch_monkey_tiger_adult_ult_01": [
+   404,
+   107,
+   98,
+   80,
+   -34,
+   -49
+  ],
+  "ch_monkey_tiger_adult_ult_02": [
+   1248,
+   0,
+   95,
+   86,
+   -36,
+   -55
+  ],
+  "ch_monkey_tiger_adult_ult_03": [
+   0,
+   0,
+   91,
+   106,
+   -42,
+   -81
+  ],
+  "ch_monkey_tiger_adult_ult_04": [
+   188,
+   0,
+   98,
+   99,
+   -43,
+   -87
+  ],
+  "ch_monkey_tiger_adult_ult_05": [
+   287,
+   0,
+   95,
+   99,
+   -43,
+   -96
+  ],
+  "ch_monkey_tiger_adult_ult_06": [
+   92,
+   0,
+   95,
+   105,
+   -40,
+   -99
+  ],
+  "ch_monkey_tiger_adult_ult_07": [
+   383,
+   0,
+   96,
+   99,
+   -37,
+   -88
+  ],
+  "ch_monkey_tiger_adult_ult_08": [
+   957,
+   0,
+   92,
+   90,
+   -26,
+   -59
+  ],
+  "ch_monkey_tiger_adult_ult_09": [
+   1623,
+   107,
+   94,
+   78,
+   -27,
+   -46
+  ],
+  "ch_monkey_tiger_adult_ult_10": [
+   1537,
+   189,
+   94,
+   74,
+   -27,
+   -42
+  ],
+  "ch_monkey_tiger_adult_ult_11": [
+   716,
+   189,
+   96,
+   76,
+   -29,
+   -44
+  ],
+  "ch_monkey_tiger_adult_ult_12": [
+   813,
+   189,
+   101,
+   76,
+   -35,
+   -44
+  ],
+  "ch_monkey_tiger_adult_ult_13": [
+   1344,
+   0,
+   101,
+   83,
+   -39,
+   -52
+  ],
+  "ch_monkey_tiger_adult_ult_14": [
+   669,
+   0,
+   96,
+   95,
+   -42,
+   -64
+  ],
   "ch_monkey_tiger_adult_walk_00": [
-   610,
-   97,
+   1718,
+   107,
    100,
    78,
    -50,
    -79
   ],
   "ch_monkey_tiger_adult_walk_01": [
-   1817,
-   0,
+   808,
+   107,
    101,
    79,
    -51,
    -81
   ],
   "ch_monkey_tiger_adult_walk_02": [
-   711,
-   97,
+   1819,
+   107,
    102,
    78,
    -52,
    -80
   ],
   "ch_monkey_tiger_adult_walk_03": [
-   814,
-   97,
+   1922,
+   107,
    102,
    78,
    -52,
    -78
   ],
   "ch_monkey_tiger_adult_walk_04": [
-   1919,
-   0,
+   910,
+   107,
    102,
    79,
    -52,
    -79
   ],
   "ch_monkey_tiger_adult_walk_05": [
-   1210,
-   0,
+   102,
+   107,
    101,
    81,
    -51,
    -81
   ],
   "ch_monkey_tiger_adult_walk_06": [
-   1512,
-   0,
+   503,
+   107,
    101,
    80,
    -51,
    -80
   ],
   "ch_monkey_tiger_adult_walk_07": [
-   917,
-   97,
+   0,
+   189,
    100,
    78,
    -50,
@@ -435,6 +555,21 @@
   "ch_monkey_tiger_adult_idle_01",
   "ch_monkey_tiger_adult_idle_02",
   "ch_monkey_tiger_adult_idle_03",
+  "ch_monkey_tiger_adult_ult_00",
+  "ch_monkey_tiger_adult_ult_01",
+  "ch_monkey_tiger_adult_ult_02",
+  "ch_monkey_tiger_adult_ult_03",
+  "ch_monkey_tiger_adult_ult_04",
+  "ch_monkey_tiger_adult_ult_05",
+  "ch_monkey_tiger_adult_ult_06",
+  "ch_monkey_tiger_adult_ult_07",
+  "ch_monkey_tiger_adult_ult_08",
+  "ch_monkey_tiger_adult_ult_09",
+  "ch_monkey_tiger_adult_ult_10",
+  "ch_monkey_tiger_adult_ult_11",
+  "ch_monkey_tiger_adult_ult_12",
+  "ch_monkey_tiger_adult_ult_13",
+  "ch_monkey_tiger_adult_ult_14",
   "ch_monkey_tiger_adult_walk_00",
   "ch_monkey_tiger_adult_walk_01",
   "ch_monkey_tiger_adult_walk_02",
@@ -604,6 +739,56 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_monkey_tiger_adult_ult_00",
+     "ch_monkey_tiger_adult_ult_01",
+     "ch_monkey_tiger_adult_ult_02",
+     "ch_monkey_tiger_adult_ult_03",
+     "ch_monkey_tiger_adult_ult_04",
+     "ch_monkey_tiger_adult_ult_05",
+     "ch_monkey_tiger_adult_ult_06",
+     "ch_monkey_tiger_adult_ult_07",
+     "ch_monkey_tiger_adult_ult_08",
+     "ch_monkey_tiger_adult_ult_09",
+     "ch_monkey_tiger_adult_ult_10",
+     "ch_monkey_tiger_adult_ult_11",
+     "ch_monkey_tiger_adult_ult_12",
+     "ch_monkey_tiger_adult_ult_13",
+     "ch_monkey_tiger_adult_ult_14"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 6,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.437,
+      "cast"
+     ],
+     [
+      0.447,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

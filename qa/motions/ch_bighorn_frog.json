@@ -1,0 +1,58 @@
+{
+ "species": "ch_bighorn_frog",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 6.2,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 13.5,
+   "foot±": 9
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 28.1,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 16.7,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 3,
+   "max|h%|": 10.4,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 0.0,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 36.5,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.0,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   420
+  ],
+  "box": [
+   140,
+   148
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 860160
+ }
+}

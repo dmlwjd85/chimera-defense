@@ -3,9 +3,9 @@
  "species": "auto_bighorn_tiger",
  "sheet": "dot-m-auto_bighorn_tiger",
  "file": "assets/dotm/auto_bighorn_tiger.png",
- "frameW": 114,
- "frameH": 99,
- "foot": 97,
+ "frameW": 131,
+ "frameH": 148,
+ "foot": 114,
  "cols": 1,
  "anchorX": 58,
  "palette": [
@@ -28,23 +28,23 @@
  ],
  "rects": {
   "ch_bighorn_tiger_adult_a1_00": [
-   216,
-   180,
+   1725,
+   212,
    108,
    75,
    -54,
    -75
   ],
   "ch_bighorn_tiger_adult_a1_01": [
-   0,
-   180,
+   1190,
+   212,
    102,
    78,
    -50,
    -79
   ],
   "ch_bighorn_tiger_adult_a1_02": [
-   102,
+   956,
    0,
    100,
    93,
@@ -52,7 +52,7 @@
    -94
   ],
   "ch_bighorn_tiger_adult_a1_03": [
-   0,
+   854,
    0,
    101,
    97,
@@ -60,7 +60,7 @@
    -98
   ],
   "ch_bighorn_tiger_adult_a1_04": [
-   203,
+   1166,
    0,
    108,
    90,
@@ -68,7 +68,7 @@
    -91
   ],
   "ch_bighorn_tiger_adult_a1_05": [
-   628,
+   1701,
    0,
    108,
    85,
@@ -76,151 +76,151 @@
    -86
   ],
   "ch_bighorn_tiger_adult_a1_06": [
-   957,
-   0,
+   223,
+   128,
    108,
    82,
    -55,
    -83
   ],
   "ch_bighorn_tiger_adult_a1_07": [
-   1619,
-   0,
+   885,
+   128,
    107,
    81,
    -53,
    -81
   ],
   "ch_bighorn_tiger_adult_a2_00": [
-   1529,
-   98,
+   764,
+   212,
    107,
    79,
    -53,
    -79
   ],
   "ch_bighorn_tiger_adult_a2_01": [
-   1637,
-   98,
+   872,
+   212,
    106,
    79,
    -52,
    -79
   ],
   "ch_bighorn_tiger_adult_a2_02": [
-   1744,
-   98,
+   979,
+   212,
    104,
    79,
    -49,
    -80
   ],
   "ch_bighorn_tiger_adult_a2_03": [
-   1849,
-   98,
+   1084,
+   212,
    105,
    79,
    -49,
    -80
   ],
   "ch_bighorn_tiger_adult_a2_04": [
-   765,
-   98,
+   0,
+   212,
    107,
    80,
    -52,
    -81
   ],
   "ch_bighorn_tiger_adult_a2_05": [
-   1066,
-   0,
+   332,
+   128,
    112,
    82,
    -56,
    -83
   ],
   "ch_bighorn_tiger_adult_a2_06": [
-   1179,
-   0,
+   445,
+   128,
    113,
    82,
    -58,
    -83
   ],
   "ch_bighorn_tiger_adult_a2_07": [
-   1727,
-   0,
+   993,
+   128,
    108,
    81,
    -54,
    -81
   ],
   "ch_bighorn_tiger_adult_down_00": [
-   1836,
-   0,
+   1102,
+   128,
    110,
    81,
    -56,
    -81
   ],
   "ch_bighorn_tiger_adult_down_01": [
-   103,
-   180,
+   1293,
+   212,
    112,
    77,
    -58,
    -77
   ],
   "ch_bighorn_tiger_adult_down_02": [
-   537,
-   180,
+   103,
+   293,
    109,
    64,
    -54,
    -64
   ],
   "ch_bighorn_tiger_adult_down_03": [
-   756,
-   180,
+   322,
+   293,
    109,
    52,
    -54,
    -52
   ],
   "ch_bighorn_tiger_adult_down_04": [
-   866,
-   180,
+   432,
+   293,
    108,
    50,
    -53,
    -50
   ],
   "ch_bighorn_tiger_adult_down_05": [
-   975,
-   180,
+   541,
+   293,
    108,
    48,
    -53,
    -48
   ],
   "ch_bighorn_tiger_adult_el_00": [
-   873,
-   98,
+   108,
+   212,
    109,
    80,
    -55,
    -80
   ],
   "ch_bighorn_tiger_adult_el_01": [
-   847,
    0,
+   128,
    109,
    83,
    -57,
    -84
   ],
   "ch_bighorn_tiger_adult_el_02": [
-   417,
+   1380,
    0,
    104,
    87,
@@ -228,7 +228,7 @@
    -88
   ],
   "ch_bighorn_tiger_adult_el_03": [
-   312,
+   1275,
    0,
    104,
    89,
@@ -236,7 +236,7 @@
    -90
   ],
   "ch_bighorn_tiger_adult_el_04": [
-   522,
+   1485,
    0,
    105,
    87,
@@ -244,7 +244,7 @@
    -88
   ],
   "ch_bighorn_tiger_adult_el_05": [
-   737,
+   1921,
    0,
    109,
    84,
@@ -252,144 +252,272 @@
    -85
   ],
   "ch_bighorn_tiger_adult_el_06": [
-   1293,
-   0,
+   559,
+   128,
    110,
    82,
    -56,
    -83
   ],
   "ch_bighorn_tiger_adult_el_07": [
-   0,
-   98,
+   1213,
+   128,
    109,
    81,
    -55,
    -81
   ],
   "ch_bighorn_tiger_adult_hit_00": [
-   434,
-   180,
+   0,
+   293,
    102,
    71,
    -49,
    -78
   ],
   "ch_bighorn_tiger_adult_hit_01": [
-   647,
-   180,
+   213,
+   293,
    108,
    60,
    -55,
    -76
   ],
   "ch_bighorn_tiger_adult_hit_02": [
-   325,
-   180,
+   1834,
+   212,
    108,
    74,
    -55,
    -81
   ],
   "ch_bighorn_tiger_adult_hit_03": [
-   110,
-   98,
+   1323,
+   128,
    109,
    81,
    -56,
    -81
   ],
   "ch_bighorn_tiger_adult_idle_00": [
-   983,
-   98,
+   218,
+   212,
    108,
    80,
    -54,
    -80
   ],
   "ch_bighorn_tiger_adult_idle_01": [
-   1092,
-   98,
+   327,
+   212,
    108,
    80,
    -54,
    -80
   ],
   "ch_bighorn_tiger_adult_idle_02": [
-   1201,
-   98,
+   436,
+   212,
    108,
    80,
    -54,
    -80
   ],
   "ch_bighorn_tiger_adult_idle_03": [
-   220,
-   98,
+   1433,
+   128,
    108,
    81,
    -54,
    -81
   ],
-  "ch_bighorn_tiger_adult_walk_00": [
-   329,
+  "ch_bighorn_tiger_adult_ult_00": [
+   1406,
+   212,
+   103,
+   76,
+   -32,
+   -44
+  ],
+  "ch_bighorn_tiger_adult_ult_01": [
+   1943,
+   212,
+   99,
+   72,
+   -28,
+   -41
+  ],
+  "ch_bighorn_tiger_adult_ult_02": [
+   755,
+   0,
    98,
+   100,
+   -34,
+   -69
+  ],
+  "ch_bighorn_tiger_adult_ult_03": [
+   206,
+   0,
+   98,
+   123,
+   -44,
+   -92
+  ],
+  "ch_bighorn_tiger_adult_ult_04": [
+   0,
+   0,
+   98,
+   127,
+   -39,
+   -98
+  ],
+  "ch_bighorn_tiger_adult_ult_05": [
+   99,
+   0,
+   106,
+   125,
+   -42,
+   -111
+  ],
+  "ch_bighorn_tiger_adult_ult_06": [
+   305,
+   0,
+   111,
+   120,
+   -44,
+   -115
+  ],
+  "ch_bighorn_tiger_adult_ult_07": [
+   535,
+   0,
+   107,
+   105,
+   -35,
+   -105
+  ],
+  "ch_bighorn_tiger_adult_ult_08": [
+   643,
+   0,
+   111,
+   102,
+   -38,
+   -97
+  ],
+  "ch_bighorn_tiger_adult_ult_09": [
+   417,
+   0,
+   117,
+   107,
+   -45,
+   -95
+  ],
+  "ch_bighorn_tiger_adult_ult_10": [
+   1057,
+   0,
+   108,
+   93,
+   -35,
+   -61
+  ],
+  "ch_bighorn_tiger_adult_ult_11": [
+   1510,
+   212,
+   102,
+   76,
+   -30,
+   -44
+  ],
+  "ch_bighorn_tiger_adult_ult_12": [
+   1613,
+   212,
+   111,
+   76,
+   -39,
+   -44
+  ],
+  "ch_bighorn_tiger_adult_ult_13": [
+   110,
+   128,
+   112,
+   83,
+   -42,
+   -51
+  ],
+  "ch_bighorn_tiger_adult_ult_14": [
+   1810,
+   0,
+   110,
+   85,
+   -40,
+   -53
+  ],
+  "ch_bighorn_tiger_adult_ult_15": [
+   1591,
+   0,
+   109,
+   86,
+   -39,
+   -54
+  ],
+  "ch_bighorn_tiger_adult_walk_00": [
+   1542,
+   128,
    106,
    81,
    -52,
    -81
   ],
   "ch_bighorn_tiger_adult_walk_01": [
-   1404,
-   0,
+   670,
+   128,
    105,
    82,
    -51,
    -82
   ],
   "ch_bighorn_tiger_adult_walk_02": [
-   1510,
-   0,
+   776,
+   128,
    108,
    82,
    -54,
    -82
   ],
   "ch_bighorn_tiger_adult_walk_03": [
-   436,
-   98,
+   1649,
+   128,
    108,
    81,
    -54,
    -81
   ],
   "ch_bighorn_tiger_adult_walk_04": [
-   1310,
-   98,
+   545,
+   212,
    109,
    80,
    -55,
    -81
   ],
   "ch_bighorn_tiger_adult_walk_05": [
-   545,
-   98,
+   1758,
+   128,
    110,
    81,
    -56,
    -82
   ],
   "ch_bighorn_tiger_adult_walk_06": [
-   1420,
-   98,
+   655,
+   212,
    108,
    80,
    -54,
    -80
   ],
   "ch_bighorn_tiger_adult_walk_07": [
-   656,
-   98,
+   1869,
+   128,
    108,
    81,
    -54,
@@ -435,6 +563,22 @@
   "ch_bighorn_tiger_adult_idle_01",
   "ch_bighorn_tiger_adult_idle_02",
   "ch_bighorn_tiger_adult_idle_03",
+  "ch_bighorn_tiger_adult_ult_00",
+  "ch_bighorn_tiger_adult_ult_01",
+  "ch_bighorn_tiger_adult_ult_02",
+  "ch_bighorn_tiger_adult_ult_03",
+  "ch_bighorn_tiger_adult_ult_04",
+  "ch_bighorn_tiger_adult_ult_05",
+  "ch_bighorn_tiger_adult_ult_06",
+  "ch_bighorn_tiger_adult_ult_07",
+  "ch_bighorn_tiger_adult_ult_08",
+  "ch_bighorn_tiger_adult_ult_09",
+  "ch_bighorn_tiger_adult_ult_10",
+  "ch_bighorn_tiger_adult_ult_11",
+  "ch_bighorn_tiger_adult_ult_12",
+  "ch_bighorn_tiger_adult_ult_13",
+  "ch_bighorn_tiger_adult_ult_14",
+  "ch_bighorn_tiger_adult_ult_15",
   "ch_bighorn_tiger_adult_walk_00",
   "ch_bighorn_tiger_adult_walk_01",
   "ch_bighorn_tiger_adult_walk_02",
@@ -456,7 +600,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 17,
+   "top": 34,
    "attack": {
     "frames": [
      "ch_bighorn_tiger_adult_a1_00",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bighorn_tiger_adult_ult_00",
+     "ch_bighorn_tiger_adult_ult_01",
+     "ch_bighorn_tiger_adult_ult_02",
+     "ch_bighorn_tiger_adult_ult_03",
+     "ch_bighorn_tiger_adult_ult_04",
+     "ch_bighorn_tiger_adult_ult_05",
+     "ch_bighorn_tiger_adult_ult_06",
+     "ch_bighorn_tiger_adult_ult_07",
+     "ch_bighorn_tiger_adult_ult_08",
+     "ch_bighorn_tiger_adult_ult_09",
+     "ch_bighorn_tiger_adult_ult_10",
+     "ch_bighorn_tiger_adult_ult_11",
+     "ch_bighorn_tiger_adult_ult_12",
+     "ch_bighorn_tiger_adult_ult_13",
+     "ch_bighorn_tiger_adult_ult_14",
+     "ch_bighorn_tiger_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

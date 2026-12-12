@@ -1,0 +1,58 @@
+{
+ "species": "ch_grasshopper_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 5.4,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 3.6,
+   "foot±": 1
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 5.4,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 6.2,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 3.6,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.8,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 21.4,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   367
+  ],
+  "box": [
+   113,
+   153
+  ],
+  "frames": 62,
+  "colors": 16,
+  "px": 751616
+ }
+}

@@ -3,9 +3,9 @@
  "species": "auto_crow_dog",
  "sheet": "dot-m-auto_crow_dog",
  "file": "assets/dotm/auto_crow_dog.png",
- "frameW": 115,
- "frameH": 104,
- "foot": 102,
+ "frameW": 144,
+ "frameH": 143,
+ "foot": 109,
  "cols": 1,
  "anchorX": 58,
  "palette": [
@@ -28,47 +28,47 @@
  ],
  "rects": {
   "ch_crow_dog_adult_a1_00": [
-   429,
-   88,
+   1608,
+   106,
    106,
    79,
    -53,
    -79
   ],
   "ch_crow_dog_adult_a1_01": [
-   978,
-   88,
+   111,
+   189,
    107,
    78,
    -53,
    -78
   ],
   "ch_crow_dog_adult_a1_02": [
-   1728,
-   88,
+   1069,
+   189,
    107,
    77,
    -51,
    -77
   ],
   "ch_crow_dog_adult_a1_03": [
-   1836,
-   88,
+   1177,
+   189,
    106,
    77,
    -49,
    -78
   ],
   "ch_crow_dog_adult_a1_04": [
-   1086,
-   88,
+   219,
+   189,
    104,
    78,
    -48,
    -80
   ],
   "ch_crow_dog_adult_a1_05": [
-   638,
+   1636,
    0,
    104,
    82,
@@ -76,143 +76,143 @@
    -82
   ],
   "ch_crow_dog_adult_a1_06": [
-   1072,
-   0,
+   107,
+   106,
    108,
    81,
    -55,
    -81
   ],
   "ch_crow_dog_adult_a1_07": [
-   1191,
-   88,
+   324,
+   189,
    111,
    78,
    -58,
    -78
   ],
   "ch_crow_dog_adult_a2_00": [
-   1303,
-   88,
+   436,
+   189,
    107,
    78,
    -54,
    -78
   ],
   "ch_crow_dog_adult_a2_01": [
-   1608,
-   0,
+   750,
+   106,
    106,
    80,
    -53,
    -80
   ],
   "ch_crow_dog_adult_a2_02": [
-   1411,
-   88,
+   544,
+   189,
    103,
    78,
    -50,
    -83
   ],
   "ch_crow_dog_adult_a2_03": [
-   1715,
-   0,
+   857,
+   106,
    107,
    80,
    -54,
    -83
   ],
   "ch_crow_dog_adult_a2_04": [
-   536,
-   88,
+   1715,
+   106,
    111,
    79,
    -57,
    -82
   ],
   "ch_crow_dog_adult_a2_05": [
-   648,
-   88,
+   1827,
+   106,
    108,
    79,
    -54,
    -80
   ],
   "ch_crow_dog_adult_a2_06": [
-   1515,
-   88,
+   648,
+   189,
    105,
    78,
    -51,
    -79
   ],
   "ch_crow_dog_adult_a2_07": [
-   1823,
-   0,
+   965,
+   106,
    104,
    80,
    -50,
    -80
   ],
   "ch_crow_dog_adult_down_00": [
-   1928,
-   0,
+   1070,
+   106,
    108,
    80,
    -54,
    -80
   ],
   "ch_crow_dog_adult_down_01": [
-   757,
-   88,
+   1936,
+   106,
    109,
    79,
    -55,
    -79
   ],
   "ch_crow_dog_adult_down_02": [
-   323,
-   169,
+   1817,
+   189,
    110,
    76,
    -56,
    -76
   ],
   "ch_crow_dog_adult_down_03": [
-   650,
-   169,
+   324,
+   269,
    107,
    69,
    -53,
    -69
   ],
   "ch_crow_dog_adult_down_04": [
-   758,
-   169,
+   432,
+   269,
    107,
    61,
    -53,
    -61
   ],
   "ch_crow_dog_adult_down_05": [
-   866,
-   169,
+   540,
+   269,
    107,
    55,
    -53,
    -55
   ],
   "ch_crow_dog_adult_el_00": [
-   1181,
-   0,
+   216,
+   106,
    106,
    81,
    -54,
    -82
   ],
   "ch_crow_dog_adult_el_01": [
-   0,
+   675,
    0,
    106,
    87,
@@ -220,7 +220,7 @@
    -92
   ],
   "ch_crow_dog_adult_el_02": [
-   107,
+   782,
    0,
    104,
    87,
@@ -228,7 +228,7 @@
    -98
   ],
   "ch_crow_dog_adult_el_03": [
-   212,
+   996,
    0,
    100,
    86,
@@ -236,7 +236,7 @@
    -102
   ],
   "ch_crow_dog_adult_el_04": [
-   424,
+   1208,
    0,
    105,
    85,
@@ -244,7 +244,7 @@
    -103
   ],
   "ch_crow_dog_adult_el_05": [
-   313,
+   1097,
    0,
    110,
    86,
@@ -252,7 +252,7 @@
    -99
   ],
   "ch_crow_dog_adult_el_06": [
-   530,
+   1528,
    0,
    107,
    84,
@@ -260,23 +260,23 @@
    -91
   ],
   "ch_crow_dog_adult_el_07": [
-   1288,
-   0,
+   323,
+   106,
    104,
    81,
    -50,
    -81
   ],
   "ch_crow_dog_adult_hit_00": [
-   1393,
-   0,
+   428,
+   106,
    107,
    81,
    -53,
    -81
   ],
   "ch_crow_dog_adult_hit_01": [
-   743,
+   1741,
    0,
    109,
    82,
@@ -284,15 +284,15 @@
    -82
   ],
   "ch_crow_dog_adult_hit_02": [
-   867,
-   88,
+   0,
+   189,
    110,
    79,
    -54,
    -82
   ],
   "ch_crow_dog_adult_hit_03": [
-   853,
+   1851,
    0,
    111,
    82,
@@ -300,96 +300,224 @@
    -82
   ],
   "ch_crow_dog_adult_idle_00": [
-   1621,
-   88,
+   754,
+   189,
    106,
    78,
    -53,
    -80
   ],
   "ch_crow_dog_adult_idle_01": [
-   1501,
-   0,
+   536,
+   106,
    106,
    81,
    -53,
    -81
   ],
   "ch_crow_dog_adult_idle_02": [
-   965,
    0,
+   106,
    106,
    82,
    -53,
    -82
   ],
   "ch_crow_dog_adult_idle_03": [
-   0,
-   88,
+   1179,
+   106,
    106,
    80,
    -53,
    -80
   ],
-  "ch_crow_dog_adult_walk_00": [
+  "ch_crow_dog_adult_ult_00": [
+   643,
+   106,
+   106,
+   81,
+   -38,
+   -49
+  ],
+  "ch_crow_dog_adult_ult_01": [
+   1284,
+   189,
+   106,
+   77,
+   -38,
+   -46
+  ],
+  "ch_crow_dog_adult_ult_02": [
+   861,
+   189,
+   102,
+   78,
+   -43,
+   -47
+  ],
+  "ch_crow_dog_adult_ult_03": [
+   246,
+   0,
+   99,
+   98,
+   -50,
+   -69
+  ],
+  "ch_crow_dog_adult_ult_04": [
+   1314,
+   0,
+   104,
+   85,
+   -44,
+   -76
+  ],
+  "ch_crow_dog_adult_ult_05": [
+   887,
+   0,
+   108,
+   87,
+   -43,
+   -88
+  ],
+  "ch_crow_dog_adult_ult_06": [
+   0,
+   0,
+   113,
+   105,
+   -45,
+   -110
+  ],
+  "ch_crow_dog_adult_ult_07": [
+   114,
+   0,
+   131,
+   100,
+   -45,
+   -109
+  ],
+  "ch_crow_dog_adult_ult_08": [
+   450,
+   0,
+   111,
+   91,
+   -39,
+   -75
+  ],
+  "ch_crow_dog_adult_ult_09": [
+   562,
+   0,
+   112,
+   89,
+   -39,
+   -57
+  ],
+  "ch_crow_dog_adult_ult_10": [
+   1419,
+   0,
+   108,
+   85,
+   -35,
+   -53
+  ],
+  "ch_crow_dog_adult_ult_11": [
+   1391,
+   189,
+   102,
+   77,
+   -29,
+   -45
+  ],
+  "ch_crow_dog_adult_ult_12": [
+   964,
+   189,
+   104,
+   78,
+   -31,
+   -46
+  ],
+  "ch_crow_dog_adult_ult_13": [
+   1928,
+   189,
+   108,
+   76,
+   -35,
+   -45
+  ],
+  "ch_crow_dog_adult_ult_14": [
+   109,
+   269,
    107,
-   88,
+   74,
+   -39,
+   -43
+  ],
+  "ch_crow_dog_adult_ult_15": [
+   346,
+   0,
+   103,
+   92,
+   -40,
+   -61
+  ],
+  "ch_crow_dog_adult_walk_00": [
+   1286,
+   106,
    105,
    80,
    -52,
    -80
   ],
   "ch_crow_dog_adult_walk_01": [
-   0,
-   169,
+   1494,
+   189,
    106,
    77,
    -53,
    -77
   ],
   "ch_crow_dog_adult_walk_02": [
-   543,
-   169,
+   217,
+   269,
    106,
    74,
    -53,
    -77
   ],
   "ch_crow_dog_adult_walk_03": [
-   107,
-   169,
+   1601,
+   189,
    106,
    77,
    -53,
    -78
   ],
   "ch_crow_dog_adult_walk_04": [
-   214,
-   169,
+   1708,
+   189,
    108,
    77,
    -55,
    -78
   ],
   "ch_crow_dog_adult_walk_05": [
-   434,
-   169,
+   0,
+   269,
    108,
    76,
    -55,
    -77
   ],
   "ch_crow_dog_adult_walk_06": [
-   213,
-   88,
+   1392,
+   106,
    108,
    80,
    -55,
    -80
   ],
   "ch_crow_dog_adult_walk_07": [
-   322,
-   88,
+   1501,
+   106,
    106,
    80,
    -53,
@@ -435,6 +563,22 @@
   "ch_crow_dog_adult_idle_01",
   "ch_crow_dog_adult_idle_02",
   "ch_crow_dog_adult_idle_03",
+  "ch_crow_dog_adult_ult_00",
+  "ch_crow_dog_adult_ult_01",
+  "ch_crow_dog_adult_ult_02",
+  "ch_crow_dog_adult_ult_03",
+  "ch_crow_dog_adult_ult_04",
+  "ch_crow_dog_adult_ult_05",
+  "ch_crow_dog_adult_ult_06",
+  "ch_crow_dog_adult_ult_07",
+  "ch_crow_dog_adult_ult_08",
+  "ch_crow_dog_adult_ult_09",
+  "ch_crow_dog_adult_ult_10",
+  "ch_crow_dog_adult_ult_11",
+  "ch_crow_dog_adult_ult_12",
+  "ch_crow_dog_adult_ult_13",
+  "ch_crow_dog_adult_ult_14",
+  "ch_crow_dog_adult_ult_15",
   "ch_crow_dog_adult_walk_00",
   "ch_crow_dog_adult_walk_01",
   "ch_crow_dog_adult_walk_02",
@@ -456,7 +600,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 21,
+   "top": 28,
    "attack": {
     "frames": [
      "ch_crow_dog_adult_a1_00",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_crow_dog_adult_ult_00",
+     "ch_crow_dog_adult_ult_01",
+     "ch_crow_dog_adult_ult_02",
+     "ch_crow_dog_adult_ult_03",
+     "ch_crow_dog_adult_ult_04",
+     "ch_crow_dog_adult_ult_05",
+     "ch_crow_dog_adult_ult_06",
+     "ch_crow_dog_adult_ult_07",
+     "ch_crow_dog_adult_ult_08",
+     "ch_crow_dog_adult_ult_09",
+     "ch_crow_dog_adult_ult_10",
+     "ch_crow_dog_adult_ult_11",
+     "ch_crow_dog_adult_ult_12",
+     "ch_crow_dog_adult_ult_13",
+     "ch_crow_dog_adult_ult_14",
+     "ch_crow_dog_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

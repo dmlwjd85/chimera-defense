@@ -1,0 +1,58 @@
+{
+ "species": "ch_fox_frog",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 23.9,
+   "foot±": 32
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 40.3,
+   "foot±": 3
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 6.0,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 4.5,
+   "foot±": 5
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 0.0,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 59.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   243
+  ],
+  "box": [
+   118,
+   145
+  ],
+  "frames": 59,
+  "colors": 16,
+  "px": 497664
+ }
+}

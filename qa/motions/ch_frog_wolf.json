@@ -1,0 +1,58 @@
+{
+ "species": "ch_frog_wolf",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 25.3,
+   "foot±": 11
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 16.9,
+   "foot±": 9
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 32.5,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 13.3,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 3,
+   "max|h%|": 7.2,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 0.0,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 53.0,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.6,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   360
+  ],
+  "box": [
+   128,
+   147
+  ],
+  "frames": 59,
+  "colors": 16,
+  "px": 737280
+ }
+}

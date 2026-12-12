@@ -1,0 +1,58 @@
+{
+ "species": "ch_crow_monkey",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 7.8,
+   "foot±": 16
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 42.2,
+   "foot±": 24
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 54.7,
+   "foot±": 2
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 65.6,
+   "foot±": 9
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 0.0,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.6,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 29.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.1,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   236
+  ],
+  "box": [
+   108,
+   148
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 483328
+ }
+}

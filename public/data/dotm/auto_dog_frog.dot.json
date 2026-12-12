@@ -1,0 +1,864 @@
+{
+ "note": "ch_dog_frog 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_dog_frog",
+ "sheet": "dot-m-auto_dog_frog",
+ "file": "assets/dotm/auto_dog_frog.png",
+ "frameW": 120,
+ "frameH": 147,
+ "foot": 113,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#0a0b05",
+  "#291a1f",
+  "#305a31",
+  "#40773a",
+  "#528939",
+  "#653423",
+  "#69b430",
+  "#8dcd42",
+  "#a15a2e",
+  "#a4a64c",
+  "#c0b362",
+  "#ce9e79",
+  "#e1ed6d",
+  "#eab178",
+  "#f19240",
+  "#fde4c1"
+ ],
+ "rects": {
+  "ch_dog_frog_adult_a1_00": [
+   85,
+   113,
+   84,
+   78,
+   -42,
+   -78
+  ],
+  "ch_dog_frog_adult_a1_01": [
+   1546,
+   0,
+   84,
+   80,
+   -43,
+   -80
+  ],
+  "ch_dog_frog_adult_a1_02": [
+   1631,
+   0,
+   92,
+   80,
+   -45,
+   -80
+  ],
+  "ch_dog_frog_adult_a1_03": [
+   1724,
+   0,
+   92,
+   80,
+   -46,
+   -80
+  ],
+  "ch_dog_frog_adult_a1_04": [
+   1817,
+   0,
+   88,
+   79,
+   -46,
+   -79
+  ],
+  "ch_dog_frog_adult_a1_05": [
+   342,
+   113,
+   87,
+   77,
+   -45,
+   -77
+  ],
+  "ch_dog_frog_adult_a1_06": [
+   1188,
+   113,
+   85,
+   75,
+   -43,
+   -75
+  ],
+  "ch_dog_frog_adult_a1_07": [
+   1908,
+   113,
+   83,
+   74,
+   -41,
+   -74
+  ],
+  "ch_dog_frog_adult_a2_00": [
+   951,
+   0,
+   87,
+   89,
+   -49,
+   -89
+  ],
+  "ch_dog_frog_adult_a2_01": [
+   583,
+   0,
+   89,
+   96,
+   -50,
+   -103
+  ],
+  "ch_dog_frog_adult_a2_02": [
+   767,
+   0,
+   93,
+   90,
+   -49,
+   -114
+  ],
+  "ch_dog_frog_adult_a2_03": [
+   179,
+   193,
+   94,
+   73,
+   -48,
+   -106
+  ],
+  "ch_dog_frog_adult_a2_04": [
+   0,
+   193,
+   92,
+   74,
+   -47,
+   -100
+  ],
+  "ch_dog_frog_adult_a2_05": [
+   1274,
+   113,
+   93,
+   75,
+   -48,
+   -80
+  ],
+  "ch_dog_frog_adult_a2_06": [
+   901,
+   193,
+   89,
+   69,
+   -44,
+   -69
+  ],
+  "ch_dog_frog_adult_a2_07": [
+   1075,
+   193,
+   83,
+   64,
+   -38,
+   -64
+  ],
+  "ch_dog_frog_adult_down_00": [
+   274,
+   193,
+   87,
+   73,
+   -42,
+   -73
+  ],
+  "ch_dog_frog_adult_down_01": [
+   451,
+   193,
+   86,
+   71,
+   -41,
+   -71
+  ],
+  "ch_dog_frog_adult_down_02": [
+   717,
+   193,
+   93,
+   70,
+   -44,
+   -70
+  ],
+  "ch_dog_frog_adult_down_03": [
+   1159,
+   193,
+   102,
+   60,
+   -53,
+   -59
+  ],
+  "ch_dog_frog_adult_down_04": [
+   1262,
+   193,
+   104,
+   59,
+   -54,
+   -58
+  ],
+  "ch_dog_frog_adult_down_05": [
+   1367,
+   193,
+   104,
+   58,
+   -54,
+   -57
+  ],
+  "ch_dog_frog_adult_el_00": [
+   170,
+   113,
+   87,
+   78,
+   -42,
+   -78
+  ],
+  "ch_dog_frog_adult_el_01": [
+   1292,
+   0,
+   83,
+   82,
+   -43,
+   -82
+  ],
+  "ch_dog_frog_adult_el_02": [
+   1207,
+   0,
+   84,
+   84,
+   -45,
+   -84
+  ],
+  "ch_dog_frog_adult_el_03": [
+   1124,
+   0,
+   82,
+   85,
+   -45,
+   -85
+  ],
+  "ch_dog_frog_adult_el_04": [
+   1376,
+   0,
+   84,
+   82,
+   -44,
+   -82
+  ],
+  "ch_dog_frog_adult_el_05": [
+   258,
+   113,
+   83,
+   78,
+   -41,
+   -78
+  ],
+  "ch_dog_frog_adult_el_06": [
+   766,
+   113,
+   83,
+   76,
+   -41,
+   -76
+  ],
+  "ch_dog_frog_adult_el_07": [
+   1368,
+   113,
+   83,
+   75,
+   -41,
+   -75
+  ],
+  "ch_dog_frog_adult_hit_00": [
+   538,
+   193,
+   87,
+   71,
+   -43,
+   -71
+  ],
+  "ch_dog_frog_adult_hit_01": [
+   811,
+   193,
+   89,
+   70,
+   -44,
+   -69
+  ],
+  "ch_dog_frog_adult_hit_02": [
+   626,
+   193,
+   90,
+   71,
+   -45,
+   -70
+  ],
+  "ch_dog_frog_adult_hit_03": [
+   362,
+   193,
+   88,
+   73,
+   -44,
+   -72
+  ],
+  "ch_dog_frog_adult_idle_00": [
+   850,
+   113,
+   84,
+   76,
+   -42,
+   -76
+  ],
+  "ch_dog_frog_adult_idle_01": [
+   1452,
+   113,
+   84,
+   75,
+   -42,
+   -75
+  ],
+  "ch_dog_frog_adult_idle_02": [
+   430,
+   113,
+   84,
+   77,
+   -42,
+   -77
+  ],
+  "ch_dog_frog_adult_idle_03": [
+   515,
+   113,
+   83,
+   77,
+   -41,
+   -77
+  ],
+  "ch_dog_frog_adult_ult_00": [
+   1906,
+   0,
+   85,
+   79,
+   -27,
+   -47
+  ],
+  "ch_dog_frog_adult_ult_01": [
+   1039,
+   0,
+   84,
+   87,
+   -30,
+   -55
+  ],
+  "ch_dog_frog_adult_ult_02": [
+   404,
+   0,
+   87,
+   99,
+   -35,
+   -67
+  ],
+  "ch_dog_frog_adult_ult_03": [
+   0,
+   0,
+   74,
+   112,
+   -29,
+   -90
+  ],
+  "ch_dog_frog_adult_ult_04": [
+   75,
+   0,
+   79,
+   112,
+   -28,
+   -106
+  ],
+  "ch_dog_frog_adult_ult_05": [
+   234,
+   0,
+   89,
+   104,
+   -33,
+   -109
+  ],
+  "ch_dog_frog_adult_ult_06": [
+   673,
+   0,
+   93,
+   95,
+   -35,
+   -107
+  ],
+  "ch_dog_frog_adult_ult_07": [
+   1537,
+   113,
+   98,
+   75,
+   -35,
+   -94
+  ],
+  "ch_dog_frog_adult_ult_08": [
+   1636,
+   113,
+   102,
+   75,
+   -36,
+   -73
+  ],
+  "ch_dog_frog_adult_ult_09": [
+   492,
+   0,
+   90,
+   99,
+   -28,
+   -67
+  ],
+  "ch_dog_frog_adult_ult_10": [
+   1461,
+   0,
+   84,
+   82,
+   -21,
+   -50
+  ],
+  "ch_dog_frog_adult_ult_11": [
+   991,
+   193,
+   83,
+   69,
+   -20,
+   -37
+  ],
+  "ch_dog_frog_adult_ult_12": [
+   0,
+   113,
+   84,
+   79,
+   -25,
+   -47
+  ],
+  "ch_dog_frog_adult_ult_13": [
+   861,
+   0,
+   89,
+   90,
+   -34,
+   -58
+  ],
+  "ch_dog_frog_adult_ult_14": [
+   324,
+   0,
+   79,
+   101,
+   -32,
+   -69
+  ],
+  "ch_dog_frog_adult_ult_15": [
+   155,
+   0,
+   78,
+   111,
+   -31,
+   -79
+  ],
+  "ch_dog_frog_adult_walk_00": [
+   935,
+   113,
+   83,
+   76,
+   -41,
+   -76
+  ],
+  "ch_dog_frog_adult_walk_01": [
+   93,
+   193,
+   85,
+   74,
+   -42,
+   -75
+  ],
+  "ch_dog_frog_adult_walk_02": [
+   1739,
+   113,
+   83,
+   75,
+   -41,
+   -75
+  ],
+  "ch_dog_frog_adult_walk_03": [
+   599,
+   113,
+   82,
+   77,
+   -40,
+   -77
+  ],
+  "ch_dog_frog_adult_walk_04": [
+   1019,
+   113,
+   83,
+   76,
+   -41,
+   -76
+  ],
+  "ch_dog_frog_adult_walk_05": [
+   1823,
+   113,
+   84,
+   75,
+   -42,
+   -75
+  ],
+  "ch_dog_frog_adult_walk_06": [
+   1103,
+   113,
+   84,
+   76,
+   -42,
+   -76
+  ],
+  "ch_dog_frog_adult_walk_07": [
+   682,
+   113,
+   83,
+   77,
+   -41,
+   -77
+  ]
+ },
+ "frames": [
+  "ch_dog_frog_adult_a1_00",
+  "ch_dog_frog_adult_a1_01",
+  "ch_dog_frog_adult_a1_02",
+  "ch_dog_frog_adult_a1_03",
+  "ch_dog_frog_adult_a1_04",
+  "ch_dog_frog_adult_a1_05",
+  "ch_dog_frog_adult_a1_06",
+  "ch_dog_frog_adult_a1_07",
+  "ch_dog_frog_adult_a2_00",
+  "ch_dog_frog_adult_a2_01",
+  "ch_dog_frog_adult_a2_02",
+  "ch_dog_frog_adult_a2_03",
+  "ch_dog_frog_adult_a2_04",
+  "ch_dog_frog_adult_a2_05",
+  "ch_dog_frog_adult_a2_06",
+  "ch_dog_frog_adult_a2_07",
+  "ch_dog_frog_adult_down_00",
+  "ch_dog_frog_adult_down_01",
+  "ch_dog_frog_adult_down_02",
+  "ch_dog_frog_adult_down_03",
+  "ch_dog_frog_adult_down_04",
+  "ch_dog_frog_adult_down_05",
+  "ch_dog_frog_adult_el_00",
+  "ch_dog_frog_adult_el_01",
+  "ch_dog_frog_adult_el_02",
+  "ch_dog_frog_adult_el_03",
+  "ch_dog_frog_adult_el_04",
+  "ch_dog_frog_adult_el_05",
+  "ch_dog_frog_adult_el_06",
+  "ch_dog_frog_adult_el_07",
+  "ch_dog_frog_adult_hit_00",
+  "ch_dog_frog_adult_hit_01",
+  "ch_dog_frog_adult_hit_02",
+  "ch_dog_frog_adult_hit_03",
+  "ch_dog_frog_adult_idle_00",
+  "ch_dog_frog_adult_idle_01",
+  "ch_dog_frog_adult_idle_02",
+  "ch_dog_frog_adult_idle_03",
+  "ch_dog_frog_adult_ult_00",
+  "ch_dog_frog_adult_ult_01",
+  "ch_dog_frog_adult_ult_02",
+  "ch_dog_frog_adult_ult_03",
+  "ch_dog_frog_adult_ult_04",
+  "ch_dog_frog_adult_ult_05",
+  "ch_dog_frog_adult_ult_06",
+  "ch_dog_frog_adult_ult_07",
+  "ch_dog_frog_adult_ult_08",
+  "ch_dog_frog_adult_ult_09",
+  "ch_dog_frog_adult_ult_10",
+  "ch_dog_frog_adult_ult_11",
+  "ch_dog_frog_adult_ult_12",
+  "ch_dog_frog_adult_ult_13",
+  "ch_dog_frog_adult_ult_14",
+  "ch_dog_frog_adult_ult_15",
+  "ch_dog_frog_adult_walk_00",
+  "ch_dog_frog_adult_walk_01",
+  "ch_dog_frog_adult_walk_02",
+  "ch_dog_frog_adult_walk_03",
+  "ch_dog_frog_adult_walk_04",
+  "ch_dog_frog_adult_walk_05",
+  "ch_dog_frog_adult_walk_06",
+  "ch_dog_frog_adult_walk_07"
+ ],
+ "standing": [
+  "ch_dog_frog_adult_idle_00",
+  "ch_dog_frog_adult_idle_01",
+  "ch_dog_frog_adult_idle_02",
+  "ch_dog_frog_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 37,
+   "attack": {
+    "frames": [
+     "ch_dog_frog_adult_a1_00",
+     "ch_dog_frog_adult_a1_01",
+     "ch_dog_frog_adult_a1_02",
+     "ch_dog_frog_adult_a1_03",
+     "ch_dog_frog_adult_a1_04",
+     "ch_dog_frog_adult_a1_05",
+     "ch_dog_frog_adult_a1_06",
+     "ch_dog_frog_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_dog_frog_adult_a2_00",
+     "ch_dog_frog_adult_a2_01",
+     "ch_dog_frog_adult_a2_02",
+     "ch_dog_frog_adult_a2_03",
+     "ch_dog_frog_adult_a2_04",
+     "ch_dog_frog_adult_a2_05",
+     "ch_dog_frog_adult_a2_06",
+     "ch_dog_frog_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_dog_frog_adult_down_00",
+     "ch_dog_frog_adult_down_01",
+     "ch_dog_frog_adult_down_02",
+     "ch_dog_frog_adult_down_03",
+     "ch_dog_frog_adult_down_04",
+     "ch_dog_frog_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_dog_frog_adult_el_00",
+     "ch_dog_frog_adult_el_01",
+     "ch_dog_frog_adult_el_02",
+     "ch_dog_frog_adult_el_03",
+     "ch_dog_frog_adult_el_04",
+     "ch_dog_frog_adult_el_05",
+     "ch_dog_frog_adult_el_06",
+     "ch_dog_frog_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_dog_frog_adult_hit_00",
+     "ch_dog_frog_adult_hit_01",
+     "ch_dog_frog_adult_hit_02",
+     "ch_dog_frog_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_dog_frog_adult_idle_00",
+     "ch_dog_frog_adult_idle_01",
+     "ch_dog_frog_adult_idle_02",
+     "ch_dog_frog_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_dog_frog_adult_ult_00",
+     "ch_dog_frog_adult_ult_01",
+     "ch_dog_frog_adult_ult_02",
+     "ch_dog_frog_adult_ult_03",
+     "ch_dog_frog_adult_ult_04",
+     "ch_dog_frog_adult_ult_05",
+     "ch_dog_frog_adult_ult_06",
+     "ch_dog_frog_adult_ult_07",
+     "ch_dog_frog_adult_ult_08",
+     "ch_dog_frog_adult_ult_09",
+     "ch_dog_frog_adult_ult_10",
+     "ch_dog_frog_adult_ult_11",
+     "ch_dog_frog_adult_ult_12",
+     "ch_dog_frog_adult_ult_13",
+     "ch_dog_frog_adult_ult_14",
+     "ch_dog_frog_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_dog_frog_adult_walk_00",
+     "ch_dog_frog_adult_walk_01",
+     "ch_dog_frog_adult_walk_02",
+     "ch_dog_frog_adult_walk_03",
+     "ch_dog_frog_adult_walk_04",
+     "ch_dog_frog_adult_walk_05",
+     "ch_dog_frog_adult_walk_06",
+     "ch_dog_frog_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_dog_frog_adult_down_00",
+     "ch_dog_frog_adult_down_01",
+     "ch_dog_frog_adult_down_02",
+     "ch_dog_frog_adult_down_03",
+     "ch_dog_frog_adult_down_04",
+     "ch_dog_frog_adult_down_05",
+     "ch_dog_frog_adult_down_04",
+     "ch_dog_frog_adult_down_03",
+     "ch_dog_frog_adult_down_02",
+     "ch_dog_frog_adult_down_01",
+     "ch_dog_frog_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "dog_frog"
+}

@@ -33,7 +33,7 @@ export function musicToggleButton(scene, x, y, opts = {}) {
   let icon = null;
   const paint = () => {
     icon?.destroy();
-    icon = pixIcon(scene, isMusicMuted() ? 'musicOff' : 'musicOn', x, y, size);
+    icon = pixIcon(scene, isMusicMuted() ? 'musicOff' : 'musicOn', btn.x, btn.y, size);
     if (icon) icon.setDepth(depth + 2).setVisible(btn.text.visible);
   };
   paint();
@@ -41,6 +41,8 @@ export function musicToggleButton(scene, x, y, opts = {}) {
   const origDestroy = btn.destroy;
   const origVisible = btn.setVisible;
   btn.setVisible = (b) => { origVisible(b); icon?.setVisible(b); return btn; };
+  const origMove = btn.moveTo;
+  btn.moveTo = (nx, ny) => { origMove(nx, ny); icon?.setPosition(nx, ny); return btn; };
   btn.destroy = () => { unhook(); origDestroy(); };
   scene.events?.once?.('shutdown', () => { try { btn.destroy(); } catch { /* 이미 지움 */ } });
   return btn;

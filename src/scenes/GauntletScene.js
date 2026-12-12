@@ -109,7 +109,15 @@ const fightHome = (side, o) => {
   const dist = RANGE_GAP[rangeOf(side, o)] + c * RANGE_COL;
   return { x: (side === 'u' ? 640 - dist : 640 + dist) + sideForward(FORM_BF, side, l), y, s: scaleAtY(y) };
 };
-const BENCH = (i) => ({ x: 120 + i * 104, y: 650 });
+// 대기석 자리(2026-12-11 "대기석이 많아지면 작전창이 가려짐 → 두 줄로"): 5칸까지는 한 줄, 넘으면 두 줄(작게)로 왼쪽 아래 안에서만
+const BENCH_ONE = 4;
+let benchN = 0;   // 지금 대기석 수(정비 화면을 그릴 때 맞춤)
+const BENCH = (i, n = benchN) => {
+  if (n <= BENCH_ONE) return { x: 120 + i * 104, y: 650, s: 0.72, box: 92 };
+  const cols = Math.ceil(n / 2), dx = Math.min(104, 416 / Math.max(1, cols - 1));
+  return { x: 96 + (i % cols) * dx, y: i < cols ? 612 : 678, s: 0.5, box: 62 };
+};
+const benchTop = (n = benchN) => (n <= BENCH_ONE ? 604 : 572);
 const UNIT_SCALE = 0.34;
 /** 이만큼(px/초)보다 빨리 움직일 때만 걷기 동작(2026-11-27 "가만히 걷고 있지마": 자리 고르기로 조금씩 밀리는 걸 걷기로 보이던 문제) */
 const WALK_PX = 80;
@@ -339,7 +347,8 @@ export default class GauntletScene extends Phaser.Scene {
   /** 누른 곳의 힘싸움 막대(판 안쪽, 왼쪽 필살기 단추는 빼고) 또는 맞붙은 둘 */
   barAt(px, py) {
     if ((this.ultBtns ?? []).some((q) => Math.hypot(px - q.x, py - q.y) < q.r + 8)) return null;
-    return this.clashBars?.find((b) => Math.abs(px - b.x) < (b.hw ?? 95) && Math.abs(py - b.y) < (b.hh ?? 34))
+    const box = (b) => Math.abs(px - b.x) < (b.hw ?? 95) && Math.abs(py - b.y) < (b.hh ?? 34);
+    return this.clashBars?.find((b) => b.pad && box(b)) ?? this.clashBars?.find((b) => !b.pad && box(b))
       ?? this.clashBars?.find((b) => [b.u, b.e].some((w) => w && Math.abs(px - w.c.x) < 55 && py > w.c.y - 90 && py < w.c.y + 45)) ?? null;
   }
 
@@ -585,7 +594,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (ev === 'clash' && t.fights === 1 && !t.learned.includes('cheer') && !t.wait) {   // 💪 응원: 첫 힘싸움에서 멈추고 막대를 가리킴
       const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) };
       this.lessonHold = true;
-      ask('cheer', '💪 막대를 꾹 누르고 있기!', P.cx, P.y0 + 10, '컴퓨터는 스페이스바 · 우리 편을 밀어 줘요');
+      ask('cheer', '💪 발밑 단추나 막대를 꾹 누르고 있기!', P.cx, P.y0 + 10, '컴퓨터는 스페이스바 · 우리 편을 밀어 줘요');
       return;
     }
     if (ev === 'cheer' && t.wait === 'cheer') return this.tutLearn('cheer', '영차! 👍  ⚡ 줄이 차면 필살기도 톡');
@@ -1385,7 +1394,13 @@ export default class GauntletScene extends Phaser.Scene {
     if (s.phase === 'fight') this.separate(scrum);
     const place = [];
     s.seats.forEach((uid, i) => { const u = uid && s.field.find((x) => x.uid === uid); if (u) place.push([u, seatXY('u', i)]); });
-    s.bench.forEach((u, i) => { if (u) place.push([u, { ...BENCH(i), s: 0.72, bench: true }]); });
+    benchN = s.bench.length;
+    // 음악·소리 단추: 정비 때는 대기석 오른쪽 빈 곳(두 줄이면 세로로), 싸울 때는 원래 줄
+    { const rg = s.phase === 'regroup', two = benchN > BENCH_ONE;
+      const m = rg ? (two ? [604, 612] : [548, BAR.y]) : [BAR.music, BAR.y], u2 = rg ? (two ? [604, 676] : [606, BAR.y]) : [BAR.mute, BAR.y];
+      if (this.musicBtn?.moveTo && (this.musicBtn.x !== m[0] || this.musicBtn.y !== m[1])) this.musicBtn.moveTo(m[0], m[1]);
+      if (this.muteBtn?.moveTo && (this.muteBtn.x !== u2[0] || this.muteBtn.y !== u2[1])) this.muteBtn.moveTo(u2[0], u2[1]); }
+    s.bench.forEach((u, i) => { if (u) place.push([u, { ...BENCH(i), bench: true }]); });
     for (const [u, at] of place) {
       if (at.bench && !regroup) continue;
       live.add(u.uid);
@@ -1461,6 +1476,8 @@ export default class GauntletScene extends Phaser.Scene {
         v.meal.setVisible(!!want).setScale(this.pickFood && want ? 1.25 + 0.08 * Math.sin(this.time.now / 150) : 1).setColor(this.pickFood ? '#ffe066' : '#ffc9a0'); }
       { const want = rgUi ? (() => { const p = statLine(u, this.D); return `❤${Math.round(u.hp)}\n⚔${p.atk}${u.trained ? `\n🔨${u.trained}` : ''}${canReviveSkill(u) ? '\n✚부활' : ''}`; })() : ''; if (v.stat.text !== want) v.stat.setText(want); }
       { const tc = (s.tLevel ?? 2) > 0 ? tacticOf(u, gcfg(this.D)) : null; const ic = tc && !['hold', 'help', 'front'].includes(tc) ? TACTIC_LABEL[tc].split(' ')[0] : ''; if (v.tac.text !== ic) v.tac.setText(ic); }
+      // 대기석 두 줄(작게)일 때: 글자(❤⚔·밥·이름)는 숨겨 윗줄·아랫줄이 겹치지 않게 — 누르면 메뉴에서 보임
+      { const compact = !!at.bench && benchN > BENCH_ONE; v.stat.setVisible(!compact); if (compact) { v.meal.setVisible(false); v.name?.setVisible(false); if (v.pref) v.pref.setAlpha(0); } }
       // 쓰러짐(2026-11-27 "넘어지는 모션은?"): 바로 흐려지지 않고 털썩 쓰러지는 동작을 1초 보여 준 뒤 흐려짐
       if (u.down && v.downAt == null) { v.downAt = this.time.now; if (s.phase === 'fight') { this.fx.burst?.('puff', v.c.x, v.c.y + 34, 4, 0xc9b48a); this.say(v.c.x, v.c.y - 110, '털썩!', 0xff8a7a, { size: 16, hold: 420, pri: 0 }); } }
       if (!u.down) v.downAt = null;
@@ -1701,6 +1718,17 @@ export default class GauntletScene extends Phaser.Scene {
       let t = this.clashTexts.get(c.uid);
       if (!t) { t = { n: this.add.text(0, 0, '', style(13, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1401), p: this.add.text(0, 0, '', style(14, '#ffffff', { stroke: '#000', strokeThickness: 4, backgroundColor: '#3a2a6acc', padding: { x: 5, y: 1 } })).setOrigin(0.5).setDepth(1401), l: this.add.text(0, 0, '', style(15, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1401), r: this.add.text(0, 0, '', style(15, '#d6c2ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1401), m: this.add.text(0, 0, '', style(12, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(1401) }; this.clashTexts.set(c.uid, t); }
       const left = Math.max(0, s.holdLeft ?? 0), on = left > 0, held = this.holding?.has(c.uid);
+      // 발밑 💪 단추(2026-12-12 "힘싸움 누르는 버튼을 모바일을 위해서 힘싸움 아래 바닥에"): 맞붙은 둘 바로 아래 땅에 큼직하게 — 누르고 있으면 그 힘싸움을 밂
+      { const held0 = this.holding?.has(c.uid), left0 = Math.max(0, s.holdLeft ?? 0);
+        const px = (v.c.x + ev.c.x) / 2, py = Math.min(LANE_B.max + 64, Math.max(v.c.y, ev.c.y) + 66), PW = 128, PH = 44;
+        if (left0 > 0) {
+          g.fillStyle(0x000000, 0.28).fillEllipse(px, py + 14, PW + 10, 22);   // 땅에 닿은 그림자
+          g.fillStyle(held0 ? PAL.gold : 0x2a1c3a, held0 ? 0.95 : 0.82).fillRoundedRect(px - PW / 2, py - PH / 2 + (held0 ? 3 : 0), PW, PH, 18);
+          g.lineStyle(BORDER.outline, held0 ? 0xffffff : PAL.gold, held0 ? 1 : 0.55 + 0.4 * pulse).strokeRoundedRect(px - PW / 2, py - PH / 2 + (held0 ? 3 : 0), PW, PH, 18);
+        }
+        t.pad ??= this.add.text(0, 0, '', style(17, '#ffffff', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1402);
+        t.pad.setVisible(left0 > 0).setPosition(px, py + (held0 ? 3 : 0)).setText(held0 ? '💪 영차!' : '💪 꾹 누르기').setColor(held0 ? '#3a2408' : '#ffe9a8');
+        if (left0 > 0) this.clashBars.push({ uid: c.uid, x: px, y: py, hw: PW / 2 + 10, hh: PH / 2 + 10, pad: true }); }
       // 양쪽 몫의 합은 늘 100%(왼쪽 우리 · 오른쪽 적)
       t.l.setPosition(x - w / 2, y - 21).setText(`${kp}%`); t.r.setPosition(x + w / 2, y - 21).setText(`${100 - kp}%`);
       // 막대가 둘 이상이면 번호표(막대 ↔ 맞붙은 둘 위)로 짝을 알아보게
@@ -1761,7 +1789,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (N) f.setVisible(false);
       else if (worst) { const bob = Math.abs(Math.sin(this.time.now / 170)) * 11; f.setVisible(!this.holding?.size).setPosition(P.cx - P.w / 2 - 74 - bob, worst.y + 2); } else f.setVisible(false); }
     for (const [uid, b] of this.brawls ?? []) if (!seen.has(uid)) { b.all.forEach((o) => o.destroy()); this.brawls.delete(uid); }
-    for (const [uid, t] of this.clashTexts) if (!seen.has(uid)) { t.n.destroy(); t.p.destroy(); t.l.destroy(); t.r.destroy(); t.m.destroy(); t.eu?.destroy(); t.ee?.destroy(); t.ub?.destroy(); t.un?.destroy(); this.clashTexts.delete(uid); }
+    for (const [uid, t] of this.clashTexts) if (!seen.has(uid)) { t.n.destroy(); t.p.destroy(); t.l.destroy(); t.r.destroy(); t.m.destroy(); t.eu?.destroy(); t.ee?.destroy(); t.ub?.destroy(); t.un?.destroy(); t.pad?.destroy(); this.clashTexts.delete(uid); }
   }
 
   enemyDeath(v, e) {
@@ -1838,7 +1866,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'shield': { const p = this.posOf('e', ev.eid); if (p) { this.flashShield(p[0], p[1], 0xd2b4ff, 900); this.say(p[0], p[1] - 110, '보호막', 0xd2b4ff); } sfx('shield'); break; }
       case 'charge': { const p = this.posOf('e', ev.eid); if (p) { this.say(p[0], p[1] - 110, '돌진!', 0xff6b5a, { force: true }); this.fx.groundAoe(560, 440, 160, 0xff6b5a); } sfx('stampede'); break; }
       case 'spell': return this.spellFx(ev);
-      case 'clashStart': { if (!this.cheerIntro && !(s.cheers > 0)) { this.cheerIntro = true; const tip = '💪 힘싸움! 오른쪽 막대를 꾹 누르고 있으면(컴퓨터는 스페이스바) 우리가 밀어요 · 끝까지 밀면 적이 날아가요'; if (this.mid?.guide) this.mid.guide(tip); else this.toast(tip, '#ffd84d'); }
+      case 'clashStart': { if (!this.cheerIntro && !(s.cheers > 0)) { this.cheerIntro = true; const tip = '💪 힘싸움! 맞붙은 둘 발밑 「💪 꾹 누르기」(또는 오른쪽 막대)를 꾹 누르고 있으면(컴퓨터는 스페이스바) 우리가 밀어요 · 끝까지 밀면 적이 날아가요'; if (this.mid?.guide) this.mid.guide(tip); else this.toast(tip, '#ffd84d'); }
         const a = this.uViews.get(ev.uid); if (a && !s.charging) this.say(a.c.x + 40, a.c.y - 120, Math.random() < 0.2 ? '엉덩이로 밀어!' : '힘겨루기!', PAL.gold, { size: 18, hold: 520 }); sfx('clash'); break; }
       case 'diveMark': return this.diveArrow(ev);
       case 'breach': { if (ev.deep) { const dv = ev.side === 'u' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid); if (dv) { const dd = this.diveIn(dv, ev.mv ?? 'dash'); if (ev.side === 'u') this.time.delayedCall(Math.round(dd * 1000), () => this.spot([dv, this.eViews.get(ev.eid)], 420)); this.time.delayedCall(650, () => this.say(dv.c.x, dv.c.y - 140, '⚠ 깊숙이 들어감!', 0xffb27a, { size: 15, hold: 700 })); } }
@@ -2171,7 +2199,7 @@ export default class GauntletScene extends Phaser.Scene {
     const marked = s.enemies.some((e) => e.hp > 0 && e.diveMark?.uid);
     if (marked && (s.taps ?? 0) < 3) return this.guideSay('tap', '빨간 화살표로 노려진 친구를 톡! → 보호막');
     const losing = (s.clashes ?? []).find((c) => c.push < -0.3);
-    if (losing && (s.holdLeft ?? 0) > 0) return this.guideSay('cheer', '밀릴 땐 오른쪽 막대(👉)를 꾹 누르고 있기! (컴퓨터는 스페이스바)');
+    if (losing && (s.holdLeft ?? 0) > 0) return this.guideSay('cheer', '밀릴 땐 발밑 💪 단추를 꾹 누르고 있기! (컴퓨터는 스페이스바)');
     const ready = (this.spellBtns ?? []).find((b) => !spellBlockG(s, this.D, b.id));
     if (ready) {
       const divers = s.enemies.some((e) => e.hp > 0 && (e.style === 'skirm' || e.diveMark));
@@ -3405,10 +3433,11 @@ export default class GauntletScene extends Phaser.Scene {
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
     for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.max(24, Math.round(26 * at.s)), '#fff8ee', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setScale(1, 0.6).setAlpha(0.35).setDepth(61)); }
     this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
-    sg.fillStyle(0x0d1222, 0.92).fillRect(0, 604, 640, 116);
-    for (let i = 0; i < s.bench.length; i++) { const b = BENCH(i); sg.lineStyle(BORDER.outline, PAL.info, 0.6).strokeRoundedRect(b.x - 46, b.y - 46, 92, 92, 12); }
+    benchN = s.bench.length;
+    sg.fillStyle(0x0d1222, 0.92).fillRect(0, benchTop(), 640, 720 - benchTop());
+    for (let i = 0; i < s.bench.length; i++) { const b = BENCH(i), h = b.box / 2; sg.lineStyle(BORDER.outline, PAL.info, 0.6).strokeRoundedRect(b.x - h, b.y - h, b.box, b.box, 12); }
     this.slots.push(sg);
-    this.slots.push(this.add.text(BENCH(0).x - 46, 610, '대기', style(12, '#8fd3ff')).setDepth(61));
+    this.slots.push(this.add.text(benchN > BENCH_ONE ? 6 : BENCH(0).x - 46, benchTop() + 6, '대기', style(12, '#8fd3ff')).setDepth(61));
     this.slots.push(this.add.text(290, 92, '끌기 = 자리  ·  겹치기 = 합성  ·  누르기 = 메뉴', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
     // 오른쪽 판
     const g = this.addUi(this.add.graphics().setDepth(2000));

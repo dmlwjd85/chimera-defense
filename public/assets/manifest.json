@@ -835,6 +835,7 @@
   "enemy-boss_mole": "assets/units/enemy-boss_mole.png",
   "enemy-overlord": "assets/units/enemy-overlord.png",
   "dot-fox": "assets/dot/fox.png",
+  "dot-snake": "assets/dot/snake.png",
   "dot-ant": "assets/dot/ant.png",
   "dot-bear": "assets/dot/bear.png",
   "dot-bighorn": "assets/dot/bighorn.png",
@@ -852,6 +853,7 @@
   "dot-bear_spirit": "assets/dot/bear_spirit.png",
   "dot-tiger_spirit": "assets/dot/tiger_spirit.png",
   "dot-fox_spirit": "assets/dot/fox_spirit.png",
+  "dot-snake_spirit": "assets/dot/snake_spirit.png",
   "dot-rabbit_spirit": "assets/dot/rabbit_spirit.png",
   "dot-wolf_spirit": "assets/dot/wolf_spirit.png",
   "dot-dog_spirit": "assets/dot/dog_spirit.png",
@@ -1055,6 +1057,21 @@
   "dot-auto_monkey_rooster": "assets/dot/auto_monkey_rooster.png",
   "dot-auto_rabbit_rooster": "assets/dot/auto_rabbit_rooster.png",
   "dot-auto_rooster_tiger": "assets/dot/auto_rooster_tiger.png",
-  "dot-auto_rooster_wolf": "assets/dot/auto_rooster_wolf.png"
+  "dot-auto_rooster_wolf": "assets/dot/auto_rooster_wolf.png",
+  "dot-auto_ant_snake": "assets/dot/auto_ant_snake.png",
+  "dot-auto_bear_snake": "assets/dot/auto_bear_snake.png",
+  "dot-auto_bighorn_snake": "assets/dot/auto_bighorn_snake.png",
+  "dot-auto_bison_snake": "assets/dot/auto_bison_snake.png",
+  "dot-auto_crow_snake": "assets/dot/auto_crow_snake.png",
+  "dot-auto_dog_snake": "assets/dot/auto_dog_snake.png",
+  "dot-auto_eagle_snake": "assets/dot/auto_eagle_snake.png",
+  "dot-auto_fox_snake": "assets/dot/auto_fox_snake.png",
+  "dot-auto_frog_snake": "assets/dot/auto_frog_snake.png",
+  "dot-auto_grasshopper_snake": "assets/dot/auto_grasshopper_snake.png",
+  "dot-auto_monkey_snake": "assets/dot/auto_monkey_snake.png",
+  "dot-auto_rabbit_snake": "assets/dot/auto_rabbit_snake.png",
+  "dot-auto_rooster_snake": "assets/dot/auto_rooster_snake.png",
+  "dot-auto_snake_tiger": "assets/dot/auto_snake_tiger.png",
+  "dot-auto_snake_wolf": "assets/dot/auto_snake_wolf.png"
  }
 }

@@ -1,0 +1,95 @@
+{
+ "note": "monkey_snake 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_monkey_snake",
+ "sheet": "dot-auto_monkey_snake",
+ "file": "assets/dot/auto_monkey_snake.png",
+ "frameW": 108,
+ "frameH": 87,
+ "foot": 84,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#291a1f",
+  "#330804",
+  "#343234",
+  "#3a4447",
+  "#3a565a",
+  "#47726d",
+  "#5e8a85",
+  "#622c1f",
+  "#84482e",
+  "#9a825d",
+  "#b36454",
+  "#bd9b6b",
+  "#d76e5c",
+  "#e5c483",
+  "#f5a082",
+  "#feefda"
+ ],
+ "frames": [
+  "auto_monkey_snake_adult_idle_01"
+ ],
+ "standing": [
+  "auto_monkey_snake_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01",
+     "auto_monkey_snake_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "monkey_snake"
+}

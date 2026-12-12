@@ -164,7 +164,8 @@
   },
   "stage-8": {
    "animals": [
-    "frog"
+    "frog",
+    "snake"
    ],
    "tale": "개구리 왕자 — 약속과 황금 공",
    "intro": [

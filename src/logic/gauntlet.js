@@ -81,6 +81,8 @@ export function gcfg(data) {
       crow: { mul: 0.78, dmg: -10, hp: 15, interval: -20, pro: '멀리서 콕콕 빠르게 쪼아요. 같은 적을 쫄수록 아프고, 날아서 안 붙잡혀요', con: '한 방이 약함 · 표적이 바뀌면 처음부터' },
       fox: { mul: 1.8, dmg: 50, hp: 30, dodge: 0.15, pro: '독을 묻히고 잘 피하는 재주꾼', con: '맞으면 금방 쓰러짐' },
       monkey: { mul: 4.5, dmg: 35, hp: 30, dodge: 0.1, interval: 10, pro: '한 번에 둘을 맞히고 꼬리로 낚아챔', con: '한 방은 약함' },
+      // 뱀(2026-12-13 추가, 메두사 쪽 딜러): 초당 피해는 원거리 딜러 평균(성체 78), 독 + 돌 눈빛으로 굳힘
+      snake: { mul: 1.6, pro: '멀리서 독을 묻히고 눈빛으로 적을 굳혀요', con: '느리고 몸이 약함' },
       // ✚ 응원
       rabbit: { mul: 1.0, heal: 0.75, dodge: 0.15, dmg: 10, hp: 20, pro: '엄청 빠르게 치며 적을 늦추고 잘 피함', con: '회복은 약함' },
       rooster: { mul: 0.7, heal: 2.0, hp: 10, pro: '회복이 가장 커요. 모두를 빠르게 치료해요', con: '몸이 약함' },
@@ -1156,6 +1158,7 @@ export const CLASH_ULT = {
   rooster: { name: '새벽 울음', desc: '우리 다른 힘싸움 필살기 줄을 채워 줌', push: 0.3 },
   grasshopper: { name: '응원가', desc: '누르고 있기 힘 2초 돌려받음', push: 0.3 },
   monkey: { name: '바나나 던지기', desc: '쭈욱 미끄러져 오래 비틀', push: 0.3, stun: 1.6 },
+  snake: { name: '돌 눈빛', desc: '눈이 마주친 상대가 돌처럼 굳어 오래 비틀', push: 0.3, stun: 1.8 },
 };
 export const clashUltKinds = (u) => (u ? (u.kind === 'chimera' || u.kind === 'weak' ? u.parts ?? [] : [u.speciesId]).filter((k) => CLASH_ULT[k]) : []);
 export const clashUltName = (u) => { const ks = clashUltKinds(u); return ks.length ? ks.map((k) => CLASH_ULT[k].name).join(' + ') : '힘싸움 필살기'; };
@@ -1254,6 +1257,7 @@ export const ULTS = {
   frog: { name: '단비', desc: '모두 체력 20% 회복, 제압·기절이 풀림' },
   tiger: { name: '산군의 포효', desc: '적 행동 게이지가 0, 5초 동안 우리 피해 +20%' },
   fox: { name: '여우불 홀림', desc: '적 셋이 2초 동안 홀려 멈춤' },
+  snake: { name: '메두사의 눈', desc: '적 셋이 2.5초 동안 돌처럼 굳음' },
   rabbit: { name: '달토끼 방아', desc: '우리 모두 행동 게이지 +50%, 4초 동안 잘 피함' },
   rooster: { name: '새벽 울음', desc: '쓰러진 동료 하나가 일어나고 모두 체력 15% 회복' },
   crow: { name: '까마귀 떼', desc: '적 후열이 6초 동안 받는 피해 +30%' },
@@ -1264,8 +1268,8 @@ export const ULTS = {
   monkey: { name: '분신술', desc: '6초 동안 뒤를 노리는 적을 모두 낚아챔, 금화 +8' },
 };
 // 필살기가 우리를 돕는지(buff) 적을 묶는지(debuff): 연결 이펙트 색(금빛·보라)만 정함. 회복·버프 수치를 직접 적는 곰·호랑이·토끼·개·개구리·수탉은 위에서 따로 적음
-const ULT_FX = { bison: 'debuff', ant: 'debuff', fox: 'debuff', crow: 'debuff', eagle: 'debuff', wolf: 'buff', bighorn: 'buff', grasshopper: 'buff', monkey: 'buff' };
-const ULT_ICON = { bison: 'stun', ant: 'slow', fox: 'stun', crow: 'curse', eagle: 'stun', wolf: 'atk', bighorn: 'shield', grasshopper: 'mana', monkey: 'snare' };
+const ULT_FX = { snake: 'debuff', bison: 'debuff', ant: 'debuff', fox: 'debuff', crow: 'debuff', eagle: 'debuff', wolf: 'buff', bighorn: 'buff', grasshopper: 'buff', monkey: 'buff' };
+const ULT_ICON = { snake: 'stun', bison: 'stun', ant: 'slow', fox: 'stun', crow: 'curse', eagle: 'stun', wolf: 'atk', bighorn: 'shield', grasshopper: 'mana', monkey: 'snare' };
 function teamUlt(state, data, u, t, g) {
   // 키메라는 부위 동물 기술을 번갈아 씀(여러 가지 기술을 보게)
   const id = u.kind === 'chimera' ? (u.parts ?? [])[((u.ultUsed ?? 1) - 1) % Math.max(1, (u.parts ?? []).length)] : u.speciesId;
@@ -1283,6 +1287,7 @@ function teamUlt(state, data, u, t, g) {
     case 'frog': { const sick = us.filter((x) => (x.stunLeft ?? 0) > 0 || x.suppressed); const amts = us.map((x) => healA(state, x, x.maxHp * T(0.2), u, U.name)); for (const x of us) { x.stunLeft = 0; x.suppressed = false; } aid(state, 'heal', u, us, { amts }); aid(state, 'cleanse', u, sick, { what: ['stun'] }); break; }
     case 'tiger': for (const e of es) e.gauge = Math.max(0, (e.gauge ?? 0) - T(1)); buff('dmg', Pc(20), T(5)); aid(state, 'buff', u, us, { stat: 'dmg', dur: T(5) }); break;
     case 'fox': for (const e of [...es].sort(() => state.rng() - 0.5).slice(0, 3)) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, T(2)); break;
+    case 'snake': for (const e of [...es].sort(() => state.rng() - 0.5).slice(0, 3)) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, T(2.5)); break;   // 돌 눈빛(메두사)
     case 'rabbit': for (const x of us) x.gauge = Math.min(1, (x.gauge ?? 0) + T(0.5)); buff('taken', -Pc(15), T(4)); aid(state, 'haste', u, us); aid(state, 'buff', u, us, { stat: 'taken', dur: T(4) }); break;
     case 'rooster': { const d = state.field.find((x) => x.down && !x.resting && skillRevivable(state, data, x)); if (d && (u.ultRevive ?? 0) < 1) { u.ultRevive = (u.ultRevive ?? 0) + 1; state.skillRevives = (state.skillRevives ?? 0) + 1; d.down = false; setHp(state, d, d.maxHp * T(0.4), 'revive', u, U.name); state.events.push({ type: 'revive', uid: d.uid }); } aid(state, 'heal', u, us, { amts: us.map((x) => healA(state, x, x.maxHp * T(0.15), u, U.name)) }); break; }
     case 'crow': for (const e of es.filter((x) => x.style === 'ranged' || x.style === 'support')) e.curseLeft = T(6); break;

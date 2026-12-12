@@ -1276,6 +1276,27 @@
       ],
       "db": 0,
       "ko": "보스 대사 포탈 도발 3"
+    },
+    "voice_snake": {
+      "files": [
+        "voice/voice_snake"
+      ],
+      "db": -3,
+      "ko": "뱀 울음"
+    },
+    "voice_snake_appear": {
+      "files": [
+        "voice/voice_snake_appear"
+      ],
+      "db": -3,
+      "ko": "뱀 등장(배치·소환)"
+    },
+    "voice_snake_attack": {
+      "files": [
+        "voice/voice_snake_attack"
+      ],
+      "db": -3,
+      "ko": "뱀 타격"
     }
   }
 }

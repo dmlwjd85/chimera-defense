@@ -1,0 +1,95 @@
+{
+ "note": "snake_tiger 기적 키메라 정지 도트(2026-12-03 PixelLab, 그림만 먼저). 동작은 코드 연출. 만든 도구 tools/build_miracle_dots.py",
+ "species": "auto_snake_tiger",
+ "sheet": "dot-auto_snake_tiger",
+ "file": "assets/dot/auto_snake_tiger.png",
+ "frameW": 110,
+ "frameH": 81,
+ "foot": 78,
+ "cols": 1,
+ "anchorX": 55,
+ "palette": [
+  "#291a1f",
+  "#394947",
+  "#3c0904",
+  "#486b64",
+  "#51160a",
+  "#678a7d",
+  "#904029",
+  "#ab6b4d",
+  "#b29071",
+  "#c86439",
+  "#dab3a6",
+  "#e3c785",
+  "#e48151",
+  "#f27d42",
+  "#fe7f3a",
+  "#fee7db"
+ ],
+ "frames": [
+  "auto_snake_tiger_adult_idle_01"
+ ],
+ "standing": [
+  "auto_snake_tiger_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01",
+     "auto_snake_tiger_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "snake_tiger"
+}

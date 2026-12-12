@@ -123,7 +123,7 @@ test('bait doubles a role for 3 summons; designation narrows the roulette and co
   const meat = unitChances(ctx, 1, D, null, { bait: 'meat' });
   assert.ok(meat.crow > plain.crow * 1.5);
   const onlyField = unitChances(ctx, 1, D, null, { habitat: 'field' });
-  assert.deepEqual(Object.keys(onlyField).sort(), ['fox', 'rabbit']);
+  assert.deepEqual(Object.keys(onlyField).sort(), ['fox', 'rabbit', 'snake']);
   const st = createBattle(D, 'forest-1', 3);
   assert.equal(summonPrice(st, D, { habitat: 'field' }), 40 + 40);
   assert.ok(buyBait(st, D, 'meat').ok && st.bait.left === 3 && st.gold === 80);

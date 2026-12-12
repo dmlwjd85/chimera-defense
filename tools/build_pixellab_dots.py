@@ -11,7 +11,7 @@ from myth_recolor import recolor   # 신화급 털색 다듬기(tools/pixellab/m
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 SRC = os.path.join(ROOT, 'art-src', 'pixellab')
 PUB = os.path.join(ROOT, 'public')
-SPECIES = ['bear', 'tiger', 'fox', 'rabbit', 'wolf', 'dog', 'bison', 'bighorn', 'monkey', 'ant', 'grasshopper', 'frog', 'crow', 'eagle', 'rooster']
+SPECIES = ['bear', 'tiger', 'fox', 'rabbit', 'wolf', 'dog', 'bison', 'bighorn', 'monkey', 'ant', 'grasshopper', 'frog', 'crow', 'eagle', 'rooster', 'snake']
 OUTLINE = '#291a1f'
 T6 = [0.12, 0.12, 0.07, 0.11, 0.2, 0.28]
 SCALE = 0.5   # DOT_PX 2 × 0.5 = 그림 1칸이 화면 1px

@@ -59,6 +59,23 @@ M = {
  'dog+grasshopper': ('개베짱이', 'dog', "an orange shiba dog with two long thin green grasshopper antennae and small green grasshopper wings on its back"),
  'grasshopper+monkey': ('원숭이베짱이', 'monkey', "a brown monkey with two long thin green grasshopper antennae and small green grasshopper wings on its back"),
  'ant+dog': ('개개미', 'dog', "an orange shiba dog with red ant antennae, small red ant mandibles and a round shiny red ant abdomen instead of a tail"),
+ # 뱀 짝 15종(2026-12-13 사용자 "뱀과 합성 가능한 키메라들도 준비해줘. 메두사쪽으로 가자 딜러로"): 뱀 = 짙은 청록 몸 + 옅은 금빛 배 + 금빛 세로 눈동자.
+ #  메두사 쪽 — 털·갈기·꼬리·뿔·귀가 작은 뱀들로 바뀜, 노려보는 금빛 눈
+ 'bear+snake': ('뱀갈기곰', 'bear', "a black moon bear whose neck ruff is a mane of several small dark teal snakes with gold bellies rising like Medusa's hair, glowing golden slit-pupil eyes"),
+ 'snake+tiger': ('호랑이무기', 'tiger', "an orange striped tiger whose tail is a long dark teal snake with a gold belly and a little snake head at the tip, teal scales along its back, glowing golden slit-pupil eyes"),
+ 'fox+snake': ('메두사 여우', 'fox', "an orange fox whose fluffy tail is replaced by a fan of five small dark teal snakes with gold bellies like Medusa's hair, sly glowing golden slit-pupil eyes"),
+ 'rabbit+snake': ('뱀귀토끼', 'rabbit', "a white rabbit whose two long upright ears are two dark teal snakes with gold bellies and little snake heads at the tips, big golden slit-pupil eyes"),
+ 'bison+snake': ('뱀뿔소', 'bison', "a brown shaggy bison whose two horns are two curled dark teal snakes with gold bellies, and whose tail is a teal snake, glowing golden eyes"),
+ 'snake+wolf': ('뱀갈기늑대', 'wolf', "a grey wolf with a mane of small dark teal snakes with gold bellies along its neck and back like Medusa's hair, glowing golden slit-pupil eyes"),
+ 'dog+snake': ('뱀꼬리멍이', 'dog', "a shiba dog whose curled tail is a dark teal snake with a gold belly and a friendly little snake head at the tip, a teal scale collar, happy open mouth"),
+ 'bighorn+snake': ('똬리뿔양', 'bighorn', "a cream bighorn ram whose big curled horns are two coiled dark teal snakes with gold bellies, golden slit-pupil eyes"),
+ 'monkey+snake': ('메두사 원숭이', 'monkey', "a brown monkey with a pink face whose head hair is a bunch of small dark teal snakes like Medusa and whose long tail is a teal snake with a gold belly, glowing golden eyes"),
+ 'rooster+snake': ('코카트리스', 'rooster', "a cockatrice: a rooster with a red comb and wattle and golden-brown feathers whose long tail is a thick dark teal serpent tail with a gold belly instead of tail feathers, glaring golden slit-pupil eyes"),
+ 'crow+snake': ('뱀까마귀', 'crow', "a glossy black crow whose long tail is a dark teal snake tail with a gold belly, teal scales on its legs, glaring golden slit-pupil eyes"),
+ 'eagle+snake': ('깃털 뱀', 'snake', "a feathered serpent: a big dark teal serpent with a gold belly, coiled with its head reared up, a pair of brown eagle wings on its back and a crest of white eagle feathers on its head, golden eyes, no legs"),
+ 'frog+snake': ('개구리뱀', 'frog', "a chubby green frog with a long dark teal snake tail with a gold belly curled behind it, a red forked snake tongue sticking out and golden slit-pupil eyes"),
+ 'grasshopper+snake': ('베짱이뱀', 'snake', "a dark teal serpent with a gold belly, coiled with its head reared up, two long thin green grasshopper antennae on its head and small translucent green grasshopper wings on its back, golden eyes, no legs"),
+ 'ant+snake': ('개미뱀', 'snake', "a dark teal serpent with a gold belly, coiled with its head reared up, whose body is made of round shiny red ant-like segments near the tail, with red ant antennae and small red mandibles, golden eyes, no legs"),
 }
 LYCOS = ("chmrpx, a cute chimera creature with one single body: {d}. Facing right, side view, full body, standing on four legs like an animal, "
          "pixel art, chibi game sprite, big head, big glossy eyes, thick dark brown outline, cel shading, vivid colors, plain flat light grey background")

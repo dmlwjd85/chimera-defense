@@ -1,0 +1,823 @@
+{
+ "note": "ch_frog_wolf 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_frog_wolf",
+ "sheet": "dot-m-auto_frog_wolf",
+ "file": "assets/dotm/auto_frog_wolf.png",
+ "frameW": 128,
+ "frameH": 147,
+ "foot": 113,
+ "cols": 1,
+ "anchorX": 56,
+ "palette": [
+  "#100e0b",
+  "#285628",
+  "#291a1f",
+  "#355c3a",
+  "#3e723d",
+  "#60544e",
+  "#70ad39",
+  "#787065",
+  "#90cd43",
+  "#93837d",
+  "#9e9386",
+  "#accd7c",
+  "#b1a194",
+  "#e4d9c2",
+  "#e9fbea",
+  "#f0e3d2"
+ ],
+ "rects": {
+  "ch_frog_wolf_adult_a1_00": [
+   0,
+   213,
+   109,
+   79,
+   -54,
+   -79
+  ],
+  "ch_frog_wolf_adult_a1_01": [
+   1412,
+   213,
+   109,
+   73,
+   -54,
+   -76
+  ],
+  "ch_frog_wolf_adult_a1_02": [
+   218,
+   293,
+   101,
+   62,
+   -49,
+   -73
+  ],
+  "ch_frog_wolf_adult_a1_03": [
+   394,
+   0,
+   100,
+   103,
+   -51,
+   -112
+  ],
+  "ch_frog_wolf_adult_a1_04": [
+   1522,
+   213,
+   105,
+   72,
+   -54,
+   -81
+  ],
+  "ch_frog_wolf_adult_a1_05": [
+   1196,
+   213,
+   109,
+   74,
+   -54,
+   -75
+  ],
+  "ch_frog_wolf_adult_a1_06": [
+   1723,
+   128,
+   108,
+   80,
+   -53,
+   -80
+  ],
+  "ch_frog_wolf_adult_a1_07": [
+   324,
+   128,
+   106,
+   83,
+   -51,
+   -83
+  ],
+  "ch_frog_wolf_adult_a2_00": [
+   431,
+   128,
+   108,
+   83,
+   -54,
+   -83
+  ],
+  "ch_frog_wolf_adult_a2_01": [
+   110,
+   213,
+   107,
+   78,
+   -52,
+   -80
+  ],
+  "ch_frog_wolf_adult_a2_02": [
+   980,
+   213,
+   105,
+   75,
+   -50,
+   -77
+  ],
+  "ch_frog_wolf_adult_a2_03": [
+   1734,
+   213,
+   109,
+   69,
+   -54,
+   -78
+  ],
+  "ch_frog_wolf_adult_a2_04": [
+   1844,
+   213,
+   110,
+   69,
+   -55,
+   -77
+  ],
+  "ch_frog_wolf_adult_a2_05": [
+   758,
+   213,
+   111,
+   77,
+   -56,
+   -79
+  ],
+  "ch_frog_wolf_adult_a2_06": [
+   218,
+   213,
+   107,
+   78,
+   -52,
+   -80
+  ],
+  "ch_frog_wolf_adult_a2_07": [
+   540,
+   128,
+   105,
+   83,
+   -51,
+   -83
+  ],
+  "ch_frog_wolf_adult_down_00": [
+   0,
+   128,
+   106,
+   84,
+   -52,
+   -84
+  ],
+  "ch_frog_wolf_adult_down_01": [
+   1505,
+   128,
+   107,
+   81,
+   -52,
+   -81
+  ],
+  "ch_frog_wolf_adult_down_02": [
+   1628,
+   213,
+   105,
+   71,
+   -49,
+   -71
+  ],
+  "ch_frog_wolf_adult_down_03": [
+   320,
+   293,
+   105,
+   56,
+   -48,
+   -56
+  ],
+  "ch_frog_wolf_adult_el_00": [
+   1535,
+   0,
+   107,
+   86,
+   -53,
+   -86
+  ],
+  "ch_frog_wolf_adult_el_01": [
+   1109,
+   0,
+   101,
+   92,
+   -50,
+   -92
+  ],
+  "ch_frog_wolf_adult_el_02": [
+   1007,
+   0,
+   101,
+   93,
+   -50,
+   -93
+  ],
+  "ch_frog_wolf_adult_el_03": [
+   799,
+   0,
+   100,
+   94,
+   -50,
+   -94
+  ],
+  "ch_frog_wolf_adult_el_04": [
+   1211,
+   0,
+   105,
+   92,
+   -52,
+   -92
+  ],
+  "ch_frog_wolf_adult_el_05": [
+   1426,
+   0,
+   108,
+   87,
+   -54,
+   -87
+  ],
+  "ch_frog_wolf_adult_el_06": [
+   1613,
+   128,
+   109,
+   81,
+   -54,
+   -81
+  ],
+  "ch_frog_wolf_adult_el_07": [
+   646,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_wolf_adult_hit_00": [
+   870,
+   213,
+   109,
+   77,
+   -55,
+   -77
+  ],
+  "ch_frog_wolf_adult_hit_01": [
+   326,
+   213,
+   108,
+   78,
+   -54,
+   -78
+  ],
+  "ch_frog_wolf_adult_hit_02": [
+   1832,
+   128,
+   107,
+   80,
+   -53,
+   -80
+  ],
+  "ch_frog_wolf_adult_idle_00": [
+   754,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_wolf_adult_idle_01": [
+   862,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_wolf_adult_idle_02": [
+   970,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_wolf_adult_idle_03": [
+   1078,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_wolf_adult_ult_00": [
+   435,
+   213,
+   105,
+   78,
+   -35,
+   -46
+  ],
+  "ch_frog_wolf_adult_ult_01": [
+   1306,
+   213,
+   105,
+   74,
+   -35,
+   -42
+  ],
+  "ch_frog_wolf_adult_ult_02": [
+   495,
+   0,
+   97,
+   102,
+   -39,
+   -72
+  ],
+  "ch_frog_wolf_adult_ult_03": [
+   0,
+   0,
+   92,
+   127,
+   -42,
+   -102
+  ],
+  "ch_frog_wolf_adult_ult_04": [
+   93,
+   0,
+   103,
+   116,
+   -40,
+   -111
+  ],
+  "ch_frog_wolf_adult_ult_05": [
+   197,
+   0,
+   101,
+   109,
+   -36,
+   -114
+  ],
+  "ch_frog_wolf_adult_ult_06": [
+   696,
+   0,
+   102,
+   99,
+   -33,
+   -110
+  ],
+  "ch_frog_wolf_adult_ult_07": [
+   1317,
+   0,
+   108,
+   92,
+   -39,
+   -90
+  ],
+  "ch_frog_wolf_adult_ult_08": [
+   541,
+   213,
+   106,
+   78,
+   -35,
+   -50
+  ],
+  "ch_frog_wolf_adult_ult_09": [
+   110,
+   293,
+   107,
+   64,
+   -35,
+   -32
+  ],
+  "ch_frog_wolf_adult_ult_10": [
+   0,
+   293,
+   109,
+   67,
+   -37,
+   -35
+  ],
+  "ch_frog_wolf_adult_ult_11": [
+   1086,
+   213,
+   109,
+   75,
+   -38,
+   -43
+  ],
+  "ch_frog_wolf_adult_ult_12": [
+   648,
+   213,
+   109,
+   78,
+   -39,
+   -48
+  ],
+  "ch_frog_wolf_adult_ult_13": [
+   900,
+   0,
+   106,
+   94,
+   -42,
+   -64
+  ],
+  "ch_frog_wolf_adult_ult_14": [
+   593,
+   0,
+   102,
+   100,
+   -40,
+   -70
+  ],
+  "ch_frog_wolf_adult_ult_15": [
+   299,
+   0,
+   94,
+   109,
+   -38,
+   -79
+  ],
+  "ch_frog_wolf_adult_walk_00": [
+   107,
+   128,
+   107,
+   84,
+   -53,
+   -84
+  ],
+  "ch_frog_wolf_adult_walk_01": [
+   1752,
+   0,
+   106,
+   85,
+   -52,
+   -85
+  ],
+  "ch_frog_wolf_adult_walk_02": [
+   1186,
+   128,
+   105,
+   83,
+   -51,
+   -84
+  ],
+  "ch_frog_wolf_adult_walk_03": [
+   1400,
+   128,
+   104,
+   82,
+   -50,
+   -85
+  ],
+  "ch_frog_wolf_adult_walk_04": [
+   1643,
+   0,
+   108,
+   86,
+   -54,
+   -87
+  ],
+  "ch_frog_wolf_adult_walk_05": [
+   1859,
+   0,
+   109,
+   85,
+   -55,
+   -86
+  ],
+  "ch_frog_wolf_adult_walk_06": [
+   215,
+   128,
+   108,
+   84,
+   -54,
+   -85
+  ],
+  "ch_frog_wolf_adult_walk_07": [
+   1292,
+   128,
+   107,
+   83,
+   -53,
+   -83
+  ]
+ },
+ "frames": [
+  "ch_frog_wolf_adult_a1_00",
+  "ch_frog_wolf_adult_a1_01",
+  "ch_frog_wolf_adult_a1_02",
+  "ch_frog_wolf_adult_a1_03",
+  "ch_frog_wolf_adult_a1_04",
+  "ch_frog_wolf_adult_a1_05",
+  "ch_frog_wolf_adult_a1_06",
+  "ch_frog_wolf_adult_a1_07",
+  "ch_frog_wolf_adult_a2_00",
+  "ch_frog_wolf_adult_a2_01",
+  "ch_frog_wolf_adult_a2_02",
+  "ch_frog_wolf_adult_a2_03",
+  "ch_frog_wolf_adult_a2_04",
+  "ch_frog_wolf_adult_a2_05",
+  "ch_frog_wolf_adult_a2_06",
+  "ch_frog_wolf_adult_a2_07",
+  "ch_frog_wolf_adult_down_00",
+  "ch_frog_wolf_adult_down_01",
+  "ch_frog_wolf_adult_down_02",
+  "ch_frog_wolf_adult_down_03",
+  "ch_frog_wolf_adult_el_00",
+  "ch_frog_wolf_adult_el_01",
+  "ch_frog_wolf_adult_el_02",
+  "ch_frog_wolf_adult_el_03",
+  "ch_frog_wolf_adult_el_04",
+  "ch_frog_wolf_adult_el_05",
+  "ch_frog_wolf_adult_el_06",
+  "ch_frog_wolf_adult_el_07",
+  "ch_frog_wolf_adult_hit_00",
+  "ch_frog_wolf_adult_hit_01",
+  "ch_frog_wolf_adult_hit_02",
+  "ch_frog_wolf_adult_idle_00",
+  "ch_frog_wolf_adult_idle_01",
+  "ch_frog_wolf_adult_idle_02",
+  "ch_frog_wolf_adult_idle_03",
+  "ch_frog_wolf_adult_ult_00",
+  "ch_frog_wolf_adult_ult_01",
+  "ch_frog_wolf_adult_ult_02",
+  "ch_frog_wolf_adult_ult_03",
+  "ch_frog_wolf_adult_ult_04",
+  "ch_frog_wolf_adult_ult_05",
+  "ch_frog_wolf_adult_ult_06",
+  "ch_frog_wolf_adult_ult_07",
+  "ch_frog_wolf_adult_ult_08",
+  "ch_frog_wolf_adult_ult_09",
+  "ch_frog_wolf_adult_ult_10",
+  "ch_frog_wolf_adult_ult_11",
+  "ch_frog_wolf_adult_ult_12",
+  "ch_frog_wolf_adult_ult_13",
+  "ch_frog_wolf_adult_ult_14",
+  "ch_frog_wolf_adult_ult_15",
+  "ch_frog_wolf_adult_walk_00",
+  "ch_frog_wolf_adult_walk_01",
+  "ch_frog_wolf_adult_walk_02",
+  "ch_frog_wolf_adult_walk_03",
+  "ch_frog_wolf_adult_walk_04",
+  "ch_frog_wolf_adult_walk_05",
+  "ch_frog_wolf_adult_walk_06",
+  "ch_frog_wolf_adult_walk_07"
+ ],
+ "standing": [
+  "ch_frog_wolf_adult_idle_00",
+  "ch_frog_wolf_adult_idle_01",
+  "ch_frog_wolf_adult_idle_02",
+  "ch_frog_wolf_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 31,
+   "attack": {
+    "frames": [
+     "ch_frog_wolf_adult_a1_00",
+     "ch_frog_wolf_adult_a1_01",
+     "ch_frog_wolf_adult_a1_02",
+     "ch_frog_wolf_adult_a1_03",
+     "ch_frog_wolf_adult_a1_04",
+     "ch_frog_wolf_adult_a1_05",
+     "ch_frog_wolf_adult_a1_06",
+     "ch_frog_wolf_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_frog_wolf_adult_a2_00",
+     "ch_frog_wolf_adult_a2_01",
+     "ch_frog_wolf_adult_a2_02",
+     "ch_frog_wolf_adult_a2_03",
+     "ch_frog_wolf_adult_a2_04",
+     "ch_frog_wolf_adult_a2_05",
+     "ch_frog_wolf_adult_a2_06",
+     "ch_frog_wolf_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_frog_wolf_adult_down_00",
+     "ch_frog_wolf_adult_down_01",
+     "ch_frog_wolf_adult_down_02",
+     "ch_frog_wolf_adult_down_03"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_frog_wolf_adult_el_00",
+     "ch_frog_wolf_adult_el_01",
+     "ch_frog_wolf_adult_el_02",
+     "ch_frog_wolf_adult_el_03",
+     "ch_frog_wolf_adult_el_04",
+     "ch_frog_wolf_adult_el_05",
+     "ch_frog_wolf_adult_el_06",
+     "ch_frog_wolf_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_frog_wolf_adult_hit_00",
+     "ch_frog_wolf_adult_hit_01",
+     "ch_frog_wolf_adult_hit_02"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_frog_wolf_adult_idle_00",
+     "ch_frog_wolf_adult_idle_01",
+     "ch_frog_wolf_adult_idle_02",
+     "ch_frog_wolf_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_frog_wolf_adult_ult_00",
+     "ch_frog_wolf_adult_ult_01",
+     "ch_frog_wolf_adult_ult_02",
+     "ch_frog_wolf_adult_ult_03",
+     "ch_frog_wolf_adult_ult_04",
+     "ch_frog_wolf_adult_ult_05",
+     "ch_frog_wolf_adult_ult_06",
+     "ch_frog_wolf_adult_ult_07",
+     "ch_frog_wolf_adult_ult_08",
+     "ch_frog_wolf_adult_ult_09",
+     "ch_frog_wolf_adult_ult_10",
+     "ch_frog_wolf_adult_ult_11",
+     "ch_frog_wolf_adult_ult_12",
+     "ch_frog_wolf_adult_ult_13",
+     "ch_frog_wolf_adult_ult_14",
+     "ch_frog_wolf_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_frog_wolf_adult_walk_00",
+     "ch_frog_wolf_adult_walk_01",
+     "ch_frog_wolf_adult_walk_02",
+     "ch_frog_wolf_adult_walk_03",
+     "ch_frog_wolf_adult_walk_04",
+     "ch_frog_wolf_adult_walk_05",
+     "ch_frog_wolf_adult_walk_06",
+     "ch_frog_wolf_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_frog_wolf_adult_down_00",
+     "ch_frog_wolf_adult_down_01",
+     "ch_frog_wolf_adult_down_02",
+     "ch_frog_wolf_adult_down_03",
+     "ch_frog_wolf_adult_down_02",
+     "ch_frog_wolf_adult_down_01",
+     "ch_frog_wolf_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "frog_wolf"
+}

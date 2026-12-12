@@ -1,0 +1,58 @@
+{
+ "species": "ch_frog_tiger",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 6.0,
+   "foot±": 2
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 31.0,
+   "foot±": 2
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 7.1,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 20.2,
+   "foot±": 14
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 6.0,
+   "foot±": 4
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.6,
+   "foot±": 1
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 46.4,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 7.1,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   383
+  ],
+  "box": [
+   139,
+   148
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 784384
+ }
+}

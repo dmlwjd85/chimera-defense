@@ -3,9 +3,9 @@
  "species": "auto_tiger_wolf",
  "sheet": "dot-m-auto_tiger_wolf",
  "file": "assets/dotm/auto_tiger_wolf.png",
- "frameW": 116,
- "frameH": 115,
- "foot": 112,
+ "frameW": 132,
+ "frameH": 147,
+ "foot": 113,
  "cols": 1,
  "anchorX": 59,
  "palette": [
@@ -28,23 +28,23 @@
  ],
  "rects": {
   "ch_tiger_wolf_adult_a1_00": [
-   626,
-   114,
+   1796,
+   124,
    103,
    80,
    -52,
    -80
   ],
   "ch_tiger_wolf_adult_a1_01": [
-   1176,
-   0,
+   326,
+   124,
    105,
    82,
    -54,
    -82
   ],
   "ch_tiger_wolf_adult_a1_02": [
-   643,
+   1446,
    0,
    104,
    85,
@@ -52,7 +52,7 @@
    -85
   ],
   "ch_tiger_wolf_adult_a1_03": [
-   429,
+   1126,
    0,
    104,
    88,
@@ -60,7 +60,7 @@
    -88
   ],
   "ch_tiger_wolf_adult_a1_04": [
-   534,
+   1231,
    0,
    108,
    88,
@@ -68,7 +68,7 @@
    -88
   ],
   "ch_tiger_wolf_adult_a1_05": [
-   748,
+   1551,
    0,
    108,
    85,
@@ -76,143 +76,143 @@
    -85
   ],
   "ch_tiger_wolf_adult_a1_06": [
-   1282,
-   0,
+   432,
+   124,
    107,
    82,
    -56,
    -82
   ],
   "ch_tiger_wolf_adult_a1_07": [
-   730,
-   114,
+   1900,
+   124,
    103,
    80,
    -52,
    -80
   ],
   "ch_tiger_wolf_adult_a2_00": [
-   1257,
-   114,
+   531,
+   208,
    105,
    79,
    -53,
    -79
   ],
   "ch_tiger_wolf_adult_a2_01": [
-   1685,
-   114,
+   1064,
+   208,
    108,
    78,
    -55,
    -78
   ],
   "ch_tiger_wolf_adult_a2_02": [
-   1794,
-   114,
+   1173,
+   208,
    110,
    78,
    -58,
    -86
   ],
   "ch_tiger_wolf_adult_a2_03": [
-   834,
-   114,
+   0,
+   208,
    108,
    80,
    -56,
    -98
   ],
   "ch_tiger_wolf_adult_a2_04": [
-   107,
-   196,
+   1804,
+   208,
    107,
    76,
    -55,
    -86
   ],
   "ch_tiger_wolf_adult_a2_05": [
-   1363,
-   114,
+   637,
+   208,
    109,
    79,
    -57,
    -79
   ],
   "ch_tiger_wolf_adult_a2_06": [
-   1473,
-   114,
+   747,
+   208,
    107,
    79,
    -55,
    -79
   ],
   "ch_tiger_wolf_adult_a2_07": [
-   1913,
-   0,
+   1063,
+   124,
    106,
    81,
    -55,
    -81
   ],
   "ch_tiger_wolf_adult_down_00": [
-   943,
-   114,
+   109,
+   208,
    105,
    80,
    -53,
    -80
   ],
   "ch_tiger_wolf_adult_down_01": [
-   1905,
-   114,
+   1284,
+   208,
    106,
    78,
    -53,
    -78
   ],
   "ch_tiger_wolf_adult_down_02": [
-   215,
-   196,
+   1912,
+   208,
    109,
    74,
    -55,
    -74
   ],
   "ch_tiger_wolf_adult_down_03": [
-   540,
-   196,
+   215,
+   289,
    110,
    62,
    -55,
    -62
   ],
   "ch_tiger_wolf_adult_down_04": [
-   651,
-   196,
+   326,
+   289,
    114,
    54,
    -58,
    -54
   ],
   "ch_tiger_wolf_adult_down_05": [
-   766,
-   196,
+   441,
+   289,
    114,
    51,
    -57,
    -50
   ],
   "ch_tiger_wolf_adult_el_00": [
-   0,
-   114,
+   1170,
+   124,
    104,
    81,
    -53,
    -81
   ],
   "ch_tiger_wolf_adult_el_01": [
-   857,
+   1660,
    0,
    104,
    85,
@@ -220,7 +220,7 @@
    -85
   ],
   "ch_tiger_wolf_adult_el_02": [
-   109,
+   395,
    0,
    104,
    99,
@@ -228,7 +228,7 @@
    -99
   ],
   "ch_tiger_wolf_adult_el_03": [
-   0,
+   184,
    0,
    108,
    113,
@@ -236,7 +236,7 @@
    -113
   ],
   "ch_tiger_wolf_adult_el_04": [
-   214,
+   608,
    0,
    106,
    97,
@@ -244,7 +244,7 @@
    -97
   ],
   "ch_tiger_wolf_adult_el_05": [
-   321,
+   920,
    0,
    107,
    92,
@@ -252,144 +252,272 @@
    -92
   ],
   "ch_tiger_wolf_adult_el_06": [
-   962,
    0,
+   124,
    108,
    83,
    -58,
    -83
   ],
   "ch_tiger_wolf_adult_el_07": [
-   1390,
-   0,
+   540,
+   124,
    102,
    82,
    -51,
    -82
   ],
   "ch_tiger_wolf_adult_hit_00": [
-   0,
-   196,
+   1391,
+   208,
    106,
    78,
    -53,
    -78
   ],
   "ch_tiger_wolf_adult_hit_01": [
-   325,
-   196,
+   0,
+   289,
    107,
    73,
    -55,
    -76
   ],
   "ch_tiger_wolf_adult_hit_02": [
-   433,
-   196,
+   108,
+   289,
    106,
    73,
    -55,
    -81
   ],
   "ch_tiger_wolf_adult_hit_03": [
-   1493,
-   0,
+   643,
+   124,
    103,
    82,
    -52,
    -81
   ],
   "ch_tiger_wolf_adult_idle_00": [
-   1049,
-   114,
+   215,
+   208,
    104,
    80,
    -52,
    -80
   ],
   "ch_tiger_wolf_adult_idle_01": [
-   1581,
-   114,
+   855,
+   208,
    103,
    79,
    -52,
    -79
   ],
   "ch_tiger_wolf_adult_idle_02": [
-   1154,
-   114,
+   320,
+   208,
    102,
    80,
    -51,
    -80
   ],
   "ch_tiger_wolf_adult_idle_03": [
-   105,
-   114,
+   1275,
+   124,
    102,
    81,
    -51,
    -81
   ],
-  "ch_tiger_wolf_adult_walk_00": [
+  "ch_tiger_wolf_adult_ult_00": [
+   423,
    208,
-   114,
+   107,
+   80,
+   -39,
+   -48
+  ],
+  "ch_tiger_wolf_adult_ult_01": [
+   1593,
+   208,
+   110,
+   77,
+   -42,
+   -45
+  ],
+  "ch_tiger_wolf_adult_ult_02": [
+   1765,
+   0,
+   110,
+   85,
+   -44,
+   -53
+  ],
+  "ch_tiger_wolf_adult_ult_03": [
+   715,
+   0,
+   104,
+   97,
+   -43,
+   -65
+  ],
+  "ch_tiger_wolf_adult_ult_04": [
+   92,
+   0,
+   91,
+   115,
+   -30,
+   -91
+  ],
+  "ch_tiger_wolf_adult_ult_05": [
+   0,
+   0,
+   91,
+   123,
+   -32,
+   -114
+  ],
+  "ch_tiger_wolf_adult_ult_06": [
+   293,
+   0,
+   101,
+   102,
+   -35,
+   -106
+  ],
+  "ch_tiger_wolf_adult_ult_07": [
+   109,
+   124,
+   111,
+   83,
+   -39,
+   -80
+  ],
+  "ch_tiger_wolf_adult_ult_08": [
+   1876,
+   0,
+   111,
+   85,
+   -41,
+   -53
+  ],
+  "ch_tiger_wolf_adult_ult_09": [
+   820,
+   0,
+   99,
+   96,
+   -27,
+   -64
+  ],
+  "ch_tiger_wolf_adult_ult_10": [
+   1028,
+   0,
+   97,
+   92,
+   -24,
+   -60
+  ],
+  "ch_tiger_wolf_adult_ult_11": [
+   1498,
+   208,
+   94,
+   78,
+   -24,
+   -46
+  ],
+  "ch_tiger_wolf_adult_ult_12": [
+   1704,
+   208,
+   99,
+   77,
+   -29,
+   -45
+  ],
+  "ch_tiger_wolf_adult_ult_13": [
+   959,
+   208,
+   104,
+   79,
+   -34,
+   -47
+  ],
+  "ch_tiger_wolf_adult_ult_14": [
+   1340,
+   0,
+   105,
+   88,
+   -38,
+   -56
+  ],
+  "ch_tiger_wolf_adult_ult_15": [
+   500,
+   0,
+   107,
+   98,
+   -44,
+   -66
+  ],
+  "ch_tiger_wolf_adult_walk_00": [
+   1378,
+   124,
    103,
    81,
    -52,
    -82
   ],
   "ch_tiger_wolf_adult_walk_01": [
-   1597,
-   0,
+   747,
+   124,
    105,
    82,
    -53,
    -84
   ],
   "ch_tiger_wolf_adult_walk_02": [
-   312,
-   114,
+   1482,
+   124,
    105,
    81,
    -53,
    -83
   ],
   "ch_tiger_wolf_adult_walk_03": [
-   418,
-   114,
+   1588,
+   124,
    104,
    81,
    -52,
    -81
   ],
   "ch_tiger_wolf_adult_walk_04": [
-   1703,
-   0,
+   853,
+   124,
    105,
    82,
    -54,
    -82
   ],
   "ch_tiger_wolf_adult_walk_05": [
-   1071,
-   0,
+   221,
+   124,
    104,
    83,
    -53,
    -83
   ],
   "ch_tiger_wolf_adult_walk_06": [
-   1809,
-   0,
+   959,
+   124,
    103,
    82,
    -52,
    -82
   ],
   "ch_tiger_wolf_adult_walk_07": [
-   523,
-   114,
+   1693,
+   124,
    102,
    81,
    -51,
@@ -435,6 +563,22 @@
   "ch_tiger_wolf_adult_idle_01",
   "ch_tiger_wolf_adult_idle_02",
   "ch_tiger_wolf_adult_idle_03",
+  "ch_tiger_wolf_adult_ult_00",
+  "ch_tiger_wolf_adult_ult_01",
+  "ch_tiger_wolf_adult_ult_02",
+  "ch_tiger_wolf_adult_ult_03",
+  "ch_tiger_wolf_adult_ult_04",
+  "ch_tiger_wolf_adult_ult_05",
+  "ch_tiger_wolf_adult_ult_06",
+  "ch_tiger_wolf_adult_ult_07",
+  "ch_tiger_wolf_adult_ult_08",
+  "ch_tiger_wolf_adult_ult_09",
+  "ch_tiger_wolf_adult_ult_10",
+  "ch_tiger_wolf_adult_ult_11",
+  "ch_tiger_wolf_adult_ult_12",
+  "ch_tiger_wolf_adult_ult_13",
+  "ch_tiger_wolf_adult_ult_14",
+  "ch_tiger_wolf_adult_ult_15",
   "ch_tiger_wolf_adult_walk_00",
   "ch_tiger_wolf_adult_walk_01",
   "ch_tiger_wolf_adult_walk_02",
@@ -456,7 +600,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 32,
+   "top": 33,
    "attack": {
     "frames": [
      "ch_tiger_wolf_adult_a1_00",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_tiger_wolf_adult_ult_00",
+     "ch_tiger_wolf_adult_ult_01",
+     "ch_tiger_wolf_adult_ult_02",
+     "ch_tiger_wolf_adult_ult_03",
+     "ch_tiger_wolf_adult_ult_04",
+     "ch_tiger_wolf_adult_ult_05",
+     "ch_tiger_wolf_adult_ult_06",
+     "ch_tiger_wolf_adult_ult_07",
+     "ch_tiger_wolf_adult_ult_08",
+     "ch_tiger_wolf_adult_ult_09",
+     "ch_tiger_wolf_adult_ult_10",
+     "ch_tiger_wolf_adult_ult_11",
+     "ch_tiger_wolf_adult_ult_12",
+     "ch_tiger_wolf_adult_ult_13",
+     "ch_tiger_wolf_adult_ult_14",
+     "ch_tiger_wolf_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

@@ -1,0 +1,58 @@
+{
+ "species": "ch_fox_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 9.4,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 7.1,
+   "foot±": 16
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 20.0,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 11.8,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 3.5,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.5,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 42.4,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.4,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   382
+  ],
+  "box": [
+   130,
+   143
+  ],
+  "frames": 63,
+  "colors": 16,
+  "px": 782336
+ }
+}

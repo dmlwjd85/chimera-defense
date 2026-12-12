@@ -1,0 +1,58 @@
+{
+ "species": "ch_bison_grasshopper",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 2.3,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 26.7,
+   "foot±": 1
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 10.5,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 33.7,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 4.7,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 40.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.3,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   380
+  ],
+  "box": [
+   126,
+   148
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 778240
+ }
+}

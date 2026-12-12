@@ -3,8 +3,8 @@
  "species": "auto_fox_wolf",
  "sheet": "dot-m-auto_fox_wolf",
  "file": "assets/dotm/auto_fox_wolf.png",
- "frameW": 121,
- "frameH": 120,
+ "frameW": 137,
+ "frameH": 151,
  "foot": 117,
  "cols": 1,
  "anchorX": 62,
@@ -28,15 +28,15 @@
  ],
  "rects": {
   "ch_fox_wolf_adult_a1_00": [
-   1163,
-   0,
+   445,
+   123,
    108,
    84,
    -53,
    -84
   ],
   "ch_fox_wolf_adult_a1_01": [
-   203,
+   1183,
    0,
    109,
    90,
@@ -44,7 +44,7 @@
    -91
   ],
   "ch_fox_wolf_adult_a1_02": [
-   94,
+   844,
    0,
    108,
    91,
@@ -52,7 +52,7 @@
    -105
   ],
   "ch_fox_wolf_adult_a1_03": [
-   313,
+   1293,
    0,
    98,
    89,
@@ -60,7 +60,7 @@
    -114
   ],
   "ch_fox_wolf_adult_a1_04": [
-   516,
+   1605,
    0,
    111,
    86,
@@ -68,23 +68,23 @@
    -93
   ],
   "ch_fox_wolf_adult_a1_05": [
-   1173,
-   118,
+   855,
+   209,
    117,
    80,
    -62,
    -80
   ],
   "ch_fox_wolf_adult_a1_06": [
-   319,
-   118,
+   1848,
+   123,
    106,
    82,
    -54,
    -82
   ],
   "ch_fox_wolf_adult_a1_07": [
-   736,
+   1940,
    0,
    103,
    85,
@@ -92,151 +92,151 @@
    -85
   ],
   "ch_fox_wolf_adult_a2_00": [
-   1721,
-   118,
+   1510,
+   209,
    108,
    79,
    -54,
    -80
   ],
   "ch_fox_wolf_adult_a2_01": [
-   563,
-   202,
+   338,
+   292,
    113,
    77,
    -57,
    -81
   ],
   "ch_fox_wolf_adult_a2_02": [
-   1830,
-   118,
+   1619,
+   209,
    112,
    79,
    -58,
    -92
   ],
   "ch_fox_wolf_adult_a2_03": [
-   336,
-   202,
+   111,
+   292,
    113,
    78,
    -59,
    -96
   ],
   "ch_fox_wolf_adult_a2_04": [
-   0,
-   202,
+   1732,
+   209,
    113,
    79,
    -59,
    -96
   ],
   "ch_fox_wolf_adult_a2_05": [
-   1291,
-   118,
+   973,
+   209,
    108,
    80,
    -55,
    -92
   ],
   "ch_fox_wolf_adult_a2_06": [
-   1400,
-   118,
+   1082,
+   209,
    106,
    80,
    -53,
    -85
   ],
   "ch_fox_wolf_adult_a2_07": [
-   426,
-   118,
+   0,
+   209,
    105,
    82,
    -52,
    -82
   ],
   "ch_fox_wolf_adult_down_00": [
-   532,
-   118,
+   106,
+   209,
    109,
    82,
    -54,
    -82
   ],
   "ch_fox_wolf_adult_down_01": [
-   114,
-   202,
+   1846,
+   209,
    110,
    79,
    -54,
    -80
   ],
   "ch_fox_wolf_adult_down_02": [
-   450,
-   202,
+   225,
+   292,
    112,
    78,
    -54,
    -80
   ],
   "ch_fox_wolf_adult_down_03": [
-   903,
-   202,
+   678,
+   292,
    110,
    64,
    -51,
    -63
   ],
   "ch_fox_wolf_adult_down_04": [
-   1014,
-   202,
+   789,
+   292,
    111,
    63,
    -52,
    -64
   ],
   "ch_fox_wolf_adult_down_05": [
-   677,
-   202,
+   452,
+   292,
    112,
    67,
    -53,
    -67
   ],
   "ch_fox_wolf_adult_down_06": [
-   790,
-   202,
+   565,
+   292,
    112,
    65,
    -53,
    -65
   ],
   "ch_fox_wolf_adult_down_07": [
-   1126,
-   202,
+   901,
+   292,
    113,
    61,
    -54,
    -61
   ],
   "ch_fox_wolf_adult_el_00": [
-   1381,
-   0,
+   663,
+   123,
    107,
    83,
    -54,
    -83
   ],
   "ch_fox_wolf_adult_el_01": [
-   840,
    0,
+   123,
    108,
    85,
    -55,
    -85
   ],
   "ch_fox_wolf_adult_el_02": [
-   628,
+   1717,
    0,
    107,
    86,
@@ -244,63 +244,63 @@
    -93
   ],
   "ch_fox_wolf_adult_el_03": [
-   1489,
-   0,
+   771,
+   123,
    106,
    83,
    -53,
    -96
   ],
   "ch_fox_wolf_adult_el_04": [
-   949,
-   0,
+   109,
+   123,
    105,
    85,
    -52,
    -94
   ],
   "ch_fox_wolf_adult_el_05": [
-   1055,
-   0,
+   215,
+   123,
    107,
    85,
    -54,
    -89
   ],
   "ch_fox_wolf_adult_el_06": [
-   1272,
-   0,
+   554,
+   123,
    108,
    84,
    -55,
    -86
   ],
   "ch_fox_wolf_adult_el_07": [
-   1596,
-   0,
+   878,
+   123,
    108,
    83,
    -55,
    -83
   ],
   "ch_fox_wolf_adult_hit_00": [
-   225,
-   202,
+   0,
+   292,
    110,
    79,
    -55,
    -79
   ],
   "ch_fox_wolf_adult_hit_01": [
-   1705,
-   0,
+   987,
+   123,
    110,
    83,
    -54,
    -86
   ],
   "ch_fox_wolf_adult_hit_02": [
-   0,
+   200,
    0,
    93,
    117,
@@ -308,7 +308,7 @@
    -118
   ],
   "ch_fox_wolf_adult_hit_03": [
-   412,
+   1501,
    0,
    103,
    88,
@@ -316,96 +316,224 @@
    -88
   ],
   "ch_fox_wolf_adult_idle_00": [
-   1816,
-   0,
+   1098,
+   123,
    104,
    83,
    -51,
    -83
   ],
   "ch_fox_wolf_adult_idle_01": [
-   747,
-   118,
+   429,
+   209,
    104,
    81,
    -51,
    -81
   ],
   "ch_fox_wolf_adult_idle_02": [
-   642,
-   118,
+   216,
+   209,
    104,
    82,
    -51,
    -82
   ],
   "ch_fox_wolf_adult_idle_03": [
-   1921,
-   0,
+   1203,
+   123,
    105,
    83,
    -52,
    -83
   ],
-  "ch_fox_wolf_adult_walk_00": [
+  "ch_fox_wolf_adult_ult_00": [
+   1309,
+   123,
+   106,
+   83,
+   -39,
+   -51
+  ],
+  "ch_fox_wolf_adult_ult_01": [
+   1392,
    0,
-   118,
+   108,
+   89,
+   -45,
+   -59
+  ],
+  "ch_fox_wolf_adult_ult_02": [
+   509,
+   0,
+   107,
+   103,
+   -49,
+   -73
+  ],
+  "ch_fox_wolf_adult_ult_03": [
+   0,
+   0,
+   96,
+   122,
+   -51,
+   -96
+  ],
+  "ch_fox_wolf_adult_ult_04": [
+   97,
+   0,
+   102,
+   119,
+   -52,
+   -109
+  ],
+  "ch_fox_wolf_adult_ult_05": [
+   294,
+   0,
+   102,
+   114,
+   -46,
+   -113
+  ],
+  "ch_fox_wolf_adult_ult_06": [
+   617,
+   0,
+   114,
+   95,
+   -48,
+   -99
+  ],
+  "ch_fox_wolf_adult_ult_07": [
+   323,
+   123,
+   121,
+   85,
+   -47,
+   -73
+  ],
+  "ch_fox_wolf_adult_ult_08": [
+   953,
+   0,
+   120,
+   91,
+   -45,
+   -59
+  ],
+  "ch_fox_wolf_adult_ult_09": [
+   1825,
+   0,
+   114,
+   86,
+   -40,
+   -54
+  ],
+  "ch_fox_wolf_adult_ult_10": [
+   1416,
+   123,
+   112,
+   83,
+   -41,
+   -51
+  ],
+  "ch_fox_wolf_adult_ult_11": [
+   1189,
+   209,
+   106,
+   80,
+   -36,
+   -48
+  ],
+  "ch_fox_wolf_adult_ult_12": [
+   321,
+   209,
+   107,
+   82,
+   -39,
+   -50
+  ],
+  "ch_fox_wolf_adult_ult_13": [
+   1074,
+   0,
+   108,
+   91,
+   -45,
+   -61
+  ],
+  "ch_fox_wolf_adult_ult_14": [
+   732,
+   0,
+   111,
+   94,
+   -49,
+   -64
+  ],
+  "ch_fox_wolf_adult_ult_15": [
+   397,
+   0,
+   111,
+   105,
+   -52,
+   -76
+  ],
+  "ch_fox_wolf_adult_walk_00": [
+   1529,
+   123,
    105,
    83,
    -52,
    -83
   ],
   "ch_fox_wolf_adult_walk_01": [
-   852,
-   118,
+   534,
+   209,
    104,
    81,
    -51,
    -81
   ],
   "ch_fox_wolf_adult_walk_02": [
-   1507,
-   118,
+   1296,
+   209,
    106,
    80,
    -53,
    -83
   ],
   "ch_fox_wolf_adult_walk_03": [
-   1614,
-   118,
+   1403,
+   209,
    106,
    80,
    -53,
    -83
   ],
   "ch_fox_wolf_adult_walk_04": [
-   957,
-   118,
+   639,
+   209,
    107,
    81,
    -54,
    -83
   ],
   "ch_fox_wolf_adult_walk_05": [
-   1065,
-   118,
+   747,
+   209,
    107,
    81,
    -54,
    -81
   ],
   "ch_fox_wolf_adult_walk_06": [
-   106,
-   118,
+   1635,
+   123,
    106,
    83,
    -53,
    -83
   ],
   "ch_fox_wolf_adult_walk_07": [
-   213,
-   118,
+   1742,
+   123,
    105,
    83,
    -52,
@@ -453,6 +581,22 @@
   "ch_fox_wolf_adult_idle_01",
   "ch_fox_wolf_adult_idle_02",
   "ch_fox_wolf_adult_idle_03",
+  "ch_fox_wolf_adult_ult_00",
+  "ch_fox_wolf_adult_ult_01",
+  "ch_fox_wolf_adult_ult_02",
+  "ch_fox_wolf_adult_ult_03",
+  "ch_fox_wolf_adult_ult_04",
+  "ch_fox_wolf_adult_ult_05",
+  "ch_fox_wolf_adult_ult_06",
+  "ch_fox_wolf_adult_ult_07",
+  "ch_fox_wolf_adult_ult_08",
+  "ch_fox_wolf_adult_ult_09",
+  "ch_fox_wolf_adult_ult_10",
+  "ch_fox_wolf_adult_ult_11",
+  "ch_fox_wolf_adult_ult_12",
+  "ch_fox_wolf_adult_ult_13",
+  "ch_fox_wolf_adult_ult_14",
+  "ch_fox_wolf_adult_ult_15",
   "ch_fox_wolf_adult_walk_00",
   "ch_fox_wolf_adult_walk_01",
   "ch_fox_wolf_adult_walk_02",
@@ -627,6 +771,58 @@
     ],
     "loop": true
    },
+   "ult": {
+    "frames": [
+     "ch_fox_wolf_adult_ult_00",
+     "ch_fox_wolf_adult_ult_01",
+     "ch_fox_wolf_adult_ult_02",
+     "ch_fox_wolf_adult_ult_03",
+     "ch_fox_wolf_adult_ult_04",
+     "ch_fox_wolf_adult_ult_05",
+     "ch_fox_wolf_adult_ult_06",
+     "ch_fox_wolf_adult_ult_07",
+     "ch_fox_wolf_adult_ult_08",
+     "ch_fox_wolf_adult_ult_09",
+     "ch_fox_wolf_adult_ult_10",
+     "ch_fox_wolf_adult_ult_11",
+     "ch_fox_wolf_adult_ult_12",
+     "ch_fox_wolf_adult_ult_13",
+     "ch_fox_wolf_adult_ult_14",
+     "ch_fox_wolf_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 8,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.563,
+      "cast"
+     ],
+     [
+      0.573,
+      "hit"
+     ]
+    ]
+   },
    "move": {
     "frames": [
      "ch_fox_wolf_adult_walk_00",
@@ -649,6 +845,42 @@
      0.085
     ],
     "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_fox_wolf_adult_down_00",
+     "ch_fox_wolf_adult_down_01",
+     "ch_fox_wolf_adult_down_02",
+     "ch_fox_wolf_adult_down_03",
+     "ch_fox_wolf_adult_down_04",
+     "ch_fox_wolf_adult_down_05",
+     "ch_fox_wolf_adult_down_06",
+     "ch_fox_wolf_adult_down_07",
+     "ch_fox_wolf_adult_down_06",
+     "ch_fox_wolf_adult_down_05",
+     "ch_fox_wolf_adult_down_04",
+     "ch_fox_wolf_adult_down_03",
+     "ch_fox_wolf_adult_down_02",
+     "ch_fox_wolf_adult_down_01",
+     "ch_fox_wolf_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
    }
   }
  },

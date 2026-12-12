@@ -1,0 +1,897 @@
+{
+ "note": "ch_dog_rooster 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_dog_rooster",
+ "sheet": "dot-m-auto_dog_rooster",
+ "file": "assets/dotm/auto_dog_rooster.png",
+ "frameW": 131,
+ "frameH": 147,
+ "foot": 113,
+ "cols": 1,
+ "anchorX": 56,
+ "palette": [
+  "#0d0809",
+  "#194a2f",
+  "#291a1f",
+  "#378b54",
+  "#420b0f",
+  "#682e2b",
+  "#933923",
+  "#980d1e",
+  "#a55238",
+  "#b6777d",
+  "#d1a29f",
+  "#d25c25",
+  "#db141b",
+  "#dfbdbd",
+  "#f7f3f0",
+  "#f88931"
+ ],
+ "rects": {
+  "ch_dog_rooster_adult_a1_00": [
+   313,
+   209,
+   104,
+   88,
+   -50,
+   -88
+  ],
+  "ch_dog_rooster_adult_a1_01": [
+   1573,
+   209,
+   104,
+   84,
+   -49,
+   -84
+  ],
+  "ch_dog_rooster_adult_a1_02": [
+   1576,
+   117,
+   101,
+   89,
+   -46,
+   -89
+  ],
+  "ch_dog_rooster_adult_a1_03": [
+   1517,
+   0,
+   101,
+   92,
+   -46,
+   -92
+  ],
+  "ch_dog_rooster_adult_a1_04": [
+   1833,
+   0,
+   105,
+   91,
+   -50,
+   -91
+  ],
+  "ch_dog_rooster_adult_a1_05": [
+   526,
+   117,
+   108,
+   90,
+   -53,
+   -90
+  ],
+  "ch_dog_rooster_adult_a1_06": [
+   418,
+   209,
+   107,
+   88,
+   -53,
+   -88
+  ],
+  "ch_dog_rooster_adult_a1_07": [
+   1939,
+   0,
+   108,
+   91,
+   -56,
+   -91
+  ],
+  "ch_dog_rooster_adult_a2_00": [
+   1678,
+   117,
+   103,
+   89,
+   -50,
+   -89
+  ],
+  "ch_dog_rooster_adult_a2_01": [
+   1678,
+   209,
+   103,
+   84,
+   -51,
+   -85
+  ],
+  "ch_dog_rooster_adult_a2_02": [
+   635,
+   117,
+   103,
+   90,
+   -53,
+   -92
+  ],
+  "ch_dog_rooster_adult_a2_03": [
+   1200,
+   0,
+   107,
+   93,
+   -55,
+   -95
+  ],
+  "ch_dog_rooster_adult_a2_04": [
+   739,
+   117,
+   103,
+   90,
+   -52,
+   -92
+  ],
+  "ch_dog_rooster_adult_a2_05": [
+   1366,
+   209,
+   102,
+   85,
+   -52,
+   -85
+  ],
+  "ch_dog_rooster_adult_a2_06": [
+   944,
+   209,
+   106,
+   87,
+   -53,
+   -87
+  ],
+  "ch_dog_rooster_adult_a2_07": [
+   843,
+   117,
+   105,
+   90,
+   -52,
+   -90
+  ],
+  "ch_dog_rooster_adult_down_00": [
+   1051,
+   209,
+   105,
+   87,
+   -51,
+   -87
+  ],
+  "ch_dog_rooster_adult_down_01": [
+   1782,
+   209,
+   104,
+   84,
+   -50,
+   -84
+  ],
+  "ch_dog_rooster_adult_down_02": [
+   0,
+   299,
+   100,
+   83,
+   -45,
+   -84
+  ],
+  "ch_dog_rooster_adult_down_03": [
+   307,
+   299,
+   102,
+   77,
+   -47,
+   -77
+  ],
+  "ch_dog_rooster_adult_down_04": [
+   101,
+   299,
+   102,
+   82,
+   -47,
+   -82
+  ],
+  "ch_dog_rooster_adult_down_05": [
+   204,
+   299,
+   102,
+   78,
+   -47,
+   -78
+  ],
+  "ch_dog_rooster_adult_down_06": [
+   410,
+   299,
+   102,
+   77,
+   -47,
+   -77
+  ],
+  "ch_dog_rooster_adult_down_07": [
+   513,
+   299,
+   102,
+   76,
+   -47,
+   -76
+  ],
+  "ch_dog_rooster_adult_el_00": [
+   949,
+   117,
+   102,
+   90,
+   -50,
+   -90
+  ],
+  "ch_dog_rooster_adult_el_01": [
+   1101,
+   0,
+   98,
+   94,
+   -49,
+   -96
+  ],
+  "ch_dog_rooster_adult_el_02": [
+   713,
+   0,
+   96,
+   99,
+   -51,
+   -101
+  ],
+  "ch_dog_rooster_adult_el_03": [
+   810,
+   0,
+   95,
+   99,
+   -51,
+   -101
+  ],
+  "ch_dog_rooster_adult_el_04": [
+   906,
+   0,
+   96,
+   96,
+   -49,
+   -98
+  ],
+  "ch_dog_rooster_adult_el_05": [
+   1052,
+   117,
+   100,
+   90,
+   -49,
+   -90
+  ],
+  "ch_dog_rooster_adult_el_06": [
+   1782,
+   117,
+   104,
+   89,
+   -52,
+   -89
+  ],
+  "ch_dog_rooster_adult_el_07": [
+   1619,
+   0,
+   103,
+   92,
+   -51,
+   -92
+  ],
+  "ch_dog_rooster_adult_hit_00": [
+   526,
+   209,
+   104,
+   88,
+   -50,
+   -88
+  ],
+  "ch_dog_rooster_adult_hit_01": [
+   631,
+   209,
+   104,
+   88,
+   -49,
+   -88
+  ],
+  "ch_dog_rooster_adult_hit_02": [
+   736,
+   209,
+   103,
+   88,
+   -48,
+   -88
+  ],
+  "ch_dog_rooster_adult_hit_03": [
+   1887,
+   117,
+   103,
+   89,
+   -50,
+   -89
+  ],
+  "ch_dog_rooster_adult_idle_00": [
+   0,
+   209,
+   103,
+   89,
+   -51,
+   -89
+  ],
+  "ch_dog_rooster_adult_idle_01": [
+   840,
+   209,
+   103,
+   88,
+   -51,
+   -88
+  ],
+  "ch_dog_rooster_adult_idle_02": [
+   1153,
+   117,
+   103,
+   90,
+   -51,
+   -90
+  ],
+  "ch_dog_rooster_adult_idle_03": [
+   0,
+   117,
+   103,
+   91,
+   -51,
+   -91
+  ],
+  "ch_dog_rooster_adult_ult_00": [
+   1261,
+   209,
+   104,
+   86,
+   -33,
+   -54
+  ],
+  "ch_dog_rooster_adult_ult_01": [
+   1469,
+   209,
+   103,
+   85,
+   -32,
+   -53
+  ],
+  "ch_dog_rooster_adult_ult_02": [
+   104,
+   209,
+   103,
+   89,
+   -37,
+   -57
+  ],
+  "ch_dog_rooster_adult_ult_03": [
+   317,
+   0,
+   98,
+   105,
+   -42,
+   -75
+  ],
+  "ch_dog_rooster_adult_ult_04": [
+   0,
+   0,
+   103,
+   116,
+   -44,
+   -86
+  ],
+  "ch_dog_rooster_adult_ult_05": [
+   104,
+   0,
+   107,
+   116,
+   -47,
+   -113
+  ],
+  "ch_dog_rooster_adult_ult_06": [
+   212,
+   0,
+   104,
+   107,
+   -38,
+   -114
+  ],
+  "ch_dog_rooster_adult_ult_07": [
+   1887,
+   209,
+   102,
+   84,
+   -38,
+   -95
+  ],
+  "ch_dog_rooster_adult_ult_08": [
+   416,
+   0,
+   102,
+   103,
+   -34,
+   -86
+  ],
+  "ch_dog_rooster_adult_ult_09": [
+   519,
+   0,
+   97,
+   103,
+   -22,
+   -71
+  ],
+  "ch_dog_rooster_adult_ult_10": [
+   617,
+   0,
+   95,
+   101,
+   -21,
+   -69
+  ],
+  "ch_dog_rooster_adult_ult_11": [
+   1003,
+   0,
+   97,
+   96,
+   -23,
+   -64
+  ],
+  "ch_dog_rooster_adult_ult_12": [
+   1308,
+   0,
+   103,
+   93,
+   -32,
+   -61
+  ],
+  "ch_dog_rooster_adult_ult_13": [
+   1257,
+   117,
+   107,
+   90,
+   -39,
+   -58
+  ],
+  "ch_dog_rooster_adult_ult_14": [
+   1723,
+   0,
+   109,
+   92,
+   -42,
+   -60
+  ],
+  "ch_dog_rooster_adult_ult_15": [
+   1412,
+   0,
+   104,
+   93,
+   -38,
+   -61
+  ],
+  "ch_dog_rooster_adult_walk_00": [
+   104,
+   117,
+   103,
+   91,
+   -51,
+   -91
+  ],
+  "ch_dog_rooster_adult_walk_01": [
+   1365,
+   117,
+   103,
+   90,
+   -51,
+   -90
+  ],
+  "ch_dog_rooster_adult_walk_02": [
+   1157,
+   209,
+   103,
+   87,
+   -52,
+   -90
+  ],
+  "ch_dog_rooster_adult_walk_03": [
+   208,
+   209,
+   104,
+   89,
+   -53,
+   -91
+  ],
+  "ch_dog_rooster_adult_walk_04": [
+   1469,
+   117,
+   106,
+   90,
+   -54,
+   -92
+  ],
+  "ch_dog_rooster_adult_walk_05": [
+   208,
+   117,
+   106,
+   91,
+   -54,
+   -92
+  ],
+  "ch_dog_rooster_adult_walk_06": [
+   315,
+   117,
+   106,
+   91,
+   -54,
+   -91
+  ],
+  "ch_dog_rooster_adult_walk_07": [
+   422,
+   117,
+   103,
+   91,
+   -51,
+   -91
+  ]
+ },
+ "frames": [
+  "ch_dog_rooster_adult_a1_00",
+  "ch_dog_rooster_adult_a1_01",
+  "ch_dog_rooster_adult_a1_02",
+  "ch_dog_rooster_adult_a1_03",
+  "ch_dog_rooster_adult_a1_04",
+  "ch_dog_rooster_adult_a1_05",
+  "ch_dog_rooster_adult_a1_06",
+  "ch_dog_rooster_adult_a1_07",
+  "ch_dog_rooster_adult_a2_00",
+  "ch_dog_rooster_adult_a2_01",
+  "ch_dog_rooster_adult_a2_02",
+  "ch_dog_rooster_adult_a2_03",
+  "ch_dog_rooster_adult_a2_04",
+  "ch_dog_rooster_adult_a2_05",
+  "ch_dog_rooster_adult_a2_06",
+  "ch_dog_rooster_adult_a2_07",
+  "ch_dog_rooster_adult_down_00",
+  "ch_dog_rooster_adult_down_01",
+  "ch_dog_rooster_adult_down_02",
+  "ch_dog_rooster_adult_down_03",
+  "ch_dog_rooster_adult_down_04",
+  "ch_dog_rooster_adult_down_05",
+  "ch_dog_rooster_adult_down_06",
+  "ch_dog_rooster_adult_down_07",
+  "ch_dog_rooster_adult_el_00",
+  "ch_dog_rooster_adult_el_01",
+  "ch_dog_rooster_adult_el_02",
+  "ch_dog_rooster_adult_el_03",
+  "ch_dog_rooster_adult_el_04",
+  "ch_dog_rooster_adult_el_05",
+  "ch_dog_rooster_adult_el_06",
+  "ch_dog_rooster_adult_el_07",
+  "ch_dog_rooster_adult_hit_00",
+  "ch_dog_rooster_adult_hit_01",
+  "ch_dog_rooster_adult_hit_02",
+  "ch_dog_rooster_adult_hit_03",
+  "ch_dog_rooster_adult_idle_00",
+  "ch_dog_rooster_adult_idle_01",
+  "ch_dog_rooster_adult_idle_02",
+  "ch_dog_rooster_adult_idle_03",
+  "ch_dog_rooster_adult_ult_00",
+  "ch_dog_rooster_adult_ult_01",
+  "ch_dog_rooster_adult_ult_02",
+  "ch_dog_rooster_adult_ult_03",
+  "ch_dog_rooster_adult_ult_04",
+  "ch_dog_rooster_adult_ult_05",
+  "ch_dog_rooster_adult_ult_06",
+  "ch_dog_rooster_adult_ult_07",
+  "ch_dog_rooster_adult_ult_08",
+  "ch_dog_rooster_adult_ult_09",
+  "ch_dog_rooster_adult_ult_10",
+  "ch_dog_rooster_adult_ult_11",
+  "ch_dog_rooster_adult_ult_12",
+  "ch_dog_rooster_adult_ult_13",
+  "ch_dog_rooster_adult_ult_14",
+  "ch_dog_rooster_adult_ult_15",
+  "ch_dog_rooster_adult_walk_00",
+  "ch_dog_rooster_adult_walk_01",
+  "ch_dog_rooster_adult_walk_02",
+  "ch_dog_rooster_adult_walk_03",
+  "ch_dog_rooster_adult_walk_04",
+  "ch_dog_rooster_adult_walk_05",
+  "ch_dog_rooster_adult_walk_06",
+  "ch_dog_rooster_adult_walk_07"
+ ],
+ "standing": [
+  "ch_dog_rooster_adult_idle_00",
+  "ch_dog_rooster_adult_idle_01",
+  "ch_dog_rooster_adult_idle_02",
+  "ch_dog_rooster_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 23,
+   "attack": {
+    "frames": [
+     "ch_dog_rooster_adult_a1_00",
+     "ch_dog_rooster_adult_a1_01",
+     "ch_dog_rooster_adult_a1_02",
+     "ch_dog_rooster_adult_a1_03",
+     "ch_dog_rooster_adult_a1_04",
+     "ch_dog_rooster_adult_a1_05",
+     "ch_dog_rooster_adult_a1_06",
+     "ch_dog_rooster_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.291,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_dog_rooster_adult_a2_00",
+     "ch_dog_rooster_adult_a2_01",
+     "ch_dog_rooster_adult_a2_02",
+     "ch_dog_rooster_adult_a2_03",
+     "ch_dog_rooster_adult_a2_04",
+     "ch_dog_rooster_adult_a2_05",
+     "ch_dog_rooster_adult_a2_06",
+     "ch_dog_rooster_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_dog_rooster_adult_down_00",
+     "ch_dog_rooster_adult_down_01",
+     "ch_dog_rooster_adult_down_02",
+     "ch_dog_rooster_adult_down_03",
+     "ch_dog_rooster_adult_down_04",
+     "ch_dog_rooster_adult_down_05",
+     "ch_dog_rooster_adult_down_06",
+     "ch_dog_rooster_adult_down_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true,
+    "fx": {
+     "sink": 3
+    }
+   },
+   "skill": {
+    "frames": [
+     "ch_dog_rooster_adult_el_00",
+     "ch_dog_rooster_adult_el_01",
+     "ch_dog_rooster_adult_el_02",
+     "ch_dog_rooster_adult_el_03",
+     "ch_dog_rooster_adult_el_04",
+     "ch_dog_rooster_adult_el_05",
+     "ch_dog_rooster_adult_el_06",
+     "ch_dog_rooster_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_dog_rooster_adult_hit_00",
+     "ch_dog_rooster_adult_hit_01",
+     "ch_dog_rooster_adult_hit_02",
+     "ch_dog_rooster_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_dog_rooster_adult_idle_00",
+     "ch_dog_rooster_adult_idle_01",
+     "ch_dog_rooster_adult_idle_02",
+     "ch_dog_rooster_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_dog_rooster_adult_ult_00",
+     "ch_dog_rooster_adult_ult_01",
+     "ch_dog_rooster_adult_ult_02",
+     "ch_dog_rooster_adult_ult_03",
+     "ch_dog_rooster_adult_ult_04",
+     "ch_dog_rooster_adult_ult_05",
+     "ch_dog_rooster_adult_ult_06",
+     "ch_dog_rooster_adult_ult_07",
+     "ch_dog_rooster_adult_ult_08",
+     "ch_dog_rooster_adult_ult_09",
+     "ch_dog_rooster_adult_ult_10",
+     "ch_dog_rooster_adult_ult_11",
+     "ch_dog_rooster_adult_ult_12",
+     "ch_dog_rooster_adult_ult_13",
+     "ch_dog_rooster_adult_ult_14",
+     "ch_dog_rooster_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 9,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.626,
+      "cast"
+     ],
+     [
+      0.636,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_dog_rooster_adult_walk_00",
+     "ch_dog_rooster_adult_walk_01",
+     "ch_dog_rooster_adult_walk_02",
+     "ch_dog_rooster_adult_walk_03",
+     "ch_dog_rooster_adult_walk_04",
+     "ch_dog_rooster_adult_walk_05",
+     "ch_dog_rooster_adult_walk_06",
+     "ch_dog_rooster_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_dog_rooster_adult_down_00",
+     "ch_dog_rooster_adult_down_01",
+     "ch_dog_rooster_adult_down_02",
+     "ch_dog_rooster_adult_down_03",
+     "ch_dog_rooster_adult_down_04",
+     "ch_dog_rooster_adult_down_05",
+     "ch_dog_rooster_adult_down_06",
+     "ch_dog_rooster_adult_down_07",
+     "ch_dog_rooster_adult_down_06",
+     "ch_dog_rooster_adult_down_05",
+     "ch_dog_rooster_adult_down_04",
+     "ch_dog_rooster_adult_down_03",
+     "ch_dog_rooster_adult_down_02",
+     "ch_dog_rooster_adult_down_01",
+     "ch_dog_rooster_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "dog_rooster"
+}

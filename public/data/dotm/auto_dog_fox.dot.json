@@ -3,9 +3,9 @@
  "species": "auto_dog_fox",
  "sheet": "dot-m-auto_dog_fox",
  "file": "assets/dotm/auto_dog_fox.png",
- "frameW": 109,
- "frameH": 107,
- "foot": 103,
+ "frameW": 122,
+ "frameH": 145,
+ "foot": 111,
  "cols": 1,
  "anchorX": 57,
  "palette": [
@@ -28,15 +28,15 @@
  ],
  "rects": {
   "ch_dog_fox_adult_a1_00": [
-   618,
-   89,
+   1855,
+   111,
    88,
    80,
    -44,
    -80
   ],
   "ch_dog_fox_adult_a1_01": [
-   264,
+   1081,
    0,
    90,
    84,
@@ -44,47 +44,47 @@
    -84
   ],
   "ch_dog_fox_adult_a1_02": [
-   973,
-   89,
+   264,
+   194,
    98,
    79,
    -50,
    -79
   ],
   "ch_dog_fox_adult_a1_03": [
-   1546,
-   89,
+   1012,
+   194,
    105,
    75,
    -56,
    -75
   ],
   "ch_dog_fox_adult_a1_04": [
-   1447,
-   89,
+   913,
+   194,
    98,
    76,
    -51,
    -76
   ],
   "ch_dog_fox_adult_a1_05": [
-   1254,
-   89,
+   635,
+   194,
    90,
    78,
    -46,
    -78
   ],
   "ch_dog_fox_adult_a1_06": [
-   1836,
-   0,
+   964,
+   111,
    82,
    81,
    -42,
    -81
   ],
   "ch_dog_fox_adult_a1_07": [
-   873,
+   1777,
    0,
    82,
    82,
@@ -92,7 +92,7 @@
    -82
   ],
   "ch_dog_fox_adult_a2_00": [
-   956,
+   1860,
    0,
    92,
    82,
@@ -100,7 +100,7 @@
    -83
   ],
   "ch_dog_fox_adult_a2_01": [
-   0,
+   817,
    0,
    96,
    88,
@@ -108,39 +108,39 @@
    -94
   ],
   "ch_dog_fox_adult_a2_02": [
-   1049,
    0,
+   111,
    96,
    82,
    -52,
    -103
   ],
   "ch_dog_fox_adult_a2_03": [
-   1345,
-   89,
+   726,
+   194,
    101,
    78,
    -55,
    -104
   ],
   "ch_dog_fox_adult_a2_04": [
-   1919,
-   0,
+   1047,
+   111,
    101,
    81,
    -57,
    -103
   ],
   "ch_dog_fox_adult_a2_05": [
-   0,
-   89,
+   1149,
+   111,
    92,
    81,
    -49,
    -99
   ],
   "ch_dog_fox_adult_a2_06": [
-   440,
+   1344,
    0,
    86,
    83,
@@ -148,79 +148,79 @@
    -91
   ],
   "ch_dog_fox_adult_a2_07": [
-   1146,
-   0,
+   97,
+   111,
    82,
    82,
    -40,
    -82
   ],
   "ch_dog_fox_adult_down_00": [
-   1229,
-   0,
+   180,
+   111,
    88,
    82,
    -44,
    -82
   ],
   "ch_dog_fox_adult_down_01": [
-   707,
-   89,
+   1944,
+   111,
    88,
    80,
    -44,
    -80
   ],
   "ch_dog_fox_adult_down_02": [
-   1072,
-   89,
+   363,
+   194,
    89,
    79,
    -45,
    -79
   ],
   "ch_dog_fox_adult_down_03": [
-   1838,
-   89,
+   1304,
+   194,
    98,
    60,
    -50,
    -60
   ],
   "ch_dog_fox_adult_down_04": [
-   1937,
-   89,
+   1403,
+   194,
    103,
    55,
    -51,
    -55
   ],
   "ch_dog_fox_adult_down_05": [
-   0,
-   171,
+   1507,
+   194,
    106,
    53,
    -54,
    -51
   ],
   "ch_dog_fox_adult_el_00": [
-   1318,
-   0,
+   269,
+   111,
    85,
    82,
    -43,
    -82
   ],
   "ch_dog_fox_adult_el_01": [
-   1404,
-   0,
+   355,
+   111,
    85,
    82,
    -44,
    -82
   ],
   "ch_dog_fox_adult_el_02": [
-   527,
+   1431,
    0,
    84,
    83,
@@ -228,7 +228,7 @@
    -85
   ],
   "ch_dog_fox_adult_el_03": [
-   97,
+   914,
    0,
    82,
    85,
@@ -236,7 +236,7 @@
    -87
   ],
   "ch_dog_fox_adult_el_04": [
-   180,
+   997,
    0,
    83,
    85,
@@ -244,7 +244,7 @@
    -87
   ],
   "ch_dog_fox_adult_el_05": [
-   355,
+   1172,
    0,
    84,
    84,
@@ -252,87 +252,215 @@
    -86
   ],
   "ch_dog_fox_adult_el_06": [
-   93,
-   89,
+   1242,
+   111,
    84,
    81,
    -44,
    -84
   ],
   "ch_dog_fox_adult_el_07": [
-   1490,
-   0,
+   441,
+   111,
    86,
    82,
    -42,
    -82
   ],
   "ch_dog_fox_adult_hit_00": [
-   1162,
-   89,
+   453,
+   194,
    91,
    79,
    -47,
    -79
   ],
   "ch_dog_fox_adult_hit_01": [
-   1652,
-   89,
+   1118,
+   194,
    92,
    75,
    -48,
    -77
   ],
   "ch_dog_fox_adult_hit_02": [
-   1745,
-   89,
+   1211,
+   194,
    92,
    74,
    -48,
    -80
   ],
   "ch_dog_fox_adult_hit_03": [
-   178,
-   89,
+   1327,
+   111,
    88,
    81,
    -46,
    -81
   ],
   "ch_dog_fox_adult_idle_00": [
-   267,
-   89,
+   1416,
+   111,
    87,
    81,
    -43,
    -81
   ],
   "ch_dog_fox_adult_idle_01": [
-   796,
-   89,
+   0,
+   194,
    88,
    80,
    -44,
    -80
   ],
   "ch_dog_fox_adult_idle_02": [
-   355,
-   89,
+   1504,
+   111,
    87,
    81,
    -43,
    -81
   ],
   "ch_dog_fox_adult_idle_03": [
-   1577,
-   0,
+   528,
+   111,
    85,
    82,
    -42,
    -82
   ],
+  "ch_dog_fox_adult_ult_00": [
+   545,
+   194,
+   89,
+   79,
+   -29,
+   -47
+  ],
+  "ch_dog_fox_adult_ult_01": [
+   1257,
+   0,
+   86,
+   84,
+   -30,
+   -54
+  ],
+  "ch_dog_fox_adult_ult_02": [
+   360,
+   0,
+   84,
+   104,
+   -34,
+   -74
+  ],
+  "ch_dog_fox_adult_ult_03": [
+   183,
+   0,
+   90,
+   107,
+   -43,
+   -94
+  ],
+  "ch_dog_fox_adult_ult_04": [
+   0,
+   0,
+   92,
+   110,
+   -40,
+   -108
+  ],
+  "ch_dog_fox_adult_ult_05": [
+   540,
+   0,
+   93,
+   100,
+   -37,
+   -111
+  ],
+  "ch_dog_fox_adult_ult_06": [
+   634,
+   0,
+   94,
+   98,
+   -33,
+   -112
+  ],
+  "ch_dog_fox_adult_ult_07": [
+   445,
+   0,
+   94,
+   103,
+   -29,
+   -94
+  ],
+  "ch_dog_fox_adult_ult_08": [
+   93,
+   0,
+   89,
+   108,
+   -25,
+   -87
+  ],
+  "ch_dog_fox_adult_ult_09": [
+   274,
+   0,
+   85,
+   106,
+   -20,
+   -74
+  ],
+  "ch_dog_fox_adult_ult_10": [
+   729,
+   0,
+   87,
+   94,
+   -22,
+   -62
+  ],
+  "ch_dog_fox_adult_ult_11": [
+   828,
+   194,
+   84,
+   77,
+   -21,
+   -45
+  ],
+  "ch_dog_fox_adult_ult_12": [
+   89,
+   194,
+   86,
+   80,
+   -24,
+   -48
+  ],
+  "ch_dog_fox_adult_ult_13": [
+   1592,
+   111,
+   87,
+   81,
+   -26,
+   -49
+  ],
+  "ch_dog_fox_adult_ult_14": [
+   614,
+   111,
+   87,
+   82,
+   -28,
+   -50
+  ],
+  "ch_dog_fox_adult_ult_15": [
+   702,
+   111,
+   88,
+   82,
+   -29,
+   -50
+  ],
   "ch_dog_fox_adult_walk_00": [
-   612,
+   1516,
    0,
    86,
    83,
@@ -340,7 +468,7 @@
    -83
   ],
   "ch_dog_fox_adult_walk_01": [
-   699,
+   1603,
    0,
    86,
    83,
@@ -348,39 +476,39 @@
    -84
   ],
   "ch_dog_fox_adult_walk_02": [
-   443,
-   89,
+   1680,
+   111,
    87,
    81,
    -44,
    -83
   ],
   "ch_dog_fox_adult_walk_03": [
-   885,
-   89,
+   176,
+   194,
    87,
    80,
    -44,
    -82
   ],
   "ch_dog_fox_adult_walk_04": [
-   531,
-   89,
+   1768,
+   111,
    86,
    81,
    -43,
    -83
   ],
   "ch_dog_fox_adult_walk_05": [
-   1663,
-   0,
+   791,
+   111,
    86,
    82,
    -43,
    -84
   ],
   "ch_dog_fox_adult_walk_06": [
-   786,
+   1690,
    0,
    86,
    83,
@@ -388,8 +516,8 @@
    -83
   ],
   "ch_dog_fox_adult_walk_07": [
-   1750,
-   0,
+   878,
+   111,
    85,
    82,
    -42,
@@ -435,6 +563,22 @@
   "ch_dog_fox_adult_idle_01",
   "ch_dog_fox_adult_idle_02",
   "ch_dog_fox_adult_idle_03",
+  "ch_dog_fox_adult_ult_00",
+  "ch_dog_fox_adult_ult_01",
+  "ch_dog_fox_adult_ult_02",
+  "ch_dog_fox_adult_ult_03",
+  "ch_dog_fox_adult_ult_04",
+  "ch_dog_fox_adult_ult_05",
+  "ch_dog_fox_adult_ult_06",
+  "ch_dog_fox_adult_ult_07",
+  "ch_dog_fox_adult_ult_08",
+  "ch_dog_fox_adult_ult_09",
+  "ch_dog_fox_adult_ult_10",
+  "ch_dog_fox_adult_ult_11",
+  "ch_dog_fox_adult_ult_12",
+  "ch_dog_fox_adult_ult_13",
+  "ch_dog_fox_adult_ult_14",
+  "ch_dog_fox_adult_ult_15",
   "ch_dog_fox_adult_walk_00",
   "ch_dog_fox_adult_walk_01",
   "ch_dog_fox_adult_walk_02",
@@ -456,7 +600,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 22,
+   "top": 30,
    "attack": {
     "frames": [
      "ch_dog_fox_adult_a1_00",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_dog_fox_adult_ult_00",
+     "ch_dog_fox_adult_ult_01",
+     "ch_dog_fox_adult_ult_02",
+     "ch_dog_fox_adult_ult_03",
+     "ch_dog_fox_adult_ult_04",
+     "ch_dog_fox_adult_ult_05",
+     "ch_dog_fox_adult_ult_06",
+     "ch_dog_fox_adult_ult_07",
+     "ch_dog_fox_adult_ult_08",
+     "ch_dog_fox_adult_ult_09",
+     "ch_dog_fox_adult_ult_10",
+     "ch_dog_fox_adult_ult_11",
+     "ch_dog_fox_adult_ult_12",
+     "ch_dog_fox_adult_ult_13",
+     "ch_dog_fox_adult_ult_14",
+     "ch_dog_fox_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 9,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.626,
+      "cast"
+     ],
+     [
+      0.636,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

@@ -1,0 +1,58 @@
+{
+ "species": "ch_ant_crow",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 27.5,
+   "foot±": 11
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 28.8,
+   "foot±": 12
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 47.5,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 28.8,
+   "foot±": 8
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 7.5,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 5.0,
+   "foot±": 1
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 15.0,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.8,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   260
+  ],
+  "box": [
+   101,
+   146
+  ],
+  "frames": 62,
+  "colors": 16,
+  "px": 532480
+ }
+}

@@ -3,9 +3,9 @@
  "species": "auto_fox_tiger",
  "sheet": "dot-m-auto_fox_tiger",
  "file": "assets/dotm/auto_fox_tiger.png",
- "frameW": 115,
- "frameH": 115,
- "foot": 113,
+ "frameW": 135,
+ "frameH": 148,
+ "foot": 114,
  "cols": 1,
  "anchorX": 58,
  "palette": [
@@ -28,23 +28,23 @@
  ],
  "rects": {
   "ch_fox_tiger_adult_a1_00": [
-   1281,
-   112,
+   741,
+   209,
    106,
    81,
    -51,
    -82
   ],
   "ch_fox_tiger_adult_a1_01": [
-   1261,
-   0,
+   106,
+   121,
    102,
    85,
    -48,
    -88
   ],
   "ch_fox_tiger_adult_a1_02": [
-   627,
+   1500,
    0,
    105,
    89,
@@ -52,7 +52,7 @@
    -92
   ],
   "ch_fox_tiger_adult_a1_03": [
-   414,
+   1169,
    0,
    106,
    91,
@@ -60,7 +60,7 @@
    -94
   ],
   "ch_fox_tiger_adult_a1_04": [
-   733,
+   1606,
    0,
    109,
    89,
@@ -68,39 +68,39 @@
    -92
   ],
   "ch_fox_tiger_adult_a1_05": [
-   1364,
-   0,
+   209,
+   121,
    103,
    85,
    -50,
    -88
   ],
   "ch_fox_tiger_adult_a1_06": [
-   1887,
-   0,
+   1148,
+   121,
    101,
    83,
    -47,
    -86
   ],
   "ch_fox_tiger_adult_a1_07": [
-   214,
-   112,
+   1665,
+   121,
    111,
    82,
    -57,
    -82
   ],
   "ch_fox_tiger_adult_a2_00": [
-   326,
-   112,
+   1777,
+   121,
    105,
    82,
    -49,
    -82
   ],
   "ch_fox_tiger_adult_a2_01": [
-   843,
+   1716,
    0,
    98,
    88,
@@ -108,119 +108,119 @@
    -88
   ],
   "ch_fox_tiger_adult_a2_02": [
-   1468,
-   0,
+   617,
+   121,
    107,
    84,
    -52,
    -84
   ],
   "ch_fox_tiger_adult_a2_03": [
-   0,
-   196,
+   1612,
+   209,
    110,
    78,
    -54,
    -78
   ],
   "ch_fox_tiger_adult_a2_04": [
-   225,
-   196,
+   1837,
+   209,
    112,
    76,
    -56,
    -76
   ],
   "ch_fox_tiger_adult_a2_05": [
-   1710,
-   112,
+   1170,
+   209,
    111,
    79,
    -56,
    -80
   ],
   "ch_fox_tiger_adult_a2_06": [
-   111,
-   196,
+   1723,
+   209,
    113,
    78,
    -58,
    -80
   ],
   "ch_fox_tiger_adult_a2_07": [
-   1822,
-   112,
+   1282,
+   209,
    110,
    79,
    -56,
    -81
   ],
   "ch_fox_tiger_adult_down_00": [
-   1601,
-   112,
+   1061,
+   209,
    108,
    80,
    -52,
    -80
   ],
   "ch_fox_tiger_adult_down_01": [
-   1388,
-   112,
+   848,
+   209,
    103,
    81,
    -47,
    -81
   ],
   "ch_fox_tiger_adult_down_02": [
-   338,
-   196,
+   121,
+   292,
    103,
    72,
    -47,
    -72
   ],
   "ch_fox_tiger_adult_down_03": [
-   442,
-   196,
+   225,
+   292,
    105,
    59,
    -49,
    -59
   ],
   "ch_fox_tiger_adult_down_04": [
-   548,
-   196,
+   331,
+   292,
    111,
    45,
    -55,
    -45
   ],
   "ch_fox_tiger_adult_down_05": [
-   660,
-   196,
+   443,
+   292,
    113,
    44,
    -57,
    -44
   ],
   "ch_fox_tiger_adult_el_00": [
-   1933,
-   112,
+   1393,
+   209,
    109,
    79,
    -54,
    -79
   ],
   "ch_fox_tiger_adult_el_01": [
-   1155,
    0,
+   121,
    105,
    87,
    -53,
    -89
   ],
   "ch_fox_tiger_adult_el_02": [
-   310,
+   952,
    0,
    103,
    95,
@@ -228,7 +228,7 @@
    -98
   ],
   "ch_fox_tiger_adult_el_03": [
-   0,
+   210,
    0,
    105,
    111,
@@ -236,7 +236,7 @@
    -114
   ],
   "ch_fox_tiger_adult_el_04": [
-   106,
+   425,
    0,
    105,
    108,
@@ -244,7 +244,7 @@
    -111
   ],
   "ch_fox_tiger_adult_el_05": [
-   212,
+   745,
    0,
    97,
    97,
@@ -252,7 +252,7 @@
    -100
   ],
   "ch_fox_tiger_adult_el_06": [
-   942,
+   1815,
    0,
    99,
    88,
@@ -260,15 +260,15 @@
    -89
   ],
   "ch_fox_tiger_adult_el_07": [
-   1576,
-   0,
+   725,
+   121,
    106,
    84,
    -52,
    -84
   ],
   "ch_fox_tiger_adult_hit_00": [
-   1042,
+   1915,
    0,
    112,
    88,
@@ -276,7 +276,7 @@
    -95
   ],
   "ch_fox_tiger_adult_hit_01": [
-   521,
+   1276,
    0,
    105,
    91,
@@ -284,104 +284,232 @@
    -95
   ],
   "ch_fox_tiger_adult_hit_02": [
-   1683,
-   0,
+   832,
+   121,
    102,
    84,
    -48,
    -84
   ],
   "ch_fox_tiger_adult_idle_00": [
-   432,
-   112,
+   1883,
+   121,
    107,
    82,
    -53,
    -82
   ],
   "ch_fox_tiger_adult_idle_01": [
-   540,
-   112,
+   0,
+   209,
    106,
    82,
    -52,
    -82
   ],
   "ch_fox_tiger_adult_idle_02": [
-   647,
-   112,
+   107,
+   209,
    107,
    82,
    -53,
    -82
   ],
   "ch_fox_tiger_adult_idle_03": [
-   755,
-   112,
+   215,
+   209,
    108,
    82,
    -54,
    -82
   ],
-  "ch_fox_tiger_adult_walk_00": [
+  "ch_fox_tiger_adult_ult_00": [
+   1250,
+   121,
+   103,
+   83,
+   -31,
+   -51
+  ],
+  "ch_fox_tiger_adult_ult_01": [
+   1354,
+   121,
+   96,
+   83,
+   -28,
+   -54
+  ],
+  "ch_fox_tiger_adult_ult_02": [
+   531,
+   0,
+   99,
+   105,
+   -41,
+   -76
+  ],
+  "ch_fox_tiger_adult_ult_03": [
+   0,
+   0,
+   97,
+   120,
+   -50,
+   -91
+  ],
+  "ch_fox_tiger_adult_ult_04": [
+   98,
+   0,
+   111,
+   113,
+   -52,
+   -108
+  ],
+  "ch_fox_tiger_adult_ult_05": [
+   316,
+   0,
+   108,
+   110,
+   -44,
+   -115
+  ],
+  "ch_fox_tiger_adult_ult_06": [
+   843,
+   0,
+   108,
+   96,
+   -38,
+   -106
+  ],
+  "ch_fox_tiger_adult_ult_07": [
+   0,
+   292,
+   120,
+   76,
+   -43,
+   -72
+  ],
+  "ch_fox_tiger_adult_ult_08": [
+   1382,
+   0,
+   117,
+   91,
+   -42,
+   -60
+  ],
+  "ch_fox_tiger_adult_ult_09": [
+   935,
+   121,
+   111,
+   84,
+   -36,
+   -53
+  ],
+  "ch_fox_tiger_adult_ult_10": [
+   313,
+   121,
+   102,
+   85,
+   -28,
+   -54
+  ],
+  "ch_fox_tiger_adult_ult_11": [
+   416,
+   121,
+   99,
+   85,
+   -27,
+   -54
+  ],
+  "ch_fox_tiger_adult_ult_12": [
+   516,
+   121,
+   100,
+   85,
+   -28,
+   -54
+  ],
+  "ch_fox_tiger_adult_ult_13": [
+   1503,
+   209,
+   108,
+   79,
+   -38,
+   -50
+  ],
+  "ch_fox_tiger_adult_ult_14": [
+   1056,
    0,
    112,
+   92,
+   -45,
+   -63
+  ],
+  "ch_fox_tiger_adult_ult_15": [
+   631,
+   0,
+   113,
+   102,
+   -50,
+   -73
+  ],
+  "ch_fox_tiger_adult_walk_00": [
+   1451,
+   121,
    107,
    83,
    -53,
    -83
   ],
   "ch_fox_tiger_adult_walk_01": [
-   108,
-   112,
+   1559,
+   121,
    105,
    83,
    -51,
    -83
   ],
   "ch_fox_tiger_adult_walk_02": [
-   1786,
-   0,
+   1047,
+   121,
    100,
    84,
    -46,
    -85
   ],
   "ch_fox_tiger_adult_walk_03": [
-   864,
-   112,
+   324,
+   209,
    99,
    82,
    -45,
    -83
   ],
   "ch_fox_tiger_adult_walk_04": [
-   964,
-   112,
+   424,
+   209,
    100,
    82,
    -46,
    -84
   ],
   "ch_fox_tiger_adult_walk_05": [
-   1065,
-   112,
+   525,
+   209,
    106,
    82,
    -52,
    -84
   ],
   "ch_fox_tiger_adult_walk_06": [
-   1492,
-   112,
+   952,
+   209,
    108,
    81,
    -54,
    -83
   ],
   "ch_fox_tiger_adult_walk_07": [
-   1172,
-   112,
+   632,
+   209,
    108,
    82,
    -54,
@@ -426,6 +554,22 @@
   "ch_fox_tiger_adult_idle_01",
   "ch_fox_tiger_adult_idle_02",
   "ch_fox_tiger_adult_idle_03",
+  "ch_fox_tiger_adult_ult_00",
+  "ch_fox_tiger_adult_ult_01",
+  "ch_fox_tiger_adult_ult_02",
+  "ch_fox_tiger_adult_ult_03",
+  "ch_fox_tiger_adult_ult_04",
+  "ch_fox_tiger_adult_ult_05",
+  "ch_fox_tiger_adult_ult_06",
+  "ch_fox_tiger_adult_ult_07",
+  "ch_fox_tiger_adult_ult_08",
+  "ch_fox_tiger_adult_ult_09",
+  "ch_fox_tiger_adult_ult_10",
+  "ch_fox_tiger_adult_ult_11",
+  "ch_fox_tiger_adult_ult_12",
+  "ch_fox_tiger_adult_ult_13",
+  "ch_fox_tiger_adult_ult_14",
+  "ch_fox_tiger_adult_ult_15",
   "ch_fox_tiger_adult_walk_00",
   "ch_fox_tiger_adult_walk_01",
   "ch_fox_tiger_adult_walk_02",
@@ -447,7 +591,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 32,
+   "top": 33,
    "attack": {
     "frames": [
      "ch_fox_tiger_adult_a1_00",
@@ -594,6 +738,58 @@
     ],
     "loop": true
    },
+   "ult": {
+    "frames": [
+     "ch_fox_tiger_adult_ult_00",
+     "ch_fox_tiger_adult_ult_01",
+     "ch_fox_tiger_adult_ult_02",
+     "ch_fox_tiger_adult_ult_03",
+     "ch_fox_tiger_adult_ult_04",
+     "ch_fox_tiger_adult_ult_05",
+     "ch_fox_tiger_adult_ult_06",
+     "ch_fox_tiger_adult_ult_07",
+     "ch_fox_tiger_adult_ult_08",
+     "ch_fox_tiger_adult_ult_09",
+     "ch_fox_tiger_adult_ult_10",
+     "ch_fox_tiger_adult_ult_11",
+     "ch_fox_tiger_adult_ult_12",
+     "ch_fox_tiger_adult_ult_13",
+     "ch_fox_tiger_adult_ult_14",
+     "ch_fox_tiger_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
    "move": {
     "frames": [
      "ch_fox_tiger_adult_walk_00",
@@ -616,6 +812,34 @@
      0.085
     ],
     "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_fox_tiger_adult_down_00",
+     "ch_fox_tiger_adult_down_01",
+     "ch_fox_tiger_adult_down_02",
+     "ch_fox_tiger_adult_down_03",
+     "ch_fox_tiger_adult_down_04",
+     "ch_fox_tiger_adult_down_05",
+     "ch_fox_tiger_adult_down_04",
+     "ch_fox_tiger_adult_down_03",
+     "ch_fox_tiger_adult_down_02",
+     "ch_fox_tiger_adult_down_01",
+     "ch_fox_tiger_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
    }
   }
  },

@@ -1,0 +1,58 @@
+{
+ "species": "ch_bear_grasshopper",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 22.4,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 29.4,
+   "foot±": 14
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 32.9,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 35.3,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 14.1,
+   "foot±": 2
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 35.3,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 5.9,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   287
+  ],
+  "box": [
+   109,
+   150
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 587776
+ }
+}

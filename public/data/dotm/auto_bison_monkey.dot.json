@@ -3,8 +3,8 @@
  "species": "auto_bison_monkey",
  "sheet": "dot-m-auto_bison_monkey",
  "file": "assets/dotm/auto_bison_monkey.png",
- "frameW": 116,
- "frameH": 117,
+ "frameW": 129,
+ "frameH": 148,
  "foot": 114,
  "cols": 1,
  "anchorX": 56,
@@ -28,79 +28,79 @@
  ],
  "rects": {
   "ch_bison_monkey_adult_a1_00": [
-   846,
-   114,
+   106,
+   206,
    106,
    79,
    -53,
    -81
   ],
   "ch_bison_monkey_adult_a1_01": [
-   106,
-   114,
+   1372,
+   119,
    106,
    80,
    -54,
    -86
   ],
   "ch_bison_monkey_adult_a1_02": [
-   1289,
-   0,
+   404,
+   119,
    110,
    83,
    -56,
    -89
   ],
   "ch_bison_monkey_adult_a1_03": [
-   1400,
-   0,
+   515,
+   119,
    112,
    83,
    -55,
    -91
   ],
   "ch_bison_monkey_adult_a1_04": [
-   1834,
-   0,
+   949,
+   119,
    113,
    81,
    -56,
    -91
   ],
   "ch_bison_monkey_adult_a1_05": [
-   1513,
-   0,
+   628,
+   119,
    109,
    82,
    -54,
    -88
   ],
   "ch_bison_monkey_adult_a1_06": [
-   213,
-   114,
+   1479,
+   119,
    103,
    80,
    -51,
    -82
   ],
   "ch_bison_monkey_adult_a1_07": [
-   953,
-   114,
+   213,
+   206,
    103,
    79,
    -50,
    -79
   ],
   "ch_bison_monkey_adult_a2_00": [
-   1694,
-   114,
+   954,
+   206,
    103,
    78,
    -50,
    -80
   ],
   "ch_bison_monkey_adult_a2_01": [
-   782,
+   1826,
    0,
    99,
    89,
@@ -108,7 +108,7 @@
    -93
   ],
   "ch_bison_monkey_adult_a2_02": [
-   579,
+   1623,
    0,
    99,
    99,
@@ -116,7 +116,7 @@
    -108
   ],
   "ch_bison_monkey_adult_a2_03": [
-   476,
+   1520,
    0,
    102,
    100,
@@ -124,7 +124,7 @@
    -111
   ],
   "ch_bison_monkey_adult_a2_04": [
-   679,
+   1723,
    0,
    102,
    95,
@@ -132,87 +132,87 @@
    -108
   ],
   "ch_bison_monkey_adult_a2_05": [
-   1088,
-   0,
+   103,
+   119,
    96,
    85,
    -47,
    -90
   ],
   "ch_bison_monkey_adult_a2_06": [
-   106,
-   196,
+   1580,
+   206,
    101,
    75,
    -48,
    -77
   ],
   "ch_bison_monkey_adult_a2_07": [
-   1057,
-   114,
+   317,
+   206,
    104,
    79,
    -51,
    -79
   ],
   "ch_bison_monkey_adult_down_00": [
-   1162,
-   114,
+   422,
+   206,
    106,
    79,
    -52,
    -78
   ],
   "ch_bison_monkey_adult_down_01": [
-   208,
-   196,
+   1682,
+   206,
    106,
    75,
    -51,
    -74
   ],
   "ch_bison_monkey_adult_down_02": [
-   420,
-   196,
+   0,
+   287,
    106,
    65,
    -50,
    -66
   ],
   "ch_bison_monkey_adult_down_03": [
-   527,
-   196,
+   107,
+   287,
    112,
    57,
    -52,
    -56
   ],
   "ch_bison_monkey_adult_down_04": [
-   640,
-   196,
+   220,
+   287,
    112,
    53,
    -54,
    -52
   ],
   "ch_bison_monkey_adult_down_05": [
-   753,
-   196,
+   333,
+   287,
    114,
    52,
    -55,
    -51
   ],
   "ch_bison_monkey_adult_el_00": [
-   315,
-   196,
+   1789,
+   206,
    104,
    75,
    -51,
    -76
   ],
   "ch_bison_monkey_adult_el_01": [
-   882,
+   1926,
    0,
    102,
    89,
@@ -220,7 +220,7 @@
    -91
   ],
   "ch_bison_monkey_adult_el_02": [
-   282,
+   1212,
    0,
    95,
    104,
@@ -228,7 +228,7 @@
    -106
   ],
   "ch_bison_monkey_adult_el_03": [
-   0,
+   308,
    0,
    92,
    113,
@@ -236,7 +236,7 @@
    -115
   ],
   "ch_bison_monkey_adult_el_04": [
-   93,
+   604,
    0,
    93,
    111,
@@ -244,7 +244,7 @@
    -113
   ],
   "ch_bison_monkey_adult_el_05": [
-   187,
+   810,
    0,
    94,
    110,
@@ -252,7 +252,7 @@
    -112
   ],
   "ch_bison_monkey_adult_el_06": [
-   378,
+   1422,
    0,
    97,
    101,
@@ -260,136 +260,264 @@
    -103
   ],
   "ch_bison_monkey_adult_el_07": [
-   985,
    0,
+   119,
    102,
    86,
    -50,
    -87
   ],
   "ch_bison_monkey_adult_hit_00": [
-   1798,
-   114,
+   1058,
+   206,
    105,
    78,
    -52,
    -78
   ],
   "ch_bison_monkey_adult_hit_01": [
-   0,
-   196,
+   1474,
+   206,
    105,
    76,
    -52,
    -76
   ],
   "ch_bison_monkey_adult_hit_02": [
-   1623,
-   0,
+   738,
+   119,
    105,
    82,
    -53,
    -82
   ],
   "ch_bison_monkey_adult_hit_03": [
-   1185,
-   0,
+   200,
+   119,
    103,
    85,
    -52,
    -85
   ],
   "ch_bison_monkey_adult_idle_00": [
-   1269,
-   114,
+   529,
+   206,
    105,
    79,
    -51,
    -79
   ],
   "ch_bison_monkey_adult_idle_01": [
-   1375,
-   114,
+   635,
+   206,
    105,
    79,
    -51,
    -79
   ],
   "ch_bison_monkey_adult_idle_02": [
-   1481,
-   114,
+   741,
+   206,
    105,
    79,
    -52,
    -79
   ],
   "ch_bison_monkey_adult_idle_03": [
-   317,
-   114,
+   1583,
+   119,
    105,
    80,
    -52,
    -80
   ],
-  "ch_bison_monkey_adult_walk_00": [
-   423,
+  "ch_bison_monkey_adult_ult_00": [
+   1371,
+   206,
+   102,
+   77,
+   -32,
+   -45
+  ],
+  "ch_bison_monkey_adult_ult_01": [
+   1063,
+   119,
+   100,
+   81,
+   -35,
+   -51
+  ],
+  "ch_bison_monkey_adult_ult_02": [
+   1021,
+   0,
+   97,
+   109,
+   -45,
+   -79
+  ],
+  "ch_bison_monkey_adult_ult_03": [
+   0,
+   0,
+   106,
+   118,
+   -46,
+   -104
+  ],
+  "ch_bison_monkey_adult_ult_04": [
+   107,
+   0,
+   112,
    114,
+   -44,
+   -110
+  ],
+  "ch_bison_monkey_adult_ult_05": [
+   491,
+   0,
+   112,
+   112,
+   -42,
+   -112
+  ],
+  "ch_bison_monkey_adult_ult_06": [
+   698,
+   0,
+   111,
+   111,
+   -42,
+   -110
+  ],
+  "ch_bison_monkey_adult_ult_07": [
+   905,
+   0,
+   115,
+   110,
+   -42,
+   -104
+  ],
+  "ch_bison_monkey_adult_ult_08": [
+   1308,
+   0,
+   113,
+   104,
+   -42,
+   -77
+  ],
+  "ch_bison_monkey_adult_ult_09": [
+   1164,
+   119,
+   101,
+   81,
+   -34,
+   -49
+  ],
+  "ch_bison_monkey_adult_ult_10": [
+   1894,
+   206,
+   101,
+   73,
+   -28,
+   -41
+  ],
+  "ch_bison_monkey_adult_ult_11": [
+   1164,
+   206,
+   100,
+   78,
+   -30,
+   -46
+  ],
+  "ch_bison_monkey_adult_ult_12": [
+   304,
+   119,
+   99,
+   85,
+   -34,
+   -55
+  ],
+  "ch_bison_monkey_adult_ult_13": [
+   1119,
+   0,
+   92,
+   109,
+   -39,
+   -79
+  ],
+  "ch_bison_monkey_adult_ult_14": [
+   401,
+   0,
+   89,
+   113,
+   -40,
+   -83
+  ],
+  "ch_bison_monkey_adult_ult_15": [
+   220,
+   0,
+   87,
+   114,
+   -40,
+   -84
+  ],
+  "ch_bison_monkey_adult_walk_00": [
+   1689,
+   119,
    105,
    80,
    -52,
    -80
   ],
   "ch_bison_monkey_adult_walk_01": [
-   0,
-   114,
+   1266,
+   119,
    105,
    81,
    -52,
    -81
   ],
   "ch_bison_monkey_adult_walk_02": [
-   1729,
-   0,
+   844,
+   119,
    104,
    82,
    -51,
    -82
   ],
   "ch_bison_monkey_adult_walk_03": [
-   529,
-   114,
+   1795,
+   119,
    104,
    80,
    -51,
    -80
   ],
   "ch_bison_monkey_adult_walk_04": [
-   1904,
-   114,
+   1265,
+   206,
    105,
    78,
    -52,
    -79
   ],
   "ch_bison_monkey_adult_walk_05": [
-   1587,
-   114,
+   847,
+   206,
    106,
    79,
    -53,
    -81
   ],
   "ch_bison_monkey_adult_walk_06": [
-   634,
-   114,
+   1900,
+   119,
    105,
    80,
    -52,
    -82
   ],
   "ch_bison_monkey_adult_walk_07": [
-   740,
-   114,
+   0,
+   206,
    105,
    80,
    -52,
@@ -435,6 +563,22 @@
   "ch_bison_monkey_adult_idle_01",
   "ch_bison_monkey_adult_idle_02",
   "ch_bison_monkey_adult_idle_03",
+  "ch_bison_monkey_adult_ult_00",
+  "ch_bison_monkey_adult_ult_01",
+  "ch_bison_monkey_adult_ult_02",
+  "ch_bison_monkey_adult_ult_03",
+  "ch_bison_monkey_adult_ult_04",
+  "ch_bison_monkey_adult_ult_05",
+  "ch_bison_monkey_adult_ult_06",
+  "ch_bison_monkey_adult_ult_07",
+  "ch_bison_monkey_adult_ult_08",
+  "ch_bison_monkey_adult_ult_09",
+  "ch_bison_monkey_adult_ult_10",
+  "ch_bison_monkey_adult_ult_11",
+  "ch_bison_monkey_adult_ult_12",
+  "ch_bison_monkey_adult_ult_13",
+  "ch_bison_monkey_adult_ult_14",
+  "ch_bison_monkey_adult_ult_15",
   "ch_bison_monkey_adult_walk_00",
   "ch_bison_monkey_adult_walk_01",
   "ch_bison_monkey_adult_walk_02",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bison_monkey_adult_ult_00",
+     "ch_bison_monkey_adult_ult_01",
+     "ch_bison_monkey_adult_ult_02",
+     "ch_bison_monkey_adult_ult_03",
+     "ch_bison_monkey_adult_ult_04",
+     "ch_bison_monkey_adult_ult_05",
+     "ch_bison_monkey_adult_ult_06",
+     "ch_bison_monkey_adult_ult_07",
+     "ch_bison_monkey_adult_ult_08",
+     "ch_bison_monkey_adult_ult_09",
+     "ch_bison_monkey_adult_ult_10",
+     "ch_bison_monkey_adult_ult_11",
+     "ch_bison_monkey_adult_ult_12",
+     "ch_bison_monkey_adult_ult_13",
+     "ch_bison_monkey_adult_ult_14",
+     "ch_bison_monkey_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

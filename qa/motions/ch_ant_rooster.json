@@ -1,0 +1,58 @@
+{
+ "species": "ch_ant_rooster",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 9.7,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 24.7,
+   "foot±": 1
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 35.5,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 6.5,
+   "foot±": 7
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 7.5,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 23.7,
+   "foot±": 33
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 4.3,
+   "foot±": 5
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   373
+  ],
+  "box": [
+   140,
+   151
+  ],
+  "frames": 64,
+  "colors": 16,
+  "px": 763904
+ }
+}

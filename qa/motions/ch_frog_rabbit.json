@@ -1,0 +1,58 @@
+{
+ "species": "ch_frog_rabbit",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 3.9,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 26.0,
+   "foot±": 30
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 50.6,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 16.9,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 28.6,
+   "foot±": 19
+  },
+  "adult_idle": {
+   "n": 3,
+   "max|h%|": 2.6,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 49.4,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 5.2,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   271
+  ],
+  "box": [
+   108,
+   148
+  ],
+  "frames": 63,
+  "colors": 16,
+  "px": 555008
+ }
+}

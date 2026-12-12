@@ -1,0 +1,849 @@
+{
+ "note": "ch_bear_frog 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_bear_frog",
+ "sheet": "dot-m-auto_bear_frog",
+ "file": "assets/dotm/auto_bear_frog.png",
+ "frameW": 128,
+ "frameH": 145,
+ "foot": 111,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#070504",
+  "#072712",
+  "#115f38",
+  "#1d4830",
+  "#21812b",
+  "#291a1f",
+  "#306d44",
+  "#463636",
+  "#518f52",
+  "#5f3138",
+  "#5faa5d",
+  "#8e6050",
+  "#96b68e",
+  "#b08967",
+  "#e5dfd7",
+  "#eef9ef"
+ ],
+ "rects": {
+  "ch_bear_frog_adult_a1_00": [
+   573,
+   118,
+   97,
+   81,
+   -49,
+   -81
+  ],
+  "ch_bear_frog_adult_a1_01": [
+   1882,
+   0,
+   93,
+   88,
+   -49,
+   -88
+  ],
+  "ch_bear_frog_adult_a1_02": [
+   863,
+   0,
+   93,
+   100,
+   -49,
+   -100
+  ],
+  "ch_bear_frog_adult_a1_03": [
+   1509,
+   0,
+   93,
+   90,
+   -49,
+   -90
+  ],
+  "ch_bear_frog_adult_a1_04": [
+   95,
+   118,
+   94,
+   86,
+   -49,
+   -86
+  ],
+  "ch_bear_frog_adult_a1_05": [
+   477,
+   118,
+   95,
+   82,
+   -48,
+   -82
+  ],
+  "ch_bear_frog_adult_a1_06": [
+   1831,
+   118,
+   96,
+   78,
+   -48,
+   -78
+  ],
+  "ch_bear_frog_adult_a1_07": [
+   584,
+   206,
+   96,
+   76,
+   -48,
+   -76
+  ],
+  "ch_bear_frog_adult_a2_00": [
+   1692,
+   0,
+   94,
+   89,
+   -48,
+   -89
+  ],
+  "ch_bear_frog_adult_a2_01": [
+   661,
+   0,
+   91,
+   102,
+   -48,
+   -108
+  ],
+  "ch_bear_frog_adult_a2_02": [
+   957,
+   0,
+   91,
+   99,
+   -48,
+   -111
+  ],
+  "ch_bear_frog_adult_a2_03": [
+   1321,
+   0,
+   92,
+   93,
+   -48,
+   -103
+  ],
+  "ch_bear_frog_adult_a2_04": [
+   671,
+   118,
+   95,
+   81,
+   -48,
+   -84
+  ],
+  "ch_bear_frog_adult_a2_05": [
+   875,
+   206,
+   97,
+   74,
+   -48,
+   -74
+  ],
+  "ch_bear_frog_adult_a2_06": [
+   1071,
+   206,
+   98,
+   73,
+   -48,
+   -73
+  ],
+  "ch_bear_frog_adult_a2_07": [
+   1267,
+   206,
+   98,
+   71,
+   -48,
+   -71
+  ],
+  "ch_bear_frog_adult_down_00": [
+   291,
+   206,
+   97,
+   77,
+   -48,
+   -77
+  ],
+  "ch_bear_frog_adult_down_01": [
+   973,
+   206,
+   97,
+   74,
+   -47,
+   -75
+  ],
+  "ch_bear_frog_adult_down_02": [
+   1566,
+   206,
+   96,
+   67,
+   -46,
+   -68
+  ],
+  "ch_bear_frog_adult_down_03": [
+   1663,
+   206,
+   103,
+   54,
+   -50,
+   -56
+  ],
+  "ch_bear_frog_adult_down_04": [
+   1767,
+   206,
+   115,
+   50,
+   -57,
+   -53
+  ],
+  "ch_bear_frog_adult_el_00": [
+   1058,
+   118,
+   96,
+   80,
+   -48,
+   -81
+  ],
+  "ch_bear_frog_adult_el_01": [
+   0,
+   118,
+   94,
+   87,
+   -47,
+   -87
+  ],
+  "ch_bear_frog_adult_el_02": [
+   1227,
+   0,
+   93,
+   95,
+   -47,
+   -101
+  ],
+  "ch_bear_frog_adult_el_03": [
+   1049,
+   0,
+   94,
+   98,
+   -46,
+   -110
+  ],
+  "ch_bear_frog_adult_el_04": [
+   1414,
+   0,
+   94,
+   92,
+   -47,
+   -101
+  ],
+  "ch_bear_frog_adult_el_05": [
+   285,
+   118,
+   94,
+   85,
+   -48,
+   -90
+  ],
+  "ch_bear_frog_adult_el_06": [
+   1928,
+   118,
+   96,
+   78,
+   -48,
+   -81
+  ],
+  "ch_bear_frog_adult_el_07": [
+   389,
+   206,
+   97,
+   77,
+   -48,
+   -77
+  ],
+  "ch_bear_frog_adult_hit_00": [
+   1787,
+   0,
+   94,
+   89,
+   -50,
+   -89
+  ],
+  "ch_bear_frog_adult_hit_01": [
+   190,
+   118,
+   94,
+   86,
+   -50,
+   -86
+  ],
+  "ch_bear_frog_adult_hit_02": [
+   380,
+   118,
+   96,
+   83,
+   -50,
+   -83
+  ],
+  "ch_bear_frog_adult_hit_03": [
+   681,
+   206,
+   96,
+   76,
+   -48,
+   -76
+  ],
+  "ch_bear_frog_adult_idle_00": [
+   0,
+   206,
+   96,
+   78,
+   -48,
+   -78
+  ],
+  "ch_bear_frog_adult_idle_01": [
+   97,
+   206,
+   96,
+   78,
+   -48,
+   -78
+  ],
+  "ch_bear_frog_adult_idle_02": [
+   194,
+   206,
+   96,
+   78,
+   -48,
+   -78
+  ],
+  "ch_bear_frog_adult_idle_03": [
+   1346,
+   118,
+   96,
+   79,
+   -48,
+   -79
+  ],
+  "ch_bear_frog_adult_ult_00": [
+   1170,
+   206,
+   96,
+   73,
+   -32,
+   -41
+  ],
+  "ch_bear_frog_adult_ult_01": [
+   1155,
+   118,
+   93,
+   80,
+   -33,
+   -48
+  ],
+  "ch_bear_frog_adult_ult_02": [
+   1144,
+   0,
+   82,
+   98,
+   -29,
+   -67
+  ],
+  "ch_bear_frog_adult_ult_03": [
+   99,
+   0,
+   75,
+   115,
+   -27,
+   -95
+  ],
+  "ch_bear_frog_adult_ult_04": [
+   0,
+   0,
+   98,
+   117,
+   -27,
+   -112
+  ],
+  "ch_bear_frog_adult_ult_05": [
+   454,
+   0,
+   103,
+   108,
+   -37,
+   -110
+  ],
+  "ch_bear_frog_adult_ult_06": [
+   753,
+   0,
+   109,
+   101,
+   -38,
+   -96
+  ],
+  "ch_bear_frog_adult_ult_07": [
+   558,
+   0,
+   102,
+   104,
+   -31,
+   -79
+  ],
+  "ch_bear_frog_adult_ult_08": [
+   487,
+   206,
+   96,
+   77,
+   -29,
+   -46
+  ],
+  "ch_bear_frog_adult_ult_09": [
+   1366,
+   206,
+   99,
+   70,
+   -32,
+   -38
+  ],
+  "ch_bear_frog_adult_ult_10": [
+   1466,
+   206,
+   99,
+   68,
+   -32,
+   -36
+  ],
+  "ch_bear_frog_adult_ult_11": [
+   778,
+   206,
+   96,
+   75,
+   -33,
+   -43
+  ],
+  "ch_bear_frog_adult_ult_12": [
+   1603,
+   0,
+   88,
+   90,
+   -32,
+   -58
+  ],
+  "ch_bear_frog_adult_ult_13": [
+   379,
+   0,
+   74,
+   109,
+   -27,
+   -77
+  ],
+  "ch_bear_frog_adult_ult_14": [
+   175,
+   0,
+   92,
+   112,
+   -28,
+   -80
+  ],
+  "ch_bear_frog_adult_ult_15": [
+   268,
+   0,
+   110,
+   112,
+   -40,
+   -80
+  ],
+  "ch_bear_frog_adult_walk_00": [
+   1249,
+   118,
+   96,
+   80,
+   -48,
+   -80
+  ],
+  "ch_bear_frog_adult_walk_01": [
+   767,
+   118,
+   96,
+   81,
+   -48,
+   -81
+  ],
+  "ch_bear_frog_adult_walk_02": [
+   864,
+   118,
+   96,
+   81,
+   -48,
+   -82
+  ],
+  "ch_bear_frog_adult_walk_03": [
+   961,
+   118,
+   96,
+   81,
+   -48,
+   -83
+  ],
+  "ch_bear_frog_adult_walk_04": [
+   1443,
+   118,
+   96,
+   79,
+   -48,
+   -82
+  ],
+  "ch_bear_frog_adult_walk_05": [
+   1540,
+   118,
+   96,
+   79,
+   -48,
+   -81
+  ],
+  "ch_bear_frog_adult_walk_06": [
+   1637,
+   118,
+   96,
+   79,
+   -48,
+   -80
+  ],
+  "ch_bear_frog_adult_walk_07": [
+   1734,
+   118,
+   96,
+   79,
+   -48,
+   -79
+  ]
+ },
+ "frames": [
+  "ch_bear_frog_adult_a1_00",
+  "ch_bear_frog_adult_a1_01",
+  "ch_bear_frog_adult_a1_02",
+  "ch_bear_frog_adult_a1_03",
+  "ch_bear_frog_adult_a1_04",
+  "ch_bear_frog_adult_a1_05",
+  "ch_bear_frog_adult_a1_06",
+  "ch_bear_frog_adult_a1_07",
+  "ch_bear_frog_adult_a2_00",
+  "ch_bear_frog_adult_a2_01",
+  "ch_bear_frog_adult_a2_02",
+  "ch_bear_frog_adult_a2_03",
+  "ch_bear_frog_adult_a2_04",
+  "ch_bear_frog_adult_a2_05",
+  "ch_bear_frog_adult_a2_06",
+  "ch_bear_frog_adult_a2_07",
+  "ch_bear_frog_adult_down_00",
+  "ch_bear_frog_adult_down_01",
+  "ch_bear_frog_adult_down_02",
+  "ch_bear_frog_adult_down_03",
+  "ch_bear_frog_adult_down_04",
+  "ch_bear_frog_adult_el_00",
+  "ch_bear_frog_adult_el_01",
+  "ch_bear_frog_adult_el_02",
+  "ch_bear_frog_adult_el_03",
+  "ch_bear_frog_adult_el_04",
+  "ch_bear_frog_adult_el_05",
+  "ch_bear_frog_adult_el_06",
+  "ch_bear_frog_adult_el_07",
+  "ch_bear_frog_adult_hit_00",
+  "ch_bear_frog_adult_hit_01",
+  "ch_bear_frog_adult_hit_02",
+  "ch_bear_frog_adult_hit_03",
+  "ch_bear_frog_adult_idle_00",
+  "ch_bear_frog_adult_idle_01",
+  "ch_bear_frog_adult_idle_02",
+  "ch_bear_frog_adult_idle_03",
+  "ch_bear_frog_adult_ult_00",
+  "ch_bear_frog_adult_ult_01",
+  "ch_bear_frog_adult_ult_02",
+  "ch_bear_frog_adult_ult_03",
+  "ch_bear_frog_adult_ult_04",
+  "ch_bear_frog_adult_ult_05",
+  "ch_bear_frog_adult_ult_06",
+  "ch_bear_frog_adult_ult_07",
+  "ch_bear_frog_adult_ult_08",
+  "ch_bear_frog_adult_ult_09",
+  "ch_bear_frog_adult_ult_10",
+  "ch_bear_frog_adult_ult_11",
+  "ch_bear_frog_adult_ult_12",
+  "ch_bear_frog_adult_ult_13",
+  "ch_bear_frog_adult_ult_14",
+  "ch_bear_frog_adult_ult_15",
+  "ch_bear_frog_adult_walk_00",
+  "ch_bear_frog_adult_walk_01",
+  "ch_bear_frog_adult_walk_02",
+  "ch_bear_frog_adult_walk_03",
+  "ch_bear_frog_adult_walk_04",
+  "ch_bear_frog_adult_walk_05",
+  "ch_bear_frog_adult_walk_06",
+  "ch_bear_frog_adult_walk_07"
+ ],
+ "standing": [
+  "ch_bear_frog_adult_idle_00",
+  "ch_bear_frog_adult_idle_01",
+  "ch_bear_frog_adult_idle_02",
+  "ch_bear_frog_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 33,
+   "attack": {
+    "frames": [
+     "ch_bear_frog_adult_a1_00",
+     "ch_bear_frog_adult_a1_01",
+     "ch_bear_frog_adult_a1_02",
+     "ch_bear_frog_adult_a1_03",
+     "ch_bear_frog_adult_a1_04",
+     "ch_bear_frog_adult_a1_05",
+     "ch_bear_frog_adult_a1_06",
+     "ch_bear_frog_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_bear_frog_adult_a2_00",
+     "ch_bear_frog_adult_a2_01",
+     "ch_bear_frog_adult_a2_02",
+     "ch_bear_frog_adult_a2_03",
+     "ch_bear_frog_adult_a2_04",
+     "ch_bear_frog_adult_a2_05",
+     "ch_bear_frog_adult_a2_06",
+     "ch_bear_frog_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_bear_frog_adult_down_00",
+     "ch_bear_frog_adult_down_01",
+     "ch_bear_frog_adult_down_02",
+     "ch_bear_frog_adult_down_03",
+     "ch_bear_frog_adult_down_04"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_bear_frog_adult_el_00",
+     "ch_bear_frog_adult_el_01",
+     "ch_bear_frog_adult_el_02",
+     "ch_bear_frog_adult_el_03",
+     "ch_bear_frog_adult_el_04",
+     "ch_bear_frog_adult_el_05",
+     "ch_bear_frog_adult_el_06",
+     "ch_bear_frog_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_bear_frog_adult_hit_00",
+     "ch_bear_frog_adult_hit_01",
+     "ch_bear_frog_adult_hit_02",
+     "ch_bear_frog_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_bear_frog_adult_idle_00",
+     "ch_bear_frog_adult_idle_01",
+     "ch_bear_frog_adult_idle_02",
+     "ch_bear_frog_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bear_frog_adult_ult_00",
+     "ch_bear_frog_adult_ult_01",
+     "ch_bear_frog_adult_ult_02",
+     "ch_bear_frog_adult_ult_03",
+     "ch_bear_frog_adult_ult_04",
+     "ch_bear_frog_adult_ult_05",
+     "ch_bear_frog_adult_ult_06",
+     "ch_bear_frog_adult_ult_07",
+     "ch_bear_frog_adult_ult_08",
+     "ch_bear_frog_adult_ult_09",
+     "ch_bear_frog_adult_ult_10",
+     "ch_bear_frog_adult_ult_11",
+     "ch_bear_frog_adult_ult_12",
+     "ch_bear_frog_adult_ult_13",
+     "ch_bear_frog_adult_ult_14",
+     "ch_bear_frog_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 8,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.563,
+      "cast"
+     ],
+     [
+      0.573,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_bear_frog_adult_walk_00",
+     "ch_bear_frog_adult_walk_01",
+     "ch_bear_frog_adult_walk_02",
+     "ch_bear_frog_adult_walk_03",
+     "ch_bear_frog_adult_walk_04",
+     "ch_bear_frog_adult_walk_05",
+     "ch_bear_frog_adult_walk_06",
+     "ch_bear_frog_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_bear_frog_adult_down_00",
+     "ch_bear_frog_adult_down_01",
+     "ch_bear_frog_adult_down_02",
+     "ch_bear_frog_adult_down_03",
+     "ch_bear_frog_adult_down_04",
+     "ch_bear_frog_adult_down_03",
+     "ch_bear_frog_adult_down_02",
+     "ch_bear_frog_adult_down_01",
+     "ch_bear_frog_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bear_frog"
+}

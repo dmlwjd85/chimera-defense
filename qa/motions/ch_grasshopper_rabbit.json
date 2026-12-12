@@ -1,0 +1,58 @@
+{
+ "species": "ch_grasshopper_rabbit",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 7.8,
+   "foot±": 21
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 5.6,
+   "foot±": 18
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 25.6,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 18.9,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 5.6,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 26.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 6.7,
+   "foot±": 4
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   297
+  ],
+  "box": [
+   122,
+   145
+  ],
+  "frames": 64,
+  "colors": 16,
+  "px": 608256
+ }
+}

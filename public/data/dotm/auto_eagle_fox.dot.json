@@ -1,0 +1,852 @@
+{
+ "note": "ch_eagle_fox 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_eagle_fox",
+ "sheet": "dot-m-auto_eagle_fox",
+ "file": "assets/dotm/auto_eagle_fox.png",
+ "frameW": 121,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 48,
+ "palette": [
+  "#1b0507",
+  "#291a1f",
+  "#561c0c",
+  "#584b4a",
+  "#7c3514",
+  "#a6abaa",
+  "#a7400a",
+  "#b16b25",
+  "#bf4e0d",
+  "#c0b7b0",
+  "#dcd7cd",
+  "#e3691b",
+  "#f1670c",
+  "#f4f3f4",
+  "#f69d3a",
+  "#f8b219"
+ ],
+ "rects": {
+  "ch_eagle_fox_adult_a1_00": [
+   380,
+   114,
+   70,
+   69,
+   -34,
+   -70
+  ],
+  "ch_eagle_fox_adult_a1_01": [
+   1960,
+   0,
+   77,
+   70,
+   -40,
+   -73
+  ],
+  "ch_eagle_fox_adult_a1_02": [
+   1120,
+   114,
+   81,
+   68,
+   -42,
+   -75
+  ],
+  "ch_eagle_fox_adult_a1_03": [
+   1202,
+   114,
+   81,
+   68,
+   -41,
+   -77
+  ],
+  "ch_eagle_fox_adult_a1_04": [
+   0,
+   185,
+   81,
+   66,
+   -42,
+   -76
+  ],
+  "ch_eagle_fox_adult_a1_05": [
+   451,
+   114,
+   80,
+   69,
+   -43,
+   -73
+  ],
+  "ch_eagle_fox_adult_a1_06": [
+   532,
+   114,
+   78,
+   69,
+   -42,
+   -71
+  ],
+  "ch_eagle_fox_adult_a1_07": [
+   1284,
+   114,
+   74,
+   68,
+   -38,
+   -68
+  ],
+  "ch_eagle_fox_adult_a2_00": [
+   1572,
+   0,
+   81,
+   73,
+   -44,
+   -74
+  ],
+  "ch_eagle_fox_adult_a2_01": [
+   984,
+   0,
+   77,
+   83,
+   -40,
+   -97
+  ],
+  "ch_eagle_fox_adult_a2_02": [
+   589,
+   0,
+   78,
+   100,
+   -41,
+   -113
+  ],
+  "ch_eagle_fox_adult_a2_03": [
+   1062,
+   0,
+   94,
+   83,
+   -48,
+   -94
+  ],
+  "ch_eagle_fox_adult_a2_04": [
+   1654,
+   0,
+   76,
+   72,
+   -37,
+   -89
+  ],
+  "ch_eagle_fox_adult_a2_05": [
+   82,
+   185,
+   81,
+   66,
+   -46,
+   -81
+  ],
+  "ch_eagle_fox_adult_a2_06": [
+   1731,
+   0,
+   79,
+   71,
+   -44,
+   -74
+  ],
+  "ch_eagle_fox_adult_a2_07": [
+   1359,
+   114,
+   71,
+   68,
+   -36,
+   -68
+  ],
+  "ch_eagle_fox_adult_down_00": [
+   1740,
+   114,
+   76,
+   67,
+   -38,
+   -67
+  ],
+  "ch_eagle_fox_adult_down_01": [
+   239,
+   185,
+   79,
+   64,
+   -40,
+   -64
+  ],
+  "ch_eagle_fox_adult_down_02": [
+   388,
+   185,
+   87,
+   49,
+   -43,
+   -51
+  ],
+  "ch_eagle_fox_adult_down_03": [
+   476,
+   185,
+   86,
+   40,
+   -38,
+   -40
+  ],
+  "ch_eagle_fox_adult_down_04": [
+   563,
+   185,
+   91,
+   33,
+   -43,
+   -33
+  ],
+  "ch_eagle_fox_adult_down_05": [
+   655,
+   185,
+   94,
+   30,
+   -46,
+   -30
+  ],
+  "ch_eagle_fox_adult_el_00": [
+   834,
+   0,
+   74,
+   89,
+   -37,
+   -90
+  ],
+  "ch_eagle_fox_adult_el_01": [
+   174,
+   0,
+   81,
+   104,
+   -42,
+   -108
+  ],
+  "ch_eagle_fox_adult_el_02": [
+   89,
+   0,
+   84,
+   107,
+   -44,
+   -114
+  ],
+  "ch_eagle_fox_adult_el_03": [
+   339,
+   0,
+   91,
+   103,
+   -47,
+   -114
+  ],
+  "ch_eagle_fox_adult_el_04": [
+   256,
+   0,
+   82,
+   104,
+   -42,
+   -115
+  ],
+  "ch_eagle_fox_adult_el_05": [
+   431,
+   0,
+   80,
+   103,
+   -41,
+   -108
+  ],
+  "ch_eagle_fox_adult_el_06": [
+   1157,
+   0,
+   79,
+   83,
+   -42,
+   -83
+  ],
+  "ch_eagle_fox_adult_el_07": [
+   611,
+   114,
+   75,
+   69,
+   -39,
+   -69
+  ],
+  "ch_eagle_fox_adult_hit_00": [
+   687,
+   114,
+   69,
+   69,
+   -31,
+   -70
+  ],
+  "ch_eagle_fox_adult_hit_01": [
+   319,
+   185,
+   68,
+   64,
+   -29,
+   -66
+  ],
+  "ch_eagle_fox_adult_hit_02": [
+   1431,
+   114,
+   73,
+   68,
+   -36,
+   -68
+  ],
+  "ch_eagle_fox_adult_hit_03": [
+   0,
+   114,
+   76,
+   70,
+   -40,
+   -70
+  ],
+  "ch_eagle_fox_adult_idle_00": [
+   1817,
+   114,
+   71,
+   67,
+   -35,
+   -67
+  ],
+  "ch_eagle_fox_adult_idle_01": [
+   757,
+   114,
+   71,
+   69,
+   -35,
+   -69
+  ],
+  "ch_eagle_fox_adult_idle_02": [
+   829,
+   114,
+   71,
+   69,
+   -35,
+   -69
+  ],
+  "ch_eagle_fox_adult_ult_00": [
+   1889,
+   114,
+   73,
+   67,
+   -20,
+   -35
+  ],
+  "ch_eagle_fox_adult_ult_01": [
+   164,
+   185,
+   74,
+   65,
+   -20,
+   -33
+  ],
+  "ch_eagle_fox_adult_ult_02": [
+   1473,
+   0,
+   98,
+   74,
+   -25,
+   -43
+  ],
+  "ch_eagle_fox_adult_ult_03": [
+   746,
+   0,
+   87,
+   90,
+   -18,
+   -74
+  ],
+  "ch_eagle_fox_adult_ult_04": [
+   668,
+   0,
+   77,
+   92,
+   -19,
+   -82
+  ],
+  "ch_eagle_fox_adult_ult_05": [
+   0,
+   0,
+   88,
+   113,
+   -26,
+   -103
+  ],
+  "ch_eagle_fox_adult_ult_06": [
+   512,
+   0,
+   76,
+   102,
+   -31,
+   -94
+  ],
+  "ch_eagle_fox_adult_ult_07": [
+   909,
+   0,
+   74,
+   87,
+   -28,
+   -83
+  ],
+  "ch_eagle_fox_adult_ult_08": [
+   1237,
+   0,
+   78,
+   78,
+   -31,
+   -81
+  ],
+  "ch_eagle_fox_adult_ult_09": [
+   1316,
+   0,
+   81,
+   76,
+   -34,
+   -79
+  ],
+  "ch_eagle_fox_adult_ult_10": [
+   1398,
+   0,
+   74,
+   75,
+   -24,
+   -46
+  ],
+  "ch_eagle_fox_adult_ult_11": [
+   1963,
+   114,
+   66,
+   67,
+   -14,
+   -35
+  ],
+  "ch_eagle_fox_adult_ult_12": [
+   901,
+   114,
+   72,
+   69,
+   -21,
+   -37
+  ],
+  "ch_eagle_fox_adult_ult_13": [
+   77,
+   114,
+   80,
+   70,
+   -29,
+   -38
+  ],
+  "ch_eagle_fox_adult_ult_14": [
+   1505,
+   114,
+   80,
+   68,
+   -29,
+   -36
+  ],
+  "ch_eagle_fox_adult_ult_15": [
+   1586,
+   114,
+   77,
+   68,
+   -26,
+   -36
+  ],
+  "ch_eagle_fox_adult_walk_00": [
+   158,
+   114,
+   71,
+   70,
+   -35,
+   -70
+  ],
+  "ch_eagle_fox_adult_walk_01": [
+   230,
+   114,
+   73,
+   70,
+   -37,
+   -71
+  ],
+  "ch_eagle_fox_adult_walk_02": [
+   1664,
+   114,
+   75,
+   68,
+   -39,
+   -71
+  ],
+  "ch_eagle_fox_adult_walk_03": [
+   974,
+   114,
+   73,
+   69,
+   -37,
+   -69
+  ],
+  "ch_eagle_fox_adult_walk_04": [
+   304,
+   114,
+   75,
+   70,
+   -39,
+   -70
+  ],
+  "ch_eagle_fox_adult_walk_05": [
+   1811,
+   0,
+   74,
+   71,
+   -38,
+   -71
+  ],
+  "ch_eagle_fox_adult_walk_06": [
+   1886,
+   0,
+   73,
+   71,
+   -37,
+   -71
+  ],
+  "ch_eagle_fox_adult_walk_07": [
+   1048,
+   114,
+   71,
+   69,
+   -35,
+   -69
+  ]
+ },
+ "frames": [
+  "ch_eagle_fox_adult_a1_00",
+  "ch_eagle_fox_adult_a1_01",
+  "ch_eagle_fox_adult_a1_02",
+  "ch_eagle_fox_adult_a1_03",
+  "ch_eagle_fox_adult_a1_04",
+  "ch_eagle_fox_adult_a1_05",
+  "ch_eagle_fox_adult_a1_06",
+  "ch_eagle_fox_adult_a1_07",
+  "ch_eagle_fox_adult_a2_00",
+  "ch_eagle_fox_adult_a2_01",
+  "ch_eagle_fox_adult_a2_02",
+  "ch_eagle_fox_adult_a2_03",
+  "ch_eagle_fox_adult_a2_04",
+  "ch_eagle_fox_adult_a2_05",
+  "ch_eagle_fox_adult_a2_06",
+  "ch_eagle_fox_adult_a2_07",
+  "ch_eagle_fox_adult_down_00",
+  "ch_eagle_fox_adult_down_01",
+  "ch_eagle_fox_adult_down_02",
+  "ch_eagle_fox_adult_down_03",
+  "ch_eagle_fox_adult_down_04",
+  "ch_eagle_fox_adult_down_05",
+  "ch_eagle_fox_adult_el_00",
+  "ch_eagle_fox_adult_el_01",
+  "ch_eagle_fox_adult_el_02",
+  "ch_eagle_fox_adult_el_03",
+  "ch_eagle_fox_adult_el_04",
+  "ch_eagle_fox_adult_el_05",
+  "ch_eagle_fox_adult_el_06",
+  "ch_eagle_fox_adult_el_07",
+  "ch_eagle_fox_adult_hit_00",
+  "ch_eagle_fox_adult_hit_01",
+  "ch_eagle_fox_adult_hit_02",
+  "ch_eagle_fox_adult_hit_03",
+  "ch_eagle_fox_adult_idle_00",
+  "ch_eagle_fox_adult_idle_01",
+  "ch_eagle_fox_adult_idle_02",
+  "ch_eagle_fox_adult_ult_00",
+  "ch_eagle_fox_adult_ult_01",
+  "ch_eagle_fox_adult_ult_02",
+  "ch_eagle_fox_adult_ult_03",
+  "ch_eagle_fox_adult_ult_04",
+  "ch_eagle_fox_adult_ult_05",
+  "ch_eagle_fox_adult_ult_06",
+  "ch_eagle_fox_adult_ult_07",
+  "ch_eagle_fox_adult_ult_08",
+  "ch_eagle_fox_adult_ult_09",
+  "ch_eagle_fox_adult_ult_10",
+  "ch_eagle_fox_adult_ult_11",
+  "ch_eagle_fox_adult_ult_12",
+  "ch_eagle_fox_adult_ult_13",
+  "ch_eagle_fox_adult_ult_14",
+  "ch_eagle_fox_adult_ult_15",
+  "ch_eagle_fox_adult_walk_00",
+  "ch_eagle_fox_adult_walk_01",
+  "ch_eagle_fox_adult_walk_02",
+  "ch_eagle_fox_adult_walk_03",
+  "ch_eagle_fox_adult_walk_04",
+  "ch_eagle_fox_adult_walk_05",
+  "ch_eagle_fox_adult_walk_06",
+  "ch_eagle_fox_adult_walk_07"
+ ],
+ "standing": [
+  "ch_eagle_fox_adult_idle_00",
+  "ch_eagle_fox_adult_idle_01",
+  "ch_eagle_fox_adult_idle_02"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 46,
+   "attack": {
+    "frames": [
+     "ch_eagle_fox_adult_a1_00",
+     "ch_eagle_fox_adult_a1_01",
+     "ch_eagle_fox_adult_a1_02",
+     "ch_eagle_fox_adult_a1_03",
+     "ch_eagle_fox_adult_a1_04",
+     "ch_eagle_fox_adult_a1_05",
+     "ch_eagle_fox_adult_a1_06",
+     "ch_eagle_fox_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_eagle_fox_adult_a2_00",
+     "ch_eagle_fox_adult_a2_01",
+     "ch_eagle_fox_adult_a2_02",
+     "ch_eagle_fox_adult_a2_03",
+     "ch_eagle_fox_adult_a2_04",
+     "ch_eagle_fox_adult_a2_05",
+     "ch_eagle_fox_adult_a2_06",
+     "ch_eagle_fox_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_eagle_fox_adult_down_00",
+     "ch_eagle_fox_adult_down_01",
+     "ch_eagle_fox_adult_down_02",
+     "ch_eagle_fox_adult_down_03",
+     "ch_eagle_fox_adult_down_04",
+     "ch_eagle_fox_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_eagle_fox_adult_el_00",
+     "ch_eagle_fox_adult_el_01",
+     "ch_eagle_fox_adult_el_02",
+     "ch_eagle_fox_adult_el_03",
+     "ch_eagle_fox_adult_el_04",
+     "ch_eagle_fox_adult_el_05",
+     "ch_eagle_fox_adult_el_06",
+     "ch_eagle_fox_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_eagle_fox_adult_hit_00",
+     "ch_eagle_fox_adult_hit_01",
+     "ch_eagle_fox_adult_hit_02",
+     "ch_eagle_fox_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_eagle_fox_adult_idle_00",
+     "ch_eagle_fox_adult_idle_01",
+     "ch_eagle_fox_adult_idle_02"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_eagle_fox_adult_ult_00",
+     "ch_eagle_fox_adult_ult_01",
+     "ch_eagle_fox_adult_ult_02",
+     "ch_eagle_fox_adult_ult_03",
+     "ch_eagle_fox_adult_ult_04",
+     "ch_eagle_fox_adult_ult_05",
+     "ch_eagle_fox_adult_ult_06",
+     "ch_eagle_fox_adult_ult_07",
+     "ch_eagle_fox_adult_ult_08",
+     "ch_eagle_fox_adult_ult_09",
+     "ch_eagle_fox_adult_ult_10",
+     "ch_eagle_fox_adult_ult_11",
+     "ch_eagle_fox_adult_ult_12",
+     "ch_eagle_fox_adult_ult_13",
+     "ch_eagle_fox_adult_ult_14",
+     "ch_eagle_fox_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 9,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.626,
+      "cast"
+     ],
+     [
+      0.636,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_eagle_fox_adult_walk_00",
+     "ch_eagle_fox_adult_walk_01",
+     "ch_eagle_fox_adult_walk_02",
+     "ch_eagle_fox_adult_walk_03",
+     "ch_eagle_fox_adult_walk_04",
+     "ch_eagle_fox_adult_walk_05",
+     "ch_eagle_fox_adult_walk_06",
+     "ch_eagle_fox_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_eagle_fox_adult_down_00",
+     "ch_eagle_fox_adult_down_01",
+     "ch_eagle_fox_adult_down_02",
+     "ch_eagle_fox_adult_down_03",
+     "ch_eagle_fox_adult_down_04",
+     "ch_eagle_fox_adult_down_05",
+     "ch_eagle_fox_adult_down_04",
+     "ch_eagle_fox_adult_down_03",
+     "ch_eagle_fox_adult_down_02",
+     "ch_eagle_fox_adult_down_01",
+     "ch_eagle_fox_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "eagle_fox"
+}

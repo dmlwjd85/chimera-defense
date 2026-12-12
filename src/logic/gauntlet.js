@@ -1551,15 +1551,19 @@ function pickUnitTarget(state, u) {
   }
   // 치고 빠지기: 힘겨루기에 묶이지 않은 적, 뒷줄·약한 적을 노림
   if (st === 'skirm') {
+    // 2026-12-12 "원거리 능력이 없으면 탱커를 같이 뚫어야": 적 탱커가 서 있는 동안 근접 딜러는 뒷줄(원거리·응원)을 그냥은 못 노림.
+    //  뒷줄로 가려면 돌파(사냥 작전 — 빙 돌아 뛰거나 점프, 탱커가 막을 수 있음)·지휘. 우리 쪽으로 넘어온 적은 그대로 칠 수 있음
+    const wallUp = u.stats.range <= 1 && es.some((e) => e.style === 'bruiser');
+    const open = (e) => !wallUp || !(e.style === 'ranged' || e.style === 'support') || (e.deepT ?? 0) > state.time || !!e.advance;
     // 같은 라인과 맞붙음: 같은 라인 적 먼저(없으면 가까운 라인)
-    const reach = es.filter((e) => !e.flying || u.stats.canHitFlying);
+    const reach = es.filter((e) => (!e.flying || u.stats.canHitFlying) && open(e));
     const near = Math.min(...reach.map((e) => laneDist(e.seat, u.seat)));
     const lane = reach.filter((e) => laneDist(e.seat, u.seat) === near);
     if (lane.length && state.rng() < 0.75) { const loose0 = lane.filter((e) => !clashOfE(state, e.eid)); const p0 = loose0.length ? loose0 : lane; return state.rng() < 0.55 ? lowest(p0) : p0[Math.floor(state.rng() * p0.length)]; }
-    const loose = es.filter((e) => !clashOfE(state, e.eid) && (!e.flying || u.stats.canHitFlying));
+    const loose = es.filter((e) => !clashOfE(state, e.eid) && (!e.flying || u.stats.canHitFlying) && open(e));
     // 떼어 내기: 2대1로 끼어든 적을 먼저
     const gang = es.filter((e) => (state.clashes ?? []).some((c) => c.helpers.includes(e.eid)));
-    const pool = loose.length ? loose : gang.length ? gang : es;
+    const pool = loose.length ? loose : gang.length ? gang : reach.length ? reach : es;
     return state.rng() < 0.55 ? lowest(pool) : pool[Math.floor(state.rng() * pool.length)];
   }
   if (u.stats.range > 1) {
@@ -1805,7 +1809,9 @@ function unitAct(state, data, u, g) {
   }
   // 우리 돌파: 적 후열을 노렸을 때 적 브루저가 막을 수 있음(무리 성향에 따라, 넋 없음). 막으면 그 브루저가 맞고 힘싸움을 우리가 밀어붙임
   const dived = u.diveMark?.eid === t.eid; u.diveMark = null;
-  if (dived && (t.style === 'ranged' || t.style === 'support')) {
+  // 예고 없이 돌아 들어감(지휘로 뒷줄을 찍었을 때 등, 2026-12-12): 근접 딜러가 탱커 줄 뒤를 치러 가면 똑같이 막힐 수 있음(급소 보너스는 없음)
+  const sneak = !dived && melee && st === 'skirm' && !((t.deepT ?? 0) > state.time) && !t.advance && state.enemies.some((x) => aliveE(x) && x.style === 'bruiser' && x !== t);
+  if ((dived || sneak) && (t.style === 'ranged' || t.style === 'support')) {
     // 빈 라인(2026-11-27): 적이 비워 둔 라인으로 파고들면 막기·낚아채기를 반쯤 피하지만, 옆 라인 적에게 옆구리를 맞음(매복)
     const lg = gcfg(data).lineup ?? {}, openE = emptyLanes(state, 'e').has(laneOf(u.seat));
     if (openE) { flankHit(state, data, 'e', u, laneOf(u.seat)); if (!aliveU(u)) return; }
@@ -1828,12 +1834,14 @@ function unitAct(state, data, u, g) {
       return;
     }
     }
+    if (dived) {
     // 뚫었다: 급소 공격(피해 ↑) + 잠깐 기절(응원·사격이 멈춤)
     for (const h of hits) if (h[0] === t) h[1] *= g.diveBonus * (1 + (eco(state, data, 'diveBonus') ?? 0) / 100);
     t.stunLeft = Math.max(t.stunLeft ?? 0, g.diveStun); t.gauge = 0;
     // 위험 부담 ②: 뚫고 들어간 딜러는 잠깐 적진 깊숙이(집중 공격, 받는 피해 +)
     u.deepT = state.time + g.deepT; u.deepEid = t.eid;
     dstat(state, 'uBreach'); state.events.push({ type: 'breach', side: 'u', uid: u.uid, eid: t.eid, deep: true, mv: diveMove(u, g) });
+    }
   }
   // 적 돌격대도 요리조리: 맞붙지 않았으면 평타를 가끔 피함
   if ((move === 'a1' || move === 'a2') && t.style === 'skirm' && !clashOfE(state, t.eid) && state.rng() < g.dodge) {

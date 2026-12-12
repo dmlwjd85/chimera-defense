@@ -1,0 +1,853 @@
+{
+ "note": "ch_bighorn_frog 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_bighorn_frog",
+ "sheet": "dot-m-auto_bighorn_frog",
+ "file": "assets/dotm/auto_bighorn_frog.png",
+ "frameW": 140,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#170a08",
+  "#291a1f",
+  "#3b611d",
+  "#437223",
+  "#5c3021",
+  "#734330",
+  "#74a726",
+  "#7fbd25",
+  "#84543d",
+  "#946446",
+  "#ae7a5f",
+  "#c19264",
+  "#cda276",
+  "#dcb88a",
+  "#f4d79c",
+  "#fdfbec"
+ ],
+ "rects": {
+  "ch_bighorn_frog_adult_a1_00": [
+   1175,
+   132,
+   104,
+   98,
+   -52,
+   -98
+  ],
+  "ch_bighorn_frog_adult_a1_01": [
+   853,
+   132,
+   110,
+   100,
+   -54,
+   -100
+  ],
+  "ch_bighorn_frog_adult_a1_02": [
+   0,
+   132,
+   109,
+   102,
+   -55,
+   -102
+  ],
+  "ch_bighorn_frog_adult_a1_03": [
+   110,
+   132,
+   108,
+   102,
+   -56,
+   -102
+  ],
+  "ch_bighorn_frog_adult_a1_04": [
+   219,
+   132,
+   107,
+   102,
+   -56,
+   -102
+  ],
+  "ch_bighorn_frog_adult_a1_05": [
+   536,
+   132,
+   105,
+   101,
+   -54,
+   -101
+  ],
+  "ch_bighorn_frog_adult_a1_06": [
+   1416,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_a1_07": [
+   105,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_a2_00": [
+   1372,
+   235,
+   107,
+   95,
+   -52,
+   -95
+  ],
+  "ch_bighorn_frog_adult_a2_01": [
+   964,
+   132,
+   105,
+   100,
+   -51,
+   -100
+  ],
+  "ch_bighorn_frog_adult_a2_02": [
+   1419,
+   0,
+   104,
+   106,
+   -53,
+   -106
+  ],
+  "ch_bighorn_frog_adult_a2_03": [
+   893,
+   0,
+   102,
+   109,
+   -55,
+   -115
+  ],
+  "ch_bighorn_frog_adult_a2_04": [
+   1739,
+   0,
+   102,
+   104,
+   -55,
+   -113
+  ],
+  "ch_bighorn_frog_adult_a2_05": [
+   1101,
+   0,
+   102,
+   108,
+   -55,
+   -108
+  ],
+  "ch_bighorn_frog_adult_a2_06": [
+   327,
+   132,
+   103,
+   102,
+   -53,
+   -102
+  ],
+  "ch_bighorn_frog_adult_a2_07": [
+   210,
+   235,
+   105,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_down_00": [
+   1480,
+   235,
+   105,
+   95,
+   -52,
+   -95
+  ],
+  "ch_bighorn_frog_adult_down_01": [
+   1586,
+   235,
+   106,
+   92,
+   -52,
+   -92
+  ],
+  "ch_bighorn_frog_adult_down_02": [
+   0,
+   333,
+   109,
+   87,
+   -54,
+   -87
+  ],
+  "ch_bighorn_frog_adult_down_03": [
+   110,
+   333,
+   110,
+   80,
+   -55,
+   -80
+  ],
+  "ch_bighorn_frog_adult_down_04": [
+   221,
+   333,
+   111,
+   74,
+   -56,
+   -74
+  ],
+  "ch_bighorn_frog_adult_down_05": [
+   333,
+   333,
+   114,
+   69,
+   -57,
+   -69
+  ],
+  "ch_bighorn_frog_adult_el_00": [
+   1521,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_el_01": [
+   431,
+   132,
+   104,
+   102,
+   -53,
+   -102
+  ],
+  "ch_bighorn_frog_adult_el_02": [
+   996,
+   0,
+   104,
+   109,
+   -55,
+   -109
+  ],
+  "ch_bighorn_frog_adult_el_03": [
+   683,
+   0,
+   104,
+   112,
+   -55,
+   -112
+  ],
+  "ch_bighorn_frog_adult_el_04": [
+   788,
+   0,
+   104,
+   111,
+   -55,
+   -111
+  ],
+  "ch_bighorn_frog_adult_el_05": [
+   1204,
+   0,
+   104,
+   107,
+   -54,
+   -107
+  ],
+  "ch_bighorn_frog_adult_el_06": [
+   1070,
+   132,
+   104,
+   100,
+   -53,
+   -100
+  ],
+  "ch_bighorn_frog_adult_el_07": [
+   316,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_hit_00": [
+   1524,
+   0,
+   105,
+   106,
+   -55,
+   -106
+  ],
+  "ch_bighorn_frog_adult_hit_01": [
+   642,
+   132,
+   105,
+   101,
+   -54,
+   -101
+  ],
+  "ch_bighorn_frog_adult_hit_02": [
+   748,
+   132,
+   104,
+   101,
+   -52,
+   -101
+  ],
+  "ch_bighorn_frog_adult_idle_00": [
+   421,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_idle_01": [
+   526,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_idle_02": [
+   631,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_idle_03": [
+   736,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_ult_00": [
+   1693,
+   235,
+   107,
+   91,
+   -36,
+   -59
+  ],
+  "ch_bighorn_frog_adult_ult_01": [
+   841,
+   235,
+   107,
+   96,
+   -36,
+   -64
+  ],
+  "ch_bighorn_frog_adult_ult_02": [
+   1309,
+   0,
+   109,
+   107,
+   -40,
+   -75
+  ],
+  "ch_bighorn_frog_adult_ult_03": [
+   199,
+   0,
+   85,
+   128,
+   -39,
+   -96
+  ],
+  "ch_bighorn_frog_adult_ult_04": [
+   0,
+   0,
+   111,
+   131,
+   -40,
+   -107
+  ],
+  "ch_bighorn_frog_adult_ult_05": [
+   285,
+   0,
+   111,
+   128,
+   -43,
+   -115
+  ],
+  "ch_bighorn_frog_adult_ult_06": [
+   486,
+   0,
+   105,
+   119,
+   -48,
+   -112
+  ],
+  "ch_bighorn_frog_adult_ult_07": [
+   1280,
+   132,
+   135,
+   98,
+   -52,
+   -93
+  ],
+  "ch_bighorn_frog_adult_ult_08": [
+   1801,
+   235,
+   119,
+   89,
+   -45,
+   -64
+  ],
+  "ch_bighorn_frog_adult_ult_09": [
+   1921,
+   235,
+   109,
+   89,
+   -36,
+   -57
+  ],
+  "ch_bighorn_frog_adult_ult_10": [
+   949,
+   235,
+   107,
+   96,
+   -36,
+   -64
+  ],
+  "ch_bighorn_frog_adult_ult_11": [
+   1842,
+   0,
+   105,
+   104,
+   -36,
+   -72
+  ],
+  "ch_bighorn_frog_adult_ult_12": [
+   1630,
+   0,
+   108,
+   106,
+   -37,
+   -74
+  ],
+  "ch_bighorn_frog_adult_ult_13": [
+   592,
+   0,
+   90,
+   117,
+   -37,
+   -85
+  ],
+  "ch_bighorn_frog_adult_ult_14": [
+   397,
+   0,
+   88,
+   125,
+   -37,
+   -93
+  ],
+  "ch_bighorn_frog_adult_ult_15": [
+   112,
+   0,
+   86,
+   129,
+   -37,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_00": [
+   1626,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_01": [
+   1731,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_02": [
+   1836,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_03": [
+   1057,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_walk_04": [
+   1162,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ],
+  "ch_bighorn_frog_adult_walk_05": [
+   1941,
+   132,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_06": [
+   0,
+   235,
+   104,
+   97,
+   -52,
+   -97
+  ],
+  "ch_bighorn_frog_adult_walk_07": [
+   1267,
+   235,
+   104,
+   96,
+   -52,
+   -96
+  ]
+ },
+ "frames": [
+  "ch_bighorn_frog_adult_a1_00",
+  "ch_bighorn_frog_adult_a1_01",
+  "ch_bighorn_frog_adult_a1_02",
+  "ch_bighorn_frog_adult_a1_03",
+  "ch_bighorn_frog_adult_a1_04",
+  "ch_bighorn_frog_adult_a1_05",
+  "ch_bighorn_frog_adult_a1_06",
+  "ch_bighorn_frog_adult_a1_07",
+  "ch_bighorn_frog_adult_a2_00",
+  "ch_bighorn_frog_adult_a2_01",
+  "ch_bighorn_frog_adult_a2_02",
+  "ch_bighorn_frog_adult_a2_03",
+  "ch_bighorn_frog_adult_a2_04",
+  "ch_bighorn_frog_adult_a2_05",
+  "ch_bighorn_frog_adult_a2_06",
+  "ch_bighorn_frog_adult_a2_07",
+  "ch_bighorn_frog_adult_down_00",
+  "ch_bighorn_frog_adult_down_01",
+  "ch_bighorn_frog_adult_down_02",
+  "ch_bighorn_frog_adult_down_03",
+  "ch_bighorn_frog_adult_down_04",
+  "ch_bighorn_frog_adult_down_05",
+  "ch_bighorn_frog_adult_el_00",
+  "ch_bighorn_frog_adult_el_01",
+  "ch_bighorn_frog_adult_el_02",
+  "ch_bighorn_frog_adult_el_03",
+  "ch_bighorn_frog_adult_el_04",
+  "ch_bighorn_frog_adult_el_05",
+  "ch_bighorn_frog_adult_el_06",
+  "ch_bighorn_frog_adult_el_07",
+  "ch_bighorn_frog_adult_hit_00",
+  "ch_bighorn_frog_adult_hit_01",
+  "ch_bighorn_frog_adult_hit_02",
+  "ch_bighorn_frog_adult_idle_00",
+  "ch_bighorn_frog_adult_idle_01",
+  "ch_bighorn_frog_adult_idle_02",
+  "ch_bighorn_frog_adult_idle_03",
+  "ch_bighorn_frog_adult_ult_00",
+  "ch_bighorn_frog_adult_ult_01",
+  "ch_bighorn_frog_adult_ult_02",
+  "ch_bighorn_frog_adult_ult_03",
+  "ch_bighorn_frog_adult_ult_04",
+  "ch_bighorn_frog_adult_ult_05",
+  "ch_bighorn_frog_adult_ult_06",
+  "ch_bighorn_frog_adult_ult_07",
+  "ch_bighorn_frog_adult_ult_08",
+  "ch_bighorn_frog_adult_ult_09",
+  "ch_bighorn_frog_adult_ult_10",
+  "ch_bighorn_frog_adult_ult_11",
+  "ch_bighorn_frog_adult_ult_12",
+  "ch_bighorn_frog_adult_ult_13",
+  "ch_bighorn_frog_adult_ult_14",
+  "ch_bighorn_frog_adult_ult_15",
+  "ch_bighorn_frog_adult_walk_00",
+  "ch_bighorn_frog_adult_walk_01",
+  "ch_bighorn_frog_adult_walk_02",
+  "ch_bighorn_frog_adult_walk_03",
+  "ch_bighorn_frog_adult_walk_04",
+  "ch_bighorn_frog_adult_walk_05",
+  "ch_bighorn_frog_adult_walk_06",
+  "ch_bighorn_frog_adult_walk_07"
+ ],
+ "standing": [
+  "ch_bighorn_frog_adult_idle_00",
+  "ch_bighorn_frog_adult_idle_01",
+  "ch_bighorn_frog_adult_idle_02",
+  "ch_bighorn_frog_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 19,
+   "attack": {
+    "frames": [
+     "ch_bighorn_frog_adult_a1_00",
+     "ch_bighorn_frog_adult_a1_01",
+     "ch_bighorn_frog_adult_a1_02",
+     "ch_bighorn_frog_adult_a1_03",
+     "ch_bighorn_frog_adult_a1_04",
+     "ch_bighorn_frog_adult_a1_05",
+     "ch_bighorn_frog_adult_a1_06",
+     "ch_bighorn_frog_adult_a1_07"
+    ],
+    "durs": [
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 1,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.114,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_bighorn_frog_adult_a2_00",
+     "ch_bighorn_frog_adult_a2_01",
+     "ch_bighorn_frog_adult_a2_02",
+     "ch_bighorn_frog_adult_a2_03",
+     "ch_bighorn_frog_adult_a2_04",
+     "ch_bighorn_frog_adult_a2_05",
+     "ch_bighorn_frog_adult_a2_06",
+     "ch_bighorn_frog_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_bighorn_frog_adult_down_00",
+     "ch_bighorn_frog_adult_down_01",
+     "ch_bighorn_frog_adult_down_02",
+     "ch_bighorn_frog_adult_down_03",
+     "ch_bighorn_frog_adult_down_04",
+     "ch_bighorn_frog_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_bighorn_frog_adult_el_00",
+     "ch_bighorn_frog_adult_el_01",
+     "ch_bighorn_frog_adult_el_02",
+     "ch_bighorn_frog_adult_el_03",
+     "ch_bighorn_frog_adult_el_04",
+     "ch_bighorn_frog_adult_el_05",
+     "ch_bighorn_frog_adult_el_06",
+     "ch_bighorn_frog_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_bighorn_frog_adult_hit_00",
+     "ch_bighorn_frog_adult_hit_01",
+     "ch_bighorn_frog_adult_hit_02"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_bighorn_frog_adult_idle_00",
+     "ch_bighorn_frog_adult_idle_01",
+     "ch_bighorn_frog_adult_idle_02",
+     "ch_bighorn_frog_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bighorn_frog_adult_ult_00",
+     "ch_bighorn_frog_adult_ult_01",
+     "ch_bighorn_frog_adult_ult_02",
+     "ch_bighorn_frog_adult_ult_03",
+     "ch_bighorn_frog_adult_ult_04",
+     "ch_bighorn_frog_adult_ult_05",
+     "ch_bighorn_frog_adult_ult_06",
+     "ch_bighorn_frog_adult_ult_07",
+     "ch_bighorn_frog_adult_ult_08",
+     "ch_bighorn_frog_adult_ult_09",
+     "ch_bighorn_frog_adult_ult_10",
+     "ch_bighorn_frog_adult_ult_11",
+     "ch_bighorn_frog_adult_ult_12",
+     "ch_bighorn_frog_adult_ult_13",
+     "ch_bighorn_frog_adult_ult_14",
+     "ch_bighorn_frog_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_bighorn_frog_adult_walk_00",
+     "ch_bighorn_frog_adult_walk_01",
+     "ch_bighorn_frog_adult_walk_02",
+     "ch_bighorn_frog_adult_walk_03",
+     "ch_bighorn_frog_adult_walk_04",
+     "ch_bighorn_frog_adult_walk_05",
+     "ch_bighorn_frog_adult_walk_06",
+     "ch_bighorn_frog_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_bighorn_frog_adult_down_00",
+     "ch_bighorn_frog_adult_down_01",
+     "ch_bighorn_frog_adult_down_02",
+     "ch_bighorn_frog_adult_down_03",
+     "ch_bighorn_frog_adult_down_04",
+     "ch_bighorn_frog_adult_down_05",
+     "ch_bighorn_frog_adult_down_04",
+     "ch_bighorn_frog_adult_down_03",
+     "ch_bighorn_frog_adult_down_02",
+     "ch_bighorn_frog_adult_down_01",
+     "ch_bighorn_frog_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bighorn_frog"
+}

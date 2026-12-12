@@ -4,7 +4,9 @@
 # 적 동작에서 배운 것: 문장에 효과 이름(불꽃·연기·자국…)을 넣지 않는다(오히려 그림). 맞기 첫 장 번쩍임은 DROP 표로 뺀다.
 
 COMMON = ("Side view facing right. Same character, same colors, same size and proportions in every frame; "
-          "feet stay on the same ground line unless jumping. No projectiles, no background, no props added.")
+          "feet stay on the same ground line unless jumping. No projectiles, no background, no props added. "
+          "Nothing floats above or around the body: no steam, smoke, sparkles, swoosh or motion lines. "
+          "Plain body animation only, with no visual effects drawn.")
 
 # id: (몸 설명, 캔버스, 기본1, 기본2(강타), 기술)
 C = {
@@ -78,7 +80,7 @@ MOTIONS = ['idle', 'walk', 'a1', 'a2', 'el', 'hit', 'down']
 
 def action(cid, m):
     who, can, a1, a2, el = C[cid]
-    if m == 'idle': t = (f'{who} hovering in the air, wings flapping slowly, eyes blink once' if cid in FLY else f'{who} standing still, eyes blink once')
+    if m == 'idle': t = (f'{who} hovering in the air, wings flapping slowly, eyes blink once' if cid in FLY else f'{who} standing still and breathing calmly, eyes blink once')
     elif m == 'walk': t = (f'{who} hopping forward, the jelly body squishes and stretches' if cid == 'slime' else
                            f'{who} flapping its wings and flying forward, bobbing up and down' if cid in FLY else f'{who} walking forward with a steady gait')
     elif m == 'a1': t = f'{who} {a1}'
@@ -111,3 +113,11 @@ DROP = {
     ('bison_fox', 'hit'): [0], ('bison_tiger', 'hit'): [0, 1], ('bison_wolf', 'el'): [2, 3, 4], ('bison_wolf', 'hit'): [0, 1],
     ('fox_rabbit', 'hit'): [0, 1, 2], ('rabbit_wolf', 'down'): [0, 1, 2], ('bear_tiger', 'hit'): [0, 1, 2], ('bullfrog', 'hit'): [0, 1, 2], ('fox_tiger', 'hit'): [1], ('bear_monkey', 'a1'): [3, 4], ('bighorn_bison', 'hit'): [0, 2, 3],
 }
+
+# 장 빼기(검수 2026-12-12 기적 키메라·필살기): 세 번 넘게 다시 뽑아도 남은 덧그림(흰 초승달·김·풍선) 장만 뺌. 번호 = 만든 시트의 장 번호(f01부터 0)
+DROP.update({
+    ('crow_frog', 'a1'): [1], ('crow_frog', 'hit'): [0], ('crow_monkey', 'hit'): [0, 1], ('eagle_grasshopper', 'hit'): [0, 1],
+    ('frog_grasshopper', 'hit'): [0], ('frog_monkey', 'hit'): [0], ('bighorn_eagle', 'hit'): [1], ('bighorn_frog', 'hit'): [0],
+    ('dog_eagle', 'a2'): [2], ('frog_monkey', 'ult'): [4, 5], ('monkey_tiger', 'ult'): [5],
+    ('eagle_fox', 'idle'): [0], ('frog_rabbit', 'idle'): [0], ('fox_frog', 'hit'): [0, 1], ('bison_crow', 'hit'): [0, 1], ('bighorn_crow', 'hit'): [0], ('frog_wolf', 'hit'): [0],
+})

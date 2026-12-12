@@ -3,9 +3,9 @@
  "species": "auto_bighorn_fox",
  "sheet": "dot-m-auto_bighorn_fox",
  "file": "assets/dotm/auto_bighorn_fox.png",
- "frameW": 111,
- "frameH": 90,
- "foot": 87,
+ "frameW": 122,
+ "frameH": 144,
+ "foot": 110,
  "cols": 1,
  "anchorX": 58,
  "palette": [
@@ -28,31 +28,31 @@
  ],
  "rects": {
   "ch_bighorn_fox_adult_a1_00": [
-   1906,
-   0,
+   1031,
+   104,
    95,
    83,
    -47,
    -83
   ],
   "ch_bighorn_fox_adult_a1_01": [
-   876,
-   87,
+   0,
+   189,
    94,
    82,
    -48,
    -84
   ],
   "ch_bighorn_fox_adult_a1_02": [
-   0,
-   87,
+   1127,
+   104,
    96,
    83,
    -52,
    -85
   ],
   "ch_bighorn_fox_adult_a1_03": [
-   576,
+   1650,
    0,
    97,
    84,
@@ -60,7 +60,7 @@
    -86
   ],
   "ch_bighorn_fox_adult_a1_04": [
-   100,
+   1174,
    0,
    98,
    85,
@@ -68,7 +68,7 @@
    -87
   ],
   "ch_bighorn_fox_adult_a1_05": [
-   0,
+   979,
    0,
    99,
    86,
@@ -76,7 +76,7 @@
    -88
   ],
   "ch_bighorn_fox_adult_a1_06": [
-   199,
+   1273,
    0,
    99,
    85,
@@ -84,7 +84,7 @@
    -87
   ],
   "ch_bighorn_fox_adult_a1_07": [
-   674,
+   1748,
    0,
    96,
    84,
@@ -92,7 +92,7 @@
    -84
   ],
   "ch_bighorn_fox_adult_a2_00": [
-   771,
+   1845,
    0,
    91,
    84,
@@ -100,7 +100,7 @@
    -84
   ],
   "ch_bighorn_fox_adult_a2_01": [
-   863,
+   1937,
    0,
    98,
    84,
@@ -108,47 +108,47 @@
    -84
   ],
   "ch_bighorn_fox_adult_a2_02": [
-   962,
    0,
+   104,
    105,
    84,
    -57,
    -84
   ],
   "ch_bighorn_fox_adult_a2_03": [
-   97,
-   87,
+   1224,
+   104,
    106,
    83,
    -58,
    -83
   ],
   "ch_bighorn_fox_adult_a2_04": [
-   204,
-   87,
+   1331,
+   104,
    103,
    83,
    -57,
    -85
   ],
   "ch_bighorn_fox_adult_a2_05": [
-   308,
-   87,
+   1435,
+   104,
    96,
    83,
    -52,
    -85
   ],
   "ch_bighorn_fox_adult_a2_06": [
-   1068,
-   0,
+   106,
+   104,
    93,
    84,
    -47,
    -84
   ],
   "ch_bighorn_fox_adult_a2_07": [
-   299,
+   1373,
    0,
    91,
    85,
@@ -156,175 +156,303 @@
    -85
   ],
   "ch_bighorn_fox_adult_down_00": [
-   405,
-   87,
+   1532,
+   104,
    95,
    83,
    -47,
    -83
   ],
   "ch_bighorn_fox_adult_down_01": [
-   971,
-   87,
+   95,
+   189,
    96,
    82,
    -48,
    -82
   ],
   "ch_bighorn_fox_adult_down_02": [
-   98,
-   171,
+   1375,
+   189,
    101,
    79,
    -50,
    -79
   ],
   "ch_bighorn_fox_adult_down_03": [
-   200,
-   171,
+   1663,
+   189,
    102,
    53,
    -49,
    -52
   ],
   "ch_bighorn_fox_adult_down_04": [
-   303,
-   171,
+   1766,
+   189,
    106,
    52,
    -53,
    -51
   ],
   "ch_bighorn_fox_adult_el_00": [
-   1460,
-   87,
+   677,
+   189,
    95,
    81,
    -47,
    -83
   ],
   "ch_bighorn_fox_adult_el_01": [
-   0,
-   171,
+   1182,
+   189,
    97,
    80,
    -49,
    -81
   ],
   "ch_bighorn_fox_adult_el_02": [
-   1556,
-   87,
+   773,
+   189,
    98,
    81,
    -52,
    -81
   ],
   "ch_bighorn_fox_adult_el_03": [
-   1655,
-   87,
+   872,
+   189,
    101,
    81,
    -57,
    -81
   ],
   "ch_bighorn_fox_adult_el_04": [
-   1757,
-   87,
+   974,
+   189,
    101,
    81,
    -55,
    -81
   ],
   "ch_bighorn_fox_adult_el_05": [
-   1859,
-   87,
+   1076,
+   189,
    105,
    81,
    -56,
    -81
   ],
   "ch_bighorn_fox_adult_el_06": [
-   1068,
-   87,
+   192,
+   189,
    100,
    82,
    -53,
    -82
   ],
   "ch_bighorn_fox_adult_el_07": [
-   1162,
-   0,
+   200,
+   104,
    93,
    84,
    -48,
    -84
   ],
   "ch_bighorn_fox_adult_hit_00": [
-   1169,
-   87,
+   293,
+   189,
    96,
    82,
    -48,
    -82
   ],
   "ch_bighorn_fox_adult_hit_01": [
-   1266,
-   87,
+   390,
+   189,
    100,
    82,
    -50,
    -82
   ],
   "ch_bighorn_fox_adult_hit_02": [
-   501,
-   87,
+   1628,
+   104,
    96,
    83,
    -48,
    -83
   ],
   "ch_bighorn_fox_adult_hit_03": [
-   1256,
-   0,
+   294,
+   104,
    92,
    84,
    -46,
    -84
   ],
   "ch_bighorn_fox_adult_idle_00": [
-   598,
-   87,
+   1725,
+   104,
    92,
    83,
    -46,
    -83
   ],
   "ch_bighorn_fox_adult_idle_01": [
-   1367,
-   87,
+   491,
+   189,
    92,
    82,
    -46,
    -82
   ],
   "ch_bighorn_fox_adult_idle_02": [
-   691,
-   87,
+   1818,
+   104,
    91,
    83,
    -45,
    -83
   ],
   "ch_bighorn_fox_adult_idle_03": [
-   1349,
-   0,
+   387,
+   104,
    91,
    84,
    -45,
    -84
   ],
+  "ch_bighorn_fox_adult_ult_00": [
+   1280,
+   189,
+   94,
+   80,
+   -31,
+   -49
+  ],
+  "ch_bighorn_fox_adult_ult_01": [
+   1565,
+   189,
+   97,
+   77,
+   -33,
+   -47
+  ],
+  "ch_bighorn_fox_adult_ult_02": [
+   591,
+   0,
+   96,
+   94,
+   -37,
+   -64
+  ],
+  "ch_bighorn_fox_adult_ult_03": [
+   93,
+   0,
+   93,
+   101,
+   -42,
+   -85
+  ],
+  "ch_bighorn_fox_adult_ult_04": [
+   0,
+   0,
+   92,
+   103,
+   -40,
+   -104
+  ],
+  "ch_bighorn_fox_adult_ult_05": [
+   187,
+   0,
+   94,
+   101,
+   -40,
+   -111
+  ],
+  "ch_bighorn_fox_adult_ult_06": [
+   282,
+   0,
+   101,
+   99,
+   -42,
+   -107
+  ],
+  "ch_bighorn_fox_adult_ult_07": [
+   384,
+   0,
+   103,
+   98,
+   -43,
+   -100
+  ],
+  "ch_bighorn_fox_adult_ult_08": [
+   488,
+   0,
+   102,
+   97,
+   -43,
+   -96
+  ],
+  "ch_bighorn_fox_adult_ult_09": [
+   688,
+   0,
+   99,
+   94,
+   -41,
+   -90
+  ],
+  "ch_bighorn_fox_adult_ult_10": [
+   479,
+   104,
+   86,
+   84,
+   -26,
+   -70
+  ],
+  "ch_bighorn_fox_adult_ult_11": [
+   1477,
+   189,
+   87,
+   79,
+   -23,
+   -47
+  ],
+  "ch_bighorn_fox_adult_ult_12": [
+   584,
+   189,
+   92,
+   82,
+   -28,
+   -50
+  ],
+  "ch_bighorn_fox_adult_ult_13": [
+   1079,
+   0,
+   94,
+   86,
+   -31,
+   -54
+  ],
+  "ch_bighorn_fox_adult_ult_14": [
+   882,
+   0,
+   96,
+   87,
+   -35,
+   -57
+  ],
+  "ch_bighorn_fox_adult_ult_15": [
+   788,
+   0,
+   93,
+   89,
+   -34,
+   -59
+  ],
   "ch_bighorn_fox_adult_walk_00": [
-   391,
+   1465,
    0,
    91,
    85,
@@ -332,7 +460,7 @@
    -85
   ],
   "ch_bighorn_fox_adult_walk_01": [
-   483,
+   1557,
    0,
    92,
    85,
@@ -340,48 +468,48 @@
    -85
   ],
   "ch_bighorn_fox_adult_walk_02": [
-   783,
-   87,
+   1910,
+   104,
    92,
    83,
    -46,
    -84
   ],
   "ch_bighorn_fox_adult_walk_03": [
-   1441,
-   0,
+   566,
+   104,
    93,
    84,
    -47,
    -85
   ],
   "ch_bighorn_fox_adult_walk_04": [
-   1535,
-   0,
+   660,
+   104,
    93,
    84,
    -47,
    -85
   ],
   "ch_bighorn_fox_adult_walk_05": [
-   1629,
-   0,
+   754,
+   104,
    92,
    84,
    -46,
    -84
   ],
   "ch_bighorn_fox_adult_walk_06": [
-   1722,
-   0,
+   847,
+   104,
    91,
    84,
    -45,
    -84
   ],
   "ch_bighorn_fox_adult_walk_07": [
-   1814,
-   0,
+   939,
+   104,
    91,
    84,
    -45,
@@ -426,6 +554,22 @@
   "ch_bighorn_fox_adult_idle_01",
   "ch_bighorn_fox_adult_idle_02",
   "ch_bighorn_fox_adult_idle_03",
+  "ch_bighorn_fox_adult_ult_00",
+  "ch_bighorn_fox_adult_ult_01",
+  "ch_bighorn_fox_adult_ult_02",
+  "ch_bighorn_fox_adult_ult_03",
+  "ch_bighorn_fox_adult_ult_04",
+  "ch_bighorn_fox_adult_ult_05",
+  "ch_bighorn_fox_adult_ult_06",
+  "ch_bighorn_fox_adult_ult_07",
+  "ch_bighorn_fox_adult_ult_08",
+  "ch_bighorn_fox_adult_ult_09",
+  "ch_bighorn_fox_adult_ult_10",
+  "ch_bighorn_fox_adult_ult_11",
+  "ch_bighorn_fox_adult_ult_12",
+  "ch_bighorn_fox_adult_ult_13",
+  "ch_bighorn_fox_adult_ult_14",
+  "ch_bighorn_fox_adult_ult_15",
   "ch_bighorn_fox_adult_walk_00",
   "ch_bighorn_fox_adult_walk_01",
   "ch_bighorn_fox_adult_walk_02",
@@ -447,7 +591,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 4,
+   "top": 27,
    "attack": {
     "frames": [
      "ch_bighorn_fox_adult_a1_00",
@@ -593,6 +737,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bighorn_fox_adult_ult_00",
+     "ch_bighorn_fox_adult_ult_01",
+     "ch_bighorn_fox_adult_ult_02",
+     "ch_bighorn_fox_adult_ult_03",
+     "ch_bighorn_fox_adult_ult_04",
+     "ch_bighorn_fox_adult_ult_05",
+     "ch_bighorn_fox_adult_ult_06",
+     "ch_bighorn_fox_adult_ult_07",
+     "ch_bighorn_fox_adult_ult_08",
+     "ch_bighorn_fox_adult_ult_09",
+     "ch_bighorn_fox_adult_ult_10",
+     "ch_bighorn_fox_adult_ult_11",
+     "ch_bighorn_fox_adult_ult_12",
+     "ch_bighorn_fox_adult_ult_13",
+     "ch_bighorn_fox_adult_ult_14",
+     "ch_bighorn_fox_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

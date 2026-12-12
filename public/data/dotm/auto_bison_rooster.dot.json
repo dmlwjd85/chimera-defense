@@ -3,9 +3,9 @@
  "species": "auto_bison_rooster",
  "sheet": "dot-m-auto_bison_rooster",
  "file": "assets/dotm/auto_bison_rooster.png",
- "frameW": 108,
- "frameH": 100,
- "foot": 97,
+ "frameW": 127,
+ "frameH": 138,
+ "foot": 104,
  "cols": 1,
  "anchorX": 56,
  "palette": [
@@ -28,15 +28,15 @@
  ],
  "rects": {
   "ch_bison_rooster_adult_a1_00": [
-   1838,
-   0,
+   893,
+   104,
    101,
    80,
    -50,
    -80
   ],
   "ch_bison_rooster_adult_a1_01": [
-   950,
+   1849,
    0,
    98,
    89,
@@ -44,7 +44,7 @@
    -89
   ],
   "ch_bison_rooster_adult_a1_02": [
-   282,
+   870,
    0,
    93,
    95,
@@ -52,7 +52,7 @@
    -95
   ],
   "ch_bison_rooster_adult_a1_03": [
-   0,
+   385,
    0,
    93,
    98,
@@ -60,7 +60,7 @@
    -98
   ],
   "ch_bison_rooster_adult_a1_04": [
-   94,
+   479,
    0,
    93,
    98,
@@ -68,7 +68,7 @@
    -98
   ],
   "ch_bison_rooster_adult_a1_05": [
-   188,
+   670,
    0,
    93,
    96,
@@ -76,7 +76,7 @@
    -96
   ],
   "ch_bison_rooster_adult_a1_06": [
-   376,
+   964,
    0,
    94,
    95,
@@ -84,7 +84,7 @@
    -95
   ],
   "ch_bison_rooster_adult_a1_07": [
-   664,
+   1360,
    0,
    95,
    92,
@@ -92,87 +92,87 @@
    -92
   ],
   "ch_bison_rooster_adult_a2_00": [
-   1205,
-   99,
+   701,
+   192,
    100,
    77,
    -48,
    -77
   ],
   "ch_bison_rooster_adult_a2_01": [
-   1306,
-   99,
+   802,
+   192,
    100,
    76,
    -48,
    -76
   ],
   "ch_bison_rooster_adult_a2_02": [
-   1940,
-   0,
+   995,
+   104,
    99,
    80,
    -49,
    -80
   ],
   "ch_bison_rooster_adult_a2_03": [
-   901,
-   99,
+   200,
+   192,
    100,
    78,
    -49,
    -78
   ],
   "ch_bison_rooster_adult_a2_04": [
-   1338,
-   0,
+   293,
+   104,
    98,
    82,
    -49,
    -82
   ],
   "ch_bison_rooster_adult_down_00": [
-   602,
-   99,
+   1795,
+   104,
    98,
    79,
    -46,
    -79
   ],
   "ch_bison_rooster_adult_down_01": [
-   1407,
-   99,
+   1004,
+   192,
    96,
    74,
    -44,
    -75
   ],
   "ch_bison_rooster_adult_down_02": [
-   1504,
-   99,
+   1101,
+   192,
    97,
    67,
    -45,
    -67
   ],
   "ch_bison_rooster_adult_down_03": [
-   1602,
-   99,
+   1199,
+   192,
    108,
    60,
    -56,
    -59
   ],
   "ch_bison_rooster_adult_el_00": [
-   1537,
-   0,
+   592,
+   104,
    100,
    81,
    -49,
    -82
   ],
   "ch_bison_rooster_adult_el_01": [
-   471,
+   1059,
    0,
    100,
    95,
@@ -180,7 +180,7 @@
    -97
   ],
   "ch_bison_rooster_adult_el_02": [
-   760,
+   1456,
    0,
    95,
    92,
@@ -188,31 +188,31 @@
    -94
   ],
   "ch_bison_rooster_adult_el_03": [
-   1238,
-   0,
+   193,
+   104,
    99,
    85,
    -51,
    -87
   ],
   "ch_bison_rooster_adult_el_04": [
-   1638,
-   0,
+   693,
+   104,
    99,
    81,
    -49,
    -81
   ],
   "ch_bison_rooster_adult_hit_00": [
-   1143,
    0,
+   104,
    94,
    87,
    -48,
    -87
   ],
   "ch_bison_rooster_adult_hit_01": [
-   572,
+   1268,
    0,
    91,
    93,
@@ -220,7 +220,7 @@
    -93
   ],
   "ch_bison_rooster_adult_hit_02": [
-   856,
+   1755,
    0,
    93,
    91,
@@ -228,7 +228,7 @@
    -91
   ],
   "ch_bison_rooster_adult_hit_03": [
-   1049,
+   1948,
    0,
    93,
    89,
@@ -236,96 +236,224 @@
    -89
   ],
   "ch_bison_rooster_adult_idle_00": [
-   0,
-   99,
+   1095,
+   104,
    99,
    80,
    -49,
    -80
   ],
   "ch_bison_rooster_adult_idle_01": [
-   1437,
-   0,
+   392,
+   104,
    99,
    82,
    -49,
    -82
   ],
   "ch_bison_rooster_adult_idle_02": [
-   1738,
-   0,
+   793,
+   104,
    99,
    81,
    -49,
    -81
   ],
   "ch_bison_rooster_adult_idle_03": [
-   100,
-   99,
+   1195,
+   104,
    99,
    80,
    -49,
    -80
   ],
-  "ch_bison_rooster_adult_walk_00": [
-   200,
+  "ch_bison_rooster_adult_ult_00": [
+   301,
+   192,
    99,
+   78,
+   -31,
+   -46
+  ],
+  "ch_bison_rooster_adult_ult_01": [
+   1295,
+   104,
+   97,
+   80,
+   -29,
+   -48
+  ],
+  "ch_bison_rooster_adult_ult_02": [
+   492,
+   104,
+   99,
+   82,
+   -33,
+   -50
+  ],
+  "ch_bison_rooster_adult_ult_03": [
+   192,
+   0,
+   95,
+   101,
+   -37,
+   -73
+  ],
+  "ch_bison_rooster_adult_ult_04": [
+   0,
+   0,
+   94,
+   103,
+   -36,
+   -89
+  ],
+  "ch_bison_rooster_adult_ult_05": [
+   288,
+   0,
+   96,
+   100,
+   -38,
+   -102
+  ],
+  "ch_bison_rooster_adult_ult_06": [
+   1552,
+   0,
+   107,
+   92,
+   -39,
+   -105
+  ],
+  "ch_bison_rooster_adult_ult_07": [
+   1160,
+   0,
+   107,
+   94,
+   -38,
+   -105
+  ],
+  "ch_bison_rooster_adult_ult_08": [
+   764,
+   0,
+   105,
+   96,
+   -34,
+   -89
+  ],
+  "ch_bison_rooster_adult_ult_09": [
+   1660,
+   0,
+   94,
+   92,
+   -29,
+   -62
+  ],
+  "ch_bison_rooster_adult_ult_10": [
+   401,
+   192,
+   96,
+   78,
+   -29,
+   -46
+  ],
+  "ch_bison_rooster_adult_ult_11": [
+   903,
+   192,
+   100,
+   76,
+   -32,
+   -44
+  ],
+  "ch_bison_rooster_adult_ult_12": [
+   1894,
+   104,
+   99,
+   79,
+   -32,
+   -47
+  ],
+  "ch_bison_rooster_adult_ult_13": [
+   95,
+   104,
+   97,
+   86,
+   -33,
+   -54
+  ],
+  "ch_bison_rooster_adult_ult_14": [
+   573,
+   0,
+   96,
+   97,
+   -36,
+   -65
+  ],
+  "ch_bison_rooster_adult_ult_15": [
+   95,
+   0,
+   96,
+   102,
+   -37,
+   -72
+  ],
+  "ch_bison_rooster_adult_walk_00": [
+   1393,
+   104,
    100,
    80,
    -49,
    -80
   ],
   "ch_bison_rooster_adult_walk_01": [
-   1002,
-   99,
+   498,
+   192,
    100,
    78,
    -49,
    -78
   ],
   "ch_bison_rooster_adult_walk_02": [
-   701,
-   99,
+   0,
+   192,
    99,
    79,
    -49,
    -79
   ],
   "ch_bison_rooster_adult_walk_03": [
-   301,
-   99,
+   1494,
+   104,
    99,
    80,
    -49,
    -80
   ],
   "ch_bison_rooster_adult_walk_04": [
-   401,
-   99,
+   1594,
+   104,
    100,
    80,
    -49,
    -80
   ],
   "ch_bison_rooster_adult_walk_05": [
-   1103,
-   99,
+   599,
+   192,
    101,
    78,
    -49,
    -78
   ],
   "ch_bison_rooster_adult_walk_06": [
-   801,
-   99,
+   100,
+   192,
    99,
    79,
    -49,
    -79
   ],
   "ch_bison_rooster_adult_walk_07": [
-   502,
-   99,
+   1695,
+   104,
    99,
    80,
    -49,
@@ -363,6 +491,22 @@
   "ch_bison_rooster_adult_idle_01",
   "ch_bison_rooster_adult_idle_02",
   "ch_bison_rooster_adult_idle_03",
+  "ch_bison_rooster_adult_ult_00",
+  "ch_bison_rooster_adult_ult_01",
+  "ch_bison_rooster_adult_ult_02",
+  "ch_bison_rooster_adult_ult_03",
+  "ch_bison_rooster_adult_ult_04",
+  "ch_bison_rooster_adult_ult_05",
+  "ch_bison_rooster_adult_ult_06",
+  "ch_bison_rooster_adult_ult_07",
+  "ch_bison_rooster_adult_ult_08",
+  "ch_bison_rooster_adult_ult_09",
+  "ch_bison_rooster_adult_ult_10",
+  "ch_bison_rooster_adult_ult_11",
+  "ch_bison_rooster_adult_ult_12",
+  "ch_bison_rooster_adult_ult_13",
+  "ch_bison_rooster_adult_ult_14",
+  "ch_bison_rooster_adult_ult_15",
   "ch_bison_rooster_adult_walk_00",
   "ch_bison_rooster_adult_walk_01",
   "ch_bison_rooster_adult_walk_02",
@@ -384,7 +528,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 16,
+   "top": 23,
    "attack": {
     "frames": [
      "ch_bison_rooster_adult_a1_00",
@@ -516,6 +660,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bison_rooster_adult_ult_00",
+     "ch_bison_rooster_adult_ult_01",
+     "ch_bison_rooster_adult_ult_02",
+     "ch_bison_rooster_adult_ult_03",
+     "ch_bison_rooster_adult_ult_04",
+     "ch_bison_rooster_adult_ult_05",
+     "ch_bison_rooster_adult_ult_06",
+     "ch_bison_rooster_adult_ult_07",
+     "ch_bison_rooster_adult_ult_08",
+     "ch_bison_rooster_adult_ult_09",
+     "ch_bison_rooster_adult_ult_10",
+     "ch_bison_rooster_adult_ult_11",
+     "ch_bison_rooster_adult_ult_12",
+     "ch_bison_rooster_adult_ult_13",
+     "ch_bison_rooster_adult_ult_14",
+     "ch_bison_rooster_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

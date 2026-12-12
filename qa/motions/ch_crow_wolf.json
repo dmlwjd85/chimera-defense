@@ -1,0 +1,58 @@
+{
+ "species": "ch_crow_wolf",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 6.1,
+   "foot±": 5
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 11.0,
+   "foot±": 0
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 45.1,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 9.8,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 17.1,
+   "foot±": 7
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 36.6,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.7,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   347
+  ],
+  "box": [
+   127,
+   146
+  ],
+  "frames": 63,
+  "colors": 16,
+  "px": 710656
+ }
+}

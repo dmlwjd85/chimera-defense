@@ -1,0 +1,58 @@
+{
+ "species": "ch_ant_bison",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 12.4,
+   "foot±": 8
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 19.1,
+   "foot±": 11
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 29.2,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 18.0,
+   "foot±": 10
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 2.2,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 31.5,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 27.0,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   384
+  ],
+  "box": [
+   129,
+   148
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 786432
+ }
+}

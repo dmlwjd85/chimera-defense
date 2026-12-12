@@ -2,7 +2,9 @@
 # 원화: 지금 게임에 쓰는 정지 그림(public/assets/dot/auto_<짝>.png의 대기 장)을 첫 장으로 → PixelLab이 몸 전체를 다시 그림(잘라 붙이기·늘리기·사이 장 합성 없음)
 # 몸(look) = 모양을 가진 동물, 색·부위(tintOf) = 다른 동물. 문장에 효과 이름(불꽃·연기·자국)을 넣지 않음(오히려 그림)
 COMMON = ("Side view facing right. Same character, same colors, same size and proportions in every frame; "
-          "feet stay on the same ground line unless jumping. No projectiles, no effects, no background, no props added.")
+          "feet stay on the same ground line unless jumping. No projectiles, no effects, no background, no props added. "
+          "Nothing floats above or around the body: no steam, smoke, sparkles, swoosh or motion lines. "
+          "Plain body animation only, with no visual effects drawn.")
 
 BODY = {   # 몸 동물: (몸 설명, 기본1, 강타, 기술(속성), 필살기 마무리 한 방)
  'bear': ('a chibi black bear', 'swipes forward with a heavy front paw, then returns to the start pose', 'rears up on its hind legs and slams down with both front paws, then returns to the start pose', 'stomps the ground with both front paws and roars with its mouth wide open, then returns to the start pose', 'slams both front paws down on the ground with all its weight'),
@@ -36,21 +38,23 @@ def who(look, tint):
 
 def action(look, tint, m):
     w, a1, a2, el, fin = (who(look, tint), *BODY[look][1:])
-    if m == 'idle': t = f'{w} standing still, eyes blink once, no steam'
+    if m == 'idle': t = f'{w} standing still and breathing calmly, eyes blink once'
     elif m == 'walk': t = f'{w} walking forward with a steady gait'
     elif m == 'a1': t = f'{w} {a1}'
     elif m == 'a2': t = f'{w} {a2}'
     elif m == 'el': t = f'{w} {el}'
     elif m == 'ult': t = ult_action(w, fin)
-    elif m == 'hit': t = f'{w} gets hit: the whole body flinches backward with a pained squint, then recovers to the start pose'
+    elif m == 'hit': t = f'{w} flinches backward with a pained squint, then recovers to the start pose'
     else: t = f'{w} gets knocked out: legs give way, ends lying flat on its side, eyes shut, completely still'
     return t + '. ' + COMMON
 
 
 def ult_action(w, fin):
-    """필살기(16장): 모으기(움츠림) → 솟구침 → 마무리 한 방(그 몸 동물다운) → 정면 쪽 당당한 자세. 한 동작이 한 뜻(모아서·터뜨리고·버팀)"""
-    return (f'{w} crouches low gathering power with a determined face, then leaps up high, '
-            f'{fin} in one big finishing strike in front of it, and lands in a strong heroic standing pose')
+    """필살기(16장): 모으기(움츠림) → 솟구침 → 덮치며 내려앉기 → 당당한 자세. 한 동작이 한 뜻(모아서·터뜨리고·버팀)
+    2026-12-12 검수: '한 방(strike)'·'힘(power)'을 쓰면 PixelLab이 흰 휘두름 자국·고리를 덧그려서 몸 동작 말로만 씀"""
+    return (f'{w} crouches down low with a determined face, springs up into a high jump, '
+            f'comes down pouncing onto the ground in front of it, then stands up tall and proud. '
+            'Plain body animation only, with no visual effects drawn')
 
 
 FRAMES = {'idle': 4, 'walk': 8, 'a1': 8, 'a2': 8, 'el': 8, 'ult': 16, 'hit': 4, 'down': 8}

@@ -3,9 +3,9 @@
  "species": "auto_bear_dog",
  "sheet": "dot-m-auto_bear_dog",
  "file": "assets/dotm/auto_bear_dog.png",
- "frameW": 111,
- "frameH": 112,
- "foot": 109,
+ "frameW": 124,
+ "frameH": 147,
+ "foot": 113,
  "cols": 1,
  "anchorX": 54,
  "palette": [
@@ -28,71 +28,71 @@
  ],
  "rects": {
   "ch_bear_dog_adult_a1_00": [
-   451,
-   108,
+   1808,
+   121,
    90,
    80,
    -44,
    -80
   ],
   "ch_bear_dog_adult_a1_01": [
-   1376,
-   108,
+   845,
+   205,
    95,
    77,
    -47,
    -77
   ],
   "ch_bear_dog_adult_a1_02": [
-   1868,
-   108,
+   1434,
+   205,
    102,
    73,
    -51,
    -83
   ],
   "ch_bear_dog_adult_a1_03": [
-   1761,
-   108,
+   1230,
+   205,
    106,
    75,
    -50,
    -88
   ],
   "ch_bear_dog_adult_a1_04": [
-   0,
-   190,
+   1537,
+   205,
    105,
    73,
    -51,
    -84
   ],
   "ch_bear_dog_adult_a1_05": [
-   1567,
-   108,
+   1036,
+   205,
    99,
    76,
    -50,
    -76
   ],
   "ch_bear_dog_adult_a1_06": [
-   1472,
-   108,
+   941,
+   205,
    94,
    77,
    -47,
    -78
   ],
   "ch_bear_dog_adult_a1_07": [
-   1096,
-   108,
+   462,
+   205,
    90,
    79,
    -44,
    -81
   ],
   "ch_bear_dog_adult_a2_00": [
-   753,
+   1900,
    0,
    92,
    83,
@@ -100,7 +100,7 @@
    -86
   ],
   "ch_bear_dog_adult_a2_01": [
-   283,
+   956,
    0,
    88,
    100,
@@ -108,7 +108,7 @@
    -103
   ],
   "ch_bear_dog_adult_a2_02": [
-   96,
+   561,
    0,
    92,
    104,
@@ -116,7 +116,7 @@
    -107
   ],
   "ch_bear_dog_adult_a2_03": [
-   0,
+   362,
    0,
    95,
    107,
@@ -124,7 +124,7 @@
    -110
   ],
   "ch_bear_dog_adult_a2_04": [
-   189,
+   654,
    0,
    93,
    102,
@@ -132,103 +132,103 @@
    -105
   ],
   "ch_bear_dog_adult_a2_05": [
-   1304,
-   0,
+   546,
+   121,
    85,
    82,
    -40,
    -82
   ],
   "ch_bear_dog_adult_a2_06": [
-   542,
-   108,
+   1899,
+   121,
    91,
    80,
    -45,
    -80
   ],
   "ch_bear_dog_adult_a2_07": [
-   1390,
-   0,
+   632,
+   121,
    90,
    82,
    -45,
    -82
   ],
   "ch_bear_dog_adult_down_00": [
-   846,
    0,
+   121,
    89,
    83,
    -45,
    -83
   ],
   "ch_bear_dog_adult_down_01": [
-   936,
-   0,
+   90,
+   121,
    90,
    83,
    -45,
    -83
   ],
   "ch_bear_dog_adult_down_02": [
-   1284,
-   108,
+   650,
+   205,
    91,
    78,
    -42,
    -78
   ],
   "ch_bear_dog_adult_down_03": [
-   1667,
-   108,
+   1136,
+   205,
    93,
    76,
    -43,
    -76
   ],
   "ch_bear_dog_adult_down_04": [
-   106,
-   190,
+   1643,
+   205,
    103,
    59,
    -51,
    -62
   ],
   "ch_bear_dog_adult_down_05": [
-   210,
-   190,
+   1747,
+   205,
    110,
    55,
    -53,
    -54
   ],
   "ch_bear_dog_adult_el_00": [
-   634,
-   108,
+   0,
+   205,
    93,
    80,
    -47,
    -80
   ],
   "ch_bear_dog_adult_el_01": [
-   1929,
-   0,
+   1171,
+   121,
    94,
    81,
    -49,
    -86
   ],
   "ch_bear_dog_adult_el_02": [
-   1027,
-   0,
+   181,
+   121,
    96,
    83,
    -52,
    -95
   ],
   "ch_bear_dog_adult_el_03": [
-   372,
+   1429,
    0,
    97,
    85,
@@ -236,7 +236,7 @@
    -101
   ],
   "ch_bear_dog_adult_el_04": [
-   470,
+   1617,
    0,
    96,
    84,
@@ -244,7 +244,7 @@
    -93
   ],
   "ch_bear_dog_adult_el_05": [
-   567,
+   1714,
    0,
    95,
    84,
@@ -252,87 +252,215 @@
    -84
   ],
   "ch_bear_dog_adult_el_06": [
-   728,
-   108,
+   94,
+   205,
    93,
    80,
    -47,
    -80
   ],
   "ch_bear_dog_adult_el_07": [
-   1481,
-   0,
+   723,
+   121,
    89,
    82,
    -44,
    -82
   ],
   "ch_bear_dog_adult_hit_00": [
-   0,
-   108,
+   1266,
+   121,
    89,
    81,
    -45,
    -83
   ],
   "ch_bear_dog_adult_hit_01": [
-   822,
-   108,
+   188,
+   205,
    90,
    80,
    -46,
    -84
   ],
   "ch_bear_dog_adult_hit_02": [
-   913,
-   108,
+   279,
+   205,
    93,
    80,
    -47,
    -81
   ],
   "ch_bear_dog_adult_hit_03": [
-   1187,
-   108,
+   553,
+   205,
    96,
    79,
    -49,
    -78
   ],
   "ch_bear_dog_adult_idle_00": [
-   90,
-   108,
+   1356,
+   121,
    89,
    81,
    -44,
    -81
   ],
   "ch_bear_dog_adult_idle_01": [
-   180,
-   108,
+   1446,
+   121,
    90,
    81,
    -45,
    -81
   ],
   "ch_bear_dog_adult_idle_02": [
-   271,
-   108,
+   1537,
+   121,
    89,
    81,
    -44,
    -81
   ],
   "ch_bear_dog_adult_idle_03": [
-   1571,
-   0,
+   813,
+   121,
    89,
    82,
    -44,
    -82
   ],
+  "ch_bear_dog_adult_ult_00": [
+   1337,
+   205,
+   96,
+   75,
+   -31,
+   -43
+  ],
+  "ch_bear_dog_adult_ult_01": [
+   278,
+   121,
+   87,
+   83,
+   -29,
+   -54
+  ],
+  "ch_bear_dog_adult_ult_02": [
+   90,
+   0,
+   76,
+   114,
+   -33,
+   -85
+  ],
+  "ch_bear_dog_adult_ult_03": [
+   0,
+   0,
+   89,
+   120,
+   -41,
+   -102
+  ],
+  "ch_bear_dog_adult_ult_04": [
+   167,
+   0,
+   95,
+   113,
+   -39,
+   -111
+  ],
+  "ch_bear_dog_adult_ult_05": [
+   263,
+   0,
+   98,
+   109,
+   -38,
+   -114
+  ],
+  "ch_bear_dog_adult_ult_06": [
+   1045,
+   0,
+   103,
+   93,
+   -38,
+   -103
+  ],
+  "ch_bear_dog_adult_ult_07": [
+   742,
+   205,
+   102,
+   78,
+   -35,
+   -75
+  ],
+  "ch_bear_dog_adult_ult_08": [
+   748,
+   0,
+   105,
+   102,
+   -35,
+   -78
+  ],
+  "ch_bear_dog_adult_ult_09": [
+   458,
+   0,
+   102,
+   106,
+   -32,
+   -74
+  ],
+  "ch_bear_dog_adult_ult_10": [
+   854,
+   0,
+   101,
+   101,
+   -31,
+   -69
+  ],
+  "ch_bear_dog_adult_ult_11": [
+   1149,
+   0,
+   94,
+   89,
+   -26,
+   -57
+  ],
+  "ch_bear_dog_adult_ult_12": [
+   1627,
+   121,
+   90,
+   81,
+   -24,
+   -49
+  ],
+  "ch_bear_dog_adult_ult_13": [
+   1527,
+   0,
+   89,
+   85,
+   -27,
+   -53
+  ],
+  "ch_bear_dog_adult_ult_14": [
+   1244,
+   0,
+   91,
+   86,
+   -31,
+   -54
+  ],
+  "ch_bear_dog_adult_ult_15": [
+   1336,
+   0,
+   92,
+   86,
+   -32,
+   -54
+  ],
   "ch_bear_dog_adult_walk_00": [
-   663,
+   1810,
    0,
    89,
    84,
@@ -340,56 +468,56 @@
    -84
   ],
   "ch_bear_dog_adult_walk_01": [
-   1124,
-   0,
+   366,
+   121,
    89,
    83,
    -44,
    -83
   ],
   "ch_bear_dog_adult_walk_02": [
-   1661,
-   0,
+   903,
+   121,
    87,
    82,
    -42,
    -83
   ],
   "ch_bear_dog_adult_walk_03": [
-   1007,
-   108,
+   373,
+   205,
    88,
    80,
    -43,
    -82
   ],
   "ch_bear_dog_adult_walk_04": [
-   361,
-   108,
+   1718,
+   121,
    89,
    81,
    -44,
    -82
   ],
   "ch_bear_dog_adult_walk_05": [
-   1749,
-   0,
+   991,
+   121,
    89,
    82,
    -44,
    -84
   ],
   "ch_bear_dog_adult_walk_06": [
-   1214,
-   0,
+   456,
+   121,
    89,
    83,
    -44,
    -83
   ],
   "ch_bear_dog_adult_walk_07": [
-   1839,
-   0,
+   1081,
+   121,
    89,
    82,
    -44,
@@ -435,6 +563,22 @@
   "ch_bear_dog_adult_idle_01",
   "ch_bear_dog_adult_idle_02",
   "ch_bear_dog_adult_idle_03",
+  "ch_bear_dog_adult_ult_00",
+  "ch_bear_dog_adult_ult_01",
+  "ch_bear_dog_adult_ult_02",
+  "ch_bear_dog_adult_ult_03",
+  "ch_bear_dog_adult_ult_04",
+  "ch_bear_dog_adult_ult_05",
+  "ch_bear_dog_adult_ult_06",
+  "ch_bear_dog_adult_ult_07",
+  "ch_bear_dog_adult_ult_08",
+  "ch_bear_dog_adult_ult_09",
+  "ch_bear_dog_adult_ult_10",
+  "ch_bear_dog_adult_ult_11",
+  "ch_bear_dog_adult_ult_12",
+  "ch_bear_dog_adult_ult_13",
+  "ch_bear_dog_adult_ult_14",
+  "ch_bear_dog_adult_ult_15",
   "ch_bear_dog_adult_walk_00",
   "ch_bear_dog_adult_walk_01",
   "ch_bear_dog_adult_walk_02",
@@ -456,7 +600,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 28,
+   "top": 32,
    "attack": {
     "frames": [
      "ch_bear_dog_adult_a1_00",
@@ -604,6 +748,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bear_dog_adult_ult_00",
+     "ch_bear_dog_adult_ult_01",
+     "ch_bear_dog_adult_ult_02",
+     "ch_bear_dog_adult_ult_03",
+     "ch_bear_dog_adult_ult_04",
+     "ch_bear_dog_adult_ult_05",
+     "ch_bear_dog_adult_ult_06",
+     "ch_bear_dog_adult_ult_07",
+     "ch_bear_dog_adult_ult_08",
+     "ch_bear_dog_adult_ult_09",
+     "ch_bear_dog_adult_ult_10",
+     "ch_bear_dog_adult_ult_11",
+     "ch_bear_dog_adult_ult_12",
+     "ch_bear_dog_adult_ult_13",
+     "ch_bear_dog_adult_ult_14",
+     "ch_bear_dog_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

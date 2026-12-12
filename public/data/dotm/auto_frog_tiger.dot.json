@@ -1,0 +1,837 @@
+{
+ "note": "ch_frog_tiger 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_frog_tiger",
+ "sheet": "dot-m-auto_frog_tiger",
+ "file": "assets/dotm/auto_frog_tiger.png",
+ "frameW": 139,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#161009",
+  "#291a1f",
+  "#345c32",
+  "#43773f",
+  "#541c19",
+  "#669d4a",
+  "#70b03c",
+  "#7e882e",
+  "#86bc62",
+  "#9cd263",
+  "#a44e2f",
+  "#c3ec7f",
+  "#c6552b",
+  "#ea7b39",
+  "#f7791e",
+  "#f8faea"
+ ],
+ "rects": {
+  "ch_frog_tiger_adult_a1_00": [
+   1174,
+   215,
+   105,
+   83,
+   -53,
+   -83
+  ],
+  "ch_frog_tiger_adult_a1_01": [
+   433,
+   215,
+   107,
+   84,
+   -54,
+   -84
+  ],
+  "ch_frog_tiger_adult_a1_02": [
+   1491,
+   124,
+   112,
+   86,
+   -55,
+   -86
+  ],
+  "ch_frog_tiger_adult_a1_03": [
+   1604,
+   124,
+   113,
+   86,
+   -55,
+   -86
+  ],
+  "ch_frog_tiger_adult_a1_04": [
+   336,
+   124,
+   107,
+   89,
+   -50,
+   -89
+  ],
+  "ch_frog_tiger_adult_a1_05": [
+   654,
+   124,
+   103,
+   88,
+   -51,
+   -88
+  ],
+  "ch_frog_tiger_adult_a1_06": [
+   1718,
+   124,
+   103,
+   86,
+   -51,
+   -86
+  ],
+  "ch_frog_tiger_adult_a1_07": [
+   541,
+   215,
+   103,
+   84,
+   -51,
+   -86
+  ],
+  "ch_frog_tiger_adult_a2_00": [
+   1866,
+   0,
+   106,
+   90,
+   -52,
+   -90
+  ],
+  "ch_frog_tiger_adult_a2_01": [
+   1651,
+   0,
+   108,
+   94,
+   -53,
+   -94
+  ],
+  "ch_frog_tiger_adult_a2_02": [
+   677,
+   0,
+   106,
+   106,
+   -50,
+   -106
+  ],
+  "ch_frog_tiger_adult_a2_03": [
+   343,
+   0,
+   107,
+   110,
+   -50,
+   -110
+  ],
+  "ch_frog_tiger_adult_a2_04": [
+   784,
+   0,
+   111,
+   105,
+   -54,
+   -106
+  ],
+  "ch_frog_tiger_adult_a2_05": [
+   0,
+   215,
+   112,
+   85,
+   -57,
+   -87
+  ],
+  "ch_frog_tiger_adult_a2_06": [
+   1706,
+   215,
+   108,
+   82,
+   -53,
+   -84
+  ],
+  "ch_frog_tiger_adult_a2_07": [
+   243,
+   301,
+   104,
+   80,
+   -52,
+   -82
+  ],
+  "ch_frog_tiger_adult_down_00": [
+   1822,
+   124,
+   105,
+   86,
+   -51,
+   -86
+  ],
+  "ch_frog_tiger_adult_down_01": [
+   113,
+   215,
+   107,
+   85,
+   -52,
+   -85
+  ],
+  "ch_frog_tiger_adult_down_02": [
+   1815,
+   215,
+   112,
+   82,
+   -55,
+   -82
+  ],
+  "ch_frog_tiger_adult_down_03": [
+   348,
+   301,
+   113,
+   78,
+   -56,
+   -78
+  ],
+  "ch_frog_tiger_adult_el_00": [
+   758,
+   124,
+   103,
+   88,
+   -51,
+   -90
+  ],
+  "ch_frog_tiger_adult_el_01": [
+   1329,
+   0,
+   105,
+   97,
+   -52,
+   -101
+  ],
+  "ch_frog_tiger_adult_el_02": [
+   896,
+   0,
+   103,
+   101,
+   -50,
+   -112
+  ],
+  "ch_frog_tiger_adult_el_03": [
+   1000,
+   0,
+   100,
+   101,
+   -47,
+   -115
+  ],
+  "ch_frog_tiger_adult_el_04": [
+   1226,
+   0,
+   102,
+   98,
+   -47,
+   -112
+  ],
+  "ch_frog_tiger_adult_el_05": [
+   1548,
+   0,
+   102,
+   95,
+   -49,
+   -99
+  ],
+  "ch_frog_tiger_adult_el_06": [
+   444,
+   124,
+   103,
+   89,
+   -50,
+   -90
+  ],
+  "ch_frog_tiger_adult_el_07": [
+   645,
+   215,
+   104,
+   84,
+   -51,
+   -83
+  ],
+  "ch_frog_tiger_adult_hit_00": [
+   1928,
+   215,
+   105,
+   82,
+   -51,
+   -84
+  ],
+  "ch_frog_tiger_adult_hit_01": [
+   221,
+   215,
+   108,
+   85,
+   -53,
+   -89
+  ],
+  "ch_frog_tiger_adult_hit_02": [
+   548,
+   124,
+   105,
+   89,
+   -50,
+   -93
+  ],
+  "ch_frog_tiger_adult_hit_03": [
+   1074,
+   124,
+   103,
+   87,
+   -49,
+   -89
+  ],
+  "ch_frog_tiger_adult_idle_00": [
+   1178,
+   124,
+   103,
+   87,
+   -51,
+   -87
+  ],
+  "ch_frog_tiger_adult_idle_01": [
+   1282,
+   124,
+   104,
+   87,
+   -52,
+   -88
+  ],
+  "ch_frog_tiger_adult_idle_02": [
+   1928,
+   124,
+   103,
+   86,
+   -51,
+   -86
+  ],
+  "ch_frog_tiger_adult_idle_03": [
+   750,
+   215,
+   103,
+   84,
+   -51,
+   -84
+  ],
+  "ch_frog_tiger_adult_ult_00": [
+   854,
+   215,
+   104,
+   84,
+   -37,
+   -54
+  ],
+  "ch_frog_tiger_adult_ult_01": [
+   1760,
+   0,
+   105,
+   91,
+   -41,
+   -61
+  ],
+  "ch_frog_tiger_adult_ult_02": [
+   568,
+   0,
+   108,
+   107,
+   -46,
+   -77
+  ],
+  "ch_frog_tiger_adult_ult_03": [
+   0,
+   0,
+   112,
+   123,
+   -51,
+   -99
+  ],
+  "ch_frog_tiger_adult_ult_04": [
+   113,
+   0,
+   113,
+   115,
+   -45,
+   -108
+  ],
+  "ch_frog_tiger_adult_ult_05": [
+   451,
+   0,
+   116,
+   110,
+   -43,
+   -110
+  ],
+  "ch_frog_tiger_adult_ult_06": [
+   1101,
+   0,
+   124,
+   100,
+   -46,
+   -100
+  ],
+  "ch_frog_tiger_adult_ult_07": [
+   0,
+   124,
+   130,
+   90,
+   -48,
+   -81
+  ],
+  "ch_frog_tiger_adult_ult_08": [
+   113,
+   301,
+   129,
+   81,
+   -47,
+   -58
+  ],
+  "ch_frog_tiger_adult_ult_09": [
+   0,
+   301,
+   112,
+   82,
+   -40,
+   -50
+  ],
+  "ch_frog_tiger_adult_ult_10": [
+   1280,
+   215,
+   112,
+   83,
+   -40,
+   -51
+  ],
+  "ch_frog_tiger_adult_ult_11": [
+   959,
+   215,
+   110,
+   84,
+   -38,
+   -53
+  ],
+  "ch_frog_tiger_adult_ult_12": [
+   1393,
+   215,
+   106,
+   83,
+   -35,
+   -52
+  ],
+  "ch_frog_tiger_adult_ult_13": [
+   862,
+   124,
+   109,
+   88,
+   -41,
+   -58
+  ],
+  "ch_frog_tiger_adult_ult_14": [
+   1435,
+   0,
+   112,
+   96,
+   -47,
+   -66
+  ],
+  "ch_frog_tiger_adult_ult_15": [
+   227,
+   0,
+   115,
+   111,
+   -48,
+   -81
+  ],
+  "ch_frog_tiger_adult_walk_00": [
+   1387,
+   124,
+   103,
+   87,
+   -51,
+   -87
+  ],
+  "ch_frog_tiger_adult_walk_01": [
+   131,
+   124,
+   103,
+   90,
+   -51,
+   -90
+  ],
+  "ch_frog_tiger_adult_walk_02": [
+   1500,
+   215,
+   102,
+   83,
+   -50,
+   -85
+  ],
+  "ch_frog_tiger_adult_walk_03": [
+   1603,
+   215,
+   102,
+   83,
+   -50,
+   -85
+  ],
+  "ch_frog_tiger_adult_walk_04": [
+   972,
+   124,
+   101,
+   88,
+   -49,
+   -90
+  ],
+  "ch_frog_tiger_adult_walk_05": [
+   235,
+   124,
+   100,
+   90,
+   -48,
+   -92
+  ],
+  "ch_frog_tiger_adult_walk_06": [
+   330,
+   215,
+   102,
+   85,
+   -50,
+   -87
+  ],
+  "ch_frog_tiger_adult_walk_07": [
+   1070,
+   215,
+   103,
+   84,
+   -51,
+   -84
+  ]
+ },
+ "frames": [
+  "ch_frog_tiger_adult_a1_00",
+  "ch_frog_tiger_adult_a1_01",
+  "ch_frog_tiger_adult_a1_02",
+  "ch_frog_tiger_adult_a1_03",
+  "ch_frog_tiger_adult_a1_04",
+  "ch_frog_tiger_adult_a1_05",
+  "ch_frog_tiger_adult_a1_06",
+  "ch_frog_tiger_adult_a1_07",
+  "ch_frog_tiger_adult_a2_00",
+  "ch_frog_tiger_adult_a2_01",
+  "ch_frog_tiger_adult_a2_02",
+  "ch_frog_tiger_adult_a2_03",
+  "ch_frog_tiger_adult_a2_04",
+  "ch_frog_tiger_adult_a2_05",
+  "ch_frog_tiger_adult_a2_06",
+  "ch_frog_tiger_adult_a2_07",
+  "ch_frog_tiger_adult_down_00",
+  "ch_frog_tiger_adult_down_01",
+  "ch_frog_tiger_adult_down_02",
+  "ch_frog_tiger_adult_down_03",
+  "ch_frog_tiger_adult_el_00",
+  "ch_frog_tiger_adult_el_01",
+  "ch_frog_tiger_adult_el_02",
+  "ch_frog_tiger_adult_el_03",
+  "ch_frog_tiger_adult_el_04",
+  "ch_frog_tiger_adult_el_05",
+  "ch_frog_tiger_adult_el_06",
+  "ch_frog_tiger_adult_el_07",
+  "ch_frog_tiger_adult_hit_00",
+  "ch_frog_tiger_adult_hit_01",
+  "ch_frog_tiger_adult_hit_02",
+  "ch_frog_tiger_adult_hit_03",
+  "ch_frog_tiger_adult_idle_00",
+  "ch_frog_tiger_adult_idle_01",
+  "ch_frog_tiger_adult_idle_02",
+  "ch_frog_tiger_adult_idle_03",
+  "ch_frog_tiger_adult_ult_00",
+  "ch_frog_tiger_adult_ult_01",
+  "ch_frog_tiger_adult_ult_02",
+  "ch_frog_tiger_adult_ult_03",
+  "ch_frog_tiger_adult_ult_04",
+  "ch_frog_tiger_adult_ult_05",
+  "ch_frog_tiger_adult_ult_06",
+  "ch_frog_tiger_adult_ult_07",
+  "ch_frog_tiger_adult_ult_08",
+  "ch_frog_tiger_adult_ult_09",
+  "ch_frog_tiger_adult_ult_10",
+  "ch_frog_tiger_adult_ult_11",
+  "ch_frog_tiger_adult_ult_12",
+  "ch_frog_tiger_adult_ult_13",
+  "ch_frog_tiger_adult_ult_14",
+  "ch_frog_tiger_adult_ult_15",
+  "ch_frog_tiger_adult_walk_00",
+  "ch_frog_tiger_adult_walk_01",
+  "ch_frog_tiger_adult_walk_02",
+  "ch_frog_tiger_adult_walk_03",
+  "ch_frog_tiger_adult_walk_04",
+  "ch_frog_tiger_adult_walk_05",
+  "ch_frog_tiger_adult_walk_06",
+  "ch_frog_tiger_adult_walk_07"
+ ],
+ "standing": [
+  "ch_frog_tiger_adult_idle_00",
+  "ch_frog_tiger_adult_idle_01",
+  "ch_frog_tiger_adult_idle_02",
+  "ch_frog_tiger_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 27,
+   "attack": {
+    "frames": [
+     "ch_frog_tiger_adult_a1_00",
+     "ch_frog_tiger_adult_a1_01",
+     "ch_frog_tiger_adult_a1_02",
+     "ch_frog_tiger_adult_a1_03",
+     "ch_frog_tiger_adult_a1_04",
+     "ch_frog_tiger_adult_a1_05",
+     "ch_frog_tiger_adult_a1_06",
+     "ch_frog_tiger_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_frog_tiger_adult_a2_00",
+     "ch_frog_tiger_adult_a2_01",
+     "ch_frog_tiger_adult_a2_02",
+     "ch_frog_tiger_adult_a2_03",
+     "ch_frog_tiger_adult_a2_04",
+     "ch_frog_tiger_adult_a2_05",
+     "ch_frog_tiger_adult_a2_06",
+     "ch_frog_tiger_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_frog_tiger_adult_down_00",
+     "ch_frog_tiger_adult_down_01",
+     "ch_frog_tiger_adult_down_02",
+     "ch_frog_tiger_adult_down_03"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true,
+    "fx": {
+     "sink": 3
+    }
+   },
+   "skill": {
+    "frames": [
+     "ch_frog_tiger_adult_el_00",
+     "ch_frog_tiger_adult_el_01",
+     "ch_frog_tiger_adult_el_02",
+     "ch_frog_tiger_adult_el_03",
+     "ch_frog_tiger_adult_el_04",
+     "ch_frog_tiger_adult_el_05",
+     "ch_frog_tiger_adult_el_06",
+     "ch_frog_tiger_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_frog_tiger_adult_hit_00",
+     "ch_frog_tiger_adult_hit_01",
+     "ch_frog_tiger_adult_hit_02",
+     "ch_frog_tiger_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_frog_tiger_adult_idle_00",
+     "ch_frog_tiger_adult_idle_01",
+     "ch_frog_tiger_adult_idle_02",
+     "ch_frog_tiger_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_frog_tiger_adult_ult_00",
+     "ch_frog_tiger_adult_ult_01",
+     "ch_frog_tiger_adult_ult_02",
+     "ch_frog_tiger_adult_ult_03",
+     "ch_frog_tiger_adult_ult_04",
+     "ch_frog_tiger_adult_ult_05",
+     "ch_frog_tiger_adult_ult_06",
+     "ch_frog_tiger_adult_ult_07",
+     "ch_frog_tiger_adult_ult_08",
+     "ch_frog_tiger_adult_ult_09",
+     "ch_frog_tiger_adult_ult_10",
+     "ch_frog_tiger_adult_ult_11",
+     "ch_frog_tiger_adult_ult_12",
+     "ch_frog_tiger_adult_ult_13",
+     "ch_frog_tiger_adult_ult_14",
+     "ch_frog_tiger_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 8,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.563,
+      "cast"
+     ],
+     [
+      0.573,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_frog_tiger_adult_walk_00",
+     "ch_frog_tiger_adult_walk_01",
+     "ch_frog_tiger_adult_walk_02",
+     "ch_frog_tiger_adult_walk_03",
+     "ch_frog_tiger_adult_walk_04",
+     "ch_frog_tiger_adult_walk_05",
+     "ch_frog_tiger_adult_walk_06",
+     "ch_frog_tiger_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_frog_tiger_adult_down_00",
+     "ch_frog_tiger_adult_down_01",
+     "ch_frog_tiger_adult_down_02",
+     "ch_frog_tiger_adult_down_03",
+     "ch_frog_tiger_adult_down_02",
+     "ch_frog_tiger_adult_down_01",
+     "ch_frog_tiger_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "frog_tiger"
+}

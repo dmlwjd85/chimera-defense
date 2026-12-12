@@ -1,0 +1,864 @@
+{
+ "note": "ch_ant_crow 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_crow",
+ "sheet": "dot-m-auto_ant_crow",
+ "file": "assets/dotm/auto_ant_crow.png",
+ "frameW": 101,
+ "frameH": 146,
+ "foot": 112,
+ "cols": 1,
+ "anchorX": 44,
+ "palette": [
+  "#050510",
+  "#210202",
+  "#243146",
+  "#291a1f",
+  "#3c5468",
+  "#514b51",
+  "#551221",
+  "#687382",
+  "#781322",
+  "#90262b",
+  "#9d1b22",
+  "#c4171d",
+  "#cf3c38",
+  "#e4605a",
+  "#f6a29f",
+  "#f6e2e6"
+ ],
+ "rects": {
+  "ch_ant_crow_adult_a1_00": [
+   448,
+   104,
+   75,
+   80,
+   -37,
+   -81
+  ],
+  "ch_ant_crow_adult_a1_01": [
+   0,
+   104,
+   75,
+   82,
+   -37,
+   -87
+  ],
+  "ch_ant_crow_adult_a1_02": [
+   1324,
+   0,
+   74,
+   89,
+   -37,
+   -97
+  ],
+  "ch_ant_crow_adult_a1_03": [
+   228,
+   0,
+   67,
+   102,
+   -36,
+   -113
+  ],
+  "ch_ant_crow_adult_a1_04": [
+   296,
+   0,
+   72,
+   102,
+   -37,
+   -113
+  ],
+  "ch_ant_crow_adult_a1_05": [
+   814,
+   0,
+   72,
+   94,
+   -37,
+   -99
+  ],
+  "ch_ant_crow_adult_a1_06": [
+   1108,
+   0,
+   73,
+   90,
+   -37,
+   -90
+  ],
+  "ch_ant_crow_adult_a1_07": [
+   1838,
+   0,
+   76,
+   84,
+   -37,
+   -84
+  ],
+  "ch_ant_crow_adult_a2_00": [
+   151,
+   104,
+   72,
+   81,
+   -37,
+   -82
+  ],
+  "ch_ant_crow_adult_a2_01": [
+   1399,
+   0,
+   72,
+   89,
+   -37,
+   -97
+  ],
+  "ch_ant_crow_adult_a2_02": [
+   369,
+   0,
+   68,
+   101,
+   -38,
+   -112
+  ],
+  "ch_ant_crow_adult_a2_03": [
+   438,
+   0,
+   68,
+   101,
+   -37,
+   -113
+  ],
+  "ch_ant_crow_adult_a2_04": [
+   0,
+   0,
+   68,
+   103,
+   -37,
+   -113
+  ],
+  "ch_ant_crow_adult_a2_05": [
+   507,
+   0,
+   74,
+   100,
+   -37,
+   -109
+  ],
+  "ch_ant_crow_adult_a2_06": [
+   737,
+   0,
+   76,
+   97,
+   -37,
+   -101
+  ],
+  "ch_ant_crow_adult_a2_07": [
+   1182,
+   0,
+   72,
+   90,
+   -37,
+   -90
+  ],
+  "ch_ant_crow_adult_down_00": [
+   76,
+   104,
+   74,
+   82,
+   -36,
+   -82
+  ],
+  "ch_ant_crow_adult_down_01": [
+   224,
+   104,
+   73,
+   81,
+   -35,
+   -81
+  ],
+  "ch_ant_crow_adult_down_02": [
+   77,
+   187,
+   78,
+   69,
+   -36,
+   -69
+  ],
+  "ch_ant_crow_adult_down_03": [
+   386,
+   187,
+   85,
+   50,
+   -41,
+   -50
+  ],
+  "ch_ant_crow_adult_down_04": [
+   472,
+   187,
+   88,
+   43,
+   -43,
+   -43
+  ],
+  "ch_ant_crow_adult_down_05": [
+   561,
+   187,
+   88,
+   42,
+   -43,
+   -42
+  ],
+  "ch_ant_crow_adult_el_00": [
+   890,
+   104,
+   76,
+   78,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_el_01": [
+   1688,
+   0,
+   77,
+   86,
+   -40,
+   -89
+  ],
+  "ch_ant_crow_adult_el_02": [
+   582,
+   0,
+   77,
+   100,
+   -43,
+   -106
+  ],
+  "ch_ant_crow_adult_el_03": [
+   69,
+   0,
+   77,
+   103,
+   -44,
+   -111
+  ],
+  "ch_ant_crow_adult_el_04": [
+   147,
+   0,
+   80,
+   103,
+   -44,
+   -110
+  ],
+  "ch_ant_crow_adult_el_05": [
+   660,
+   0,
+   76,
+   100,
+   -40,
+   -104
+  ],
+  "ch_ant_crow_adult_el_06": [
+   887,
+   0,
+   73,
+   94,
+   -37,
+   -96
+  ],
+  "ch_ant_crow_adult_el_07": [
+   1472,
+   0,
+   75,
+   89,
+   -37,
+   -89
+  ],
+  "ch_ant_crow_adult_hit_00": [
+   676,
+   104,
+   72,
+   79,
+   -35,
+   -79
+  ],
+  "ch_ant_crow_adult_hit_01": [
+   967,
+   104,
+   71,
+   78,
+   -34,
+   -77
+  ],
+  "ch_ant_crow_adult_hit_02": [
+   1791,
+   104,
+   76,
+   74,
+   -37,
+   -74
+  ],
+  "ch_ant_crow_adult_hit_03": [
+   1642,
+   104,
+   74,
+   75,
+   -37,
+   -75
+  ],
+  "ch_ant_crow_adult_idle_00": [
+   1567,
+   104,
+   74,
+   76,
+   -37,
+   -77
+  ],
+  "ch_ant_crow_adult_idle_01": [
+   1341,
+   104,
+   74,
+   77,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_idle_02": [
+   298,
+   104,
+   76,
+   81,
+   -37,
+   -81
+  ],
+  "ch_ant_crow_adult_idle_03": [
+   524,
+   104,
+   75,
+   80,
+   -37,
+   -80
+  ],
+  "ch_ant_crow_adult_ult_00": [
+   1943,
+   104,
+   75,
+   73,
+   -20,
+   -41
+  ],
+  "ch_ant_crow_adult_ult_01": [
+   156,
+   187,
+   77,
+   69,
+   -20,
+   -37
+  ],
+  "ch_ant_crow_adult_ult_02": [
+   1717,
+   104,
+   73,
+   75,
+   -21,
+   -46
+  ],
+  "ch_ant_crow_adult_ult_03": [
+   749,
+   104,
+   66,
+   79,
+   -23,
+   -67
+  ],
+  "ch_ant_crow_adult_ult_04": [
+   1915,
+   0,
+   66,
+   83,
+   -26,
+   -78
+  ],
+  "ch_ant_crow_adult_ult_05": [
+   1255,
+   0,
+   68,
+   90,
+   -27,
+   -90
+  ],
+  "ch_ant_crow_adult_ult_06": [
+   1034,
+   0,
+   73,
+   91,
+   -27,
+   -90
+  ],
+  "ch_ant_crow_adult_ult_07": [
+   961,
+   0,
+   72,
+   92,
+   -24,
+   -84
+  ],
+  "ch_ant_crow_adult_ult_08": [
+   1548,
+   0,
+   70,
+   89,
+   -21,
+   -65
+  ],
+  "ch_ant_crow_adult_ult_09": [
+   1766,
+   0,
+   71,
+   85,
+   -20,
+   -53
+  ],
+  "ch_ant_crow_adult_ult_10": [
+   0,
+   187,
+   76,
+   73,
+   -20,
+   -41
+  ],
+  "ch_ant_crow_adult_ult_11": [
+   234,
+   187,
+   76,
+   69,
+   -19,
+   -37
+  ],
+  "ch_ant_crow_adult_ult_12": [
+   311,
+   187,
+   74,
+   69,
+   -19,
+   -37
+  ],
+  "ch_ant_crow_adult_ult_13": [
+   1868,
+   104,
+   74,
+   74,
+   -20,
+   -42
+  ],
+  "ch_ant_crow_adult_ult_14": [
+   375,
+   104,
+   72,
+   81,
+   -21,
+   -50
+  ],
+  "ch_ant_crow_adult_ult_15": [
+   1619,
+   0,
+   68,
+   87,
+   -21,
+   -57
+  ],
+  "ch_ant_crow_adult_walk_00": [
+   1039,
+   104,
+   75,
+   78,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_walk_01": [
+   1115,
+   104,
+   75,
+   78,
+   -37,
+   -79
+  ],
+  "ch_ant_crow_adult_walk_02": [
+   1416,
+   104,
+   74,
+   77,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_walk_03": [
+   1191,
+   104,
+   73,
+   78,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_walk_04": [
+   816,
+   104,
+   73,
+   79,
+   -37,
+   -80
+  ],
+  "ch_ant_crow_adult_walk_05": [
+   1491,
+   104,
+   75,
+   77,
+   -37,
+   -78
+  ],
+  "ch_ant_crow_adult_walk_06": [
+   1265,
+   104,
+   75,
+   78,
+   -37,
+   -79
+  ],
+  "ch_ant_crow_adult_walk_07": [
+   600,
+   104,
+   75,
+   80,
+   -37,
+   -80
+  ]
+ },
+ "frames": [
+  "ch_ant_crow_adult_a1_00",
+  "ch_ant_crow_adult_a1_01",
+  "ch_ant_crow_adult_a1_02",
+  "ch_ant_crow_adult_a1_03",
+  "ch_ant_crow_adult_a1_04",
+  "ch_ant_crow_adult_a1_05",
+  "ch_ant_crow_adult_a1_06",
+  "ch_ant_crow_adult_a1_07",
+  "ch_ant_crow_adult_a2_00",
+  "ch_ant_crow_adult_a2_01",
+  "ch_ant_crow_adult_a2_02",
+  "ch_ant_crow_adult_a2_03",
+  "ch_ant_crow_adult_a2_04",
+  "ch_ant_crow_adult_a2_05",
+  "ch_ant_crow_adult_a2_06",
+  "ch_ant_crow_adult_a2_07",
+  "ch_ant_crow_adult_down_00",
+  "ch_ant_crow_adult_down_01",
+  "ch_ant_crow_adult_down_02",
+  "ch_ant_crow_adult_down_03",
+  "ch_ant_crow_adult_down_04",
+  "ch_ant_crow_adult_down_05",
+  "ch_ant_crow_adult_el_00",
+  "ch_ant_crow_adult_el_01",
+  "ch_ant_crow_adult_el_02",
+  "ch_ant_crow_adult_el_03",
+  "ch_ant_crow_adult_el_04",
+  "ch_ant_crow_adult_el_05",
+  "ch_ant_crow_adult_el_06",
+  "ch_ant_crow_adult_el_07",
+  "ch_ant_crow_adult_hit_00",
+  "ch_ant_crow_adult_hit_01",
+  "ch_ant_crow_adult_hit_02",
+  "ch_ant_crow_adult_hit_03",
+  "ch_ant_crow_adult_idle_00",
+  "ch_ant_crow_adult_idle_01",
+  "ch_ant_crow_adult_idle_02",
+  "ch_ant_crow_adult_idle_03",
+  "ch_ant_crow_adult_ult_00",
+  "ch_ant_crow_adult_ult_01",
+  "ch_ant_crow_adult_ult_02",
+  "ch_ant_crow_adult_ult_03",
+  "ch_ant_crow_adult_ult_04",
+  "ch_ant_crow_adult_ult_05",
+  "ch_ant_crow_adult_ult_06",
+  "ch_ant_crow_adult_ult_07",
+  "ch_ant_crow_adult_ult_08",
+  "ch_ant_crow_adult_ult_09",
+  "ch_ant_crow_adult_ult_10",
+  "ch_ant_crow_adult_ult_11",
+  "ch_ant_crow_adult_ult_12",
+  "ch_ant_crow_adult_ult_13",
+  "ch_ant_crow_adult_ult_14",
+  "ch_ant_crow_adult_ult_15",
+  "ch_ant_crow_adult_walk_00",
+  "ch_ant_crow_adult_walk_01",
+  "ch_ant_crow_adult_walk_02",
+  "ch_ant_crow_adult_walk_03",
+  "ch_ant_crow_adult_walk_04",
+  "ch_ant_crow_adult_walk_05",
+  "ch_ant_crow_adult_walk_06",
+  "ch_ant_crow_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_crow_adult_idle_00",
+  "ch_ant_crow_adult_idle_01",
+  "ch_ant_crow_adult_idle_02",
+  "ch_ant_crow_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 32,
+   "attack": {
+    "frames": [
+     "ch_ant_crow_adult_a1_00",
+     "ch_ant_crow_adult_a1_01",
+     "ch_ant_crow_adult_a1_02",
+     "ch_ant_crow_adult_a1_03",
+     "ch_ant_crow_adult_a1_04",
+     "ch_ant_crow_adult_a1_05",
+     "ch_ant_crow_adult_a1_06",
+     "ch_ant_crow_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_crow_adult_a2_00",
+     "ch_ant_crow_adult_a2_01",
+     "ch_ant_crow_adult_a2_02",
+     "ch_ant_crow_adult_a2_03",
+     "ch_ant_crow_adult_a2_04",
+     "ch_ant_crow_adult_a2_05",
+     "ch_ant_crow_adult_a2_06",
+     "ch_ant_crow_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_crow_adult_down_00",
+     "ch_ant_crow_adult_down_01",
+     "ch_ant_crow_adult_down_02",
+     "ch_ant_crow_adult_down_03",
+     "ch_ant_crow_adult_down_04",
+     "ch_ant_crow_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_crow_adult_el_00",
+     "ch_ant_crow_adult_el_01",
+     "ch_ant_crow_adult_el_02",
+     "ch_ant_crow_adult_el_03",
+     "ch_ant_crow_adult_el_04",
+     "ch_ant_crow_adult_el_05",
+     "ch_ant_crow_adult_el_06",
+     "ch_ant_crow_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_crow_adult_hit_00",
+     "ch_ant_crow_adult_hit_01",
+     "ch_ant_crow_adult_hit_02",
+     "ch_ant_crow_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_crow_adult_idle_00",
+     "ch_ant_crow_adult_idle_01",
+     "ch_ant_crow_adult_idle_02",
+     "ch_ant_crow_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_crow_adult_ult_00",
+     "ch_ant_crow_adult_ult_01",
+     "ch_ant_crow_adult_ult_02",
+     "ch_ant_crow_adult_ult_03",
+     "ch_ant_crow_adult_ult_04",
+     "ch_ant_crow_adult_ult_05",
+     "ch_ant_crow_adult_ult_06",
+     "ch_ant_crow_adult_ult_07",
+     "ch_ant_crow_adult_ult_08",
+     "ch_ant_crow_adult_ult_09",
+     "ch_ant_crow_adult_ult_10",
+     "ch_ant_crow_adult_ult_11",
+     "ch_ant_crow_adult_ult_12",
+     "ch_ant_crow_adult_ult_13",
+     "ch_ant_crow_adult_ult_14",
+     "ch_ant_crow_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_crow_adult_walk_00",
+     "ch_ant_crow_adult_walk_01",
+     "ch_ant_crow_adult_walk_02",
+     "ch_ant_crow_adult_walk_03",
+     "ch_ant_crow_adult_walk_04",
+     "ch_ant_crow_adult_walk_05",
+     "ch_ant_crow_adult_walk_06",
+     "ch_ant_crow_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_crow_adult_down_00",
+     "ch_ant_crow_adult_down_01",
+     "ch_ant_crow_adult_down_02",
+     "ch_ant_crow_adult_down_03",
+     "ch_ant_crow_adult_down_04",
+     "ch_ant_crow_adult_down_05",
+     "ch_ant_crow_adult_down_04",
+     "ch_ant_crow_adult_down_03",
+     "ch_ant_crow_adult_down_02",
+     "ch_ant_crow_adult_down_01",
+     "ch_ant_crow_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_crow"
+}

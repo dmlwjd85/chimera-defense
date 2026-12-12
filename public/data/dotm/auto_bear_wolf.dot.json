@@ -3,9 +3,9 @@
  "species": "auto_bear_wolf",
  "sheet": "dot-m-auto_bear_wolf",
  "file": "assets/dotm/auto_bear_wolf.png",
- "frameW": 119,
- "frameH": 111,
- "foot": 109,
+ "frameW": 135,
+ "frameH": 148,
+ "foot": 114,
  "cols": 1,
  "anchorX": 61,
  "palette": [
@@ -28,15 +28,15 @@
  ],
  "rects": {
   "ch_bear_wolf_adult_a1_00": [
-   1513,
-   111,
+   762,
+   217,
    107,
    76,
    -53,
    -76
   ],
   "ch_bear_wolf_adult_a1_01": [
-   439,
+   1396,
    0,
    106,
    90,
@@ -44,55 +44,55 @@
    -92
   ],
   "ch_bear_wolf_adult_a1_02": [
-   866,
    0,
+   133,
    109,
    83,
    -55,
    -83
   ],
   "ch_bear_wolf_adult_a1_03": [
-   1197,
-   0,
+   331,
+   133,
    108,
    80,
    -54,
    -80
   ],
   "ch_bear_wolf_adult_a1_04": [
-   216,
-   111,
+   1402,
+   133,
    107,
    78,
    -53,
    -78
   ],
   "ch_bear_wolf_adult_a2_00": [
-   862,
-   111,
+   0,
+   217,
    106,
    77,
    -51,
    -77
   ],
   "ch_bear_wolf_adult_a2_01": [
-   324,
-   111,
+   1510,
+   133,
    102,
    78,
    -47,
    -78
   ],
   "ch_bear_wolf_adult_a2_02": [
-   1734,
-   0,
+   979,
+   133,
    98,
    79,
    -46,
    -86
   ],
   "ch_bear_wolf_adult_a2_03": [
-   770,
+   1727,
    0,
    95,
    85,
@@ -100,103 +100,103 @@
    -97
   ],
   "ch_bear_wolf_adult_a2_04": [
-   1306,
-   0,
+   440,
+   133,
    104,
    80,
    -52,
    -85
   ],
   "ch_bear_wolf_adult_a2_05": [
-   1831,
-   111,
+   1298,
+   217,
    113,
    74,
    -58,
    -74
   ],
   "ch_bear_wolf_adult_a2_06": [
-   1621,
-   111,
+   870,
+   217,
    108,
    76,
    -53,
    -76
   ],
   "ch_bear_wolf_adult_a2_07": [
-   1833,
-   0,
+   1078,
+   133,
    107,
    79,
    -53,
    -79
   ],
   "ch_bear_wolf_adult_down_00": [
-   969,
-   111,
+   107,
+   217,
    109,
    77,
    -53,
    -77
   ],
   "ch_bear_wolf_adult_down_01": [
-   0,
-   191,
+   1412,
+   217,
    111,
    74,
    -54,
    -74
   ],
   "ch_bear_wolf_adult_down_02": [
-   327,
-   191,
+   0,
+   295,
    114,
    67,
    -56,
    -67
   ],
   "ch_bear_wolf_adult_down_03": [
-   442,
-   191,
+   115,
+   295,
    113,
    61,
    -56,
    -61
   ],
   "ch_bear_wolf_adult_down_04": [
-   556,
-   191,
+   229,
+   295,
    107,
    53,
    -50,
    -54
   ],
   "ch_bear_wolf_adult_down_05": [
-   664,
-   191,
+   337,
+   295,
    106,
    50,
    -49,
    -50
   ],
   "ch_bear_wolf_adult_down_06": [
-   771,
-   191,
+   444,
+   295,
    107,
    40,
    -50,
    -40
   ],
   "ch_bear_wolf_adult_el_00": [
-   1086,
-   0,
+   220,
+   133,
    110,
    81,
    -58,
    -81
   ],
   "ch_bear_wolf_adult_el_01": [
-   546,
+   1503,
    0,
    112,
    89,
@@ -204,7 +204,7 @@
    -89
   ],
   "ch_bear_wolf_adult_el_02": [
-   327,
+   735,
    0,
    111,
    104,
@@ -212,7 +212,7 @@
    -104
   ],
   "ch_bear_wolf_adult_el_03": [
-   0,
+   298,
    0,
    110,
    110,
@@ -220,7 +220,7 @@
    -110
   ],
   "ch_bear_wolf_adult_el_04": [
-   111,
+   409,
    0,
    108,
    110,
@@ -228,7 +228,7 @@
    -110
   ],
   "ch_bear_wolf_adult_el_05": [
-   220,
+   518,
    0,
    106,
    107,
@@ -236,7 +236,7 @@
    -107
   ],
   "ch_bear_wolf_adult_el_06": [
-   659,
+   1616,
    0,
    110,
    88,
@@ -244,136 +244,264 @@
    -88
   ],
   "ch_bear_wolf_adult_el_07": [
-   976,
-   0,
+   110,
+   133,
    109,
    82,
    -55,
    -82
   ],
   "ch_bear_wolf_adult_hit_00": [
-   1730,
-   111,
+   979,
+   217,
    100,
    76,
    -46,
    -76
   ],
   "ch_bear_wolf_adult_hit_01": [
-   221,
-   191,
+   1744,
+   217,
    105,
    70,
    -50,
    -73
   ],
   "ch_bear_wolf_adult_hit_02": [
-   112,
-   191,
+   1635,
+   217,
    108,
    73,
    -53,
    -75
   ],
   "ch_bear_wolf_adult_hit_03": [
-   427,
-   111,
+   1613,
+   133,
    108,
    78,
    -53,
    -78
   ],
   "ch_bear_wolf_adult_idle_00": [
-   1411,
-   0,
+   545,
+   133,
    107,
    80,
    -53,
    -80
   ],
   "ch_bear_wolf_adult_idle_01": [
-   1519,
-   0,
+   653,
+   133,
    106,
    80,
    -52,
    -80
   ],
   "ch_bear_wolf_adult_idle_02": [
-   1626,
-   0,
+   760,
+   133,
    107,
    80,
    -53,
    -80
   ],
   "ch_bear_wolf_adult_idle_03": [
-   0,
-   111,
+   1186,
+   133,
    107,
    79,
    -53,
    -79
   ],
-  "ch_bear_wolf_adult_walk_00": [
-   536,
+  "ch_bear_wolf_adult_ult_00": [
+   1524,
+   217,
+   110,
+   74,
+   -37,
+   -42
+  ],
+  "ch_bear_wolf_adult_ult_01": [
+   1850,
+   217,
+   112,
+   68,
+   -39,
+   -36
+  ],
+  "ch_bear_wolf_adult_ult_02": [
+   956,
+   0,
    111,
+   94,
+   -48,
+   -64
+  ],
+  "ch_bear_wolf_adult_ult_03": [
+   0,
+   0,
+   89,
+   132,
+   -45,
+   -102
+  ],
+  "ch_bear_wolf_adult_ult_04": [
+   90,
+   0,
+   100,
+   125,
+   -47,
+   -111
+  ],
+  "ch_bear_wolf_adult_ult_05": [
+   191,
+   0,
+   106,
+   119,
+   -48,
+   -115
+  ],
+  "ch_bear_wolf_adult_ult_06": [
+   625,
+   0,
+   109,
+   105,
+   -42,
+   -109
+  ],
+  "ch_bear_wolf_adult_ult_07": [
+   868,
+   133,
+   110,
+   80,
+   -39,
+   -90
+  ],
+  "ch_bear_wolf_adult_ult_08": [
+   1823,
+   0,
+   117,
+   85,
+   -46,
+   -53
+  ],
+  "ch_bear_wolf_adult_ult_09": [
+   1175,
+   0,
+   114,
+   93,
+   -41,
+   -61
+  ],
+  "ch_bear_wolf_adult_ult_10": [
+   847,
+   0,
+   108,
+   100,
+   -34,
+   -68
+  ],
+  "ch_bear_wolf_adult_ult_11": [
+   1290,
+   0,
+   105,
+   93,
+   -31,
+   -61
+  ],
+  "ch_bear_wolf_adult_ult_12": [
+   1080,
+   217,
+   104,
+   75,
+   -30,
+   -43
+  ],
+  "ch_bear_wolf_adult_ult_13": [
+   1185,
+   217,
+   112,
+   75,
+   -41,
+   -43
+  ],
+  "ch_bear_wolf_adult_ult_14": [
+   217,
+   217,
+   110,
+   77,
+   -42,
+   -47
+  ],
+  "ch_bear_wolf_adult_ult_15": [
+   1068,
+   0,
+   106,
+   94,
+   -41,
+   -64
+  ],
+  "ch_bear_wolf_adult_walk_00": [
+   1722,
+   133,
    108,
    78,
    -54,
    -78
   ],
   "ch_bear_wolf_adult_walk_01": [
-   1079,
-   111,
+   328,
+   217,
    108,
    77,
    -54,
    -77
   ],
   "ch_bear_wolf_adult_walk_02": [
-   1188,
-   111,
+   437,
+   217,
    107,
    77,
    -53,
    -79
   ],
   "ch_bear_wolf_adult_walk_03": [
-   1296,
-   111,
+   545,
+   217,
    107,
    77,
    -53,
    -79
   ],
   "ch_bear_wolf_adult_walk_04": [
-   645,
-   111,
+   1831,
+   133,
    108,
    78,
    -54,
    -78
   ],
   "ch_bear_wolf_adult_walk_05": [
-   1404,
-   111,
+   653,
+   217,
    108,
    77,
    -54,
    -77
   ],
   "ch_bear_wolf_adult_walk_06": [
-   754,
-   111,
+   1940,
+   133,
    107,
    78,
    -53,
    -78
   ],
   "ch_bear_wolf_adult_walk_07": [
-   108,
-   111,
+   1294,
+   133,
    107,
    79,
    -53,
@@ -417,6 +545,22 @@
   "ch_bear_wolf_adult_idle_01",
   "ch_bear_wolf_adult_idle_02",
   "ch_bear_wolf_adult_idle_03",
+  "ch_bear_wolf_adult_ult_00",
+  "ch_bear_wolf_adult_ult_01",
+  "ch_bear_wolf_adult_ult_02",
+  "ch_bear_wolf_adult_ult_03",
+  "ch_bear_wolf_adult_ult_04",
+  "ch_bear_wolf_adult_ult_05",
+  "ch_bear_wolf_adult_ult_06",
+  "ch_bear_wolf_adult_ult_07",
+  "ch_bear_wolf_adult_ult_08",
+  "ch_bear_wolf_adult_ult_09",
+  "ch_bear_wolf_adult_ult_10",
+  "ch_bear_wolf_adult_ult_11",
+  "ch_bear_wolf_adult_ult_12",
+  "ch_bear_wolf_adult_ult_13",
+  "ch_bear_wolf_adult_ult_14",
+  "ch_bear_wolf_adult_ult_15",
   "ch_bear_wolf_adult_walk_00",
   "ch_bear_wolf_adult_walk_01",
   "ch_bear_wolf_adult_walk_02",
@@ -438,7 +582,7 @@
  ],
  "sets": {
   "adult": {
-   "top": 30,
+   "top": 35,
    "attack": {
     "frames": [
      "ch_bear_wolf_adult_a1_00",
@@ -582,6 +726,58 @@
      0.16
     ],
     "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bear_wolf_adult_ult_00",
+     "ch_bear_wolf_adult_ult_01",
+     "ch_bear_wolf_adult_ult_02",
+     "ch_bear_wolf_adult_ult_03",
+     "ch_bear_wolf_adult_ult_04",
+     "ch_bear_wolf_adult_ult_05",
+     "ch_bear_wolf_adult_ult_06",
+     "ch_bear_wolf_adult_ult_07",
+     "ch_bear_wolf_adult_ult_08",
+     "ch_bear_wolf_adult_ult_09",
+     "ch_bear_wolf_adult_ult_10",
+     "ch_bear_wolf_adult_ult_11",
+     "ch_bear_wolf_adult_ult_12",
+     "ch_bear_wolf_adult_ult_13",
+     "ch_bear_wolf_adult_ult_14",
+     "ch_bear_wolf_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
    },
    "move": {
     "frames": [

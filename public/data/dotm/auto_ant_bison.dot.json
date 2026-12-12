@@ -1,0 +1,849 @@
+{
+ "note": "ch_ant_bison 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_bison",
+ "sheet": "dot-m-auto_ant_bison",
+ "file": "assets/dotm/auto_ant_bison.png",
+ "frameW": 129,
+ "frameH": 148,
+ "foot": 114,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#080104",
+  "#180304",
+  "#291a1f",
+  "#423436",
+  "#4b1317",
+  "#5b2421",
+  "#724942",
+  "#7c2623",
+  "#833921",
+  "#90221d",
+  "#9d796f",
+  "#a45330",
+  "#bf3725",
+  "#da3c25",
+  "#f89a7e",
+  "#f9edec"
+ ],
+ "rects": {
+  "ch_ant_bison_adult_a1_00": [
+   538,
+   216,
+   105,
+   87,
+   -50,
+   -87
+  ],
+  "ch_ant_bison_adult_a1_01": [
+   644,
+   216,
+   102,
+   87,
+   -50,
+   -87
+  ],
+  "ch_ant_bison_adult_a1_02": [
+   1181,
+   216,
+   103,
+   86,
+   -51,
+   -88
+  ],
+  "ch_ant_bison_adult_a1_03": [
+   1722,
+   216,
+   106,
+   81,
+   -53,
+   -83
+  ],
+  "ch_ant_bison_adult_a1_04": [
+   0,
+   306,
+   110,
+   78,
+   -57,
+   -83
+  ],
+  "ch_ant_bison_adult_a1_05": [
+   1938,
+   216,
+   106,
+   79,
+   -54,
+   -87
+  ],
+  "ch_ant_bison_adult_a1_06": [
+   747,
+   216,
+   104,
+   87,
+   -52,
+   -89
+  ],
+  "ch_ant_bison_adult_a1_07": [
+   1707,
+   118,
+   103,
+   89,
+   -52,
+   -89
+  ],
+  "ch_ant_bison_adult_a2_00": [
+   319,
+   216,
+   111,
+   88,
+   -55,
+   -88
+  ],
+  "ch_ant_bison_adult_a2_01": [
+   1379,
+   118,
+   111,
+   90,
+   -56,
+   -90
+  ],
+  "ch_ant_bison_adult_a2_02": [
+   98,
+   118,
+   109,
+   96,
+   -55,
+   -100
+  ],
+  "ch_ant_bison_adult_a2_03": [
+   1630,
+   0,
+   108,
+   101,
+   -54,
+   -112
+  ],
+  "ch_ant_bison_adult_a2_04": [
+   498,
+   0,
+   106,
+   106,
+   -55,
+   -115
+  ],
+  "ch_ant_bison_adult_a2_05": [
+   1319,
+   0,
+   105,
+   103,
+   -54,
+   -103
+  ],
+  "ch_ant_bison_adult_a2_06": [
+   1058,
+   118,
+   109,
+   91,
+   -55,
+   -91
+  ],
+  "ch_ant_bison_adult_a2_07": [
+   1285,
+   216,
+   109,
+   85,
+   -52,
+   -85
+  ],
+  "ch_ant_bison_adult_down_00": [
+   1168,
+   118,
+   103,
+   91,
+   -50,
+   -91
+  ],
+  "ch_ant_bison_adult_down_01": [
+   1491,
+   118,
+   108,
+   90,
+   -54,
+   -90
+  ],
+  "ch_ant_bison_adult_down_02": [
+   1505,
+   216,
+   108,
+   84,
+   -55,
+   -84
+  ],
+  "ch_ant_bison_adult_down_03": [
+   111,
+   306,
+   104,
+   72,
+   -50,
+   -72
+  ],
+  "ch_ant_bison_adult_down_04": [
+   216,
+   306,
+   107,
+   63,
+   -52,
+   -63
+  ],
+  "ch_ant_bison_adult_el_00": [
+   841,
+   118,
+   105,
+   92,
+   -52,
+   -92
+  ],
+  "ch_ant_bison_adult_el_01": [
+   208,
+   118,
+   105,
+   95,
+   -53,
+   -97
+  ],
+  "ch_ant_bison_adult_el_02": [
+   1939,
+   0,
+   101,
+   99,
+   -52,
+   -105
+  ],
+  "ch_ant_bison_adult_el_03": [
+   710,
+   0,
+   99,
+   105,
+   -52,
+   -114
+  ],
+  "ch_ant_bison_adult_el_04": [
+   1124,
+   0,
+   100,
+   104,
+   -53,
+   -114
+  ],
+  "ch_ant_bison_adult_el_05": [
+   810,
+   0,
+   104,
+   105,
+   -55,
+   -111
+  ],
+  "ch_ant_bison_adult_el_06": [
+   1739,
+   0,
+   104,
+   101,
+   -54,
+   -103
+  ],
+  "ch_ant_bison_adult_el_07": [
+   314,
+   118,
+   104,
+   94,
+   -53,
+   -94
+  ],
+  "ch_ant_bison_adult_hit_00": [
+   852,
+   216,
+   107,
+   87,
+   -51,
+   -87
+  ],
+  "ch_ant_bison_adult_hit_01": [
+   431,
+   216,
+   106,
+   88,
+   -50,
+   -88
+  ],
+  "ch_ant_bison_adult_hit_02": [
+   960,
+   216,
+   110,
+   87,
+   -54,
+   -87
+  ],
+  "ch_ant_bison_adult_hit_03": [
+   1071,
+   216,
+   109,
+   87,
+   -55,
+   -87
+  ],
+  "ch_ant_bison_adult_idle_00": [
+   1811,
+   118,
+   105,
+   89,
+   -52,
+   -89
+  ],
+  "ch_ant_bison_adult_idle_01": [
+   1272,
+   118,
+   106,
+   91,
+   -53,
+   -91
+  ],
+  "ch_ant_bison_adult_idle_02": [
+   1600,
+   118,
+   106,
+   90,
+   -53,
+   -90
+  ],
+  "ch_ant_bison_adult_idle_03": [
+   1917,
+   118,
+   105,
+   89,
+   -52,
+   -89
+  ],
+  "ch_ant_bison_adult_ult_00": [
+   1614,
+   216,
+   107,
+   84,
+   -36,
+   -52
+  ],
+  "ch_ant_bison_adult_ult_01": [
+   0,
+   216,
+   108,
+   89,
+   -39,
+   -59
+  ],
+  "ch_ant_bison_adult_ult_02": [
+   419,
+   118,
+   107,
+   94,
+   -41,
+   -71
+  ],
+  "ch_ant_bison_adult_ult_03": [
+   1532,
+   0,
+   97,
+   102,
+   -38,
+   -96
+  ],
+  "ch_ant_bison_adult_ult_04": [
+   1844,
+   0,
+   94,
+   101,
+   -36,
+   -102
+  ],
+  "ch_ant_bison_adult_ult_05": [
+   0,
+   118,
+   97,
+   97,
+   -37,
+   -105
+  ],
+  "ch_ant_bison_adult_ult_06": [
+   1225,
+   0,
+   93,
+   104,
+   -33,
+   -107
+  ],
+  "ch_ant_bison_adult_ult_07": [
+   302,
+   0,
+   97,
+   108,
+   -36,
+   -103
+  ],
+  "ch_ant_bison_adult_ult_08": [
+   915,
+   0,
+   102,
+   105,
+   -40,
+   -94
+  ],
+  "ch_ant_bison_adult_ult_09": [
+   1018,
+   0,
+   105,
+   105,
+   -42,
+   -82
+  ],
+  "ch_ant_bison_adult_ult_10": [
+   527,
+   118,
+   103,
+   94,
+   -37,
+   -62
+  ],
+  "ch_ant_bison_adult_ult_11": [
+   1829,
+   216,
+   108,
+   80,
+   -36,
+   -48
+  ],
+  "ch_ant_bison_adult_ult_12": [
+   1395,
+   216,
+   109,
+   85,
+   -39,
+   -53
+  ],
+  "ch_ant_bison_adult_ult_13": [
+   631,
+   118,
+   104,
+   94,
+   -40,
+   -64
+  ],
+  "ch_ant_bison_adult_ult_14": [
+   400,
+   0,
+   97,
+   107,
+   -38,
+   -77
+  ],
+  "ch_ant_bison_adult_ult_15": [
+   0,
+   0,
+   91,
+   117,
+   -35,
+   -87
+  ],
+  "ch_ant_bison_adult_walk_00": [
+   109,
+   216,
+   103,
+   89,
+   -50,
+   -90
+  ],
+  "ch_ant_bison_adult_walk_01": [
+   736,
+   118,
+   104,
+   93,
+   -51,
+   -94
+  ],
+  "ch_ant_bison_adult_walk_02": [
+   1425,
+   0,
+   106,
+   103,
+   -54,
+   -104
+  ],
+  "ch_ant_bison_adult_walk_03": [
+   92,
+   0,
+   104,
+   113,
+   -53,
+   -114
+  ],
+  "ch_ant_bison_adult_walk_04": [
+   197,
+   0,
+   104,
+   112,
+   -53,
+   -114
+  ],
+  "ch_ant_bison_adult_walk_05": [
+   605,
+   0,
+   104,
+   106,
+   -53,
+   -108
+  ],
+  "ch_ant_bison_adult_walk_06": [
+   947,
+   118,
+   110,
+   92,
+   -54,
+   -94
+  ],
+  "ch_ant_bison_adult_walk_07": [
+   213,
+   216,
+   105,
+   89,
+   -52,
+   -89
+  ]
+ },
+ "frames": [
+  "ch_ant_bison_adult_a1_00",
+  "ch_ant_bison_adult_a1_01",
+  "ch_ant_bison_adult_a1_02",
+  "ch_ant_bison_adult_a1_03",
+  "ch_ant_bison_adult_a1_04",
+  "ch_ant_bison_adult_a1_05",
+  "ch_ant_bison_adult_a1_06",
+  "ch_ant_bison_adult_a1_07",
+  "ch_ant_bison_adult_a2_00",
+  "ch_ant_bison_adult_a2_01",
+  "ch_ant_bison_adult_a2_02",
+  "ch_ant_bison_adult_a2_03",
+  "ch_ant_bison_adult_a2_04",
+  "ch_ant_bison_adult_a2_05",
+  "ch_ant_bison_adult_a2_06",
+  "ch_ant_bison_adult_a2_07",
+  "ch_ant_bison_adult_down_00",
+  "ch_ant_bison_adult_down_01",
+  "ch_ant_bison_adult_down_02",
+  "ch_ant_bison_adult_down_03",
+  "ch_ant_bison_adult_down_04",
+  "ch_ant_bison_adult_el_00",
+  "ch_ant_bison_adult_el_01",
+  "ch_ant_bison_adult_el_02",
+  "ch_ant_bison_adult_el_03",
+  "ch_ant_bison_adult_el_04",
+  "ch_ant_bison_adult_el_05",
+  "ch_ant_bison_adult_el_06",
+  "ch_ant_bison_adult_el_07",
+  "ch_ant_bison_adult_hit_00",
+  "ch_ant_bison_adult_hit_01",
+  "ch_ant_bison_adult_hit_02",
+  "ch_ant_bison_adult_hit_03",
+  "ch_ant_bison_adult_idle_00",
+  "ch_ant_bison_adult_idle_01",
+  "ch_ant_bison_adult_idle_02",
+  "ch_ant_bison_adult_idle_03",
+  "ch_ant_bison_adult_ult_00",
+  "ch_ant_bison_adult_ult_01",
+  "ch_ant_bison_adult_ult_02",
+  "ch_ant_bison_adult_ult_03",
+  "ch_ant_bison_adult_ult_04",
+  "ch_ant_bison_adult_ult_05",
+  "ch_ant_bison_adult_ult_06",
+  "ch_ant_bison_adult_ult_07",
+  "ch_ant_bison_adult_ult_08",
+  "ch_ant_bison_adult_ult_09",
+  "ch_ant_bison_adult_ult_10",
+  "ch_ant_bison_adult_ult_11",
+  "ch_ant_bison_adult_ult_12",
+  "ch_ant_bison_adult_ult_13",
+  "ch_ant_bison_adult_ult_14",
+  "ch_ant_bison_adult_ult_15",
+  "ch_ant_bison_adult_walk_00",
+  "ch_ant_bison_adult_walk_01",
+  "ch_ant_bison_adult_walk_02",
+  "ch_ant_bison_adult_walk_03",
+  "ch_ant_bison_adult_walk_04",
+  "ch_ant_bison_adult_walk_05",
+  "ch_ant_bison_adult_walk_06",
+  "ch_ant_bison_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_bison_adult_idle_00",
+  "ch_ant_bison_adult_idle_01",
+  "ch_ant_bison_adult_idle_02",
+  "ch_ant_bison_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 24,
+   "attack": {
+    "frames": [
+     "ch_ant_bison_adult_a1_00",
+     "ch_ant_bison_adult_a1_01",
+     "ch_ant_bison_adult_a1_02",
+     "ch_ant_bison_adult_a1_03",
+     "ch_ant_bison_adult_a1_04",
+     "ch_ant_bison_adult_a1_05",
+     "ch_ant_bison_adult_a1_06",
+     "ch_ant_bison_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.291,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_bison_adult_a2_00",
+     "ch_ant_bison_adult_a2_01",
+     "ch_ant_bison_adult_a2_02",
+     "ch_ant_bison_adult_a2_03",
+     "ch_ant_bison_adult_a2_04",
+     "ch_ant_bison_adult_a2_05",
+     "ch_ant_bison_adult_a2_06",
+     "ch_ant_bison_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_bison_adult_down_00",
+     "ch_ant_bison_adult_down_01",
+     "ch_ant_bison_adult_down_02",
+     "ch_ant_bison_adult_down_03",
+     "ch_ant_bison_adult_down_04"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_bison_adult_el_00",
+     "ch_ant_bison_adult_el_01",
+     "ch_ant_bison_adult_el_02",
+     "ch_ant_bison_adult_el_03",
+     "ch_ant_bison_adult_el_04",
+     "ch_ant_bison_adult_el_05",
+     "ch_ant_bison_adult_el_06",
+     "ch_ant_bison_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_bison_adult_hit_00",
+     "ch_ant_bison_adult_hit_01",
+     "ch_ant_bison_adult_hit_02",
+     "ch_ant_bison_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_bison_adult_idle_00",
+     "ch_ant_bison_adult_idle_01",
+     "ch_ant_bison_adult_idle_02",
+     "ch_ant_bison_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_bison_adult_ult_00",
+     "ch_ant_bison_adult_ult_01",
+     "ch_ant_bison_adult_ult_02",
+     "ch_ant_bison_adult_ult_03",
+     "ch_ant_bison_adult_ult_04",
+     "ch_ant_bison_adult_ult_05",
+     "ch_ant_bison_adult_ult_06",
+     "ch_ant_bison_adult_ult_07",
+     "ch_ant_bison_adult_ult_08",
+     "ch_ant_bison_adult_ult_09",
+     "ch_ant_bison_adult_ult_10",
+     "ch_ant_bison_adult_ult_11",
+     "ch_ant_bison_adult_ult_12",
+     "ch_ant_bison_adult_ult_13",
+     "ch_ant_bison_adult_ult_14",
+     "ch_ant_bison_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_bison_adult_walk_00",
+     "ch_ant_bison_adult_walk_01",
+     "ch_ant_bison_adult_walk_02",
+     "ch_ant_bison_adult_walk_03",
+     "ch_ant_bison_adult_walk_04",
+     "ch_ant_bison_adult_walk_05",
+     "ch_ant_bison_adult_walk_06",
+     "ch_ant_bison_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_bison_adult_down_00",
+     "ch_ant_bison_adult_down_01",
+     "ch_ant_bison_adult_down_02",
+     "ch_ant_bison_adult_down_03",
+     "ch_ant_bison_adult_down_04",
+     "ch_ant_bison_adult_down_03",
+     "ch_ant_bison_adult_down_02",
+     "ch_ant_bison_adult_down_01",
+     "ch_ant_bison_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_bison"
+}

@@ -1,0 +1,864 @@
+{
+ "note": "ch_bear_eagle 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_bear_eagle",
+ "sheet": "dot-m-auto_bear_eagle",
+ "file": "assets/dotm/auto_bear_eagle.png",
+ "frameW": 130,
+ "frameH": 149,
+ "foot": 115,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#080304",
+  "#140b0d",
+  "#291a1f",
+  "#3c2d2f",
+  "#4d2a23",
+  "#583c38",
+  "#7b4111",
+  "#807c7c",
+  "#a5a9a9",
+  "#afb8ba",
+  "#b27334",
+  "#cbc8c1",
+  "#d79238",
+  "#ebece7",
+  "#efbd47",
+  "#f0a82c"
+ ],
+ "rects": {
+  "ch_bear_eagle_adult_a1_00": [
+   1864,
+   117,
+   92,
+   79,
+   -46,
+   -79
+  ],
+  "ch_bear_eagle_adult_a1_01": [
+   185,
+   201,
+   92,
+   78,
+   -46,
+   -78
+  ],
+  "ch_bear_eagle_adult_a1_02": [
+   1668,
+   0,
+   88,
+   85,
+   -45,
+   -96
+  ],
+  "ch_bear_eagle_adult_a1_03": [
+   1380,
+   0,
+   87,
+   97,
+   -47,
+   -116
+  ],
+  "ch_bear_eagle_adult_a1_04": [
+   1757,
+   0,
+   94,
+   85,
+   -49,
+   -95
+  ],
+  "ch_bear_eagle_adult_a1_05": [
+   0,
+   117,
+   93,
+   83,
+   -47,
+   -83
+  ],
+  "ch_bear_eagle_adult_a1_06": [
+   851,
+   117,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_bear_eagle_adult_a1_07": [
+   943,
+   117,
+   91,
+   81,
+   -46,
+   -81
+  ],
+  "ch_bear_eagle_adult_a2_00": [
+   278,
+   201,
+   90,
+   78,
+   -44,
+   -78
+  ],
+  "ch_bear_eagle_adult_a2_01": [
+   1852,
+   0,
+   91,
+   85,
+   -46,
+   -86
+  ],
+  "ch_bear_eagle_adult_a2_02": [
+   981,
+   0,
+   94,
+   101,
+   -55,
+   -102
+  ],
+  "ch_bear_eagle_adult_a2_03": [
+   576,
+   0,
+   87,
+   109,
+   -45,
+   -110
+  ],
+  "ch_bear_eagle_adult_a2_04": [
+   97,
+   0,
+   87,
+   115,
+   -46,
+   -116
+  ],
+  "ch_bear_eagle_adult_a2_05": [
+   283,
+   0,
+   87,
+   113,
+   -47,
+   -114
+  ],
+  "ch_bear_eagle_adult_a2_06": [
+   280,
+   117,
+   98,
+   82,
+   -52,
+   -83
+  ],
+  "ch_bear_eagle_adult_a2_07": [
+   1586,
+   117,
+   90,
+   80,
+   -44,
+   -80
+  ],
+  "ch_bear_eagle_adult_down_00": [
+   0,
+   201,
+   92,
+   79,
+   -44,
+   -80
+  ],
+  "ch_bear_eagle_adult_down_01": [
+   563,
+   201,
+   92,
+   77,
+   -43,
+   -78
+  ],
+  "ch_bear_eagle_adult_down_02": [
+   656,
+   201,
+   95,
+   77,
+   -42,
+   -77
+  ],
+  "ch_bear_eagle_adult_down_03": [
+   1618,
+   201,
+   99,
+   60,
+   -45,
+   -60
+  ],
+  "ch_bear_eagle_adult_down_04": [
+   1718,
+   201,
+   108,
+   50,
+   -51,
+   -51
+  ],
+  "ch_bear_eagle_adult_down_05": [
+   1827,
+   201,
+   114,
+   43,
+   -57,
+   -42
+  ],
+  "ch_bear_eagle_adult_el_00": [
+   1944,
+   0,
+   95,
+   84,
+   -49,
+   -84
+  ],
+  "ch_bear_eagle_adult_el_01": [
+   379,
+   117,
+   105,
+   82,
+   -55,
+   -82
+  ],
+  "ch_bear_eagle_adult_el_02": [
+   371,
+   0,
+   107,
+   112,
+   -55,
+   -112
+  ],
+  "ch_bear_eagle_adult_el_03": [
+   185,
+   0,
+   97,
+   115,
+   -44,
+   -115
+  ],
+  "ch_bear_eagle_adult_el_04": [
+   0,
+   0,
+   96,
+   116,
+   -43,
+   -116
+  ],
+  "ch_bear_eagle_adult_el_05": [
+   479,
+   0,
+   96,
+   112,
+   -47,
+   -112
+  ],
+  "ch_bear_eagle_adult_el_06": [
+   369,
+   201,
+   99,
+   78,
+   -49,
+   -78
+  ],
+  "ch_bear_eagle_adult_el_07": [
+   1677,
+   117,
+   93,
+   80,
+   -45,
+   -80
+  ],
+  "ch_bear_eagle_adult_hit_00": [
+   469,
+   201,
+   93,
+   78,
+   -47,
+   -78
+  ],
+  "ch_bear_eagle_adult_hit_01": [
+   944,
+   201,
+   96,
+   75,
+   -50,
+   -75
+  ],
+  "ch_bear_eagle_adult_hit_02": [
+   1041,
+   201,
+   97,
+   75,
+   -51,
+   -75
+  ],
+  "ch_bear_eagle_adult_hit_03": [
+   752,
+   201,
+   97,
+   77,
+   -51,
+   -77
+  ],
+  "ch_bear_eagle_adult_idle_00": [
+   1035,
+   117,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_bear_eagle_adult_idle_01": [
+   93,
+   201,
+   91,
+   79,
+   -45,
+   -79
+  ],
+  "ch_bear_eagle_adult_idle_02": [
+   1127,
+   117,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_bear_eagle_adult_idle_03": [
+   485,
+   117,
+   91,
+   82,
+   -45,
+   -82
+  ],
+  "ch_bear_eagle_adult_ult_00": [
+   850,
+   201,
+   93,
+   76,
+   -29,
+   -44
+  ],
+  "ch_bear_eagle_adult_ult_01": [
+   1327,
+   201,
+   94,
+   71,
+   -28,
+   -39
+  ],
+  "ch_bear_eagle_adult_ult_02": [
+   1219,
+   117,
+   89,
+   81,
+   -29,
+   -50
+  ],
+  "ch_bear_eagle_adult_ult_03": [
+   664,
+   0,
+   84,
+   109,
+   -27,
+   -87
+  ],
+  "ch_bear_eagle_adult_ult_04": [
+   867,
+   0,
+   113,
+   104,
+   -42,
+   -91
+  ],
+  "ch_bear_eagle_adult_ult_05": [
+   1268,
+   0,
+   111,
+   99,
+   -43,
+   -95
+  ],
+  "ch_bear_eagle_adult_ult_06": [
+   1076,
+   0,
+   107,
+   100,
+   -37,
+   -101
+  ],
+  "ch_bear_eagle_adult_ult_07": [
+   749,
+   0,
+   117,
+   105,
+   -44,
+   -104
+  ],
+  "ch_bear_eagle_adult_ult_08": [
+   1468,
+   0,
+   110,
+   96,
+   -39,
+   -82
+  ],
+  "ch_bear_eagle_adult_ult_09": [
+   1422,
+   201,
+   97,
+   68,
+   -29,
+   -36
+  ],
+  "ch_bear_eagle_adult_ult_10": [
+   1520,
+   201,
+   97,
+   67,
+   -27,
+   -35
+  ],
+  "ch_bear_eagle_adult_ult_11": [
+   1232,
+   201,
+   94,
+   72,
+   -26,
+   -40
+  ],
+  "ch_bear_eagle_adult_ult_12": [
+   1139,
+   201,
+   92,
+   74,
+   -27,
+   -42
+  ],
+  "ch_bear_eagle_adult_ult_13": [
+   577,
+   117,
+   89,
+   82,
+   -29,
+   -50
+  ],
+  "ch_bear_eagle_adult_ult_14": [
+   1579,
+   0,
+   88,
+   90,
+   -30,
+   -59
+  ],
+  "ch_bear_eagle_adult_ult_15": [
+   1184,
+   0,
+   83,
+   100,
+   -30,
+   -69
+  ],
+  "ch_bear_eagle_adult_walk_00": [
+   667,
+   117,
+   91,
+   82,
+   -45,
+   -82
+  ],
+  "ch_bear_eagle_adult_walk_01": [
+   1309,
+   117,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_bear_eagle_adult_walk_02": [
+   1771,
+   117,
+   92,
+   80,
+   -46,
+   -82
+  ],
+  "ch_bear_eagle_adult_walk_03": [
+   94,
+   117,
+   92,
+   83,
+   -46,
+   -83
+  ],
+  "ch_bear_eagle_adult_walk_04": [
+   187,
+   117,
+   92,
+   83,
+   -46,
+   -83
+  ],
+  "ch_bear_eagle_adult_walk_05": [
+   1401,
+   117,
+   92,
+   81,
+   -46,
+   -81
+  ],
+  "ch_bear_eagle_adult_walk_06": [
+   1494,
+   117,
+   91,
+   81,
+   -45,
+   -81
+  ],
+  "ch_bear_eagle_adult_walk_07": [
+   759,
+   117,
+   91,
+   82,
+   -45,
+   -82
+  ]
+ },
+ "frames": [
+  "ch_bear_eagle_adult_a1_00",
+  "ch_bear_eagle_adult_a1_01",
+  "ch_bear_eagle_adult_a1_02",
+  "ch_bear_eagle_adult_a1_03",
+  "ch_bear_eagle_adult_a1_04",
+  "ch_bear_eagle_adult_a1_05",
+  "ch_bear_eagle_adult_a1_06",
+  "ch_bear_eagle_adult_a1_07",
+  "ch_bear_eagle_adult_a2_00",
+  "ch_bear_eagle_adult_a2_01",
+  "ch_bear_eagle_adult_a2_02",
+  "ch_bear_eagle_adult_a2_03",
+  "ch_bear_eagle_adult_a2_04",
+  "ch_bear_eagle_adult_a2_05",
+  "ch_bear_eagle_adult_a2_06",
+  "ch_bear_eagle_adult_a2_07",
+  "ch_bear_eagle_adult_down_00",
+  "ch_bear_eagle_adult_down_01",
+  "ch_bear_eagle_adult_down_02",
+  "ch_bear_eagle_adult_down_03",
+  "ch_bear_eagle_adult_down_04",
+  "ch_bear_eagle_adult_down_05",
+  "ch_bear_eagle_adult_el_00",
+  "ch_bear_eagle_adult_el_01",
+  "ch_bear_eagle_adult_el_02",
+  "ch_bear_eagle_adult_el_03",
+  "ch_bear_eagle_adult_el_04",
+  "ch_bear_eagle_adult_el_05",
+  "ch_bear_eagle_adult_el_06",
+  "ch_bear_eagle_adult_el_07",
+  "ch_bear_eagle_adult_hit_00",
+  "ch_bear_eagle_adult_hit_01",
+  "ch_bear_eagle_adult_hit_02",
+  "ch_bear_eagle_adult_hit_03",
+  "ch_bear_eagle_adult_idle_00",
+  "ch_bear_eagle_adult_idle_01",
+  "ch_bear_eagle_adult_idle_02",
+  "ch_bear_eagle_adult_idle_03",
+  "ch_bear_eagle_adult_ult_00",
+  "ch_bear_eagle_adult_ult_01",
+  "ch_bear_eagle_adult_ult_02",
+  "ch_bear_eagle_adult_ult_03",
+  "ch_bear_eagle_adult_ult_04",
+  "ch_bear_eagle_adult_ult_05",
+  "ch_bear_eagle_adult_ult_06",
+  "ch_bear_eagle_adult_ult_07",
+  "ch_bear_eagle_adult_ult_08",
+  "ch_bear_eagle_adult_ult_09",
+  "ch_bear_eagle_adult_ult_10",
+  "ch_bear_eagle_adult_ult_11",
+  "ch_bear_eagle_adult_ult_12",
+  "ch_bear_eagle_adult_ult_13",
+  "ch_bear_eagle_adult_ult_14",
+  "ch_bear_eagle_adult_ult_15",
+  "ch_bear_eagle_adult_walk_00",
+  "ch_bear_eagle_adult_walk_01",
+  "ch_bear_eagle_adult_walk_02",
+  "ch_bear_eagle_adult_walk_03",
+  "ch_bear_eagle_adult_walk_04",
+  "ch_bear_eagle_adult_walk_05",
+  "ch_bear_eagle_adult_walk_06",
+  "ch_bear_eagle_adult_walk_07"
+ ],
+ "standing": [
+  "ch_bear_eagle_adult_idle_00",
+  "ch_bear_eagle_adult_idle_01",
+  "ch_bear_eagle_adult_idle_02",
+  "ch_bear_eagle_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 34,
+   "attack": {
+    "frames": [
+     "ch_bear_eagle_adult_a1_00",
+     "ch_bear_eagle_adult_a1_01",
+     "ch_bear_eagle_adult_a1_02",
+     "ch_bear_eagle_adult_a1_03",
+     "ch_bear_eagle_adult_a1_04",
+     "ch_bear_eagle_adult_a1_05",
+     "ch_bear_eagle_adult_a1_06",
+     "ch_bear_eagle_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_bear_eagle_adult_a2_00",
+     "ch_bear_eagle_adult_a2_01",
+     "ch_bear_eagle_adult_a2_02",
+     "ch_bear_eagle_adult_a2_03",
+     "ch_bear_eagle_adult_a2_04",
+     "ch_bear_eagle_adult_a2_05",
+     "ch_bear_eagle_adult_a2_06",
+     "ch_bear_eagle_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_bear_eagle_adult_down_00",
+     "ch_bear_eagle_adult_down_01",
+     "ch_bear_eagle_adult_down_02",
+     "ch_bear_eagle_adult_down_03",
+     "ch_bear_eagle_adult_down_04",
+     "ch_bear_eagle_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_bear_eagle_adult_el_00",
+     "ch_bear_eagle_adult_el_01",
+     "ch_bear_eagle_adult_el_02",
+     "ch_bear_eagle_adult_el_03",
+     "ch_bear_eagle_adult_el_04",
+     "ch_bear_eagle_adult_el_05",
+     "ch_bear_eagle_adult_el_06",
+     "ch_bear_eagle_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.311,
+      "cast"
+     ],
+     [
+      0.321,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_bear_eagle_adult_hit_00",
+     "ch_bear_eagle_adult_hit_01",
+     "ch_bear_eagle_adult_hit_02",
+     "ch_bear_eagle_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_bear_eagle_adult_idle_00",
+     "ch_bear_eagle_adult_idle_01",
+     "ch_bear_eagle_adult_idle_02",
+     "ch_bear_eagle_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_bear_eagle_adult_ult_00",
+     "ch_bear_eagle_adult_ult_01",
+     "ch_bear_eagle_adult_ult_02",
+     "ch_bear_eagle_adult_ult_03",
+     "ch_bear_eagle_adult_ult_04",
+     "ch_bear_eagle_adult_ult_05",
+     "ch_bear_eagle_adult_ult_06",
+     "ch_bear_eagle_adult_ult_07",
+     "ch_bear_eagle_adult_ult_08",
+     "ch_bear_eagle_adult_ult_09",
+     "ch_bear_eagle_adult_ult_10",
+     "ch_bear_eagle_adult_ult_11",
+     "ch_bear_eagle_adult_ult_12",
+     "ch_bear_eagle_adult_ult_13",
+     "ch_bear_eagle_adult_ult_14",
+     "ch_bear_eagle_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_bear_eagle_adult_walk_00",
+     "ch_bear_eagle_adult_walk_01",
+     "ch_bear_eagle_adult_walk_02",
+     "ch_bear_eagle_adult_walk_03",
+     "ch_bear_eagle_adult_walk_04",
+     "ch_bear_eagle_adult_walk_05",
+     "ch_bear_eagle_adult_walk_06",
+     "ch_bear_eagle_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_bear_eagle_adult_down_00",
+     "ch_bear_eagle_adult_down_01",
+     "ch_bear_eagle_adult_down_02",
+     "ch_bear_eagle_adult_down_03",
+     "ch_bear_eagle_adult_down_04",
+     "ch_bear_eagle_adult_down_05",
+     "ch_bear_eagle_adult_down_04",
+     "ch_bear_eagle_adult_down_03",
+     "ch_bear_eagle_adult_down_02",
+     "ch_bear_eagle_adult_down_01",
+     "ch_bear_eagle_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "bear_eagle"
+}

@@ -3,8 +3,8 @@
  "species": "auto_rabbit_tiger",
  "sheet": "dot-m-auto_rabbit_tiger",
  "file": "assets/dotm/auto_rabbit_tiger.png",
- "frameW": 100,
- "frameH": 116,
+ "frameW": 121,
+ "frameH": 147,
  "foot": 114,
  "cols": 1,
  "anchorX": 51,
@@ -28,15 +28,15 @@
  ],
  "rects": {
   "ch_rabbit_tiger_adult_a1_00": [
-   1160,
-   111,
+   179,
+   221,
    92,
    80,
    -46,
    -80
   ],
   "ch_rabbit_tiger_adult_a1_01": [
-   1000,
+   1634,
    0,
    92,
    92,
@@ -44,7 +44,7 @@
    -92
   ],
   "ch_rabbit_tiger_adult_a1_02": [
-   360,
+   909,
    0,
    91,
    100,
@@ -52,7 +52,7 @@
    -101
   ],
   "ch_rabbit_tiger_adult_a1_03": [
-   88,
+   463,
    0,
    86,
    107,
@@ -60,7 +60,7 @@
    -115
   ],
   "ch_rabbit_tiger_adult_a1_04": [
-   452,
+   1001,
    0,
    87,
    99,
@@ -68,31 +68,31 @@
    -111
   ],
   "ch_rabbit_tiger_adult_a1_05": [
-   1276,
    0,
+   131,
    88,
    89,
    -46,
    -102
   ],
   "ch_rabbit_tiger_adult_a1_06": [
-   267,
-   111,
+   1251,
+   131,
    89,
    83,
    -45,
    -87
   ],
   "ch_rabbit_tiger_adult_a1_07": [
-   802,
-   111,
+   1786,
+   131,
    88,
    81,
    -44,
    -81
   ],
   "ch_rabbit_tiger_adult_a2_00": [
-   1184,
+   1818,
    0,
    91,
    90,
@@ -100,7 +100,7 @@
    -91
   ],
   "ch_rabbit_tiger_adult_a2_01": [
-   540,
+   1089,
    0,
    91,
    99,
@@ -108,7 +108,7 @@
    -104
   ],
   "ch_rabbit_tiger_adult_a2_02": [
-   267,
+   816,
    0,
    92,
    101,
@@ -116,7 +116,7 @@
    -114
   ],
   "ch_rabbit_tiger_adult_a2_03": [
-   721,
+   1355,
    0,
    93,
    98,
@@ -124,7 +124,7 @@
    -114
   ],
   "ch_rabbit_tiger_adult_a2_04": [
-   815,
+   1449,
    0,
    93,
    97,
@@ -132,7 +132,7 @@
    -109
   ],
   "ch_rabbit_tiger_adult_a2_05": [
-   1093,
+   1727,
    0,
    90,
    91,
@@ -140,79 +140,79 @@
    -99
   ],
   "ch_rabbit_tiger_adult_a2_06": [
-   1634,
-   0,
+   627,
+   131,
    89,
    85,
    -44,
    -86
   ],
   "ch_rabbit_tiger_adult_a2_07": [
-   891,
-   111,
+   1875,
+   131,
    89,
    81,
    -44,
    -81
   ],
   "ch_rabbit_tiger_adult_down_00": [
-   713,
-   111,
+   1697,
+   131,
    88,
    82,
    -42,
    -82
   ],
   "ch_rabbit_tiger_adult_down_01": [
-   1520,
-   111,
+   720,
+   221,
    88,
    76,
    -40,
    -76
   ],
   "ch_rabbit_tiger_adult_down_02": [
-   1789,
-   111,
+   1170,
+   221,
    91,
    66,
    -43,
    -66
   ],
   "ch_rabbit_tiger_adult_down_03": [
-   0,
-   196,
+   1363,
+   221,
    98,
    59,
    -50,
    -59
   ],
   "ch_rabbit_tiger_adult_down_04": [
-   1881,
-   111,
+   1262,
+   221,
    100,
    60,
    -51,
    -60
   ],
   "ch_rabbit_tiger_adult_down_05": [
-   99,
-   196,
+   1462,
+   221,
    100,
    56,
    -51,
    -56
   ],
   "ch_rabbit_tiger_adult_el_00": [
-   1365,
-   0,
+   270,
+   131,
    90,
    86,
    -46,
    -87
   ],
   "ch_rabbit_tiger_adult_el_01": [
-   909,
+   1543,
    0,
    90,
    95,
@@ -220,7 +220,7 @@
    -96
   ],
   "ch_rabbit_tiger_adult_el_02": [
-   175,
+   640,
    0,
    91,
    104,
@@ -228,7 +228,7 @@
    -105
   ],
   "ch_rabbit_tiger_adult_el_03": [
-   0,
+   375,
    0,
    87,
    110,
@@ -236,7 +236,7 @@
    -111
   ],
   "ch_rabbit_tiger_adult_el_04": [
-   632,
+   1181,
    0,
    88,
    99,
@@ -244,152 +244,280 @@
    -100
   ],
   "ch_rabbit_tiger_adult_el_05": [
-   1724,
-   0,
+   717,
+   131,
    88,
    85,
    -44,
    -85
   ],
   "ch_rabbit_tiger_adult_el_06": [
-   1253,
-   111,
+   272,
+   221,
    87,
    80,
    -42,
    -80
   ],
   "ch_rabbit_tiger_adult_el_07": [
-   1432,
-   111,
+   632,
+   221,
    87,
    77,
    -42,
    -77
   ],
   "ch_rabbit_tiger_adult_hit_00": [
-   1341,
-   111,
+   541,
+   221,
    90,
    78,
    -44,
    -78
   ],
   "ch_rabbit_tiger_adult_hit_01": [
-   1609,
-   111,
+   900,
+   221,
    89,
    75,
    -42,
    -75
   ],
   "ch_rabbit_tiger_adult_hit_02": [
-   1699,
-   111,
+   990,
+   221,
    89,
    74,
    -42,
    -77
   ],
   "ch_rabbit_tiger_adult_hit_03": [
-   981,
-   111,
+   0,
+   221,
    89,
    81,
    -44,
    -82
   ],
   "ch_rabbit_tiger_adult_idle_00": [
-   1813,
-   0,
+   806,
+   131,
    88,
    85,
    -44,
    -85
   ],
   "ch_rabbit_tiger_adult_idle_01": [
-   1456,
-   0,
+   361,
+   131,
    88,
    86,
    -44,
    -86
   ],
   "ch_rabbit_tiger_adult_idle_02": [
-   1545,
-   0,
+   450,
+   131,
    88,
    86,
    -44,
    -86
   ],
   "ch_rabbit_tiger_adult_idle_03": [
-   1902,
-   0,
+   895,
+   131,
    88,
    84,
    -44,
    -84
   ],
-  "ch_rabbit_tiger_adult_walk_00": [
+  "ch_rabbit_tiger_adult_ult_00": [
+   1910,
    0,
-   111,
+   86,
+   90,
+   -29,
+   -59
+  ],
+  "ch_rabbit_tiger_adult_ult_01": [
+   1270,
+   0,
+   84,
+   99,
+   -31,
+   -68
+  ],
+  "ch_rabbit_tiger_adult_ult_02": [
+   297,
+   0,
+   77,
+   116,
+   -32,
+   -85
+  ],
+  "ch_rabbit_tiger_adult_ult_03": [
+   73,
+   0,
+   70,
+   129,
+   -32,
+   -99
+  ],
+  "ch_rabbit_tiger_adult_ult_04": [
+   144,
+   0,
+   68,
+   128,
+   -30,
+   -102
+  ],
+  "ch_rabbit_tiger_adult_ult_05": [
+   0,
+   0,
+   72,
+   130,
+   -27,
+   -114
+  ],
+  "ch_rabbit_tiger_adult_ult_06": [
+   213,
+   0,
+   83,
+   123,
+   -28,
+   -115
+  ],
+  "ch_rabbit_tiger_adult_ult_07": [
+   550,
+   0,
+   89,
+   107,
+   -29,
+   -100
+  ],
+  "ch_rabbit_tiger_adult_ult_08": [
+   89,
+   131,
+   91,
+   89,
+   -29,
+   -91
+  ],
+  "ch_rabbit_tiger_adult_ult_09": [
+   539,
+   131,
+   87,
+   86,
+   -23,
+   -74
+  ],
+  "ch_rabbit_tiger_adult_ult_10": [
+   360,
+   221,
+   90,
+   80,
+   -20,
+   -49
+  ],
+  "ch_rabbit_tiger_adult_ult_11": [
+   1080,
+   221,
+   89,
+   71,
+   -21,
+   -40
+  ],
+  "ch_rabbit_tiger_adult_ult_12": [
+   809,
+   221,
+   90,
+   76,
+   -24,
+   -45
+  ],
+  "ch_rabbit_tiger_adult_ult_13": [
+   451,
+   221,
+   89,
+   80,
+   -27,
+   -49
+  ],
+  "ch_rabbit_tiger_adult_ult_14": [
+   181,
+   131,
+   88,
+   87,
+   -29,
+   -56
+  ],
+  "ch_rabbit_tiger_adult_ult_15": [
+   732,
+   0,
+   83,
+   104,
+   -31,
+   -73
+  ],
+  "ch_rabbit_tiger_adult_walk_00": [
+   984,
+   131,
    88,
    84,
    -44,
    -84
   ],
   "ch_rabbit_tiger_adult_walk_01": [
-   357,
-   111,
+   1341,
+   131,
    88,
    83,
    -44,
    -83
   ],
   "ch_rabbit_tiger_adult_walk_02": [
-   446,
-   111,
+   1430,
+   131,
    88,
    83,
    -44,
    -83
   ],
   "ch_rabbit_tiger_adult_walk_03": [
-   1071,
-   111,
+   90,
+   221,
    88,
    81,
    -44,
    -84
   ],
   "ch_rabbit_tiger_adult_walk_04": [
-   89,
-   111,
+   1073,
+   131,
    88,
    84,
    -44,
    -84
   ],
   "ch_rabbit_tiger_adult_walk_05": [
-   535,
-   111,
+   1519,
+   131,
    88,
    83,
    -44,
    -83
   ],
   "ch_rabbit_tiger_adult_walk_06": [
-   624,
-   111,
+   1608,
+   131,
    88,
    83,
    -44,
    -83
   ],
   "ch_rabbit_tiger_adult_walk_07": [
-   178,
-   111,
+   1162,
+   131,
    88,
    84,
    -44,
@@ -435,6 +563,22 @@
   "ch_rabbit_tiger_adult_idle_01",
   "ch_rabbit_tiger_adult_idle_02",
   "ch_rabbit_tiger_adult_idle_03",
+  "ch_rabbit_tiger_adult_ult_00",
+  "ch_rabbit_tiger_adult_ult_01",
+  "ch_rabbit_tiger_adult_ult_02",
+  "ch_rabbit_tiger_adult_ult_03",
+  "ch_rabbit_tiger_adult_ult_04",
+  "ch_rabbit_tiger_adult_ult_05",
+  "ch_rabbit_tiger_adult_ult_06",
+  "ch_rabbit_tiger_adult_ult_07",
+  "ch_rabbit_tiger_adult_ult_08",
+  "ch_rabbit_tiger_adult_ult_09",
+  "ch_rabbit_tiger_adult_ult_10",
+  "ch_rabbit_tiger_adult_ult_11",
+  "ch_rabbit_tiger_adult_ult_12",
+  "ch_rabbit_tiger_adult_ult_13",
+  "ch_rabbit_tiger_adult_ult_14",
+  "ch_rabbit_tiger_adult_ult_15",
   "ch_rabbit_tiger_adult_walk_00",
   "ch_rabbit_tiger_adult_walk_01",
   "ch_rabbit_tiger_adult_walk_02",
@@ -605,6 +749,58 @@
     ],
     "loop": true
    },
+   "ult": {
+    "frames": [
+     "ch_rabbit_tiger_adult_ult_00",
+     "ch_rabbit_tiger_adult_ult_01",
+     "ch_rabbit_tiger_adult_ult_02",
+     "ch_rabbit_tiger_adult_ult_03",
+     "ch_rabbit_tiger_adult_ult_04",
+     "ch_rabbit_tiger_adult_ult_05",
+     "ch_rabbit_tiger_adult_ult_06",
+     "ch_rabbit_tiger_adult_ult_07",
+     "ch_rabbit_tiger_adult_ult_08",
+     "ch_rabbit_tiger_adult_ult_09",
+     "ch_rabbit_tiger_adult_ult_10",
+     "ch_rabbit_tiger_adult_ult_11",
+     "ch_rabbit_tiger_adult_ult_12",
+     "ch_rabbit_tiger_adult_ult_13",
+     "ch_rabbit_tiger_adult_ult_14",
+     "ch_rabbit_tiger_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 10,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.689,
+      "cast"
+     ],
+     [
+      0.699,
+      "hit"
+     ]
+    ]
+   },
    "move": {
     "frames": [
      "ch_rabbit_tiger_adult_walk_00",
@@ -627,6 +823,34 @@
      0.085
     ],
     "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_rabbit_tiger_adult_down_00",
+     "ch_rabbit_tiger_adult_down_01",
+     "ch_rabbit_tiger_adult_down_02",
+     "ch_rabbit_tiger_adult_down_03",
+     "ch_rabbit_tiger_adult_down_04",
+     "ch_rabbit_tiger_adult_down_05",
+     "ch_rabbit_tiger_adult_down_04",
+     "ch_rabbit_tiger_adult_down_03",
+     "ch_rabbit_tiger_adult_down_02",
+     "ch_rabbit_tiger_adult_down_01",
+     "ch_rabbit_tiger_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
    }
   }
  },

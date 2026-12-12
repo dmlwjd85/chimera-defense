@@ -1,0 +1,58 @@
+{
+ "species": "ch_dog_grasshopper",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 15.9,
+   "foot±": 2
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 19.3,
+   "foot±": 2
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 29.5,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 29.5,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 3.4,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 21.6,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 5.7,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   290
+  ],
+  "box": [
+   116,
+   148
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 593920
+ }
+}

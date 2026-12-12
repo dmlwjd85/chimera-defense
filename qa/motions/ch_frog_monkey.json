@@ -1,0 +1,58 @@
+{
+ "species": "ch_frog_monkey",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 35.8,
+   "foot±": 27
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 43.3,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 52.2,
+   "foot±": 1
+  },
+  "adult_hit": {
+   "n": 3,
+   "max|h%|": 10.4,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.5,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 14,
+   "max|h%|": 68.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   252
+  ],
+  "box": [
+   112,
+   146
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 516096
+ }
+}

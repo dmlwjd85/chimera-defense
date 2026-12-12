@@ -4,14 +4,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadData, loadRaw } from './helpers.js';
 import { buildData } from '../src/logic/data.js';
-import { createGauntlet, autoRun } from '../src/logic/gauntlet.js';
+import { createGauntlet, autoRun, balanceDefaults, gcfg } from '../src/logic/gauntlet.js';
 
 const BASE = loadData();
 // formation(배치·역할 보너스, 2026-11-29)은 이 비교와 상관없으니 끈 채로: 'raid.json이 비면 raid 도입 전과 같다'만 확인
 // 2026-12-06 모든 동물 필살기(allUlt)도 예전 결과와 견줄 때는 끔
 // 2026-12-11 성장 배수·종 차이 줄이기도 예전 값으로(지문은 그 전 숫자로 찍음)
 const OLD_STAGE = { young: { damage: 1.0, hold: 1.0, status: 1.0 }, teen: { damage: 1.4, hold: 1.25, status: 1.1 }, adult: { damage: 1.8, hold: 1.5, status: 1.25 }, spirit: { damage: 3.2, hold: 2.0, status: 1.5 } };
-const noAll = (r) => ({ ...r, config: { ...r.config, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45 }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
+// 기존 지문과 비교할 때만 당시의 종별 배율과 피해·체력 단위를 복원한다.
+const oldBalance = { ...balanceDefaults(), stage: {}, dealer: {}, enemyHp: 1, bossHp: 1, openingHp: 1,
+  openingBossHp: 1, enemyAttack: 1, tankDefense: 0, clashHit: 1, clashUlt: 1, fixedSkill: 1, bonusKnee: null };
+const oldTune = gcfg(BASE).speciesTune;
+const oldDamage = { bear: [0.64], bison: [0.72], dog: [0.55], ant: [0.85,20], frog: [1.25,15],
+  bighorn: [1.15], tiger: [0.7,8], wolf: [1.36,5], eagle: [1.33,15], crow: [0.78,-10], fox: [1.8,50],
+  monkey: [4.5,35], rabbit: [1,10], rooster: [0.7], grasshopper: [1.5] };
+for (const [id, [mul, dmg = 0]] of Object.entries(oldDamage)) Object.assign(oldTune[id], { mul, dmg });
+const noAll = (r) => ({ ...r, config: { ...r.config, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45 }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), balance: oldBalance, speciesTune: oldTune, allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
 const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {

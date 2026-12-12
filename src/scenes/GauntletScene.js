@@ -1,3 +1,4 @@
+import { areaFx } from './areaFx.js';
 import { clearSkippedLesson } from '../logic/tutorialReward.js';
 // 연전 화면(2026-11-26): 다키스트 던전 + 유니콘 오버로드 느낌.
 // 교전 = 양쪽 앞줄·뒷줄이 마주 서서 실시간 자동 전투. 행동 게이지(파란 줄)가 차면 한 마리씩 앞으로 튀어나와 침.
@@ -2042,6 +2043,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
       case 'bossWarn': this.bossWarnFx(ev); if (this.time.now > (this.bossVoCd ?? 0)) { if (this.bossVo(ev.eid, 'ult')) this.bossVoCd = this.time.now + 25000; } break;   // 필살기 외침: 25초에 한 번
       case 'bossSlam': {
+        areaFx(this, { shape: 'lane', ids: ev.hits.map(h => h.uid) }, this.uViews);
         this.warnUi?.forEach((o) => o.destroy()); this.warnUi = null;
         { const e = s.enemies.find((x) => x.eid === ev.eid), bv = this.eViews.get(ev.eid);
           const tg = (ev.hits ?? []).map((h) => this.uViews.get(h.uid)).filter(Boolean).map((v) => ({ x: v.c.x, y: v.c.y, d: v.c.depth }));
@@ -2952,6 +2954,7 @@ export default class GauntletScene extends Phaser.Scene {
     for (const h of ev.hits ?? []) { const eS = s.enemies.find((e) => e.eid === h.eid), hv = this.eViews.get(h.eid); if (hv && !hv.dying && (!eS || eS.hp <= 0)) hv.holdDeath = this.time.now + 2000; }
     const fxCtx = () => ({ at: [v.c.x, v.c.y], targets: (ev.hits ?? []).map((h) => this.eViews.get(h.eid)).filter((t) => t?.c?.scene).map((t) => [t.c.x, t.c.y]), allies: [...this.uViews.values()].filter((a) => a.c?.scene).map((a) => [a.c.x, a.c.y]) });
     const impact = () => {
+      areaFx(this, ev.area);
       // 숫자·체력바·연결은 체력 장부에서(뜨는 숫자 = 실제 줄어든 체력). 신화급·키메라 기술은 속성 색 큰 숫자 모양
       this.clar?.release(ev.seq, plan && plan.tier !== 'normal' && plan.move !== 'el' ? { plan } : null);
       // 손맛 1단계(2026-12-02): 맞는 반응 3단계 — 약하게(살짝 밀림·하얗게) · 세게(크게 밀림·먼지·멈칫) · 쓰러뜨림(튕겨 나감·길게 멈칫)
@@ -3191,7 +3194,11 @@ export default class GauntletScene extends Phaser.Scene {
     this.slow = 0.5;
     // 새 마법 화면(spellfx.js): 시전 → 비행 → 타격. 처리되면 아래 예전 간단 연출은 건너뜀(실패하면 예전 연출로)
     if (!this.spellfx) this.spellfx = new SpellFX(this);
-    if (this.spellfx.cast(ev, def) && def?.effect !== 'snare') return;   // 덩굴 덫은 아래 '깔려 있는 띠'도 이어서 그림
+    const cast = this.spellfx.cast(ev, def);
+    const showArea = () => { for (const area of ev.areas ?? []) areaFx(this, area); };
+    if (cast && def?.effect === 'meteor') this.time.delayedCall(700, showArea);
+    else showArea();
+    if (cast && def?.effect !== 'snare') return;   // 덩굴 덫은 아래 '깔려 있는 띠'도 이어서 그림
     for (const h of ev.hits ?? []) { const t = this.eViews.get(h.eid); if (t) { this.fx.impact(t.c.x, t.c.y - 20, 0x8fd3ff, 1.2); } }
     if (def?.effect === 'meteor') this.fx.groundAoe(FIGHT_COL_X.e[0], 440, 170, 0xffb35c);
     if (def?.effect === 'guard' || def?.effect === 'drum') for (const v of this.uViews.values()) this.fx.ring(v.c.x, v.c.y + 30, 0x8fd3ff, 0.9);

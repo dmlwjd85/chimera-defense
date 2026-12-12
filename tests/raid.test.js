@@ -11,7 +11,7 @@ const BASE = loadData();
 // 2026-12-06 모든 동물 필살기(allUlt)도 예전 결과와 견줄 때는 끔
 // 2026-12-11 성장 배수·종 차이 줄이기도 예전 값으로(지문은 그 전 숫자로 찍음)
 const OLD_STAGE = { young: { damage: 1.0, hold: 1.0, status: 1.0 }, teen: { damage: 1.4, hold: 1.25, status: 1.1 }, adult: { damage: 1.8, hold: 1.5, status: 1.25 }, spirit: { damage: 3.2, hold: 2.0, status: 1.5 } };
-const noAll = (r) => ({ ...r, config: { ...r.config, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false } } } });
+const noAll = (r) => ({ ...r, config: { ...r.config, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45 }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
 const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {

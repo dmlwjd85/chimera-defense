@@ -75,12 +75,15 @@ export class CombatClarity {
   show(r, opts) {
     // 도움 효과(#97 차분한 전투의 aid 사건: 빛 구슬·+숫자·그림 글자)가 이미 그리는 회복·버프·보호막·부활은 겹쳐 그리지 않음(바는 그대로 따라감)
     if (r.aid) return;
-    if (STATUS_KINDS.has(r.kind)) { this.link(r); return; }
+    if (STATUS_KINDS.has(r.kind)) { this.link(r); this.statusPop(r); return; }
     const key = r.side + r.id;
     const n = Math.round(Math.abs(r.d)), nb = Math.round(r.blocked ?? 0);
     if (r.kind === 'scale') return;   // 최대 체력이 바뀐 비율 조정: 바 비율은 그대로라 숫자 없음
     if (r.d < 0) {
       // 차분한 전투(#97 gauntlet.calm): 피해 숫자는 체력 dmgPct 이상·약점·큰 기술·치명·쓰러뜨림만. 작은 것은 체력바 잔상으로만
+      // 독·불(지속 피해)과 원인이 따로 있는 피해(힘싸움·옆구리·가시…)는 늘 원인 그림과 함께(2026-12-13 "체력이 왜 주는지 알 수 있게")
+      if (r.kind === 'dot') return this.mergeAdd(key + ':dot:' + r.cause, key, -r.d, this.C(r.cause === 'burn' ? 'dotBurn' : 'dotPoison', '#b07cff'), this.N('small', 15) + 1, this.N('dotMs', 700) + 300, (v) => `${r.cause === 'burn' ? '🔥' : '☠'}${Math.round(v)}`);
+      { const W = this.cfg.causeIcons?.[r.cause]; if (W && !r.big && !r.crit && !r.kill) return this.mergeAdd(key + ':cause:' + r.cause, key, -r.d, r.side === 'u' ? this.C('hitAlly', '#ff6b5a') : this.C('hitEnemy', '#ffffff'), this.N('small', 15), 900, (v) => `${W}${Math.round(v)}`); }
       const C = this.sc.calm?.();
       if (C && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
         const x = r.side === 'u' ? this.sc.state?.field?.find((y) => y?.uid === r.id) : this.sc.state?.enemies?.find((y) => y.eid === r.id);
@@ -243,31 +246,52 @@ export class CombatClarity {
     return shown;
   }
 
-  // ---------- 머리 위 아이콘 + 남은 초 ----------
+  // ---------- 체력바 아래 상태 표시(2026-12-13 "체력바 아래에 버프·상태이상·디버프 표시"): 좋은 것 초록, 나쁜 것 빨강, 남은 초 ----------
   icons(v, list, top) {
-    if (!v.clIcons) { v.clIcons = this.sc.add.text(0, top, '', { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5, 1); v.c.add(v.clIcons); }
+    if (!v.clBuff) {
+      const mk = (color) => { const t = this.sc.add.text(0, top, '', { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color, stroke: '#000', strokeThickness: 4 }).setOrigin(0, 0); v.c.add(t); return t; };
+      v.clBuff = mk('#b6ff9c'); v.clDebuff = mk('#ff9d8f');
+    }
     const I = this.cfg.icons ?? {};
-    const txt = list.filter((x) => x.left > 0.05).slice(0, 4).map((x) => `${I[x.k] ?? '•'}${x.left >= 1 ? Math.ceil(x.left) : ''}`).join(' ');
-    if (v.clIcons.text !== txt) v.clIcons.setText(txt);
-    v.clIcons.y = top;
+    const fmt = (arr) => arr.slice(0, 4).map((x) => `${I[x.k] ?? '•'}${x.mark ?? ''}${x.left >= 1 ? Math.ceil(x.left) : ''}`).join(' ');
+    const on = list.filter((x) => x.left > 0.05), a = fmt(on.filter((x) => !x.bad)), b = fmt(on.filter((x) => x.bad));
+    if (v.clBuff.text !== a) v.clBuff.setText(a);
+    if (v.clDebuff.text !== b) v.clDebuff.setText(b);
+    const wa = a ? v.clBuff.width : 0, wb = b ? v.clDebuff.width : 0, gap = a && b ? 6 : 0, x0 = -(wa + gap + wb) / 2;
+    v.clBuff.setPosition(x0, top); v.clDebuff.setPosition(x0 + wa + gap, top);
+  }
+  /** 대상 머리 위로 한 번: 무슨 효과가 걸렸는지(공격 ▲ · 독 · 느려짐…) */
+  statusPop(r) {
+    const I = this.cfg.icons ?? {}, word = this.cfg.statusWords?.[r.icon];
+    if (!word) return;
+    const col = r.kind === 'buff' ? '#b6ff9c' : '#ff9d8f';
+    for (const t of (r.to ?? []).slice(0, 6)) this.text(t.side + t.id, `${I[r.icon] ?? ''} ${word}`, col, 15, false);
   }
   unitStatus(u, s) {
     const out = [], now = s.time;
-    if ((u.shieldT ?? 0) > now) out.push({ k: 'shield', left: u.shieldT - now });
-    const best = (stat, sign) => (s.allyBuffs ?? []).filter((b) => b.stat === stat && Math.sign(b.percent) === sign).reduce((m, b) => Math.max(m, b.left), 0);
-    const sh = best('taken', -1); if (sh > 0 && !out.length) out.push({ k: 'shield', left: sh });
-    const at = best('dmg', 1); if (at > 0) out.push({ k: 'atk', left: at });
+    const best = (stat, sign) => (s.allyBuffs ?? []).filter((b) => b.stat === stat && Math.sign(b.percent) === sign && b.left > 0).reduce((m, b) => Math.max(m, b.left), 0);
+    const sh = Math.max((u.shieldT ?? 0) - now, best('taken', -1)); if (sh > 0) out.push({ k: 'shield', left: sh });
+    const at = best('dmg', 1); if (at > 0) out.push({ k: 'atk', left: at, mark: '▲' });
     const hs = best('interval', -1); if (hs > 0) out.push({ k: 'haste', left: hs });
     if (u.awake) out.push({ k: 'awake', left: 0.5 });
+    if ((u.stunLeft ?? 0) > 0) out.push({ k: 'stun', left: u.stunLeft, bad: true });
+    if ((u.deepT ?? 0) > now) out.push({ k: 'deep', left: u.deepT - now, bad: true });
+    if (u.suppressed) out.push({ k: 'sup', left: 0.5, bad: true, mark: '▼' });
+    if (u.pinnedBy != null) out.push({ k: 'pin', left: 0.5, bad: true });
     return out;
   }
-  enemyStatus(e) {
-    const out = [];
+  enemyStatus(e, s) {
+    const out = [], now = s?.time ?? 0;
     if (e.shieldLeft > 0) out.push({ k: 'shield', left: e.shieldLeft });
-    if (e.poisonLeft > 0) out.push({ k: 'poison', left: e.poisonLeft });
-    if (e.burnLeft > 0) out.push({ k: 'burn', left: e.burnLeft });
-    if (e.slowLeft > 0) out.push({ k: 'slow', left: e.slowLeft });
-    if (e.curseLeft > 0) out.push({ k: 'curse', left: e.curseLeft });
+    if (e.poisonLeft > 0) out.push({ k: 'poison', left: e.poisonLeft, bad: true });
+    if (e.burnLeft > 0) out.push({ k: 'burn', left: e.burnLeft, bad: true });
+    if (e.slowLeft > 0) out.push({ k: 'slow', left: e.slowLeft, bad: true });
+    if (e.curseLeft > 0) out.push({ k: 'curse', left: e.curseLeft, bad: true });
+    if (e.markLeft > 0) out.push({ k: 'mark', left: e.markLeft, bad: true });
+    if ((e.stunLeft ?? 0) > 0) out.push({ k: 'stun', left: e.stunLeft, bad: true });
+    if (e.charmLeft > 0) out.push({ k: 'charm', left: e.charmLeft, bad: true });
+    if ((e.deepT ?? 0) > now) out.push({ k: 'deep', left: e.deepT - now, bad: true });
+    if (e.suppressed) out.push({ k: 'sup', left: 0.5, bad: true, mark: '▼' });
     return out;
   }
 }

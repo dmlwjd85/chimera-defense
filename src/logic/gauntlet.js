@@ -41,7 +41,7 @@ export function gcfg(data) {
   return {
     encounters: 12, startUnits: 3, squadMin: 2, squadMax: 6, timeLimit: 60, healPct: 30, restBackPct: 50, life: 5,
     stagger: 0.15, enemyHp: 20, enemyAtk: 1.5, bossHp: 4, bossAtk: 1, growth: 0.05, atkGrowth: 0.04, squash: 0.55, summonCap: 2, bossBase: 6000, bossTune: { boss_bone: { hp: 0.45, atk: 0.55 } }, minionHp: 0.5, summonerHp: 0.7, bossSquad: 3, healMult: 0.3, hardHp: 1, lossRevive: 80, mvpGrow: true, stageHpPow: 0.5, stageAtkPow: 0.4, zeroAttack: 4, zeroInterval: 1.3,
-    backMelee: 0.5, frontRanged: 0.75, taunt: 2, startStage: 'young', manaRegen: 0.6,
+    backMelee: 0.5, frontRanged: 0.75, supportDmg: 0.6, rangedDmg: 0.8, multCap: 2.2, taunt: 2, startStage: 'young', manaRegen: 0.6,
     hardEssence: 1.5, hardShards: 2, lowStars: 5,
     // 지휘·지구본 찜·무제한 도전·일일 도전(2026-11-28)
     command: { on: true, uses: 2, dur: 6, cd: 2, bonus: 15 }, globeWish: 2,
@@ -1747,8 +1747,13 @@ function unitAct(state, data, u, g) {
   mult *= 1 + buffSum(state, 'dmg') / 100;
   if (u.stance === 'deal') mult *= nativeStance(u) === 'deal' ? 1.35 : 1.25;
   if (t.curseLeft > 0) mult *= 1.2;
+  // 역할별 화력(2026-12-13 "서포터는 약한 원거리 공격과 버프·회복에 집중, 원거리 딜러 공격력은 줄여"): 응원꾼 ×supportDmg, 원거리 딜러 ×rangedDmg
+  //  (초당 피해 기준: 근접 딜러 평균 117 · 원거리 79→63 · 응원 54→32 — 위험을 지고 탱커를 뚫는 근접이 가장 셈)
+  if (st === 'support') mult *= g.supportDmg ?? 0.6;
+  else if (st === 'ranged' && !melee) mult *= g.rangedDmg ?? 0.8;
   // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
   if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
+  mult = Math.min(mult, g.multCap ?? 2.2);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 2.2배까지 — 피해 부풀기 막기)
   const base = hitDamage(state, u, t) * mult;
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;

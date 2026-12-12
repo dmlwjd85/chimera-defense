@@ -1507,7 +1507,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.bar.setScale(Math.max(0, fr), 1).setFillStyle((v.healFlash ?? 0) > this.time.now ? 0xe6fff0 : fr < 0.3 ? PAL.danger : fr < 0.6 ? 0xe6c14a : PAL.success);
         this.aidStatus(v, u);
         // 머리 위 아이콘+남은 초(#96)는 차분한 전투가 꺼졌을 때만: 켜져 있으면 #97 그림 글자(⚔▲ 🛡▲ 💨)·보호막 방울이 같은 걸 보여 줌
-        this.clar?.icons(v, fight && !u.down && !this.calm() ? this.clar.unitStatus(u, s) : [], v.top - 2);
+        this.clar?.icons(v, fight && !u.down ? this.clar.unitStatus(u, s) : [], (v.gBg?.y ?? 55) + (v.uBg?.visible ? 9 : 5) + (v.name?.visible ? 16 : 0));   // 체력바 아래 상태 표시
       }
       v.gBar.setScale(Math.min(1, u.gauge ?? 0), 1).setVisible(s.phase === 'fight');
       { // 필살기 게이지·⚡(2026-12-06)
@@ -1617,7 +1617,7 @@ export default class GauntletScene extends Phaser.Scene {
       { const fr = this.clar ? this.clar.decorate(v, this.clar.frac('e' + e.eid, e), s.phase === 'fight' && e.hp > 0 && (e.shieldLeft > 0 || e.elite === 'shield'), this.realDt || 0.016) : e.hp / e.maxHp;
         v.bar.setScale(Math.max(0, fr), 1);
         if (v.hpT) { const n = Math.max(0, Math.ceil(e.hp)); if (v.hpN !== n) { v.hpN = n; v.hpT.setText(String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',')); } v.hpT.setVisible(!v.dying && e.hp > 0).setY(v.bar.y - 4); }
-        this.clar?.icons(v, s.phase === 'fight' && e.hp > 0 && !v.dying ? this.clar.enemyStatus(e) : [], v.tag.y); }
+        this.clar?.icons(v, s.phase === 'fight' && e.hp > 0 && !v.dying ? this.clar.enemyStatus(e, s) : [], (v.gBg?.y ?? 55) + 5 + (v.name?.visible ? 18 : 0)); }
       v.gBar.setScale(Math.min(1, e.gauge ?? 0), 1).setVisible(e.hp > 0);
       v.tag.setText('');
       this.stunStars(v, this.state.phase === 'fight' && (e.stunLeft ?? 0) > 0.15 && e.hp > 0 && !v.dive, this.realDt || 0.016);   // 기절: 머리 위 별이 빙글빙글(2026-11-27)
@@ -2356,8 +2356,12 @@ export default class GauntletScene extends Phaser.Scene {
       if (sum('taken') < 0) ic += '🛡▲';
       if (sum('interval') < 0) ic += '💨';
     }
-    v.buffIcons = ic;
-    const big = !!ic && !!this.calm();
+    v.buffIcons = '';   // 버프는 체력바 아래 상태 표시로(2026-12-13)
+    const big = false;
+    // 버프가 걸린 동안 발밑이 빛남(공격 ▲ 금빛 · 빨라짐 하늘빛) — 걸렸는지 한눈에
+    { const col = ic.includes('⚔') ? 0xffd84d : ic.includes('💨') ? 0x7fe3ff : 0;
+      if (col && !v.buffGlow) { v.buffGlow = this.add.ellipse(0, 40, 92, 26, col, 0.3).setStrokeStyle(3, col, 0.9).setBlendMode('ADD'); v.c.addAt(v.buffGlow, 0); }
+      if (v.buffGlow) { v.buffGlow.setVisible(!!col); if (col) { v.buffGlow.setFillStyle(col, 0.3).setStrokeStyle(3, col, 0.9); const k = 0.5 + 0.5 * Math.sin(this.time.now / 160); v.buffGlow.setAlpha(0.45 + 0.5 * k).setScale(0.95 + 0.12 * k); } } }
     if (v.tagBig !== big) { v.tagBig = big; v.tag.setFontSize(big ? 17 : 12); }
     const shield = fight && (u.shieldT ?? 0) > s.time;
     if (shield && !v.bubble) { v.bubble = this.add.ellipse(0, -26, 96, 104, 0x8fd3ff, 0.12).setStrokeStyle(3, 0x8fd3ff, 0.85); v.c.add(v.bubble); }
@@ -2824,6 +2828,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   unitAct(ev) {
+    if (ev.style === 'support' && ev.melee) ev = { ...ev, melee: false };   // 응원꾼: 제자리에서 약한 원거리 공격(2026-12-13 "서포터 열은 먼거리 왔다갔다 하지 말고")
     const s = this.state, v = this.uViews.get(ev.uid), u = s.field.find((x) => x.uid === ev.uid);
     if (!v || !u) { this.clar?.release(ev.seq); return; }
     const tv = ev.eid != null ? this.eViews.get(ev.eid) : null;
@@ -2958,6 +2963,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   enemyAct(ev) {
+    if (ev.style === 'support' && ev.melee && !ev.clash) ev = { ...ev, melee: false };   // 적 응원꾼도 제자리에서
     const v = this.eViews.get(ev.eid), t = this.uViews.get(ev.uid);
     if (!v) { this.clar?.release(ev.seq); return; }
     const diving = !!v.dive, arrive = diving ? Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) : 0;

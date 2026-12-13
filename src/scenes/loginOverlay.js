@@ -53,8 +53,9 @@ export function isLoginOverlayOpen() { return !!root; }
 /**
  * 로그인 창을 연다. 이미 열려 있으면 다시 쓰지 않음.
  * onGoogle / onEmail / onSignUp / onReset 은 Promise를 돌려줘도 됨({ok, msg, why, code}).
+ * google: false 면 '구글로 들어가기' 단추를 숨김(스토어 앱 — 앱 안 웹뷰에서는 구글 로그인 창이 막힘).
  */
-export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose, idLogin = false } = {}) {
+export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose, idLogin = false, google = true } = {}) {
   if (root) return root;
   ensureCss();
   onClosed = onClose;
@@ -116,8 +117,8 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
     pass.autocomplete = signup ? 'new-password' : 'current-password';
     $('submit').textContent = signup ? '계정 만들기' : reset ? '메일 보내기' : '들어가기';
     $('signup').hidden = !login;
-    $('or').hidden = reset;
-    $('google').hidden = reset;
+    $('or').hidden = reset || !google;
+    $('google').hidden = reset || !google;   // 스토어 앱에서는 구글 창을 열 수 없어 숨김(google: false)
     $('to-reset').hidden = !login;
     $('to-login').hidden = login;
   };

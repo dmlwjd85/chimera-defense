@@ -3,6 +3,7 @@
 // Firebase 코드는 로그인 버튼을 처음 누를 때만 불러옴(첫 화면을 무겁게 하지 않음).
 import { setSaveListener } from '../logic/meta.js';
 import { pickSource, progressOf } from '../logic/cloud.js';
+import { isNativeApp } from '../logic/nativeApp.js';
 
 const UPLOAD_DELAY = 8000;   // 저장이 몰릴 때 8초에 한 번만 올림
 let cfgP = null, fb = null, user = null, timer = null, pending = null, uploadedAt = 0, cloudProg = null;
@@ -122,10 +123,21 @@ export async function resume() {
   try { if (localStorage.getItem('chimera-login') === '1') await boot(); } catch { /* */ }
 }
 
-/** 구글 로그인. 팝업이 막히면 페이지 이동 방식으로 */
+/** 구글 로그인. 팝업이 막히면 페이지 이동 방식으로. 스토어 앱 안에서는 폰의 구글 계정으로(팝업이 막혀 있음) */
 export async function signIn() {
   const f = await boot();
   if (!f) return { ok: false, why: 'noConfig' };
+  if (isNativeApp()) {
+    try {
+      const { nativeGoogleIdToken } = await import('../native/googleSignIn.js');
+      await f.auth.signInWithCredential(f.a, f.auth.GoogleAuthProvider.credential(await nativeGoogleIdToken()));
+    } catch (e) {
+      const code = String(e?.code ?? '');
+      return { ok: false, why: /cancel/i.test(code + ' ' + (e?.message ?? '')) ? 'cancel' : 'error', code };
+    }
+    rememberLogin();
+    return { ok: true };
+  }
   const p = new f.auth.GoogleAuthProvider();
   p.setCustomParameters({ prompt: 'select_account' });
   try {

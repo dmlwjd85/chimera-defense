@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">키메라 디펜스</string>
+    <string name="title_activity_main">키메라 디펜스</string>
+    <string name="package_name">io.github.dmlwjd85.chimeradefense</string>
+    <string name="custom_url_scheme">io.github.dmlwjd85.chimeradefense</string>
+    <!-- 광고(AdMob) 앱 ID. 아래는 구글이 공개한 시험용 앱 ID(실제 광고·수익 없음). AdMob에서 앱을 만든 뒤 내 앱 ID(ca-app-pub-…~…)로 바꿈 -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

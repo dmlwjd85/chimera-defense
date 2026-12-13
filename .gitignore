@@ -15,3 +15,9 @@ public/assets/art-pack-m.json
 
 __pycache__/
 art-src/pixellab/cand/
+
+# 스토어 앱(Capacitor): 앱에 넣을 웹 묶음, 서명 키
+dist-app/
+*.jks
+*.keystore
+keystore.properties

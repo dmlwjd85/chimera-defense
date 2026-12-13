@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 아이콘 뒷장 색: public/icons/android/ic_launcher_background.png 과 같은 남색 -->
+    <color name="ic_launcher_background">#12182A</color>
+</resources>

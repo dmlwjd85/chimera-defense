@@ -20,6 +20,8 @@ import StoryScene from './scenes/StoryScene.js';
 import { FONT } from './text.js';
 import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
+import { isNativeApp } from './logic/nativeApp.js';
+import { initNativeShell } from './native/shell.js';
 
 // 선명도: 화면이 1280x720보다 크게 보이면 내부 해상도를 2배로 그리고 카메라를 2배 확대한다(?k=1로 끔).
 const qk = new URLSearchParams(location.search).get('k');
@@ -82,8 +84,12 @@ window.__game = game;
 game.events.once('ready', () => initBgm(game));   // 배경음악: 장면이 시작될 때마다 곡 고르기
 if (K > 1) game.events.once('ready', () => { for (const s of game.scene.scenes) s.sys.events.on('start', () => { const cam = s.cameras.main; cam.setZoom(K); cam.centerOn(640, 360); }); });
 
+// 스토어 앱(Capacitor): 뒤로 단추 등 앱 안에서만 하는 일. 웹에서는 아무것도 안 함
+game.events.once('ready', () => { initNativeShell(game).catch((e) => reportError(e, 'native')); });
+
 // 설치형 앱(PWA): 크롬 '앱 설치'와 오프라인 실행. 개발 서버에서는 켜지 않는다.
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// 스토어 앱은 게임 파일이 앱 안에 들어 있어 서비스 워커를 쓰지 않는다(업데이트는 스토어로).
+if ('serviceWorker' in navigator && import.meta.env.PROD && !isNativeApp()) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; game.events.emit('installable'); });

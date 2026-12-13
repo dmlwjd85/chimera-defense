@@ -6,13 +6,21 @@ const sha = (() => { try { return (process.env.GITHUB_SHA ?? execSync('git rev-p
 const kst = new Date(Date.now() + 9 * 3600000).toISOString();
 const BUILD = { at: `${kst.slice(2, 4)}.${kst.slice(5, 7)}.${kst.slice(8, 10)} ${kst.slice(11, 16)}`, sha };
 
-export default {
-  base: './',
-  server: { port: 5173 },
-  define: { __BUILD__: JSON.stringify(BUILD) },
-  build: {
-    rollupOptions: {
-      input: { main: resolve(import.meta.dirname, 'index.html'), rig: resolve(import.meta.dirname, 'rig.html') },
+// `vite build --mode app`(npm run build:app): 스토어 앱에 넣을 묶음. 게임만 dist-app/ 에 만들고 리그 실험실(rig.html)은 뺀다.
+// 그 밖(개발 서버·웹 배포)은 예전과 똑같이 dist/ 에 게임 + 리그 실험실.
+export default ({ mode }) => {
+  const app = mode === 'app';
+  const input = { main: resolve(import.meta.dirname, 'index.html') };
+  if (!app) input.rig = resolve(import.meta.dirname, 'rig.html');
+  return {
+    base: './',
+    // 앱 전용 도구(Capacitor · 광고 · 결제 · 구글 로그인)는 스토어 앱 묶음에만 넣는다. 웹에서는 부를 일이 없어 빈 파일로 바꿔 둠(웹 용량 그대로)
+    resolve: { alias: app ? [] : [{ find: /^@(capacitor|capacitor-community|capgo)\/.*$/, replacement: resolve(import.meta.dirname, 'src/native/webStub.js') }] },
+    server: { port: 5173 },
+    define: { __BUILD__: JSON.stringify(BUILD) },
+    build: {
+      outDir: app ? 'dist-app' : 'dist',
+      rollupOptions: { input },
     },
-  },
+  };
 };

@@ -7,7 +7,6 @@ import { buildData } from '../logic/data.js';
 import { myDuelDeck, encodeDeck, duelCompanion } from '../logic/duel.js';
 import { liveSetup } from '../logic/liveDuel.js';
 import { createRoom, joinRoom, watchRoom, patchRoom, myUid } from '../net/duelRoom.js';
-import { currentUser, shortName } from '../net/account.js';
 import { sfx } from './sfx.js';
 import { askCode } from './askText.js';
 
@@ -43,7 +42,7 @@ export default class LiveDuelScene extends Phaser.Scene {
 
   clearArea() { this.area.forEach((o) => o.destroy()); this.area = []; }
   add2(o) { this.area.push(o); return o; }
-  me() { return { name: shortName(currentUser()) || this.S.nick || null, deck: this.myCode }; }
+  me() { return { name: this.S.ladderName || this.S.nick || null, deck: this.myCode }; }
 
   paintStart(msg = null) {
     this.clearArea();

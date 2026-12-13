@@ -1,5 +1,5 @@
 {
- "note": "배경음악 곡 표. 곡은 제미나이 앱(Lyria)으로 2026-12-04(스테이지 곡은 2026-12-06 긴장감 있게 다시)에 만든 MP3를 tools/bgm/process_gemini.py 로 음량·루프만 다듬어 OGG로 넣음. 출처는 docs/에셋_출처.md 「배경음악」. 음량·페이드 값은 config.json 의 bgm.",
+ "note": "배경음악 곡 표. 곡은 제미나이 앱(Lyria)으로 만든 MP3(제목 곡·보스 곡 2026-12-04, 무릉도원 곡 2026-12-06, 스테이지 1~13 곡은 2026-12-13 스테이지별 긴장감 있게 새로)를 tools/bgm/process_gemini.py 로 음량·루프만 다듬어 OGG로 넣음. 출처는 docs/에셋_출처.md 「배경음악」. 음량·페이드 값은 config.json 의 bgm.",
  "alias": {
   "arena": "boss"
  },
@@ -20,158 +20,158 @@
   "forest-1": {
    "file": "forest-1",
    "ko": "1 · 숲 어귀",
-   "title": "Under the Mossy Bough",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 111.177,
-   "bytes": 838598,
+   "title": "Siege at the Treeline",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 106.998,
+   "bytes": 823091,
    "cut": [
-    1.985,
-    113.162
+    4.122,
+    111.12
    ],
-   "xfade": 1.765
+   "xfade": 2.8
   },
   "forest-2": {
    "file": "forest-2",
    "ko": "2 · 비 오는 습지",
-   "title": "Heavy Rain at the Perimeter",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 105.047,
-   "bytes": 836562,
+   "title": "Rain on the Ramparts",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 109.83,
+   "bytes": 780498,
    "cut": [
-    3.553,
-    108.6
+    2.601,
+    112.431
    ],
-   "xfade": 2.694
+   "xfade": 1.997
   },
   "forest-3": {
    "file": "forest-3",
    "ko": "3 · 달밤의 산길",
-   "title": "Cold Ridge Ascent",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 111.688,
-   "bytes": 812325,
+   "title": "The Moonlit Siege",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 102.589,
+   "bytes": 797383,
    "cut": [
-    2.345,
-    114.033
+    2.821,
+    105.41
    ],
-   "xfade": 1.718
+   "xfade": 2.183
   },
   "stage-4": {
    "file": "stage-4",
    "ko": "4 · 메마른 고원",
-   "title": "Sun-Bleached Shield",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 115.682,
-   "bytes": 931349,
+   "title": "War Beneath the Sun",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 101.843,
+   "bytes": 821847,
    "cut": [
-    2.74,
-    118.422
+    2.577,
+    104.42
    ],
-   "xfade": 2.183
+   "xfade": 1.997
   },
   "stage-5": {
    "file": "stage-5",
    "ko": "5 · 얼어붙은 호수",
-   "title": "Under the Thin Ice",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 112.849,
-   "bytes": 789506,
+   "title": "Tundra Vanguard",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 105.837,
+   "bytes": 808320,
    "cut": [
-    3.193,
-    116.042
+    2.577,
+    108.414
    ],
-   "xfade": 2.508
+   "xfade": 1.997
   },
   "stage-6": {
    "file": "stage-6",
    "ko": "6 · 폭풍의 묘지",
-   "title": "Beneath the Iron Rain",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 115.821,
-   "bytes": 840857,
+   "title": "The Final Watch",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 100.31,
+   "bytes": 772379,
    "cut": [
-    2.601,
-    118.422
+    2.426,
+    102.737
    ],
-   "xfade": 1.997
+   "xfade": 1.858
   },
   "stage-7": {
    "file": "stage-7",
    "ko": "7 · 불의 산 기슭",
-   "title": "Siege at the Crater",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 114.707,
-   "bytes": 849691,
+   "title": "Siege at the Caldera",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 107.741,
+   "bytes": 846401,
    "cut": [
-    3.738,
-    118.445
+    2.287,
+    110.028
    ],
-   "xfade": 2.8
+   "xfade": 1.858
   },
   "stage-8": {
    "file": "stage-8",
    "ko": "8 · 안개 늪",
-   "title": "Beneath the Blackened Water",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 114.428,
-   "bytes": 822119,
+   "title": "Iron in the Muck",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 97.849,
+   "bytes": 776008,
    "cut": [
-    3.32,
-    117.748
+    2.694,
+    100.542
    ],
-   "xfade": 2.601
+   "xfade": 2.276
   },
   "stage-9": {
    "file": "stage-9",
    "ko": "9 · 달 없는 묘지",
-   "title": "Clockwork Dirge",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 98.081,
-   "bytes": 1140273,
+   "title": "Tolls of the Clockwork Gate",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 93.855,
+   "bytes": 1069132,
    "cut": [
-    5.329,
-    103.41
+    2.543,
+    96.398
    ],
-   "xfade": 2.8
+   "xfade": 1.997
   },
   "stage-10": {
    "file": "stage-10",
    "ko": "10 · 마계의 문턱",
-   "title": "The Iron Rampart",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 104.025,
-   "bytes": 801912,
+   "title": "Beneath the Obsidian Gate",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 104.815,
+   "bytes": 812357,
    "cut": [
-    3.924,
-    107.95
+    1.962,
+    106.777
    ],
-   "xfade": 2.8
+   "xfade": 1.718
   },
   "stage-11": {
    "file": "stage-11",
    "ko": "11 · 땅속 길",
-   "title": "Weight of the Deep",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 109.134,
-   "bytes": 803152,
+   "title": "Iron Descent",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 105.651,
+   "bytes": 825073,
    "cut": [
-    2.763,
-    111.897
+    3.75,
+    109.401
    ],
-   "xfade": 2.183
+   "xfade": 2.8
   },
   "stage-12": {
    "file": "stage-12",
    "ko": "12 · 지구의 심장",
-   "title": "When the Ground Trembles",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 108.251,
-   "bytes": 824182,
+   "title": "Tectonic Hold",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 99.01,
+   "bytes": 754992,
    "cut": [
-    2.183,
-    110.434
+    2.81,
+    101.82
    ],
-   "xfade": 1.718
+   "xfade": 2.415
   },
   "boss": {
    "file": "boss",
@@ -239,17 +239,17 @@
    "xfade": 1.672
   },
   "stage-13": {
-   "file": "stage-12",
+   "file": "stage-13",
    "ko": "13 · 갈라지는 심장",
-   "title": "When the Ground Trembles",
-   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
-   "seconds": 108.251,
-   "bytes": 824182,
+   "title": "Before the Sky Breaks",
+   "src": "제미나이 앱 Lyria (2026-12-13, 스테이지별 긴장감 있게 새로)",
+   "seconds": 105.511,
+   "bytes": 767790,
    "cut": [
-    2.183,
-    110.434
+    4.354,
+    109.865
    ],
-   "xfade": 1.718
+   "xfade": 2.8
   }
  }
 }

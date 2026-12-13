@@ -1,6 +1,6 @@
 // 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
 import { button, panel, style, modal, hideTip } from './ui.js';
-import { warmup, loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
+import { warmup, loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, deleteAccountNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
 import { isNativeApp } from '../logic/nativeApp.js';
 import { nativeGoogleAvailable } from '../native/googleSignIn.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
@@ -134,7 +134,7 @@ export function ask(scene, r, storage) {
 export function showMine(scene, u) {
   const objs = [];
   objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.55).setInteractive().setDepth(4000));
-  objs.push(panel(scene, 340, 220, 600, 290, { depth: 4001 }));
+  objs.push(panel(scene, 340, 220, 600, 340, { depth: 4001 }));
   objs.push(scene.add.text(640, 262, `👤 ${u.displayName ?? shortName(u)}`, style(24, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 300, isIdAccount(u.email) ? `아이디 ${u.email.split('@')[0]} (테스트용)` : u.email ?? '', style(14, '#aabbcc')).setOrigin(0.5).setDepth(4002));
   objs.push(scene.add.text(640, 334, '☁️ 진행 기록이 계정에 저장돼요', style(17, '#b8f0a0')).setOrigin(0.5).setDepth(4002));
@@ -147,7 +147,42 @@ export function showMine(scene, u) {
   const bs = [
     button(scene, 540, 446, 170, 46, '로그아웃', async () => { close(); await uploadNow(scene.registry.get('save')).catch(() => {}); await signOutNow(); settled = null; }, { depth: 4003, size: 17, fill: 0x5c1f1f }),
     button(scene, 740, 446, 170, 46, '닫기', close, { depth: 4003, size: 17 }),
+    // 2026-12-13 앱 안에서 계정 지우기(스토어 심사 요건)
+    button(scene, 640, 514, 220, 38, '🗑 계정 삭제', () => { close(); showDelete(scene, u); }, { depth: 4003, size: 14, fill: 0x3a3f4a }),
   ];
+}
+
+/** 계정 삭제 확인 창: 무엇이 지워지는지 알려 주고, 「지울게요」를 눌러야 지움 */
+export function showDelete(scene, u) {
+  const objs = [], bs = [];
+  const close = () => { objs.forEach((o) => o.destroy()); bs.forEach((o) => o.destroy()); };
+  objs.push(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.7).setInteractive().setDepth(4000));
+  objs.push(panel(scene, 320, 170, 640, 390, { depth: 4001 }));
+  objs.push(scene.add.text(640, 210, '🗑 계정을 지울까요?', style(26, '#ff9a8a')).setOrigin(0.5).setDepth(4002));
+  objs.push(scene.add.text(640, 248, `👤 ${u.displayName ?? shortName(u)}`, style(16, '#ffe2b8')).setOrigin(0.5).setDepth(4002));
+  const lines = ['지우면 되돌릴 수 없어요.', '', '• 로그인 계정(이메일·이름)', '• 계정에 저장된 진행 기록', '• 서버 등수 기록(별명·덱·승패)', '', '이 기기에 저장된 기록은 그대로 남아요.'];
+  objs.push(scene.add.text(640, 350, lines.join('\n'), { ...style(17, '#e8e2d2'), align: 'center', lineSpacing: 5 }).setOrigin(0.5).setDepth(4002));
+  const msg = scene.add.text(640, 452, '', style(15, '#ffd84d')).setOrigin(0.5).setDepth(4002);
+  objs.push(msg);
+  let busy = false;
+  bs.push(
+    button(scene, 520, 506, 200, 48, '지울게요', async () => {
+      if (busy) return;
+      busy = true; msg.setText('지우는 중…');
+      const r = await deleteAccountNow();
+      busy = false;
+      if (!msg.active) return;
+      if (r.ok) { settled = null; close(); modal(scene, '🗑 계정을 지웠어요', [['계정과 계정에 저장된 기록, 등수 기록을 지웠어요.'], ['이 기기의 기록으로 계속 놀 수 있어요.']]); return; }
+      if (r.why === 'relogin') {
+        // 로그인한 지 오래됐으면 아무것도 지우지 않음 → 로그아웃해 두고 다시 로그인하게 안내
+        await signOutNow(); settled = null;
+        msg.setText('안전을 위해 다시 로그인한 뒤, 바로 계정 삭제를 눌러 주세요');
+        return;
+      }
+      msg.setText(r.msg ?? '계정을 지우지 못했어요. 잠시 뒤 다시 해 주세요');
+    }, { depth: 4003, size: 18, fill: 0x8a1f1f }),
+    button(scene, 760, 506, 200, 48, '그만둘게요', close, { depth: 4003, size: 18 }),
+  );
 }
 
 

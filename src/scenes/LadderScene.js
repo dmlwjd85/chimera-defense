@@ -6,8 +6,7 @@ import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
 import { myDuelDeck, encodeDeck, decodeDeck, duelCompanion } from '../logic/duel.js';
 import { rankLadder, pct } from '../logic/ladder.js';
-import { listLadder, registerDeck, triedToday, startFight } from '../net/ladder.js';
-import { currentUser, shortName } from '../net/account.js';
+import { listLadder, registerDeck, triedToday, startFight, removeMyLadder } from '../net/ladder.js';
 import { makeSmoothScroll } from './smoothScroll.js';
 import { askCode } from './askText.js';
 import { sfx } from './sfx.js';
@@ -51,6 +50,11 @@ export default class LadderScene extends Phaser.Scene {
     this.add.text(64, 128, mine ? `내 덱 ${mine.rank}위 · ${mine.name} · ${mine.w}승 ${mine.l}패 · 승률 ${pct(mine.rate)}` : '내 덱: 아직 등록 안 했어요', style(18, mine ? '#9cff6b' : '#cfd8e3')).setOrigin(0, 0.5);
     const changed = mine && mine.deck !== code;
     button(this, 1110, 128, 230, 46, mine ? (changed ? '📝 지금 덱으로 바꾸기' : '✔ 등록됨') : '📝 내 덱 등록', () => this.register(mine), { size: 16, fill: mine && !changed ? 0x2e4a3a : 0x8a6a1a, stroke: PAL.gold });
+    if (mine) {
+      // 2026-12-13: 별명 바꾸기(예전엔 구글 이름이 그대로 올라감) · 등수에서 빠지기(내 등수 기록 지우기)
+      button(this, 925, 128, 110, 40, '✏ 별명', () => this.rename(), { size: 14, variant: 'secondary' });
+      button(this, 805, 128, 110, 40, '🗑 빠지기', () => this.leave(), { size: 14, fill: 0x5c1f1f });
+    }
     // 목록
     panel(this, 40, 176, 1200, 486);
     if (!ranked.length) { this.add.text(640, 400, '아직 등록된 덱이 없어요. 첫 번째로 등록해 보세요!', style(18, '#cfd8e3')).setOrigin(0.5); return; }
@@ -73,16 +77,43 @@ export default class LadderScene extends Phaser.Scene {
     makeSmoothScroll(this, this.children.list.filter((o) => !before.has(o)), { x: 40, top: 182, w: 1200, h: 474, barX: 1232 });
   }
 
+  async askName() {
+    this.busy = true;
+    const name = (await askCode(this, { title: '📝 등수에 보일 별명(8자까지) · 진짜 이름은 쓰지 마세요', placeholder: '예: 용감한호랑이' }))?.trim().slice(0, 8) || null;
+    this.busy = false;
+    if (!name || !this.sys.isActive()) return null;
+    this.S.ladderName = name; writeSave(this.registry.get('storage'), this.S);
+    return name;
+  }
+
+  async rename() {
+    if (this.busy) return;
+    const name = await this.askName();
+    if (!name) return;
+    this.busy = true;
+    const r = await registerDeck(name, this.myCode());
+    this.busy = false;
+    if (!this.sys.isActive()) return;
+    if (r.error) { this.toast(r.error); return; }
+    this.scene.restart({ last: this.last });
+  }
+
+  async leave() {
+    if (this.busy) return;
+    if (!this.leaveArmed) { this.leaveArmed = true; this.toast('한 번 더 누르면 내 등수 기록(별명·덱·승패)을 지워요'); this.time.delayedCall(4000, () => { this.leaveArmed = false; }); return; }
+    this.busy = true; this.leaveArmed = false;
+    const r = await removeMyLadder();
+    this.busy = false;
+    if (!this.sys.isActive()) return;
+    if (r.error) { this.toast(r.error); return; }
+    this.scene.restart({});
+  }
+
   async register(mine) {
     if (this.busy) return;
-    let name = shortName(currentUser()) || this.S.ladderName || null;
-    if (!name) {
-      this.busy = true;
-      name = (await askCode(this, { title: '📝 등수에 보일 이름(8자까지)', placeholder: '예: 민수' }))?.slice(0, 8) ?? null;
-      this.busy = false;
-      if (!name || !this.sys.isActive()) return;
-      this.S.ladderName = name; writeSave(this.registry.get('storage'), this.S);
-    }
+    // 2026-12-13: 구글 이름·이메일 앞부분은 쓰지 않음(실명이 등수에 공개될 수 있음) → 직접 정한 별명만
+    let name = this.S.ladderName || null;
+    if (!name) { name = await this.askName(); if (!name) return; }
     this.busy = true; sfx('click');
     const r = await registerDeck(name, this.myCode());
     this.busy = false;

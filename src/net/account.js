@@ -201,12 +201,27 @@ export async function resetPassword(email) {
   return { ok: true };
 }
 
-/** 지금 들어간 계정을 지움(시험용). 계정 기록도 함께 지움 */
+/** 계정 삭제는 로그인한 지 얼마 안 됐을 때만 됨(Firebase 규칙). 이 시간이 지났으면 다시 로그인부터 */
+export const RECENT_LOGIN_MS = 4 * 60 * 1000;
+export function needsRelogin(u, now = Date.now()) {
+  const at = Date.parse(u?.metadata?.lastSignInTime ?? '');
+  return !Number.isFinite(at) || now - at > RECENT_LOGIN_MS;
+}
+
+/**
+ * 지금 들어간 계정을 지움(2026-12-13 앱 안 계정 삭제 화면): 계정 저장 기록 + 서버 등수 기록 + 로그인 계정.
+ * 로그인한 지 오래됐으면 아무것도 지우지 않고 { why: 'relogin' } → 다시 로그인한 뒤 지움(반쯤 지워진 계정이 안 남게).
+ */
 export async function deleteAccountNow() {
   if (!fb || !user) return { ok: false, why: 'noUser' };
+  if (needsRelogin(fb.a.currentUser)) return { ok: false, why: 'relogin', msg: '안전을 위해 다시 로그인한 뒤에 지울 수 있어요' };
   stopSync();
   try { await storeOf(); await fb.store.deleteDoc(ref()); } catch { /* 기록이 없어도 계정은 지움 */ }
-  try { await fb.auth.deleteUser(fb.a.currentUser); } catch (e) { return fail(e, '계정을 지우지 못했어요'); }
+  try { await fb.store.deleteDoc(fb.store.doc(fb.db, 'duelLadder', user.uid)); } catch { /* 등수에 없으면 넘어감 */ }
+  try { await fb.auth.deleteUser(fb.a.currentUser); } catch (e) {
+    if (e?.code === 'auth/requires-recent-login') return { ok: false, why: 'relogin', msg: '안전을 위해 다시 로그인한 뒤에 지울 수 있어요' };
+    return fail(e, '계정을 지우지 못했어요');
+  }
   try { localStorage.removeItem('chimera-login'); } catch { /* */ }
   return { ok: true };
 }

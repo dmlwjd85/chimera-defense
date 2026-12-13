@@ -12,6 +12,7 @@ import { DONE_BTN } from './doneUi.js';
 import { sfx, unlockAudio } from './sfx.js';
 import { startStage } from './StoryScene.js';
 import { storyOf } from '../logic/stageStory.js';
+import { STAGE_PAGE, pageCount, pageOfIndex, pageRange, clampPage } from '../logic/paging.js';
 
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
 const BOSS_ROLE = {
@@ -21,11 +22,15 @@ const BOSS_ROLE = {
 const stars = (n, max = 3) => '★'.repeat(n) + '☆'.repeat(max - n);
 const mmss = (t) => `${Math.floor(t / 60)}분 ${String(t % 60).padStart(2, '0')}초`;
 
-/** World map: 12 stages (6 open for play, 6 on the roadmap), star totals and the animals stars call in. */
+/**
+ * World map: stage cards (12 to a page, 4 x 3), star totals and the animals stars call in.
+ * 2026-12-13: 스테이지가 13개가 되면서 13번째 칸이 아래 설명 판에 가려 안 보였음 → 12칸씩 장으로 나누고 '다음 장'으로 넘김.
+ */
 export default class StageSelectScene extends Phaser.Scene {
   constructor() { super('StageSelect'); }
 
-  create() {
+  create(d) {
+    this.pageLabel = this.prevBtn = this.nextBtn = null;   // 장면을 다시 열면 지난 단추는 이미 없어진 것
     this.chal = null;   // 장면을 다시 열 때 지난 도전 창 표시가 남아 🏆 도전이 먹통이던 문제(2026-12-09)
     const data = this.D = buildData(this.registry.get('raw'));
     const save = this.S = this.registry.get('save');
@@ -53,61 +58,103 @@ export default class StageSelectScene extends Phaser.Scene {
     });
     // 해금 게이지(별 대신): 다 차면 새 친구 고르기
     { const gx = 420 + track.length * 62 - 10; drawGauge(this, gx, 40, 1270 - gx - 10, data, save, null, 20);
-      if (unlockGauge(save, data).pending > 0) { const pb = button(this, gx + (1270 - gx - 10) / 2, 76, 200, 28, '🎁 새 친구 고르기', () => showUnlockPicker(this, data, save, this.registry.get('storage'), () => this.scene.restart()), { size: 13, fill: 0x2e5a3a, stroke: PAL.success, depth: 30 }); this.tweens.add({ targets: pb.text, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 600 }); } }
+      if (unlockGauge(save, data).pending > 0) { const pb = button(this, gx + (1270 - gx - 10) / 2, 76, 200, 28, '🎁 새 친구 고르기', () => showUnlockPicker(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { size: 13, fill: 0x2e5a3a, stroke: PAL.success, depth: 30 }); this.tweens.add({ targets: pb.text, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 600 }); } }
 
-    // 12 cards, 4 x 3
-    const W = 294, H = 122, GX = 12, GY = 10, X0 = 640 - (4 * W + 3 * GX) / 2, Y0 = 92;
-    const cards = [
+    // 한 장에 12칸(4 x 3). 칸 높이를 조금 줄여 설명 판 위에 장 넘기는 줄을 둠
+    const W = 294, GX = 12, X0 = 640 - (4 * W + 3 * GX) / 2;
+    const cards = this.cards = [
       ...data.stages.map((st, i) => ({ n: i + 1, st })),
       ...(cfg.roadmap ?? []).map((r) => ({ n: r.n, road: r })),
     ];
+    const lastOpen = this.lastOpen = cards.reduce((k, c, i) => (c.st && stageUnlocked(save, data, c.st.id) ? i : k), 0);
+    this.pageN = pageCount(cards.length, STAGE_PAGE);
+    this.page = clampPage(d?.page ?? pageOfIndex(lastOpen, STAGE_PAGE), this.pageN);
     this.sel = this.add.graphics().setDepth(5);
     this.cardPos = [];
-    cards.forEach((c, i) => {
-      const x = X0 + (i % 4) * (W + GX), y = Y0 + Math.floor(i / 4) * (H + GY);
-      this.cardPos.push({ x, y, W, H });
+    this.pageObjs = [];
+    this.drawPage();
+    if (this.pageN > 1) {
+      const flip = (dir) => { const to = clampPage(this.page + dir, this.pageN); if (to === this.page) return; unlockAudio(); sfx('page'); this.page = to; this.drawPage(); this.pickOnPage(); };
+      this.prevBtn = button(this, 640 - 170, 469, 170, 32, '◀ 이전 장', () => flip(-1), { size: 14, variant: 'secondary' });
+      this.nextBtn = button(this, 640 + 170, 469, 170, 32, '다음 장 ▶', () => flip(1), { size: 14, variant: 'secondary' });
+      this.pageLabel = this.add.text(640, 469, '', style(15, '#ffe2b8', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+      this.input.keyboard?.on('keydown-LEFT', () => { if (!this.chal) flip(-1); });
+      this.input.keyboard?.on('keydown-RIGHT', () => { if (!this.chal) flip(1); });
+      this.paintPager();
+    }
+
+    panel(this, X0, 494, 4 * W + 3 * GX, 132, { alpha: 0.95 });
+    this.detail = this.add.container(0, 0).setDepth(2);
+    this.pickOnPage();
+
+    button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
+    { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
+      button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
+    button(this, 1185, 84, 140, 28, save.guideOff ? '💡 안내 꺼짐' : '💡 안내 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
+    const sp = data.unitById[save.soulPet];
+    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
+    button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
+    { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+  }
+
+  /** 지금 장의 스테이지 칸만 다시 그림(장을 넘길 때마다) */
+  drawPage() {
+    const data = this.D, save = this.S, cfg = data.config, cards = this.cards;
+    const W = 294, H = 112, GX = 12, GY = 8, X0 = 640 - (4 * W + 3 * GX) / 2, Y0 = 92;
+    this.pageObjs.forEach((o) => o.destroy());
+    const before = new Set(this.children.list);
+    const [from, to] = pageRange(cards.length, this.page, STAGE_PAGE);
+    this.pageFrom = from; this.pageTo = to;
+    this.cardPos = [];
+    for (let i = from; i < to; i++) {
+      const c = cards[i], k = i - from;
+      const x = X0 + (k % 4) * (W + GX), y = Y0 + Math.floor(k / 4) * (H + GY);
+      this.cardPos[i] = { x, y, W, H };
       const open = c.st ? stageUnlocked(save, data, c.st.id) : false;
       const clim = cfg.climates?.[(c.st ?? c.road).climate];
       panel(this, x, y, W, H, { alpha: open ? 0.95 : 0.55 });
       const art = c.st ? 'thumb-' + (c.st.art ?? c.st.id) : null;
       if (art && this.textures.exists(art)) {
-        const im = this.add.image(x + 62, y + 46, art).setDisplaySize(108, 64);
+        const im = this.add.image(x + 62, y + 44, art).setDisplaySize(108, 64);
         if (!open) im.setTint(PAL.s2);
-        if (clim?.tint && open) this.add.rectangle(x + 62, y + 46, 108, 64, Phaser.Display.Color.GetColor(clim.tint[0], clim.tint[1], clim.tint[2]), clim.tint[3] + 0.12);
+        if (clim?.tint && open) this.add.rectangle(x + 62, y + 44, 108, 64, Phaser.Display.Color.GetColor(clim.tint[0], clim.tint[1], clim.tint[2]), clim.tint[3] + 0.12);
       } else {
-        this.add.rectangle(x + 62, y + 46, 108, 64, PAL.shade).setStrokeStyle(BORDER.inner, 0x3b4b5e);
-        this.add.text(x + 62, y + 46, c.road ? '준비 중' : '🔒', style(c.road ? 13 : 24, '#667788')).setOrigin(0.5);
+        this.add.rectangle(x + 62, y + 44, 108, 64, PAL.shade).setStrokeStyle(BORDER.inner, 0x3b4b5e);
+        this.add.text(x + 62, y + 44, c.road ? '준비 중' : '🔒', style(c.road ? 13 : 24, '#667788')).setOrigin(0.5);
       }
-      if (c.st && !open) this.add.text(x + 62, y + 46, '🔒', style(26)).setOrigin(0.5);
+      if (c.st && !open) this.add.text(x + 62, y + 44, '🔒', style(26)).setOrigin(0.5);
       const name = c.st ? c.st.name : `${c.n} · ${c.road.name}`;
-      this.add.text(x + 124, y + 12, name, style(15, open ? '#ffe2b8' : '#8a8f96', { wordWrap: { width: W - 132 } }));
-      this.add.text(x + 124, y + 52, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
+      this.add.text(x + 124, y + 10, name, style(15, open ? '#ffe2b8' : '#8a8f96', { wordWrap: { width: W - 132 } }));
+      this.add.text(x + 124, y + 48, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
       if (c.st) {
         const rec = save.stages[c.st.id], n = starsOf(rec);
-        this.add.text(x + 124, y + 72, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
-        this.add.text(x + 12, y + 90, open ? `보스 ${data.enemyById[c.st.boss]?.name ?? '-'}` : '앞 스테이지를 깨면 열림', style(12, open ? '#ffb4a8' : '#667788'));
+        this.add.text(x + 124, y + 66, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
+        this.add.text(x + 12, y + 86, open ? `보스 ${data.enemyById[c.st.boss]?.name ?? '-'}` : '앞 스테이지를 깨면 열림', style(12, open ? '#ffb4a8' : '#667788'));
       } else {
-        this.add.text(x + 124, y + 74, `보스 ${c.road.boss}`, style(12, '#8a6f6f'));
-        this.add.text(x + 12, y + 90, c.road.theme, style(11, '#667788', { wordWrap: { width: W - 24 } }));
+        this.add.text(x + 124, y + 68, `보스 ${c.road.boss}`, style(12, '#8a6f6f'));
+        this.add.text(x + 12, y + 86, c.road.theme, style(11, '#667788', { wordWrap: { width: W - 24 } }));
       }
       const z = this.add.zone(x + W / 2, y + H / 2, W, H).setInteractive({ useHandCursor: !!c.st });
       z.on('pointerdown', () => { unlockAudio(); sfx('page'); this.pick(i, c); });
-    });
+    }
+    this.pageObjs = this.children.list.filter((o) => !before.has(o));
+    this.paintPager();
+  }
 
-    panel(this, X0, 494, 4 * W + 3 * GX, 132, { alpha: 0.95 });
-    this.detail = this.add.container(0, 0).setDepth(2);
-    const lastOpen = cards.reduce((k, c, i) => (c.st && stageUnlocked(save, data, c.st.id) ? i : k), 0);
-    this.cards = cards;
-    this.pick(lastOpen, cards[lastOpen]);
+  /** 장 넘기는 줄: 몇 장째인지, 처음·끝 장에서는 단추 끔 */
+  paintPager() {
+    if (!this.pageLabel) return;
+    this.pageLabel.setText(`${this.page + 1} / ${this.pageN} 장`);
+    this.prevBtn.setEnabled(this.page > 0);
+    this.nextBtn.setEnabled(this.page < this.pageN - 1);
+  }
 
-    button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
-    { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
-      button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
-    button(this, 1185, 84, 140, 28, save.guideOff ? '💡 안내 꺼짐' : '💡 안내 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart(); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
-    const sp = data.unitById[save.soulPet];
-    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart()), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
-    button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
-    { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+  /** 지금 장에서 보여 줄 칸: 가장 멀리 열린 스테이지가 이 장에 있으면 그것, 아니면 고르던 칸, 그것도 없으면 첫 칸 */
+  pickOnPage() {
+    const on = (i) => i >= this.pageFrom && i < this.pageTo;
+    const was = this.cards.findIndex((c) => c.st && c.st.id === this.picked);
+    const i = on(this.lastOpen) ? this.lastOpen : on(was) ? was : this.pageFrom;
+    if (this.cards[i]) this.pick(i, this.cards[i]);
   }
 
   clearedCount() { return this.D.stages.filter((st) => this.S.stages?.[st.id]?.cleared).length; }

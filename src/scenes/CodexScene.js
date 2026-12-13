@@ -1,6 +1,6 @@
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { makeSmoothScroll } from './smoothScroll.js';
+import { makePagedView } from './pagedView.js';
 import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { ULTS, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
@@ -95,18 +95,20 @@ export default class CodexScene extends Phaser.Scene {
     title(this, 640, 45, '도감', 36);
     TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
-    // 탭 내용은 한 판(page)에 모아 가림막을 씌우고 휠·끌기로 스크롤(인연·흑역사가 넘쳐서)
+    // 탭 내용은 한 판에 모아 장으로 나눠 봄(2026-12-13 "스크롤이 뻑뻑해" → 스크롤 대신 ◀ 이전 / 다음 ▶ · 쓸어 넘기기)
     const before = new Set(this.children.list);
+    this.cellRects = [];
     this[this.tab]();
-    this.makeScroll(before);
+    this.pager = this.makePages(before, d?.page ?? 0);
     if (d?.open && this.data2.unitById[d.open]) this.showDetail(this.data2.unitById[d.open]);
     button(this, 120, 685, 160, 44, '← 타이틀', () => this.scene.start('Title'));
   }
 
-  makeScroll(before) {
-    // 2026-12-09 매끄러운 스크롤(관성·휠 부드럽게·화면 밖 안 그림·고해상도 좌표): smoothScroll.js
+  makePages(before, page = 0) {
+    // 장으로 넘겨 보기(pagedView.js): 칸이 잘리지 않는 자리에서 나눔. 장 넘기는 단추는 오른쪽 위(아래 줄은 탭 안내 글 자리)
     const fresh = this.children.list.filter((o) => !before.has(o) && (o.depth ?? 0) < 3000);
-    makeSmoothScroll(this, fresh, { x: 40, top: 136, w: 1200, h: 506, barX: 1232, barColor: PAL.rim });
+    const overlayOpen = () => this.children.list.some((o) => (o.depth ?? 0) >= 3000 && (o.depth ?? 0) < 3500 && o.input?.enabled);   // 자세히 창의 가림막
+    return makePagedView(this, fresh, { x: 40, top: 136, w: 1200, h: 506, rects: this.cellRects, page, nav: { x: 1090, y: 46 }, blocked: overlayOpen });
   }
 
   /** 도감 카드 그림이 불러와져 있으면 그 이미지를, 없으면 null(→ 예전 그림) */
@@ -127,7 +129,7 @@ export default class CodexScene extends Phaser.Scene {
     this.load.start();
   }
 
-  cell(i, cols = 4, w = 290, h = 120) { return { x: 60 + (i % cols) * (w + 5), y: 145 + Math.floor(i / cols) * (h + 6), w, h }; }
+  cell(i, cols = 4, w = 290, h = 120) { const c = { x: 60 + (i % cols) * (w + 5), y: 145 + Math.floor(i / cols) * (h + 6), w, h }; this.cellRects?.push(c); return c; }   // 칸 자리는 장 나누기에 씀
 
   units() {
     const D = this.data2, S = this.save;
@@ -192,7 +194,7 @@ export default class CodexScene extends Phaser.Scene {
     const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? doneLabel('정 붙이기') : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
       const r = buyFavor(S, D, u.id);
       if (!r.ok) return;
-      writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id });
+      writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id, page: this.pager?.page ?? 0 });
     }, { depth: 3003, size: 14, fill: 0x5a2a4a, stroke: 0xff9fbf });
     fb.setEnabled(st.ok);
     add(this.add.text(650, 628, `가진 에센스 ${S.essence}`, style(12, '#ffd84d')));

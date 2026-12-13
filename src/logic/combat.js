@@ -246,6 +246,16 @@ export function tickUnitSkills(state, data, dt) {
       if (picks.length) { u.skillCd.confuse = confuse.cooldown * cm; state.events.push({ type: 'skill', uid: u.uid, name: '홀리기', fx: 'charm', eids: picks.map((e) => e.eid) }); }
     }
 
+    // 돌 눈빛(뱀): 사거리 안 앞선 적 targets마리가 duration초 굳음
+    const petrify = findEffect(u, 'petrify');
+    if (petrify && ready('petrify')) {
+      const range = effRange(u);
+      const picks = state.enemies.filter((e) => !e.boss && !(e.stunLeft > 0) && e.hp > 0 && Math.abs(e.pos - u.pos) <= range)
+        .sort((a, b) => a.pos - b.pos).slice(0, petrify.targets);
+      for (const e of picks) e.stunLeft = Math.max(e.stunLeft ?? 0, petrify.duration);
+      if (picks.length) { u.skillCd.petrify = petrify.cooldown * cm; state.events.push({ type: 'skill', uid: u.uid, name: '돌 눈빛', fx: 'stun', eids: picks.map((e) => e.eid) }); }
+    }
+
     const pull = findEffect(u, 'pull');
     if (pull && ready('pull')) {
       const room = effBlock(u) - usedSlots(state, u.uid);

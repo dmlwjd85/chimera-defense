@@ -77,11 +77,13 @@ export default class TitleScene extends Phaser.Scene {
       const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });
       at.on('pointerup', () => this.scene.start('Achieve')); }
     // 🔄 업데이트(설치한 앱용): 새 버전이 올라왔는지 보고, 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
-    const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
-      fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
-      setButton: (label) => { try { up.set(label); } catch { /* */ } },
-    }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
-    checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
+    if (import.meta.env.MODE !== 'android') {
+      const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
+        fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
+        setButton: (label) => { try { up.set(label); } catch { /* */ } },
+      }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
+      checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
+    }
     accountButton(this, 838, 28);
     restoreButton(this, 654, 28);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1198, 28, 164, 42, '진행 초기화', () => {

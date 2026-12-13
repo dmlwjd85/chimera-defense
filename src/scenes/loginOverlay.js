@@ -116,8 +116,8 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
     pass.autocomplete = signup ? 'new-password' : 'current-password';
     $('submit').textContent = signup ? '계정 만들기' : reset ? '메일 보내기' : '들어가기';
     $('signup').hidden = !login;
-    $('or').hidden = reset;
-    $('google').hidden = reset;
+    $('or').hidden = reset || import.meta.env?.MODE === 'android';
+    $('google').hidden = reset || import.meta.env?.MODE === 'android';
     $('to-reset').hidden = !login;
     $('to-login').hidden = login;
   };

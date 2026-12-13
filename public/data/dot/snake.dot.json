@@ -1,0 +1,140 @@
+{
+ "note": "snake 도트(2026-11-26 PixelLab 확정: 손발·머리·눈이 큰 캐주얼, 아기·성장기·성체). 그림 1칸 = 화면 1px. 동작 그림은 아직이고 대기 들썩임·공격 내딛기는 코드 연출. 원본 art-src/pixellab.",
+ "species": "snake",
+ "sheet": "dot-snake",
+ "file": "assets/dot/snake.png",
+ "frameW": 101,
+ "frameH": 87,
+ "foot": 84,
+ "cols": 3,
+ "anchorX": 50,
+ "palette": [
+  "#170907",
+  "#227047",
+  "#291a1f",
+  "#2c3d38",
+  "#307e5d",
+  "#365157",
+  "#47766f",
+  "#51b580",
+  "#6ba091",
+  "#75d491",
+  "#77544b",
+  "#a47657",
+  "#c09c72",
+  "#d9b570",
+  "#edd393",
+  "#fbf09e"
+ ],
+ "frames": [
+  "snake_baby_idle_01",
+  "snake_teen_idle_01",
+  "snake_adult_idle_01"
+ ],
+ "standing": [
+  "snake_baby_idle_01",
+  "snake_teen_idle_01",
+  "snake_adult_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "baby": {
+   "top": 41,
+   "idle": {
+    "frames": [
+     "snake_baby_idle_01",
+     "snake_baby_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   }
+  },
+  "teen": {
+   "top": 23,
+   "idle": {
+    "frames": [
+     "snake_teen_idle_01",
+     "snake_teen_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   }
+  },
+  "adult": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "snake_adult_idle_01",
+     "snake_adult_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "snake_adult_idle_01",
+     "snake_adult_idle_01",
+     "snake_adult_idle_01",
+     "snake_adult_idle_01",
+     "snake_adult_idle_01",
+     "snake_adult_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "young": {
+   "set": "baby",
+   "scale": 0.5
+  },
+  "teen": {
+   "set": "teen",
+   "scale": 0.5
+  },
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ }
+}

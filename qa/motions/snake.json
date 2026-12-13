@@ -1,0 +1,161 @@
+{
+ "species": "snake",
+ "motions": {
+  "baby_a1": {
+   "n": 8,
+   "max|h%|": 18.2,
+   "foot±": 2
+  },
+  "baby_down": {
+   "n": 7,
+   "max|h%|": 81.8,
+   "foot±": 0
+  },
+  "baby_hit": {
+   "n": 4,
+   "max|h%|": 6.8,
+   "foot±": 1
+  },
+  "baby_idle": {
+   "n": 4,
+   "max|h%|": 2.3,
+   "foot±": 0
+  },
+  "baby_walk": {
+   "n": 8,
+   "max|h%|": 4.5,
+   "foot±": 0
+  },
+  "teen_a1": {
+   "n": 8,
+   "max|h%|": 58.1,
+   "foot±": 0
+  },
+  "teen_a2": {
+   "n": 8,
+   "max|h%|": 58.1,
+   "foot±": 2
+  },
+  "teen_down": {
+   "n": 7,
+   "max|h%|": 59.7,
+   "foot±": 0
+  },
+  "teen_hit": {
+   "n": 4,
+   "max|h%|": 6.5,
+   "foot±": 0
+  },
+  "teen_idle": {
+   "n": 4,
+   "max|h%|": 3.2,
+   "foot±": 0
+  },
+  "teen_walk": {
+   "n": 8,
+   "max|h%|": 1.6,
+   "foot±": 0
+  },
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 35.7,
+   "foot±": 1
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 34.5,
+   "foot±": 6
+  },
+  "adult_down": {
+   "n": 5,
+   "max|h%|": 54.8,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 35.7,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 7.1,
+   "foot±": 2
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.6,
+   "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.4,
+   "foot±": 0
+  },
+  "myth_a1": {
+   "n": 8,
+   "max|h%|": 8.5,
+   "foot±": 0
+  },
+  "myth_a2": {
+   "n": 8,
+   "max|h%|": 5.7,
+   "foot±": 3
+  },
+  "myth_down": {
+   "n": 8,
+   "max|h%|": 49.1,
+   "foot±": 3
+  },
+  "myth_el": {
+   "n": 7,
+   "max|h%|": 4.7,
+   "foot±": 0
+  },
+  "myth_hit": {
+   "n": 3,
+   "max|h%|": 8.5,
+   "foot±": 2
+  },
+  "myth_idle": {
+   "n": 4,
+   "max|h%|": 0.9,
+   "foot±": 0
+  },
+  "myth_ult": {
+   "n": 16,
+   "max|h%|": 18.9,
+   "foot±": 20
+  },
+  "myth_walk": {
+   "n": 8,
+   "max|h%|": 1.9,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   403
+  ],
+  "box": [
+   111,
+   117
+  ],
+  "frames": 115,
+  "colors": 16,
+  "px": 825344
+ },
+ "spirit": {
+  "sheet": [
+   2048,
+   450
+  ],
+  "box": [
+   134,
+   147
+  ],
+  "frames": 62,
+  "colors": 16,
+  "px": 921600
+ }
+}

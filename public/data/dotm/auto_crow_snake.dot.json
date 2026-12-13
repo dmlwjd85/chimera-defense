@@ -1,0 +1,665 @@
+{
+ "note": "ch_crow_snake 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_crow_snake",
+ "sheet": "dot-m-auto_crow_snake",
+ "file": "assets/dotm/auto_crow_snake.png",
+ "frameW": 132,
+ "frameH": 149,
+ "foot": 115,
+ "cols": 1,
+ "anchorX": 56,
+ "palette": [
+  "#0f060b",
+  "#291a1f",
+  "#313849",
+  "#395158",
+  "#47746f",
+  "#485e6d",
+  "#4e484a",
+  "#655e66",
+  "#677a7d",
+  "#6a9590",
+  "#825e47",
+  "#948a8f",
+  "#9e7a62",
+  "#b7916a",
+  "#c9a676",
+  "#dfc088"
+ ],
+ "rects": {
+  "ch_crow_snake_adult_a1_00": [
+   1732,
+   0,
+   105,
+   85,
+   -52,
+   -85
+  ],
+  "ch_crow_snake_adult_a1_01": [
+   1846,
+   119,
+   107,
+   79,
+   -53,
+   -81
+  ],
+  "ch_crow_snake_adult_a1_02": [
+   965,
+   119,
+   110,
+   83,
+   -54,
+   -83
+  ],
+  "ch_crow_snake_adult_a1_03": [
+   646,
+   119,
+   107,
+   84,
+   -53,
+   -84
+  ],
+  "ch_crow_snake_adult_a1_04": [
+   1838,
+   0,
+   106,
+   85,
+   -53,
+   -85
+  ],
+  "ch_crow_snake_adult_a2_00": [
+   1520,
+   0,
+   104,
+   89,
+   -51,
+   -89
+  ],
+  "ch_crow_snake_adult_a2_01": [
+   792,
+   0,
+   103,
+   95,
+   -51,
+   -102
+  ],
+  "ch_crow_snake_adult_a2_02": [
+   896,
+   0,
+   103,
+   95,
+   -50,
+   -106
+  ],
+  "ch_crow_snake_adult_a2_03": [
+   478,
+   0,
+   99,
+   106,
+   -51,
+   -116
+  ],
+  "ch_crow_snake_adult_a2_04": [
+   1000,
+   0,
+   100,
+   94,
+   -49,
+   -103
+  ],
+  "ch_crow_snake_adult_a2_05": [
+   1313,
+   0,
+   103,
+   90,
+   -50,
+   -91
+  ],
+  "ch_crow_snake_adult_a2_06": [
+   1402,
+   119,
+   104,
+   81,
+   -51,
+   -81
+  ],
+  "ch_crow_snake_adult_a2_07": [
+   754,
+   119,
+   104,
+   84,
+   -51,
+   -84
+  ],
+  "ch_crow_snake_adult_down_00": [
+   590,
+   205,
+   108,
+   60,
+   -52,
+   -61
+  ],
+  "ch_crow_snake_adult_down_01": [
+   699,
+   205,
+   112,
+   52,
+   -55,
+   -53
+  ],
+  "ch_crow_snake_adult_down_02": [
+   812,
+   205,
+   112,
+   45,
+   -55,
+   -46
+  ],
+  "ch_crow_snake_adult_el_00": [
+   1507,
+   119,
+   110,
+   81,
+   -54,
+   -81
+  ],
+  "ch_crow_snake_adult_el_01": [
+   0,
+   119,
+   112,
+   85,
+   -56,
+   -85
+  ],
+  "ch_crow_snake_adult_el_02": [
+   687,
+   0,
+   104,
+   103,
+   -52,
+   -111
+  ],
+  "ch_crow_snake_adult_el_03": [
+   282,
+   0,
+   103,
+   108,
+   -52,
+   -116
+  ],
+  "ch_crow_snake_adult_el_04": [
+   78,
+   0,
+   104,
+   110,
+   -52,
+   -114
+  ],
+  "ch_crow_snake_adult_el_05": [
+   578,
+   0,
+   108,
+   105,
+   -53,
+   -105
+  ],
+  "ch_crow_snake_adult_el_06": [
+   113,
+   119,
+   108,
+   85,
+   -53,
+   -85
+  ],
+  "ch_crow_snake_adult_el_07": [
+   1625,
+   0,
+   106,
+   86,
+   -52,
+   -86
+  ],
+  "ch_crow_snake_adult_hit_00": [
+   222,
+   119,
+   105,
+   85,
+   -52,
+   -84
+  ],
+  "ch_crow_snake_adult_idle_00": [
+   1295,
+   119,
+   106,
+   82,
+   -52,
+   -82
+  ],
+  "ch_crow_snake_adult_idle_01": [
+   1076,
+   119,
+   106,
+   83,
+   -52,
+   -83
+  ],
+  "ch_crow_snake_adult_idle_02": [
+   859,
+   119,
+   105,
+   84,
+   -52,
+   -84
+  ],
+  "ch_crow_snake_adult_idle_03": [
+   328,
+   119,
+   105,
+   85,
+   -52,
+   -85
+  ],
+  "ch_crow_snake_adult_ult_00": [
+   0,
+   205,
+   111,
+   78,
+   -38,
+   -46
+  ],
+  "ch_crow_snake_adult_ult_01": [
+   234,
+   205,
+   116,
+   75,
+   -41,
+   -43
+  ],
+  "ch_crow_snake_adult_ult_02": [
+   474,
+   205,
+   115,
+   74,
+   -40,
+   -42
+  ],
+  "ch_crow_snake_adult_ult_03": [
+   1203,
+   0,
+   109,
+   92,
+   -40,
+   -60
+  ],
+  "ch_crow_snake_adult_ult_04": [
+   386,
+   0,
+   91,
+   107,
+   -27,
+   -88
+  ],
+  "ch_crow_snake_adult_ult_05": [
+   0,
+   0,
+   77,
+   118,
+   -16,
+   -103
+  ],
+  "ch_crow_snake_adult_ult_06": [
+   183,
+   0,
+   98,
+   109,
+   -32,
+   -113
+  ],
+  "ch_crow_snake_adult_ult_07": [
+   1618,
+   119,
+   121,
+   81,
+   -46,
+   -49
+  ],
+  "ch_crow_snake_adult_ult_08": [
+   351,
+   205,
+   122,
+   75,
+   -46,
+   -43
+  ],
+  "ch_crow_snake_adult_ult_09": [
+   112,
+   205,
+   121,
+   78,
+   -47,
+   -46
+  ],
+  "ch_crow_snake_adult_ult_10": [
+   1183,
+   119,
+   111,
+   83,
+   -40,
+   -51
+  ],
+  "ch_crow_snake_adult_ult_11": [
+   1417,
+   0,
+   102,
+   90,
+   -36,
+   -58
+  ],
+  "ch_crow_snake_adult_ult_12": [
+   1101,
+   0,
+   101,
+   93,
+   -36,
+   -61
+  ],
+  "ch_crow_snake_adult_walk_00": [
+   1740,
+   119,
+   105,
+   81,
+   -52,
+   -86
+  ],
+  "ch_crow_snake_adult_walk_01": [
+   434,
+   119,
+   105,
+   85,
+   -52,
+   -85
+  ],
+  "ch_crow_snake_adult_walk_02": [
+   540,
+   119,
+   105,
+   85,
+   -52,
+   -85
+  ]
+ },
+ "frames": [
+  "ch_crow_snake_adult_a1_00",
+  "ch_crow_snake_adult_a1_01",
+  "ch_crow_snake_adult_a1_02",
+  "ch_crow_snake_adult_a1_03",
+  "ch_crow_snake_adult_a1_04",
+  "ch_crow_snake_adult_a2_00",
+  "ch_crow_snake_adult_a2_01",
+  "ch_crow_snake_adult_a2_02",
+  "ch_crow_snake_adult_a2_03",
+  "ch_crow_snake_adult_a2_04",
+  "ch_crow_snake_adult_a2_05",
+  "ch_crow_snake_adult_a2_06",
+  "ch_crow_snake_adult_a2_07",
+  "ch_crow_snake_adult_down_00",
+  "ch_crow_snake_adult_down_01",
+  "ch_crow_snake_adult_down_02",
+  "ch_crow_snake_adult_el_00",
+  "ch_crow_snake_adult_el_01",
+  "ch_crow_snake_adult_el_02",
+  "ch_crow_snake_adult_el_03",
+  "ch_crow_snake_adult_el_04",
+  "ch_crow_snake_adult_el_05",
+  "ch_crow_snake_adult_el_06",
+  "ch_crow_snake_adult_el_07",
+  "ch_crow_snake_adult_hit_00",
+  "ch_crow_snake_adult_idle_00",
+  "ch_crow_snake_adult_idle_01",
+  "ch_crow_snake_adult_idle_02",
+  "ch_crow_snake_adult_idle_03",
+  "ch_crow_snake_adult_ult_00",
+  "ch_crow_snake_adult_ult_01",
+  "ch_crow_snake_adult_ult_02",
+  "ch_crow_snake_adult_ult_03",
+  "ch_crow_snake_adult_ult_04",
+  "ch_crow_snake_adult_ult_05",
+  "ch_crow_snake_adult_ult_06",
+  "ch_crow_snake_adult_ult_07",
+  "ch_crow_snake_adult_ult_08",
+  "ch_crow_snake_adult_ult_09",
+  "ch_crow_snake_adult_ult_10",
+  "ch_crow_snake_adult_ult_11",
+  "ch_crow_snake_adult_ult_12",
+  "ch_crow_snake_adult_walk_00",
+  "ch_crow_snake_adult_walk_01",
+  "ch_crow_snake_adult_walk_02"
+ ],
+ "standing": [
+  "ch_crow_snake_adult_idle_00",
+  "ch_crow_snake_adult_idle_01",
+  "ch_crow_snake_adult_idle_02",
+  "ch_crow_snake_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 31,
+   "attack": {
+    "frames": [
+     "ch_crow_snake_adult_a1_00",
+     "ch_crow_snake_adult_a1_01",
+     "ch_crow_snake_adult_a1_02",
+     "ch_crow_snake_adult_a1_03",
+     "ch_crow_snake_adult_a1_04"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_crow_snake_adult_a2_00",
+     "ch_crow_snake_adult_a2_01",
+     "ch_crow_snake_adult_a2_02",
+     "ch_crow_snake_adult_a2_03",
+     "ch_crow_snake_adult_a2_04",
+     "ch_crow_snake_adult_a2_05",
+     "ch_crow_snake_adult_a2_06",
+     "ch_crow_snake_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_crow_snake_adult_down_00",
+     "ch_crow_snake_adult_down_01",
+     "ch_crow_snake_adult_down_02"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_crow_snake_adult_el_00",
+     "ch_crow_snake_adult_el_01",
+     "ch_crow_snake_adult_el_02",
+     "ch_crow_snake_adult_el_03",
+     "ch_crow_snake_adult_el_04",
+     "ch_crow_snake_adult_el_05",
+     "ch_crow_snake_adult_el_06",
+     "ch_crow_snake_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_crow_snake_adult_hit_00"
+    ],
+    "durs": [
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_crow_snake_adult_idle_00",
+     "ch_crow_snake_adult_idle_01",
+     "ch_crow_snake_adult_idle_02",
+     "ch_crow_snake_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_crow_snake_adult_ult_00",
+     "ch_crow_snake_adult_ult_01",
+     "ch_crow_snake_adult_ult_02",
+     "ch_crow_snake_adult_ult_03",
+     "ch_crow_snake_adult_ult_04",
+     "ch_crow_snake_adult_ult_05",
+     "ch_crow_snake_adult_ult_06",
+     "ch_crow_snake_adult_ult_07",
+     "ch_crow_snake_adult_ult_08",
+     "ch_crow_snake_adult_ult_09",
+     "ch_crow_snake_adult_ult_10",
+     "ch_crow_snake_adult_ult_11",
+     "ch_crow_snake_adult_ult_12"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.5,
+      "cast"
+     ],
+     [
+      0.51,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_crow_snake_adult_walk_00",
+     "ch_crow_snake_adult_walk_01",
+     "ch_crow_snake_adult_walk_02"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_crow_snake_adult_down_00",
+     "ch_crow_snake_adult_down_01",
+     "ch_crow_snake_adult_down_02",
+     "ch_crow_snake_adult_down_01",
+     "ch_crow_snake_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "crow_snake"
+}

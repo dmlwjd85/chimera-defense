@@ -335,6 +335,12 @@
       "release": "slam",
       "word": "펑!",
       "count": 6
+    },
+    "snake": {
+      "theme": "water",
+      "release": "u_whirl",
+      "word": "굳어라!",
+      "count": 9
     }
   },
   "skills": {

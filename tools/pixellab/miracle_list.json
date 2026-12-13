@@ -265,6 +265,81 @@
    "dog",
    "ant",
    "여왕멍"
+  ],
+  "bear_snake": [
+   "bear",
+   "snake",
+   "뱀갈기곰"
+  ],
+  "snake_tiger": [
+   "tiger",
+   "snake",
+   "호랑이무기"
+  ],
+  "fox_snake": [
+   "fox",
+   "snake",
+   "메두사 여우"
+  ],
+  "rabbit_snake": [
+   "rabbit",
+   "snake",
+   "뱀귀토끼"
+  ],
+  "bison_snake": [
+   "bison",
+   "snake",
+   "뱀뿔소"
+  ],
+  "snake_wolf": [
+   "wolf",
+   "snake",
+   "뱀갈기늑대"
+  ],
+  "dog_snake": [
+   "dog",
+   "snake",
+   "뱀꼬리멍이"
+  ],
+  "bighorn_snake": [
+   "bighorn",
+   "snake",
+   "똬리뿔양"
+  ],
+  "monkey_snake": [
+   "monkey",
+   "snake",
+   "메두사 원숭이"
+  ],
+  "rooster_snake": [
+   "rooster",
+   "snake",
+   "코카트리스"
+  ],
+  "crow_snake": [
+   "crow",
+   "snake",
+   "뱀까마귀"
+  ],
+  "eagle_snake": [
+   "snake",
+   "eagle",
+   "깃털 뱀"
+  ],
+  "frog_snake": [
+   "frog",
+   "snake",
+   "개구리뱀"
+  ],
+  "grasshopper_snake": [
+   "snake",
+   "grasshopper",
+   "베짱이뱀"
+  ],
+  "ant_snake": [
+   "snake",
+   "ant",
+   "개미뱀"
   ]
  }
 }

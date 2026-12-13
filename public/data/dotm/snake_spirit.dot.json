@@ -1,0 +1,871 @@
+{
+ "note": "snake 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "snake_spirit",
+ "sheet": "dot-m-snake_spirit",
+ "file": "assets/dotm/snake_spirit.png",
+ "frameW": 134,
+ "frameH": 147,
+ "foot": 142,
+ "cols": 1,
+ "anchorX": 69,
+ "palette": [
+  "#0a0715",
+  "#11545a",
+  "#1e736d",
+  "#1f2f59",
+  "#272c36",
+  "#291a1f",
+  "#2a9d85",
+  "#2b507a",
+  "#3566d5",
+  "#5ca7d6",
+  "#793c3b",
+  "#89d4f0",
+  "#9ec498",
+  "#ae7849",
+  "#d9eaea",
+  "#e2b360"
+ ],
+ "rects": {
+  "snake_myth_a1_00": [
+   634,
+   239,
+   101,
+   106,
+   -51,
+   -106
+  ],
+  "snake_myth_a1_01": [
+   872,
+   127,
+   106,
+   109,
+   -54,
+   -109
+  ],
+  "snake_myth_a1_02": [
+   1685,
+   0,
+   112,
+   111,
+   -57,
+   -111
+  ],
+  "snake_myth_a1_03": [
+   1225,
+   0,
+   117,
+   112,
+   -60,
+   -112
+  ],
+  "snake_myth_a1_04": [
+   649,
+   0,
+   119,
+   115,
+   -61,
+   -115
+  ],
+  "snake_myth_a1_05": [
+   886,
+   0,
+   116,
+   114,
+   -59,
+   -114
+  ],
+  "snake_myth_a1_06": [
+   1343,
+   0,
+   110,
+   112,
+   -55,
+   -112
+  ],
+  "snake_myth_a1_07": [
+   207,
+   127,
+   104,
+   110,
+   -51,
+   -110
+  ],
+  "snake_myth_a2_00": [
+   1659,
+   239,
+   101,
+   104,
+   -50,
+   -105
+  ],
+  "snake_myth_a2_01": [
+   209,
+   239,
+   104,
+   107,
+   -52,
+   -109
+  ],
+  "snake_myth_a2_02": [
+   312,
+   127,
+   112,
+   110,
+   -60,
+   -112
+  ],
+  "snake_myth_a2_03": [
+   1454,
+   0,
+   121,
+   112,
+   -69,
+   -114
+  ],
+  "snake_myth_a2_04": [
+   425,
+   127,
+   121,
+   110,
+   -69,
+   -113
+  ],
+  "snake_myth_a2_05": [
+   1798,
+   0,
+   121,
+   111,
+   -69,
+   -111
+  ],
+  "snake_myth_a2_06": [
+   979,
+   127,
+   118,
+   109,
+   -67,
+   -109
+  ],
+  "snake_myth_a2_07": [
+   314,
+   239,
+   111,
+   107,
+   -61,
+   -107
+  ],
+  "snake_myth_down_00": [
+   1144,
+   239,
+   103,
+   105,
+   -51,
+   -105
+  ],
+  "snake_myth_down_01": [
+   1761,
+   239,
+   109,
+   102,
+   -54,
+   -103
+  ],
+  "snake_myth_down_02": [
+   1871,
+   239,
+   114,
+   102,
+   -58,
+   -102
+  ],
+  "snake_myth_down_03": [
+   211,
+   348,
+   119,
+   98,
+   -61,
+   -98
+  ],
+  "snake_myth_down_04": [
+   331,
+   348,
+   107,
+   86,
+   -51,
+   -86
+  ],
+  "snake_myth_down_05": [
+   439,
+   348,
+   122,
+   78,
+   -57,
+   -77
+  ],
+  "snake_myth_down_06": [
+   562,
+   348,
+   124,
+   64,
+   -59,
+   -62
+  ],
+  "snake_myth_down_07": [
+   687,
+   348,
+   133,
+   54,
+   -68,
+   -51
+  ],
+  "snake_myth_el_00": [
+   426,
+   239,
+   103,
+   107,
+   -50,
+   -107
+  ],
+  "snake_myth_el_01": [
+   1920,
+   0,
+   115,
+   111,
+   -63,
+   -111
+  ],
+  "snake_myth_el_02": [
+   1098,
+   127,
+   117,
+   109,
+   -66,
+   -109
+  ],
+  "snake_myth_el_03": [
+   1216,
+   127,
+   117,
+   109,
+   -65,
+   -109
+  ],
+  "snake_myth_el_04": [
+   547,
+   127,
+   113,
+   110,
+   -61,
+   -110
+  ],
+  "snake_myth_el_05": [
+   1334,
+   127,
+   107,
+   109,
+   -54,
+   -109
+  ],
+  "snake_myth_el_06": [
+   530,
+   239,
+   103,
+   107,
+   -50,
+   -107
+  ],
+  "snake_myth_hit_00": [
+   0,
+   348,
+   104,
+   102,
+   -53,
+   -103
+  ],
+  "snake_myth_hit_01": [
+   769,
+   0,
+   116,
+   115,
+   -61,
+   -117
+  ],
+  "snake_myth_hit_02": [
+   0,
+   127,
+   103,
+   111,
+   -49,
+   -110
+  ],
+  "snake_myth_idle_00": [
+   1248,
+   239,
+   100,
+   105,
+   -50,
+   -105
+  ],
+  "snake_myth_idle_01": [
+   1349,
+   239,
+   102,
+   105,
+   -52,
+   -105
+  ],
+  "snake_myth_idle_02": [
+   1452,
+   239,
+   101,
+   105,
+   -51,
+   -105
+  ],
+  "snake_myth_idle_03": [
+   736,
+   239,
+   100,
+   106,
+   -50,
+   -106
+  ],
+  "snake_myth_ult_00": [
+   1554,
+   239,
+   104,
+   105,
+   -51,
+   -106
+  ],
+  "snake_myth_ult_01": [
+   1442,
+   127,
+   109,
+   108,
+   -53,
+   -109
+  ],
+  "snake_myth_ult_02": [
+   661,
+   127,
+   105,
+   110,
+   -56,
+   -111
+  ],
+  "snake_myth_ult_03": [
+   104,
+   127,
+   102,
+   111,
+   -58,
+   -112
+  ],
+  "snake_myth_ult_04": [
+   767,
+   127,
+   104,
+   110,
+   -60,
+   -111
+  ],
+  "snake_myth_ult_05": [
+   1576,
+   0,
+   108,
+   112,
+   -62,
+   -111
+  ],
+  "snake_myth_ult_06": [
+   1003,
+   0,
+   108,
+   114,
+   -62,
+   -114
+  ],
+  "snake_myth_ult_07": [
+   445,
+   0,
+   100,
+   119,
+   -54,
+   -118
+  ],
+  "snake_myth_ult_08": [
+   546,
+   0,
+   102,
+   119,
+   -54,
+   -123
+  ],
+  "snake_myth_ult_09": [
+   115,
+   0,
+   106,
+   124,
+   -59,
+   -136
+  ],
+  "snake_myth_ult_10": [
+   0,
+   0,
+   114,
+   126,
+   -69,
+   -141
+  ],
+  "snake_myth_ult_11": [
+   222,
+   0,
+   113,
+   124,
+   -68,
+   -143
+  ],
+  "snake_myth_ult_12": [
+   336,
+   0,
+   108,
+   121,
+   -62,
+   -141
+  ],
+  "snake_myth_ult_13": [
+   1112,
+   0,
+   112,
+   114,
+   -64,
+   -131
+  ],
+  "snake_myth_ult_14": [
+   1552,
+   127,
+   122,
+   108,
+   -60,
+   -112
+  ],
+  "snake_myth_ult_15": [
+   105,
+   348,
+   105,
+   102,
+   -51,
+   -101
+  ],
+  "snake_myth_walk_00": [
+   837,
+   239,
+   101,
+   106,
+   -51,
+   -106
+  ],
+  "snake_myth_walk_01": [
+   939,
+   239,
+   103,
+   106,
+   -52,
+   -106
+  ],
+  "snake_myth_walk_02": [
+   1675,
+   127,
+   107,
+   108,
+   -55,
+   -108
+  ],
+  "snake_myth_walk_03": [
+   1783,
+   127,
+   109,
+   108,
+   -57,
+   -108
+  ],
+  "snake_myth_walk_04": [
+   1893,
+   127,
+   108,
+   108,
+   -56,
+   -108
+  ],
+  "snake_myth_walk_05": [
+   0,
+   239,
+   105,
+   108,
+   -53,
+   -108
+  ],
+  "snake_myth_walk_06": [
+   106,
+   239,
+   102,
+   108,
+   -51,
+   -108
+  ],
+  "snake_myth_walk_07": [
+   1043,
+   239,
+   100,
+   106,
+   -50,
+   -106
+  ]
+ },
+ "frames": [
+  "snake_myth_a1_00",
+  "snake_myth_a1_01",
+  "snake_myth_a1_02",
+  "snake_myth_a1_03",
+  "snake_myth_a1_04",
+  "snake_myth_a1_05",
+  "snake_myth_a1_06",
+  "snake_myth_a1_07",
+  "snake_myth_a2_00",
+  "snake_myth_a2_01",
+  "snake_myth_a2_02",
+  "snake_myth_a2_03",
+  "snake_myth_a2_04",
+  "snake_myth_a2_05",
+  "snake_myth_a2_06",
+  "snake_myth_a2_07",
+  "snake_myth_down_00",
+  "snake_myth_down_01",
+  "snake_myth_down_02",
+  "snake_myth_down_03",
+  "snake_myth_down_04",
+  "snake_myth_down_05",
+  "snake_myth_down_06",
+  "snake_myth_down_07",
+  "snake_myth_el_00",
+  "snake_myth_el_01",
+  "snake_myth_el_02",
+  "snake_myth_el_03",
+  "snake_myth_el_04",
+  "snake_myth_el_05",
+  "snake_myth_el_06",
+  "snake_myth_hit_00",
+  "snake_myth_hit_01",
+  "snake_myth_hit_02",
+  "snake_myth_idle_00",
+  "snake_myth_idle_01",
+  "snake_myth_idle_02",
+  "snake_myth_idle_03",
+  "snake_myth_ult_00",
+  "snake_myth_ult_01",
+  "snake_myth_ult_02",
+  "snake_myth_ult_03",
+  "snake_myth_ult_04",
+  "snake_myth_ult_05",
+  "snake_myth_ult_06",
+  "snake_myth_ult_07",
+  "snake_myth_ult_08",
+  "snake_myth_ult_09",
+  "snake_myth_ult_10",
+  "snake_myth_ult_11",
+  "snake_myth_ult_12",
+  "snake_myth_ult_13",
+  "snake_myth_ult_14",
+  "snake_myth_ult_15",
+  "snake_myth_walk_00",
+  "snake_myth_walk_01",
+  "snake_myth_walk_02",
+  "snake_myth_walk_03",
+  "snake_myth_walk_04",
+  "snake_myth_walk_05",
+  "snake_myth_walk_06",
+  "snake_myth_walk_07"
+ ],
+ "standing": [
+  "snake_myth_idle_00",
+  "snake_myth_idle_01",
+  "snake_myth_idle_02",
+  "snake_myth_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "myth": {
+   "top": 37,
+   "attack": {
+    "frames": [
+     "snake_myth_a1_00",
+     "snake_myth_a1_01",
+     "snake_myth_a1_02",
+     "snake_myth_a1_03",
+     "snake_myth_a1_04",
+     "snake_myth_a1_05",
+     "snake_myth_a1_06",
+     "snake_myth_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 4,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.291,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "snake_myth_a2_00",
+     "snake_myth_a2_01",
+     "snake_myth_a2_02",
+     "snake_myth_a2_03",
+     "snake_myth_a2_04",
+     "snake_myth_a2_05",
+     "snake_myth_a2_06",
+     "snake_myth_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "snake_myth_down_00",
+     "snake_myth_down_01",
+     "snake_myth_down_02",
+     "snake_myth_down_03",
+     "snake_myth_down_04",
+     "snake_myth_down_05",
+     "snake_myth_down_06",
+     "snake_myth_down_07"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "snake_myth_el_00",
+     "snake_myth_el_01",
+     "snake_myth_el_02",
+     "snake_myth_el_03",
+     "snake_myth_el_04",
+     "snake_myth_el_05",
+     "snake_myth_el_06"
+    ],
+    "durs": [
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.185,
+      "cast"
+     ],
+     [
+      0.195,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "snake_myth_hit_00",
+     "snake_myth_hit_01",
+     "snake_myth_hit_02"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "snake_myth_idle_00",
+     "snake_myth_idle_01",
+     "snake_myth_idle_02",
+     "snake_myth_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "snake_myth_ult_00",
+     "snake_myth_ult_01",
+     "snake_myth_ult_02",
+     "snake_myth_ult_03",
+     "snake_myth_ult_04",
+     "snake_myth_ult_05",
+     "snake_myth_ult_06",
+     "snake_myth_ult_07",
+     "snake_myth_ult_08",
+     "snake_myth_ult_09",
+     "snake_myth_ult_10",
+     "snake_myth_ult_11",
+     "snake_myth_ult_12",
+     "snake_myth_ult_13",
+     "snake_myth_ult_14",
+     "snake_myth_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "snake_myth_walk_00",
+     "snake_myth_walk_01",
+     "snake_myth_walk_02",
+     "snake_myth_walk_03",
+     "snake_myth_walk_04",
+     "snake_myth_walk_05",
+     "snake_myth_walk_06",
+     "snake_myth_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "snake_myth_down_00",
+     "snake_myth_down_01",
+     "snake_myth_down_02",
+     "snake_myth_down_03",
+     "snake_myth_down_04",
+     "snake_myth_down_05",
+     "snake_myth_down_06",
+     "snake_myth_down_07",
+     "snake_myth_down_06",
+     "snake_myth_down_05",
+     "snake_myth_down_04",
+     "snake_myth_down_03",
+     "snake_myth_down_02",
+     "snake_myth_down_01",
+     "snake_myth_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "spirit": {
+   "set": "myth",
+   "scale": 0.5
+  }
+ }
+}

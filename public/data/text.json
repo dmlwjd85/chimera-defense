@@ -196,6 +196,14 @@
   "raid.hint.overlord.veil": "서로 다른 동물 여럿이 때려야 깨져요",
   "raid.pat.overlord.feast": "굶주린 입질",
   "raid.hint.overlord.feast": "두 동물을 한꺼번에 노려요. 눌러서 🧿 막아요",
+  "raid.pat.destroyer.minions": "바위 졸개 부르기",
+  "raid.hint.destroyer.minions": "단단한 졸개를 빨리 치워요",
+  "raid.pat.destroyer.devour": "졸개 부수기",
+  "raid.hint.destroyer.devour": "졸개를 부숴 그만큼 회복해요. 졸개를 줄이고 끊어요",
+  "raid.pat.destroyer.veil": "용암 껍질",
+  "raid.hint.destroyer.veil": "서로 다른 동물 여럿이 때려야 깨져요",
+  "raid.pat.destroyer.feast": "두 주먹 내려치기",
+  "raid.hint.destroyer.feast": "두 동물을 한꺼번에 노려요. 눌러서 🧿 막아요",
   "raid.need.frontline2": "1열 브루저 둘",
   "raid.need.antiAir": "나는 적 잡기",
   "raid.need.spread": "여럿이 고르게 때리기",
@@ -378,5 +386,11 @@
   "bossVo.boss_mole.t3": "곧 발밑이 꺼질 거다!",
   "bossVo.overlord.t1": "작은 것들아… 아직 버티느냐.",
   "bossVo.overlord.t2": "지구의 심장이… 나를 부른다.",
-  "bossVo.overlord.t3": "곧… 모든 걸 삼키리라."
+  "bossVo.overlord.t3": "곧… 모든 걸 삼키리라.",
+  "bossVo.destroyer.enter": "가질 수 없다면… 부숴 버리겠다!",
+  "bossVo.destroyer.ult": "전부 부서져라!",
+  "bossVo.destroyer.down": "부서진 건… 나였구나…",
+  "bossVo.destroyer.t1": "작은 것들이… 심장을 감싸느냐.",
+  "bossVo.destroyer.t2": "금이 간다… 들리느냐.",
+  "bossVo.destroyer.t3": "남는 것은 아무것도 없으리라."
 }

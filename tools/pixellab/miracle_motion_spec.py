@@ -21,13 +21,14 @@ BODY = {   # 몸 동물: (몸 설명, 기본1, 강타, 기술(속성), 필살기
  'frog': ('a chibi green frog', 'opens its mouth and flicks its tongue straight forward in a short line, then pulls it back in, back to the start pose', 'crouches, leaps forward and belly-flops down, then hops back to the start pose', 'puffs out its throat sac and croaks, then returns to the start pose', 'belly-flops down with all its weight'),
  'ant': ('a chibi red ant', 'bites forward with its big jaws, then returns to the start pose', 'rears up on its back legs and drums down with its front legs, then returns to the start pose', 'waves its antennae and clacks its jaws, then returns to the start pose', 'drums down hard with its front legs'),
  'grasshopper': ('a chibi green grasshopper', 'kicks forward with one long hind leg, then returns to the start pose', 'leaps forward and kicks with both hind legs, then lands back in the start pose', 'rubs its hind legs together to chirp, wings trembling, then returns to the start pose', 'kicks down with both long hind legs'),
+ 'snake': ('a chibi dark teal serpent with a gold belly and no legs', 'pulls its head back and snaps its head forward with the mouth open a little, then returns to the start pose', 'rears up tall and strikes forward twice quickly with its fangs out, then returns to the start pose', 'rises up tall and glares forward with wide open staring eyes, holding the stare, then returns to the start pose', 'strikes down fangs first'),
  'monkey': ('a chibi brown monkey', 'swings one long arm forward in a punch, then returns to the start pose', 'jumps up and smashes down with both long arms, then returns to the start pose', 'pounds its chest with both fists happily, then returns to the start pose', 'smashes down with both fists'),
 }
 PART = {   # 섞인 동물이 더하는 부위
  'bear': 'a heavy black bear build', 'tiger': 'orange tiger stripes', 'fox': 'a fluffy orange fox tail', 'rabbit': 'long rabbit ears',
  'wolf': 'grey wolf fur', 'bighorn': 'curled ram horns and woolly fleece', 'bison': 'a shaggy bison mane and short horns', 'dog': 'a shiba dog face',
  'crow': 'black crow wings', 'eagle': 'eagle wings and a white eagle head', 'rooster': 'a red rooster comb and green rooster tail feathers',
- 'frog': 'green frog skin and webbed frog feet', 'ant': 'red ant armor, antennae and a round ant abdomen', 'grasshopper': 'green grasshopper wings and antennae', 'monkey': 'a curly monkey tail',
+ 'frog': 'green frog skin and webbed frog feet', 'ant': 'red ant armor, antennae and a round ant abdomen', 'grasshopper': 'green grasshopper wings and antennae', 'monkey': 'a curly monkey tail', 'snake': 'small dark teal snakes growing from its body (snake hair, snake tail or snake horns exactly as in the first frame, the little snakes only sway gently and stay the same size)',
 }
 FLY_BODY = {'crow', 'eagle'}
 
@@ -39,7 +40,7 @@ def who(look, tint):
 def action(look, tint, m):
     w, a1, a2, el, fin = (who(look, tint), *BODY[look][1:])
     if m == 'idle': t = f'{w} standing still and breathing calmly, eyes blink once'
-    elif m == 'walk': t = f'{w} walking forward with a steady gait'
+    elif m == 'walk': t = f'{w} walking forward with a steady gait' + (', calm face, mouth closed, the little snakes stay still' if tint == 'snake' else '')   # 뱀 키메라: 걷다가 머리 위에 김·자국이 그려져서 덧붙임(2026-12-13)
     elif m == 'a1': t = f'{w} {a1}'
     elif m == 'a2': t = f'{w} {a2}'
     elif m == 'el': t = f'{w} {el}'

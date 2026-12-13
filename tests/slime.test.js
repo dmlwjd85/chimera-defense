@@ -48,7 +48,7 @@ test('별명과 놀리는 한마디: 부모 이름이 들어가고, 이름에 �
   const kid = unitStats({ kind: 'weak', stage: 'adult', parts: ['bear', 'tiger'], nick: '출렁이', splitGen: 1, splitHp: 0.5, splitDmg: 0.6 }, D);
   const full = unitStats({ kind: 'weak', stage: 'adult', parts: ['bear', 'tiger'], nick: '출렁이' }, D);
   assert.ok(kid.name.startsWith('꼬마 '));
-  assert.equal(kid.hp, Math.round(full.hp * 0.5 / 1) || 1);
+  assert.ok(Math.abs(kid.hp - full.hp * 0.5) <= 1);   // 반올림 순서에 따라 1 차이(2026-12-13 종이 늘어 평균이 조금 바뀜)
   assert.deepEqual(kid.continents, [], '조각은 대륙 시너지를 세지 않음');
 });
 

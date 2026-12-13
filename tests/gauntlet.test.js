@@ -11,7 +11,7 @@ const fightOut = (st) => { let n = 0; while (st.phase === 'fight' && n++ < 2000)
 test('연전: 스테이지 교전 12번(1스테이지 따라 하기 판은 8번), 마지막은 보스, 적 무리는 2마리에서 6마리로 천천히', () => {
   const g = D.config.gauntlet;
   assert.equal(g.encounters, 12);
-  assert.equal(D.stages.length, 12);
+  assert.equal(D.stages.length, 13);   // 2026-12-13 13스테이지(갈라지는 심장)
   for (const stage of D.stages) {
     const plan = planEncounters(stage, D, makeRng(3));
     assert.equal(plan.length, stage.id === 'forest-1' ? 8 : g.encounters, `${stage.id} 교전 수`);

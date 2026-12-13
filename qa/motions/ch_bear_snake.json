@@ -1,0 +1,58 @@
+{
+ "species": "ch_bear_snake",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 5.9,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 31.8,
+   "foot±": 2
+  },
+  "adult_down": {
+   "n": 8,
+   "max|h%|": 34.1,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 25.9,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 2.4,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.2,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 44.7,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 1.2,
+   "foot±": 1
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   297
+  ],
+  "box": [
+   122,
+   147
+  ],
+  "frames": 62,
+  "colors": 16,
+  "px": 608256
+ }
+}

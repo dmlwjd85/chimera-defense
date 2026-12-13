@@ -107,7 +107,7 @@ test('키메라 합성: 다른 종 성체 모든 짝이 도전 가능, 확률이
       assert.ok(o.cross);
     }
   }
-  assert.equal(pairs, 105); assert.ok(same > 0 && cross > 0);
+  assert.equal(pairs, 120);   // 16종(2026-12-13 뱀 추가) assert.ok(same > 0 && cross > 0);
 });
 
 test('확률 올리기: 물약·보름달·실패 눈금·슬라임 다시 도전이 글의 숫자와 같음', () => {

@@ -87,7 +87,7 @@ DOWN_MYTH = '{who} gets knocked out: staggers, falls down and ends lying flat on
 def action(sp, stage, motion):
     s = SPECIES[sp]; who = s['who'][stage]
     if motion == 'hit': t = HIT
-    elif motion == 'down': t = DOWN_MYTH if stage == 'myth' else s.get('down_fly') if sp in FLYERS else DOWN
+    elif motion == 'down': t = DOWN_MYTH if stage == 'myth' else s.get('down_fly') if sp in FLYERS else s.get('down') or DOWN
     else: t = s.get(f'{motion}_{stage}') or s[motion]
     return t.format(who=who) + '. ' + COMMON
 
@@ -209,6 +209,28 @@ SPECIES['crow'] = {
     'down_fly': '{who} gets knocked out: tumbles out of the air, falls onto the ground and lies still on its side with dizzy closed eyes',
 }
 # 1차: 까마귀는 서 있는 원화로 날기(walk)만 먼저 → 날개 편 장을 골라 BASE_PICK에 적고 나머지 동작
+# 뱀 → 이무기 → 용 (2026-12-13 사용자 "뱀 추가해줘. 이무기로 성장하고 최종은 용이야 … 메두사쪽으로 가자 딜러로"). 다리가 없어 문장을 따로 씀.
+#  공격 = 독 뱉기(원거리), 성체 기술 = 돌 눈빛(메두사: 눈을 부릅뜨고 노려봄), 용 필살기 = 여의주
+_SN_MYTH = 'the Dragon King, an upright chibi teal-green Korean dragon with golden antlers in a dark blue and gold royal robe holding a glowing blue pearl orb in one hand'
+SPECIES['snake'] = {
+    'who': _who('a chibi baby jade-green snake with no legs', 'a chibi young jade-green snake with no legs', 'an imugi, a big chibi dark teal serpent with small horn bumps and no legs', _SN_MYTH),
+    'idle': '{who} stays coiled in place, head swaying gently side to side, eyes blink once. Plain body animation only, with no visual effects drawn',   # 혀 날름·김 금지 문구를 쓰면 머리 위에 덩어리가 생김(2026-12-13)
+    'idle_myth': '{who} standing and breathing calmly, small idle sway',
+    'walk': '{who} slithers forward along the ground, its body waving in S curves, head held up',
+    'walk_myth': '{who} walking forward on two legs',
+    'a1': '{who} pulls its head back, then snaps its head forward with the mouth open a little, then returns to the start pose. Plain body animation only, with no visual effects drawn',
+    'a1_myth': '{who} pushes the hand holding the pearl orb straight forward, then returns to the start pose. Plain body animation only, with no visual effects drawn',
+    'a2': '{who} rears up tall and strikes forward twice quickly with its mouth wide open and fangs out, then returns to the start pose',
+    'a2_myth': '{who} swings its long dragon tail forward in a wide sweep, then returns to the start pose',
+    'el': '{who} rises up tall, spreads the fin mane behind its head and glares forward with wide open staring eyes, holding the stare, then returns to the start pose',
+    'el_myth': '{who} raises the pearl orb high above its head and glares forward with wide open eyes, then returns to the start pose',
+    'ult': '{who} lifts the pearl orb high with both hands, rises up on its toes with the tail curling up behind, then pushes the orb forward hard, ending in a strong standing pose',
+    'down': '{who} gets knocked out: its raised head droops and it flops down, ending lying flat and limp on the ground, completely still, with dizzy closed eyes',
+}
+
+# 장 빼기(기본 동물): (종, 단계, 동작) → 뺄 장 번호(f01부터 0). 덧그린 물줄기·번쩍임이 남은 장
+BASE_DROP = {('snake', 'myth', 'hit'): [1], ('snake', 'myth', 'el'): [1]}
+
 WALK_STAND = {'crow': '{who} takes off and flies forward with wings spread wide, strong wing flaps'}
 
 # 산군(호랑이)은 전용 필살기 연출이 있어 공용 필살기 동작을 뽑지 않음(config.moves.ultOwn)

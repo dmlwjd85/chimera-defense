@@ -237,6 +237,19 @@
     102.969
    ],
    "xfade": 1.672
+  },
+  "stage-13": {
+   "file": "stage-12",
+   "ko": "13 · 갈라지는 심장",
+   "title": "When the Ground Trembles",
+   "src": "제미나이 앱 Lyria (2026-12-06, 긴장감 있게 다시)",
+   "seconds": 108.251,
+   "bytes": 824182,
+   "cut": [
+    2.183,
+    110.434
+   ],
+   "xfade": 1.718
   }
  }
 }

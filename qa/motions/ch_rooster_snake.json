@@ -1,0 +1,58 @@
+{
+ "species": "ch_rooster_snake",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 19.5,
+   "foot±": 17
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 17.2,
+   "foot±": 16
+  },
+  "adult_down": {
+   "n": 6,
+   "max|h%|": 44.8,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 24.1,
+   "foot±": 11
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 4.6,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 11,
+   "max|h%|": 24.1,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.3,
+   "foot±": 2
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   283
+  ],
+  "box": [
+   129,
+   149
+  ],
+  "frames": 55,
+  "colors": 16,
+  "px": 579584
+ }
+}

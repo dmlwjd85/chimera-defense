@@ -1,0 +1,94 @@
+{
+ "note": "snake 신화급 도트(2026-11-26 PixelLab 확정: 손 달린 사람 모양). 그림 1칸 = 화면 1px.",
+ "species": "snake_spirit",
+ "sheet": "dot-snake_spirit",
+ "file": "assets/dot/snake_spirit.png",
+ "frameW": 104,
+ "frameH": 109,
+ "foot": 106,
+ "cols": 1,
+ "anchorX": 52,
+ "palette": [
+  "#0a0715",
+  "#11545a",
+  "#1e736d",
+  "#1f2f59",
+  "#272c36",
+  "#291a1f",
+  "#2a9d85",
+  "#2b507a",
+  "#3566d5",
+  "#5ca7d6",
+  "#793c3b",
+  "#89d4f0",
+  "#9ec498",
+  "#ae7849",
+  "#d9eaea",
+  "#e2b360"
+ ],
+ "frames": [
+  "snake_myth_idle_01"
+ ],
+ "standing": [
+  "snake_myth_idle_01"
+ ],
+ "attacks": [
+  "claw"
+ ],
+ "sets": {
+  "myth": {
+   "top": 1,
+   "idle": {
+    "frames": [
+     "snake_myth_idle_01",
+     "snake_myth_idle_01"
+    ],
+    "durs": [
+     0.36,
+     0.36
+    ],
+    "loop": true,
+    "fx": {
+     "bob": 1
+    }
+   },
+   "claw": {
+    "frames": [
+     "snake_myth_idle_01",
+     "snake_myth_idle_01",
+     "snake_myth_idle_01",
+     "snake_myth_idle_01",
+     "snake_myth_idle_01",
+     "snake_myth_idle_01"
+    ],
+    "durs": [
+     0.12,
+     0.12,
+     0.07,
+     0.11,
+     0.2,
+     0.28
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.31,
+      "hit"
+     ]
+    ],
+    "fx": {
+     "lunge": 4
+    }
+   }
+  }
+ },
+ "stages": {
+  "spirit": {
+   "set": "myth",
+   "scale": 0.5
+  }
+ }
+}

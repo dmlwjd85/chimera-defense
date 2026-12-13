@@ -9,6 +9,7 @@ from PIL import Image
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from myth_recolor import recolor   # 신화급 털색 다듬기(tools/pixellab/myth_recolor.json)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pixellab'))
+from motion_spec import BASE_DROP
 from enemy_motion_spec import E as ENEMY, DROP as ENEMY_DROP   # 적(en_<id>): 단계 하나(adult), 칸 크기는 적마다
 from chimera_motion_spec import C as CHIM, DROP as CHIM_DROP, STORY as CHIM_STORY     # 자동 키메라·슬라임(ch_<id>): 단계 하나(adult) → 시트 이름 auto_<짝> / slime
 
@@ -154,6 +155,8 @@ def build(sp):
                 fs = sorted(glob.glob(os.path.join(d, 'f[0-9]*.png')))[1:]   # f00 = 넣은 원화와 같은 장 → 뺌
                 if one:   # 덧그린 번쩍임이 있는 장 빼기(enemy_motion_spec.DROP / chimera_motion_spec.DROP)
                     dr = set((ENEMY_DROP if enemy else CHIM_DROP).get((sp[3:], m), [])); fs = [f for i, f in enumerate(fs) if i not in dr]
+                else:   # 기본 동물도 덧그림 장 빼기(motion_spec.BASE_DROP, 2026-12-13)
+                    dr = set(BASE_DROP.get((sp, st, m), [])); fs = [f for i, f in enumerate(fs) if i not in dr]
                 ims = [clean(Image.open(f), pfn) for f in fs]
                 if st == 'myth': ims = [recolor(im, sp) for im in ims]
                 if not ims: continue

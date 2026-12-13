@@ -10,7 +10,9 @@ const spiritGradeTop = (data) => data?.config?.spiritGrade?.grades?.length ?? 5;
 export const spiritExtra = (a, b, data, cross) => {
   const c = spiritPairCfg(data);
   if (!c || a.stage !== 'spirit' || b.stage !== 'spirit') return undefined;
-  return cross ? { mult: c.crossMult ?? 2, add: 0 } : { mult: 1, add: c.add ?? 15 };
+  // 용(뱀 영물)이 끼면 덤 +dragonAdd(2026-12-13 "용이 되면 다른 영물과 합치면 나오는 거 잘")
+  const dragon = a.speciesId === 'snake' || b.speciesId === 'snake' ? (c.dragonAdd ?? 0) : 0;
+  return cross ? { mult: c.crossMult ?? 2, add: dragon } : { mult: 1, add: (c.add ?? 15) + dragon };
 };
 /** 같은 영물끼리 합치면 오를 등급 */
 export const gradeUpOf = (a, b, data) => Math.min(spiritGradeTop(data), Math.max(+a.grade || 1, +b.grade || 1) + 1);

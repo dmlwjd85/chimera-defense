@@ -1169,6 +1169,104 @@
   },
   "miniboss": {
    "taste": true
+  },
+  "destroyer": {
+   "phaseElements": [
+    "fire",
+    "earth",
+    null
+   ],
+   "need": [
+    "allround"
+   ],
+   "good": [
+    "snake",
+    "frog",
+    "bear",
+    "rooster",
+    "dog",
+    "bighorn"
+   ],
+   "bad": [
+    "dog",
+    "wolf",
+    "tiger",
+    "crow",
+    "eagle",
+    "rabbit"
+   ],
+   "spell": "guard",
+   "taste": "devour",
+   "dropPattern": true,
+   "patterns": [
+    {
+     "id": "minions",
+     "kind": "summon",
+     "every": 9,
+     "first": 3,
+     "enemy": "tough",
+     "count": 2
+    },
+    {
+     "id": "devour",
+     "kind": "cast",
+     "until": 1,
+     "every": 13,
+     "first": 7,
+     "cast": 3,
+     "need": 3,
+     "effect": {
+      "type": "healPerMinion",
+      "pct": 5,
+      "eat": true
+     }
+    },
+    {
+     "id": "veil",
+     "kind": "shield",
+     "phase": 2,
+     "every": 12,
+     "first": 2,
+     "effect": {
+      "dur": 5,
+      "need": 4,
+      "mode": "distinct"
+     }
+    },
+    {
+     "id": "feast",
+     "kind": "mark",
+     "phase": 3,
+     "every": 12,
+     "first": 2,
+     "target": "random",
+     "count": 2,
+     "effect": {
+      "dmg": 1.6
+     }
+    }
+   ],
+   "tiers": {
+    "hardcore": {
+     "feast": {
+      "count": 3
+     }
+    }
+   },
+   "hpMult": 0.482,
+   "weak": [
+    "water",
+    "moon",
+    "light"
+   ],
+   "atkMult": 1.043,
+   "weakX": 2.4,
+   "resist": [
+    "fire",
+    "earth"
+   ],
+   "resistX": 0.45,
+   "hardHp": 1.14
   }
  }
 }

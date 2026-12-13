@@ -1011,5 +1011,71 @@
    "foes": "표범 같은 큰 고양잇과, 수리, 뱀",
    "fact": "손처럼 쓰는 발로 나뭇가지를 꽉 쥠."
   }
+ },
+ {
+  "id": "snake",
+  "name": "뱀",
+  "continent": "eurasia",
+  "habitat": "field",
+  "rarity": "rare",
+  "role": "dealer",
+  "hp": 60,
+  "block": 1,
+  "damage": 15,
+  "interval": 1.1,
+  "range": 3,
+  "aoeRadius": 0,
+  "respawn": 8,
+  "stageNames": {
+   "young": "어린 뱀",
+   "teen": "성장기 뱀",
+   "adult": "이무기",
+   "spirit": "용"
+  },
+  "nickname": "스르륵이, 눈싸움 대장 뱀",
+  "baseSkillDesc": "독니: 때린 피해의 60%가 3초에 걸쳐 더 들어감",
+  "baseSkill": [
+   {
+    "type": "poison",
+    "dps": 6,
+    "duration": 3,
+    "pct": 60
+   }
+  ],
+  "adultSkill": {
+   "name": "돌 눈빛",
+   "desc": "돌 눈빛: 눈이 마주친 적 하나가 잠깐 돌처럼 굳음",
+   "effects": [
+    {
+     "type": "confuse",
+     "targets": 1,
+     "duration": 2,
+     "cooldown": 10
+    }
+   ]
+  },
+  "spiritSkill": {
+   "name": "여의주",
+   "desc": "여의주: 돌 눈빛이 셋에게 걸림",
+   "effects": [
+    {
+     "type": "confuseTargets",
+     "targets": 3
+    }
+   ]
+  },
+  "color": "#2f9e7a",
+  "image": null,
+  "inDemo": true,
+  "codex": "눈싸움에서 져 본 적이 없음. 눈꺼풀이 없어서임.",
+  "spiritCodex": "천 년을 물속에서 기다린 이무기가 여의주를 얻어 하늘로 오른 용.",
+  "flyer": false,
+  "element": "water",
+  "eco": {
+   "home": "풀숲·논두렁·돌 틈",
+   "diet": "개구리·들쥐·새알",
+   "foes": "독수리·까마귀·고슴도치",
+   "fact": "눈꺼풀이 없어 눈을 뜬 채로 잠."
+  }
  }
 ]

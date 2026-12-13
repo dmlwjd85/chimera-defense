@@ -77,7 +77,8 @@
       "grasshopper": "dealer",
       "ant": "dealer",
       "dog": "support",
-      "monkey": "bruiser"
+      "monkey": "bruiser",
+      "snake": "support"
     },
     "spiritWhy": {
       "bear": "겨울잠 직전: 스스로 회복",
@@ -94,7 +95,8 @@
       "grasshopper": "전국 투어: 모두 피해+20%지만 몸으로 노래(딜)",
       "ant": "개미 군단: 떼로 무는 딜",
       "dog": "세 머리 포효: 얼려서 우리 편을 지킴",
-      "monkey": "여의봉: 기절로 앞줄을 막음"
+      "monkey": "여의봉: 기절로 앞줄을 막음",
+      "snake": "여의주: 적을 굳혀 우리 편을 지킴"
     },
     "chimera": {}
   }

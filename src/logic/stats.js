@@ -2,7 +2,7 @@ import { gradeOf, slimeTier } from './slime.js';
 import { autoTint } from './genes.js';
 import { chimeraGradeMult } from './chimeraGrade.js';
 const STATUS_FIELD = { slow: 'percent', aura: 'percent', haste: 'percent', poison: 'dps' };
-const MODIFIERS = new Set(['confuseTargets', 'aoeRadiusSet', 'knockbackStun', 'respawnHalf', 'hasteRadiusSet', 'text']);
+const MODIFIERS = new Set(['confuseTargets', 'petrifyTargets', 'aoeRadiusSet', 'knockbackStun', 'respawnHalf', 'hasteRadiusSet', 'text']);
 
 /** Round to one decimal place. */
 export const round1 = (x) => Math.round(x * 10) / 10;
@@ -26,6 +26,7 @@ export function applyModifiers(stats) {
   const find = (type) => stats.effects.find((e) => e.type === type);
   for (const m of stats.effects) {
     if (m.type === 'confuseTargets' && find('confuse')) find('confuse').targets = m.targets;
+    else if (m.type === 'petrifyTargets' && find('petrify')) find('petrify').targets = m.targets;
     else if (m.type === 'knockbackStun' && find('knockback')) find('knockback').stun = m.stun;
     else if (m.type === 'aoeRadiusSet') stats.aoeRadius = m.radius;
     else if (m.type === 'respawnHalf') stats.respawn /= 2;

@@ -58,7 +58,7 @@
       "role": "dealer", "kind": "whirl", "name": "여우불 회오리", "desc": "여우불 회오리가 적을 모두 휘감아 태워요. 셋은 홀려서 멈춰요.",
       "whirlMult": 0.35, "burn": 3, "burnPct": 12
     },
-    "snake": {"role": "dealer", "kind": "whirl", "name": "여의주 돌 눈빛", "desc": "여의주 빛이 적을 모두 휩쓸어요. 셋은 돌처럼 굳어서 멈춰요.", "whirlMult": 0.35, "burn": 3, "burnPct": 12},
+    "snake": {"role": "dealer", "kind": "whirl", "name": "여의주 돌 눈빛", "desc": "여의주 물빛이 적을 모두 휩쓸어 독이 퍼져요. 셋은 돌처럼 굳어서 멈춰요.", "whirlMult": 0.35, "dot": "poison", "burn": 3, "burnPct": 12},
     "rabbit": {
       "role": "buffer", "kind": "pit", "name": "달 구멍 함정", "desc": "앞줄 적을 3마리까지 달 구멍에 빠뜨려요. 1.6초 허우적댄 뒤 3초 동안 느려져요(보스는 잠깐). 우리 행동 게이지는 25% 차요.",
       "count": 3, "stun": 1.6, "slow": 35, "slowDur": 3, "gauge": 0.25

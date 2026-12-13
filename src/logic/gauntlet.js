@@ -2119,6 +2119,7 @@ const findSkillName = (u, type) => { const sp = u.stats?.skills?.find?.((k) => (
  * 종마다 다른 맛(2026-11-29 "탱커마다 딜러마다 서포터마다 특색이 달라서 쓰는 맛이 다르게"): 예전 길 디펜스 기술 가운데 연전에서 안 돌던 것들.
  *  hpTrigger  체력이 낮아지면 잠깐 버팀(곰 겨울잠 · 개구리 몸 부풀리기) — 임시 효과 u.temp(computeMods가 읽음)
  *  confuse    홀리기(여우): cooldown초마다 적 targets마리가 다음 한 번 제 편을 침
+ *  petrify    돌 눈빛(뱀): cooldown초마다 가장 센 적 targets마리가 duration초 굳음(기절)
  */
 function sigTick(state, data, u, d, g) {
   // 임시 효과 시간·재생
@@ -2145,6 +2146,23 @@ function sigTick(state, data, u, d, g) {
       u.skillT.confuse = cd;
       for (const e of cand) { e.charmLeft = 6; e.charmBy = u.uid; }
       state.events.push({ type: 'sig', uid: u.uid, name: '홀리기', eids: cand.map((e) => e.eid), kind: 'charm' }); say(state, `${u.stats.name} · 홀리기`);
+    }
+    // 돌 눈빛(뱀, 2026-12-13): 홀리기 복사본이던 것을 설명대로 굳히기로. cooldown초마다 가장 센 적 targets마리가 duration초 굳음(보스만 남으면 보스가 잠깐)
+    if (fx.type === 'petrify') {
+      const CC = u.companion ? data.config.companion ?? {} : {};   // 동행: 더 드물게·짧게(시간 기술과 같은 규칙)
+      const cd = fx.cooldown * (g.petrifyCd ?? g.charmCd ?? 0.7) * (CC.skillEvery ?? 1);
+      u.skillT.petrify = (u.skillT.petrify ?? cd * (0.3 + state.rng() * 0.3)) - d;
+      if (u.skillT.petrify > 0 || state.charging) continue;
+      const n = Math.max(fx.targets ?? 1, ...effectsOf(u, 'petrifyTargets').map((x) => x.targets ?? 1));
+      const free = state.enemies.filter((e) => aliveE(e) && !isAway(e) && !(e.stunLeft > 0));
+      const small = free.filter((e) => !e.boss).sort((a, b) => b.attack - a.attack).slice(0, n);
+      const cand = small.length ? small : free.filter((e) => e.boss).slice(0, 1);
+      if (!cand.length) { u.skillT.petrify = 1; continue; }
+      u.skillT.petrify = cd;
+      const dur = (fx.duration ?? 2) * (CC.ccDur ?? 1), name = findSkillName(u, 'petrify') ?? '돌 눈빛';
+      for (const e of cand) e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? dur * 0.4 : dur);
+      noteStatus(state, 'debuff', u, cand, 'stun', name, dur);
+      state.events.push({ type: 'sig', uid: u.uid, name, eids: cand.map((e) => e.eid), kind: 'stone' }); say(state, `${u.stats.name} · ${name}`);
     }
   }
 }

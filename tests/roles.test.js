@@ -6,6 +6,9 @@ import * as G from '../src/logic/gauntlet.js';
 import { makeUnit } from '../src/logic/battle.js';
 import { effDamage } from '../src/logic/mods.js';
 import { a2Of } from '../src/logic/moves.js';
+import { unitStats } from '../src/logic/stats.js';
+import { hitsOf, hitMult } from '../src/logic/matchup.js';
+import { roleUlt } from '../src/logic/ultimates.js';
 
 const D = loadData();
 const TANK = ['bear', 'bison', 'dog', 'bighorn', 'frog', 'ant'], DEAL = ['tiger', 'wolf', 'eagle', 'crow', 'fox', 'monkey'], SUP = ['rabbit', 'rooster', 'grasshopper'];
@@ -65,6 +68,47 @@ test('여우: 독 피해가 여우 몫으로 딜 미터에 잡힘 · 성체는 �
   const hit = evs.find((e) => e.type === 'charmHit');
   assert.ok(hit && hit.uid === fox.uid && hit.dmg > 0 && hit.eid !== hit.to, '홀린 적이 다른 적을 침');
   assert.ok((st.hpLog ?? []).some((r) => r.side === 'e' && r.cause === '홀리기' && r.by?.id === fox.uid), '그 피해도 여우 몫');
+});
+
+test('뱀: 돌 눈빛은 홀리지 않고 가장 센 적을 굳힘 · 영물(용)은 셋 · 때리는 유형은 이빨(2026-12-13)', () => {
+  const st = setup([['bear', 'adult'], ['snake', 'adult']]);
+  tough(st);
+  const snake = of(st, 'snake');
+  assert.ok(snake.stats.effects.some((e) => e.type === 'petrify') && !snake.stats.effects.some((e) => e.type === 'confuse'), '뱀 기술은 굳히기(여우 홀리기 복사본 아님)');
+  let stunned = 0;
+  const evs = [];
+  for (let i = 0; i < 140 && st.phase === 'fight'; i++) {
+    G.tickGauntlet(st, D, 0.1);
+    const sig = st.events.find((e) => e.type === 'sig' && e.kind === 'stone' && e.uid === snake.uid);
+    if (sig) { const hit = st.enemies.filter((e) => sig.eids.includes(e.eid)); assert.equal(hit.length, 1, '성체는 하나'); assert.ok(hit.every((e) => e.stunLeft > 0), '굳은 적은 기절 상태'); stunned++; }
+    evs.push(...st.events); st.events.length = 0;
+  }
+  assert.ok(stunned >= 1, '돌 눈빛 발동');
+  const sig = evs.find((e) => e.type === 'sig' && e.kind === 'stone');
+  assert.equal(sig.name, '돌 눈빛', "기술 이름이 '홀리기'로 뜨지 않음");
+  assert.ok(!evs.some((e) => e.type === 'sig' && e.kind === 'charm'), '홀리기는 안 나옴');
+  assert.ok(!evs.some((e) => e.type === 'charmHit') && st.enemies.every((e) => !(e.charmLeft > 0)), '적이 홀리지 않음');
+  // 영물(용): 여의주 → 셋
+  const dragon = unitStats({ uid: 1, kind: 'base', speciesId: 'snake', stage: 'spirit', parts: null }, D);
+  assert.equal(dragon.effects.find((e) => e.type === 'petrify').targets, 3);
+  assert.ok(!dragon.effects.some((e) => e.type === 'petrifyTargets'), '수식 효과는 접혀서 사라짐');
+  // 때리는 유형: 이빨(독니) → 상성이 붙음
+  assert.deepEqual(hitsOf({ kind: 'base', speciesId: 'snake' }, D), ['fang']);
+  assert.equal(hitMult(['fang'], 'fur', D).tag, 'strong');
+});
+
+test('뱀 필살기: 회오리 뒤 피해는 화상이 아니라 독(물 속성)', () => {
+  const st = setup([['bear', 'adult'], ['snake', 'adult']]);
+  tough(st);
+  const snake = of(st, 'snake');
+  const out = roleUlt(st, D, snake, 'snake', { aliveE: (e) => e.hp > 0, fighters: () => st.field, target: st.enemies[0], base: 100 });
+  assert.equal(out.done, false, '종별 효과(셋 굳히기)가 뒤에 이어짐');
+  assert.ok(out.hits.length > 0);
+  for (const [e] of out.hits) { assert.ok(e.poisonLeft > 0 && e.poisonDps > 0 && e.poisonBy === snake.uid, '독'); assert.ok(!(e.burnLeft > 0), '화상 아님'); }
+  // 여우는 그대로 화상
+  const st2 = setup([['bear', 'adult'], ['fox', 'adult']]);
+  const out2 = roleUlt(st2, D, of(st2, 'fox'), 'fox', { aliveE: (e) => e.hp > 0, fighters: () => st2.field, target: st2.enemies[0], base: 100 });
+  for (const [e] of out2.hits) assert.ok(e.burnLeft > 0 && !(e.poisonLeft > 0));
 });
 
 test('들소: 성체는 힘싸움을 시작하며 들이받고 한 발 앞서 감', () => {

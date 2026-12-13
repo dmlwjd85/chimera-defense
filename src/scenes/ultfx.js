@@ -69,7 +69,7 @@ export class UltFX {
     const cv = this.caster({ uid: fx.uid });
     const plan = extra?.plan ?? null;
     const themeOf = { launch: 'earth', taunt: 'fire', wall: 'gold', spears: 'amber', quake: 'water', pit: 'moon', sticky: 'amber', healField: 'light', flag: 'sound', slash: 'moon', thunder: 'thunder', beam: 'fire', whirl: 'foxfire' };
-    const th = this.th(plan?.theme ?? themeOf[fx.kind] ?? 'light');
+    const th = this.th(plan?.theme ?? (fx.kind === 'whirl' && fx.species === 'snake' ? 'water' : themeOf[fx.kind]) ?? 'light');   // 뱀 회오리는 물빛(여우불 아님)
     const at = cv ? [cv.c.x, cv.c.y] : [300, 420];
     const tg = this.eviews(fx.eids ?? (fx.eid != null ? [fx.eid] : []));
     const M = { launch: this.fLaunch, taunt: this.fTaunt, wall: this.fWall, spears: this.fSpears, quake: this.fQuake, pit: this.fPit, sticky: this.fSticky, healField: this.fHeal, flag: this.fFlag, slash: this.fSlash, thunder: this.fThunder, beam: this.fBeam, whirl: this.fWhirl }[fx.kind];
@@ -276,7 +276,7 @@ export class UltFX {
   }
 
   /** 여우불 회오리: 적 무리 한가운데 불꽃 회오리 */
-  fWhirl({ tg, th, big }) {
+  fWhirl({ fx, tg, th, big }) {
     if (!tg.length) return;
     const cx = tg.reduce((a, v) => a + v.c.x, 0) / tg.length, cy = tg.reduce((a, v) => a + feet(v), 0) / tg.length;
     const g = this.sc.add.graphics().setDepth(1615);
@@ -290,7 +290,7 @@ export class UltFX {
         g.lineStyle(5, th.c[i % 2 ? 1 : 2], fade).strokeEllipse(cx + ox, cy - h, r * 2, r * 0.5);
       }
     }, onComplete: () => g.destroy() });
-    this.K.emit('foxfire', 'wisp', 'rise', cx, cy, big ? 10 : 4, 3);
+    this.K.emit(fx?.species === 'snake' ? 'water' : 'foxfire', 'wisp', 'rise', cx, cy, big ? 10 : 4, 3);
     for (const v of tg) { v.kick = { t: 0, dur: 0.25, px: 8 }; this.K.emit('fire', 'ember', 'burst', v.c.x, v.c.y, 2, 3); }
     this.K.shake(240, 0.005);
   }

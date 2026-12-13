@@ -22,6 +22,7 @@ export const BOSS_FX = {
   boss_gate: { warn: 'drop', kind: 'slam', tex: 'gate', color: 0xb388ff },
   boss_mole: { warn: 'crack', kind: 'ground', tex: 'pit', color: 0x8a6a4a, rocks: true },
   overlord: { warn: null, kind: 'roar', tex: 'skull', color: 0xff3b3b },
+  destroyer: { warn: null, kind: 'roar', tex: 'skull', color: 0xff7a1a },   // 파괴의 왕(13스테이지)
 };
 
 export function queueBossFx(scene) {

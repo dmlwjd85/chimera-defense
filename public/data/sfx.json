@@ -1297,6 +1297,48 @@
       ],
       "db": -3,
       "ko": "뱀 타격"
+    },
+    "vo_destroyer_enter": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 등장(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
+    },
+    "vo_destroyer_ult": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 필살기(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
+    },
+    "vo_destroyer_down": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 쓰러짐(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
+    },
+    "vo_destroyer_t1": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 1(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
+    },
+    "vo_destroyer_t2": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 2(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
+    },
+    "vo_destroyer_t3": {
+      "files": [
+        "voice/boss/vo_destroyer_growl"
+      ],
+      "db": 0,
+      "ko": "보스 대사 포탈 도발 3(파괴의 왕 — 임시 으르렁 소리, 대사 녹음은 일레븐랩스로 받을 예정)"
     }
   }
 }

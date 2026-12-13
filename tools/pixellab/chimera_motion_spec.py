@@ -121,3 +121,13 @@ DROP.update({
     ('dog_eagle', 'a2'): [2], ('frog_monkey', 'ult'): [4, 5], ('monkey_tiger', 'ult'): [5],
     ('eagle_fox', 'idle'): [0], ('frog_rabbit', 'idle'): [0], ('fox_frog', 'hit'): [0, 1], ('bison_crow', 'hit'): [0, 1], ('bighorn_crow', 'hit'): [0], ('frog_wolf', 'hit'): [0],
 })
+
+# 장 빼기(검수 2026-12-13 뱀 키메라 15종): 세 번 다시 뽑아도 남은 덧그림(흰 자국·김·별·뱀 머리카락 늘어남) 장만 뺌
+DROP.update({
+    ('bear_snake', 'hit'): [0, 1], ('snake_tiger', 'ult'): [6, 7, 8, 9, 10], ('fox_snake', 'el'): [2, 3, 4], ('fox_snake', 'hit'): [0, 1, 2], ('rabbit_snake', 'hit'): [1, 2],
+    ('rabbit_snake', 'down'): [0, 1], ('bison_snake', 'hit'): [0, 1], ('snake_wolf', 'idle'): [1, 2], ('rabbit_snake', 'walk'): [1, 2, 3, 4], ('snake_wolf', 'hit'): [1, 2],
+    ('dog_snake', 'el'): [4, 5, 6], ('bighorn_snake', 'walk'): [2, 3, 4, 5, 6], ('bighorn_snake', 'down'): [0, 1, 2], ('bighorn_snake', 'ult'): [6, 7, 8], ('rooster_snake', 'hit'): [0, 1],
+    ('rooster_snake', 'ult'): [6, 7, 8, 10, 11], ('crow_snake', 'walk'): [1, 2, 3, 4, 5], ('crow_snake', 'a1'): [1, 2, 3], ('crow_snake', 'hit'): [0, 1, 2], ('crow_snake', 'down'): [0, 1, 2],
+    ('crow_snake', 'ult'): [7, 8, 9], ('eagle_snake', 'walk'): [1, 2, 3, 4, 5], ('frog_snake', 'hit'): [0, 1], ('grasshopper_snake', 'idle'): [0, 1], ('grasshopper_snake', 'walk'): [1, 2, 3, 4, 5],
+    ('grasshopper_snake', 'hit'): [0, 1], ('ant_snake', 'idle'): [1, 2], ('ant_snake', 'hit'): [0, 1], ('ant_snake', 'ult'): [10, 11, 12],
+})

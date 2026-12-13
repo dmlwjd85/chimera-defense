@@ -1,0 +1,48 @@
+{
+ "species": "en_destroyer_t1",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 36.2,
+   "foot±": 0
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 50.0,
+   "foot±": 2
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 56.2,
+   "foot±": 24
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 62.3,
+   "foot±": 15
+  },
+  "adult_idle": {
+   "n": 3,
+   "max|h%|": 1.5,
+   "foot±": 0
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.1,
+   "foot±": 3
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   474
+  ],
+  "box": [
+   200,
+   230
+  ],
+  "frames": 38,
+  "colors": 16,
+  "px": 970752
+ }
+}

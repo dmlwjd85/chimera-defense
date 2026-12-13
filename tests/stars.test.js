@@ -68,7 +68,7 @@ test('undead resist one attack style and fear an element; climate tilts elements
   const fox = { kind: 'base', stage: 'adult', stats: { element: 'fire' }, mods: {} }, frog = { kind: 'base', stage: 'adult', stats: { element: 'water' }, mods: {} };
   assert.ok(elementChance(fox, D.config, rain) < elementChance(fox, D.config) && elementChance(frog, D.config, rain) > elementChance(frog, D.config));
   for (const stg of D.stages) assert.ok(D.config.climates[stg.climate], stg.id);
-  assert.equal(D.stages.length + D.config.roadmap.length, 12);
+  assert.equal(D.stages.length + D.config.roadmap.length, 13);
 });
 
 test('spells: one to start, more per cleared stage; mana gates the cast', async () => {

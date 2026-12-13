@@ -1,0 +1,58 @@
+{
+ "species": "ch_frog_snake",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 2.6,
+   "foot±": 0
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 32.1,
+   "foot±": 25
+  },
+  "adult_down": {
+   "n": 7,
+   "max|h%|": 16.7,
+   "foot±": 0
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 5.1,
+   "foot±": 0
+  },
+  "adult_hit": {
+   "n": 2,
+   "max|h%|": 2.6,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 1.3,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 50.0,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 3.8,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   349
+  ],
+  "box": [
+   131,
+   143
+  ],
+  "frames": 61,
+  "colors": 16,
+  "px": 714752
+ }
+}

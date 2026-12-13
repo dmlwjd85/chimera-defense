@@ -1,0 +1,541 @@
+{
+ "note": "en_destroyer_t2 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "en_destroyer_t2",
+ "sheet": "dot-m-en_destroyer_t2",
+ "file": "assets/dotm/en_destroyer_t2.png",
+ "frameW": 214,
+ "frameH": 239,
+ "foot": 234,
+ "cols": 1,
+ "anchorX": 108,
+ "palette": [
+  "#030105",
+  "#09030b",
+  "#0e0d0e",
+  "#291a1f",
+  "#392c2d",
+  "#423837",
+  "#64190d",
+  "#9c2f13",
+  "#bc8348",
+  "#c8450e",
+  "#dc5b0f",
+  "#e67f1e",
+  "#efd199",
+  "#f3a127",
+  "#f7d269",
+  "#f9f6e0"
+ ],
+ "rects": {
+  "en_destroyer_t2_adult_a1_00": [
+   712,
+   236,
+   134,
+   132,
+   -68,
+   -132
+  ],
+  "en_destroyer_t2_adult_a1_01": [
+   337,
+   0,
+   145,
+   234,
+   -72,
+   -234
+  ],
+  "en_destroyer_t2_adult_a1_02": [
+   1007,
+   0,
+   152,
+   198,
+   -79,
+   -198
+  ],
+  "en_destroyer_t2_adult_a1_03": [
+   1160,
+   0,
+   174,
+   194,
+   -94,
+   -194
+  ],
+  "en_destroyer_t2_adult_a1_04": [
+   0,
+   374,
+   207,
+   129,
+   -107,
+   -128
+  ],
+  "en_destroyer_t2_adult_a1_05": [
+   208,
+   374,
+   214,
+   129,
+   -108,
+   -127
+  ],
+  "en_destroyer_t2_adult_a1_06": [
+   1312,
+   236,
+   198,
+   130,
+   -101,
+   -130
+  ],
+  "en_destroyer_t2_adult_a1_07": [
+   989,
+   236,
+   189,
+   131,
+   -92,
+   -131
+  ],
+  "en_destroyer_t2_adult_down_00": [
+   829,
+   374,
+   150,
+   127,
+   -87,
+   -127
+  ],
+  "en_destroyer_t2_adult_down_01": [
+   980,
+   374,
+   159,
+   123,
+   -98,
+   -122
+  ],
+  "en_destroyer_t2_adult_down_02": [
+   1140,
+   374,
+   170,
+   115,
+   -105,
+   -115
+  ],
+  "en_destroyer_t2_adult_down_03": [
+   1311,
+   374,
+   174,
+   88,
+   -94,
+   -88
+  ],
+  "en_destroyer_t2_adult_down_04": [
+   1486,
+   374,
+   172,
+   76,
+   -77,
+   -73
+  ],
+  "en_destroyer_t2_adult_down_05": [
+   1659,
+   374,
+   184,
+   66,
+   -89,
+   -63
+  ],
+  "en_destroyer_t2_adult_el_00": [
+   423,
+   374,
+   140,
+   128,
+   -67,
+   -128
+  ],
+  "en_destroyer_t2_adult_el_01": [
+   0,
+   0,
+   158,
+   235,
+   -79,
+   -235
+  ],
+  "en_destroyer_t2_adult_el_02": [
+   159,
+   0,
+   177,
+   235,
+   -87,
+   -235
+  ],
+  "en_destroyer_t2_adult_el_03": [
+   665,
+   0,
+   168,
+   232,
+   -91,
+   -232
+  ],
+  "en_destroyer_t2_adult_el_04": [
+   834,
+   0,
+   172,
+   232,
+   -96,
+   -232
+  ],
+  "en_destroyer_t2_adult_el_05": [
+   483,
+   0,
+   181,
+   233,
+   -101,
+   -233
+  ],
+  "en_destroyer_t2_adult_el_06": [
+   1335,
+   0,
+   165,
+   188,
+   -86,
+   -188
+  ],
+  "en_destroyer_t2_adult_el_07": [
+   847,
+   236,
+   141,
+   132,
+   -76,
+   -132
+  ],
+  "en_destroyer_t2_adult_hit_00": [
+   282,
+   236,
+   156,
+   136,
+   -88,
+   -136
+  ],
+  "en_destroyer_t2_adult_hit_01": [
+   1501,
+   0,
+   152,
+   141,
+   -83,
+   -141
+  ],
+  "en_destroyer_t2_adult_idle_00": [
+   564,
+   374,
+   132,
+   128,
+   -69,
+   -128
+  ],
+  "en_destroyer_t2_adult_idle_01": [
+   697,
+   374,
+   131,
+   128,
+   -68,
+   -128
+  ],
+  "en_destroyer_t2_adult_idle_02": [
+   1511,
+   236,
+   131,
+   130,
+   -67,
+   -130
+  ],
+  "en_destroyer_t2_adult_idle_03": [
+   1643,
+   236,
+   130,
+   130,
+   -65,
+   -130
+  ],
+  "en_destroyer_t2_adult_walk_00": [
+   1179,
+   236,
+   132,
+   131,
+   -67,
+   -131
+  ],
+  "en_destroyer_t2_adult_walk_01": [
+   439,
+   236,
+   138,
+   135,
+   -70,
+   -135
+  ],
+  "en_destroyer_t2_adult_walk_02": [
+   0,
+   236,
+   142,
+   137,
+   -72,
+   -137
+  ],
+  "en_destroyer_t2_adult_walk_03": [
+   1654,
+   0,
+   144,
+   138,
+   -74,
+   -138
+  ],
+  "en_destroyer_t2_adult_walk_04": [
+   1799,
+   0,
+   142,
+   138,
+   -72,
+   -138
+  ],
+  "en_destroyer_t2_adult_walk_05": [
+   143,
+   236,
+   138,
+   137,
+   -70,
+   -137
+  ],
+  "en_destroyer_t2_adult_walk_06": [
+   578,
+   236,
+   133,
+   134,
+   -67,
+   -134
+  ],
+  "en_destroyer_t2_adult_walk_07": [
+   1774,
+   236,
+   130,
+   130,
+   -65,
+   -130
+  ]
+ },
+ "frames": [
+  "en_destroyer_t2_adult_a1_00",
+  "en_destroyer_t2_adult_a1_01",
+  "en_destroyer_t2_adult_a1_02",
+  "en_destroyer_t2_adult_a1_03",
+  "en_destroyer_t2_adult_a1_04",
+  "en_destroyer_t2_adult_a1_05",
+  "en_destroyer_t2_adult_a1_06",
+  "en_destroyer_t2_adult_a1_07",
+  "en_destroyer_t2_adult_down_00",
+  "en_destroyer_t2_adult_down_01",
+  "en_destroyer_t2_adult_down_02",
+  "en_destroyer_t2_adult_down_03",
+  "en_destroyer_t2_adult_down_04",
+  "en_destroyer_t2_adult_down_05",
+  "en_destroyer_t2_adult_el_00",
+  "en_destroyer_t2_adult_el_01",
+  "en_destroyer_t2_adult_el_02",
+  "en_destroyer_t2_adult_el_03",
+  "en_destroyer_t2_adult_el_04",
+  "en_destroyer_t2_adult_el_05",
+  "en_destroyer_t2_adult_el_06",
+  "en_destroyer_t2_adult_el_07",
+  "en_destroyer_t2_adult_hit_00",
+  "en_destroyer_t2_adult_hit_01",
+  "en_destroyer_t2_adult_idle_00",
+  "en_destroyer_t2_adult_idle_01",
+  "en_destroyer_t2_adult_idle_02",
+  "en_destroyer_t2_adult_idle_03",
+  "en_destroyer_t2_adult_walk_00",
+  "en_destroyer_t2_adult_walk_01",
+  "en_destroyer_t2_adult_walk_02",
+  "en_destroyer_t2_adult_walk_03",
+  "en_destroyer_t2_adult_walk_04",
+  "en_destroyer_t2_adult_walk_05",
+  "en_destroyer_t2_adult_walk_06",
+  "en_destroyer_t2_adult_walk_07"
+ ],
+ "standing": [
+  "en_destroyer_t2_adult_idle_00",
+  "en_destroyer_t2_adult_idle_01",
+  "en_destroyer_t2_adult_idle_02",
+  "en_destroyer_t2_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 105,
+   "attack": {
+    "frames": [
+     "en_destroyer_t2_adult_a1_00",
+     "en_destroyer_t2_adult_a1_01",
+     "en_destroyer_t2_adult_a1_02",
+     "en_destroyer_t2_adult_a1_03",
+     "en_destroyer_t2_adult_a1_04",
+     "en_destroyer_t2_adult_a1_05",
+     "en_destroyer_t2_adult_a1_06",
+     "en_destroyer_t2_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "en_destroyer_t2_adult_down_00",
+     "en_destroyer_t2_adult_down_01",
+     "en_destroyer_t2_adult_down_02",
+     "en_destroyer_t2_adult_down_03",
+     "en_destroyer_t2_adult_down_04",
+     "en_destroyer_t2_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "en_destroyer_t2_adult_el_00",
+     "en_destroyer_t2_adult_el_01",
+     "en_destroyer_t2_adult_el_02",
+     "en_destroyer_t2_adult_el_03",
+     "en_destroyer_t2_adult_el_04",
+     "en_destroyer_t2_adult_el_05",
+     "en_destroyer_t2_adult_el_06",
+     "en_destroyer_t2_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.185,
+      "cast"
+     ],
+     [
+      0.195,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "en_destroyer_t2_adult_hit_00",
+     "en_destroyer_t2_adult_hit_01"
+    ],
+    "durs": [
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "en_destroyer_t2_adult_idle_00",
+     "en_destroyer_t2_adult_idle_01",
+     "en_destroyer_t2_adult_idle_02",
+     "en_destroyer_t2_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "move": {
+    "frames": [
+     "en_destroyer_t2_adult_walk_00",
+     "en_destroyer_t2_adult_walk_01",
+     "en_destroyer_t2_adult_walk_02",
+     "en_destroyer_t2_adult_walk_03",
+     "en_destroyer_t2_adult_walk_04",
+     "en_destroyer_t2_adult_walk_05",
+     "en_destroyer_t2_adult_walk_06",
+     "en_destroyer_t2_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "en_destroyer_t2_adult_down_00",
+     "en_destroyer_t2_adult_down_01",
+     "en_destroyer_t2_adult_down_02",
+     "en_destroyer_t2_adult_down_03",
+     "en_destroyer_t2_adult_down_04",
+     "en_destroyer_t2_adult_down_05",
+     "en_destroyer_t2_adult_down_04",
+     "en_destroyer_t2_adult_down_03",
+     "en_destroyer_t2_adult_down_02",
+     "en_destroyer_t2_adult_down_01",
+     "en_destroyer_t2_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.55
+  }
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "species": "ch_monkey_snake",
+ "motions": {
+  "adult_a1": {
+   "n": 8,
+   "max|h%|": 4.8,
+   "foot±": 2
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 16.7,
+   "foot±": 17
+  },
+  "adult_down": {
+   "n": 4,
+   "max|h%|": 27.4,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 17.9,
+   "foot±": 2
+  },
+  "adult_hit": {
+   "n": 4,
+   "max|h%|": 6.0,
+   "foot±": 0
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 2.4,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 16,
+   "max|h%|": 42.9,
+   "foot±": 34
+  },
+  "adult_walk": {
+   "n": 8,
+   "max|h%|": 2.4,
+   "foot±": 0
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   370
+  ],
+  "box": [
+   127,
+   147
+  ],
+  "frames": 60,
+  "colors": 16,
+  "px": 757760
+ }
+}

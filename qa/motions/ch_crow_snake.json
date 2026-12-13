@@ -1,0 +1,58 @@
+{
+ "species": "ch_crow_snake",
+ "motions": {
+  "adult_a1": {
+   "n": 5,
+   "max|h%|": 7.1,
+   "foot±": 2
+  },
+  "adult_a2": {
+   "n": 8,
+   "max|h%|": 24.7,
+   "foot±": 11
+  },
+  "adult_down": {
+   "n": 3,
+   "max|h%|": 47.1,
+   "foot±": 1
+  },
+  "adult_el": {
+   "n": 8,
+   "max|h%|": 29.4,
+   "foot±": 8
+  },
+  "adult_hit": {
+   "n": 1,
+   "max|h%|": 0.0,
+   "foot±": 1
+  },
+  "adult_idle": {
+   "n": 4,
+   "max|h%|": 3.5,
+   "foot±": 0
+  },
+  "adult_ult": {
+   "n": 13,
+   "max|h%|": 38.8,
+   "foot±": 32
+  },
+  "adult_walk": {
+   "n": 3,
+   "max|h%|": 4.7,
+   "foot±": 5
+  }
+ },
+ "main": {
+  "sheet": [
+   2048,
+   283
+  ],
+  "box": [
+   132,
+   149
+  ],
+  "frames": 45,
+  "colors": 16,
+  "px": 579584
+ }
+}

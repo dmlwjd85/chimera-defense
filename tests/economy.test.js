@@ -31,9 +31,9 @@ assert.ok(Object.keys(gameData.unitById).length === 16);
 assert.ok(Array.isArray(gameData.recipes));
 // 염색체 합성: 같은 강 이야기 조합 5 + 자동 35, 강이 다른 옛 조합 2개(치즈 도둑·황소개구리)는 막힘
 assert.strictEqual(gameData.recipes.filter((r) => !r.auto).length, 5);
-assert.strictEqual(gameData.recipes.filter((r) => r.auto).length, 35);
+assert.strictEqual(gameData.recipes.filter((r) => r.auto).length, 36);   // +개구리뱀(뱀은 양서·파충류)
 // 강이 다른 짝 = 기적의 키메라 65(이야기 8 = 옛 2 + 전설 6)
-assert.strictEqual(gameData.crossRecipes.length, 80);   // 2026-12-13 뱀 짝 15 추가
+assert.strictEqual(gameData.crossRecipes.length, 79);   // 2026-12-13 뱀 짝 15 추가
 assert.strictEqual(gameData.crossRecipes.filter((r) => r.legend).length, 8);
 assert.ok(Object.keys(gameData.recipeById).length === 120);
 assert.strictEqual(gameData.recipeByPair['crow+fox'].id, 'cheese_thief');

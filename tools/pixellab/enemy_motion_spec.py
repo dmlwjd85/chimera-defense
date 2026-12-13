@@ -53,6 +53,16 @@ E = {
  'boss_lich':  ('a big chibi crow-masked priest in a green hood and purple robe with an orb staff', 176, False,
                 'thrusts the orb staff forward and bashes it at the enemy in front of it, then returns to the start pose',
                 'raises the orb staff high with both hands, robe sways, then lowers it back to the start pose'),
+ # 파괴의 왕(13스테이지 보스, 2026-12-13 사용자 "굶주린 왕의 뒤를 이은 … 가질 수 없으니 그냥 파괴하려는 더 강한 파괴의 왕")
+ 'destroyer':  ('a giant chibi titan king made of cracked black volcanic rock with glowing orange cracks, a jagged black iron crown and a tattered purple cape', 232, False,
+                'raises one massive rock fist high and smashes it down in front of him, then returns to the start pose',
+                'raises both massive fists above his head and holds them there, cape billows, then lowers them back to the start pose'),
+ 'destroyer_t1': ('a giant chibi titan king made of cracked black volcanic rock with bright orange cracks, a tall crown of obsidian spikes, spiked shoulders and a ripped red cape', 240, False,
+                'raises one massive rock fist high and smashes it down in front of him, then returns to the start pose',
+                'raises both massive fists above his head and holds them there, cape billows, then lowers them back to the start pose'),
+ 'destroyer_t2': ('a giant chibi titan king made of cracked black volcanic rock with yellow-orange cracks, two great curved obsidian horns, a third eye on the forehead and a long black cape', 248, False,
+                'raises one massive rock fist high and smashes it down in front of him, then returns to the start pose',
+                'raises both massive fists above his head and holds them there, cape billows, then lowers them back to the start pose'),
  'overlord':   ('a big chibi demon overlord with ram horns, silver crown, black armor, crimson cape and a scythe staff', 208, False,
                 'grips the scythe with both hands and swings it down in front of him, the scythe stays in his hands the whole time, then returns to the start pose',
                 'raises his free hand high above his head, cape billows, then lowers it back to the start pose'),
@@ -86,6 +96,7 @@ def action(eid, m):
     elif m == 'walk': t = f'{who} flapping and flying forward, bobbing up and down' if fly else f'{who} walking forward with a cheeky swagger, body bobs'
     elif m == 'a1': t = f'{who} {a1}'
     elif m == 'el': t = f'{who} {el}'
+    elif m == 'hit' and eid.startswith('destroyer'): t = f'{who} flinches backward with a pained squint, then recovers to the start pose. Plain body animation only, with no visual effects drawn'   # 용암 몸은 "gets hit hard"에 불길을 그림
     elif m == 'hit': t = f'{who} gets hit hard: the whole body flinches backward with a pained squint, then recovers to the start pose'
     else: t = (f'{who} gets knocked out of the air, tumbles and falls flat on the ground, eyes shut, lies still' if fly else
                f'{who} gets knocked out: staggers, falls flat on its back on the ground, eyes shut, lies still')
@@ -147,6 +158,7 @@ DROP = {
     # boss_bat 새 그림(2026-12-06)
     # boss_boar 새 그림(2026-12-06)
     # 굶주린 왕 새 그림(2026-12-06): 덧그린 빛·자국 장, 칸 수를 예전과 같게
+    ('destroyer', 'down'): [0, 1, 2], ('destroyer_t1', 'idle'): [1], ('destroyer_t2', 'down'): [0], ('destroyer_t2', 'hit'): [0, 1],   # 2026-12-13 파괴의 왕: 머리 위 불길 장
     ('overlord', 'down'): [0, 1],
     ('overlord', 'el'): [0],
     ('overlord_t1', 'idle'): [0, 1, 2],

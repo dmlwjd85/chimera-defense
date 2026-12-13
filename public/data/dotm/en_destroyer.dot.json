@@ -1,0 +1,533 @@
+{
+ "note": "en_destroyer 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "en_destroyer",
+ "sheet": "dot-m-en_destroyer",
+ "file": "assets/dotm/en_destroyer.png",
+ "frameW": 187,
+ "frameH": 226,
+ "foot": 221,
+ "cols": 1,
+ "anchorX": 99,
+ "palette": [
+  "#030105",
+  "#0b020b",
+  "#291a1f",
+  "#392c2d",
+  "#3c1638",
+  "#423837",
+  "#492144",
+  "#5b4c4e",
+  "#5c1b13",
+  "#7f1d0c",
+  "#aa2a0a",
+  "#bc5728",
+  "#d13807",
+  "#ec5509",
+  "#f28428",
+  "#f7ad1c"
+ ],
+ "rects": {
+  "en_destroyer_adult_a1_00": [
+   1805,
+   0,
+   139,
+   134,
+   -67,
+   -134
+  ],
+  "en_destroyer_adult_a1_01": [
+   1257,
+   0,
+   147,
+   139,
+   -71,
+   -139
+  ],
+  "en_destroyer_adult_a1_02": [
+   685,
+   0,
+   130,
+   189,
+   -78,
+   -189
+  ],
+  "en_destroyer_adult_a1_03": [
+   816,
+   0,
+   134,
+   188,
+   -82,
+   -189
+  ],
+  "en_destroyer_adult_a1_04": [
+   438,
+   358,
+   166,
+   124,
+   -84,
+   -124
+  ],
+  "en_destroyer_adult_a1_05": [
+   0,
+   358,
+   167,
+   126,
+   -85,
+   -126
+  ],
+  "en_destroyer_adult_a1_06": [
+   1548,
+   223,
+   163,
+   129,
+   -81,
+   -129
+  ],
+  "en_destroyer_adult_a1_07": [
+   832,
+   223,
+   156,
+   130,
+   -75,
+   -130
+  ],
+  "en_destroyer_adult_down_00": [
+   168,
+   358,
+   132,
+   126,
+   -77,
+   -126
+  ],
+  "en_destroyer_adult_down_01": [
+   898,
+   358,
+   140,
+   102,
+   -78,
+   -103
+  ],
+  "en_destroyer_adult_down_02": [
+   1039,
+   358,
+   170,
+   70,
+   -82,
+   -67
+  ],
+  "en_destroyer_adult_down_03": [
+   1210,
+   358,
+   179,
+   65,
+   -91,
+   -62
+  ],
+  "en_destroyer_adult_el_00": [
+   301,
+   358,
+   136,
+   126,
+   -68,
+   -126
+  ],
+  "en_destroyer_adult_el_01": [
+   951,
+   0,
+   141,
+   174,
+   -79,
+   -174
+  ],
+  "en_destroyer_adult_el_02": [
+   531,
+   0,
+   153,
+   213,
+   -79,
+   -213
+  ],
+  "en_destroyer_adult_el_03": [
+   179,
+   0,
+   173,
+   220,
+   -92,
+   -220
+  ],
+  "en_destroyer_adult_el_04": [
+   0,
+   0,
+   178,
+   222,
+   -99,
+   -222
+  ],
+  "en_destroyer_adult_el_05": [
+   353,
+   0,
+   177,
+   217,
+   -90,
+   -217
+  ],
+  "en_destroyer_adult_el_06": [
+   1093,
+   0,
+   163,
+   169,
+   -85,
+   -169
+  ],
+  "en_destroyer_adult_el_07": [
+   989,
+   223,
+   157,
+   130,
+   -86,
+   -130
+  ],
+  "en_destroyer_adult_hit_00": [
+   756,
+   358,
+   141,
+   118,
+   -75,
+   -118
+  ],
+  "en_destroyer_adult_hit_01": [
+   605,
+   358,
+   150,
+   124,
+   -83,
+   -124
+  ],
+  "en_destroyer_adult_hit_02": [
+   1861,
+   223,
+   148,
+   127,
+   -81,
+   -127
+  ],
+  "en_destroyer_adult_hit_03": [
+   1712,
+   223,
+   148,
+   129,
+   -82,
+   -129
+  ],
+  "en_destroyer_adult_idle_00": [
+   1537,
+   0,
+   130,
+   135,
+   -67,
+   -135
+  ],
+  "en_destroyer_adult_idle_01": [
+   1405,
+   0,
+   131,
+   138,
+   -68,
+   -138
+  ],
+  "en_destroyer_adult_idle_02": [
+   0,
+   223,
+   135,
+   134,
+   -71,
+   -134
+  ],
+  "en_destroyer_adult_idle_03": [
+   1147,
+   223,
+   130,
+   130,
+   -65,
+   -130
+  ],
+  "en_destroyer_adult_walk_00": [
+   408,
+   223,
+   133,
+   131,
+   -66,
+   -132
+  ],
+  "en_destroyer_adult_walk_01": [
+   1278,
+   223,
+   138,
+   130,
+   -69,
+   -134
+  ],
+  "en_destroyer_adult_walk_02": [
+   542,
+   223,
+   144,
+   131,
+   -74,
+   -133
+  ],
+  "en_destroyer_adult_walk_03": [
+   687,
+   223,
+   144,
+   131,
+   -74,
+   -130
+  ],
+  "en_destroyer_adult_walk_04": [
+   267,
+   223,
+   140,
+   132,
+   -71,
+   -131
+  ],
+  "en_destroyer_adult_walk_05": [
+   1668,
+   0,
+   136,
+   135,
+   -68,
+   -134
+  ],
+  "en_destroyer_adult_walk_06": [
+   136,
+   223,
+   130,
+   134,
+   -65,
+   -133
+  ],
+  "en_destroyer_adult_walk_07": [
+   1417,
+   223,
+   130,
+   130,
+   -65,
+   -130
+  ]
+ },
+ "frames": [
+  "en_destroyer_adult_a1_00",
+  "en_destroyer_adult_a1_01",
+  "en_destroyer_adult_a1_02",
+  "en_destroyer_adult_a1_03",
+  "en_destroyer_adult_a1_04",
+  "en_destroyer_adult_a1_05",
+  "en_destroyer_adult_a1_06",
+  "en_destroyer_adult_a1_07",
+  "en_destroyer_adult_down_00",
+  "en_destroyer_adult_down_01",
+  "en_destroyer_adult_down_02",
+  "en_destroyer_adult_down_03",
+  "en_destroyer_adult_el_00",
+  "en_destroyer_adult_el_01",
+  "en_destroyer_adult_el_02",
+  "en_destroyer_adult_el_03",
+  "en_destroyer_adult_el_04",
+  "en_destroyer_adult_el_05",
+  "en_destroyer_adult_el_06",
+  "en_destroyer_adult_el_07",
+  "en_destroyer_adult_hit_00",
+  "en_destroyer_adult_hit_01",
+  "en_destroyer_adult_hit_02",
+  "en_destroyer_adult_hit_03",
+  "en_destroyer_adult_idle_00",
+  "en_destroyer_adult_idle_01",
+  "en_destroyer_adult_idle_02",
+  "en_destroyer_adult_idle_03",
+  "en_destroyer_adult_walk_00",
+  "en_destroyer_adult_walk_01",
+  "en_destroyer_adult_walk_02",
+  "en_destroyer_adult_walk_03",
+  "en_destroyer_adult_walk_04",
+  "en_destroyer_adult_walk_05",
+  "en_destroyer_adult_walk_06",
+  "en_destroyer_adult_walk_07"
+ ],
+ "standing": [
+  "en_destroyer_adult_idle_00",
+  "en_destroyer_adult_idle_01",
+  "en_destroyer_adult_idle_02",
+  "en_destroyer_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 84,
+   "attack": {
+    "frames": [
+     "en_destroyer_adult_a1_00",
+     "en_destroyer_adult_a1_01",
+     "en_destroyer_adult_a1_02",
+     "en_destroyer_adult_a1_03",
+     "en_destroyer_adult_a1_04",
+     "en_destroyer_adult_a1_05",
+     "en_destroyer_adult_a1_06",
+     "en_destroyer_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "en_destroyer_adult_down_00",
+     "en_destroyer_adult_down_01",
+     "en_destroyer_adult_down_02",
+     "en_destroyer_adult_down_03"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "en_destroyer_adult_el_00",
+     "en_destroyer_adult_el_01",
+     "en_destroyer_adult_el_02",
+     "en_destroyer_adult_el_03",
+     "en_destroyer_adult_el_04",
+     "en_destroyer_adult_el_05",
+     "en_destroyer_adult_el_06",
+     "en_destroyer_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.374,
+      "cast"
+     ],
+     [
+      0.384,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "en_destroyer_adult_hit_00",
+     "en_destroyer_adult_hit_01",
+     "en_destroyer_adult_hit_02",
+     "en_destroyer_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "en_destroyer_adult_idle_00",
+     "en_destroyer_adult_idle_01",
+     "en_destroyer_adult_idle_02",
+     "en_destroyer_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "move": {
+    "frames": [
+     "en_destroyer_adult_walk_00",
+     "en_destroyer_adult_walk_01",
+     "en_destroyer_adult_walk_02",
+     "en_destroyer_adult_walk_03",
+     "en_destroyer_adult_walk_04",
+     "en_destroyer_adult_walk_05",
+     "en_destroyer_adult_walk_06",
+     "en_destroyer_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "en_destroyer_adult_down_00",
+     "en_destroyer_adult_down_01",
+     "en_destroyer_adult_down_02",
+     "en_destroyer_adult_down_03",
+     "en_destroyer_adult_down_02",
+     "en_destroyer_adult_down_01",
+     "en_destroyer_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.55
+  }
+ }
+}

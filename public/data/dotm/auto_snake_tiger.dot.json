@@ -1,0 +1,809 @@
+{
+ "note": "ch_snake_tiger 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_snake_tiger",
+ "sheet": "dot-m-auto_snake_tiger",
+ "file": "assets/dotm/auto_snake_tiger.png",
+ "frameW": 131,
+ "frameH": 137,
+ "foot": 103,
+ "cols": 1,
+ "anchorX": 57,
+ "palette": [
+  "#291a1f",
+  "#394947",
+  "#3c0904",
+  "#486b64",
+  "#51160a",
+  "#678a7d",
+  "#904029",
+  "#ab6b4d",
+  "#b29071",
+  "#c86439",
+  "#dab3a6",
+  "#e3c785",
+  "#e48151",
+  "#f27d42",
+  "#fe7f3a",
+  "#fee7db"
+ ],
+ "rects": {
+  "ch_snake_tiger_adult_a1_00": [
+   0,
+   126,
+   107,
+   78,
+   -54,
+   -79
+  ],
+  "ch_snake_tiger_adult_a1_01": [
+   1150,
+   0,
+   107,
+   80,
+   -54,
+   -81
+  ],
+  "ch_snake_tiger_adult_a1_02": [
+   1365,
+   0,
+   108,
+   79,
+   -55,
+   -80
+  ],
+  "ch_snake_tiger_adult_a1_03": [
+   1285,
+   126,
+   109,
+   77,
+   -56,
+   -78
+  ],
+  "ch_snake_tiger_adult_a1_04": [
+   1826,
+   126,
+   108,
+   76,
+   -55,
+   -77
+  ],
+  "ch_snake_tiger_adult_a1_05": [
+   1935,
+   126,
+   107,
+   76,
+   -54,
+   -77
+  ],
+  "ch_snake_tiger_adult_a1_06": [
+   0,
+   205,
+   106,
+   76,
+   -53,
+   -77
+  ],
+  "ch_snake_tiger_adult_a1_07": [
+   1474,
+   0,
+   106,
+   79,
+   -53,
+   -79
+  ],
+  "ch_snake_tiger_adult_a2_00": [
+   1395,
+   126,
+   105,
+   77,
+   -52,
+   -78
+  ],
+  "ch_snake_tiger_adult_a2_01": [
+   865,
+   205,
+   104,
+   74,
+   -50,
+   -75
+  ],
+  "ch_snake_tiger_adult_a2_02": [
+   1624,
+   205,
+   107,
+   67,
+   -53,
+   -79
+  ],
+  "ch_snake_tiger_adult_a2_03": [
+   1295,
+   205,
+   110,
+   72,
+   -57,
+   -86
+  ],
+  "ch_snake_tiger_adult_a2_04": [
+   970,
+   205,
+   108,
+   74,
+   -55,
+   -84
+  ],
+  "ch_snake_tiger_adult_a2_05": [
+   432,
+   205,
+   108,
+   75,
+   -55,
+   -79
+  ],
+  "ch_snake_tiger_adult_a2_06": [
+   541,
+   205,
+   107,
+   75,
+   -54,
+   -76
+  ],
+  "ch_snake_tiger_adult_a2_07": [
+   1258,
+   0,
+   106,
+   80,
+   -53,
+   -80
+  ],
+  "ch_snake_tiger_adult_down_00": [
+   108,
+   126,
+   108,
+   78,
+   -53,
+   -78
+  ],
+  "ch_snake_tiger_adult_down_01": [
+   1581,
+   0,
+   109,
+   79,
+   -53,
+   -79
+  ],
+  "ch_snake_tiger_adult_down_02": [
+   822,
+   0,
+   108,
+   85,
+   -52,
+   -85
+  ],
+  "ch_snake_tiger_adult_down_03": [
+   1732,
+   205,
+   108,
+   67,
+   -52,
+   -67
+  ],
+  "ch_snake_tiger_adult_down_04": [
+   1841,
+   205,
+   110,
+   57,
+   -54,
+   -57
+  ],
+  "ch_snake_tiger_adult_down_05": [
+   0,
+   282,
+   111,
+   54,
+   -55,
+   -54
+  ],
+  "ch_snake_tiger_adult_el_00": [
+   107,
+   205,
+   106,
+   76,
+   -53,
+   -76
+  ],
+  "ch_snake_tiger_adult_el_01": [
+   1691,
+   0,
+   105,
+   79,
+   -52,
+   -80
+  ],
+  "ch_snake_tiger_adult_el_02": [
+   510,
+   0,
+   102,
+   95,
+   -51,
+   -96
+  ],
+  "ch_snake_tiger_adult_el_03": [
+   193,
+   0,
+   102,
+   103,
+   -50,
+   -104
+  ],
+  "ch_snake_tiger_adult_el_04": [
+   613,
+   0,
+   103,
+   86,
+   -51,
+   -87
+  ],
+  "ch_snake_tiger_adult_el_05": [
+   217,
+   126,
+   105,
+   78,
+   -52,
+   -78
+  ],
+  "ch_snake_tiger_adult_el_06": [
+   649,
+   205,
+   107,
+   75,
+   -53,
+   -75
+  ],
+  "ch_snake_tiger_adult_el_07": [
+   323,
+   126,
+   106,
+   78,
+   -53,
+   -78
+  ],
+  "ch_snake_tiger_adult_hit_00": [
+   1079,
+   205,
+   107,
+   74,
+   -54,
+   -74
+  ],
+  "ch_snake_tiger_adult_hit_01": [
+   1406,
+   205,
+   109,
+   71,
+   -56,
+   -71
+  ],
+  "ch_snake_tiger_adult_hit_02": [
+   1516,
+   205,
+   107,
+   71,
+   -54,
+   -75
+  ],
+  "ch_snake_tiger_adult_hit_03": [
+   1501,
+   126,
+   106,
+   77,
+   -53,
+   -77
+  ],
+  "ch_snake_tiger_adult_idle_00": [
+   403,
+   0,
+   106,
+   99,
+   -53,
+   -99
+  ],
+  "ch_snake_tiger_adult_idle_01": [
+   296,
+   0,
+   106,
+   100,
+   -53,
+   -100
+  ],
+  "ch_snake_tiger_adult_idle_02": [
+   1608,
+   126,
+   106,
+   77,
+   -53,
+   -77
+  ],
+  "ch_snake_tiger_adult_idle_03": [
+   430,
+   126,
+   106,
+   78,
+   -53,
+   -78
+  ],
+  "ch_snake_tiger_adult_ult_00": [
+   214,
+   205,
+   108,
+   76,
+   -37,
+   -44
+  ],
+  "ch_snake_tiger_adult_ult_01": [
+   323,
+   205,
+   108,
+   76,
+   -37,
+   -44
+  ],
+  "ch_snake_tiger_adult_ult_02": [
+   1187,
+   205,
+   107,
+   74,
+   -41,
+   -43
+  ],
+  "ch_snake_tiger_adult_ult_03": [
+   717,
+   0,
+   104,
+   86,
+   -46,
+   -55
+  ],
+  "ch_snake_tiger_adult_ult_04": [
+   100,
+   0,
+   92,
+   107,
+   -44,
+   -76
+  ],
+  "ch_snake_tiger_adult_ult_05": [
+   0,
+   0,
+   99,
+   125,
+   -40,
+   -98
+  ],
+  "ch_snake_tiger_adult_ult_06": [
+   931,
+   0,
+   112,
+   85,
+   -38,
+   -53
+  ],
+  "ch_snake_tiger_adult_ult_07": [
+   1715,
+   126,
+   110,
+   77,
+   -37,
+   -45
+  ],
+  "ch_snake_tiger_adult_ult_08": [
+   757,
+   205,
+   107,
+   75,
+   -36,
+   -43
+  ],
+  "ch_snake_tiger_adult_ult_09": [
+   537,
+   126,
+   105,
+   78,
+   -36,
+   -46
+  ],
+  "ch_snake_tiger_adult_ult_10": [
+   1044,
+   0,
+   105,
+   83,
+   -37,
+   -51
+  ],
+  "ch_snake_tiger_adult_walk_00": [
+   643,
+   126,
+   107,
+   78,
+   -54,
+   -78
+  ],
+  "ch_snake_tiger_adult_walk_01": [
+   751,
+   126,
+   107,
+   78,
+   -54,
+   -78
+  ],
+  "ch_snake_tiger_adult_walk_02": [
+   1797,
+   0,
+   107,
+   79,
+   -54,
+   -79
+  ],
+  "ch_snake_tiger_adult_walk_03": [
+   1905,
+   0,
+   107,
+   79,
+   -54,
+   -79
+  ],
+  "ch_snake_tiger_adult_walk_04": [
+   859,
+   126,
+   106,
+   78,
+   -53,
+   -78
+  ],
+  "ch_snake_tiger_adult_walk_05": [
+   966,
+   126,
+   104,
+   78,
+   -51,
+   -78
+  ],
+  "ch_snake_tiger_adult_walk_06": [
+   1071,
+   126,
+   106,
+   78,
+   -53,
+   -78
+  ],
+  "ch_snake_tiger_adult_walk_07": [
+   1178,
+   126,
+   106,
+   78,
+   -53,
+   -78
+  ]
+ },
+ "frames": [
+  "ch_snake_tiger_adult_a1_00",
+  "ch_snake_tiger_adult_a1_01",
+  "ch_snake_tiger_adult_a1_02",
+  "ch_snake_tiger_adult_a1_03",
+  "ch_snake_tiger_adult_a1_04",
+  "ch_snake_tiger_adult_a1_05",
+  "ch_snake_tiger_adult_a1_06",
+  "ch_snake_tiger_adult_a1_07",
+  "ch_snake_tiger_adult_a2_00",
+  "ch_snake_tiger_adult_a2_01",
+  "ch_snake_tiger_adult_a2_02",
+  "ch_snake_tiger_adult_a2_03",
+  "ch_snake_tiger_adult_a2_04",
+  "ch_snake_tiger_adult_a2_05",
+  "ch_snake_tiger_adult_a2_06",
+  "ch_snake_tiger_adult_a2_07",
+  "ch_snake_tiger_adult_down_00",
+  "ch_snake_tiger_adult_down_01",
+  "ch_snake_tiger_adult_down_02",
+  "ch_snake_tiger_adult_down_03",
+  "ch_snake_tiger_adult_down_04",
+  "ch_snake_tiger_adult_down_05",
+  "ch_snake_tiger_adult_el_00",
+  "ch_snake_tiger_adult_el_01",
+  "ch_snake_tiger_adult_el_02",
+  "ch_snake_tiger_adult_el_03",
+  "ch_snake_tiger_adult_el_04",
+  "ch_snake_tiger_adult_el_05",
+  "ch_snake_tiger_adult_el_06",
+  "ch_snake_tiger_adult_el_07",
+  "ch_snake_tiger_adult_hit_00",
+  "ch_snake_tiger_adult_hit_01",
+  "ch_snake_tiger_adult_hit_02",
+  "ch_snake_tiger_adult_hit_03",
+  "ch_snake_tiger_adult_idle_00",
+  "ch_snake_tiger_adult_idle_01",
+  "ch_snake_tiger_adult_idle_02",
+  "ch_snake_tiger_adult_idle_03",
+  "ch_snake_tiger_adult_ult_00",
+  "ch_snake_tiger_adult_ult_01",
+  "ch_snake_tiger_adult_ult_02",
+  "ch_snake_tiger_adult_ult_03",
+  "ch_snake_tiger_adult_ult_04",
+  "ch_snake_tiger_adult_ult_05",
+  "ch_snake_tiger_adult_ult_06",
+  "ch_snake_tiger_adult_ult_07",
+  "ch_snake_tiger_adult_ult_08",
+  "ch_snake_tiger_adult_ult_09",
+  "ch_snake_tiger_adult_ult_10",
+  "ch_snake_tiger_adult_walk_00",
+  "ch_snake_tiger_adult_walk_01",
+  "ch_snake_tiger_adult_walk_02",
+  "ch_snake_tiger_adult_walk_03",
+  "ch_snake_tiger_adult_walk_04",
+  "ch_snake_tiger_adult_walk_05",
+  "ch_snake_tiger_adult_walk_06",
+  "ch_snake_tiger_adult_walk_07"
+ ],
+ "standing": [
+  "ch_snake_tiger_adult_idle_00",
+  "ch_snake_tiger_adult_idle_01",
+  "ch_snake_tiger_adult_idle_02",
+  "ch_snake_tiger_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 4,
+   "attack": {
+    "frames": [
+     "ch_snake_tiger_adult_a1_00",
+     "ch_snake_tiger_adult_a1_01",
+     "ch_snake_tiger_adult_a1_02",
+     "ch_snake_tiger_adult_a1_03",
+     "ch_snake_tiger_adult_a1_04",
+     "ch_snake_tiger_adult_a1_05",
+     "ch_snake_tiger_adult_a1_06",
+     "ch_snake_tiger_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.35,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_snake_tiger_adult_a2_00",
+     "ch_snake_tiger_adult_a2_01",
+     "ch_snake_tiger_adult_a2_02",
+     "ch_snake_tiger_adult_a2_03",
+     "ch_snake_tiger_adult_a2_04",
+     "ch_snake_tiger_adult_a2_05",
+     "ch_snake_tiger_adult_a2_06",
+     "ch_snake_tiger_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_snake_tiger_adult_down_00",
+     "ch_snake_tiger_adult_down_01",
+     "ch_snake_tiger_adult_down_02",
+     "ch_snake_tiger_adult_down_03",
+     "ch_snake_tiger_adult_down_04",
+     "ch_snake_tiger_adult_down_05"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_snake_tiger_adult_el_00",
+     "ch_snake_tiger_adult_el_01",
+     "ch_snake_tiger_adult_el_02",
+     "ch_snake_tiger_adult_el_03",
+     "ch_snake_tiger_adult_el_04",
+     "ch_snake_tiger_adult_el_05",
+     "ch_snake_tiger_adult_el_06",
+     "ch_snake_tiger_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_snake_tiger_adult_hit_00",
+     "ch_snake_tiger_adult_hit_01",
+     "ch_snake_tiger_adult_hit_02",
+     "ch_snake_tiger_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_snake_tiger_adult_idle_00",
+     "ch_snake_tiger_adult_idle_01",
+     "ch_snake_tiger_adult_idle_02",
+     "ch_snake_tiger_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_snake_tiger_adult_ult_00",
+     "ch_snake_tiger_adult_ult_01",
+     "ch_snake_tiger_adult_ult_02",
+     "ch_snake_tiger_adult_ult_03",
+     "ch_snake_tiger_adult_ult_04",
+     "ch_snake_tiger_adult_ult_05",
+     "ch_snake_tiger_adult_ult_06",
+     "ch_snake_tiger_adult_ult_07",
+     "ch_snake_tiger_adult_ult_08",
+     "ch_snake_tiger_adult_ult_09",
+     "ch_snake_tiger_adult_ult_10"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 6,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.437,
+      "cast"
+     ],
+     [
+      0.447,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_snake_tiger_adult_walk_00",
+     "ch_snake_tiger_adult_walk_01",
+     "ch_snake_tiger_adult_walk_02",
+     "ch_snake_tiger_adult_walk_03",
+     "ch_snake_tiger_adult_walk_04",
+     "ch_snake_tiger_adult_walk_05",
+     "ch_snake_tiger_adult_walk_06",
+     "ch_snake_tiger_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_snake_tiger_adult_down_00",
+     "ch_snake_tiger_adult_down_01",
+     "ch_snake_tiger_adult_down_02",
+     "ch_snake_tiger_adult_down_03",
+     "ch_snake_tiger_adult_down_04",
+     "ch_snake_tiger_adult_down_05",
+     "ch_snake_tiger_adult_down_04",
+     "ch_snake_tiger_adult_down_03",
+     "ch_snake_tiger_adult_down_02",
+     "ch_snake_tiger_adult_down_01",
+     "ch_snake_tiger_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "snake_tiger"
+}

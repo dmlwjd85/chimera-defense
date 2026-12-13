@@ -1,0 +1,800 @@
+{
+ "note": "ch_ant_snake 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_ant_snake",
+ "sheet": "dot-m-auto_ant_snake",
+ "file": "assets/dotm/auto_ant_snake.png",
+ "frameW": 128,
+ "frameH": 149,
+ "foot": 115,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#25070a",
+  "#291a1f",
+  "#385257",
+  "#3d4343",
+  "#47746e",
+  "#632527",
+  "#67998d",
+  "#86604d",
+  "#8d2b34",
+  "#a1795a",
+  "#aa4141",
+  "#c3443a",
+  "#c49564",
+  "#ebc57c",
+  "#ec826c",
+  "#f7dba1"
+ ],
+ "rects": {
+  "ch_ant_snake_adult_a1_00": [
+   688,
+   244,
+   98,
+   88,
+   -47,
+   -88
+  ],
+  "ch_ant_snake_adult_a1_01": [
+   1829,
+   136,
+   103,
+   96,
+   -49,
+   -96
+  ],
+  "ch_ant_snake_adult_a1_02": [
+   374,
+   136,
+   106,
+   105,
+   -50,
+   -105
+  ],
+  "ch_ant_snake_adult_a1_03": [
+   736,
+   0,
+   103,
+   114,
+   -49,
+   -114
+  ],
+  "ch_ant_snake_adult_a1_04": [
+   534,
+   0,
+   101,
+   116,
+   -48,
+   -116
+  ],
+  "ch_ant_snake_adult_a1_05": [
+   1329,
+   0,
+   95,
+   109,
+   -46,
+   -109
+  ],
+  "ch_ant_snake_adult_a1_06": [
+   766,
+   136,
+   92,
+   101,
+   -45,
+   -101
+  ],
+  "ch_ant_snake_adult_a1_07": [
+   673,
+   136,
+   92,
+   102,
+   -45,
+   -102
+  ],
+  "ch_ant_snake_adult_a2_00": [
+   1354,
+   136,
+   98,
+   98,
+   -46,
+   -98
+  ],
+  "ch_ant_snake_adult_a2_01": [
+   481,
+   136,
+   98,
+   103,
+   -47,
+   -107
+  ],
+  "ch_ant_snake_adult_a2_02": [
+   1425,
+   0,
+   100,
+   109,
+   -47,
+   -114
+  ],
+  "ch_ant_snake_adult_a2_03": [
+   1621,
+   0,
+   99,
+   108,
+   -46,
+   -115
+  ],
+  "ch_ant_snake_adult_a2_04": [
+   1038,
+   0,
+   93,
+   111,
+   -45,
+   -112
+  ],
+  "ch_ant_snake_adult_a2_05": [
+   1819,
+   0,
+   87,
+   107,
+   -45,
+   -107
+  ],
+  "ch_ant_snake_adult_a2_06": [
+   580,
+   136,
+   92,
+   103,
+   -46,
+   -103
+  ],
+  "ch_ant_snake_adult_a2_07": [
+   1453,
+   136,
+   94,
+   98,
+   -46,
+   -98
+  ],
+  "ch_ant_snake_adult_down_00": [
+   1548,
+   136,
+   96,
+   98,
+   -47,
+   -98
+  ],
+  "ch_ant_snake_adult_down_01": [
+   953,
+   136,
+   99,
+   100,
+   -47,
+   -100
+  ],
+  "ch_ant_snake_adult_down_02": [
+   1053,
+   136,
+   103,
+   100,
+   -46,
+   -100
+  ],
+  "ch_ant_snake_adult_down_03": [
+   787,
+   244,
+   107,
+   87,
+   -52,
+   -87
+  ],
+  "ch_ant_snake_adult_down_04": [
+   988,
+   244,
+   108,
+   44,
+   -54,
+   -44
+  ],
+  "ch_ant_snake_adult_down_05": [
+   1097,
+   244,
+   108,
+   44,
+   -54,
+   -43
+  ],
+  "ch_ant_snake_adult_down_06": [
+   1206,
+   244,
+   108,
+   39,
+   -54,
+   -38
+  ],
+  "ch_ant_snake_adult_el_00": [
+   188,
+   244,
+   96,
+   95,
+   -46,
+   -98
+  ],
+  "ch_ant_snake_adult_el_01": [
+   1907,
+   0,
+   96,
+   107,
+   -46,
+   -106
+  ],
+  "ch_ant_snake_adult_el_02": [
+   1721,
+   0,
+   97,
+   108,
+   -47,
+   -110
+  ],
+  "ch_ant_snake_adult_el_03": [
+   0,
+   136,
+   97,
+   107,
+   -48,
+   -114
+  ],
+  "ch_ant_snake_adult_el_04": [
+   1232,
+   0,
+   96,
+   110,
+   -47,
+   -111
+  ],
+  "ch_ant_snake_adult_el_05": [
+   183,
+   136,
+   95,
+   106,
+   -46,
+   -105
+  ],
+  "ch_ant_snake_adult_el_06": [
+   1738,
+   136,
+   90,
+   97,
+   -46,
+   -100
+  ],
+  "ch_ant_snake_adult_el_07": [
+   1933,
+   136,
+   93,
+   96,
+   -46,
+   -96
+  ],
+  "ch_ant_snake_adult_hit_00": [
+   895,
+   244,
+   92,
+   87,
+   -45,
+   -87
+  ],
+  "ch_ant_snake_adult_hit_01": [
+   384,
+   244,
+   94,
+   92,
+   -46,
+   -92
+  ],
+  "ch_ant_snake_adult_idle_00": [
+   1645,
+   136,
+   92,
+   98,
+   -46,
+   -98
+  ],
+  "ch_ant_snake_adult_idle_01": [
+   0,
+   244,
+   93,
+   96,
+   -46,
+   -96
+  ],
+  "ch_ant_snake_adult_ult_00": [
+   285,
+   244,
+   98,
+   94,
+   -32,
+   -62
+  ],
+  "ch_ant_snake_adult_ult_01": [
+   479,
+   244,
+   101,
+   92,
+   -32,
+   -60
+  ],
+  "ch_ant_snake_adult_ult_02": [
+   581,
+   244,
+   106,
+   90,
+   -32,
+   -58
+  ],
+  "ch_ant_snake_adult_ult_03": [
+   283,
+   0,
+   85,
+   125,
+   -24,
+   -93
+  ],
+  "ch_ant_snake_adult_ult_04": [
+   210,
+   0,
+   72,
+   127,
+   -25,
+   -107
+  ],
+  "ch_ant_snake_adult_ult_05": [
+   138,
+   0,
+   71,
+   129,
+   -26,
+   -113
+  ],
+  "ch_ant_snake_adult_ult_06": [
+   369,
+   0,
+   86,
+   125,
+   -36,
+   -116
+  ],
+  "ch_ant_snake_adult_ult_07": [
+   0,
+   0,
+   64,
+   135,
+   -22,
+   -103
+  ],
+  "ch_ant_snake_adult_ult_08": [
+   456,
+   0,
+   77,
+   118,
+   -25,
+   -86
+  ],
+  "ch_ant_snake_adult_ult_09": [
+   98,
+   136,
+   84,
+   107,
+   -30,
+   -75
+  ],
+  "ch_ant_snake_adult_ult_10": [
+   1253,
+   136,
+   100,
+   99,
+   -31,
+   -67
+  ],
+  "ch_ant_snake_adult_ult_11": [
+   939,
+   0,
+   98,
+   112,
+   -28,
+   -80
+  ],
+  "ch_ant_snake_adult_ult_12": [
+   65,
+   0,
+   72,
+   133,
+   -25,
+   -105
+  ],
+  "ch_ant_snake_adult_walk_00": [
+   1157,
+   136,
+   95,
+   100,
+   -46,
+   -100
+  ],
+  "ch_ant_snake_adult_walk_01": [
+   279,
+   136,
+   94,
+   106,
+   -47,
+   -106
+  ],
+  "ch_ant_snake_adult_walk_02": [
+   1132,
+   0,
+   99,
+   111,
+   -48,
+   -111
+  ],
+  "ch_ant_snake_adult_walk_03": [
+   636,
+   0,
+   99,
+   115,
+   -48,
+   -115
+  ],
+  "ch_ant_snake_adult_walk_04": [
+   840,
+   0,
+   98,
+   113,
+   -48,
+   -113
+  ],
+  "ch_ant_snake_adult_walk_05": [
+   1526,
+   0,
+   94,
+   109,
+   -47,
+   -109
+  ],
+  "ch_ant_snake_adult_walk_06": [
+   859,
+   136,
+   93,
+   101,
+   -46,
+   -101
+  ],
+  "ch_ant_snake_adult_walk_07": [
+   94,
+   244,
+   93,
+   96,
+   -46,
+   -96
+  ]
+ },
+ "frames": [
+  "ch_ant_snake_adult_a1_00",
+  "ch_ant_snake_adult_a1_01",
+  "ch_ant_snake_adult_a1_02",
+  "ch_ant_snake_adult_a1_03",
+  "ch_ant_snake_adult_a1_04",
+  "ch_ant_snake_adult_a1_05",
+  "ch_ant_snake_adult_a1_06",
+  "ch_ant_snake_adult_a1_07",
+  "ch_ant_snake_adult_a2_00",
+  "ch_ant_snake_adult_a2_01",
+  "ch_ant_snake_adult_a2_02",
+  "ch_ant_snake_adult_a2_03",
+  "ch_ant_snake_adult_a2_04",
+  "ch_ant_snake_adult_a2_05",
+  "ch_ant_snake_adult_a2_06",
+  "ch_ant_snake_adult_a2_07",
+  "ch_ant_snake_adult_down_00",
+  "ch_ant_snake_adult_down_01",
+  "ch_ant_snake_adult_down_02",
+  "ch_ant_snake_adult_down_03",
+  "ch_ant_snake_adult_down_04",
+  "ch_ant_snake_adult_down_05",
+  "ch_ant_snake_adult_down_06",
+  "ch_ant_snake_adult_el_00",
+  "ch_ant_snake_adult_el_01",
+  "ch_ant_snake_adult_el_02",
+  "ch_ant_snake_adult_el_03",
+  "ch_ant_snake_adult_el_04",
+  "ch_ant_snake_adult_el_05",
+  "ch_ant_snake_adult_el_06",
+  "ch_ant_snake_adult_el_07",
+  "ch_ant_snake_adult_hit_00",
+  "ch_ant_snake_adult_hit_01",
+  "ch_ant_snake_adult_idle_00",
+  "ch_ant_snake_adult_idle_01",
+  "ch_ant_snake_adult_ult_00",
+  "ch_ant_snake_adult_ult_01",
+  "ch_ant_snake_adult_ult_02",
+  "ch_ant_snake_adult_ult_03",
+  "ch_ant_snake_adult_ult_04",
+  "ch_ant_snake_adult_ult_05",
+  "ch_ant_snake_adult_ult_06",
+  "ch_ant_snake_adult_ult_07",
+  "ch_ant_snake_adult_ult_08",
+  "ch_ant_snake_adult_ult_09",
+  "ch_ant_snake_adult_ult_10",
+  "ch_ant_snake_adult_ult_11",
+  "ch_ant_snake_adult_ult_12",
+  "ch_ant_snake_adult_walk_00",
+  "ch_ant_snake_adult_walk_01",
+  "ch_ant_snake_adult_walk_02",
+  "ch_ant_snake_adult_walk_03",
+  "ch_ant_snake_adult_walk_04",
+  "ch_ant_snake_adult_walk_05",
+  "ch_ant_snake_adult_walk_06",
+  "ch_ant_snake_adult_walk_07"
+ ],
+ "standing": [
+  "ch_ant_snake_adult_idle_00",
+  "ch_ant_snake_adult_idle_01"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 18,
+   "attack": {
+    "frames": [
+     "ch_ant_snake_adult_a1_00",
+     "ch_ant_snake_adult_a1_01",
+     "ch_ant_snake_adult_a1_02",
+     "ch_ant_snake_adult_a1_03",
+     "ch_ant_snake_adult_a1_04",
+     "ch_ant_snake_adult_a1_05",
+     "ch_ant_snake_adult_a1_06",
+     "ch_ant_snake_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_ant_snake_adult_a2_00",
+     "ch_ant_snake_adult_a2_01",
+     "ch_ant_snake_adult_a2_02",
+     "ch_ant_snake_adult_a2_03",
+     "ch_ant_snake_adult_a2_04",
+     "ch_ant_snake_adult_a2_05",
+     "ch_ant_snake_adult_a2_06",
+     "ch_ant_snake_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_ant_snake_adult_down_00",
+     "ch_ant_snake_adult_down_01",
+     "ch_ant_snake_adult_down_02",
+     "ch_ant_snake_adult_down_03",
+     "ch_ant_snake_adult_down_04",
+     "ch_ant_snake_adult_down_05",
+     "ch_ant_snake_adult_down_06"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_ant_snake_adult_el_00",
+     "ch_ant_snake_adult_el_01",
+     "ch_ant_snake_adult_el_02",
+     "ch_ant_snake_adult_el_03",
+     "ch_ant_snake_adult_el_04",
+     "ch_ant_snake_adult_el_05",
+     "ch_ant_snake_adult_el_06",
+     "ch_ant_snake_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.248,
+      "cast"
+     ],
+     [
+      0.258,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_ant_snake_adult_hit_00",
+     "ch_ant_snake_adult_hit_01"
+    ],
+    "durs": [
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_ant_snake_adult_idle_00",
+     "ch_ant_snake_adult_idle_01"
+    ],
+    "durs": [
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_ant_snake_adult_ult_00",
+     "ch_ant_snake_adult_ult_01",
+     "ch_ant_snake_adult_ult_02",
+     "ch_ant_snake_adult_ult_03",
+     "ch_ant_snake_adult_ult_04",
+     "ch_ant_snake_adult_ult_05",
+     "ch_ant_snake_adult_ult_06",
+     "ch_ant_snake_adult_ult_07",
+     "ch_ant_snake_adult_ult_08",
+     "ch_ant_snake_adult_ult_09",
+     "ch_ant_snake_adult_ult_10",
+     "ch_ant_snake_adult_ult_11",
+     "ch_ant_snake_adult_ult_12"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 5,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.374,
+      "cast"
+     ],
+     [
+      0.384,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_ant_snake_adult_walk_00",
+     "ch_ant_snake_adult_walk_01",
+     "ch_ant_snake_adult_walk_02",
+     "ch_ant_snake_adult_walk_03",
+     "ch_ant_snake_adult_walk_04",
+     "ch_ant_snake_adult_walk_05",
+     "ch_ant_snake_adult_walk_06",
+     "ch_ant_snake_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_ant_snake_adult_down_00",
+     "ch_ant_snake_adult_down_01",
+     "ch_ant_snake_adult_down_02",
+     "ch_ant_snake_adult_down_03",
+     "ch_ant_snake_adult_down_04",
+     "ch_ant_snake_adult_down_05",
+     "ch_ant_snake_adult_down_06",
+     "ch_ant_snake_adult_down_05",
+     "ch_ant_snake_adult_down_04",
+     "ch_ant_snake_adult_down_03",
+     "ch_ant_snake_adult_down_02",
+     "ch_ant_snake_adult_down_01",
+     "ch_ant_snake_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "ant_snake"
+}

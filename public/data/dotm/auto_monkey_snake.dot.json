@@ -1,0 +1,834 @@
+{
+ "note": "ch_monkey_snake 동작 도트(PixelLab animate-with-text-v3, 원화를 첫 장으로 몸 전체를 다시 그림). 그림 1칸 = 화면 1px. 원본 art-src/pixellab/anim, 만든 도구 tools/build_pixellab_motions.py",
+ "species": "auto_monkey_snake",
+ "sheet": "dot-m-auto_monkey_snake",
+ "file": "assets/dotm/auto_monkey_snake.png",
+ "frameW": 127,
+ "frameH": 147,
+ "foot": 111,
+ "cols": 1,
+ "anchorX": 54,
+ "palette": [
+  "#291a1f",
+  "#330804",
+  "#343234",
+  "#3a4447",
+  "#3a565a",
+  "#47726d",
+  "#5e8a85",
+  "#622c1f",
+  "#84482e",
+  "#9a825d",
+  "#b36454",
+  "#bd9b6b",
+  "#d76e5c",
+  "#e5c483",
+  "#f5a082",
+  "#feefda"
+ ],
+ "rects": {
+  "ch_monkey_snake_adult_a1_00": [
+   0,
+   209,
+   104,
+   83,
+   -51,
+   -84
+  ],
+  "ch_monkey_snake_adult_a1_01": [
+   1047,
+   121,
+   104,
+   84,
+   -51,
+   -86
+  ],
+  "ch_monkey_snake_adult_a1_02": [
+   208,
+   121,
+   104,
+   86,
+   -51,
+   -88
+  ],
+  "ch_monkey_snake_adult_a1_03": [
+   1842,
+   0,
+   102,
+   88,
+   -49,
+   -90
+  ],
+  "ch_monkey_snake_adult_a1_04": [
+   313,
+   121,
+   102,
+   86,
+   -49,
+   -88
+  ],
+  "ch_monkey_snake_adult_a1_05": [
+   1152,
+   121,
+   103,
+   84,
+   -50,
+   -86
+  ],
+  "ch_monkey_snake_adult_a1_06": [
+   105,
+   209,
+   104,
+   83,
+   -52,
+   -83
+  ],
+  "ch_monkey_snake_adult_a1_07": [
+   210,
+   209,
+   106,
+   83,
+   -52,
+   -83
+  ],
+  "ch_monkey_snake_adult_a2_00": [
+   1256,
+   121,
+   103,
+   84,
+   -53,
+   -86
+  ],
+  "ch_monkey_snake_adult_a2_01": [
+   612,
+   0,
+   100,
+   98,
+   -54,
+   -106
+  ],
+  "ch_monkey_snake_adult_a2_02": [
+   713,
+   0,
+   98,
+   97,
+   -52,
+   -111
+  ],
+  "ch_monkey_snake_adult_a2_03": [
+   1017,
+   0,
+   100,
+   95,
+   -52,
+   -112
+  ],
+  "ch_monkey_snake_adult_a2_04": [
+   1528,
+   0,
+   102,
+   91,
+   -54,
+   -99
+  ],
+  "ch_monkey_snake_adult_a2_05": [
+   1360,
+   121,
+   99,
+   84,
+   -50,
+   -84
+  ],
+  "ch_monkey_snake_adult_a2_06": [
+   1569,
+   209,
+   100,
+   80,
+   -49,
+   -80
+  ],
+  "ch_monkey_snake_adult_a2_07": [
+   1467,
+   209,
+   101,
+   81,
+   -49,
+   -81
+  ],
+  "ch_monkey_snake_adult_down_00": [
+   1460,
+   121,
+   104,
+   84,
+   -52,
+   -84
+  ],
+  "ch_monkey_snake_adult_down_01": [
+   628,
+   121,
+   104,
+   85,
+   -53,
+   -85
+  ],
+  "ch_monkey_snake_adult_down_02": [
+   1118,
+   0,
+   101,
+   93,
+   -49,
+   -93
+  ],
+  "ch_monkey_snake_adult_down_03": [
+   210,
+   293,
+   106,
+   61,
+   -52,
+   -60
+  ],
+  "ch_monkey_snake_adult_el_00": [
+   1220,
+   0,
+   103,
+   93,
+   -51,
+   -94
+  ],
+  "ch_monkey_snake_adult_el_01": [
+   511,
+   0,
+   100,
+   99,
+   -49,
+   -101
+  ],
+  "ch_monkey_snake_adult_el_02": [
+   416,
+   121,
+   106,
+   86,
+   -49,
+   -88
+  ],
+  "ch_monkey_snake_adult_el_03": [
+   1631,
+   0,
+   101,
+   89,
+   -50,
+   -91
+  ],
+  "ch_monkey_snake_adult_el_04": [
+   0,
+   121,
+   104,
+   87,
+   -50,
+   -89
+  ],
+  "ch_monkey_snake_adult_el_05": [
+   105,
+   121,
+   102,
+   87,
+   -49,
+   -89
+  ],
+  "ch_monkey_snake_adult_el_06": [
+   317,
+   209,
+   103,
+   83,
+   -51,
+   -85
+  ],
+  "ch_monkey_snake_adult_el_07": [
+   421,
+   209,
+   106,
+   83,
+   -52,
+   -83
+  ],
+  "ch_monkey_snake_adult_hit_00": [
+   1565,
+   121,
+   104,
+   84,
+   -53,
+   -84
+  ],
+  "ch_monkey_snake_adult_hit_01": [
+   737,
+   209,
+   106,
+   82,
+   -53,
+   -82
+  ],
+  "ch_monkey_snake_adult_hit_02": [
+   1733,
+   0,
+   108,
+   89,
+   -52,
+   -89
+  ],
+  "ch_monkey_snake_adult_hit_03": [
+   844,
+   209,
+   105,
+   82,
+   -52,
+   -82
+  ],
+  "ch_monkey_snake_adult_idle_00": [
+   733,
+   121,
+   104,
+   85,
+   -52,
+   -85
+  ],
+  "ch_monkey_snake_adult_idle_01": [
+   523,
+   121,
+   104,
+   86,
+   -52,
+   -86
+  ],
+  "ch_monkey_snake_adult_idle_02": [
+   838,
+   121,
+   104,
+   85,
+   -52,
+   -85
+  ],
+  "ch_monkey_snake_adult_idle_03": [
+   1670,
+   121,
+   104,
+   84,
+   -52,
+   -84
+  ],
+  "ch_monkey_snake_adult_ult_00": [
+   1670,
+   209,
+   106,
+   80,
+   -38,
+   -48
+  ],
+  "ch_monkey_snake_adult_ult_01": [
+   1777,
+   209,
+   106,
+   80,
+   -40,
+   -48
+  ],
+  "ch_monkey_snake_adult_ult_02": [
+   1884,
+   209,
+   108,
+   79,
+   -41,
+   -45
+  ],
+  "ch_monkey_snake_adult_ult_03": [
+   917,
+   0,
+   99,
+   96,
+   -42,
+   -66
+  ],
+  "ch_monkey_snake_adult_ult_04": [
+   103,
+   0,
+   91,
+   117,
+   -45,
+   -87
+  ],
+  "ch_monkey_snake_adult_ult_05": [
+   0,
+   0,
+   102,
+   120,
+   -46,
+   -109
+  ],
+  "ch_monkey_snake_adult_ult_06": [
+   195,
+   0,
+   111,
+   110,
+   -46,
+   -111
+  ],
+  "ch_monkey_snake_adult_ult_07": [
+   402,
+   0,
+   108,
+   103,
+   -44,
+   -106
+  ],
+  "ch_monkey_snake_adult_ult_08": [
+   812,
+   0,
+   104,
+   97,
+   -38,
+   -88
+  ],
+  "ch_monkey_snake_adult_ult_09": [
+   1324,
+   0,
+   101,
+   92,
+   -30,
+   -60
+  ],
+  "ch_monkey_snake_adult_ult_10": [
+   950,
+   209,
+   98,
+   82,
+   -31,
+   -50
+  ],
+  "ch_monkey_snake_adult_ult_11": [
+   0,
+   293,
+   103,
+   77,
+   -32,
+   -45
+  ],
+  "ch_monkey_snake_adult_ult_12": [
+   104,
+   293,
+   105,
+   75,
+   -32,
+   -43
+  ],
+  "ch_monkey_snake_adult_ult_13": [
+   943,
+   121,
+   103,
+   85,
+   -34,
+   -51
+  ],
+  "ch_monkey_snake_adult_ult_14": [
+   1426,
+   0,
+   101,
+   92,
+   -41,
+   -62
+  ],
+  "ch_monkey_snake_adult_ult_15": [
+   307,
+   0,
+   94,
+   108,
+   -44,
+   -78
+  ],
+  "ch_monkey_snake_adult_walk_00": [
+   528,
+   209,
+   104,
+   83,
+   -52,
+   -83
+  ],
+  "ch_monkey_snake_adult_walk_01": [
+   1049,
+   209,
+   104,
+   82,
+   -52,
+   -82
+  ],
+  "ch_monkey_snake_adult_walk_02": [
+   1154,
+   209,
+   104,
+   82,
+   -52,
+   -82
+  ],
+  "ch_monkey_snake_adult_walk_03": [
+   1259,
+   209,
+   103,
+   82,
+   -51,
+   -82
+  ],
+  "ch_monkey_snake_adult_walk_04": [
+   1363,
+   209,
+   103,
+   82,
+   -51,
+   -82
+  ],
+  "ch_monkey_snake_adult_walk_05": [
+   633,
+   209,
+   103,
+   83,
+   -51,
+   -83
+  ],
+  "ch_monkey_snake_adult_walk_06": [
+   1775,
+   121,
+   104,
+   84,
+   -52,
+   -84
+  ],
+  "ch_monkey_snake_adult_walk_07": [
+   1880,
+   121,
+   104,
+   84,
+   -52,
+   -84
+  ]
+ },
+ "frames": [
+  "ch_monkey_snake_adult_a1_00",
+  "ch_monkey_snake_adult_a1_01",
+  "ch_monkey_snake_adult_a1_02",
+  "ch_monkey_snake_adult_a1_03",
+  "ch_monkey_snake_adult_a1_04",
+  "ch_monkey_snake_adult_a1_05",
+  "ch_monkey_snake_adult_a1_06",
+  "ch_monkey_snake_adult_a1_07",
+  "ch_monkey_snake_adult_a2_00",
+  "ch_monkey_snake_adult_a2_01",
+  "ch_monkey_snake_adult_a2_02",
+  "ch_monkey_snake_adult_a2_03",
+  "ch_monkey_snake_adult_a2_04",
+  "ch_monkey_snake_adult_a2_05",
+  "ch_monkey_snake_adult_a2_06",
+  "ch_monkey_snake_adult_a2_07",
+  "ch_monkey_snake_adult_down_00",
+  "ch_monkey_snake_adult_down_01",
+  "ch_monkey_snake_adult_down_02",
+  "ch_monkey_snake_adult_down_03",
+  "ch_monkey_snake_adult_el_00",
+  "ch_monkey_snake_adult_el_01",
+  "ch_monkey_snake_adult_el_02",
+  "ch_monkey_snake_adult_el_03",
+  "ch_monkey_snake_adult_el_04",
+  "ch_monkey_snake_adult_el_05",
+  "ch_monkey_snake_adult_el_06",
+  "ch_monkey_snake_adult_el_07",
+  "ch_monkey_snake_adult_hit_00",
+  "ch_monkey_snake_adult_hit_01",
+  "ch_monkey_snake_adult_hit_02",
+  "ch_monkey_snake_adult_hit_03",
+  "ch_monkey_snake_adult_idle_00",
+  "ch_monkey_snake_adult_idle_01",
+  "ch_monkey_snake_adult_idle_02",
+  "ch_monkey_snake_adult_idle_03",
+  "ch_monkey_snake_adult_ult_00",
+  "ch_monkey_snake_adult_ult_01",
+  "ch_monkey_snake_adult_ult_02",
+  "ch_monkey_snake_adult_ult_03",
+  "ch_monkey_snake_adult_ult_04",
+  "ch_monkey_snake_adult_ult_05",
+  "ch_monkey_snake_adult_ult_06",
+  "ch_monkey_snake_adult_ult_07",
+  "ch_monkey_snake_adult_ult_08",
+  "ch_monkey_snake_adult_ult_09",
+  "ch_monkey_snake_adult_ult_10",
+  "ch_monkey_snake_adult_ult_11",
+  "ch_monkey_snake_adult_ult_12",
+  "ch_monkey_snake_adult_ult_13",
+  "ch_monkey_snake_adult_ult_14",
+  "ch_monkey_snake_adult_ult_15",
+  "ch_monkey_snake_adult_walk_00",
+  "ch_monkey_snake_adult_walk_01",
+  "ch_monkey_snake_adult_walk_02",
+  "ch_monkey_snake_adult_walk_03",
+  "ch_monkey_snake_adult_walk_04",
+  "ch_monkey_snake_adult_walk_05",
+  "ch_monkey_snake_adult_walk_06",
+  "ch_monkey_snake_adult_walk_07"
+ ],
+ "standing": [
+  "ch_monkey_snake_adult_idle_00",
+  "ch_monkey_snake_adult_idle_01",
+  "ch_monkey_snake_adult_idle_02",
+  "ch_monkey_snake_adult_idle_03"
+ ],
+ "attacks": [
+  "attack",
+  "attack2"
+ ],
+ "sets": {
+  "adult": {
+   "top": 26,
+   "attack": {
+    "frames": [
+     "ch_monkey_snake_adult_a1_00",
+     "ch_monkey_snake_adult_a1_01",
+     "ch_monkey_snake_adult_a1_02",
+     "ch_monkey_snake_adult_a1_03",
+     "ch_monkey_snake_adult_a1_04",
+     "ch_monkey_snake_adult_a1_05",
+     "ch_monkey_snake_adult_a1_06",
+     "ch_monkey_snake_adult_a1_07"
+    ],
+    "durs": [
+     0.059,
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 3,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.232,
+      "hit"
+     ]
+    ]
+   },
+   "attack2": {
+    "frames": [
+     "ch_monkey_snake_adult_a2_00",
+     "ch_monkey_snake_adult_a2_01",
+     "ch_monkey_snake_adult_a2_02",
+     "ch_monkey_snake_adult_a2_03",
+     "ch_monkey_snake_adult_a2_04",
+     "ch_monkey_snake_adult_a2_05",
+     "ch_monkey_snake_adult_a2_06",
+     "ch_monkey_snake_adult_a2_07"
+    ],
+    "durs": [
+     0.059,
+     0.104,
+     0.065,
+     0.049,
+     0.049,
+     0.049,
+     0.049,
+     0.049
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.173,
+      "hit"
+     ]
+    ]
+   },
+   "down": {
+    "frames": [
+     "ch_monkey_snake_adult_down_00",
+     "ch_monkey_snake_adult_down_01",
+     "ch_monkey_snake_adult_down_02",
+     "ch_monkey_snake_adult_down_03"
+    ],
+    "durs": [
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ],
+    "stay": true
+   },
+   "skill": {
+    "frames": [
+     "ch_monkey_snake_adult_el_00",
+     "ch_monkey_snake_adult_el_01",
+     "ch_monkey_snake_adult_el_02",
+     "ch_monkey_snake_adult_el_03",
+     "ch_monkey_snake_adult_el_04",
+     "ch_monkey_snake_adult_el_05",
+     "ch_monkey_snake_adult_el_06",
+     "ch_monkey_snake_adult_el_07"
+    ],
+    "durs": [
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 2,
+     "sec": 0.09
+    },
+    "events": [
+     [
+      0.185,
+      "cast"
+     ],
+     [
+      0.195,
+      "hit"
+     ]
+    ]
+   },
+   "hit": {
+    "frames": [
+     "ch_monkey_snake_adult_hit_00",
+     "ch_monkey_snake_adult_hit_01",
+     "ch_monkey_snake_adult_hit_02",
+     "ch_monkey_snake_adult_hit_03"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   },
+   "idle": {
+    "frames": [
+     "ch_monkey_snake_adult_idle_00",
+     "ch_monkey_snake_adult_idle_01",
+     "ch_monkey_snake_adult_idle_02",
+     "ch_monkey_snake_adult_idle_03"
+    ],
+    "durs": [
+     0.16,
+     0.16,
+     0.16,
+     0.16
+    ],
+    "loop": true
+   },
+   "ult": {
+    "frames": [
+     "ch_monkey_snake_adult_ult_00",
+     "ch_monkey_snake_adult_ult_01",
+     "ch_monkey_snake_adult_ult_02",
+     "ch_monkey_snake_adult_ult_03",
+     "ch_monkey_snake_adult_ult_04",
+     "ch_monkey_snake_adult_ult_05",
+     "ch_monkey_snake_adult_ult_06",
+     "ch_monkey_snake_adult_ult_07",
+     "ch_monkey_snake_adult_ult_08",
+     "ch_monkey_snake_adult_ult_09",
+     "ch_monkey_snake_adult_ult_10",
+     "ch_monkey_snake_adult_ult_11",
+     "ch_monkey_snake_adult_ult_12",
+     "ch_monkey_snake_adult_ult_13",
+     "ch_monkey_snake_adult_ult_14",
+     "ch_monkey_snake_adult_ult_15"
+    ],
+    "durs": [
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.063,
+     0.112,
+     0.07,
+     0.053,
+     0.053,
+     0.053,
+     0.053
+    ],
+    "hold": {
+     "frame": 11,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.752,
+      "cast"
+     ],
+     [
+      0.762,
+      "hit"
+     ]
+    ]
+   },
+   "move": {
+    "frames": [
+     "ch_monkey_snake_adult_walk_00",
+     "ch_monkey_snake_adult_walk_01",
+     "ch_monkey_snake_adult_walk_02",
+     "ch_monkey_snake_adult_walk_03",
+     "ch_monkey_snake_adult_walk_04",
+     "ch_monkey_snake_adult_walk_05",
+     "ch_monkey_snake_adult_walk_06",
+     "ch_monkey_snake_adult_walk_07"
+    ],
+    "durs": [
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085,
+     0.085
+    ],
+    "loop": true
+   },
+   "fall": {
+    "frames": [
+     "ch_monkey_snake_adult_down_00",
+     "ch_monkey_snake_adult_down_01",
+     "ch_monkey_snake_adult_down_02",
+     "ch_monkey_snake_adult_down_03",
+     "ch_monkey_snake_adult_down_02",
+     "ch_monkey_snake_adult_down_01",
+     "ch_monkey_snake_adult_down_00"
+    ],
+    "durs": [
+     0.06,
+     0.06,
+     0.06,
+     0.5,
+     0.05,
+     0.05,
+     0.05
+    ]
+   }
+  }
+ },
+ "stages": {
+  "adult": {
+   "set": "adult",
+   "scale": 0.5
+  }
+ },
+ "chimera": "monkey_snake"
+}

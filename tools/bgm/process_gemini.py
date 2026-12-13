@@ -21,18 +21,19 @@ SR = 44100
 
 TITLES = {
     'title': ('제목·지도·도감·덱', "The Wayfarer's First Step"),
-    'forest-1': ('1 · 숲 어귀', 'Under the Mossy Bough'),
-    'forest-2': ('2 · 비 오는 습지', 'Heavy Rain at the Perimeter'),
-    'forest-3': ('3 · 달밤의 산길', 'Cold Ridge Ascent'),
-    'stage-4': ('4 · 메마른 고원', 'Sun-Bleached Shield'),
-    'stage-5': ('5 · 얼어붙은 호수', 'Under the Thin Ice'),
-    'stage-6': ('6 · 폭풍의 묘지', 'Beneath the Iron Rain'),
-    'stage-7': ('7 · 불의 산 기슭', 'Siege at the Crater'),
-    'stage-8': ('8 · 안개 늪', 'Beneath the Blackened Water'),
-    'stage-9': ('9 · 달 없는 묘지', 'Clockwork Dirge'),
-    'stage-10': ('10 · 마계의 문턱', 'The Iron Rampart'),
-    'stage-11': ('11 · 땅속 길', 'Weight of the Deep'),
-    'stage-12': ('12 · 지구의 심장', 'When the Ground Trembles'),
+    'forest-1': ('1 · 숲 어귀', 'Siege at the Treeline'),
+    'forest-2': ('2 · 비 오는 습지', 'Rain on the Ramparts'),
+    'forest-3': ('3 · 달밤의 산길', 'The Moonlit Siege'),
+    'stage-4': ('4 · 메마른 고원', 'War Beneath the Sun'),
+    'stage-5': ('5 · 얼어붙은 호수', 'Tundra Vanguard'),
+    'stage-6': ('6 · 폭풍의 묘지', 'The Final Watch'),
+    'stage-7': ('7 · 불의 산 기슭', 'Siege at the Caldera'),
+    'stage-8': ('8 · 안개 늪', 'Iron in the Muck'),
+    'stage-9': ('9 · 달 없는 묘지', 'Tolls of the Clockwork Gate'),
+    'stage-10': ('10 · 마계의 문턱', 'Beneath the Obsidian Gate'),
+    'stage-11': ('11 · 땅속 길', 'Iron Descent'),
+    'stage-12': ('12 · 지구의 심장', 'Tectonic Hold'),
+    'stage-13': ('13 · 갈라지는 심장', 'Before the Sky Breaks'),
     'boss': ('보스 전투·덱 대결', 'Strike of the Sovereign'),
     # 무릉도원 테마 곡(2026-12-06)
     'garden': ('무릉도원 · 복숭아꽃 연못', 'Petals on the Still Pond'),
@@ -41,6 +42,12 @@ TITLES = {
     'garden-library': ('무릉도원 · 조용한 책장', 'Gold Leaf Solitude'),
 }
 ORDER = list(TITLES)
+# 원본(초) 기준 루프 끝 시각. 없으면 pick_loop 가 고른 끝을 쓴다.
+CUT_END_OVERRIDE = {
+    'forest-1': 111.12,
+    'forest-3': 105.41,
+    'stage-12': 101.82,
+}
 
 
 def run(cmd, **kw):
@@ -317,6 +324,10 @@ def process_one(name: str, tmp: Path) -> dict:
             t1 -= back
         if t1 - t0 < 88 or t0 < xfade + 0.02:
             xfade = max(0.8, t0 - 0.05)
+    # 2026-12-13 새 스테이지 곡: 자동으로 고른 끝이 100초보다 짧아, 소리가 잦아드는 꼬리 앞에서
+    # 마디 경계로 끝을 늘린 곡(forest-1·forest-3·stage-12). 시작점은 자동으로 고른 그대로.
+    if name in CUT_END_OVERRIDE:
+        t1 = CUT_END_OVERRIDE[name]
     # 음량을 먼저 맞춘 뒤(여유분 포함) 크로스페이드한다.
     pre_t = max(0.0, t0 - xfade - 0.02)
     cut = x[int(round(pre_t * sr)):int(round(t1 * sr))]

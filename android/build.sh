@@ -24,7 +24,7 @@ javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$api" -d "$work/classe
 "$tools/d8" --lib "$api" --min-api 26 --output "$module/dex" "$work/classes"/com/jjaem/chimeradefense/*.class
 node tools/pack-art.mjs
 node_modules/.bin/vite build --mode android --outDir android/out/web
-cp -R "$out/web"/{index.html,manifest.webmanifest,assets,icons,fonts,data} "$module/assets/game/"
+node android/package-game.mjs "$out/web" "$module/assets/game"
 (cd "$module" && zip -q -0 -r "$work/base.zip" .)
 java -jar "$bundletool" build-bundle --modules="$work/base.zip" --output="$work/game.aab"
 java -jar "$bundletool" validate --bundle="$work/game.aab"

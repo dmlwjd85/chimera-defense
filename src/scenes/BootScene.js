@@ -23,7 +23,7 @@ export default class BootScene extends Phaser.Scene {
     // Art comes bundled (assets/art-pack.json, built by tools/pack-art.mjs); the manifest is the fallback.
     // 폰(손가락 입력)은 그림 메모리가 모자라 전투에서 튕겨서 반쪽 해상도 묶음을 씀(?half=0 끔, ?half=1 켬)
     const qh = new URLSearchParams(location.search).get('half');
-    const half = qh != null ? qh === '1' : !!window.matchMedia?.('(pointer: coarse)').matches;
+    const half = import.meta.env.MODE === 'android' || (qh != null ? qh === '1' : !!window.matchMedia?.('(pointer: coarse)').matches);
     window.__artHalf = half;
     this.load.json('artpack', half ? 'assets/art-pack-m.json' : 'assets/art-pack.json');
     const useArt = (pack) => {

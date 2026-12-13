@@ -2218,14 +2218,14 @@ export default class GauntletScene extends Phaser.Scene {
       // 종마다 다른 특색(2026-11-29): 기술 이름을 외치고 효과가 닿는 적에게 짧은 표시
       case 'sig': {
         const v = this.uViews.get(ev.uid); if (!v) break;
-        const COL = { gold: 0xffd84d, mark: 0xff8a7a, charm: 0xff9ec4, guard: 0x8fd3ff, buff: 0xffe066, burst: 0xffb86b, counter: 0xffffff, push: 0xffe9a0 };
+        const COL = { gold: 0xffd84d, mark: 0xff8a7a, charm: 0xff9ec4, stone: 0xc9d1d9, guard: 0x8fd3ff, buff: 0xffe066, burst: 0xffb86b, counter: 0xffffff, push: 0xffe9a0 };
         const col = COL[ev.kind] ?? 0xffffff, hexc = '#' + col.toString(16).padStart(6, '0');
         if (ev.kind === 'gold') { this.floatAt(v.c.x, v.c.y - 84, ev.name, '#ffd84d', 16); sfx('coin'); break; }
-        this.say(v.c.x, v.c.y - 112, ev.name, col, { size: 18, hold: 520, pri: ev.kind === 'charm' || ev.kind === 'guard' || ev.kind === 'burst' ? 2 : 1 });
-        for (const eid of ev.eids ?? []) { const w = this.eViews.get(eid); if (!w) continue; const icon = { mark: '🎯', charm: '💫', push: '💢', burst: '💥', counter: '⚡' }[ev.kind]; if (icon) this.floatAt(w.c.x, w.c.y - 96, ev.kind === 'charm' ? '💫 홀렸다!' : icon, hexc, ev.kind === 'charm' ? 18 : 22); if (ev.kind === 'burst' || ev.kind === 'counter') { w.kick = { t: 0, dur: 0.25, px: 30 }; this.fx.ring?.(w.c.x, w.c.y, col, 1.1, 300); } }
+        this.say(v.c.x, v.c.y - 112, ev.name, col, { size: 18, hold: 520, pri: ev.kind === 'charm' || ev.kind === 'stone' || ev.kind === 'guard' || ev.kind === 'burst' ? 2 : 1 });
+        for (const eid of ev.eids ?? []) { const w = this.eViews.get(eid); if (!w) continue; const icon = { mark: '🎯', charm: '💫', stone: '🗿', push: '💢', burst: '💥', counter: '⚡' }[ev.kind]; if (icon) this.floatAt(w.c.x, w.c.y - 96, ev.kind === 'charm' ? '💫 홀렸다!' : ev.kind === 'stone' ? '🗿 굳었다!' : icon, hexc, ev.kind === 'charm' || ev.kind === 'stone' ? 18 : 22); if (ev.kind === 'burst' || ev.kind === 'counter') { w.kick = { t: 0, dur: 0.25, px: 30 }; this.fx.ring?.(w.c.x, w.c.y, col, 1.1, 300); } }
         if (ev.kind === 'guard') { this.flashShield(v.c.x, v.c.y, PAL.info, 900); sfx('shield'); }
         if (ev.kind === 'buff') { this.fx.ring?.(v.c.x, v.c.y, col, 2, 500); sfx('hold'); }
-        if (ev.kind === 'charm') sfx('hold');
+        if (ev.kind === 'charm' || ev.kind === 'stone') sfx('hold');
         break;
       }
       case 'charmHit': {

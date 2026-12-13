@@ -9,7 +9,7 @@ const OVERLAP_WINDOW = 0.3, OVERLAP_MAX = 3;   // the same sound: at most 3 star
 const PITCH_JITTER = 0.08;                     // playback speed varies by +-8 %
 export const ENEMY_HIT_DB = -4;                // kept for compatibility; not applied to rolled-back battle synths
 const MIN_GAP = { matBone: 0.06, matStone: 0.08, matGhost: 0.08, matSoft: 0.07, matMetal: 0.07, hit: 0.045, slash: 0.05, shoot: 0.05, magic: 0.06, skill: 0.06, note: 0.12, coin: 0.05, kill: 0.04, dodge: 0.1, heal: 0.2, hold: 0.1 };
-export const BASE_ANIMAL_IDS = ['bear', 'tiger', 'fox', 'rabbit', 'rooster', 'crow', 'bison', 'wolf', 'eagle', 'bighorn', 'frog', 'grasshopper', 'ant', 'dog', 'monkey'];
+export const BASE_ANIMAL_IDS = ['bear', 'tiger', 'fox', 'rabbit', 'rooster', 'crow', 'bison', 'wolf', 'eagle', 'bighorn', 'frog', 'grasshopper', 'ant', 'dog', 'monkey', 'snake'];
 const BASE_ANIMAL_SET = new Set(BASE_ANIMAL_IDS);
 export const SFX_CONCURRENT_MAX = 6;
 export const DUCK_SFX_DB = -9;

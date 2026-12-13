@@ -194,7 +194,13 @@ export function roleUlt(state, data, u, id, K) {
     case 'whirl': {
       out.done = false;
       const row = frontFirst(es).slice(0, 6);
-      for (const e of row) { out.hits.push([e, S.whirlMult ?? 0.35]); e.burnDps = Math.max(e.burnLeft > 0 ? e.burnDps : 0, (K.base ?? 0) * (S.burnPct ?? 12) / 100); e.burnLeft = S.burn ?? 3; e.burnBy = u.uid; }
+      // 뒤따르는 피해: 기본은 화상(여우불), dot이 'poison'이면 독(뱀 — 물 속성이 불을 붙이던 것 고침 2026-12-13). 수치는 같음
+      const dps = (K.base ?? 0) * (S.burnPct ?? 12) / 100, left = S.burn ?? 3;
+      for (const e of row) {
+        out.hits.push([e, S.whirlMult ?? 0.35]);
+        if (S.dot === 'poison') { e.poisonDps = Math.max(e.poisonLeft > 0 ? e.poisonDps ?? 0 : 0, dps); e.poisonLeft = left; e.poisonBy = u.uid; }
+        else { e.burnDps = Math.max(e.burnLeft > 0 ? e.burnDps : 0, dps); e.burnLeft = left; e.burnBy = u.uid; }
+      }
       out.fx.eids = row.map((e) => e.eid);
       break;
     }

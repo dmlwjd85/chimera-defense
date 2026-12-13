@@ -157,7 +157,8 @@ test('sfx: 보스 대사 목소리는 파일과 말풍선 글자가 짝으로 �
 
 test('sfx: 기본 동물 등장·타격 파일은 OGG로 매핑되고 대신 소리가 있다', () => {
   const map = applySfxConfig(cfg);
-  assert.equal(BASE_ANIMAL_IDS.length, 15);
+  assert.equal(BASE_ANIMAL_IDS.length, 16);   // 2026-12-13 뱀 추가
+  assert.ok(BASE_ANIMAL_IDS.includes('snake'));
   for (const id of BASE_ANIMAL_IDS) {
     for (const role of ['appear', 'attack']) {
       const name = `voice_${id}_${role}`;

@@ -1044,10 +1044,10 @@
   ],
   "adultSkill": {
    "name": "돌 눈빛",
-   "desc": "돌 눈빛: 눈이 마주친 적 하나가 잠깐 돌처럼 굳음",
+   "desc": "돌 눈빛: 7초마다 가장 센 적 하나가 2초 동안 돌처럼 굳음",
    "effects": [
     {
-     "type": "confuse",
+     "type": "petrify",
      "targets": 1,
      "duration": 2,
      "cooldown": 10
@@ -1059,7 +1059,7 @@
    "desc": "여의주: 돌 눈빛이 셋에게 걸림",
    "effects": [
     {
-     "type": "confuseTargets",
+     "type": "petrifyTargets",
      "targets": 3
     }
    ]

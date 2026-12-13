@@ -23,7 +23,7 @@ const DEF = {
     ghost: { icon: '👻', name: '넋' }, wing: { icon: '🪽', name: '날개' }, soft: { icon: '🍄', name: '물렁' },
   },
   hitOf: { bear: 'fist', rabbit: 'fist', tiger: 'claw', eagle: 'claw', wolf: 'fang', dog: 'fang', bison: 'horn', bighorn: 'horn',
-    crow: 'throw', monkey: 'throw', frog: 'sting', ant: 'sting', fox: 'spirit', rooster: 'spirit', grasshopper: 'spirit' },
+    crow: 'throw', monkey: 'throw', frog: 'sting', ant: 'sting', fox: 'spirit', rooster: 'spirit', grasshopper: 'spirit', snake: 'fang' },   // 뱀 = 독니(2026-12-13)
   bodyOf: { normal: 'fur', fast: 'fur', tough: 'stone', swarm: 'stone', flying: 'wing', healer: 'soft', miniboss: 'fur', boss_boar: 'fur',
     bat: 'wing', boss_bat: 'wing', boss_shadow: 'ghost', skeleton: 'bone', ghost: 'ghost', zombie: 'soft', wisp: 'ghost', boss_bone: 'bone',
     boss_frost: 'ghost', boss_lich: 'bone', boss_lava: 'stone', boss_witch: 'soft', boss_knight: 'bone', boss_gate: 'stone', boss_mole: 'fur', overlord: 'fur', destroyer: 'stone' }, prey: 1.35, fear: 0.75, stageShare: 0.7,

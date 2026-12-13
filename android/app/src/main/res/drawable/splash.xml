@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱을 켜는 순간의 바탕: 게임 로딩 화면이 뜨기 전까지 어두운 남색만 보임 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/splash_background" />
+</shape>

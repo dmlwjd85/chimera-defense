@@ -9,6 +9,7 @@ import { showDebug } from './debug.js';
 import { buildData } from '../logic/data.js';
 import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
 import { checkNewVersion, hardUpdate } from '../net/updateClient.js';
+import { isNativeApp } from '../logic/nativeApp.js';
 
 // UI 2차: 오른쪽 아래 메뉴는 한 장의 뒷판 위 격자(2줄). 시작만 주요(주홍), 나머지는 보통, 초기화는 위험
 const MENU = { x: 632, y: 540, w: 640, h: 152, pad: 16, gap: 12 };   // 아래 4px 띄움: 오른쪽 아래 버전 글자 자리
@@ -72,7 +73,9 @@ export default class TitleScene extends Phaser.Scene {
       fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
       setButton: (label) => { try { up.set(label); } catch { /* */ } },
     }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
-    checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
+    // 스토어 앱은 게임 파일이 앱 안에 들어 있어 스토어에서 업데이트함 → 이 단추를 숨김
+    if (isNativeApp()) up.setVisible(false);
+    else checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
     accountButton(this, 838, 28);
     restoreButton(this, 654, 28);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1198, 28, 164, 42, '진행 초기화', () => {

@@ -1,8 +1,14 @@
 // 제목 화면의 🔑 로그인 버튼과 "어느 기록을 쓸까요" 창
 import { button, panel, style, modal, hideTip } from './ui.js';
 import { warmup, loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, deleteAccountNow, watchUser, resume, reconcile, uploadNow, startSync, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
+import { isNativeApp } from '../logic/nativeApp.js';
+import { nativeGoogleAvailable } from '../native/googleSignIn.js';
 import { loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
 import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
+
+// 스토어 앱 안에서 '구글로 들어가기'를 보여 줄지(설정이 켜져 있고, 어린이 포함 앱이면 나이 확인을 지난 뒤에만). 웹에서는 늘 보임
+let nativeGoogle = false;
+if (isNativeApp()) nativeGoogleAvailable().then((v) => { nativeGoogle = v; }).catch(() => {});
 
 let settled = null;   // 이번 실행에서 기록 맞추기를 끝낸 계정(uid)
 
@@ -49,6 +55,7 @@ export function accountButton(scene, x, y) {
       onReset: (email) => resetPassword(email),
       onClose: () => { if (scene.input?.keyboard) scene.input.keyboard.enabled = true; },
       idLogin: ID_LOGIN,   // 테스트 단계에서만 아이디로도 들어감(account.js ID_LOGIN)
+      google: !isNativeApp() || nativeGoogle,   // 스토어 앱에서는 앱용 구글 로그인이 켜져 있을 때만(아니면 이메일·아이디 로그인만)
     });
   }
   return b;

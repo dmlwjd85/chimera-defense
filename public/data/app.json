@@ -1,0 +1,17 @@
+{
+  "note": "스토어 앱(안드로이드·아이폰) 설정. 웹에서는 쓰지 않음. 켜는 법과 채울 값은 docs/앱_스토어_빌드.md. 지금은 모두 꺼짐이고 ID는 비어 있음(시험 광고만 나옴).",
+  "childDirected": true,
+  "ads": {
+    "enabled": false,
+    "testing": true,
+    "units": { "rewarded": "", "interstitial": "" }
+  },
+  "purchases": {
+    "enabled": false,
+    "products": []
+  },
+  "googleSignIn": {
+    "enabled": false,
+    "webClientId": ""
+  }
+}

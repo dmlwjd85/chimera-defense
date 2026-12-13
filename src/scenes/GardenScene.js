@@ -45,7 +45,8 @@ export default class GardenScene extends Phaser.Scene {
     queueArt(this, Object.values(G.THEME_BG));   // 테마 배경(상점 미리보기에도 씀)
   }
 
-  create() {
+  create({ shop = false } = {}) {
+    this.shop = null;
     this.events.once('shutdown', () => dropMotionSheets(this));
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
@@ -66,6 +67,7 @@ export default class GardenScene extends Phaser.Scene {
     this.g.props.forEach((p, i) => this.makeProp(p, i));
     this.g.animals.forEach((a) => this.spawn(a));
     this.drawUi();
+    if (shop) this.openShop();
     // 꾸미기는 화면 전체(하늘까지): 나무 위에 둥지를 얹을 수 있음
     this.input.on('drag', (pointer, obj, x, y) => { if (!this.decor || obj.propIndex == null) return; this.kickOff(obj); this.selX?.destroy(); this.selX = null; const px = Phaser.Math.Clamp(x, 40, this.worldW - 40), py = Phaser.Math.Clamp(y, SKY_Y, GROUND.y1 + 40); obj.setPosition(px, py).setDepth(zOf(obj.propId, py)); obj.aerial = isAir(py); });
     this.input.dragDistanceThreshold = 10;   // 손가락이 살짝 떨려도 끌기로 보지 않음(✖가 바로 사라지던 것, 2026-12-06)

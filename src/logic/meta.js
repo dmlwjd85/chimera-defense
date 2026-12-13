@@ -2,6 +2,7 @@ import { spellsUnlocked } from './spells.js';
 import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
 import { migrateChimeraGrades, settleChimeraGrades } from './chimeraGrade.js';
 import { deckOf } from './soul.js';
+import { creditClear, wallet, training } from './soulStore.js';
 import { addRunStats, checkAchievements } from './achievements.js';
 // Outside-the-run progress (plan ch.10): essence, unlocks, species levels, codex, hints, achievements, local save.
 export const SAVE_KEY = 'chimera-defense-save-v1';
@@ -321,6 +322,8 @@ export function xpSpecies(state) {
  * Losing gives essence for cleared waves only, no xp.
  */
 export function settleRun(save, state, data) {
+  const before = wallet(save);
+  const won = training(save, data).wins;
   const cfg = data.config, ec = cfg.essence;
   const stageId = state.stage.id;
   const clear = state.result === 'clear';
@@ -465,9 +468,14 @@ export function settleRun(save, state, data) {
   }
   save.shards = (save.shards ?? 0) + shards;
   // 업적 100개(2026-12-09): 누적 기록을 더하고 새로 채운 업적을 결과 화면에
+  if (state.mode === 'gauntlet' && !state.duel) {
+    (save.soulStore ??= {}).wins = won + (state.wins ?? 0);
+    creditClear(save, state, wasClear.god);
+  }
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
-  return { endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  const after = wallet(save);
+  return { soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

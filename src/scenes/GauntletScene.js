@@ -5,6 +5,7 @@ import { clearSkippedLesson } from '../logic/tutorialReward.js';
 // 필살기·속성·기술은 화면이 어두워지며 공격자와 표적이 크게 당겨져 보이고(클로즈업) 잠깐 느려짐.
 // 교전이 끝나면 정비: 회복, 보상 3개 중 1개, 끌어서 자리 바꾸기·합성, 다음 교전 미리 보기.
 import Phaser from 'phaser';
+import { storeAction, training, SOUL_REWARD, FIRST_SEALS, REPEAT_SEALS } from '../logic/soulStore.js';
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
@@ -311,7 +312,8 @@ export default class GauntletScene extends Phaser.Scene {
     const box = add(this.add.graphics().setDepth(3000));
     box.fillStyle(PAL.shade, 0.7).fillRect(0, 0, 1280, 720);
     box.fillStyle(0x141a2e, 1).fillRoundedRect(300, 70, 680, 600, 18).lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(300, 70, 680, 600, 18);
-    add(this.add.text(640, 108, this.stage.name, style(30, '#ffffff')).setOrigin(0.5).setDepth(3001));
+    const assist = training(this.save, this.D);
+    add(this.add.text(640, 108, this.stage.name + (assist.reduction ? ' · 수련의 가호 ' + assist.reduction + '%' : ''), style(30, '#ffffff')).setOrigin(0.5).setDepth(3001));
     const prof = stageProfile(this.stage, this.D);
     add(this.add.text(640, 144, `교전 ${encCount(this.stage, this.D)}번(마지막은 보스) · 처음엔 ${g.startUnits ?? 6}마리 · ${prof.tags.join('  ')}`, style(14, '#b9b4a6')).setOrigin(0.5).setDepth(3001));
     // 사다리: 노멀 → 하드 → 하드코어 → 신계 (앞 단계를 깨야 열림)
@@ -336,12 +338,20 @@ export default class GauntletScene extends Phaser.Scene {
       const y = 214 + i * 104 + (rs ? 46 : 0);
       const b = button(this, 470, y, 220, 54, r.open ? r.label : `🔒 ${r.label}`, () => { if (!r.open) return; close(); this.begin(r.key !== 'normal', r.key === 'hardcore' || r.key === 'god' ? r.key : null); }, { depth: 3002, fill: r.open ? r.fill : PAL.s1, stroke: r.stroke, size: 20 });
       b.setEnabled(r.open); btns.push(b);
+      const reward = '영혼석 +' + SOUL_REWARD[r.key] + (r.key === 'god' ? ' · 인장 +' + (rec.god ? REPEAT_SEALS : FIRST_SEALS) : '');
+      add(this.add.text(470, y + 40, reward, style(14, '#f7d989')).setOrigin(0.5).setDepth(3001));
       add(this.add.text(600, y - 12, r.desc, style(14, r.open ? '#f0e6d0' : '#777777', { wordWrap: { width: 350 } })).setOrigin(0, 0.5).setDepth(3001));
       // 적 마릿수와 권장 별(특성) — 난이도가 오르면 적이 6 → 9마리, 별이 모자라면 빨갛게
       { const sq = squadSizes(this.D, r.key), need = this.D.talents?.advice?.[r.key] ?? 0, have = talentPoints(this.save), short = need > have;
         add(this.add.text(600, y + 20, `👿 적 최대 ${sq.max}마리 · 보스전 ${sq.boss}마리${need ? ` · ⭐ 권장 별 ${need}개(지금 ${have})` : ''}`, style(13, !r.open ? '#666666' : short ? '#ff8a7a' : '#9fe0a0')).setOrigin(0, 0.5).setDepth(3001)); }
     });
     if (this.D.raid?.bosses?.[this.stage.boss]) btns.push(button(this, 850, 640, 170, 40, this.registry.get('T')?.('raid.card.button') ?? 'raid.card.button', () => showBossCard(this, this.D, this.stage, 3100), { depth: 3002, size: 15, fill: 0x3a2a6a, stroke: 0x9b6cf0, tip: this.registry.get('T')?.('raid.card.tip') }));   // 보스 레이드 카드12
+    if (assist.level) btns.push(button(this, 430, 640, 200, 40, assist.reduction ? '수련의 가호 끄기' : `수련의 가호 ${assist.level * 2}% 켜기`, () => {
+      const err = storeAction(this.save, { type: 'assist' }, next => writeSave(this.registry.get('storage'), next), this.D);
+      if (err) return this.toast(err);
+      close();
+      this.chooseDifficulty();
+    }, { depth: 3002, size: 15, fill: 0x21504c, tip: '새로 시작할 때 적의 체력과 공격력이 감소해요' }));
     btns.push(button(this, 640, 640, 180, 40, '← 돌아가기', () => this.scene.start('StageSelect'), { depth: 3002, size: 15 }));
   }
 
@@ -429,7 +439,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 사연 판(보통 스테이지): 사연 동물이 덱 맨 앞 칸에 꼭 서고(못 만난 동물은 손님), 체력·공격 +storyBuff%
     const sp = !endless && !daily ? storyPool(bo.pool ?? [], this.D, this.stageId, this.D.config.soul?.deckSize ?? 6) : null;
     if (sp?.story.length) { bo.pool = sp.pool; bo.story = sp.story; }
-    this.state = createGauntlet(this.D, this.stageId, seed, { ...bo, hard, tier, pouch: bag.pouch, prep: bag.prep, prelude: true, endless, daily: daily ? { rule: daily.rule, day: daily.day } : null });
+    this.state = createGauntlet(this.D, this.stageId, seed, { ...bo, hard, tier, trainingPct: training(this.save, this.D).reduction, pouch: bag.pouch, prep: bag.prep, prelude: true, endless, daily: daily ? { rule: daily.rule, day: daily.day } : null });
     if (sp?.story.length) this.time.delayedCall(1500, () => this.toast(`📖 사연 친구 ${sp.story.map((id) => this.D.unitById[id].name).join(' · ')} 합류 · 체력·공격 +${gcfg(this.D).storyBuff ?? 10}%`, '#ffe27a'));
     // 도전 안내는 출전 준비 화면의 상자에(showRegroup)
     if (bag.pouch || bag.prep) this.time.delayedCall(900, () => this.toast(`🎒 들고 옴: 💰${this.state.gold}${bag.prep?.relics?.length ? ` · 유물 ${bag.prep.relics.length}` : ''}${bag.prep?.food ? ` · 🍖${bag.prep.food}` : ''}${bag.prep?.feathers ? ` · 🪶${bag.prep.feathers}` : ''}`, '#ffd84d'));

@@ -574,6 +574,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   if (!stage) throw new Error('createGauntlet: unknown stage ' + stageId);
   const cfg = data.config, g = gcfg(data);
   const state = {
+    trainingPct: opts.daily || opts.endless || opts.duel || opts.lesson || stageId === 'arena' ? 0 : Math.max(0, Math.min(40, opts.trainingPct || 0)),
     mode: 'gauntlet', stage, rng: makeRng(seed), hard: !!opts.hard || !!opts.tier, tier: opts.tier ?? null, godWeek: opts.tier === 'god' ? weekKey(Date.now()) : null, godRule: opts.daily ? opts.daily.rule : opts.tier === 'god' ? opts.godRule ?? godRuleOf(Date.now()) : null, special: opts.endless ? 'endless' : opts.daily ? 'daily' : null, endless: !!opts.endless, daily: opts.daily ? { ...opts.daily } : null, phase: 'fight', result: null,
     enc: 0, encTime: 0, time: 0, actGap: 0, life: opts.hard ? 1 : g.life, field: [], bench: Array(cfg.benchSize + (opts.benchBonus ?? 0)).fill(null),
     seats: Array(SEATS).fill(null), enemies: [], eSeats: Array(SEATS).fill(null), nextUid: 1, nextEid: 1, events: [], log: [],
@@ -807,6 +808,11 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   if (state.hard && !def.boss && state.rng() < g.eliteChance * (state.tier ? 2 : 1)) {
     e.elite = ['shield', 'rage', 'regen', 'thorns'][Math.floor(state.rng() * 4)];
     e.hp = e.maxHp = Math.round(e.maxHp * g.eliteHp);
+  }
+  if (state.trainingPct && !def.raw && !state.duel && !state.special) {
+    const k = 1 - state.trainingPct / 100;
+    e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * k));
+    e.attack = Math.max(1, Math.round(e.attack * k));
   }
   state.eSeats[seat] = e.eid;
   e.tempo = g.tempo ?? 1;

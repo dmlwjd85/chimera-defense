@@ -14,8 +14,11 @@ const empty = (p) => p.stars === 0 && p.cleared === 0;
 export function pickSource(local, cloud) {
   if (!cloud) return 'upload';
   const L = progressOf(local), C = progressOf(cloud);
+  // 진행도가 같아도 보유 목록이나 사용 내역이 다르면 자동으로 덮어쓰지 않는다.
+  if (JSON.stringify(local?.soulStore ?? {}) !== JSON.stringify(cloud.soulStore ?? {}) &&
+      (local?.soulStore || !empty(L)) && (cloud.soulStore || !empty(C))) return 'ask';
   if (L.at && L.at === C.at) return 'same';
-  if (empty(C)) return 'upload';
+  if (empty(C) && !cloud.soulStore) return 'upload';
   if (empty(L)) return 'download';
   if (L.stars === C.stars && L.cleared === C.cleared && L.essence === C.essence) return 'upload';
   return 'ask';

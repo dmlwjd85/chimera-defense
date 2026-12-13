@@ -35,6 +35,14 @@ export async function registerDeck(name, deck) {
   } catch (e) { console.warn('registerDeck', e); return { error: '등록하지 못했어요' }; }
 }
 
+/** 내 등수 기록 지우기(계정 삭제·등수에서 빠지기). 기록이 없어도 ok */
+export async function removeMyLadder() {
+  const c = await db();
+  if (!c) return { error: '인터넷 연결을 확인해 주세요' };
+  try { await c.store.deleteDoc(c.store.doc(c.db, 'duelLadder', c.uid)); return { ok: true }; }
+  catch (e) { console.warn('removeMyLadder', e); return { error: '등수 기록을 지우지 못했어요' }; }
+}
+
 /** 오늘 이미 도전한 상대들(uid 목록) */
 export async function triedToday(uids) {
   const c = await db();

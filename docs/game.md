@@ -760,3 +760,11 @@
 - **파괴의 왕 대사 6줄**(`text.json` `bossVo.destroyer.*` 그대로, 글자는 바꾸지 않음): 등장·필살기·쓰러짐·포탈 도발 1~3 → `public/assets/sfx/voice/boss/vo_destroyer_<enter|ult|down|t1|t2|t3>.mp3/.ogg`, `sfx.json` `vo_destroyer_*` 연결(예전 으르렁 `vo_destroyer_growl` 파일은 그대로 둠, 더는 안 씀).
 - **만든 법**: ElevenLabs 목소리 「Ma Hyeon - Sinister Demon」(voice_id 8wd0w8Kq9nikEF6CG0O4, 한국어 악당 목소리) + 모델 eleven_v3, 설정값은 기본(안정도 등 따로 안 조절). 대사 앞에 감정 지시(`[low menacing growl, furious]` 등 영어 대괄호)만 붙임 — 읽지 않는 지시. 한 줄에 두세 번 뽑아 음성 인식(faster-whisper medium)으로 대사와 가장 맞는 것을 고름. 처리는 굶주린 왕과 같음(앞뒤 침묵 자르기·가벼운 울림·-16 LUFS·24kHz 모노, mp3 64k / ogg q3). 도구: `tools/bossvoice/`(el_pick.py 방식).
 - **뱀 울음 3개**(`voice_snake_appear`=등장, `voice_snake_attack`=타격, `voice_snake`=필살기·승리): ElevenLabs 효과음 v2(eleven_text_to_sound_v2)로 쉿 소리를 뽑아 3번씩 중 고르고, 길이 1.9초/0.4초/1.0초로 잘라 끝을 줄이고 음량을 기존 동물 울음에 맞춤(44.1kHz 모노 ogg). 예전 ffmpeg 합성 쉿 소리를 대체.
+
+## 앱 안 계정 삭제 · 등수 별명 (2026-12-13, 스토어 심사 대비)
+
+- **계정 삭제 화면**: 제목 화면 👤 계정 창 → 「🗑 계정 삭제」 → 확인 창(`accountUi.js` `showDelete`). 「지울게요」를 누르면 계정 저장 기록(`saves/<uid>`) + 서버 등수 기록(`duelLadder/<uid>`) + 로그인 계정을 지움(`account.js` `deleteAccountNow`). 기기 기록은 남음.
+- 로그인한 지 4분이 넘었으면(`needsRelogin`) 아무것도 지우지 않고 로그아웃 → 다시 로그인한 뒤 지우게 안내(Firebase가 최근 로그인만 삭제를 허용).
+- **등수·실시간 대결 이름**: 구글 이름·이메일 앞부분을 쓰지 않고 직접 정한 별명(`ladderName`)만 씀. 등수 화면에 「✏ 별명」(바꾸기)·「🗑 빠지기」(내 등수 기록 지우기, 두 번 눌러 확인) 단추.
+- `firestore.rules`: `duelLadder/<uid>` 본인 삭제 허용 → **규칙을 Firebase에 올려야 등수 기록 삭제가 됨**.
+- 남는 것: 대결 한 판 기록(`duelFights`)에는 이름 없이 계정 번호만 남음. 예전에 구글 이름으로 등록된 등수 이름은 본인이 별명을 바꾸거나 덱을 다시 등록할 때 바뀜.

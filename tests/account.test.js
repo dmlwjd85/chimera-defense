@@ -54,3 +54,20 @@ test('account: 아이디 로그인(테스트 단계) — 아이디는 가짜 주
   assert.equal((await resetPassword('test1')).code, 'auth/id-no-reset');
   assert.equal((await signUpEmail('ab', 'abcdef')).code, 'auth/invalid-id');
 });
+
+test('계정 삭제: 로그인한 지 오래됐으면 다시 로그인부터(아무것도 안 지움) · 로그인 안 했으면 noUser', async () => {
+  const { needsRelogin, RECENT_LOGIN_MS, deleteAccountNow } = await import('../src/net/account.js');
+  const now = Date.parse('2026-12-13T12:00:00Z');
+  assert.equal(needsRelogin({ metadata: { lastSignInTime: new Date(now - 60000).toUTCString() } }, now), false);
+  assert.equal(needsRelogin({ metadata: { lastSignInTime: new Date(now - RECENT_LOGIN_MS - 1000).toUTCString() } }, now), true);
+  assert.equal(needsRelogin({}, now), true);
+  assert.deepEqual(await deleteAccountNow(), { ok: false, why: 'noUser' });
+});
+
+test('등수·실시간 대결 이름은 구글 이름·이메일에서 가져오지 않음 · 등수 기록은 본인이 지울 수 있음', async () => {
+  const fs = await import('node:fs');
+  for (const f of ['src/scenes/LadderScene.js', 'src/scenes/LiveDuelScene.js']) assert.ok(!/shortName|displayName|\.email/.test(fs.readFileSync(f, 'utf8')), f);
+  const rules = fs.readFileSync('firestore.rules', 'utf8');
+  assert.match(rules.slice(rules.indexOf('match /duelLadder/{uid}')), /allow delete: if request\.auth != null && request\.auth\.uid == uid;/);
+  assert.match(fs.readFileSync('src/net/account.js', 'utf8'), /deleteDoc\(fb\.store\.doc\(fb\.db, 'duelLadder', user\.uid\)\)/);
+});

@@ -52,6 +52,8 @@ service cloud.firestore {
                  : (request.resource.data.l == resource.data.l + 1 && request.resource.data.w == resource.data.w));
       }
       allow get, list: if request.auth != null;
+      // 2026-12-13: 내 등수 기록은 내가 지울 수 있음(계정 삭제·등수에서 빠지기)
+      allow delete: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid && fields() && request.resource.data.w == 0 && request.resource.data.l == 0;
       allow update: if request.auth != null && fields() && ((request.auth.uid == uid && request.resource.data.w == resource.data.w
         && request.resource.data.l == resource.data.l && request.resource.data.fight == resource.data.fight) || fightOk());

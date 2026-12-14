@@ -108,7 +108,10 @@ export class SignatureCut {
   // a hit, pick a new target, advance the battle clock or consume an ult slot.
   clashEntry(pairs,finish) {
     const sc=this.sc,s=sc.state;
-    if(this.entered || !pairs.length || sc.speed!==1 || sc.live || sc.time.paused ||
+    // A charged ultimate may already be in the same event batch as collide.
+    // Give the real skill priority, also when resuming a later encounter.
+    if(this.entered || s.enc!==0 || !pairs.length || sc.speed!==1 || sc.live || sc.time.paused ||
+       s.events.some(e=>e.type==='clashUlt' || (e.type==='act' && e.move==='ult')) ||
        this.shot || sc.detailHold || sc.lessonHold || sc.leaving || s.phase!=='fight') return false;
     this.entered=true;
     const pair=pairs.find(p=>sc.eViews.get(p.eid)?.eRef?.boss) ?? pairs[0];

@@ -1,5 +1,5 @@
 import { climates, roleInk, signature } from './combatStyle.js';
-import { clamp, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
+import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
 import { styleOf } from '../logic/gauntlet.js';
 import { style } from './ui.js';
 
@@ -21,6 +21,9 @@ export class BattleMotion {
     this.hp = sc.add.text(913, 620, '', style(17, '#fff1dd')).setOrigin(1,.5).setDepth(1803);
     this.effects = [];
     this.mirrors = [];
+    this.zoom = 0;
+    this.ghosts = [];
+    this.flare = sc.textures.exists('fx-flare') ? sc.add.image(0,0,'fx-flare').setDepth(12).setBlendMode('ADD').setVisible(false) : null;
     this.history = new WeakMap();
     this.lastWind = -1000;
     this.lights = [];
@@ -32,6 +35,8 @@ export class BattleMotion {
   }
   reset() {
     this.effects.length = 0;
+    this.engaged = false;
+    this.zoom = 0;
     this.history = new WeakMap();
     this.lastPhase = 1;
     this.hpTrail = 1;
@@ -52,15 +57,27 @@ export class BattleMotion {
     const cast = !!ev.big || ev.move === 'skill' || ev.move === 'a2' || ev.boss;
     this.add('track', cast ? 450 : 272, { a, b, ink, cast });
   }
-  connect(a, b, ev, heavy) {
+  trace(sprite, species) {
+    // Sample the real projectile so the tail can't arrive before the hit.
+    this.add('comet', 850, {sprite, points:[], ink:signature({speciesId:species}).ink});
+  }
+  windUp(a,b,drive) {
+    this.add('load', drive.windup*1000+150, {a,b,drive,ink:roleInk.bruiser});
+  }
+  connect(a, b, ev, heavy, drive) {
     if (!visible(b) || ev.dodged) return;
     const enemy = ev.side === 'e';
     const u = !enemy && this.sc.state.field.find(o => o.uid === ev.uid);
     const ink = enemy ? roleInk.enemy : u ? roleInk[styleOf(u)] : warm;
     const dir = (a?.c?.x ?? 0) < b.c.x ? 1 : -1;
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
-    this.add('strike', heavy ? 362 : 222, { x, y, dir, ink, melee: ev.melee, heavy, cross: ev.move === 'ult' });
-    if (heavy && visible(a) && this.sc.time.now - this.lastWind > 430) {
+    const role=u && styleOf(u);
+    if (drive) {
+      this.add('crash', 482, { x, y:y-(drive.high?14:0), dir:drive.dir, ink, high:drive.high, heavy });
+    } else {
+      this.add('strike', heavy ? 368 : 285, { x, y, dir, ink, melee: ev.melee, heavy, role, cross: ev.move === 'ult' });
+    }
+    if ((drive || heavy) && visible(a) && this.sc.time.now - this.lastWind > 430) {
       this.lastWind = this.sc.time.now;
       this.add('wind', 195, { x, y, ink });
     }
@@ -91,6 +108,20 @@ export class BattleMotion {
           .setDisplaySize(fog ? 540 : 95, fog ? 59 : 121).setAlpha(.09+.07*sin(i+t));
       }
     });
+    if (theme==='grove') {
+      // Slanted shafts of sunlight and individual turning leaves.
+      for(let i=0;i<5;i++){
+        const x=468+i*71+13*sin(t*.67+i), dx=-230+28*sin(t*.43+i);
+        g.fillStyle(0xfff4bc,.05+.033*sin(i+t)).fillTriangle(x,79,x+dx,538,x+dx+50+i*15,538);
+      }
+      for(let i=0;i<18;i++){
+        const p=(i*.618+t*(.103+i%4*.023))%1;
+        const x=72+(i*157+293*p)%1150+43*sin(11*p+i), y=128+p*398+15*sin(15*p);
+        const dx=(4+i%4)*cos(17*p+i),dy=4*sin(21*p+i);
+        g.fillStyle([0xe4fe76,0x95d838,0xffcd59][i%3],.89*sin(p*PI))
+          .fillTriangle(x-dx,y-dy,x+dx,y+dy,x-dy,y+dx*.56);
+      }
+    }
     if (this.wet && theme!=='mist') {
       for (let i=0;i<28;i++) {
         const p=(t*1.73+i*.617)%1, x=(i*347+Math.floor(t*1.73+i*.617)*233)%1280;
@@ -169,16 +200,23 @@ export class BattleMotion {
         .setAlpha(.18*c.alpha);
     }
     const track=old ?? { trail:[], step:0, lift:0 };
-    const moving = v.walking || v.dash || v.dive || v.sortie || v.wind || v.kick;
+    const moving = v.drive || v.lunge || v.walking || v.dash || v.dive || v.sortie || v.wind || v.kick;
     if (old && moving && Math.hypot(x-old.x,y-old.y)<110) {
       const landing=old.lift>5 && lift<=5;
-      const rush=!!(v.dash || v.dive || v.wind || v.kick);
+      const rush=!!(v.drive || v.lunge || v.dash || v.dive || v.wind || v.kick);
       if ((landing || (time>track.step && Math.abs(x-old.x)>1.2)) && lift<9 && !unit.flying) {
         this.add('step',landing ? 478 : 327,{x,y,ink:this.dust,land:landing,dir:x>=old.x?-1:1});
         track.step=time+144;
       }
       if (rush && Math.hypot(c.x-old.x,c.y-old.top)>2) {
         track.trail.push({x:c.x,y:c.y-19,time});
+        if (sprite?.visible && (v.drive || v.dash || v.dive || v.wind) && time>(track.echo ?? 0)) {
+          track.echo=time+39;
+          const m=sprite.getWorldTransformMatrix();
+          this.add('ghost', 159, {tex:sprite.texture.key, frame:sprite.frame.name,
+            x:m.tx, y:m.ty, sx:Math.hypot(m.a,m.b), sy:Math.hypot(m.c,m.d), angle:Math.atan2(m.b,m.a),
+            ox:sprite.originX, oy:sprite.originY, flip:sprite.flipX, ink});
+        }
         if (track.trail.length>7) track.trail.shift();
       }
     }
@@ -196,6 +234,57 @@ export class BattleMotion {
   paint(f, dt) {
     const g=this.front, p=clamp(dt/f.life), a=1-p, {ink, x, y}=f;
     switch(f.kind) {
+      case 'ghost': {
+        if(!this.sc.textures.exists(f.tex))break;
+        let o=this.ghosts[this.copies++];
+        if(!o)this.ghosts.push(o=this.sc.add.image(x,y,f.tex).setDepth(26));
+        o.setTexture(f.tex,f.frame).setOrigin(f.ox,f.oy).setScale(f.sx,f.sy).setPosition(x,y)
+          .setFlipX(f.flip).setRotation(f.angle).setTintFill(ink).setAlpha(a*.39).setVisible(true);
+        break;
+      }
+      case 'comet': {
+        const path=f.points;
+        if(f.sprite.scene)path.push({x:f.sprite.x,y:f.sprite.y,dt});
+        while(path.length && dt-path[0].dt>142)path.shift();
+        for(let i=1;i<path.length;i++){
+          const u=path[i-1],v=path[i],k=1-(dt-v.dt)/142;
+          edge(g,u.x,u.y,v.x,v.y,ink,7*k,k*.86);
+          if(i%2)g.fillStyle(warm,k).fillCircle(u.x,u.y-9*sin(i*.7),2,6);
+        }
+        break;
+      }
+      case 'load': {
+        if(!visible(f.a) || f.a.drive!==f.drive || f.drive.contact)break;
+        const {dir,elapsed,windup}=f.drive, k=clamp(elapsed/windup), A=f.a.c;
+        const X=A.x+dir*22, Y=A.y-13;
+        this.zoom=Math.max(this.zoom,.61*ease(k));
+        for(let i=0;i<8;i++){
+          const dx=dir*(1-k)*(60+i*13),dy=sin(i*27)*(1-k)*63;
+          edge(this.ground,X-dx,Y+dy,X-dx*.63,Y+dy*.63,i%3?ink:warm,3,k);
+        }
+        this.ground.lineStyle(3,ink,.82).strokeEllipse(A.x,A.y+32,133-63*k,29-14*k,24);
+        break;
+      }
+      case 'lock': case 'crash': {
+        const hit=f.kind==='crash', blast=1-ease(p/.77), r=1-(1-p)**3;
+        this.zoom=Math.max(this.zoom,blast*(hit?1:.72));
+        if(this.flare) this.flare.setPosition(x,y).setTint(hit?ink:warm).setDisplaySize(400,292).setAlpha(.94*blast).setVisible(true);
+        this.ground.lineStyle(4,ink,.83*a).strokeEllipse(x,y+56,26+306*r,7+51*r,32);
+        if(hit){
+          crescent(g,x,y,f.dir,f.high,f.heavy?119:92,ink,p);
+          g.lineStyle(3,warm,.94*blast).strokeEllipse(x+f.dir*37*r,y,21+57*r,23+136*r,28);
+          for(let i=-4;i<=4;i++){
+            const X=x+f.dir*(55+69*r)*cos(i*.29),Y=y+(47+58*r)*sin(i*.29);
+            edge(g,X,Y,X+f.dir*(13+23*blast),Y+i*6,i%2?warm:ink,3,blast);
+          }
+        }else{
+          slash(g,x,y,-.6,79,ink,p,1);
+          slash(g,x,y,.6,79,roleInk.enemy,p,1);
+        }
+        sparks(g,x,y,warm,p,126,17);
+        sparks(g,x,y,ink,p,153,15);
+        break;
+      }
       case 'track': case 'aid': {
         if(!visible(f.a)||!visible(f.b))break;
         const A=f.a.c,B=f.b.c, support=f.kind==='aid';
@@ -230,6 +319,12 @@ export class BattleMotion {
         break;
       }
       case 'strike':
+        if (f.role==='skirm' && f.melee) crescent(g,x,y,f.dir,true,94,ink,p);
+        if (f.role==='ranged' || f.role==='support') {
+          const r=(f.role==='ranged'?49:27)*Math.sqrt(p);
+          g.lineStyle(3,ink,a).strokeCircle(x,y,r);
+          if(f.role==='ranged')slash(g,x,y,-.45*f.dir,51,ink,p,1);
+        }
         if (f.melee || f.heavy) slash(g,x,y,-.65*f.dir,f.heavy?66:41,ink,p,f.heavy?3:1);
         if (f.cross) slash(g,x,y,.65*f.dir,69,0x58eaff,p);
         sparks(g,x,y,ink,p,f.heavy?76:35,f.heavy?12:6);
@@ -275,12 +370,21 @@ export class BattleMotion {
     const {sc}=this,s=sc.state, time=sc.time.now;
     const fight=s.phase==='fight';
     this.front.clear();this.ground.clear().setAlpha(1);
-    this.used=0;
+    this.used=this.copies=0;
+    this.flare?.setVisible(false);
+    this.zoom=fight ? Math.max(0,this.zoom-dt*3.9) : 0;
     const boss=fight && (s.enemies.find(e=>e.eid===s.raidBoss && e.hp>0) ?? s.enemies.find(e=>e.boss && e.hp>0));
     this.drawBoss(boss,dt);
     for(const o of this.lights)o.setVisible(fight);
     if(fight){
       this.terrain(time/1000,boss);
+      if(!this.engaged && !s.charging){
+        const c=s.clashes?.[0], u=sc.uViews.get(c?.uid), e=sc.eViews.get(c?.eid);
+        if(visible(u) && visible(e) && !u.sortie && !e.sortie && Math.abs(u.c.x-e.c.x)<121) {
+          this.engaged=true;
+          this.add('lock',477,{x:(u.c.x+e.c.x)/2,y:(u.c.y+e.c.y)/2-19,ink:roleInk.bruiser});
+        }
+      }
       for(const side of ['u','e']){
         const units=side==='u'?s.field:s.enemies, views=side==='u'?sc.uViews:sc.eViews;
         for(const o of units){
@@ -292,6 +396,14 @@ export class BattleMotion {
       this.effects=this.effects.filter(f=>time-f.at<f.life);
       for(const f of this.effects)this.paint(f,time-f.at);
     }
+    // Parallax stays behind the actors. The playing field and input camera
+    // never move, even when the player taps a unit during the impact.
+    if(sc.fieldBackdrop?.scene){
+      const k=1+.054*this.zoom;
+      sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
+    }
+    if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
+    for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);
   }
 }

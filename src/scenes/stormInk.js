@@ -47,3 +47,22 @@ export function bolt(g, x, y, X, Y, ink, a, phase) {
     u=dx;v=dy;
   }
 }
+
+// Tapered crescent, with a fine edge on the leading side of the stroke.
+export function crescent(g,x,y,dir,high,r,ink,p) {
+  const a = 1-ease((p-.26)/.74), start = -.96+1.5*ease((p-.32)/.68);
+  const end = .02+1.28*ease(p/.39), sy = high ? -1 : 1;
+  let X,Y;
+  for(let i=0;i<=18;i++){
+    const k=i/18, t=mix(start,end,k);
+    const u=x+dir*r*(Math.cos(t)-.78), v=y+sy*r*.88*Math.sin(t);
+    if(i){
+      const w=Math.sin(Math.PI*(k-.027));
+      g.lineStyle(2+22*w,ink,.19*a).lineBetween(X,Y,u,v);
+      g.lineStyle(1+11*w,ink,a).lineBetween(X,Y,u,v);
+      g.lineStyle(1+4*w,0xfffcec,a).lineBetween(X,Y,u,v);
+      g.lineStyle(1.6,warm,.87*a).lineBetween(X+dir*14,Y,u+dir*14,v);
+    }
+    X=u;Y=v;
+  }
+}

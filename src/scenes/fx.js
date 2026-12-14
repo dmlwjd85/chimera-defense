@@ -130,6 +130,7 @@ export class FX {
   dotProjectile(species, x1, y1, x2, y2, aoe, onHit = null) {
     const sc = this.scene, P = DOT_PROJ[species] ?? { mode: 'wob', scale: 1.5, hit: 'white' };
     const p = sc.add.image(x1 + 10, y1 - 34, 'fx-proj-' + species).setDepth(1596).setScale(P.scale);
+    sc.motionFX?.trace(p, species);
     const sh = sc.add.ellipse(x1, y1 + 4, 22, 7, 0x000000, 0.28).setDepth(36);
     const dist = Math.hypot(x2 - x1, y2 - y1), lift = Math.min(60, dist * 0.18);
     const t = { k: 0 }; let px = p.x, py = p.y, n = 0;
@@ -161,6 +162,7 @@ export class FX {
     if (this.scene.textures.exists('fx-proj-' + species)) return this.dotProjectile(species, x1, y1, x2, y2, aoe, onHit);
     const [tex, tint, sc] = PROJECTILE[species] ?? ['fx-orb', 0xffffff, 0.8];
     const p = this.scene.add.image(x1, y1 - 20, tex).setDepth(1595).setTint(tint).setScale(sc);
+    this.scene.motionFX?.trace(p, species);
     if (tex === 'fx-orb' || tex === 'fx-bolt') p.setBlendMode('ADD');
     const trail = this.em('rise');
     const dist = Math.abs(x2 - x1);

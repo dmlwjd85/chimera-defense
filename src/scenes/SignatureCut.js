@@ -104,13 +104,94 @@ export class SignatureCut {
     this.seen=new Map();
     this.portraits = new PortraitBank();
   }
+  // One match cut for the first actual clash in a stage. It does not grant
+  // a hit, pick a new target, advance the battle clock or consume an ult slot.
+  clashEntry(pairs,finish) {
+    const sc=this.sc,s=sc.state;
+    if(this.entered || !pairs.length || sc.speed!==1 || sc.live || sc.time.paused ||
+       this.shot || sc.detailHold || sc.lessonHold || sc.leaving || s.phase!=='fight') return false;
+    this.entered=true;
+    const pair=pairs.find(p=>sc.eViews.get(p.eid)?.eRef?.boss) ?? pairs[0];
+    const u=s.field.find(x=>x.uid===pair.uid), e=s.enemies.find(x=>x.eid===pair.eid);
+    if(!u || !e || sc.D.enemyById[e.id]?.animal || sc.D.enemyById[e.id]?.chimera)return false;
+    const root=sc.add.container(0,0).setDepth(3220);
+    try {
+      const curtain=sc.add.rectangle(640,360,1280,720,steel,1).setInteractive();
+      const bg=sc.textures.exists(backdrop(sc)) ? sc.add.image(640,360,backdrop(sc)).setAlpha(.66) : null;
+      const back=sc.add.graphics(),stage=sc.add.container(0,0),ink=sc.add.graphics();
+      const glow=sc.textures.exists('fx-flare') ? sc.add.image(640,395,'fx-flare').setBlendMode('ADD') : null;
+      root.add([curtain,bg,back,stage,glow,ink].filter(Boolean));
+      const hero=actor(sc,stage,u,false,205), foe=actor(sc,stage,e,true,e.boss?318:238);
+      if(!hero || !foe){ root.destroy();return false; }
+      hero.play('move','attack');foe.play('move','attack');
+      const label=(x,name,color,side)=>sc.add.text(x,613,name,titleStyle(32,color,{stroke:'#07091c',strokeThickness:6})).setOrigin(side,.5);
+      root.add([label(88,u.stats.name,'#c4f5ff',0),label(1192,e.name??sc.D.enemyById[e.id]?.name??'','#ffe1bf',1),
+        sc.add.text(1240,53,'건너뛰기  〉',style(17,'#fff2d7')).setOrigin(1,.5)]);
+      const shot=this.shot={entry:true,root,bg,back,stage,ink,glow,hero,foe,finish,clock:0,started:sc.time.now,duration:1.16,beat:0};
+      curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
+      curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
+      this.paintEntry(shot,0);
+      sc.time.paused=true;
+      sfx('gust');
+      return true;
+    } catch(err) {
+      this.shot=null;root.destroy();sc.time.paused=false;
+      console.warn('entry fallback',err);return false;
+    }
+  }
+  paintEntry(q,dt) {
+    const {back:g,ink:f,hero,foe,bg,glow}=q;
+    const t=q.clock/q.duration, run=ease(t/.59), hit=clamp((t-.59)/.41);
+    const pull=ease((hit-.30)/.7), flare=1-ease(hit), freeze=t>=.59 && hit<.29;
+    const blue=0x59eaff, gold=0xffb548;
+    q.root.setAlpha(ease(t/.075)*(1-ease((t-.88)/.12)));
+    g.clear();f.clear();
+    const zoom=1+.21*run-.17*pull;
+    bg?.setDisplaySize(1450*zoom,820*zoom).setPosition(695-run*113,357-run*26);
+    const kick=hit>0 ? 7*flare*sin(hit*38) : 0;
+    const x=164+385*run-74*pull+kick, y=529-77*sin(PI*ease((t-.28)/.36))-31*sin(PI*pull);
+    const X=1082-325*run+77*pull+kick;
+    if(q.beat===0 && t>.27){hero.play('attack','skill');foe.play('attack','push');q.beat=1;}
+    if(q.beat===1 && t>=.59){q.beat=2;sfx('clash');vibe(18);}
+    const delta=freeze ? 0 : dt*(t<.27?1.65:.9);
+    hero.pose(delta,x,y,1+.26*run-.14*pull);
+    foe.pose(delta,X,526,1+.12*run-.14*pull);
+    g.fillStyle(0x070e22,.58).fillEllipse(x,533,233,34,28).fillEllipse(X,533,294,38,28);
+    for(let i=0;i<26;i++){
+      const side=i%2?1:-1, ink=side>0?gold:blue;
+      const px=640+side*(151+(i*271-t*1470+3000)%680),py=130+i*73%400;
+      edge(g,px,py,px+side*(84+i%5*41),py+(py-385)*.18,ink,i%4+1,.28+.36*run);
+    }
+    for(let i=0;i<8;i++){
+      const Y=y-21-i*13;
+      edge(g,x-25,Y,x-107-i*34,Y+34*sin(t*7+i*.28),i%3?blue:warm,4+i%5,.8*(1-hit));
+      edge(g,X+25,504-i*14,X+176+i*19,486-i*19,gold,3+i%4,.75*(1-hit));
+    }
+    glow?.setTint(warm).setDisplaySize(670,568).setAlpha(hit>0?flare:.18*run);
+    if(hit>0){
+      g.fillStyle(steel,flare*.57).fillRect(0,0,1280,720);
+      for(let i=0;i<20;i++){
+        const a=i*2.4,r=120+76*pull+i%4*31,u=650+cos(a)*r,v=398+sin(a)*r;
+        g.fillStyle(i%2?blue:gold,.88*flare).fillTriangle(u,v,u+sin(a)*12,v-cos(a)*12,u+cos(a)*424,v+sin(a)*424);
+      }
+      g.lineStyle(6,warm,1-hit).strokeEllipse(647,526,1032*Math.sqrt(hit),156*hit,40);
+      slash(f,648,392,-.54,270,blue,hit);
+      slash(f,648,392,.54,245,gold,hit);
+      sparks(f,648,392,warm,hit,331,41);
+    }
+    f.fillStyle(steel,.97).fillRect(0,0,1280,89).fillRect(0,579,1280,141);
+    for(const Y of [89,579]){
+      edge(f,0,Y,641,Y,blue,3,.8);edge(f,641,Y,1280,Y,gold,3,.8);
+    }
+  }
   start(u,ev,kind,finish) {
     const sc=this.sc, s=sc.state;
     if(this.shot || sc.time.paused || sc.live || sc.sangun || sc.closing || sc.detailHold || sc.lessonHold ||
        sc.leaving || sc.finaleOn() || s.phase!=='fight' || sc.time.now<this.next) return false;
     const clash=ev.type==='clashUlt';
-    if(!clash && u.kind!=='chimera' && u.stage!=='spirit')return false;
-    if(clash && !ev.join?.length && !ev.finish && ev.auto)return false;
+    const growing=u.kind==='base' && ['young','teen','adult'].includes(u.stage);
+    if(!clash && !growing && u.kind!=='chimera' && u.stage!=='spirit')return false;
+    if(clash && !ev.join?.length && !ev.finish && ev.auto && (!growing || this.seen.size))return false;
     const target=s.enemies.find(e=>e.eid===ev.eid) ?? sc.eViews.get(ev.eid)?.eRef;
     if(!target || sc.D.enemyById[target.id]?.animal || sc.D.enemyById[target.id]?.chimera)return false;
     const crew=partners(s,u,ev,activeBonds(s,sc.D));
@@ -135,7 +216,7 @@ export class SignatureCut {
       const mates=crew.map(o=>({...o, actor:actor(sc,stage,o.unit,false,170)})).filter(o=>o.actor);
       const title=sc.add.text(640,89,ev.name || '필살 일격',titleStyle(47,'#fff4d3',{stroke:'#110716',strokeThickness:8})).setOrigin(.5);
       const bond=mates.map(o=>o.name).join(' · ');
-      const tag=sc.add.text(640,37,bond || (u.kind==='chimera'?'키메라 필살기':clash?'힘싸움 필살기':'영물 필살기'),style(20,'#ffda86')).setOrigin(.5);
+      const tag=sc.add.text(640,37,bond || (u.kind==='chimera'?'키메라 필살기':clash?'힘싸움 필살기':growing?'필살기':'영물 필살기'),style(20,'#ffda86')).setOrigin(.5);
       const cast=[u.stats.name,...mates.map(o=>o.unit.stats.name)].join('  ×  ');
       const caption=sc.add.text(640,659,cast,style(28,'#fff2d7',{stroke:'#050913',strokeThickness:4})).setOrigin(.5);
       const victim=sc.add.text(965,578,target.name ?? sc.D.enemyById[target.id]?.name ?? '',style(21,'#ffc6b9',{stroke:'#050913',strokeThickness:5})).setOrigin(.5);
@@ -143,7 +224,7 @@ export class SignatureCut {
       root.add([title,tag,caption,victim]);
       const art = opening(sc, root, this.portraits, u, mates, ink);
       const shot=this.shot={root,bg,back,ink,glow,stage,hero,foe,mates,sig,title,tag,victim,caption,finish,art,started:sc.time.now,clock:0,beat:0,
-        duration:((mates.length?2.14:1.68) + (art ? .56 : 0))/Math.sqrt(sc.speed || 1)};
+        duration:((mates.length?2.14:growing?1.26:1.68) + (art ? .56 : 0))/Math.sqrt(sc.speed || 1)};
       curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
       curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
       root.add(sc.add.text(1238,668,'건너뛰기  〉',style(18,'#d4cfe2')).setOrigin(1,.5));
@@ -176,6 +257,7 @@ export class SignatureCut {
     return true;
   }
   paint(q,dt) {
+    if(q.entry)return this.paintEntry(q,dt);
     const {bg,back:g,ink:f,hero,foe,mates,sig}=q;
     // Only extend the opener. Preserve every attack and hit-stop interval.
     const raw=q.clock/q.duration;

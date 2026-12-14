@@ -98,7 +98,11 @@ export function enterFaceoff(scene, seatXY, auto = false) {
   if (!s || s.phase !== 'regroup' || scene.leaving) return;
   if (!scene._foOn) {
     scene._foOn = true; scene._foAuto = auto;
-    scene._foHidden = (scene.ui ?? []).filter((o) => o && o.setVisible && (o.visible ?? true));   // 단추(button api)는 visible이 없음 → 보이는 것으로 침
+    // 보상 창을 닫은 뒤 ui에 남은 단추와 이미 숨긴 단추는 건드리지 않는다.
+    scene._foHidden = (scene.ui ?? []).filter(o => {
+      const view = o?.zone ?? o;
+      return o?.setVisible && view.scene && view.visible;
+    });
     scene._foHidden.forEach((o) => o.setVisible(false));
   } else if (!auto) scene._foAuto = false;
   scene._foSig = null;
@@ -117,7 +121,7 @@ export function exitFaceoff(scene) {
   if (!scene._foOn) return;
   scene._foOn = false; scene._foAuto = false; scene._foSig = null;
   ['_foBoard', '_foDuel', '_foBtns'].forEach((k) => clearObjs(scene, k));
-  (scene._foHidden ?? []).forEach((o) => { try { if (o && (o.scene || o.visible === undefined)) o.setVisible(true); } catch { /* 이미 지운 것 */ } });
+  (scene._foHidden ?? []).forEach((o) => { try { if ((o.zone ?? o).scene) o.setVisible(true); } catch { /* 이미 지운 것 */ } });
   scene._foHidden = null;
 }
 

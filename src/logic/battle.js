@@ -283,9 +283,12 @@ export function merge(state, data, fromRef, toRef) {
     const ctx = geneCtx(state, data);
     odds = mergeOdds(from, to, data, ctx);
     chance = odds.chance; sure = odds.sure;
-    if (state.tutSure && kind === 'chimera') { chance = 100; sure = true; state.tutSure = false; }   // 따라 하기: 첫 키메라는 꼭 성공
+    if (odds.first) {
+      state.firstFusion = false;
+      state.tutSure = false;
+    }
     if (kind === 'reslime') parts = odds.retry.parts;
-    if (ctx.potion) state.genePotion -= 1;
+    if (ctx.potion && !odds.first) state.genePotion -= 1;
     const win = state.rng() * 100 < chance;
     state.genePity ??= {};
     if (win) delete state.genePity[odds.key]; else { state.genePity[odds.key] = (state.genePity[odds.key] ?? 0) + 1; geneFail = true; }

@@ -27,3 +27,32 @@ export function drivePose(d, dt) {
     lift, zoom: (.23 * go - .07 * load * (1 - go)) * hold, done: back >= 1,
   };
 }
+
+// Faster contact than recovery, with continuous velocity at the peak.
+// Settle the weight on the planted foot before easing back into the line.
+export function recoil(k) {
+  const p = clamp(k);
+  return p < .29 ? ease(p / .29) : 1 - ease((p - .29) / .71);
+}
+
+// Follow the distance actually covered instead of running a fixed bob on
+// the spot. Only the rig moves. Bars and input bounds stay on the ground.
+export function footwork(v, body, base, dt, enabled) {
+  const x = v.c.x, dx = x - (v.footX ?? x);
+  v.footX = x;
+  if (!enabled) {
+    v.pace = 0; body.y = base; body.angle = 0;
+    return;
+  }
+  const step = Math.min(32, Math.abs(dx));
+  const running = v.walking || v.sortie || v.dash;
+  const weight = running ? Math.min(1, step / Math.max(.001, dt * 190)) : 0;
+  v.pace = (v.pace ?? 0) + (weight - (v.pace ?? 0)) * (1 - Math.exp(-25 * dt));
+  if (running && dt) v.stride = ((v.stride ?? 0) + step / 86) % 1;
+  const lift = Math.sin(Math.PI * (v.stride ?? 0)) ** 2 * v.pace;
+  const kick = v.kick ? recoil(v.kick.t / v.kick.dur) : 0;
+  const cast = v.lunge ? Math.sin(Math.PI * v.lunge.t / v.lunge.dur) : 0;
+  body.y = base - lift * 6 - kick * Math.min(12, Math.abs(v.kick?.px ?? 0) * .29) - cast * 5;
+  body.angle = (v.walkDir || (v.uid ? 1 : -1)) * lift * 3 + Math.sign(v.kick?.px ?? 0) * kick * 10
+    + Math.sign(v.lunge?.reach ?? 0) * cast * 5;
+}

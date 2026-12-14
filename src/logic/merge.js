@@ -53,6 +53,7 @@ export function mergeOdds(dragged, target, data, ctx = {}) {
     const cross = !sameClass(dragged.speciesId, target.speciesId, data);
     const ex = spiritExtra(dragged, target, data, cross);
     const plain = chanceWith(dragged.speciesId, target.speciesId, data, ctx);
+    if (ctx.firstFusion) return { kind, spiritPair: !!ex, ...plain, chance:100, first:true, sure:true, bonus:[] };
     if (!ex) return { kind, spiritPair: false, ...plain };
     const up = chanceWith(dragged.speciesId, target.speciesId, data, ctx, ex);   // 덤은 최대 slimeCap까지라, 원래 더 높으면 원래 값
     return { kind, spiritPair: true, ...(up.chance > plain.chance ? up : plain) };

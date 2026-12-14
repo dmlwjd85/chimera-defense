@@ -1,0 +1,109 @@
+import { style, titleStyle, speciesImage, button } from './ui.js';
+import { portraitOf, sourceBox } from './portraitArt.js';
+import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
+
+let serial=0;
+// Load the existing codex illustration only while this offer is visible.
+// No writes to the codex, even for an undiscovered recipe.
+function showPortrait(sc, card, unit, x, y) {
+  const art=portraitOf(unit);
+  if(!art)return;
+  const img=new Image();
+  img.onload=()=>{
+    if(!card.scene || !sc.sys.isActive())return;
+    const key='draft-'+(++serial);
+    const tex=sc.textures.createCanvas(key,320,224);
+    if(!tex)return;
+    tex.getContext().drawImage(img,...sourceBox(img,art.cell,320/224),0,0,320,224);
+    tex.refresh();
+    const view=sc.add.image(x,y,key).setDisplaySize(216,151).setDepth(3002);
+    card.once('destroy',()=>{
+      if(view.scene)view.destroy();
+      if(sc.textures?.exists(key))sc.textures.remove(key);
+    });
+  };
+  card.once('destroy',()=>{img.onload=null;});
+  img.src=art.path;
+}
+
+export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
+  const s=sc.state, d=sc.D, boss=bossPlan(s,d), tier=arrivalStage(s,cfg);
+  const text=(x,y,str,size,color='#fff5d9',width=334,head=false)=>{
+    const t=add(sc.add.text(x,y,str,(head?titleStyle:style)(size,color)).setOrigin(.5).setDepth(3003));
+    if(t.width>width)t.setScale(width/t.width);
+    return t;
+  };
+  const lesson=String(sc.tut?.wait??'').startsWith('globe');
+  text(640,45,lesson?'첫 번째 친구를 데려오세요':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
+  if(boss.tip)text(640,87,boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
+  const W=352,H=437,gap=22,y=126,x0=640-(cands.length*(W+gap)-gap)/2;
+  cands.forEach((c,i)=>{
+    const sp=d.unitById[c.speciesId], x=x0+i*(W+gap),cx=x+W/2;
+    const pair=i===0 && sc.tut?.wait==='globe3' && sc.tut.chimera;
+    const partner=pair && [...s.field,...s.bench].find(u=>u?.uid===pair.uidA);
+    const goal=partner ? draftGoal({...s,field:[{...partner,stage:'adult'}],bench:[]},d,sp.id,cfg)
+      : draftGoal(s,d,sp.id,cfg);
+    const rec=lesson?i===0:adv?.index===i,kept=sc.globeKeep===i,col=adv?.cols[i]??1;
+    const g=add(sc.add.graphics().setDepth(3001));
+    g.fillStyle(0x060d20,.99).fillRoundedRect(x,y,W,H,18);
+    g.fillStyle(rec?0x173243:0x222339).fillRoundedRect(x+4,y+4,W-8,104,14);
+    g.lineStyle(3,kept?0xffffff:rec?0x9ff4bf:0xc59856).strokeRoundedRect(x,y,W,H,18);
+    g.lineStyle(1,0xffd784,.34).lineBetween(x+20,y+109,x+W-20,y+109);
+    const im=speciesImage(sc,sp.id,tier,x+68,y+49,91);
+    if(im)add(im.setDepth(3002));
+    text(cx+29,y+33,sp.name,25,'#fff6d6',154,true);
+    text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사거리 '+sp.range,16,colors[col],205);
+    if(rec){
+      g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
+      text(cx,y-2,lesson?'따라 하기':'추천',16,'#102431',125);
+    }
+    if(goal){
+      showPortrait(sc,g,goal.art,cx,y+191);
+      text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name,21,'#ffdb87',324,true);
+      const chance=goal.first?'첫 합성 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
+      text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
+    }else{
+      text(cx,y+206,'다른 종의 성체가 필요해요',18);
+      text(cx,y+268,sp.baseSkillDesc??'',15);
+    }
+    const desc=add(sc.add.text(cx,y+350,goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
+    if(desc.height>52)desc.setScale(52/desc.height);
+    g.fillStyle(rec?0x256654:0x493724).fillRoundedRect(x+14,y+382,W-28,43,10);
+    text(cx,y+403,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
+    add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
+    if(canRoll){
+      text(x+W-35,y+33,kept?'고정됨':'📌',kept?14:23,kept?'#9fffc6':'#ffffff',61);
+      add(sc.add.zone(x+W-35,y+33,64,62).setInteractive({useHandCursor:true}).setDepth(3006)).on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();onPin(i,kept);});
+    }
+  });
+  text(640,593,lesson?'안내에 따라 첫 번째 카드를 누르세요':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
+}
+
+// The user can inspect all six paths without leaving regroup or picking a map.
+export function deckBook(sc){
+  const s=sc.state,d=sc.D,active=teamLinks(s),boss=bossPlan(s,d);
+  const all=[],add=o=>{all.push(sc.addUi(o));return o;};
+  const close=()=>all.forEach(o=>o.destroy());
+  const txt=(x,y,msg,size,color,w)=>{
+    const o=add(sc.add.text(x,y,msg,style(size,color)).setOrigin(0,.5).setDepth(3112));
+    if(o.width>w)o.setScale(w/o.width);
+  };
+  add(sc.add.rectangle(640,360,1280,720,0x040917,.9).setInteractive().setDepth(3110));
+  const panel=add(sc.add.graphics().setDepth(3111));
+  panel.fillStyle(0x141a31).fillRoundedRect(95,40,1090,634,18);
+  panel.lineStyle(2,0xf4ca80).strokeRoundedRect(95,40,1090,634,18);
+  txt(138,89,'이번 덱의 연계     '+active.length+' / '+links.length,29,'#ffdd95',470);
+  txt(138,136,[boss.name,boss.tip].filter(Boolean).join('   ·   '),20,'#c8d8ff',940);
+  txt(138,176,'두 그룹에서 한 종씩 출전시키세요. 오른쪽 유물은 두 번째 그룹을 대신합니다. 키메라는 두 재료 모두 인정됩니다.',16,'#b8bfd6',990);
+  const names=ids=>ids.map(id=>d.unitById[id]?.name??({weak:'슬라임',chimera:'키메라',spirit:'영물'})[id]).join('·');
+  links.forEach((link,i)=>{
+    const y=201+i*62,on=active.includes(link);
+    panel.fillStyle(on?0x194347:0x222b47).fillRoundedRect(128,y,1024,55,8);
+    txt(147,y+27,(on?'◆ ':'◇ ')+link.name,19,on?'#88ffd3':'#dedfee',162);
+    txt(329,y+17,names(link.a)+'  +  '+names(link.b),17,'#fff1cf',586);
+    txt(329,y+39,link.effect,15,'#bccce5',586);
+    txt(938,y+28,d.relicById[link.relic].name,17,s.relics.includes(link.relic)?'#ffdd81':'#c1c5e5',192);
+  });
+  txt(140,615,s.tier==='god'?'신계의 공명  ·  재료 영물과 키메라가 함께 출전하면 양쪽 필살기 충전':s.tutorial?'5번째 정비에서 키메라 합성을 배우고 6번째 정비에서 특별 보상을 고릅니다.':'3 · 6 · 9교전 특별 보상     성체 영입   /   즉시 성체 성장   /   유물과 유전자 물약',17,'#fcda90',975);
+  add(button(sc,1084,88,125,46,'닫기',close,{depth:3115,size:18}));
+}

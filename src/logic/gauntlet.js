@@ -2,6 +2,7 @@
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
+import { arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
 import { makeEnemy } from './waves.js';
@@ -721,6 +722,7 @@ export function startEncounter(state, data) {
   }
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
+  beginLinks(state);
   state.charging = g.charge > 0;
   pairUp(state, g);
   state.hadTank = { u: fighters(state).some((u) => styleOf(u) === 'bruiser'), e: state.enemies.some((e) => aliveE(e) && e.style === 'bruiser') };
@@ -1954,7 +1956,9 @@ function unitAct(state, data, u, g) {
       if (sick) { const snatched = (sick.pinUntil ?? 0) > state.time; sick.stunLeft = 0; if (snatched) { sick.pinnedBy = null; sick.pinUntil = 0; } u.cleanseAt = state.time; dstat(state, 'cleanse'); aid(state, 'cleanse', u, sick, { what: snatched ? ['stun', 'pin'] : ['stun'] }); }
     }
   }
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area });
+  const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
+    ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
@@ -2454,6 +2458,7 @@ function endEncounter(state, data, win) {
   state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length);
   // 노멀에서 지면 보상은 그대로 고름(죽음의 소용돌이 방지), 활약상 성장은 이겼을 때만
   state.offer = rollRewards(state, data);
+  prepareChoices(state, data, spec);
   state.events.push({ type: 'regroup' });
 }
 
@@ -2596,7 +2601,7 @@ export function takeReward(state, data, kind, arg, drop = null) {
     const fieldOk = seat >= 0 && state.field.length < (data.config.maxDeployed ?? 6);   // 전투 최대 6마리
     if (slot < 0 && !fieldOk) return fail('benchFull');
     // 지구본: 중반(교전 globeTeenAt~)부터는 성장기로 와서 바로 한몫함
-    const u = newAnimal(state, data, c.speciesId, state.enc >= (gcfg(data).globeTeenAt ?? 3) ? 'teen' : 'young');
+    const u = newAnimal(state, data, c.speciesId, arrivalStage(state, gcfg(data)));
     u.traits = c.traits;
     if (slot < 0) { state.field.push(u); state.seats[seat] = u.uid; u.seat = seat; }
     else state.bench[slot] = u;
@@ -2608,6 +2613,12 @@ export function takeReward(state, data, kind, arg, drop = null) {
     const u = [...state.field, ...state.bench].find((x) => x && x.uid === arg);
     if (!u) return fail('notFound');
     if (u.kind !== 'base' || !NEXT[u.stage]) { if (u.hp >= u.maxHp && !u.resting) return fail('maxed'); u.resting = false; u.hp = u.maxHp; o.taken = 'food'; state.events.push({ type: 'reward', kind, uid: u.uid, heal: true }); return { ok: true, unit: u, healed: true }; }
+    if (featured(state)) {
+      o.taken = 'food';
+      const grown = growTo(state, data, u.uid, 'adult');
+      state.events.push({ type:'reward', kind, uid:grown.uid, grew:true });
+      return { ok:true, unit:grown, grew:true };
+    }
     // 어린→성장기는 한 그릇, 성장기→어른은 adultMeals 그릇(먹이만 고르면 너무 셈)
     const need = u.stage === 'teen' ? (gcfg(data).adultMeals ?? 1) : 1;
     u.meals = (u.meals ?? 0) + 1;
@@ -2632,6 +2643,7 @@ export function takeReward(state, data, kind, arg, drop = null) {
     state.relicOffer = o.relic;
     const r = chooseRelic(state, data, arg);
     if (!r.ok) return r;
+    if (featured(state)) state.genePotion = (state.genePotion ?? 0) + 1;
     if (r.relic.eco?.life) state.maxLife += r.relic.eco.life;
     o.taken = 'relic'; o.relic = o.relic.filter((x) => x !== arg); if (!o.relic.length) o.relic = null;
     refreshMods(state, data);
@@ -2642,7 +2654,8 @@ export function takeReward(state, data, kind, arg, drop = null) {
 
 /** One stage up (young → teen → adult) in place, keeping seat and traits. */
 /** 따라 하기(1스테이지)용: 그 동물을 원하는 단계까지 바로 키움. 키운 동물(새 uid)을 돌려줌 */
-export function tutorGrow(state, data, uid, stage = 'adult') {
+export const tutorGrow = growTo;
+function growTo(state, data, uid, stage = 'adult') {
   let u = [...state.field, ...state.bench].find((x) => x && x.uid === uid);
   const order = ['young', 'teen', 'adult'];
   while (u && u.kind === 'base' && NEXT[u.stage] && order.indexOf(u.stage) < order.indexOf(stage)) u = grow(state, data, u);

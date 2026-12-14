@@ -130,7 +130,7 @@ export class SignatureCut {
       const label=(x,name,color,side)=>sc.add.text(x,613,name,titleStyle(32,color,{stroke:'#07091c',strokeThickness:6})).setOrigin(side,.5);
       root.add([label(88,u.stats.name,'#c4f5ff',0),label(1192,e.name??sc.D.enemyById[e.id]?.name??'','#ffe1bf',1),
         sc.add.text(1240,53,'건너뛰기  〉',style(17,'#fff2d7')).setOrigin(1,.5)]);
-      const shot=this.shot={entry:true,root,bg,back,stage,ink,glow,hero,foe,finish,clock:0,started:sc.time.now,duration:1.16,beat:0};
+      const shot=this.shot={entry:true,root,bg,back,stage,ink,glow,hero,foe,finish,clock:0,started:sc.time.now,duration:1.03,beat:0};
       curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
       curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
       this.paintEntry(shot,0);
@@ -144,21 +144,24 @@ export class SignatureCut {
   }
   paintEntry(q,dt) {
     const {back:g,ink:f,hero,foe,bg,glow}=q;
-    const t=q.clock/q.duration, run=ease(t/.59), hit=clamp((t-.59)/.41);
-    const pull=ease((hit-.30)/.7), flare=1-ease(hit), freeze=t>=.59 && hit<.29;
+    const t=q.clock/q.duration, run=ease(Math.min(.59,t)/.68)/ease(.59/.68), hit=clamp((t-.59)/.41);
+    const pull=ease((hit-.21)/.79), flare=1-ease(hit), freeze=t>=.59 && hit<.29;
     const blue=0x59eaff, gold=0xffb548;
     q.root.setAlpha(ease(t/.075)*(1-ease((t-.88)/.12)));
     g.clear();f.clear();
     const zoom=1+.21*run-.17*pull;
     bg?.setDisplaySize(1450*zoom,820*zoom).setPosition(695-run*113,357-run*26);
-    const kick=hit>0 ? 7*flare*sin(hit*38) : 0;
-    const x=164+385*run-74*pull+kick, y=529-77*sin(PI*ease((t-.28)/.36))-31*sin(PI*pull);
+    const kick=hit>0 ? 4*flare*sin(hit*25) : 0;
+    const x=164+385*run-74*pull+kick, y=529-64*sin(PI*ease((t-.25)/.48))-24*sin(PI*pull);
     const X=1082-325*run+77*pull+kick;
     if(q.beat===0 && t>.27){hero.play('attack','skill');foe.play('attack','push');q.beat=1;}
     if(q.beat===1 && t>=.59){q.beat=2;sfx('clash');vibe(18);}
     const delta=freeze ? 0 : dt*(t<.27?1.65:.9);
+    const brace=sin(PI*ease(t/.36));
+    hero.box.setAngle(-7*brace+7*run-9*pull);
+    foe.box.setAngle(-5*run+14*sin(PI*pull));
     hero.pose(delta,x,y,1+.26*run-.14*pull);
-    foe.pose(delta,X,526,1+.12*run-.14*pull);
+    foe.pose(delta,X,526-33*sin(PI*pull),1+.12*run-.14*pull);
     g.fillStyle(0x070e22,.58).fillEllipse(x,533,233,34,28).fillEllipse(X,533,294,38,28);
     for(let i=0;i<26;i++){
       const side=i%2?1:-1, ink=side>0?gold:blue;

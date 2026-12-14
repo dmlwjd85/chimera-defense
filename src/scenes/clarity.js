@@ -28,6 +28,9 @@ export class CombatClarity {
   }
 
   // ---------- 동작 묶기: 이벤트가 오면 그 동작 번호(seq)의 변화를 잡아 둠 ----------
+  deferHits(ms) {
+    for (const h of this.holds.values()) h.until += ms;
+  }
   onEvent(ev) {
     if (ev?.seq == null) return;
     const H = this.cfg.hold ?? {};
@@ -79,6 +82,7 @@ export class CombatClarity {
     const key = r.side + r.id;
     const n = Math.round(Math.abs(r.d)), nb = Math.round(r.blocked ?? 0);
     if (r.kind === 'scale') return;   // 최대 체력이 바뀐 비율 조정: 바 비율은 그대로라 숫자 없음
+    if (nb >= 1) this.sc.motionFX?.protect(r.by ? this.viewOf(r.by.side, r.by.id) : null, this.viewOf(r.side, r.id), null, r.side === 'e');
     if (r.d < 0) {
       // 차분한 전투(#97 gauntlet.calm): 피해 숫자는 체력 dmgPct 이상·약점·큰 기술·치명·쓰러뜨림만. 작은 것은 체력바 잔상으로만
       // 독·불(지속 피해)과 원인이 따로 있는 피해(힘싸움·옆구리·가시…)는 늘 원인 그림과 함께(2026-12-13 "체력이 왜 주는지 알 수 있게")

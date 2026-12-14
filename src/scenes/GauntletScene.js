@@ -1129,6 +1129,7 @@ export default class GauntletScene extends Phaser.Scene {
   startFightView() {
     this.motionFX.reset();
     this.cinema.next = 0;
+    if (!this.duelIn) this.cinema.portraits.prepare(this.state.field);
     this._foKeep = false; exitFaceoff(this);
     this.warmVoices();   // 울음 미리 받기
     this.hideRally();

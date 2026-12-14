@@ -1,5 +1,6 @@
 // A screen-space mini stage. The cast is reconstructed from the actual combat
 // event and live rigs; no simulation state or attack results are written here.
+import { PortraitBank, opening, reveal } from './PortraitCut.js';
 import { activeBonds } from '../logic/mods.js';
 import { unitRig, enemyRig, enemyFaceRig } from './rigs.js';
 import { titleStyle, style } from './ui.js';
@@ -101,6 +102,7 @@ export class SignatureCut {
     this.sc=sc;
     this.next=0;
     this.seen=new Map();
+    this.portraits = new PortraitBank();
   }
   start(u,ev,kind,finish) {
     const sc=this.sc, s=sc.state;
@@ -139,8 +141,9 @@ export class SignatureCut {
       const victim=sc.add.text(965,578,target.name ?? sc.D.enemyById[target.id]?.name ?? '',style(21,'#ffc6b9',{stroke:'#050913',strokeThickness:5})).setOrigin(.5);
       caption.setScale(Math.min(1,855/caption.width));
       root.add([title,tag,caption,victim]);
-      const shot=this.shot={root,bg,back,ink,glow,stage,hero,foe,mates,sig,title,tag,victim,caption,finish,started:sc.time.now,clock:0,beat:0,
-        duration:(mates.length?2.14:1.68)/Math.sqrt(sc.speed || 1)};
+      const art = opening(sc, root, this.portraits, u, mates, ink);
+      const shot=this.shot={root,bg,back,ink,glow,stage,hero,foe,mates,sig,title,tag,victim,caption,finish,art,started:sc.time.now,clock:0,beat:0,
+        duration:((mates.length?2.14:1.68) + (art ? .56 : 0))/Math.sqrt(sc.speed || 1)};
       curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
       curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
       root.add(sc.add.text(1238,668,'건너뛰기  〉',style(18,'#d4cfe2')).setOrigin(1,.5));
@@ -174,7 +177,12 @@ export class SignatureCut {
   }
   paint(q,dt) {
     const {bg,back:g,ink:f,hero,foe,mates,sig}=q;
-    const t=q.clock/q.duration, col=sig.ink, alt=sig.accent;
+    // Only extend the opener. Preserve every attack and hit-stop interval.
+    const raw=q.clock/q.duration;
+    const extra=q.art ? .56 / ((mates.length ? 2.14 : 1.68) + .56) : 0;
+    const intro=.32 + extra * .68;
+    const t=raw<intro ? .32*raw/intro : (raw-extra)/(1-extra);
+    const col=sig.ink, alt=sig.accent;
     const join=mates.find(o=>o.kind!=='chorus');
     const charge=ease(t/.2), dash=ease((t-.32)/.225), spring=ease((t-.55)/.135);
     const impact=clamp((t-.69)/.31), retreat=ease((t-.795)/.2), lift=sin(PI*spring);
@@ -213,7 +221,7 @@ export class SignatureCut {
         g.fillStyle(i%2?col:accent,blast*.78).fillTriangle(X,Y,X+sin(a)*11,Y-cos(a)*11,X+cos(a)*490,Y+sin(a)*490);
       }
     }
-    if(open>0)for(const side of [0,1]){
+    if(!q.art && open>0)for(const side of [0,1]){
       const X=(side?748:86)+(side?1:-1)*99*(1-charge), tone=side?accent:col;
       g.fillStyle(tone,.27*open).fillPoints([{x:X,y:136},{x:X+662,y:136},{x:X+469,y:604},{x:X-179,y:604}],true);
       edge(g,X+662,136,X+469,604,tone,5,open);
@@ -231,6 +239,7 @@ export class SignatureCut {
       }
     }
     const delta=hit?0:dt;
+    if (q.art) hero.box.setAlpha(1-open);
     hero.pose(delta,x-86*(1-charge)*open,y+32*open,1+.81*open+.13*lift);
     foe.pose(delta,tx,ty,1-.24*open);
     foe.box.setAlpha((.5+.5*charge)*(1-split));
@@ -243,7 +252,7 @@ export class SignatureCut {
       // A hard angle change between the close-up and the tracking shot.
       if(featured && t<.255) m.actor.pose(delta,928+101*(1-charge),556,1.9+.24*charge);
       else m.actor.pose(delta,X,Y,.94+.13*open);
-      m.actor.box.setAlpha(featured && t<.255 ? 1-ease((t-.205)/.05) : 1-open);
+      m.actor.box.setAlpha((!q.art || q.art.arts.length===1) && featured && t<.255 ? 1-ease((t-.205)/.05) : 1-open);
       if(t<.48 && t>.305) {
         edge(g,X,Y-59,x,y-57,follow?accent:roleInkGreen,4,.75);
       } else if(!follow && t>=.48) {
@@ -268,9 +277,18 @@ export class SignatureCut {
         if(air)g.lineStyle(6,alt,1-impact).strokeEllipse(902,533,800*Math.sqrt(impact),126*impact,46);
       }
     }
-    f.fillStyle(steel,.94).fillRect(0,0,1280,125).fillRect(0,608,1280,112);
+    if(q.art) reveal(q.art, f, raw/intro);
+    f.fillStyle(steel,.97).fillRect(0,0,1280,125).fillRect(0,608,1280,112);
     for(const Y of [123,608])edge(f,0,Y,1280,Y,col,2,.85);
-    q.title.setScale(Math.min(1,1100/q.title.width)*(1+.25*(1-charge))).setAlpha(charge);
+    const titleIn = q.art ? ease(raw/.075) : charge;
+    q.title.setScale(Math.min(1,1100/q.title.width)*(1+.25*(1-titleIn))).setAlpha(titleIn);
+    if(q.art){
+      for (const dir of [-1,1]) {
+        const x = 640 + dir*(q.tag.width/2+22);
+        f.fillStyle(warm,titleIn).fillTriangle(x,31,x,43,x+dir*8,37);
+        edge(f,x+dir*12,37,x+dir*126,37,dir<0?col:accent,2,titleIn*.8);
+      }
+    }
     q.victim.setX(tx).setAlpha(1-split);
   }
 }

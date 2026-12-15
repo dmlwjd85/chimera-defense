@@ -1,3 +1,4 @@
+import { facing, toward, wallSites, drawRampart } from './battleLine.js';
 // 역할별 필살기 화면(2026-11-29). 규칙은 logic/ultimates.js, 값은 public/data/ultimates.json — 여기는 그리기만.
 //  · 브루저: 도발(분노 표시) · 날려 보내기(화면 밖으로 휙 → 3초 뒤 쿵 착지) · 황금 방패 벽 · 창진 · 방석 쾅(충격파)
 //  · 딜러:   연속 베기 · 낙뢰 · 관통 광선 · 여우불 회오리   (기존 신화급·키메라 연출 3단계 — 기 모으기·발동·타격 — 에 새 발동 모양으로 끼움)
@@ -22,6 +23,12 @@ export class UltFX {
     window.__ultfx = this;   // 시험용
   }
 
+  reset() {
+    this.pending=null;
+    this.walls.length=0;
+    this.taunt=null;
+  }
+
   get on() { return !!this.cfg && this.cfg.enabled !== false; }
   get S() { return this.sc.state; }
   get K() { return this.sc.skfx; }
@@ -33,6 +40,8 @@ export class UltFX {
     switch (ev.type) {
       case 'ultFx': {
         if (!ev.fx) return;
+        // Show the shield on the same combat tick its damage reduction starts.
+        if(ev.fx.kind==='wall') this.startWall(ev.fx.dur ?? 4);
         this.pending = { ev, at: this.sc.time.now };
         // 발동 모양(r_u_*)이 안 불리는 경우(가벼운 연출 · 꺼짐)에도 규칙은 화면에 그려져야 하므로 늦어도 2.8초 뒤엔 직접 그림
         this.sc.time.delayedCall(2800, () => { if (this.pending?.ev === ev) { this.pending = null; this.run(ev, null, true); } });
@@ -85,28 +94,29 @@ export class UltFX {
   /** 날려 보내기: 들소가 돌진해 땅을 울리면 앞줄 적이 빙글빙글 화면 밖으로, 3초 뒤 하늘에서 쿵 */
   fLaunch({ fx, cv, at, tg, th, big }) {
     const sc = this.sc;
-    if (cv) cv.lunge = { t: 0, dur: 0.42, reach: 70 };
+    const forward=toward(at[0],tg[0]?.c.x,facing(cv));
+    if (cv) cv.lunge = { t: 0, dur: 0.42, reach: 70*forward };
     const ty = tg[0] ? tg[0].c.y : at[1];
     if (big) {
-      for (let i = 0; i < 3; i++) this.K.ring(at[0] + 40 + i * 90, ty + 34, 60 + i * 26, th, { flat: 0.35, dur: 460, delay: i * 70, px: 3, depth: 40 });
-      this.K.emit('earth', 'rock', 'burst', at[0] + 50, ty + 26, 7, 3);
-      this.K.crack(at[0] + 30, ty + 36, at[0] + 340, ty + 40, th);
+      for (let i = 0; i < 3; i++) this.K.ring(at[0] + forward*(40 + i * 90), ty + 34, 60 + i * 26, th, { flat: 0.35, dur: 460, delay: i * 70, px: 3, depth: 40 });
+      this.K.emit('earth', 'rock', 'burst', at[0] + forward*50, ty + 26, 7, 3);
+      this.K.crack(at[0] + forward*30, ty + 36, at[0] + forward*340, ty + 40, th);
       this.K.shake(260, 0.007);
     }
-    tg.forEach((v, i) => sc.time.delayedCall(150 + i * 90, () => this.flyAway(v, i)));
-    for (const id of fx.bosses ?? []) { const b = sc.eViews.get(id); if (ok(b)) { b.kick = { t: 0, dur: 0.35, px: 18 }; this.K.ring(b.c.x, b.c.y + 34, 50, th, { flat: 0.4, dur: 380, px: 3 }); } }
+    tg.forEach((v, i) => sc.time.delayedCall(150 + i * 90, () => this.flyAway(v, i,toward(at[0],v.c.x,forward))));
+    for (const id of fx.bosses ?? []) { const b = sc.eViews.get(id); if (ok(b)) { b.kick = { t: 0, dur: 0.35, px: 18*toward(at[0],b.c.x,forward) }; this.K.ring(b.c.x, b.c.y + 34, 50, th, { flat: 0.4, dur: 380, px: 3 }); } }
   }
-  flyAway(v, i) {
+  flyAway(v, i, forward=1) {
     if (!ok(v) || v.away) return;
     const e = v.eRef; if (!e || !((e.awayLeft ?? 0) > 0)) return;
     this.stats.flights++;
-    v.away = true;
+    v.away = true; v.awayDir=forward;
     v.rig?.inst?.play?.(v.rig.inst.anims.hit ? 'hit' : 'idle');
     const sx = v.c.x, sy = v.c.y, dir = i % 2 ? -0.35 : 0.1;
     this.K.emit('earth', 'pix', 'pop', sx, sy + 20, 6, 3);
     this.K.emit('gold', 'star', 'burst', sx, sy - 20, 4, 3);
     const trail = this.sc.time.addEvent({ delay: 45, loop: true, callback: () => { if (!ok(v) || !v.away) { trail.remove(); return; } this.K.emit('light', 'star', 'pop', v.c.x, v.c.y, 1, 2); } });
-    this.sc.tweens.add({ targets: v.c, x: sx + 560 + i * 90, y: sy - 430 + dir * 60, angle: 720 * (i % 2 ? -1 : 1), alpha: 0, duration: 560, ease: 'Cubic.out',
+    this.sc.tweens.add({ targets: v.c, x: sx + forward*(560 + i * 90), y: sy - 430 + dir * 60, angle: 720 * (i % 2 ? -1 : 1), alpha: 0, duration: 560, ease: 'Cubic.out',
       onComplete: () => { trail.remove(); if (ok(v)) { v.c.setVisible(false); v.c.setAngle(0); } } });
     if (i === 0) this.sc.floatAt(sx + 40, sy - 110, '휘이이잉~', '#ffe066', 22, 1);
   }
@@ -116,13 +126,13 @@ export class UltFX {
     const e = v.eRef, home = [v.baseX ?? v.c.x, v.baseY ?? v.c.y];
     if (!e || e.hp <= 0) { v.away = false; v.c.setVisible(true).setAlpha(1); return; }
     this.sc.tweens.killTweensOf(v.c);
-    v.c.setPosition(home[0] + 140, home[1] - 440).setAngle(-360).setAlpha(1).setVisible(true);
-    this.K.emit('light', 'star', 'rise', home[0] + 140, 90, 4, 3);
+    v.c.setPosition(home[0] + (v.awayDir??1)*140, home[1] - 440).setAngle(-360).setAlpha(1).setVisible(true);
+    this.K.emit('light', 'star', 'rise', home[0] + (v.awayDir??1)*140, 90, 4, 3);
     this.sc.tweens.add({ targets: v.c, x: home[0], y: home[1], angle: 0, duration: 420, ease: 'Quad.in',
       onComplete: () => {
         v.away = false;
         if (!ok(v)) return;
-        v.kick = { t: 0, dur: 0.3, px: -12 };
+        v.kick = { t: 0, dur: 0.3, px: -12*(v.awayDir??1) };
         this.K.emit('earth', 'pix', 'pop', home[0], home[1] + 30, 8, 3);
         this.K.ring(home[0], home[1] + 34, 52, this.th('earth'), { flat: 0.4, dur: 360, px: 3 });
         this.sc.cameras.main.shake(110, 0.004);
@@ -136,21 +146,26 @@ export class UltFX {
     this.taunt = { uid: fx.uid, until: s.time + (fx.dur ?? 3) };
     for (let i = 0; i < (big ? 3 : 1); i++) this.K.ring(at[0], at[1] + 34, 150 + i * 40, th, { flat: 0.5, dur: 520, delay: i * 120, px: 3, from: 0.2, depth: 40 });
     this.K.emit('fire', 'ember', 'burst', at[0], at[1] - 20, big ? 10 : 4, 3);
-    if (cv) cv.lunge = { t: 0, dur: 0.3, reach: 16 };
+    if (cv) cv.lunge = { t: 0, dur: 0.3, reach: 16*facing(cv) };
     this.K.shake(160, 0.004);
-    for (const id of fx.enemies ?? []) { const v = this.sc.eViews.get(id); if (ok(v)) v.kick = { t: 0, dur: 0.25, px: 8 }; }
+    for (const id of fx.enemies ?? []) { const v = this.sc.eViews.get(id); if (ok(v)) v.kick = { t: 0, dur: 0.25, px: 8*toward(at[0],v.c.x) }; }
   }
 
-  /** 황금 방패 벽: 우리 앞줄 앞에 벽이 솟음(상태가 이어지는 동안 서 있음) */
+  startWall(dur) {
+    const until=this.S.time+dur;
+    const active=this.walls.find(w=>w.until>this.S.time);
+    if(active) active.until=Math.max(active.until,until);
+    else this.walls=[{born:this.sc.time.now,until}];
+  }
+
   fWall({ fx, cv, at, th, big }) {
-    const s = this.S;
-    const us = (fx.uids ?? []).map((id) => this.sc.uViews.get(id)).filter(ok);
-    const fx0 = Math.max(...us.map((v) => v.c.x), at[0]);
-    const ys = [...us, ...this.sc.eViews.values()].filter(ok).map((v) => v.c.y);
-    this.walls.push({ born: this.sc.time.now, until: s.time + (fx.dur ?? 4), x: Math.min(fx0 + 62, 690), y0: Math.min(...ys, 300) - 70, y1: Math.max(...ys, 520) + 56 });
-    if (this.walls.length > 2) this.walls.shift();
-    if (big) { this.K.ring(at[0], at[1] + 34, 120, th, { flat: 0.4, dur: 460, px: 3 }); this.K.emit('gold', 'shard', 'rise', Math.min(fx0 + 62, 690), 420, 10, 3); this.K.shake(180, 0.005); }
-    if (cv) cv.lunge = { t: 0, dur: 0.3, reach: 18 };
+    if (!this.walls.length && fx.uid == null) this.startWall(fx.dur ?? 4);
+    if (big) {
+      this.K.ring(at[0],at[1]+34,120,th,{flat:.4,dur:460,px:3});
+      for(const site of wallSites(this.sc))this.K.emit('gold','shard','rise',site.x,site.y-18,8,3);
+      this.K.shake(180,.005);
+    }
+    if (cv) cv.lunge = { t:0,dur:.3,reach:18*facing(cv) };
   }
 
   /** 창진: 앞줄 적 발밑에서 창이 솟음 */
@@ -172,11 +187,12 @@ export class UltFX {
 
   /** 방석 쾅: 개구리가 내려앉아 퍼지는 충격파와 갈라진 땅 */
   fQuake({ fx, cv, at, tg, th, big }) {
-    if (cv) cv.lunge = { t: 0, dur: 0.4, reach: 30 };
-    for (let i = 0; i < (big ? 4 : 2); i++) this.K.ring(at[0] + 30, at[1] + 34, 80 + i * 70, th, { flat: 0.32, dur: 560, delay: i * 90, px: 3, from: 0.2, to: 1.8, depth: 40 });
-    if (big) { this.K.crack(at[0], at[1] + 38, at[0] + 420, at[1] + 44, th); this.K.crack(at[0], at[1] + 30, at[0] + 340, at[1] + 70, th); this.K.emit('water', 'drop', 'burst', at[0] + 20, at[1], 10, 3); }
+    const dir=toward(at[0],tg[0]?.c.x,facing(cv));
+    if (cv) cv.lunge = { t: 0, dur: 0.4, reach: 30*dir };
+    for (let i = 0; i < (big ? 4 : 2); i++) this.K.ring(at[0] + dir*30, at[1] + 34, 80 + i * 70, th, { flat: 0.32, dur: 560, delay: i * 90, px: 3, from: 0.2, to: 1.8, depth: 40 });
+    if (big) { this.K.crack(at[0], at[1] + 38, at[0] + dir*420, at[1] + 44, th); this.K.crack(at[0], at[1] + 30, at[0] + dir*340, at[1] + 70, th); this.K.emit('water', 'drop', 'burst', at[0] + dir*20, at[1], 10, 3); }
     this.K.shake(260, 0.007);
-    tg.forEach((v, i) => this.sc.time.delayedCall(120 + i * 60, () => { if (ok(v)) { v.kick = { t: 0, dur: 0.35, px: 22 }; this.K.emit('water', 'drop', 'burst', v.c.x, v.c.y, 4, 3); } }));
+    tg.forEach((v, i) => this.sc.time.delayedCall(120 + i * 60, () => { if (ok(v)) { v.kick = { t: 0, dur: 0.35, px: 22*toward(at[0],v.c.x,dir) }; this.K.emit('water', 'drop', 'burst', v.c.x, v.c.y, 4, 3); } }));
   }
 
   // ---------- 서포터 ----------
@@ -227,21 +243,21 @@ export class UltFX {
   /** 연속 베기: 한 적을 다섯 번, 마지막은 X자 */
   fSlash({ fx, cv, tg, th, big }) {
     const v = tg[0] ?? this.sc.eViews.get(fx.eid); if (!ok(v)) return;
-    const n = fx.n ?? 5, x = v.c.x, y = v.c.y - 24;
-    if (cv) cv.lunge = { t: 0, dur: 0.5, reach: Math.max(20, v.c.x - cv.c.x - 90) };
+    const n = fx.n ?? 5, dir=toward(cv?.c.x ?? 0,v.c.x);
+    if (cv) cv.lunge = { t: 0, dur: 0.5, reach: dir*Math.min(88,Math.max(20,Math.abs(v.c.x-cv.c.x)-76)) };
     for (let i = 0; i < n; i++) {
       const last = i === n - 1;
       this.sc.time.delayedCall(i * 95, () => {
         if (!ok(v)) return;
-        const a = last ? -40 : [-28, 24, -12, 34][i % 4];
+        const x=v.c.x,y=v.c.y-24,a = dir*(last ? -40 : [-28, 24, -12, 34][i % 4]);
         this.slashMark(x + (i % 2 ? 8 : -8), y + (i % 3) * 6, a, th, last ? 190 : 130, 0, last ? 1.3 : 1);
-        if (last) this.slashMark(x, y, 40, th, 190, 40, 1.3);
+        if (last) this.slashMark(x, y, dir*40, th, 190, 40, 1.3);
         this.K.emit('moon', 'pix', 'pop', x, y, big ? 4 : 2, 3);
-        v.kick = { t: 0, dur: 0.1, px: 8 + i * 2 };
+        v.kick = { t: 0, dur: 0.1, px: dir*(8 + i * 2) };
         if (i % 2 === 0) this.sc.cameras.main.shake(60, 0.002);
       });
     }
-    this.sc.time.delayedCall(n * 95 + 40, () => { if (!ok(v)) return; this.K.star(x, y, 60, th); this.K.shake(160, 0.006); this.K.flash(th, 0.18); });
+    this.sc.time.delayedCall(n * 95 + 40, () => { if (!ok(v)) return; this.K.star(v.c.x, v.c.y-24, 60, th); this.K.shake(160, 0.006); this.K.flash(th, 0.18); });
   }
 
   /** 낙뢰: 하늘에서 번개가 서로 다른 적에게 */
@@ -259,20 +275,32 @@ export class UltFX {
     }));
   }
 
-  /** 관통 광선: 시전자에서 오른쪽 끝까지 한 줄을 꿰뚫음 */
-  fBeam({ fx, cv, at, tg, th, big }) {
-    const y = (tg[0] ?? cv)?.c.y ?? at[1], x0 = at[0] + 20, x1 = 1200;
-    this.K.draw(x0, y - 18, (g) => {
-      const L = x1 - x0; g.fillStyle(th.o, 1).fillRect(0, -30, L, 60);
-      g.fillStyle(th.c[2], 1).fillRect(0, -24, L, 48); g.fillStyle(th.c[1], 1).fillRect(0, -16, L, 32); g.fillStyle(th.c[0], 1).fillRect(0, -7, L, 14);
-      g.fillStyle(th.c[0], 1).fillCircle(0, 0, 40);
-    }, { scaleY: { from: 0.1, to: 1, duration: 140 }, alpha: { from: 1, to: 0 }, duration: 480, delay: 0, ease: 'Cubic.out' }, 1620);
-    this.K.star(x0, y - 18, 64, th, 360);
-    const xs = tg.map((v) => v.c.x);
-    for (const x of xs) { this.K.emit('fire', 'ember', 'burst', x, y - 18, big ? 6 : 3, 3); this.K.star(x, y - 20, 48, th, 280); }
-    if (big) for (let x = x0 + 60; x < x1; x += 110) this.K.emit('fire', 'ember', 'rise', x, y - 16, 2, 3);
-    this.K.shake(260, 0.006); this.K.flash(th, 0.2);
-    for (const v of tg) v.kick = { t: 0, dur: 0.18, px: 14 };
+  /** 관통 광선은 맞은 대상 쪽으로 발사한다. 양쪽에 대상이 있으면 나눠 쏜다. */
+  fBeam({ cv, at, tg, th, big }) {
+    const origin=at[0], y=at[1]-18;
+    const sides=new Set(tg.map(v=>toward(origin,v.c.x,facing(cv))));
+    if(!sides.size)sides.add(facing(cv));
+    for(const dir of sides){
+      const group=tg.filter(v=>toward(origin,v.c.x,facing(cv))===dir);
+      const x0=origin+dir*18;
+      const far=group.sort((a,b)=>dir*(b.c.x-a.c.x))[0];
+      const dx=dir*Math.max(96,Math.abs((far?.c.x??(x0+dir*240))-x0)+68);
+      const dy=(far?.c.y??at[1])-at[1], len=Math.hypot(dx,dy);
+      this.K.draw(x0,y,g=>{
+        g.setRotation(Math.atan2(dy,dx));
+        for(const [h,col] of [[23,th.o],[18,th.c[2]],[11,th.c[1]],[5,th.c[0]]])
+          g.fillStyle(col,1).fillRect(0,-h,len,h*2);
+        g.fillStyle(th.c[0],1).fillCircle(0,0,25);
+      },{scaleY:{from:.1,to:1,duration:140},alpha:{from:1,to:0},duration:480,ease:'Cubic.out'},1620);
+      this.K.star(x0,y,64,th,360);
+      for(const v of group){
+        const {x,y:Y}=v.c;
+        this.K.emit('fire','ember','burst',x,Y-18,big?6:3,3);
+        this.K.star(x,Y-18,48,th,280);
+        v.kick={t:0,dur:.18,px:dir*14};
+      }
+    }
+    this.K.shake(260,.006); this.K.flash(th,.2);
   }
 
   /** 여우불 회오리: 적 무리 한가운데 불꽃 회오리 */
@@ -291,7 +319,7 @@ export class UltFX {
       }
     }, onComplete: () => g.destroy() });
     this.K.emit(fx?.species === 'snake' ? 'water' : 'foxfire', 'wisp', 'rise', cx, cy, big ? 10 : 4, 3);
-    for (const v of tg) { v.kick = { t: 0, dur: 0.25, px: 8 }; this.K.emit('fire', 'ember', 'burst', v.c.x, v.c.y, 2, 3); }
+    for (const v of tg) { v.kick = { t: 0, dur: 0.25, px: 8*toward(cx,v.c.x) }; this.K.emit('fire', 'ember', 'burst', v.c.x, v.c.y, 2, 3); }
     this.K.shake(240, 0.005);
   }
 
@@ -340,8 +368,8 @@ export class UltFX {
       }
     }
     // 방패 벽
-    this.walls = this.walls.filter((w) => s.time < w.until + 0.2);
-    for (const w of this.walls) this.drawWall(t, w, now, s.time);
+    this.walls = this.walls.filter((w) => s.time < w.until);
+    for (const w of this.walls) this.drawWall(g, w, now, s.time);
     // 도발: 적 머리에 화난 표시 + 도발한 동물 발밑 붉은 고리
     if (this.taunt && s.time < this.taunt.until) {
       const left = this.taunt.until - s.time;
@@ -374,18 +402,9 @@ export class UltFX {
   }
 
   drawWall(g, w, now, tNow) {
-    const rise = Math.min(1, (now - w.born) / 320), left = w.until - tNow, fade = left < 0.6 ? Math.max(0, left / 0.6) : 1;
-    const ease = 1 - Math.pow(1 - rise, 3), H = (w.y1 - w.y0) * ease, y1 = w.y1, x = w.x;
-    const cols = [0xf6d56a, 0xe0a82e, 0xb97a1a];
-    for (let yy = 0, r = 0; yy < H; yy += 24, r++) {
-      const off = r % 2 ? 9 : 0, top = y1 - yy - 24;
-      g.fillStyle(0x2a1a08, fade).fillRect(x - 24 + off - 3, top - 3, 36 + 6, 24 + 6);
-      g.fillStyle(cols[r % 3], fade).fillRect(x - 24 + off, top, 36, 24);
-      g.fillStyle(0xfff2b0, fade * 0.9).fillRect(x - 24 + off + 3, top + 3, 12, 6);
-    }
-    const shim = (now / 4) % (w.y1 - w.y0 + 80);
-    g.fillStyle(0xffffff, 0.25 * fade).fillRect(x - 30, y1 - shim, 66, 10);
-    g.lineStyle(3, 0xffe9a0, 0.5 * fade).strokeRect(x - 30, y1 - H - 3, 66, H + 6);
+    const rise=Math.min(1,(now-w.born)/320);
+    const alpha=Math.min(1,(w.until-tNow)/.42);
+    for(const site of wallSites(this.sc))drawRampart(g,site,rise,alpha,now);
   }
 }
 

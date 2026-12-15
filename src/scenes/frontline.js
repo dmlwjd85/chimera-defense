@@ -60,10 +60,10 @@ export function footwork(v, body, base, dt, enabled) {
 
 // Re-aim only during approach. Track the other animal's feet, with a bounded
 // contribution from its rush, so two crossing lunges can't drag each other.
-export function pursuit(d,target,actor,guard=false) {
+export function pursuit(d,target,actor,guard=false,coverSide=1) {
   const gap = guard ? 52 : 76;
   const dir = Math.sign(target.c.x - actor.c.x) || (actor.uid?1:-1);
-  return Object.assign(d,{target,guard,gap:guard?-gap:dir*gap,dir,landed:false});
+  return Object.assign(d,{target,guard,coverSide,gap:guard?-coverSide*gap:dir*gap,dir,landed:false});
 }
 export function followDash(v,d,dt) {
   const t=d.target;

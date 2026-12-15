@@ -118,7 +118,7 @@ export class TeamPlay {
     let {x,y}=p;
     if(stun>0)return p;
     // Keep the take-off point stable for the whole run, including impact.
-    if(v.dash)return {...p,x:v.bx??x,y:v.by??y};
+    if(v.dash && !v.dashBack)return {...p,x:v.bx??x,y:v.by??y};
     const dir=enemy?-1:1;
     const k=t*1.72+(v.uid??v.eRef?.eid??1)*2.41;
     const target=this.targets.get(v)?.b;

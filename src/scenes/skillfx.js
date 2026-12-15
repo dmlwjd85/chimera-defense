@@ -1,3 +1,4 @@
+import { toward, wallSites } from './battleLine.js';
 // 신화급·키메라 스킬 이펙트(2026-11-27 선생님 "신화급 및 키메라들 스킬 이펙트 화려하게, 영물이랑 키메라가 활약하는 맛이 살게").
 // 기 모으기 → 발동(속성마다 다른 모양) → 타격(별 폭발·흔들림·섬광·잠깐 멈춤·큰 피해 숫자) 3단계.
 // 그림은 모두 여기서 코드로 찍는 도트(굵고 진한 외곽선, 밝은 색 — 손그림 동화 느낌). 외부 그림 없음.
@@ -350,17 +351,18 @@ export class SkillFX {
   }
   r_quake(p, { at, targets, allies }, th) {
     const s = p.scale, P = p.particles;
-    for (const [x, y] of targets.slice(0, 4)) { this.crack(at[0] + 30, at[1] + 30, x, y + 28, th); this.sc.time.delayedCall(p.travel - 60, () => this.emit(p.theme, 'rock', 'burst', x, y + 20, 3 * P, s)); }
-    this.emit(p.theme, 'pix', 'burst', at[0] + 20, at[1] + 26, 10 * P, s);
+    for (const [x, y] of targets.slice(0, 4)) { this.crack(at[0] + 30*toward(at[0],x), at[1] + 30, x, y + 28, th); this.sc.time.delayedCall(p.travel - 60, () => this.emit(p.theme, 'rock', 'burst', x, y + 20, 3 * P, s)); }
+    this.emit(p.theme, 'pix', 'burst', at[0] + 20*toward(at[0],targets[0]?.[0]), at[1] + 26, 10 * P, s);
     if (p.aura) { const ga = this.theme(p.aura); for (const [x, y] of (allies ?? []).slice(0, 6)) { this.dome(x, y - 20, 44, ga, 760); this.emit(p.aura, 'shard', 'rise', x, y, 3 * P, s); } }
   }
   r_stampede(p, { at, targets }, th) {
     const s = p.scale, P = p.particles, ys = (targets.length ? targets : [at]).slice(0, 3).map((t) => t[1]);
     ys.forEach((y, i) => {
-      this.draw(at[0], y + 18, (g) => { g.fillStyle(th.o, 1).fillRect(-6, -8, 120, 16); g.fillStyle(th.c[1], 1).fillRect(0, -4, 108, 8); g.fillStyle(th.c[0], 1).fillRect(60, -2, 48, 4); }, { x: 1150, alpha: { from: 1, to: 0 }, duration: p.travel + 160, delay: i * 50, ease: 'Quad.in' });
-      this.sc.time.delayedCall(i * 50 + 60, () => this.emit(p.theme, 'rock', 'burst', at[0] + 60, y + 26, 4 * P, s));
+      const dir=toward(at[0],targets[i]?.[0]);
+      this.draw(at[0], y + 18, (g) => { g.setScale(dir,1); g.fillStyle(th.o, 1).fillRect(-6, -8, 120, 16); g.fillStyle(th.c[1], 1).fillRect(0, -4, 108, 8); g.fillStyle(th.c[0], 1).fillRect(60, -2, 48, 4); }, { x: dir>0?1150:130, alpha: { from: 1, to: 0 }, duration: p.travel + 160, delay: i * 50, ease: 'Quad.in' });
+      this.sc.time.delayedCall(i * 50 + 60, () => this.emit(p.theme, 'rock', 'burst', at[0] + dir*60, y + 26, 4 * P, s));
     });
-    for (let i = 0; i < 4; i++) this.sc.time.delayedCall(i * 70, () => this.emit(p.theme, 'pix', 'rise', at[0] + 40 + i * 70, at[1] + 30, 4 * P, s));
+    for (let i = 0; i < 4; i++) this.sc.time.delayedCall(i * 70, () => this.emit(p.theme, 'pix', 'rise', at[0] + toward(at[0],targets[0]?.[0])*(40 + i * 70), at[1] + 30, 4 * P, s));
   }
   r_guardHeal(p, { at, allies }, th) {
     const s = p.scale, P = p.particles, A = (allies?.length ? allies : [at]).slice(0, p.count);
@@ -385,8 +387,8 @@ export class SkillFX {
   }
   r_roar(p, { at, targets }, th) {
     const s = p.scale, P = p.particles;
-    for (let i = 0; i < 3; i++) this.ring(at[0] + 20, at[1] - 10, 150 * p.ring, th, { flat: 0.75, dur: 420, delay: i * 90, px: s, depth: DEPTH });
-    if (p.theme === 'thunder') for (const [x, y] of targets.slice(0, p.count)) this.bolt(at[0] + 30, at[1] - 30, x, y - 20, th, s);
+    for (let i = 0; i < 3; i++) this.ring(at[0] + 20*toward(at[0],targets[0]?.[0]), at[1] - 10, 150 * p.ring, th, { flat: 0.75, dur: 420, delay: i * 90, px: s, depth: DEPTH });
+    if (p.theme === 'thunder') for (const [x, y] of targets.slice(0, p.count)) this.bolt(at[0] + 30*toward(at[0],x), at[1] - 30, x, y - 20, th, s);
     else this.home(p.theme, th.sprite, at, targets, 8 * P, p.travel, s, 20, 18);
   }
   r_wisps(p, { at, targets }, th) {
@@ -420,21 +422,20 @@ export class SkillFX {
   }
   r_howl(p, { at, targets }, th) {
     const s = p.scale;
-    for (let i = 0; i < 3; i++) this.ring(at[0] + 20, at[1] - 40, 120 * p.ring, th, { flat: 0.8, dur: 380, delay: i * 70, px: s, depth: DEPTH });
+    for (let i = 0; i < 3; i++) this.ring(at[0] + 20*toward(at[0],targets[0]?.[0]), at[1] - 40, 120 * p.ring, th, { flat: 0.8, dur: 380, delay: i * 70, px: s, depth: DEPTH });
     for (const [x, y] of targets.slice(0, p.count)) this.sc.time.delayedCall(p.travel - 40, () => this.claws(x, y - 30, th));
   }
   r_skybolt(p, { at, targets }, th) {
     const s = p.scale, P = p.particles, T = targets.length ? targets.slice(0, p.count) : [[at[0] + 200, at[1]]];
     T.forEach(([x, y], i) => this.sc.time.delayedCall(i * 40, () => { this.bolt(x + Phaser.Math.Between(-30, 30), 40, x, y - 10, th, s + 1); this.emit(p.theme, 'shard', 'burst', x, y, 5 * P, s); }));
   }
-  r_wall(p, { at, allies, targets }, th) {
-    const s = p.scale, P = p.particles, A = allies?.length ? allies : [at];
-    const wx = Math.max(...A.map((a) => a[0])) + 60, ys = A.map((a) => a[1]), y0 = Math.min(...ys) - 70, y1 = Math.max(...ys) + 40;
-    this.draw(wx, y0, (g) => {
-      const h = y1 - y0; for (let yy = 0; yy < h; yy += 22) { const off = (yy / 22) % 2 ? 6 : 0; g.fillStyle(th.o, 1).fillRect(-14 + off, yy - 2, 28, 22); g.fillStyle(th.c[1], 1).fillRect(-10 + off, yy + 1, 20, 16); g.fillStyle(th.c[0], 1).fillRect(-6 + off, yy + 3, 6, 6); }
-    }, { scaleY: { from: 0.1, to: 1 }, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Back.out' });
-    this.draw(wx + 20, (y0 + y1) / 2, (g) => { g.fillStyle(th.o, 1).fillRect(-6, -(y1 - y0) / 2, 18, y1 - y0); g.fillStyle(th.c[1], 0.9).fillRect(-2, -(y1 - y0) / 2 + 4, 10, y1 - y0 - 8); }, { x: (targets[0]?.[0] ?? wx + 300), alpha: { from: 1, to: 0 }, duration: p.travel + 120, ease: 'Quad.in' });
-    this.emit(p.theme, 'shard', 'rise', wx, (y0 + y1) / 2, 8 * P, s);
+  r_wall(p, ctx, th) {
+    if (!this.sc.ultfx) return this.r_slam(p,ctx,th);
+    this.sc.ultfx.startWall(.85);
+    for(const site of wallSites(this.sc)){
+      this.ring(site.x,site.y,52,th,{flat:.32,dur:420,px:3});
+      this.emit(p.theme,'shard','rise',site.x,site.y-20,8*p.particles,p.scale);
+    }
   }
   r_notes(p, { at, targets }, th) {
     const s = p.scale, P = p.particles;

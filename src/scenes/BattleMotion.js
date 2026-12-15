@@ -1,3 +1,4 @@
+import { facing } from './battleLine.js';
 import { climates, roleInk, signature } from './combatStyle.js';
 import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
 import { styleOf } from '../logic/gauntlet.js';
@@ -309,7 +310,7 @@ export class BattleMotion {
       }
       case 'guard': {
         if(!visible(f.b))break;
-        const b=f.b.c, dir=visible(f.a) ? (f.a.c.x<b.x?-1:1) : f.ink===roleInk.bruiser?1:-1, bx=b.x+dir*37, by=b.y-18;
+        const b=f.b.c, dir=facing(f.b), bx=b.x+dir*37, by=b.y-18;
         const k=clamp((dt-f.delay)/530), alpha=clamp((1-k)*2);
         if(visible(f.ally)) {
           const u=f.ally.c;
@@ -339,10 +340,10 @@ export class BattleMotion {
       }
       case 'blockPulse': {
         if(!visible(f.b))break;
-        const b=f.b.c, X=b.x+37, Y=b.y-17;
+        const b=f.b.c, dir=facing(f.b), X=b.x+dir*37, Y=b.y-17;
         shield(g,X,Y,35+14*Math.sin(p*PI),ink,a);
-        g.lineStyle(3,0xe6ffff,a).strokeEllipse(X+15,Y,24+28*p,76+70*p,18);
-        sparks(g,X+21,Y,ink,p,62,9);break;
+        g.lineStyle(3,0xe6ffff,a).strokeEllipse(X+dir*15,Y,24+28*p,76+70*p,18);
+        sparks(g,X+dir*21,Y,ink,p,62,9);break;
       }
       case 'shatter': {
         if(!visible(f.b))break;

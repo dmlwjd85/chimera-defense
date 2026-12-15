@@ -76,8 +76,11 @@ test('체력 장부: 센 덱 보스 앞 교전(적 회복·마법 포함)도 어
 test('흡혈: 우리 돌격형이 때린 만큼 회복이 장부에 drain으로 남고 체력과 맞음', () => {
   const st = runTo('forest-1', 3, 3, {});
   st.relics = [...(st.relics ?? []), 'vamp_fang'];
-  const fox = st.field.find((u) => u && u.speciesId === 'fox') ?? st.field.find((u) => u && !u.down);
-  Object.assign(fox, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, tactic: 'help' });
+  // 여우가 이미 합성됐을 수도 있다. 힘겨루기에 묶인 탱커를 바꾸면 일반 공격을 시험할 수 없다.
+  const fox = st.field.find(u => u && !u.down && !u.resting && (u.speciesId==='fox' || u.parts?.includes('fox')))
+    ?? st.field.find(u => u && !u.down && !u.resting && !st.clashes.some(c=>c.uid===u.uid));
+  assert.ok(fox);
+  Object.assign(fox, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, tactic: 'help', stance: 'deal', prefStance: 'deal', build: null });
   fox.stats = unitStats({ kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, traits: fox.traits ?? [] }, D); fox.maxHp = fox.stats.hp; fox.hp = fox.maxHp;
   // 체력을 깎아 회복할 틈을 줌
   let once = true;

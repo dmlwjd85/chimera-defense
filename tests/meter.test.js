@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { createGauntlet, tickGauntlet, tapShield, botRegroup, nextEncounter, botPick } from '../src/logic/gauntlet.js';
+import { needsFusion, forgeOptions } from '../src/logic/fusionForge.js';
+import { createGauntlet, tickGauntlet, tapShield, botRegroup, nextEncounter, botPick, forgeFusion } from '../src/logic/gauntlet.js';
 import { newMeter, meterAddRow, meterPull, meterEvent, meterMerge, meterRows, meterLeaders, meterTotals, meterLink } from '../src/logic/meter.js';
 
 const D = loadData();
@@ -15,7 +16,12 @@ function runTo(stage, enc, seed, opts) {
     while (st.phase === 'fight') { tickGauntlet(st, D, 0.5); st.events.length = 0; }
     if (st.phase !== 'regroup') break;
     if (st.offer && !st.offer.taken) botPick(st, D);
-    botRegroup(st, D); nextEncounter(st, D);
+    botRegroup(st, D);
+    if (needsFusion(st)) {
+      const plan = forgeOptions(st, D).find(p => p.ready);
+      assert.ok(plan && forgeFusion(st, D, plan.key).ok, '보스전 합성 준비');
+    }
+    assert.ok(nextEncounter(st, D).ok, '정비 후 다음 교전 진입');
   }
   return st;
 }
@@ -95,8 +101,9 @@ for (const [stage, enc, seed] of [['forest-1', 0, 3], ['forest-1', 4, 7], ['stag
 }
 
 test('미터: 보스 레이드 교전도 맞음(막기·끊기 포함)', () => {
-  const st = runTo('forest-1', 11, 5, {});
-  if (st.phase !== 'fight') return;   // 봇이 그 전에 졌으면 건너뜀
+  const st = runTo('forest-1', D.config.gauntlet.encountersBy['forest-1'] - 1, 5, {});
+  assert.equal(st.phase, 'fight');
+  assert.ok(st.enemies.some(e=>e.boss));
   const { m, hp0, recv, errs, act } = fight(st);
   assert.deepEqual(errs.slice(0, 3), []);
   for (const u of st.field.filter(Boolean)) if (hp0.has(u.uid)) assert.ok(Math.abs((m.units[u.uid]?.taken ?? 0) - (-(act.get(u.uid) ?? 0) + (recv.get(u.uid) ?? 0))) < 1e-6);

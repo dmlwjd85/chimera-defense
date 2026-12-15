@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { createGauntlet, tickGauntlet, tapShield, botRegroup, nextEncounter, botPick } from '../src/logic/gauntlet.js';
+import { needsFusion, forgeOptions } from '../src/logic/fusionForge.js';
+import { createGauntlet, tickGauntlet, tapShield, botRegroup, nextEncounter, botPick, forgeFusion } from '../src/logic/gauntlet.js';
 import { bestDeck } from '../src/logic/matchup.js';
 import { unitStats } from '../src/logic/stats.js';
 import { summaryRows } from '../src/scenes/clarity.js';
@@ -17,7 +18,12 @@ function runTo(stage, enc, seed, opts) {
     while (st.phase === 'fight') { tickGauntlet(st, D, 0.5); st.events.length = 0; }
     if (st.phase !== 'regroup') break;
     if (st.offer && !st.offer.taken) botPick(st, D);
-    botRegroup(st, D); nextEncounter(st, D);
+    botRegroup(st, D);
+    if (needsFusion(st)) {
+      const plan = forgeOptions(st, D).find(p => p.ready);
+      assert.ok(plan && forgeFusion(st, D, plan.key).ok, '보스전 합성 준비');
+    }
+    assert.ok(nextEncounter(st, D).ok, '정비 후 다음 교전 진입');
   }
   return st;
 }

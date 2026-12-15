@@ -114,7 +114,7 @@ export function gcfg(data) {
     //  달려들기 → 막아서기 또는 다리걸기(넘어짐) · 점프 → 발목잡기(끌려 떨어짐) · 날아들기 → 발목잡기만(반은 빠져나감)
     diveJump: ['fox', 'rabbit', 'monkey', 'frog', 'grasshopper'], diveFly: ['crow', 'eagle', 'bat', 'boss_bat', 'flying', 'ghost', 'wisp'],
     tripChance: 0.5, flyEscape: 0.5, tripStun: 1.1, tripHurt: 0.06,
-    hunters: ['tiger', 'wolf', 'monkey', 'eagle', 'fox'], interceptors: ['rabbit', 'bighorn', 'ant'], taunters: ['bear', 'bison'],
+    hunters: ['tiger', 'wolf', 'monkey', 'eagle', 'fox'], interceptors: ['rabbit', 'bighorn', 'ant'], taunters: ['bear', 'bison'], teamwork: true, tauntChance: .8, tauntImmunity: .2,
     enemyDivers: ['fast', 'ghost', 'bat', 'boss_bat'], phasers: ['ghost'], enemyGuards: ['skeleton', 'tough'],
     temper: { dive: { diveChance: 0.9, guard: 0.15 }, wall: { diveChance: 0.4, guard: 0.5 }, mixed: { diveChance: 0.65, guard: 0.3 }, lessonWall: { diveChance: 0, guard: 0.15 }, lessonDive: { diveChance: 1, guard: 0.3 } }, hardHeal: 15, clashHold: { on: false /* 2026-12-13 "힘싸움 돕는 기능 없애줘": 꾹 누르기 끔(필살기 줄은 저절로 참) */, rate: 0.2, pool: 6, charge: 0.22, idle: 0.05, push: 0.4, stun: 0.6, dmg: 1.2, auto: 4 }, lineGimmick: { brace: 10, beat: 30, gap: 1.15, gapSharp: 1.3 }, eliteChance: 0.35, eliteHp: 1.3, bossPhase2: true, stanceEvery: 2.5, stancePref: 0.45, stanceNative: 0.15, cheerHeal: 3, dodge: 0.25, ...(data.config.gauntlet ?? {}),
   };
@@ -693,6 +693,7 @@ export function startEncounter(state, data) {
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
+  state.teamwork = g.teamwork && !state.duel ? { callAt:0, aidAt:0 } : null;
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = g.clashHold?.on === false ? 0 : (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
@@ -901,6 +902,80 @@ export function tickGauntlet(state, data, dt) {
   for (let left = dt; left > 1e-9 && state.phase === 'fight'; left -= max) sub(state, data, Math.min(max, left), g);
 }
 
+// A rescue is earned by taking an actual hit. One enemy keeps its next
+// target through the wind-up, even when the attempt fails.
+export function rollTaunt(rng, chance = .8, immunity = .2) {
+  if (rng() < immunity) return 'immune';
+  return rng() < chance ? 'success' : 'miss';
+}
+function callGuard(s, g, e, victim, covering = null) {
+  const team = s.teamwork;
+  if (!team || team.aid || s.time < team.callAt || !aliveE(e) || !aliveU(victim)
+      || styleOf(victim) === 'bruiser' || clashOfE(s,e.eid) || e.chase) return;
+  const guards = fighters(s).filter(x => styleOf(x) === 'bruiser' && !(x.stunLeft > 0)
+    && (x.protectAt ?? -99) + g.protectCd <= s.time);
+  const tank = covering ?? guards.find(x => tacticOf(x,g) === 'guard') ?? guards[0];
+  if (!tank) return;
+  tank.protectAt = s.time;
+  team.callAt = s.time + 5;
+  e.chase = { uid:tank.uid, victim:victim.uid, at:s.time+.85, until:s.time+5 };
+  s.events.push({type:'helpCall', uid:tank.uid, for:victim.uid, eid:e.eid});
+}
+function tickTeamwork(s,g) {
+  const team = s.teamwork;
+  if (!team) return;
+  const us = fighters(s);
+  const available = (id,style) => us.find(u => u.uid===id && styleOf(u)===style && !(u.stunLeft>0));
+  for (const e of s.enemies) {
+    const p = e.chase;
+    if (!p) continue;
+    const guard = us.find(u=>u.uid===p.uid && styleOf(u)==='bruiser' && (p.result || !(u.stunLeft>0)));
+    if (!aliveE(e) || isAway(e) || s.time>=p.until || !guard || (p.result!=='success' && !us.some(x=>x.uid===p.victim))) {
+      e.chase = null; continue;
+    }
+    if (!p.result && s.time>=p.at) {
+      const immune = rule(s,'noTaunt') || e.boss || g.phasers.includes(e.id);
+      p.result = rollTaunt(s.rng, guard.stats.tauntChance ?? g.tauntChance, immune ? 1 : e.tauntImmunity ?? g.tauntImmunity);
+      if (p.result==='success') {
+        e.deepT=0; e.deepUid=null; e.diveMark=null;
+        dstat(s,'taunt');
+      }
+      s.events.push({type:'tauntRoll', uid:p.uid, for:p.victim, eid:e.eid, result:p.result});
+    }
+  }
+  const job = team.aid;
+  if (job) {
+    const a = available(job.from,'support');
+    // The patient can still receive care while stunned or knocked back.
+    const b = us.find(u=>u.uid===job.to && styleOf(u)==='bruiser');
+    if (!a || !b) { team.aid=null; return; }
+    if (s.time < job.at) return;
+    team.aid = null;
+    const amt = healA(s,b,b.maxHp*.06,a,'응급처치');
+    s.events.push({type:'firstAid', uid:a.uid, to:b.uid, amt});
+    team.song = {uid:a.uid, at:s.time+.8};
+    return;
+  }
+  if (team.song && s.time>=team.song.at) {
+    const a = available(team.song.uid,'support');
+    team.song = null;
+    if (a) {
+      s.allyBuffs.push({stat:'dmg', percent:5, left:2.5});
+      aid(s,'buff',a,us,{stat:'dmg',dur:2.5,song:true});
+    }
+  }
+  if (s.time < team.aidAt || s.enemies.some(e=>e.chase && s.time<e.chase.at+.75) || s.encTime < g.charge+1 || !s.enemies.some(aliveE)) return;
+  const tank = lowest(us.filter(u=>styleOf(u)==='bruiser' && u.hp < u.maxHp*.97 && !(u.stunLeft>0)));
+  const medic = tank && us.find(u=>styleOf(u)==='support' && !(u.stunLeft>0) && !(u.pinUntil>s.time));
+  if (!medic) return;
+  const dealer = us.find(u=>['skirm','ranged'].includes(styleOf(u)) && !(u.stunLeft>0));
+  team.aidAt = s.time+10;
+  const threat = s.enemies.find(e=>aliveE(e) && e.chase?.uid===tank.uid)
+    ?? findE(s,clashOfU(s,tank.uid)?.eid);
+  team.aid = {from:medic.uid,to:tank.uid,at:s.time+1.14,dealer:dealer?.uid,threat:threat?.eid};
+  s.events.push({type:'medicCall',uid:tank.uid,medic:medic.uid,dealer:dealer?.uid});
+}
+
 function sub(state, data, d, g) {
   state.curSeq = null;
   state.time += d; state.encTime += d; state.actGap -= d;
@@ -910,6 +985,7 @@ function sub(state, data, d, g) {
     state.events.push({ type: 'collide', pairs: state.clashes.map((c) => ({ uid: c.uid, eid: c.eid })) });
     { const op = eco(state, data, 'openPush') ?? 0; if (op) for (const c of state.clashes) c.push = Math.min(0.95, c.push + op / 100); }
   }
+  tickTeamwork(state,g);
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
   if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
@@ -1002,7 +1078,7 @@ function sub(state, data, d, g) {
   }
   if (state.tLevel > 0) for (const e of state.enemies) {
     if (state.time - state.diveAt.e < (state.lesson === 'dive' || rule(state, 'swarm') ? 2.5 : g.diveGap)) break;
-    if (!aliveE(e) || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
+    if (!aliveE(e) || e.chase || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
     if (state.rng() > (state.temper?.diveChance ?? 0.65)) { e.diveMark = { skip: true }; state.diveAt.e = state.time - g.diveGap / 2; continue; }
     const back = fighters(state).filter(isBack);
     if (!back.length) continue;
@@ -1011,7 +1087,11 @@ function sub(state, data, d, g) {
   }
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
   if (state.actGap <= 0) {
-    const ready = [...fighters(state).filter((u) => u.gauge >= 1 && !(u.stunLeft > 0)).map((u) => ({ u })), ...state.enemies.filter((e) => aliveE(e) && e.gauge >= 1 && !(e.stunLeft > 0)).map((e) => ({ e }))];
+    const ready = [
+      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...state.enemies.filter(e => aliveE(e) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+        && e.gauge >= 1 && !(e.stunLeft > 0)).map(e => ({ e })),
+    ];
     if (ready.length) {
       const r = ready[Math.floor(state.rng() * ready.length)];
       inSeq(state, () => { if (r.u) unitAct(state, data, r.u, g); else enemyAct(state, data, r.e, g); });
@@ -1421,6 +1501,11 @@ export function recommendReward(state, data) {
 export function canSlip(u, g, state = null, data = null) { if (state && data && styleOf(u) === 'skirm' && eco(state, data, 'slipAll')) return true; return !!u.stats.flyer || u.stage === 'spirit' || u.kind === 'chimera' || (g.slippery.includes(u.speciesId) && u.stage !== 'young'); }
 const eCap = (e, g) => (e.boss ? g.enemyCap.boss : g.enemyCap.bruiser);
 /** 붙잡기: 남는 정원이 있는 탱커가 같은 라인(없으면 가까운 라인)의 날쌘 딜러에게 붙음 → 그 딜러는 후열을 못 노리고 탱커와 싸움 */
+function openingRaid(state,e) {
+  return state.teamwork && !state.endless && state.enc===0 && state.stage.id==='forest-1'
+    && !state.teamwork.opened && !e.boss && e.attack>0 && fighters(state).some(isBack)
+    && fighters(state).some(u=>styleOf(u)==='bruiser');
+}
 function updatePins(state, g) {
   for (const x of [...state.field, ...state.enemies]) if (x.pinUntil && x.pinUntil <= state.time) { x.pinUntil = 0; x.pinnedBy = null; }
   // 우리 탱커 → 적 딜러
@@ -1429,7 +1514,7 @@ function updatePins(state, g) {
   // 이미 붙어 있으면 그대로(탱커가 쓰러지거나 기절할 때까지)
   for (const e of state.enemies) if (aliveE(e) && e.pinnedBy != null) { if (uLoad.has(e.pinnedBy) && !clashOfE(state, e.eid)) uLoad.set(e.pinnedBy, uLoad.get(e.pinnedBy) + 1); else e.pinnedBy = null; }
   for (const e of state.enemies) {
-    if (e.pinnedBy != null) continue;
+    if (e.pinnedBy != null || e.chase || openingRaid(state,e)) continue;
     if (!aliveE(e) || !(e.style === 'skirm' || g.enemyDivers.includes(e.id)) || clashOfE(state, e.eid)) { e.pinnedBy = null; continue; }
     const slip = g.eSlippery.includes(e.id) || e.boss;
     const t = slip ? null : uWalls.filter((u) => uLoad.get(u.uid) < clashCap(u)).sort((a, b) => laneDist(a.seat, e.seat) - laneDist(b.seat, e.seat))[0];
@@ -1594,6 +1679,11 @@ function pickUnitTarget(state, u) {
   if (u.pinnedBy != null) { const e = findE(state, u.pinnedBy); if (aliveE(e) && !isAway(e)) return e; }
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
   { const cm = commandTarget(state); if (cm && (st !== 'bruiser' || !clashOfU(state, u.uid)) && (!cm.flying || u.stats.canHitFlying || u.stats.range > 1)) return cm; }
+  const cover = state.teamwork?.aid;
+  if (cover?.dealer === u.uid && cover.threat != null) {
+    const threat = es.find(e=>e.eid===cover.threat);
+    if (threat && (!threat.flying || u.stats.canHitFlying || u.stats.range>1)) return threat;
+  }
   { const deep = es.filter((e) => (e.deepT ?? 0) > state.time); if (deep.length && st !== 'bruiser' && state.rng() < 0.6) return deep[0]; }
   if (st === 'bruiser') {
     const c = clashOfU(state, u.uid); const e = c && findE(state, c.eid); if (e && aliveE(e)) return e;
@@ -1636,8 +1726,19 @@ function pickUnitTarget(state, u) {
 
 function pickEnemyTarget(state, e, g) {
   const us = fighters(state);
+  if (e.chase?.result) {
+    const target = us.find(u=>u.uid===(e.chase.result==='success'?e.chase.uid:e.chase.victim));
+    e.chase=null;
+    if (target) return target;
+  }
   if (!us.length) return null;
   { const c = clashOfE(state, e.eid); const u = c && findU(state, c.uid); if (u && aliveU(u)) return u; }
+  // Let the first free attacker threaten the starter back line once.
+  if (openingRaid(state,e) && !e.pinnedBy) {
+    state.teamwork.opened=true;
+    const back=us.find(u=>styleOf(u)==='support') ?? us.find(isBack);
+    if (back) return back;
+  }
   if (e.diveMark?.uid != null) { const u = findU(state, e.diveMark.uid); if (aliveU(u)) return u; }
   if (e.pinnedBy != null) { const u = findU(state, e.pinnedBy); if (aliveU(u)) return u; }
   if (state.focusUntil && state.time > state.focusUntil) { state.focus = null; state.focusUntil = 0; }
@@ -1980,6 +2081,7 @@ function enemyAct(state, data, e, g) {
     }
     return;
   }
+  const chasing = e.chase?.result;
   const t = pickEnemyTarget(state, e, g);
   e.gauge = 0;
   if (!t) return;
@@ -2005,7 +2107,7 @@ function enemyAct(state, data, e, g) {
     if (findEffect(t, 'counter') && aliveE(e)) { const a = hurtEnemy(state, data, e, effDamage(t) * (g.counterDmg ?? 1.2), t, false, { cause: '반격' }); state.events.push({ type: 'sig', uid: t.uid, name: '반격!', eids: [e.eid], kind: 'counter', dmg: Math.round(a) }); }
     return;
   }
-  // 돌파 막기(우리 후열이 노려질 때): ① 요격(요격 작전 딜러) ② 도발(곰·들소 지키기 — 힘싸움을 안 놓음) ③ 지키기(브루저가 빠져서 막음 → 그 힘싸움은 공짜로 밀림)
+  // 돌파 막기(우리 후열이 노려질 때): ① 요격(요격 작전 딜러) ② 도발(탱커 지키기 — 힘싸움을 안 놓음) ③ 지키기(브루저가 빠져서 막음 → 그 힘싸움은 공짜로 밀림)
   //  넋(벽 통과)은 지키기·도발을 무시. 아무도 안 막으면 '뚫렸다'
   // 예고 없이 근접 적이 후열을 치러 와도 똑같이 막기 판정(연출 '뚫렸다'는 예고된 돌파만)
   const marked = !!(e.diveMark && !e.diveMark.skip);
@@ -2016,7 +2118,7 @@ function enemyAct(state, data, e, g) {
   if (openU) { flankHit(state, data, 'u', e, laneOf(e.seat)); if (!aliveE(e)) return; }
   const freeRun = openU && state.rng() < (g.lineup?.openRun ?? 0);
   if (freeRun) state.events.push({ type: 'openRun', side: 'e', eid: e.eid });
-  if (dove && isBack(t) && !freeRun) {
+  if (!chasing && dove && isBack(t) && !freeRun) {
     const ready = (x) => aliveU(x) && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && x !== t;
     // 잡아채기(먼저): 덫 마법이 깔려 있거나, 개구리 혀·원숭이 꼬리·개미 떼가 준비돼 있으면
     if (marked && (state.snareT ?? 0) > state.time) { const c0 = fighters(state).find((x) => x !== t) ?? t; snatchU(state, data, c0, e, 'snare'); return; }
@@ -2034,7 +2136,8 @@ function enemyAct(state, data, e, g) {
     const phase = g.phasers.includes(e.id);
     // 지키기 작전 브루저 + (기본) 힘싸움을 크게 이기고 있는 버티기 브루저도 가끔 손을 뻗음
     const guards = fighters(state).filter((x) => styleOf(x) === 'bruiser' && ready(x) && (tacticOf(x, g) === 'guard' || isBraceU(state, x) || ((clashOfU(state, x.uid)?.push ?? 0) > g.holdGuardPush && state.rng() < g.holdGuardChance)));   // 받침은 늘 뒤를 막음
-    const taunt = !phase && !e.boss && !rule(state, 'noTaunt') && guards.find((x) => (x.kind === 'chimera' ? x.parts ?? [] : [x.speciesId]).some((id) => g.taunters.includes(id)));
+    const taunt = !phase && !e.boss && !rule(state, 'noTaunt') && !state.teamwork && guards.find((x) =>
+      (x.kind === 'chimera' ? x.parts ?? [] : [x.speciesId]).some((id) => g.taunters.includes(id)));
     const guard = !phase && (taunt || guards[0]);
     const emv = diveMove(e, g), esk = guard ? (taunt ? 'block' : stopKind(state, emv, g)) : null;
     if (guard && esk) {
@@ -2044,6 +2147,8 @@ function enemyAct(state, data, e, g) {
       let fallDmg = 0;
       if (esk !== 'block' && aliveE(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? 0.4 : g.tripStun); e.gauge = 0; fallDmg = Math.round(hurtEnemy(state, data, e, e.maxHp * g.tripHurt, guard, false, { cause: 'trip' })); }
       state.events.push({ type: 'guard', uid: guard.uid, for: t.uid, eid: e.eid, dmg: Math.round(a), taunt: !!taunt, kind: esk, mv: emv, fallDmg });
+      if (state.teamwork && aliveU(guard) && aliveE(e) && state.time>=state.teamwork.callAt)
+        callGuard(state,g,e,t,guard);
       dstat(state, taunt ? 'taunt' : 'guard'); say(state, `${guard.stats.name} ${taunt ? '도발' : '막았다'}!`);
       return;
     }
@@ -2069,7 +2174,8 @@ function enemyAct(state, data, e, g) {
       state.events.push({ type: 'echeer', eid: e.eid, to: to.eid });
     }
   }
-  state.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: Math.round(lostA), melee: !e.ranged, boss: e.boss, clash: !!clash, style: e.style, cheer, back, eff });
+  state.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: Math.round(lostA), pulled: chasing==='success', melee: !e.ranged, boss: e.boss, clash: !!clash, style: e.style, cheer, back, eff });
+  if (!chasing && lostA>0 && e.attack>0) callGuard(state,g,e,t);
   if (e.boss) say(state, `${e.name} → ${t.stats.name} ${Math.round(lostA)}`);
 }
 

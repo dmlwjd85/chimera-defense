@@ -1,0 +1,250 @@
+import { style } from './ui.js';
+
+const gold=0xffd669, blue=0x7deaff, green=0x76ffc1, red=0xff7381;
+const alive=v=>v?.c?.scene && v.c.visible && !v.dying && !v.onBench && v.c.alpha>.3;
+const bound=(x,l,h)=>Math.max(l,Math.min(h,x));
+
+// Use the combat clock so that pauses, cut-ins and speed changes keep calls,
+// target changes and the response in the same order. No combat RNG here.
+export class TeamPlay {
+  constructor(scene) {
+    this.sc=scene;
+    this.ink=scene.add.graphics().setDepth(1460);
+    this.badges=new Map();
+    this.calls=[];
+    this.reset();
+  }
+  get now(){return this.sc.state.time;}
+  reset(){
+    this.ink.clear();
+    for(const o of this.badges.values())o.destroy();
+    this.badges.clear();
+    for(const c of this.calls)c.label.destroy();
+    this.calls=[];
+    this.rescue=this.care=this.song=this.visit=null;
+    this.targets=new Map();
+  }
+  mark(a,b,color=red,seconds=2.6){
+    if(a&&b)this.targets.set(a,{b,color,until:this.now+seconds});
+  }
+  speak(v,line,color,delay=0,duration=.67){
+    if(!v)return;
+    const label=this.sc.add.text(0,0,line,style(21,'#0c1d36',{fontStyle:'bold'}))
+      .setOrigin(.5).setDepth(1462).setVisible(false);
+    this.calls.push({v,label,color,start:this.now+delay,end:this.now+delay+duration});
+  }
+  event(ev){
+    const sc=this.sc, u=id=>sc.uViews.get(id), a=u(ev.uid), b=sc.eViews.get(ev.eid);
+    switch(ev.type){
+      case 'act':
+        if(ev.side==='u')this.mark(a,b);
+        else this.mark(b,a,ev.pulled?gold:red);
+        break;
+      case 'diveMark':
+        if(ev.side==='e')this.mark(sc.eViews.get(ev.from),u(ev.to));
+        else this.mark(u(ev.from),sc.eViews.get(ev.to));
+        break;
+      case 'helpCall': {
+        const victim=u(ev.for);
+        if(!a||!b||!victim)break;
+        this.rescue={tank:a,enemy:b,victim,at:this.now,until:this.now+2.45};
+        this.mark(b,victim);
+        this.speak(victim,'도와줘!',green,.15,.64);
+        this.speak(a,'지켜줄게!',blue,.34,.5);
+        break;
+      }
+      case 'tauntRoll': {
+        const ok=ev.result==='success';
+        if(this.rescue?.enemy===b)Object.assign(this.rescue,{roll:this.now,ok});
+        this.speak(a,'나를 봐!',gold,0,.74);
+        this.speak(b,ok?'도발 성공':ev.result==='immune'?'도발 면역':'도발 실패',ok?gold:red,.09,.63);
+        this.mark(b,ok?a:u(ev.for),ok?gold:red);
+        if(a){
+          sc.fx.ring(a.c.x,a.c.y+25,gold,1.65,520);
+          if(ok&&b)sc.motionFX.protect(b,a,u(ev.for));
+        }
+        break;
+      }
+      case 'guard': case 'peel':
+        this.mark(b,a,ev.taunt?gold:blue);
+        this.speak(a,ev.taunt?'나를 봐!':'내 뒤로!',ev.taunt?gold:blue,0,.4);
+        break;
+      case 'medicCall': {
+        const medic=u(ev.medic);
+        if(!medic||!a)break;
+        this.care={medic,tank:a,dealer:u(ev.dealer),at:this.now,until:this.now+1.57};
+        this.speak(a,'치료 부탁해!',blue);
+        this.speak(medic,'지금 갈게!',green,.38,.66);
+        this.speak(u(ev.dealer),'내가 맡을게!',gold,.84,.6);
+        this.mark(medic,a,green,1.59);
+        break;
+      }
+      case 'firstAid': {
+        const tank=u(ev.to);
+        this.speak(a,'응급처치!',green,0,.5);
+        this.speak(tank,'고마워!',blue,.48,.54);
+        if(a)sc.aidCast(a,green);
+        if(tank&&ev.amt>0)sc.healFx(tank,ev.amt);
+        break;
+      }
+      case 'aid':
+        if(ev.song||ev.kind==='buff'||ev.kind==='haste')this.music(u(ev.from),ev.to.map(u).filter(Boolean));
+        break;
+      case 'sig':
+        if(ev.kind==='buff')this.music(a,[]);
+        break;
+    }
+  }
+  visitAlly(medic,tank,land){
+    if(!alive(medic)||!alive(tank)||medic===tank||this.care||this.visit||this.rescue?.victim===medic)return false;
+    const gap=Math.hypot(tank.c.x-medic.c.x,tank.c.y-medic.c.y);
+    const at=this.now-.27,travel=bound(gap/700,.23,.72);
+    this.visit={medic,tank,at,land,arrival:this.now+travel,until:this.now+travel+.25};
+    this.mark(medic,tank,green,travel+.25);
+    return true;
+  }
+  music(v,allies){
+    if(!v||this.song?.until>this.now)return;
+    this.song={v,allies,at:this.now,until:this.now+1.08};
+    this.speak(v,'다 같이 힘내!',gold,.21,.78);
+    this.sc.fx.burst('note',v.c.x,v.c.y-65,5,gold);
+  }
+  // Adjust destinations rather than seats, so the normal acceleration,
+  // contact reactions, hit areas and camera all follow the same feet.
+  home(v,p,enemy,locked,bounds) {
+    const s=this.sc.state,t=this.now,r=this.rescue,h=this.care??this.visit;
+    v.teamFace=0;v.teamRun=false;
+    if(s.charging||v.sortie||v.dive||v.dragging||v.dying)return p;
+    let {x,y}=p;
+    if(!locked&&!v.dash&&!v.drive&&!v.lunge){
+      const k=t*2.25+(v.uid??v.eRef?.eid??1)*2.41;
+      x+=(enemy?1:-1)*24+Math.sin(k)*24;
+      y+=Math.sin(k*.63)*11;
+    }
+    if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
+      const fleeing=r.roll==null||!r.ok;
+      if(v===r.victim&&fleeing){
+        x-=86;y+=y>415?-26:26;v.teamFace=t-r.at<.72?-1:1;v.teamRun=true;
+      }
+      if(v===r.enemy&&!v.dash){
+        const dst=fleeing?r.victim:r.tank;
+        x=dst.c.x+(fleeing?80:-82);y=dst.c.y+4;
+        v.teamFace=fleeing?-1:1;v.teamRun=true;
+      }
+      if(v===r.tank&&t-r.at>.4&&(!r.roll||t-r.roll<.74)){
+        v.teamFace=-1;
+        if(!locked)x=Math.max(x-62,r.victim.c.x+188);
+      }
+    }
+    if(this.care && v===this.care.dealer && !locked && !v.dash){
+      y+=y<415?-48:48;
+      x-=25;
+    }
+    if(h&&v===h.medic&&t>h.at+.27&&t<h.until&&alive(h.tank)){
+      x=h.tank.c.x-83;y=h.tank.c.y+8;v.teamFace=1;v.teamRun=true;
+    }
+    if(this.song?.v===v&&t<this.song.until){
+      const a=(t-this.song.at)*Math.PI*5;
+      x+=Math.sin(a)*26;y-=Math.abs(Math.sin(a))*19;
+    }
+    return {...p,x:bound(x,80,1200),y:bound(y,bounds.min-9,bounds.max)};
+  }
+  dance(v,body){
+    if(this.song?.v!==v||this.now>=this.song.until)return;
+    const a=(this.now-this.song.at)*Math.PI*5;
+    body.angle+=Math.sin(a)*15;body.y-=Math.abs(Math.sin(a))*10;
+  }
+  update(){
+    const sc=this.sc,t=this.now,g=this.ink.clear();
+    if(sc.state.phase!=='fight'){if(this.calls.length||this.targets.size||this.song||this.visit||this.care||this.rescue)this.reset();return;}
+    const r=this.rescue;
+    if(r && (t>=r.until||!alive(r.enemy)||!alive(r.victim)||!alive(r.tank)))this.rescue=null;
+    if(this.rescue){
+      const a=r.enemy.c,b=(r.ok?r.tank:r.victim).c,color=r.ok?gold:red;
+      const d=Math.hypot(b.x-a.x,b.y-a.y);
+      g.lineStyle(3,color,.92).strokeEllipse(b.x,b.y+32,104,26);
+      for(let f=(t*110)%22+20;f<d-36;f+=22){
+        const x=a.x+(b.x-a.x)*f/d,y=a.y+32+(b.y-a.y)*f/d;
+        g.lineBetween(x,y,x+9*(b.x-a.x)/d,y+9*(b.y-a.y)/d);
+      }
+    }
+    const visit=this.visit;
+    if(visit){
+      if(t>=visit.arrival&&visit.land){
+        if(alive(visit.tank))visit.land();
+        visit.land=null;
+      }
+      if(t>=visit.until)this.visit=null;
+    }
+    const h=this.care;
+    if(h&&t>=h.until)this.care=null;
+    if(this.care&&t-h.at>1.05&&alive(h.tank)&&alive(h.medic)&&sc.state.teamwork?.song){
+      const {x,y}=h.tank.c;
+      g.lineStyle(3,green,.9).strokeEllipse(x,y+32,109,28);
+      for(let i=0;i<5;i++){
+        const X=x-44+i*22,Y=y+14-((t*138+23*i)%102);
+        g.lineBetween(X-5,Y,X+5,Y).lineBetween(X,Y-5,X,Y+5);
+      }
+    }
+    const song=this.song;
+    if(song&&t>=song.until)this.song=null;
+    if(this.song&&alive(song.v)){
+      const {x,y}=song.v.c;
+      for(let i=0;i<4;i++){
+        const k=((t-song.at)*1.8+i*.25)%1,X=x+(i%2?-1:1)*(40+45*k),Y=y-24-k*80;
+        g.fillStyle(gold,1-k*.65).fillEllipse(X,Y,13,9);
+        g.lineStyle(3,gold,1-k*.65).lineBetween(X+5,Y,X+5,Y-17).lineBetween(X+5,Y-17,X+14,Y-12);
+      }
+      for(const q of song.allies)if(alive(q))g.lineStyle(2,gold,.8).strokeEllipse(q.c.x,q.c.y+32,94,23);
+    }
+    this.labels();
+  }
+  labels(){
+    const t=this.now, ink=this.ink, occupied=[];
+    this.calls=this.calls.filter(c=>{
+      if(c.end>t&&alive(c.v))return true;
+      c.label.destroy();return false;
+    });
+
+    for(const c of this.calls){
+      if(t<c.start)continue;
+      const v=c.v,w=c.label.width+26,x=bound(v.c.x,w/2+12,1268-w/2);
+      let y=Math.max(137,v.c.y-86*v.c.scaleY-52);
+      for(const r of occupied)if(Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<48)y=r.y-49;
+      y=Math.max(92,y);
+      occupied.push({x,y,w,h:23});
+      ink.fillStyle(0x0a1428,.97).fillRoundedRect(x-w/2-3,y-23,w+6,46,13);
+      ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,v.c.x,y+30);
+      c.label.setPosition(x,y).setVisible(true);
+    }
+    for(const [v,mark] of this.targets){
+      const q=mark.b,sprite=q.rig?.view?.sprite;
+      let icon=this.badges.get(v);
+      if(mark.until<t||!alive(v)||!alive(q)){
+        icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
+      }
+      const color=mark.color;
+      let x=v.c.x,y=v.c.y-86*v.c.scaleY;
+      for(let j=0;j<4;j++){
+        const conflict=occupied.find(r=>Math.abs(x-r.x)<r.w/2+29&&Math.abs(y-r.y)<r.h+18);
+        if(!conflict)break;
+        x=conflict.x+(x<conflict.x?-1:1)*(conflict.w/2+31);
+      }
+      x=bound(x,40,1240);y=Math.max(85,y);
+      occupied.push({x,y,w:54,h:15});
+      if(Math.abs(x-v.c.x)>8)ink.lineStyle(2,color,.85).lineBetween(x,y+12,v.c.x,y+24);
+      ink.fillStyle(0x091427,.96).fillRoundedRect(x-27,y-15,54,30,14);
+      ink.lineStyle(2,color).strokeRoundedRect(x-27,y-15,54,30,14);
+      if(color===red||color===gold)ink.strokeCircle(x-14,y,5);
+      ink.lineBetween(x-21,y,x-7,y).lineBetween(x-14,y-7,x-14,y+7);
+      if(sprite?.texture){
+        if(!icon){icon=this.sc.add.image(0,0,sprite.texture.key).setDepth(1461);this.badges.set(v,icon);}
+        icon.setTexture(sprite.texture.key,sprite.frame.name).setPosition(x+9,y).setVisible(true);
+        icon.setScale(26/Math.max(1,icon.width,icon.height));
+      }else{
+        icon?.setVisible(false);
+        ink.fillStyle(color).fillCircle(x+10,y,6);
+      }
+    }
+  }
+}

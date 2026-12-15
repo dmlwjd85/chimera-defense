@@ -2,6 +2,7 @@
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
+import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion } from './fusionForge.js';
 import { arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
@@ -723,6 +724,7 @@ export function startEncounter(state, data) {
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginLinks(state);
+  beginWard(state);
   state.charging = g.charge > 0;
   pairUp(state, g);
   state.hadTank = { u: fighters(state).some((u) => styleOf(u) === 'bruiser'), e: state.enemies.some((e) => aliveE(e) && e.style === 'bruiser') };
@@ -1717,6 +1719,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (who && who.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적(독·불도)
   let a = amount * (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1) * (state.collapse?.e ? 1 + gcfg(data).collapseTaken / 100 : 1) * (e.suppressed ? 1 + (gcfg(data).supTaken + (eco(state, data, 'supPlus') ?? 0)) / 100 : 1) * ((e.deepT ?? 0) > state.time ? 1 + gcfg(data).deepTaken / 100 : 1);
+  if (state.ward?.eid===e.eid && state.ward.left>0) a *= .45;
   if (e.raid) a *= raidHitMult(state, e, src);   // 보호막·껍질·숨기(raid.js)
   // 보호막(보스 보호막 ×0.3, 방패 정예 ×0.65)이 막은 양: 장부에 따로(화면 파란 '막음')
   const shK = (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1);
@@ -1793,6 +1796,7 @@ function unitAct(state, data, u, g) {
   u.gauge = 0;
   if (!t) return;
   if (u.kind === 'weak' && slimeSwallow(state, data, u, t)) return;   // 꿀꺽: 약해진 적을 통째로 삼킴(보스 빼고)
+  strikeWard(state,u);
   const move = pickMoveG(state, u, t, cfg);
   const melee = u.stats.range <= 1;
   const st = styleOf(u);
@@ -2384,6 +2388,7 @@ function endEncounter(state, data, win) {
     return;
   }
   if (win) {
+    trainFusions(state);
     state.wins += 1;
     state.gold += g.goldWin + g.goldPerEnc * state.enc + (eco(state, data, 'goldWin') ?? 0);
     state.events.push({ type: 'encWin', enc: state.enc, boss: spec.boss });
@@ -3017,6 +3022,7 @@ export function nextEncounter(state, data) {
   if (state.phase !== 'regroup') return fail('notRegroup');
   if (!fighters(state).length && !unitsIn(state).some(Boolean)) return fail('empty');
   if (!unitsIn(state).some(Boolean)) return fail('empty');
+  if (needsFusion(state)) return fail('fusionRequired');
   state.offer = null; state.relicOffer = null; state.prelude = false;
   startEncounter(state, data);
   return { ok: true };
@@ -3157,7 +3163,11 @@ export function autoRun(state, data, pick = null) {
     if (state.offer && !state.offer.taken) (pick ?? botPick)(state, data);
     botRegroup(state, data);
     if (state.botSeat) botArrange(state, data, state.botSeat);   // 시험용 자리 방식(2026-12-04): auto 추천 · smart 진형 맞수 · random 아무렇게
-    nextEncounter(state, data);
+    if (!pick && needsFusion(state)) {
+      const plan=forgeOptions(state,data).find(x=>x.ready);
+      if(plan) forgeFusion(state,data,plan.key);
+    }
+    if (!nextEncounter(state, data).ok) break;
   }
   return state;
 }
@@ -3197,3 +3207,56 @@ export function botPick(state, data, prefer) {
 
 // 보스 레이드(raid.js)가 쓰는 안쪽 함수들
 setRaidApi({ fighters, hurtUnit, hurtEnemy, addEnemy, gcfg, isBack, lowest, laneOf, colOf, styleOf, uInterval, tacticOf });
+
+// Confirm by uid, never by the card index. Recalculate before consuming either
+// ingredient (the player may have moved or healed one since opening the forge).
+export function forgeFusion(s,data,key) {
+  const plan=forgeOptions(s,data).find(p=>p.key===key);
+  if(!plan?.ready)return fail('notReady');
+  const ref=u=>s.field.includes(u)?{where:'seat',index:s.seats.indexOf(u.uid)}:{where:'bench',index:s.bench.indexOf(u)};
+  const recover=u=>{
+    if(u.resting||u.down||u.hp<=0) {
+      u.resting=u.down=false;
+      u.injured=0;
+      u.hp=Math.ceil(u.maxHp*.5);
+    }
+  };
+  let a=plan.a,b=plan.b;
+  if(!s.field.includes(a)) {
+    const slot=s.field.length<(data.config.maxDeployed??6) ? s.seats.indexOf(null) : -1;
+    const seat=slot>=0?slot:s.seats.indexOf(s.field.find(u=>u.resting)?.uid ?? s.field.at(-1).uid);
+    const r=moveAnimal(s,data,ref(a),{where:'seat',index:seat});
+    if(!r.ok)return r;
+  }
+  recover(a);
+  if(plan.deploy) {
+    refreshMods(s,data);
+    return {ok:true,kind:'deploy',unit:a};
+  }
+  if(plan.assist) {
+    if(plan.rebind) {
+      // A carried legend is the sole survivor. Rebuild it from its own
+      // component species instead of counting an imported unit as a new fusion.
+      const original=a;
+      a=prep(makeUnit(s,data,{kind:'base',speciesId:original.parts[0],stage:'adult',parts:null,traits:original.traits}));
+      replace(s,original,a);
+    } else if(!plan.retry)a=growTo(s,data,a.uid);
+    if(plan.loan){
+      const id=plan.rebind?plan.a.parts[1]:plan.retry?a.parts[0]:a.speciesId;
+      b=prep(makeUnit(s,data,{kind:'base',speciesId:id,stage:'adult',parts:null,traits:[]}));
+      s.bench.push(b);
+    } else {
+      recover(b);
+      b=growTo(s,data,b.uid);
+    }
+  }
+  const aid=plan.retry || plan.odds?.chance<100;
+  const stones=s.stones??0;
+  if(aid)s.stones=stones+1;
+  const to=ref(a);
+  const result=moveAnimal(s,data,ref(b),to);
+  if(aid)s.stones=stones;
+  if(plan.loan)s.bench.pop();
+
+  return {...result,to};
+}

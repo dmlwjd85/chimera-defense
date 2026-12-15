@@ -288,13 +288,14 @@ export function merge(state, data, fromRef, toRef) {
       state.tutSure = false;
     }
     if (kind === 'reslime') parts = odds.retry.parts;
-    if (ctx.potion && !odds.first) state.genePotion -= 1;
+    if (odds.stone) state.stones--;
+    if (ctx.potion && !odds.first && !odds.stone && !odds.sure) state.genePotion -= 1;
     const win = state.rng() * 100 < chance;
     state.genePity ??= {};
     if (win) delete state.genePity[odds.key]; else { state.genePity[odds.key] = (state.genePity[odds.key] ?? 0) + 1; geneFail = true; }
     if (kind === 'reslime') { king = !win && odds.retry.pair; kind = win ? 'chimera' : 'weak'; }
     else if (!win) kind = 'weak';
-    miracle = win && odds.cross;
+    miracle = win && odds.cross && !odds.first && !odds.stone;
   }
   let inst;
   if (parts) {

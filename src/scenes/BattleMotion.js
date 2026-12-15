@@ -72,6 +72,10 @@ export class BattleMotion {
     const dir = (a?.c?.x ?? 0) < b.c.x ? 1 : -1;
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
+    if((drive || heavy || ev.melee) && (b.lastStars??-1)<this.sc.time.now) {
+      b.lastStars=this.sc.time.now+440;
+      this.add('hitStars',365,{b,dir,ink,heavy});
+    }
     if (drive) {
       this.add('crash', 482, { x, y:y-(drive.high?14:0), dir:drive.dir, ink, high:drive.high, heavy });
     } else {
@@ -318,6 +322,43 @@ export class BattleMotion {
         if(k>0)sparks(g,bx,by,ink,k,65);
         break;
       }
+      case 'hitStars': {
+        if(!visible(f.b))break;
+        const b=f.b.c;
+        for(let i=0;i<(f.heavy?5:3);i++){
+          const angle=-1.57+(i-1)*.86;
+          const X=b.x+f.dir*(8+cos(angle)*p*56),Y=b.y-51-36*Math.sin(2.55*p)+sin(angle)*p*27;
+          const r=(f.heavy?10:7)*(1-p*p);
+          g.fillStyle(i%2?ink:0xffed99,a);
+          g.fillTriangle(X-r,Y,X,Y-r*.36,X+r,Y).fillTriangle(X-r,Y,X,Y+r*.36,X+r,Y);
+          g.fillTriangle(X,Y-r,X-r*.35,Y,X,Y+r).fillTriangle(X,Y-r,X+r*.35,Y,X,Y+r);
+        }
+        break;
+      }
+      case 'blockPulse': {
+        if(!visible(f.b))break;
+        const b=f.b.c, X=b.x+37, Y=b.y-17;
+        shield(g,X,Y,35+14*Math.sin(p*PI),ink,a);
+        g.lineStyle(3,0xe6ffff,a).strokeEllipse(X+15,Y,24+28*p,76+70*p,18);
+        sparks(g,X+21,Y,ink,p,62,9);break;
+      }
+      case 'shatter': {
+        if(!visible(f.b))break;
+        const b=f.b.c, X=b.x, Y=b.y-32, progress=ease(p*4);
+        if(visible(f.a)&&p<.4){
+          const a=f.a.c;
+          edge(g,a.x,a.y-22,mix(a.x,X,progress),mix(a.y-22,Y,progress),ink,4,1-p*2);
+        }
+        if(p>.15){
+          const k=(p-.15)/.85,r=(f.final?125:69)*Math.sqrt(k);
+          g.lineStyle(4,ink,a).strokeCircle(X,Y,r);
+          for(let i=0;i<(f.final?14:7);i++){
+            const u=i*2.4,dx=cos(u),dy=sin(u),x=X+dx*r,y=Y+dy*r+44*k*k;
+            g.fillStyle(i%2?ink:warm,a).fillTriangle(x+dx*13,y+dy*13,x+dy*6,y-dx*6,x-dy*6,y+dx*6);
+          }
+        }
+        break;
+      }
       case 'strike':
         if (f.role==='skirm' && f.melee) crescent(g,x,y,f.dir,true,94,ink,p);
         if (f.role==='ranged' || f.role==='support') {
@@ -357,7 +398,16 @@ export class BattleMotion {
     const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss));
     if(this.boss!==boss){this.hpTrail=pct;this.boss=boss;}
     this.hpTrail=Math.max(pct,this.hpTrail-dt*.24);
-    this.name.setText(`${boss.name}   ·   ${phase(boss)}단계`);
+    const ward=this.sc.state.ward;
+    const layers=ward?.eid===boss.eid?ward.left:0;
+    this.name.setText(`${boss.name}   ·   ${phase(boss)}단계`+(layers?'   ◆ 결계 '+layers+'겹':''));
+    if(layers){
+      const v=this.sc.eViews.get(boss.eid);
+      if(visible(v)){
+        const X=v.c.x,Y=v.c.y-32;
+        for(let i=0;i<layers;i++)this.front.lineStyle(2,0x89f6ff,.62-i*.13).strokeEllipse(X,Y,126+i*17,144+i*18,32);
+      }
+    }
     this.hp.setText(`${Math.ceil(pct*boss.maxHp-1e-8)} / ${Math.ceil(boss.maxHp)}`);
     const x=this.name.x+this.name.width+18,w=this.hp.x-this.hp.width-x-18;
     g.fillStyle(0x140d17).fillRoundedRect(x-2,613,w+4,15,4);

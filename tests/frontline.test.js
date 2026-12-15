@@ -41,3 +41,22 @@ test('발을 뺐다가 공격 방향으로 전진하고 실제 타격 시점까�
   assert.equal(low.reach, 0);
   assert.ok(drivePose(low, .2).lift < 15);
 });
+
+import { pursuit, followDash, dashBounce, arrivalMs } from '../src/scenes/frontline.js';
+import { dashPlan } from '../src/logic/dashMotion.js';
+
+test('추격은 움직이는 표적을 따라가되 착지한 뒤에는 위치를 고정한다',()=>{
+  const a={bx:0,by:0,c:{x:0,y:0}},b={bx:230,by:50,c:{x:230,y:50,scene:{},visible:true}};
+  const d=pursuit(dashPlan(150,50),b,a);
+  b.bx+=50;
+  const before=arrivalMs(d);d.t=.1;
+  followDash(a,d,.016);
+  assert.ok(d.dx>150 && d.dx<=158);
+  assert.equal(100, before-arrivalMs(d));
+  d.t=d.arrive*d.dur;
+  const x=d.dx;
+  b.bx-=200;followDash(a,d,.1);assert.equal(d.dx,x);
+  assert.equal(arrivalMs(d),0);
+  assert.ok(dashBounce(d,d.arrive*.5)>0);
+  for(const t of [0,d.arrive,d.leave,1])assert.equal(dashBounce(d,t),0);
+});

@@ -56,3 +56,35 @@ export function footwork(v, body, base, dt, enabled) {
   body.angle = (v.walkDir || (v.uid ? 1 : -1)) * lift * 3 + Math.sign(v.kick?.px ?? 0) * kick * 10
     + Math.sign(v.lunge?.reach ?? 0) * cast * 5;
 }
+
+// Re-aim only during approach. Track the other animal's feet, with a bounded
+// contribution from its rush, so two crossing lunges can't drag each other.
+export function pursuit(d,target,actor,guard=false) {
+  const gap = guard ? 52 : 76;
+  const dir = Math.sign(target.c.x - actor.c.x) || (actor.uid?1:-1);
+  return Object.assign(d,{target,guard,gap:guard?-gap:dir*gap,dir,landed:false});
+}
+export function followDash(v,d,dt) {
+  const t=d.target;
+  if(!t || t.dying || !t.c?.scene || !t.c.visible || d.t>=d.dur*d.arrive)return;
+  const moving=t.dash||t.dive||t.walking;
+  const bound=(n,r)=>Math.max(-r,Math.min(r,n));
+  const x=(t.bx??t.c.x)+(moving?bound(t.c.x-(t.bx??t.c.x),88):0);
+  const y=t.by??t.c.y;
+  const weight=1-Math.exp(-dt*19);
+  const step=dt*470;
+  d.dx+=bound((x-d.gap-(v.bx??v.c.x)-d.dx)*weight,step);
+  d.dy+=bound((y+5-(v.by??v.c.y)-d.dy)*weight,step);
+}
+// The outbound jump has a wind-up and a soft landing, the return is a skip.
+// Height is subtracted from the body only, leaving the shadow under its feet.
+export function dashBounce(d,k) {
+  const back=k>d.leave;
+  const p=back ? (k-d.leave)/(1-d.leave) : k/d.arrive;
+  if(p<=0 || p>=1)return 0;
+  const height=back ? 23 : d.guard ? 34 : d.lift ? 0 : Math.min(36,15+Math.abs(d.dx)*.057);
+  return height*Math.sin(Math.PI*p)**2;
+}
+
+// A second attack can be queued mid-run. Wait for the remaining approach only.
+export const arrivalMs = d => Math.round(1000*Math.max(0,d.arrive*d.dur-d.t));

@@ -111,6 +111,7 @@ export function chanceWith(a, b, data, ctx = {}, extra = { mult: 1, add: 0 }) {
 /** 판 상태에서 합성 도움 모으기(battle.merge·미리보기 공용) */
 export function geneCtx(state, data) {
   return {
+    stones: state.stones ?? 0,
     firstFusion: !!(state.firstFusion || state.tutSure),
     potion: (state.genePotion ?? 0) > 0, relicCross: eco(state, data, 'crossGene') ?? 0,
     myth: (state.field ?? []).some((u) => u && u.kind === 'base' && u.stage === 'spirit' && !u.down && !u.resting),

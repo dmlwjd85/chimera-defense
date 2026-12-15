@@ -1,3 +1,5 @@
+import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
+import { forgeFusion } from '../logic/gauntlet.js';
 import { style, titleStyle, speciesImage, button } from './ui.js';
 import { portraitOf, sourceBox } from './portraitArt.js';
 import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
@@ -5,7 +7,7 @@ import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featur
 let serial=0;
 // Load the existing codex illustration only while this offer is visible.
 // No writes to the codex, even for an undiscovered recipe.
-function showPortrait(sc, card, unit, x, y) {
+function showPortrait(sc, card, unit, x, y, depth=3002) {
   const art=portraitOf(unit);
   if(!art)return;
   const img=new Image();
@@ -16,7 +18,7 @@ function showPortrait(sc, card, unit, x, y) {
     if(!tex)return;
     tex.getContext().drawImage(img,...sourceBox(img,art.cell,320/224),0,0,320,224);
     tex.refresh();
-    const view=sc.add.image(x,y,key).setDisplaySize(216,151).setDepth(3002);
+    const view=sc.add.image(x,y,key).setDisplaySize(216,151).setDepth(depth);
     card.once('destroy',()=>{
       if(view.scene)view.destroy();
       if(sc.textures?.exists(key))sc.textures.remove(key);
@@ -60,7 +62,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     if(goal){
       showPortrait(sc,g,goal.art,cx,y+191);
       text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name,21,'#ffdb87',324,true);
-      const chance=goal.first?'첫 합성 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
+      const chance=goal.first?'첫 합성 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
       text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
     }else{
       text(cx,y+206,'다른 종의 성체가 필요해요',18);
@@ -106,4 +108,67 @@ export function deckBook(sc){
   });
   txt(140,615,s.tier==='god'?'신계의 공명  ·  재료 영물과 키메라가 함께 출전하면 양쪽 필살기 충전':s.tutorial?'5번째 정비에서 키메라 합성을 배우고 6번째 정비에서 특별 보상을 고릅니다.':'3 · 6 · 9교전 특별 보상     성체 영입   /   즉시 성체 성장   /   유물과 유전자 물약',17,'#fcda90',975);
   add(button(sc,1084,88,125,46,'닫기',close,{depth:3115,size:18}));
+}
+
+// Each card describes the actual two animals and the resulting active links.
+// The first tap selects a recipe. Only the separate confirmation spends animals.
+export function forgeBook(sc,page=0,selected=-1) {
+  const s=sc.state,d=sc.D,plans=forgeOptions(s,d),rescue=needsFusion(s);
+  sc.menuObjs?.forEach(o=>o.destroy());sc.menuObjs=null;
+  sc.forgeOpen=true;
+  const items=[],put=o=>{items.push(sc.addUi(o));return o;};
+  const close=()=>{
+    sc.forgeOpen=false;
+    sc.noMenuUntil=sc.time.now+350;
+    const old=new Set(items);
+    sc.ui=sc.ui.filter(o=>!old.has(o));
+    for(const o of items)o.destroy();
+  };
+  const label=(x,y,msg,size,ink='#ffefd3',width=1080)=>{
+    const t=put(sc.add.text(x,y,msg,style(size,ink)).setOrigin(.5).setDepth(3203));
+    if(t.width>width)t.setScale(width/t.width);
+  };
+  const btn=(x,y,w,txt,fn,color=0x304366)=>put(button(sc,x,y,w,46,txt,fn,{depth:3207,size:18,fill:color}));
+  const refresh=(pg,sel=-1)=>{close();forgeBook(sc,pg,sel);};
+  put(sc.add.rectangle(640,360,1280,720,0x060815,.93).setDepth(3200).setInteractive());
+  const panel=put(sc.add.graphics().setDepth(3201));
+  panel.fillStyle(0x151c35).fillRoundedRect(52,26,1176,666,22);
+  panel.lineStyle(2,0xb59256).strokeRoundedRect(52,26,1176,666,22);
+  label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
+  btn(1136,68,118,'닫기',close);
+  label(640,116,'결계가 보스 피해 55% 감소   ·   영물·키메라가 행동할 때 한 겹 파괴   ·   앞선 승리로 최대 두 겹 제거',18,'#c5d9fa');
+  const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';
+  label(640,154,status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
+  if(!plans.length)label(640,364,'합성할 짝을 영입하거나 이미 만든 영물·키메라를 출전시키세요.',21);
+  const pages=Math.max(1,Math.ceil(plans.length/3));
+  plans.slice(page*3,page*3+3).forEach((p,i)=>{
+    const idx=page*3+i,hot=selected===idx,cx=277+i*363;
+    const card=put(sc.add.graphics().setDepth(3201));
+    card.fillStyle(hot?0x223f48:0x222b48).fillRoundedRect(cx-171,193,342,335,15);
+    card.lineStyle(hot?3:1,hot?0xffda83:0x67769b).strokeRoundedRect(cx-171,193,342,335,15);
+    const parent=p.rebind?'전설 재합성':p.deploy?'전열 복귀':p.retry?'슬라임 복원':p.a.stats.name+'  ×  '+(p.loan?'지원 성체':p.b.stats.name);
+    label(cx,223,parent,18,'#c6daf3',310);
+    showPortrait(sc,card,p.art,cx,322,3202);
+    label(cx,424,p.name,23,'#ffdc87',303);
+    label(cx,459,p.deploy?'체력과 배치를 확인하세요':p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
+      p.odds.first?'첫 키메라 확정':p.odds.stone?'연성석 1개 사용':p.ready?'확정 합성':'다음 연성석을 기다리세요',17,p.ready?'#90f5cd':'#ffbc98',307);
+    label(cx,495,p.links?.length?'출전 연계   '+p.links.join(' · '):p.art.stage==='spirit'?'영물   ·   같은 종 합성':'키메라   ·   서로 다른 종',16,'#b9d6f7',308);
+    put(sc.add.zone(cx,360,342,334).setDepth(3205).setInteractive({useHandCursor:true}))
+      .on('pointerdown',(_p,_x,_y,ev)=>{ev.stopPropagation();refresh(page,idx);});
+  });
+  const p=plans[selected];
+  label(640,564,p?.desc || '카드를 선택하면 결과를 확인할 수 있습니다. 합성하면 재료 두 마리가 한 마리로 바뀝니다.',18,'#e0e6fd',1000);
+  if(pages>1){
+    btn(190,633,132,'◀ 이전',()=>refresh((page+pages-1)%pages));
+    label(314,633,(page+1)+' / '+pages,18);
+    btn(1090,633,132,'다음 ▶',()=>refresh((page+1)%pages));
+  }
+  if(p?.ready)btn(640,633,422,p.deploy?'전열에 배치':p.name+'  ·  확정 합성',()=>{
+    close();
+    const r=forgeFusion(s,d,p.key);
+    if(!r.ok){sc.toast('재료가 바뀌었어요. 다시 선택하세요.');return;}
+    sc.showRegroup();sc.sync(0);
+    if(!p.deploy)sc.celebrateMerge(r,r.to);
+  },0x216555);
+  else label(640,633,p?'준비가 끝나면 공방에서 확정 합성할 수 있어요':'합성할 카드를 선택하세요',19,'#ffd990',540);
 }

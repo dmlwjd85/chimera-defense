@@ -11,6 +11,10 @@ export const stageTitle = { young:'어린', teen:'성장기', adult:'성체', sp
 export function prepareChoices(s, data, spec) {
   if (!campaign(s) || spec.boss) return;
   if (s.enc === 1) s.firstFusion = true;
+  if (s.enc>0 && s.enc%3===0 && (s.lastStoneAt??0)<s.enc) {
+    s.stones=(s.stones??0)+1;
+    s.lastStoneAt=s.enc;
+  }
   if ((s.tutorial && s.enc===3) || ![3,6,9].includes(s.enc)) return;
   s.offer.featured = true;
   // Preserve a blocked choice on hard difficulty and never duplicate an item.
@@ -54,7 +58,7 @@ export function draftGoal(s, data, id, cfg) {
     if (!same && !recipe) continue;
     const odds = mergeOdds(candidate,{...partner,stage:'adult'},data,ctx);
     choices.push({ partner:mate.name, cost:cost+mealsLeft(partner,cfg),
-      name:same ? mate.stageNames.spirit : recipe.name, base:odds.base??0, chance:odds.chance, first:odds.first,
+      name:same ? mate.stageNames.spirit : recipe.name, base:odds.base??0, chance:odds.chance, first:odds.first, stone:odds.stone,
       art:same ? {kind:'base',stage:'spirit',speciesId:id} : {kind:'chimera',speciesId:recipe.id},
       same, desc:same ? mate.baseSkillDesc : recipe.desc });
   }

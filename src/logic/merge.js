@@ -47,7 +47,14 @@ export function mergeKind(dragged, target, data) {
 }
 
 /** Chance (%) that a 'chimera' merge really succeeds; 100 for every other kind. */
-export function mergeOdds(dragged, target, data, ctx = {}) {
+export function mergeOdds(dragged,target,data,ctx={}) {
+  const odds=naturalOdds(dragged,target,data,ctx);
+  if ((odds.kind==='chimera'||odds.kind==='reslime') && odds.chance<100 && ctx.stones>0) {
+    return {...odds,chance:100,stone:true,sure:true,bonus:[]};
+  }
+  return odds;
+}
+function naturalOdds(dragged,target,data,ctx) {
   const kind = mergeKind(dragged, target, data);
   if (kind === 'chimera') {
     const cross = !sameClass(dragged.speciesId, target.speciesId, data);

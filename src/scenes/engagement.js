@@ -1,0 +1,29 @@
+// The gate run and the simulation's charge share one timeline. Both arrive
+// on the collision tick, even when a player changes speed during the run.
+import { clamp, ease } from './stormInk.js';
+import { strideCurve } from '../logic/dashMotion.js';
+
+export function entryProgress(remaining, duration, charge, elapsed, charging) {
+  const gates = clamp(1 - remaining / duration);
+  if (!charge) return gates;
+  return .60*gates + .40*(charging ? clamp(elapsed/charge) : 1);
+}
+
+export function runFraction(progress, delay, clash) {
+  const k = clamp((progress-delay)/(1-delay));
+  // The last stride drives through contact. Back ranks brake into position.
+  return clash ? k*k*(2.1-1.1*k) : strideCurve(k);
+}
+
+export function openingPair(state) {
+  const pairs = (state.clashes ?? []).map(c=>({
+    hero:state.field.find(u=>u?.uid===c.uid && u.hp>0 && !u.down && !u.resting),
+    foe:state.enemies.find(e=>e.eid===c.eid && e.hp>0),
+  })).filter(p=>p.hero && p.foe);
+  return pairs.find(p=>p.foe.boss) ?? pairs[0];
+}
+
+export function faceBeat(progress) {
+  const enter=ease((progress-.105)/.10), exit=ease((progress-.555)/.115);
+  return {enter, exit, alpha:enter*(1-exit), push:ease((progress-.14)/.48)};
+}

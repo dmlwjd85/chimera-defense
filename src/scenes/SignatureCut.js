@@ -1,3 +1,4 @@
+import { openingPair, faceBeat } from './engagement.js';
 // A screen-space mini stage. The cast is reconstructed from the actual combat
 // event and live rigs; no simulation state or attack results are written here.
 import { PortraitBank, opening, reveal } from './PortraitCut.js';
@@ -103,91 +104,135 @@ export class SignatureCut {
     this.seen=new Map();
     this.portraits = new PortraitBank();
   }
-  // One match cut for the first actual clash in a stage. It does not grant
-  // a hit, pick a new target, advance the battle clock or consume an ult slot.
-  clashEntry(pairs,finish) {
+  // This is a cutaway DURING the gate run, never a replay after collision.
+  clearEntry() {
+    this.entry?.root.destroy();
+    this.entry=null;
+  }
+
+  beginEntry(title,sub) {
     const sc=this.sc,s=sc.state;
-    // A charged ultimate may already be in the same event batch as collide.
-    // Give the real skill priority, also when resuming a later encounter.
-    if(this.entered || s.enc!==0 || !pairs.length || sc.speed!==1 || sc.live || sc.time.paused ||
-       s.events.some(e=>e.type==='clashUlt' || (e.type==='act' && e.move==='ult')) ||
-       this.shot || sc.detailHold || sc.lessonHold || sc.leaving || s.phase!=='fight') return false;
-    this.entered=true;
-    const pair=pairs.find(p=>sc.eViews.get(p.eid)?.eRef?.boss) ?? pairs[0];
-    const u=s.field.find(x=>x.uid===pair.uid), e=s.enemies.find(x=>x.eid===pair.eid);
-    if(!u || !e || sc.D.enemyById[e.id]?.animal || sc.D.enemyById[e.id]?.chimera)return false;
-    const root=sc.add.container(0,0).setDepth(3220);
+    if(this.entered || sc.live || s.duel || !s.charging || s.phase!=='fight')return;
+    const pair=openingPair(s);
+    if(!pair)return;
+    const {hero:u,foe:e}=pair;
+    if(sc.D.enemyById[e.id]?.animal || sc.D.enemyById[e.id]?.chimera)return;
+    const root=sc.add.container(0,0).setDepth(3220).setVisible(false);
     try {
-      const curtain=sc.add.rectangle(640,360,1280,720,steel,1).setInteractive();
-      const bg=sc.textures.exists(backdrop(sc)) ? sc.add.image(640,360,backdrop(sc)).setAlpha(.66) : null;
       const back=sc.add.graphics(),stage=sc.add.container(0,0),ink=sc.add.graphics();
-      const glow=sc.textures.exists('fx-flare') ? sc.add.image(640,395,'fx-flare').setBlendMode('ADD') : null;
-      root.add([curtain,bg,back,stage,glow,ink].filter(Boolean));
-      const hero=actor(sc,stage,u,false,205), foe=actor(sc,stage,e,true,e.boss?318:238);
-      if(!hero || !foe){ root.destroy();return false; }
-      hero.play('move','attack');foe.play('move','attack');
-      const label=(x,name,color,side)=>sc.add.text(x,613,name,titleStyle(32,color,{stroke:'#07091c',strokeThickness:6})).setOrigin(side,.5);
-      root.add([label(88,u.stats.name,'#c4f5ff',0),label(1192,e.name??sc.D.enemyById[e.id]?.name??'','#ffe1bf',1),
-        sc.add.text(1240,53,'건너뛰기  〉',style(17,'#fff2d7')).setOrigin(1,.5)]);
-      const shot=this.shot={entry:true,root,bg,back,stage,ink,glow,hero,foe,finish,clock:0,started:sc.time.now,duration:1.03,beat:0};
-      curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
-      curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
-      this.paintEntry(shot,0);
-      sc.time.paused=true;
-      sfx('gust');
-      return true;
+      const bg=sc.textures.exists(backdrop(sc)) ? sc.add.image(640,360,backdrop(sc)).setDisplaySize(1450,820) : null;
+      root.add([bg,back,stage,ink].filter(Boolean));
+      const hero=actor(sc,stage,u,false,400), foe=actor(sc,stage,e,true,400);
+      if(!hero || !foe){root.destroy();return;}
+      for(const a of [hero,foe]){
+        const bounds=a.box.getBounds();
+        a.crop={cx:bounds.centerX,top:bounds.top,width:bounds.width,scale:Math.min(584/Math.max(1,bounds.width),622/Math.max(1,bounds.height))};
+      }
+      const name=(x,label,color,anchor)=>{
+        const text=sc.add.text(x,641,label,titleStyle(38,color,{stroke:'#080d20',strokeThickness:6})).setOrigin(anchor,.5);
+        text.setScale(Math.min(1,430/text.width));
+        root.add(text);
+        return text;
+      };
+      const left=name(86,u.stats.name,'#c2f8ff',0);
+      const right=name(1194,e.name??sc.D.enemyById[e.id]?.name??'','#ffe0ac',1);
+      const caption=sc.add.text(640,42,sub ? `${title}   ·   ${sub}` : title,titleStyle(30,'#fff2cd')).setOrigin(.5);
+      root.add(caption.setScale(Math.min(1,670/caption.width)));
+      root.add(sc.add.text(1240,42,'탭하여 건너뛰기  〉',style(23,'#c9d6ed')).setOrigin(1,.5));
+      const tap=sc.add.rectangle(640,360,1280,720,0,0).setInteractive();
+      root.add(tap);
+      const q=this.entry={root,bg,back,ink,hero,foe,left,right,pair};
+      tap.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
+      tap.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();q.skipped=true;root.setVisible(false);});
+      this.entered=true;
     } catch(err) {
-      this.shot=null;root.destroy();sc.time.paused=false;
-      console.warn('entry fallback',err);return false;
+      root.destroy();this.entry=null;console.warn('entry fallback',err);
     }
   }
-  paintEntry(q,dt) {
-    const {back:g,ink:f,hero,foe,bg,glow}=q;
-    const t=q.clock/q.duration, run=ease(Math.min(.59,t)/.68)/ease(.59/.68), hit=clamp((t-.59)/.41);
-    const pull=ease((hit-.21)/.79), flare=1-ease(hit), freeze=t>=.59 && hit<.29;
-    const blue=0x59eaff, gold=0xffb548;
-    q.root.setAlpha(ease(t/.075)*(1-ease((t-.88)/.12)));
+
+  updateEntry(progress,dt) {
+    const q=this.entry;
+    if(!q)return;
+    if(this.sc.state.phase!=='fight' || this.sc.leaving){this.clearEntry();return;}
+    if(q.skipped)return;
+    const {enter,exit,alpha,push}=faceBeat(progress);
+    if(!alpha){q.root.setVisible(false);return;}
+    if(!q.started){q.started=true;sfx('gust');}
+    const {back:g,ink:f,hero,foe}=q;
+    q.root.setVisible(true).setAlpha(alpha);
     g.clear();f.clear();
-    const zoom=1+.21*run-.17*pull;
-    bg?.setDisplaySize(1450*zoom,820*zoom).setPosition(695-run*113,357-run*26);
-    const kick=hit>0 ? 4*flare*sin(hit*25) : 0;
-    const x=164+385*run-74*pull+kick, y=529-64*sin(PI*ease((t-.25)/.48))-24*sin(PI*pull);
-    const X=1082-325*run+77*pull+kick;
-    if(q.beat===0 && t>.27){hero.play('attack','skill');foe.play('attack','push');q.beat=1;}
-    if(q.beat===1 && t>=.59){q.beat=2;sfx('clash');vibe(18);}
-    const delta=freeze ? 0 : dt*(t<.27?1.65:.9);
-    const brace=sin(PI*ease(t/.36));
-    hero.box.setAngle(-7*brace+7*run-9*pull);
-    foe.box.setAngle(-5*run+14*sin(PI*pull));
-    hero.pose(delta,x,y,1+.26*run-.14*pull);
-    foe.pose(delta,X,526-33*sin(PI*pull),1+.12*run-.14*pull);
-    g.fillStyle(0x070e22,.58).fillEllipse(x,533,233,34,28).fillEllipse(X,533,294,38,28);
-    for(let i=0;i<26;i++){
-      const side=i%2?1:-1, ink=side>0?gold:blue;
-      const px=640+side*(151+(i*271-t*1470+3000)%680),py=130+i*73%400;
-      edge(g,px,py,px+side*(84+i%5*41),py+(py-385)*.18,ink,i%4+1,.28+.36*run);
+    const blue=0x54e9ff, gold=0xffad39;
+    const y0=83, y1=582;
+    q.bg?.setDisplaySize(1480+270*push,840+153*push);
+    g.fillStyle(steel,.68).fillRect(0,0,1280,720);
+    g.fillStyle(0x005a92,.55).fillPoints([{x:0,y:y0},{x:733,y:y0},{x:548,y:y1},{x:0,y:y1}],true);
+    g.fillStyle(0x943020,.54).fillPoints([{x:733,y:y0},{x:1280,y:y0},{x:1280,y:y1},{x:548,y:y1}],true);
+    // Converging streaks recede behind the two animated faces.
+    for(let i=0;i<54;i++){
+      const sign=i%2?1:-1, col=sign>0?gold:blue;
+      const r=66+(i*173+progress*1020)%632;
+      const x=640+sign*r,y=345+((i*137)%590-295)*r/500;
+      edge(g,x,y,x+sign*(120+i%8*31),y+(y-345)*.45,col,i%5+1,.22+.26*push);
     }
-    for(let i=0;i<8;i++){
-      const Y=y-21-i*13;
-      edge(g,x-25,Y,x-107-i*34,Y+34*sin(t*7+i*.28),i%3?blue:warm,4+i%5,.8*(1-hit));
-      edge(g,X+25,504-i*14,X+176+i*19,486-i*19,gold,3+i%4,.75*(1-hit));
+    for(const [a,dir] of [[hero,1],[foe,-1]]){
+      const crop=a.crop, scale=crop.scale*(1.12+.32*push+.06*exit);
+      // Anchor the inward edge so the camera can crop tails and shoulders
+      // without pushing a snout through the diagonal split.
+      const overhang=Math.max(0,crop.width*scale-584)/2;
+      const x=640-dir*(356-32*push+overhang+142*(1-enter));
+      const y=92-100*push+5*sin(progress*16);
+      a.box.setScale(scale).setPosition(x-crop.cx*scale,y-crop.top*scale);
+      a.rig.view.update(dt*.82);
     }
-    glow?.setTint(warm).setDisplaySize(670,568).setAlpha(hit>0?flare:.18*run);
-    if(hit>0){
-      g.fillStyle(steel,flare*.57).fillRect(0,0,1280,720);
-      for(let i=0;i<20;i++){
-        const a=i*2.4,r=120+76*pull+i%4*31,u=650+cos(a)*r,v=398+sin(a)*r;
-        g.fillStyle(i%2?blue:gold,.88*flare).fillTriangle(u,v,u+sin(a)*12,v-cos(a)*12,u+cos(a)*424,v+sin(a)*424);
-      }
-      g.lineStyle(6,warm,1-hit).strokeEllipse(647,526,1032*Math.sqrt(hit),156*hit,40);
-      slash(f,648,392,-.54,270,blue,hit);
-      slash(f,648,392,.54,245,gold,hit);
-      sparks(f,648,392,warm,hit,331,41);
+    // A split of gold light leads straight into the actual contact.
+    const t=ease((progress-.18)/.31), X=733-185*t,Y=y0+(y1-y0)*t;
+    edge(f,733,y0,548,y1,steel,23,1);
+    edge(f,725,y0,540,y1,blue,5,.96);
+    edge(f,741,y0,556,y1,gold,5,.96);
+    edge(f,733,y0,548,y1,warm,5,1);
+    sparks(f,X,Y,warm,(progress*4)%1,112,16);
+    f.fillStyle(0xffffff,.96).fillTriangle(X-115,Y+8,X+5,Y-6,X+126,Y-7);
+    f.fillStyle(steel,1).fillRect(0,0,1280,y0).fillRect(0,y1,1280,720-y1);
+    for(const y of [y0,y1]){
+      edge(f,0,y,640,y,blue,3,.9);
+      edge(f,640,y,1280,y,gold,3,.9);
     }
-    f.fillStyle(steel,.97).fillRect(0,0,1280,89).fillRect(0,579,1280,141);
-    for(const Y of [89,579]){
-      edge(f,0,Y,641,Y,blue,3,.8);edge(f,641,Y,1280,Y,gold,3,.8);
+    for(let i=0;i<3;i++){
+      const x=27+i*14;
+      edge(f,x,660,x+13,620,blue,7,1);
+      edge(f,1280-x,620,1267-x,660,gold,7,1);
     }
+    q.left.x=86-42*(1-enter);
+    q.right.x=1194+42*(1-enter);
+  }
+
+  contact(pairs) {
+    const q=this.entry;
+    if(!q)return false;
+    this.clearEntry();
+    if(q.skipped || !pairs.some(p=>p.uid===q.pair.hero.uid && p.eid===q.pair.foe.eid))return false;
+    const sc=this.sc, a=sc.uViews.get(q.pair.hero.uid),b=sc.eViews.get(q.pair.foe.eid);
+    if(!a || !b)return false;
+    const x=(a.c.x+b.c.x)/2, y=Math.max(182,Math.min(284,(a.c.y+b.c.y)/2-185));
+    const mark=sc.add.container(x,y).setDepth(1770).setAngle(-6);
+    const ink=sc.add.graphics();
+    mark.add(ink);
+    for(const dir of [-1,1])for(let i=0;i<4;i++){
+      const X=dir*(115+i*15),Y=-25+i*17;
+      ink.fillStyle(dir<0?0x5cf4ff:0xff9633,.93).fillTriangle(X,Y-5,X+dir*(152-i*24),Y-5,X,Y+6);
+    }
+    const label=(dy,col,stroke,size)=>{
+      const word=sc.add.text(0,dy,'FIGHT!',{fontFamily:'Arial, sans-serif',fontStyle:'bold italic',fontSize:'96px',
+        color:col,stroke,strokeThickness:size,padding:{x:16,y:5}}).setOrigin(.5);
+      mark.add(word);
+    };
+    label(9,'#842500','#120d23',18);
+    label(3,'#ffae23','#7f280d',11);
+    label(-2,'#fff7c1','#ffb947',3);
+    mark.setScale(1.68);
+    sc.tweens.add({targets:mark,scale:1,duration:120,ease:'Cubic.out'});
+    sc.tweens.add({targets:mark,alpha:0,y:y-36,delay:280,duration:180,ease:'Quad.in',onComplete:()=>mark.destroy()});
+    return true;
   }
   start(u,ev,kind,finish) {
     const sc=this.sc, s=sc.state;
@@ -262,7 +307,6 @@ export class SignatureCut {
     return true;
   }
   paint(q,dt) {
-    if(q.entry)return this.paintEntry(q,dt);
     const {bg,back:g,ink:f,hero,foe,mates,sig}=q;
     // Only extend the opener. Preserve every attack and hit-stop interval.
     const raw=q.clock/q.duration;

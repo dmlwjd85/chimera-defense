@@ -1,3 +1,6 @@
+import { catastrophe } from './lineageFX.js';
+import { bossCast } from './animalMotion.js';
+import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
 import { perfectWindow } from '../logic/gauntlet.js';
@@ -891,10 +894,18 @@ export default class GauntletScene extends Phaser.Scene {
     }
     const left=Math.max(0,w.at-s.time), total=gcfg(this.D).bossSkill.warn;
     const now=perfectWindow(s);
+    const g=this.warnMeter.clear();
+    const vBoss=this.eViews.get(w.eid),id=vBoss?.eRef?.id;
+    if(w.fx && left<.48 && vBoss?.rig?.inst?.set && !vBoss.hitQ?.length){
+      const inst=vBoss.rig.inst,slot=Number(bossArts[id]?.[4]?.[2]===w.fx);
+      const key=bossCast(inst,id,slot);
+      if(inst.motion!==key)inst.play(key);
+      if(inst.cur)inst.cur.t=Math.max(0,.48-left);
+    }
     let available=0;
     for (const {uid,ring,marks,col} of this.warnTargets){
       const u=s.field.find(x=>x.uid===uid),v=this.uViews.get(uid);
-      const show=!!v?.c?.scene && !!u && !u.down && !u.resting && laneOf(u.seat)===w.lane;
+      const show=!!v?.c?.scene && !!u && !u.down && !u.resting && marked(w,u);
       for(const o of [ring,...marks]){
         o.setVisible(show);
         if(show)o.setPosition(v.c.x,v.c.y+34);
@@ -903,13 +914,13 @@ export default class GauntletScene extends Phaser.Scene {
       const guarded=u.shieldT>s.time;
       if(!guarded)available++;
       const ink=guarded?0x59eaff:now?0xffdf51:col;
+      if(w.fx)catastrophe(g,w.fx,v.c.x,v.c.y+5,-left/total,73,ink);
       ring.setFillStyle(ink,.2).setStrokeStyle(now?6:4,ink);
     }
     const remaining=raidTapMax(s,this.D,3)-(s.taps??0);
     const hint=!available?'방어 중':remaining<=0?'보호막 소진':now?'지금 눌러 기절 방어!  ×'+remaining:'아군 터치  ·  금빛에 기절 방어  ×'+remaining;
-    this.warnText.setText(w.name+'   '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
+    this.warnText.setText(w.name+' · '+(shapeNames[w.shape]??'')+'  '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
     if (this.warnText.width>625) this.warnText.setScale(625/this.warnText.width);
-    const g=this.warnMeter.clear();
     g.fillStyle(0x21121e).fillRoundedRect(436,188,408,10,4);
     g.fillStyle(now?0xffdc54:0xff5654).fillRect(440,190,400*left/total,6);
     g.fillStyle(0xffe67c,.8).fillRect(440+400*.55/total,185,4,16);
@@ -922,7 +933,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.warnBoss=ev.eid;
     const s = this.state;
     for (const u of s.field) {
-      if (u.down || u.resting || laneOf(u.seat) !== ev.lane) continue;
+      if (u.down || u.resting || !marked(ev,u)) continue;
       const v = this.uViews.get(u.uid); if (!v) continue;
       const bid = s.enemies.find((x) => x.eid === ev.eid)?.id, wc = bossWarnColor(bid);
       const r = this.add.ellipse(v.c.x, v.c.y + 34, 110, 34, wc, 0.22).setStrokeStyle(4, wc, 1).setDepth(1400);
@@ -1104,7 +1115,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (v.dragging || this.modalOpen || liveLock(this)) return;
       if (this.pickFood) { this.feed(u.uid); return; }
       if (this.state?.phase === 'fight') { if (!this.state.bossWarn && !GauntletScene.detailHinted) { GauntletScene.detailHinted = true; this.toast('💡 동물을 꾹 누르면 기술·능력치를 볼 수 있어요 (전투는 멈춰요)', '#9fe0ff'); } this.peekLabel('u' + u.uid);
-        if (this.state.bossWarn?.lane===laneOf(u.seat)) {
+        if (marked(this.state.bossWarn,u)) {
           const defense=tapShield(this.state,u.uid);
           if (defense.ok) return;
         }
@@ -2262,17 +2273,24 @@ export default class GauntletScene extends Phaser.Scene {
       }
       case 'bossWarn': this.bossWarnFx(ev); if (this.time.now > (this.bossVoCd ?? 0)) { if (this.bossVo(ev.eid, 'ult')) this.bossVoCd = this.time.now + 25000; } break;   // 필살기 외침: 25초에 한 번
       case 'bossSlam': {
-        areaFx(this, { shape: 'lane', ids: ev.hits.map(h => h.uid) }, this.uViews);
+        if (!ev.fx) areaFx(this, { shape: 'lane', ids: ev.hits.map(h => h.uid) }, this.uViews);
         this.clearWarning();
         { const e = s.enemies.find((x) => x.eid === ev.eid), bv = this.eViews.get(ev.eid);
           const tg = (ev.hits ?? []).map((h) => this.uViews.get(h.uid)).filter(Boolean).map((v) => ({ x: v.c.x, y: v.c.y, d: v.c.depth }));
           if (bv && e) {
-            const slam=strikeFor(e,1);
-            this.playAny(bv,['skill','attack']);
+            const slot=Number(bossArts[e.id]?.[4]?.[2]===ev.fx);
+            const slam=strikeFor(e,ev.fx?slot:1);
+            if(ev.fx && bv.rig?.inst?.set && !bv.hitQ?.length) {
+              const inst=bv.rig.inst;
+              inst.timeScale=1;
+              inst.play(bossCast(inst,e.id,slot));
+              inst.cur.t=.48;
+            } else if(!bv.hitQ?.length)this.playAny(bv,['skill','attack']);
+            if(ev.fx)for(const target of tg)this.motionFX.add('catastrophe',690,{x:target.x,y:target.y-8,fx:ev.fx,r:84,ink:slam.ink});
             releaseStroke(bv,beginStroke(bv,slam,bv.facing || -1,0,this.speed));
             for(const target of tg)this.motionFX.add('contact',435,{x:target.x,y:target.y-10,dir:bv.facing||-1,s:slam,heavy:true});
           }
-          const own = e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
+          const own = ev.fx || e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
           this.cameras.main.shake(own ? 300 : 380, own ? 0.014 : 0.02); if (!own) this.cameras.main.flash(140, 255, 80, 60); sfx('slam');
           for (const h of ev.hits ?? []) { const v = this.uViews.get(h.uid); if (v) { if (!own) this.fx.impact(v.c.x, v.c.y - 10, 0xff3b3b, 1.6); if (h.shield) this.floatAt(v.c.x, v.c.y - 132, h.perfect?'기절 무효!':'🧿', h.perfect?'#ffe575':'#8fd3ff', 22); } } }
         this.fx.banner?.(`💥 ${ev.name}!`, '#ff6b5a', ''); break;

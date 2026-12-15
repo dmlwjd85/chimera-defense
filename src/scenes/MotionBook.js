@@ -1,3 +1,5 @@
+import { bossArts, shapeNames } from '../logic/bossArts.js';
+import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { motionBook } from '../logic/motionBook.js';
 import { DotInstance } from '../rig/DotInstance.js';
 import { DotView } from '../rig/DotView.js';
@@ -6,7 +8,7 @@ import { queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { style } from './ui.js';
 import { signature } from './combatStyle.js';
 import { motif } from './SignatureCut.js';
-import { attackClip, attackPose, strikeFor, drawContact, drawMyth, bossAura } from './animalMotion.js';
+import { bossCast, attackClip, attackPose, strikeFor, drawContact, drawMyth, bossAura } from './animalMotion.js';
 import { clamp, ease, edge } from './stormInk.js';
 
 const gold='#ffdb8c', white='#fff3d8', grey='#acb9cd';
@@ -155,6 +157,10 @@ export class MotionBook {
     this.view=new DotView(this.sc,this.inst,{parent:this.box,px:2});
     const {displayWidth:width,displayHeight:height}=this.view.sprite;
     this.scale=Math.min(2.6,178/Math.max(1,height),292/Math.max(1,width));
+    if(this.inst.form){
+      const snake=this.inst.form.pair.includes('S') && this.inst.form.a!==this.inst.form.b;
+      this.scale=Math.min(this.scale,(snake?1.39:1.57)/(d.stages[this.stage].scale*2));
+    }
     this.span=width*this.scale;
     this.buttons();
     this.reset();
@@ -176,7 +182,8 @@ export class MotionBook {
       });
     });
     frames.forEach(([key,label],i)=>{
-      this.button(c,439+108*i,555,101,48,label,this.choice===key,()=>{
+      const caption=this.row.actor.boss && ['skill','ult'].includes(key)?(key==='skill'?'필살기 Ⅰ':'필살기 Ⅱ'):label;
+      this.button(c,439+108*i,555,101,48,caption,this.choice===key,()=>{
         this.choice=key;this.paused=false;this.buttons();this.reset();
       });
     });
@@ -199,7 +206,8 @@ export class MotionBook {
     const strong=k==='strong', ult=k==='ult', combo=k==='combo';
     this.strike=strikeFor(u,strong?1:this.turn);
     this.sig=signature(u);
-    const name=combo || strong || k==='form' || (ult && u.boss)?attackClip(r,this.strike,strong || this.turn%2):
+    this.spell=u.boss && (k==='skill'||ult) ? bossArts[u.id][ult?4:3] : null;
+    const name=this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
       ult && !r.anims.ult?'skill':k;
     r.play(name,{loop:['idle','move','victory'].includes(k)});
     this.attack=k==='form'||combo||strong||k==='skill'||ult;
@@ -207,7 +215,8 @@ export class MotionBook {
     this.hitAt=(events.find(([,name])=>name==='hit') ?? events.find(([,name])=>name==='cast'))?.[0] ?? r.cur.dur*.48;
     this.cycle=this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
     this.landed=false;
-    this.label=k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
+    this.label=this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
+      ult && r.form?r.form.ultimate:k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
       ult && this.row.actor.boss ? (this.sc.data2.config.gauntlet.bossSkill.names[this.row.id] ?? '필살기') :
       frames.find(([key])=>key===k)[1];
     this.caption.setText(this.versions.length?'':this.label);
@@ -259,8 +268,17 @@ export class MotionBook {
     if(ult && this.stage==='spirit' && ['fox','tiger'].includes(this.row.id)){
       drawMyth(f,this.row.id,x+(this.row.id==='fox'?-38:72),y-115,X,Y,(p+.21)/.44,1.13);
     }
-    if(this.attack && p>=0 && p<.48)drawContact(f,s,X,Y,1,p/.48,k!=='combo');
-    if(ranged && p>=0 && p<.8){
+    if(this.spell){
+      catastrophe(f,this.spell[2],X,Y,p<0?p/this.hitAt:p/.78,92,s.ink);
+    } else if(r.form && this.attack && k!=='skill'){
+      const bespoke=ult && this.stage==='spirit' && ['fox','tiger'].includes(this.row.id);
+      if(!bespoke && (ult || p<0)) releaseTrail(g,r.form,x+31,y-79,X,Y,(t/this.hitAt-.3)/.75,ult?86:32);
+      if(p>=0)bloom(f,r.form,X,Y,p/(ult?.68:.39),ult?97:57,!ult);
+    } else if(this.row.actor.boss && this.attack && p>=0){
+      catastrophe(f,bossArts[this.row.id][3+s.turn%2][2],X,Y,p/.48,60,s.ink);
+    }
+    if(this.attack && p>=0 && p<.48 && !this.spell)drawContact(f,s,X,Y,1,p/.48,k!=='combo');
+    if(ranged && !this.spell && !(ult && r.form) && p>=0 && p<.8){
       const progress=p/.8;
       if(!this.row.enemy){
         const {echo,accent,motion,ink}=this.sig;

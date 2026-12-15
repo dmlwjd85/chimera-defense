@@ -1,3 +1,4 @@
+import { bloom, releaseTrail } from './lineageFX.js';
 import { drawMyth } from './animalMotion.js';
 import { openingPair, faceBeat } from './engagement.js';
 // A screen-space mini stage. The cast is reconstructed from the actual combat
@@ -27,7 +28,7 @@ function actor(sc, parent, unit, enemy, size) {
   r.setFacing?.(enemy ? enemyFaceRig(rig,rig.faceId ?? unit.id) : 1);
   r.play('idle',{loop:true});
   rig.view.update(0);
-  const b=box.getBounds();
+  const b=rig.view.sprite?.getBounds() ?? box.getBounds();
   const base=Math.min(size/Math.max(20,b.height),size*1.64/Math.max(20,b.width),2.6);
   return {
     unit, box, rig, base,
@@ -126,7 +127,7 @@ export class SignatureCut {
       const hero=actor(sc,stage,u,false,400), foe=actor(sc,stage,e,true,400);
       if(!hero || !foe){root.destroy();return;}
       for(const a of [hero,foe]){
-        const bounds=a.box.getBounds();
+        const bounds=a.rig.view.sprite?.getBounds() ?? a.box.getBounds();
         a.crop={cx:bounds.centerX,top:bounds.top,width:bounds.width,scale:Math.min(584/Math.max(1,bounds.width),622/Math.max(1,bounds.height))};
       }
       const name=(x,label,color,anchor)=>{
@@ -269,7 +270,7 @@ export class SignatureCut {
       const bond=mates.map(o=>o.name).join(' · ');
       const tag=sc.add.text(640,37,bond || (u.kind==='chimera'?'키메라 필살기':clash?'힘싸움 필살기':growing?'필살기':'영물 필살기'),style(20,'#ffda86')).setOrigin(.5);
       const cast=[u.stats.name,...mates.map(o=>o.unit.stats.name)].join('  ×  ');
-      const caption=sc.add.text(640,659,cast,style(28,'#fff2d7',{stroke:'#050913',strokeThickness:4})).setOrigin(.5);
+      const caption=sc.add.text(640,659,cast+(hero.rig.inst.form && !mates.length?'   ·   '+hero.rig.inst.form.ultimate:''),style(28,'#fff2d7',{stroke:'#050913',strokeThickness:4})).setOrigin(.5);
       const victim=sc.add.text(965,578,target.name ?? sc.D.enemyById[target.id]?.name ?? '',style(21,'#ffc6b9',{stroke:'#050913',strokeThickness:5})).setOrigin(.5);
       caption.setScale(Math.min(1,855/caption.width));
       root.add([title,tag,caption,victim]);
@@ -334,7 +335,7 @@ export class SignatureCut {
     if(t>.41&&q.beat<2){
       q.beat=2;
       hero.play('ult','skill','attack');
-      if(featuredSpirit) hero.rig.inst.timeScale=1/((1-extra)*q.duration*.54);
+      if(hero.rig.inst.form) hero.rig.inst.timeScale=1/((1-extra)*q.duration*.54);
       for(const m of mates)m.actor.play(m.kind==='chorus'?'skill':'ult','attack');
     }
     if(t>.55&&q.beat<3){q.beat=3;sfx(guardCast?'shield':'slash');}
@@ -398,11 +399,16 @@ export class SignatureCut {
       const k=ease((t-.46)/.25);
       edge(g,142+919*k-194,230+133*k,142+919*k,236+133*k,accent,9,.6);
     }
-    if(sig.echo && t>.37&&t<.71)motif(g,sig.echo,alt,x,y-102,(t-.37)/.34,4);
-    if(t>.51 && !melee && !guardCast && !heal)edge(g,x+51,y-71,mix(x+51,tx,dash*spring),ty-96,col,8,1-impact);
+    const lineage=hero.rig.inst.form;
+    if(lineage && !featuredSpirit && t>.45 && t<.74){
+      releaseTrail(g,lineage,x,y-111,guardCast||heal?x+50:tx,ty-98,(t-.45)/.29,129);
+    }
+    if(lineage && t>.68) bloom(f,lineage,strikeX,410,(t-.68)/.32,157);
+    if(sig.echo && !lineage && t>.37&&t<.71)motif(g,sig.echo,alt,x,y-102,(t-.37)/.34,4);
+    if(!lineage && t>.51 && !melee && !guardCast && !heal)edge(g,x+51,y-71,mix(x+51,tx,dash*spring),ty-96,col,8,1-impact);
     if(t>=.63){
       const p=clamp((t-.63)/.37), cx=strikeX;
-      motif(f,sig.motion,col,cx,guardCast||heal?404:426,p,Math.floor(q.clock*22));
+      if(!lineage || guardCast || heal)motif(f,sig.motion,col,cx,guardCast||heal?404:426,p,Math.floor(q.clock*22));
       if(join){
         slash(f,907,407,.55,264,accent,p);
         slash(f,907,407,-.55,264,col,p);

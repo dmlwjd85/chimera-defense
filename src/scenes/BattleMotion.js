@@ -1,3 +1,6 @@
+import { bloom, catastrophe } from './lineageFX.js';
+import { bossArts } from '../logic/bossArts.js';
+import { formKey, repertoire } from '../rig/repertoire.js';
 import { drawContact, bossAura } from './animalMotion.js';
 import { facing } from './battleLine.js';
 import { climates, roleInk, signature } from './combatStyle.js';
@@ -77,6 +80,12 @@ export class BattleMotion {
     if((drive || heavy || ev.melee) && (b.lastStars??-1)<this.sc.time.now) {
       b.lastStars=this.sc.time.now+440;
       this.add('hitStars',365,{b,dir,ink,heavy});
+    }
+    const lineage=ev.strike?.lineage ?? (u && ev.move==='ult'?repertoire[formKey(u)]:null);
+    if(lineage)this.add('bloom',ev.move==='ult'?575:357,{x,y,lineage,reverse:ev.move!=='ult',r:ev.move==='ult'?79:43});
+    if(ev.strike?.boss) {
+      const fx=bossArts[ev.strike.id]?.[3+ev.strike.turn%2]?.[2];
+      if(fx)this.add('catastrophe',427,{x,y,fx,r:52,ink:ev.strike.ink});
     }
     if (ev.strike) {
       this.add('contact',heavy || ev.boss ? 385 : 290,{x,y,dir,heavy,s:ev.strike});
@@ -362,6 +371,12 @@ export class BattleMotion {
         }
         break;
       }
+      case 'catastrophe':
+        catastrophe(g,f.fx,x,y,p,f.r,ink);
+        break;
+      case 'bloom':
+        bloom(g,f.lineage,x,y,p,f.r,f.reverse);
+        break;
       case 'contact':
         drawContact(g,f.s,x,y,f.dir,p,f.heavy);
         break;

@@ -1,3 +1,4 @@
+import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
@@ -368,7 +369,7 @@ export function tapShield(state, uid) {
   if (state.phase !== 'fight') return fail('noFight');
   const u = findU(state, uid);
   if (!u || !aliveU(u)) return fail('notFound');
-  const warned = state.bossWarn && laneOf(u.seat) === state.bossWarn.lane;
+  const warned = marked(state.bossWarn,u);
   const rmark = raidMarkOf(state, uid);   // 레이드 표식(🎯)도 눌러서 막음
   if (!warned && !rmark && !state.enemies.some((e) => aliveE(e) && e.diveMark?.uid === uid)) return fail('notMarked');
   if ((state.taps ?? 0) >= raidTapMax(state, state.dataRef, 3)) return fail('noTaps');
@@ -2197,10 +2198,11 @@ function bossTimers(state, data, e, d) {
       e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1);
       const live = fighters(state);
       if (live.length) {
-        const byLane = [0, 1, 2].map((l) => live.filter((u) => laneOf(u.seat) === l).length);
-        const lane = byLane.indexOf(Math.max(...byLane));
-        state.bossWarn = { eid: e.eid, lane, at: state.time + bs.warn, name: bs.names?.[e.id] ?? '필살기' };
-        state.events.push({ type: 'bossWarn', eid: e.eid, lane, name: state.bossWarn.name, warn: bs.warn }); say(state, `⚠ ${e.name}: ${state.bossWarn.name}!`);
+        const turn=e.castCount ?? 0;
+        const cast=chooseCast(e,live,e.raid?turn:2,styleOf,bs.names?.[e.id] ?? '필살기');
+        e.castCount=turn+1;
+        state.bossWarn = { eid:e.eid, ...cast, at:state.time+bs.warn };
+        state.events.push({ type:'bossWarn', eid:e.eid, ...cast, warn:bs.warn }); say(state, `⚠ ${e.name}: ${state.bossWarn.name}!`);
       }
     }
   }
@@ -2913,17 +2915,17 @@ function bossSlam(state, data, g) {
   const e = findE(state, w.eid);
   if (!e || !aliveE(e)) return;
   const hits = [];
-  for (const u of fighters(state).filter((x) => laneOf(x.seat) === w.lane)) {
-    const k = (bs.dmg + bs.dmgPerTier * stageTier(state)) * (styleOf(u) === 'bruiser' ? bs.bruiser : 1) * ((u.shieldT ?? 0) > state.time ? bs.shield : 1);
+  for (const u of fighters(state).filter(x=>marked(w,x))) {
+    const k = (w.power ?? 1) * (bs.dmg + bs.dmgPerTier * stageTier(state)) * (styleOf(u) === 'bruiser' ? bs.bruiser : 1) * ((u.shieldT ?? 0) > state.time ? bs.shield : 1);
     const shK = (u.shieldT ?? 0) > state.time ? bs.shield : 1;
     hurtUnit(state, data, u, e.attack * k, e, { big: true, cause: w.name, fullAmount: shK < 1 ? e.attack * k / shK : undefined }); const a = state.lastLost;
     const shield=(u.shieldT ?? 0)>state.time;
     const perfect=shield && !!w.perfect?.includes(u.uid);
-    if (aliveU(u) && !perfect) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun);
+    if (aliveU(u) && !perfect) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun*(w.power ?? 1));
     hits.push({ uid: u.uid, dmg: Math.round(a), shield, perfect });
   }
   raidSlamFx(state, data, e, hits);
-  state.events.push({ type: 'bossSlam', eid: e.eid, lane: w.lane, name: w.name, hits }); say(state, `💥 ${w.name}!`); dstat(state, 'bossSlam');
+  state.events.push({ type: 'bossSlam', eid: e.eid, lane: w.lane, shape:w.shape, fx:w.fx, name: w.name, hits }); say(state, `💥 ${w.name}!`); dstat(state, 'bossSlam');
 }
 /** 지형 영향: every초마다 양쪽 아무나 count마리. 같은 속성은 안 다침, 보스는 절반, 두더지 등불이면 절반 */
 function hazardTick(state, data, g, d) {
@@ -3270,7 +3272,7 @@ export function autoRun(state, data, pick = null) {
         const t = heal.length ? lowest(heal) : back.length ? lowest(back) : es.length ? lowest(es) : null;
         if (t) commandFocus(state, data, t.eid);
       }
-      if (state.bossWarn) for (const u of fighters(state).filter((x) => laneOf(x.seat) === state.bossWarn.lane)) tapShield(state, u.uid);   // 예고된 라인은 눌러서 막음
+      if (state.bossWarn) for (const u of fighters(state).filter(x=>marked(state.bossWarn,x))) tapShield(state, u.uid);   // 예고된 라인은 눌러서 막음
       for (const m of state.raidMarks ?? []) tapShield(state, m.uid);   // 레이드 표식도 누름
       { const c = state.enemies.find((e) => aliveE(e) && e.raid?.cast?.need != null); if (c && c.raid.cast.botTap == null) { c.raid.cast.botTap = 1; raidTap(state, data, { bot: true }); } }   // 보라 막대는 한 번만 톡
       if (state.mana >= 40 && state.spells.length) castG(state, data, state.spells[0]);

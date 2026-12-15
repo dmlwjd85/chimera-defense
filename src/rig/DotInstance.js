@@ -1,3 +1,4 @@
+import { animateForm, gesture } from './repertoire.js';
 // 도트 캐릭터 하나의 상태(어떤 동작의 몇 번째 장인지). Phaser 없는 순수 코드라 node 시험으로 검사함.
 // RigInstance와 겉모양(play·update·on·setFacing·hitFlash·motion·finished·anims·rig·silhouette)을 맞춰서
 // 전투 코드(BattleScene·OpeningScene·rigs.playAttack)를 고치지 않고 그대로 쓸 수 있게 함.
@@ -64,6 +65,7 @@ export class DotInstance {
     this.anims = {};
     for (const n of [...ALL_MOTIONS, ...this.rig.attacks]) this.anims[n] = this.set[n] ?? synthClip(this.set, n, this.rig.attacks);
     for (const [n, c] of Object.entries(this.set)) if (c && c.frames) this.anims[n] = c;
+    animateForm(this);
     if (this.cur) this.play(this.cur.name, { loop: this.cur.loop });
   }
 
@@ -129,6 +131,8 @@ export class DotInstance {
     if (fx.fadeIn) alpha = Math.min(1, 0.2 + u * 1.6);
     if (fx.hop) dy -= Math.round(fx.hop * Math.abs(Math.sin(Math.PI * 2 * u * (c.loop ? 1 : 2))));
     if (fx.flashAt != null && Math.abs(c.t - fx.flashAt) < 0.12) white = true;
-    return { frame: clip.frames[i], index: i, dx, dy, alpha, white, silhouette: !!this.silhouette, facing: this.facing };
+    let rotation=0;
+    if (clip.form) ({ dx, dy, rotation }=gesture(clip.form,u,clip.beat,clip.big,clip.second));
+    return { frame: clip.frames[i], index: i, dx, dy, rotation, alpha, white, silhouette: !!this.silhouette, facing: this.facing };
   }
 }

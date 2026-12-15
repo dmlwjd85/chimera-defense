@@ -1,3 +1,4 @@
+import { SoulArt } from './soulArt.js';
 // DotInstance를 Phaser로 그리는 쪽. RigView와 같은 겉모양(update·sync·destroy·container)이라 전투 코드가 그대로 씀.
 // 도트 1칸이 화면에서 늘 정수 픽셀이 되게 배율을 맞추고(NEAREST 필터), 번짐 없이 또렷하게 그림.
 import Phaser from 'phaser';
@@ -63,7 +64,13 @@ export class DotView {
     // Positions use the same nine tail angles as the hand-drawn fan.
     if (this.dot.species==='fox_spirit') this.foxFire(p,local);
     o.setScale(local).setFlipX(p.facing < 0).setAlpha(p.alpha);
-    o.setPosition(p.dx * local * p.facing, p.dy * local);
+    o.setPosition(p.dx * local * p.facing, p.dy * local).setRotation((p.rotation||0)*p.facing);
+    if(this.flames)this.flames.setPosition(o.x,o.y).setRotation(o.rotation);
+    const f=this.inst.form;
+    if(f && (this.soul || this.inst.cur.clip.form || (f.a!==f.b && f.pair.includes('S')))){
+      this.soul??=new SoulArt(this);
+      this.soul.render(this,p,local);
+    }
     if (p.silhouette) o.setTintFill(0x0b0e12); else if (p.white) o.setTintFill(0xffffff); else if (this.tint) o.setTint(this.tint); else o.clearTint();   // tint: 적 등급 색
     if (!this.opts?.parent) this.container.setDepth(this.inst.y ?? 0);
   }

@@ -1,3 +1,5 @@
+import { repertoire, formKey } from '../rig/repertoire.js';
+import { bossArts } from '../logic/bossArts.js';
 // No simulation RNG. A visual sequence can be replayed in the collection.
 import { signature } from './combatStyle.js';
 import { clamp, ease, edge, slash, sparks, crescent, warm } from './stormInk.js';
@@ -44,7 +46,9 @@ export function strikeFor(unit, turn, ev = {}) {
   if (turn%3===2 && (ev.technique==='bite' || ev.technique==='claw')) k=k==='bite'?'claw':'bite';
   const [label,back,reach,arc,angle,seconds,knock,hop] = actions[k];
   const sig = signature(unit, id);
-  return { k, label, id:enemy?unit.id:id, back, reach, arc, angle, seconds, knock, hop,
+  const lineage=repertoire[formKey(unit)], kit=unit.boss && bossArts[unit.id];
+  const move=kit?kit[1+turn%2]:lineage && turn%3===0?lineage.normal:label;
+  return { k, label:move, lineage, turn, id:enemy?unit.id:id, back, reach, arc, angle, seconds, knock, hop,
     boss:!!unit.boss, ink:enemy?.[2] ?? sig.ink, accent:enemy ? warm : sig.accent };
 }
 
@@ -154,11 +158,12 @@ export function drawMyth(g,id,x,y,X,Y,p,scale=1) {
 // offensive use, leaving the original loop intact for the push contest.
 export function attackClip(inst, s, second = false) {
   if (!inst?.set) return 'attack';
+  if (inst.form) return second?'attack2':'attack';
   if (s.boss && inst.set.move && (inst.set.skill || inst.set.attack)) {
     // Preload with claws on the ground, bound off the moving frames, then
     // use the actual contact and recoil frames of this boss and difficulty.
-    const key='boss_'+s.k;
-    if(!inst.anims[key])inst.anims[key]=bossSequence(inst.set,s.k);
+    const key='boss_'+s.k+(s.turn%2?'_alt':'');
+    if(!inst.anims[key])inst.anims[key]=bossSequence(inst.set,s.k,s.id,s.turn%2);
     return key;
   }
   if ((s.k==='push' || s.k==='sweep') && inst.set[s.k]) {
@@ -195,7 +200,7 @@ export function bossAura(g,id,x,y,phase,charge,clock,size=1) {
   }
 }
 
-export function bossSequence(set,kind) {
+export function bossSequence(set,kind,id,second=false) {
   const charge=kind==='push', leap=kind==='dive', crush=kind==='slam';
   const step=set.move.frames, cast=(set.skill ?? set.attack).frames;
   const attack=(set.attack ?? set.skill).frames;
@@ -204,10 +209,32 @@ export function bossSequence(set,kind) {
     crush ? [cast[0],cast[1],cast[2],cast[3]] : attack.slice(0,Math.ceil(attack.length*.44));
   // Four-frame higher tier skins still need a contact and a recovery.
   const release=charge || crush?cast.slice(Math.floor(cast.length/2)):attack.slice(Math.floor(attack.length*.46));
+  const gait=bossArts[id]?.[0] ?? 'jc';
+  if(second && wind.length>2)wind.splice(1,0,step[0],step[1]);
   const hit=charge?.39:crush?.37:leap?.28:kind==='bite'?.21:.25;
   const frames=[...wind,...release];
   const durs=frames.map((_,i)=>i<wind.length?hit/wind.length:i===wind.length?.106:.062);
-  return {frames,durs,events:[[hit,'hit']]};
+  return {frames,durs,events:[[hit,'hit']],form:{gait},second:!!second,beat:hit/durs.reduce((a,b)=>a+b)};
+}
+
+// Distinct windups and exits for the two casts. They are clocked by bossWarn,
+// not by the normal attack event queue, so they cannot release a queued hit.
+export function bossCast(inst,id,index) {
+  const s=inst?.set;
+  if(!s || !bossArts[id])return 'skill';
+  const key=index?'boss_spell_b':'boss_spell_a';
+  if(inst.anims[key])return key;
+  const phase=(s.skill??s.attack).frames, main=(s.attack??s.skill).frames;
+  const prep=index?main:s.move.frames, tail=index?s.move.frames:main;
+  const pick=(cells,q)=>cells[Math.round(q*(cells.length-1))];
+  const frames=Array.from({length:25},(_,j)=>{
+    if(j<5)return pick(prep,j*.115);
+    if(j>19)return pick(tail,.6+.4*(j-20)/4);
+    const t=(j-5)/14;
+    return pick(phase,index?t**1.35:t**.72);
+  });
+  inst.anims[key]={frames,durs:frames.map(()=>.04),beat:.48,big:true,second:!!index,form:{gait:bossArts[id][0]}};
+  return key;
 }
 
 // A free tank intercepts on the low side, the former target springs past on

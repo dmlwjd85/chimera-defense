@@ -129,10 +129,10 @@ export class TeamPlay {
       if(v===r.enemy&&!v.dash){
         const dst=fleeing?r.victim:r.tank;
         x=dst.c.x+(fleeing?80:-82);y=dst.c.y+4;
-        v.teamFace=fleeing?-1:1;v.teamRun=true;
+        v.teamFace=dst.c.x < v.c.x ? -1 : 1;v.teamRun=true;
       }
       if(v===r.tank&&t-r.at>.4&&(!r.roll||t-r.roll<.74)){
-        v.teamFace=-1;
+        v.teamFace=r.enemy.c.x < v.c.x ? -1 : 1;
         if(!locked)x=Math.max(x-62,r.victim.c.x+188);
       }
     }

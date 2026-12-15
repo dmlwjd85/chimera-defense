@@ -1431,8 +1431,15 @@ export default class GauntletScene extends Phaser.Scene {
           v.dash.landed=true;
           v.landing=.15;
         }
-        ox += off.ox; oy += off.oy;
-        v.dashBack = off.back;
+        if (v.dash.handoff && v.dash.landed && this.teamPlay.rescue?.enemy === v) {
+          v.bx = (v.bx ?? v.c.x) + off.ox;
+          v.by = (v.by ?? v.c.y) + off.oy;
+          v.dash = null;
+          v.dashBack = false;
+        } else {
+          ox += off.ox; oy += off.oy;
+          v.dashBack = off.back;
+        }
       }
     } else v.dashBack = false;
     if(v.landing>0) {
@@ -3176,7 +3183,18 @@ export default class GauntletScene extends Phaser.Scene {
     // 적 돌격대: 우리 뒷줄까지 달려와 치고 빠짐(거리는 dashPlan이 시간에 반영)
     if (eDash) {
       const dx = (t.baseX ?? t.c.x) + (t.c.x > v.c.x ? -92 : 92) - (v.bx ?? v.c.x), dy = (t.baseY ?? t.c.y) + 6 - (v.by ?? v.c.y);
-      if (!dashBusy(v.dash)) v.dash = pursuit(dashPlan(dx, dy, this.dashWay('e', v.eRef, v, t)),t,v);
+      if (!dashBusy(v.dash)) {
+        const path = this.dashWay('e', v.eRef, v, t);
+        // Finish contact before the taunt even at 2x. The chase takes over
+        // at the landing point, without playing the old return leg.
+        const raid = v.eRef?.chase?.victim === ev.uid && !v.eRef.chase.result;
+        if (raid) {
+          const seconds = .54 / (this.speed * (gcfg(this.D).viewTempo ?? 1));
+          path.speed = Math.max(path.speed || 420, Math.hypot(dx,dy) * (1 + Math.min(.5, Math.abs(path.bow || 0)/260)) / seconds);
+        }
+        v.dash = pursuit(dashPlan(dx, dy, path),t,v);
+        v.dash.handoff = raid;
+      }
     }
     const dashArr = eDash && v.dash ? arrivalMs(v.dash) : 0;
     v.fillUntil = 0;

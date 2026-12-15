@@ -41,29 +41,34 @@ export function signature(u, kind) {
   return { id, motion, ink, echo, accent };
 }
 
-export function partners(state, u, ev, bonds) {
-  const valid = x => x && x !== u && !x.down && !x.resting && x.hp > 0;
-  // Explicit follow-ups always take priority over a cosmetic bond cameo.
-  if (ev.type === 'clashUlt') return (ev.join ?? []).flatMap(j => {
-    const unit = state.field.find(x => x.uid === j.uid);
-    return valid(unit) ? [{ unit, kind: j.kind, name: j.kind === 'chase' ? '합동 추격' : '회복 합창' }] : [];
-  });
-  for (const { bond, units } of bonds) {
-    if (bond.kind === 'clash' || !Object.values(units).includes(u)) continue;
-    const unit = Object.values(units).find(valid);
-    if (unit) return [{ unit, name: bond.name, kind: 'bond' }];
+// Portraits represent participants in this cast, never passive bonds.
+export function partners(state, u, ev) {
+  if (ev.type !== 'clashUlt') return [];
+  const seen = new Set([u.uid]);
+  const crew = [];
+  for (const { uid, kind } of ev.join ?? []) {
+    if (seen.has(uid) || !['chase','chorus'].includes(kind)) continue;
+    const unit = state.field.find(x => x.uid === uid);
+    if (!unit || unit.down || unit.resting || !(unit.hp > 0)) continue;
+    seen.add(uid);
+    crew.push({ unit, kind, name: kind === 'chase' ? '합동 추격' : '회복 합창' });
+    if (crew.length === 2) break;
   }
-  // A spirit and its own fusion use a shared visual motif. This grants no
-  // bond stats, discovery, extra hit or cooldown change.
-  const unit = state.field.find(x => valid(x) && (
-    (x.kind === 'chimera' && u.stage === 'spirit' && x.parts?.includes(u.speciesId)) ||
-    (u.kind === 'chimera' && x.stage === 'spirit' && u.parts?.includes(x.speciesId))));
-  return unit ? [{ unit, name: '영물 공명', kind: 'echo' }] : [];
+  return crew;
+}
+
+// One existing basic attack, one delivery. Never restart a run mid-stride.
+export function huntingMove(u, ev, turn, busy) {
+  if (!['a1','a2'].includes(ev.move) || !['ranged','skirm'].includes(ev.style)) return null;
+  const id = (u.parts ?? [u.speciesId]).find(k => ['fox','wolf','tiger'].includes(k));
+  if (!id) return null;
+  if (busy || turn % 3 === 1) return 'shot';
+  return id === 'wolf' ? 'bite' : 'claw';
 }
 
 export function travel(unit, movement, distance) {
   const wing = unit.parts?.some(id => ['eagle', 'crow'].includes(id));
-  const peak = movement === 'fly' || wing ? 97 : movement === 'jump' ? 74 :
-    ['tiger', 'wolf'].includes(unit.speciesId) || unit.parts?.includes('tiger') ? 41 : 0;
-  return { lift: Math.min(peak, Math.abs(distance) * .43), speed: peak ? 575 : 505 };
+  const peak = movement === 'fly' || wing ? 63 : movement === 'jump' ? 48 :
+    ['fox','tiger','wolf'].includes(unit.speciesId) || unit.parts?.includes('tiger') ? 26 : 0;
+  return { lift: Math.min(peak, Math.abs(distance) * .24), speed: peak ? 438 : 400 };
 }

@@ -4,7 +4,7 @@ import { loadData } from './helpers.js';
 import { allRecipes } from '../src/logic/chimeraGrade.js';
 import { activeBonds } from '../src/logic/mods.js';
 import { CombatClarity } from '../src/scenes/clarity.js';
-import { backdrop, climates, motifs, partners, signature, travel } from '../src/scenes/combatStyle.js';
+import { backdrop, climates, motifs, huntingMove, partners, signature, travel } from '../src/scenes/combatStyle.js';
 import { dashPlan, dashOffset } from '../src/logic/dashMotion.js';
 const D = loadData();
 
@@ -33,18 +33,21 @@ test('every chimera follows its actual casting part, with the other as accent', 
   }
 });
 
-test('only available partners appear and explicit follow-ups supersede bonds', () => {
+test('개인 필살기는 혼자, 합동 필살기는 실제 추격·합창 참가자만 표시', () => {
   const [hero, fox, fusion] = ['tiger','fox','bear_tiger'].map((speciesId,uid) =>
     ({ uid, speciesId, kind:'base', pos:0, stage:'spirit', hp:10 }));
   Object.assign(fusion, {kind:'chimera', parts:['bear','tiger'], stage:'adult'});
   const state = { field:[hero, fox, fusion] };
-  const cast = (ev = {}) => partners(state, hero, ev, activeBonds(state, D));
-  assert.equal(cast()[0].name, '호가호위');
+  assert.ok(activeBonds(state, D).some(({bond})=>bond.name==='호가호위'));
+  const cast = (ev = {type:'act',move:'ult'}) => partners(state, hero, ev);
+  assert.deepEqual(cast(), []);
+  assert.deepEqual(partners(state,fusion,{type:'act',move:'ult'}), []);
   const clash = {type:'clashUlt', join:[{uid:2,kind:'chase'},{uid:1,kind:'chorus'}]};
   assert.deepEqual(cast(clash).map(p => p.kind), ['chase','chorus']);
   fox.resting = true;
   assert.deepEqual(cast(clash).map(p => p.kind), ['chase']);
-  assert.equal(cast()[0].kind, 'echo');
+  assert.deepEqual(cast(), []);
+  assert.equal(cast({...clash,join:[...clash.join,...clash.join,{uid:0,kind:'chase'}]}).length,1);
   fusion.down = true;
   assert.deepEqual(cast(), []);
   assert.deepEqual(cast(clash), []);
@@ -75,4 +78,15 @@ test('cut-in duration preserves pending damage until the attack lands', () => {
   hud.release(12);
   assert.equal(shown, 1);
   assert.equal(hud.frac('e1', boss), .6);
+});
+
+test('여우·늑대는 첫 공격부터 근접과 발사를 섞고 복귀 중에는 재돌진하지 않는다',()=>{
+  for (const [speciesId,style,move] of [['fox','ranged','claw'],['wolf','skirm','bite'],['tiger','skirm','claw']]) {
+    const unit={speciesId}, ev={style,move:'a1'};
+    assert.deepEqual([0,1,2].map(i=>huntingMove(unit,ev,i,false)),[move,'shot',move]);
+    assert.equal(huntingMove({parts:[speciesId,'bear']},{style,move:'a2'},0,false),move);
+    assert.equal(huntingMove(unit,ev,2,true),'shot');
+    assert.equal(huntingMove(unit,{style,move:'ult'},0,false),null);
+    for(const role of ['support','bruiser']) assert.equal(huntingMove(unit,{style:role,move:'a1'},0,false),null);
+  }
 });

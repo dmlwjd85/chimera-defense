@@ -5,7 +5,7 @@
 /** 짧은 거리도 이 시간(초)보다 더 빨리 닿지 않음(예전 0.27초) */
 export const DASH_MIN_ARRIVE = 0.27;
 /** 그 자리에서 치는 시간(초) */
-export const DASH_HOLD = 0.4;
+export const DASH_HOLD = 0.46;
 /** 초당 이 거리(px)보다 빨리 달리지 않음 */
 export const DASH_MAX_SPEED = 420;
 
@@ -28,18 +28,29 @@ export function dashPlan(dx, dy, opt = {}) {
   const dist = Math.hypot(dx ?? 0, dy ?? 0) * (bow ? 1 + Math.min(0.5, Math.abs(bow) / 260) : 1);
   const sp = opt.speed ?? DASH_MAX_SPEED;
   const arrive = Math.max(DASH_MIN_ARRIVE, dist / sp);
-  const leave = Math.max(DASH_MIN_ARRIVE, dist / sp);
+  const leave = arrive * 1.18;
   const dur = arrive + DASH_HOLD + leave;
   return { t: 0, dur, dx: dx ?? 0, dy: dy ?? 0, arrive: arrive / dur, leave: (arrive + DASH_HOLD) / dur, bow, lift };
+}
+
+// Integrate a smooth velocity ramp at either end, cruising in between.
+// Peak speed is 1.25 times the average instead of twice the average.
+export function strideCurve(t) {
+  const p = clamp01(t), ramp = .2;
+  const a = Math.min(p, 1 - p);
+  const k = a / ramp;
+  const dist = a < ramp ? ramp * k ** 3 * (1 - k / 2) : a - ramp / 2;
+  return p > .5 ? 1 - dist / (1 - ramp) : dist / (1 - ramp);
 }
 
 /** 진행 k(0~1 = t/dur)에서 본래 자리 대비 오프셋. back이면 돌아오는 중.
  *  돌아올 때도 달려서 옴(깡충 뛰는 건 점프하는 종만 — lift) */
 export function dashOffset(dash, k) {
   const a = dash.arrive ?? 0.28, b = dash.leave ?? 0.7;
-  const out = k < a ? smooth(k / a) : k < b ? 1 : 1 - smooth((k - b) / (1 - b));
+  const out = k < a ? strideCurve(k / a) : k < b ? 1 : 1 - strideCurve((k - b) / (1 - b));
   const side = Math.sin(out * Math.PI);   // 가는 길·오는 길 가운데에서 가장 큼, 닿은 자리·제자리에서는 0
-  return { ox: dash.dx * out, oy: dash.dy * out + (dash.bow ?? 0) * side - (dash.lift ?? 0) * side, back: k > b, out };
+  const lift = (dash.lift ?? 0) * side * (k > b ? .23 : 1);
+  return { ox: dash.dx * out, oy: dash.dy * out + (dash.bow ?? 0) * side - lift, back: k > b, out, lift };
 }
 
 /** 60프레임으로 걸어 가며 숫자로 재기(재현·시험용). formula: 'plan' | 'legacy' */

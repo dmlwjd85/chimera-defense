@@ -111,15 +111,32 @@ export class TeamPlay {
   }
   // Adjust destinations rather than seats, so the normal acceleration,
   // contact reactions, hit areas and camera all follow the same feet.
-  home(v,p,enemy,locked,bounds) {
+  home(v,p,enemy,locked,bounds,role,stun) {
     const s=this.sc.state,t=this.now,r=this.rescue,h=this.care??this.visit;
     v.teamFace=0;v.teamRun=false;
     if(s.charging||v.sortie||v.dive||v.dragging||v.dying)return p;
     let {x,y}=p;
-    if(!locked&&!v.dash&&!v.drive&&!v.lunge){
-      const k=t*2.25+(v.uid??v.eRef?.eid??1)*2.41;
-      x+=(enemy?1:-1)*24+Math.sin(k)*24;
-      y+=Math.sin(k*.63)*11;
+    if(stun>0)return p;
+    // Keep the take-off point stable for the whole run, including impact.
+    if(v.dash)return {...p,x:v.bx??x,y:v.by??y};
+    const dir=enemy?-1:1;
+    const k=t*1.72+(v.uid??v.eRef?.eid??1)*2.41;
+    const target=this.targets.get(v)?.b;
+    const lane=alive(target)?bound(target.c.y-y,-68,68):0;
+    if(locked){
+      x+=dir*6*Math.sin(k);
+      y+=5*Math.sin(k*.7);
+    }else if(role==='bruiser'){
+      x+=dir*(12+Math.sin(k)*16);
+      y+=lane*.23;
+    }else if(role==='support'){
+      x+=dir*(-26+Math.sin(k)*22);
+      y+=Math.sin(k*.72)*14;
+    }else{
+      // Flank the current target. Ranged units keep more room to shoot.
+      const advance=role==='skirm'?18:-15;
+      x+=dir*(advance+Math.sin(k)*36);
+      y+=lane*.31+Math.sin(k*.75)*14;
     }
     if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
       const fleeing=r.roll==null||!r.ok;
@@ -134,6 +151,7 @@ export class TeamPlay {
       if(v===r.tank&&t-r.at>.4&&(!r.roll||t-r.roll<.74)){
         v.teamFace=r.enemy.c.x < v.c.x ? -1 : 1;
         if(!locked)x=Math.max(x-62,r.victim.c.x+188);
+        else y+=bound(r.victim.c.y-y,-19,19);
       }
     }
     if(this.care && v===this.care.dealer && !locked && !v.dash){

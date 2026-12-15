@@ -113,7 +113,7 @@ export function opening(sc, root, bank, hero, mates, ink) {
   if (!cast[0]) return null;
   const arts = cast.filter(Boolean);
   const slant = arts.length === 3 ? 41 : 83;
-  const stops = arts.length === 1 ? [0, 701] : arts.length === 2 ? [0, 640, 1280] : [0, 435, 858, 1280];
+  const stops = arts.length === 1 ? [0, 1280] : arts.length === 2 ? [0, 640, 1280] : [0, 435, 858, 1280];
   const key = 'cut-art-' + (++serial);
   const texture = sc.textures.createCanvas(key, 1280, height);
   if (!texture) return null;

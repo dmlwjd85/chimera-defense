@@ -6,9 +6,9 @@ export function drivePlan(dx, ms, strong, turn, speed) {
   const dir = dx < 0 ? -1 : 1;
   return {
     dir, strong, high: strong || turn % 2 === 1, elapsed: 0, contact: false,
-    back: strong ? 44 : 32,
+    back: strong ? 33 : 27,
     reach: Math.min(strong ? 42 : 32, Math.max(0, Math.abs(dx) - 49)),
-    windup: Math.max(.06, ms / 1000), recovery: .31 / Math.sqrt(speed),
+    windup: Math.max(.06, ms / 1000), recovery: .39 / Math.sqrt(speed),
   };
 }
 export function drivePose(d, dt) {
@@ -38,17 +38,18 @@ export function recoil(k) {
 // Follow the distance actually covered instead of running a fixed bob on
 // the spot. Only the rig moves. Bars and input bounds stay on the ground.
 export function footwork(v, body, base, dt, enabled) {
-  const x = v.c.x, dx = x - (v.footX ?? x);
-  v.footX = x;
+  const { x, y } = v.c;
+  const dx = x - (v.footX ?? x), dy = y - (v.footY ?? y);
+  v.footX = x; v.footY = y;
   if (!enabled) {
     v.pace = 0; body.y = base; body.angle = 0;
     return;
   }
-  const step = Math.min(32, Math.abs(dx));
+  const step = Math.min(26, Math.hypot(dx, dy));
   const running = v.walking || v.sortie || v.dash;
   const weight = running ? Math.min(1, step / Math.max(.001, dt * 190)) : 0;
   v.pace = (v.pace ?? 0) + (weight - (v.pace ?? 0)) * (1 - Math.exp(-25 * dt));
-  if (running && dt) v.stride = ((v.stride ?? 0) + step / 86) % 1;
+  if (running && dt) v.stride = ((v.stride ?? 0) + step / 98) % 1;
   const lift = Math.sin(Math.PI * (v.stride ?? 0)) ** 2 * v.pace;
   const kick = v.kick ? recoil(v.kick.t / v.kick.dur) : 0;
   const cast = v.lunge ? Math.sin(Math.PI * v.lunge.t / v.lunge.dur) : 0;
@@ -82,9 +83,25 @@ export function dashBounce(d,k) {
   const back=k>d.leave;
   const p=back ? (k-d.leave)/(1-d.leave) : k/d.arrive;
   if(p<=0 || p>=1)return 0;
-  const height=back ? 23 : d.guard ? 34 : d.lift ? 0 : Math.min(36,15+Math.abs(d.dx)*.057);
+  const height=back ? 4 : d.guard ? 21 : d.lift ? 0 : Math.min(18,7+Math.abs(d.dx)*.034);
   return height*Math.sin(Math.PI*p)**2;
 }
 
 // A second attack can be queued mid-run. Wait for the remaining approach only.
 export const arrivalMs = d => Math.round(1000*Math.max(0,d.arrive*d.dur-d.t));
+
+// Approach a moving formation slot with finite acceleration and braking.
+// Bound each axis by the remaining distance, including sudden reversals.
+export function walkTo(v, hx, hy, dt, rate, cap) {
+  const dx = hx - v.bx, dy = hy - v.by, distance = Math.hypot(dx,dy);
+  const factor = Math.min(rate, cap / Math.max(distance, .001));
+  const blend = 1 - Math.exp(-dt * 11);
+  v.vx = mix(v.vx || 0, dx * factor, blend);
+  v.vy = mix(v.vy || 0, dy * factor, blend);
+  const x = Math.sign(dx) * Math.min(Math.abs(dx), Math.max(0, Math.sign(dx)*v.vx*dt));
+  const y = Math.sign(dy) * Math.min(Math.abs(dy), Math.max(0, Math.sign(dy)*v.vy*dt));
+  v.bx += x; v.by += y;
+  if (x === dx) v.vx = 0;
+  if (y === dy) v.vy = 0;
+  return Math.hypot(x,y);
+}

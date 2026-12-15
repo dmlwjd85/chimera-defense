@@ -42,7 +42,7 @@ test('발을 뺐다가 공격 방향으로 전진하고 실제 타격 시점까�
   assert.ok(drivePose(low, .2).lift < 15);
 });
 
-import { pursuit, followDash, dashBounce, arrivalMs } from '../src/scenes/frontline.js';
+import { pursuit, followDash, dashBounce, arrivalMs, walkTo } from '../src/scenes/frontline.js';
 import { dashPlan } from '../src/logic/dashMotion.js';
 
 test('추격은 움직이는 표적을 따라가되 착지한 뒤에는 위치를 고정한다',()=>{
@@ -59,4 +59,17 @@ test('추격은 움직이는 표적을 따라가되 착지한 뒤에는 위치�
   assert.equal(arrivalMs(d),0);
   assert.ok(dashBounce(d,d.arrive*.5)>0);
   for(const t of [0,d.arrive,d.leave,1])assert.equal(dashBounce(d,t),0);
+});
+
+test('대형 이동은 서서히 가속하고 방향 전환에도 목표 지점을 지나치지 않는다',()=>{
+  for(const fps of [30,60,120]){
+    const v={bx:0,by:0};
+    assert.ok(walkTo(v,300,100,1/fps,8,345)<.35*345/fps);
+    for(let i=0;i<fps/2;i++)assert.ok(walkTo(v,300,100,1/fps,8,345)<=345/fps+.001);
+    for(let i=0;i<fps*2;i++){
+      walkTo(v,20,-30,1/fps,8,345);
+      assert.ok(v.bx>=20 && v.by>=-30);
+    }
+    assert.ok(Math.hypot(v.bx-20,v.by+30)<.01);
+  }
 });

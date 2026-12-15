@@ -79,7 +79,9 @@ export class BattleMotion {
     if (drive) {
       this.add('crash', 482, { x, y:y-(drive.high?14:0), dir:drive.dir, ink, high:drive.high, heavy });
     } else {
-      this.add('strike', heavy ? 368 : 285, { x, y, dir, ink, melee: ev.melee, heavy, role, cross: ev.move === 'ult' });
+      if (ev.technique === 'bite' || ev.technique === 'claw') {
+        this.add(ev.technique, 340, { x, y, dir, ink:ev.technique==='bite'?0x87baff:signature(u).ink });
+      } else this.add('strike', heavy ? 368 : 285, { x, y, dir, ink, melee: ev.melee, heavy, role, cross: ev.move === 'ult' });
     }
     if ((drive || heavy) && visible(a) && this.sc.time.now - this.lastWind > 430) {
       this.lastWind = this.sc.time.now;
@@ -357,6 +359,21 @@ export class BattleMotion {
             g.fillStyle(i%2?ink:warm,a).fillTriangle(x+dx*13,y+dy*13,x+dy*6,y-dx*6,x-dy*6,y+dx*6);
           }
         }
+        break;
+      }
+      case 'claw':
+        slash(g,x,y,-.83*f.dir,65,ink,p,3);
+        sparks(g,x,y,ink,p,58,9);
+        break;
+      case 'bite': {
+        const jaw=36-23*ease(p*3.6);
+        for(const side of [-1,1])for(const n of [-1,0,1]){
+          const X=x+n*16, Y=y+side*(jaw+(n===0?4:0));
+          const tip=Y-side*(n===0?12:18);
+          g.fillStyle(ink,a).fillTriangle(X-8,Y,X+8,Y,X+f.dir*4,tip);
+          edge(g,X-6*f.dir,Y,X+f.dir*4,tip,warm,2,a);
+        }
+        sparks(g,x,y,ink,p,48,8);
         break;
       }
       case 'strike':

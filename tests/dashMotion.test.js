@@ -23,8 +23,8 @@ test('고친 뒤: 긴 거리도 한 프레임 20px 안·최고 속도는 제한 
     const r = measureDash(dist, 0);
     assert.ok(r.firstPx < 20, `${dist}px 첫 프레임 ${r.firstPx}`);
     assert.ok(r.maxStep < 20, `${dist}px 한 프레임 이동 ${r.maxStep}`);
-    // ease-in-out 최고는 평균의 약 2배라 제한의 2.2배를 넘지 않게
-    assert.ok(r.peakPxS < DASH_MAX_SPEED * 2.2, `${dist}px 최고 ${r.peakPxS}`);
+    // 등속 구간과 가감속 구간 모두 평균의 1.25배 이내
+    assert.ok(r.peakPxS < DASH_MAX_SPEED * 1.251, `${dist}px 최고 ${r.peakPxS}`);
     if (dist <= DASH_MAX_SPEED * DASH_MIN_ARRIVE + 1) {
       assert.ok(Math.abs(r.arrive - DASH_MIN_ARRIVE) < 1e-6, `짧은 거리 도착 ${r.arrive}`);
     } else {
@@ -38,6 +38,7 @@ test('시간표: 달려가 닿음 → 그 자리 → 돌아옴, 끝나면 제자
   const o0 = dashOffset(d, 0);
   const mid = dashOffset(d, (d.arrive + d.leave) / 2);
   const end = dashOffset(d, 1);
+  assert.ok(1-d.leave > d.arrive);
   assert.equal(o0.ox, 0);
   assert.ok(Math.abs(mid.ox - 448) < 1e-6);
   assert.equal(mid.back, false);

@@ -1,7 +1,6 @@
 // A screen-space mini stage. The cast is reconstructed from the actual combat
 // event and live rigs; no simulation state or attack results are written here.
 import { PortraitBank, opening, reveal } from './PortraitCut.js';
-import { activeBonds } from '../logic/mods.js';
 import { unitRig, enemyRig, enemyFaceRig } from './rigs.js';
 import { titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
@@ -200,7 +199,7 @@ export class SignatureCut {
     if(clash && !ev.join?.length && !ev.finish && ev.auto && (!growing || this.seen.size))return false;
     const target=s.enemies.find(e=>e.eid===ev.eid) ?? sc.eViews.get(ev.eid)?.eRef;
     if(!target || sc.D.enemyById[target.id]?.animal || sc.D.enemyById[target.id]?.chimera)return false;
-    const crew=partners(s,u,ev,activeBonds(s,sc.D));
+    const crew=partners(s,u,ev);
     const sig=signature(u,kind);
     const key=[u.speciesId,sig.id,...crew.map(o=>o.unit.speciesId)].join('/');
     if(sc.time.now<(this.seen.get(key) ?? 0))return false;
@@ -297,7 +296,7 @@ export class SignatureCut {
     }
     // Diagonal travelling panels and a camera push, independent of the HUD and the input camera.
     const open=1-ease((t-.195)/.135);
-    const split=mates.length>0 ? open : 0;
+    const split=open;
     const blast=Math.max(0,1-Math.abs(t-.704)*10);
     const strikeX=guardCast?x+113:heal?x:918;
     if(q.glow)q.glow.setTint(col).setPosition(strikeX,419).setDisplaySize(635,535).setAlpha(blast);
@@ -309,7 +308,7 @@ export class SignatureCut {
         g.fillStyle(i%2?col:accent,blast*.78).fillTriangle(X,Y,X+sin(a)*11,Y-cos(a)*11,X+cos(a)*490,Y+sin(a)*490);
       }
     }
-    if(!q.art && open>0)for(const side of [0,1]){
+    if(!q.art && open>0)for(const side of (mates.length ? [0,1] : [0])){
       const X=(side?748:86)+(side?1:-1)*99*(1-charge), tone=side?accent:col;
       g.fillStyle(tone,.27*open).fillPoints([{x:X,y:136},{x:X+662,y:136},{x:X+469,y:604},{x:X-179,y:604}],true);
       edge(g,X+662,136,X+469,604,tone,5,open);
@@ -318,7 +317,7 @@ export class SignatureCut {
       const X=((i*337+q.clock*1880)%1640)-270, Y=146+(i*107)%435;
       g.lineStyle(i%3+1,i%4?col:warm,.27*(1-impact)).lineBetween(X,Y,X+84+i%6*33,Y-8);
     }
-    for(const [xx,yy] of [[x,536],[tx,536]])g.fillStyle(0x020519,.61).fillEllipse(xx,yy,297,45,32);
+    for(const xx of [x,tx])g.fillStyle(0x020519,.61*(1-open)).fillEllipse(xx,536,297,45,32);
     if(t<.68) {
       g.lineStyle(4,col,.86).strokeEllipse(x,530,64+252*charge,49,32);
       for(let i=0;i<22;i++){
@@ -328,7 +327,7 @@ export class SignatureCut {
     }
     const delta=hit?0:dt;
     if (q.art) hero.box.setAlpha(1-open);
-    hero.pose(delta,x-86*(1-charge)*open,y+32*open,1+.81*open+.13*lift);
+    hero.pose(delta,x+(!mates.length && !q.art ? (640-x)*open : -86*(1-charge)*open),y+32*open,1+.81*open+.13*lift);
     foe.pose(delta,tx,ty,1-.24*open);
     foe.box.setAlpha((.5+.5*charge)*(1-split));
     for(const m of mates){

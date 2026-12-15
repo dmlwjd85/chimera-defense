@@ -49,7 +49,7 @@ export function splitShare(state, data, u) {
 
 /** 삼키기 대기(초): 등급 cd × (1 - 특성 %) */
 export function swallowCd(state, data, u) {
-  const sw = gradeOf(u, data)?.swallow;
+  const sw = swallowProfile(data,u);
   if (!sw) return null;
   return sw.cd * Math.max(0.3, 1 - (eco(state, data, 'slimeSwallowCd') ?? 0) / 100);
 }
@@ -70,4 +70,57 @@ export function copyPower(data, u, e) {
 export function growPct(state, data, u) {
   const per = eco(state, data, 'slimeGrow') ?? 0, c = slimeCfg(data);
   return per * Math.min(u.slimeGrow ?? 0, c?.grow?.max ?? 5);
+}
+
+// Roles belong to the original slime. A split must never mint extra charges.
+export const slimeRoles = {
+  guard: { name:'수호형', color:0x64e2ff },
+  echo: { name:'모방형', color:0xd4a1ff },
+  feast: { name:'포식형', color:0xffaf69 },
+};
+export function slimePaths(state, data) {
+  const c=slimeCfg(data);
+  return !state.duel && c?.on!==false ? c?.paths : null;
+}
+export const originalSlime = u => u?.kind==='weak' && !u.splitGen && !u.splitRoot;
+export function selectSlimeRole(state,data,uid,role) {
+  if(state.phase!=='regroup' || !slimePaths(state,data))return {ok:false,reason:'notRegroup'};
+  const u=[...state.field,...state.bench].find(x=>x?.uid===uid);
+  if(!originalSlime(u) || !Object.hasOwn(slimeRoles,role))return {ok:false,reason:'notFound'};
+  u.slimeRole=role;
+  return {ok:true};
+}
+
+export function memoryBlock(state,data,u) {
+  const cfg=slimePaths(state,data);
+  if(!cfg || state.phase!=='regroup' || state.prelude || !originalSlime(u))return 'notRegroup';
+  if((u.slimeGrow??0)<cfg.wins)return 'wins';
+  if(state.slimeMemory)return 'pending';
+  if(state.godRule==='trio')return 'banned';
+  if(state.field.includes(u) && !state.field.some(x=>x!==u && !x.down && !x.resting))return 'last';
+  if(!canPin(state.offer) && !state.endless && state.enc>=state.plan.length-1)return 'lastDraw';
+  return null;
+}
+const canPin = offer => offer?.globe?.length && !offer.taken && offer.dropped!=='globe';
+
+// Borrow an existing reward slot. Keep its traits on rerolls, even when the
+// player pins a second card. A blocked draft never spends the memory.
+export function pinParent(state,data,offer,roll,keep=null) {
+  const id=state.slimeMemory;
+  if(!id || !data.unitById[id] || !canPin(offer))return;
+  const i=offer.globe.findIndex(x=>x.speciesId===id);
+  const slot=i>=0 && i===keep ? i : keep===0 && offer.globe.length>1 ? 1 : 0;
+  if(i>=0)[offer.globe[slot],offer.globe[i]]=[offer.globe[i],offer.globe[slot]];
+  else offer.globe[slot]={speciesId:id,traits:roll(id,data,state.rng)};
+  offer.globe[slot].memory=true;
+}
+
+export function swallowProfile(data,u) {
+  const regular=gradeOf(u,data)?.swallow, path=slimeCfg(data)?.paths?.feast;
+  if(!path || !originalSlime(u) || u.slimeRole!=='feast')return regular;
+  return regular ? {...regular,cd:regular.cd*path.cdScale,hpPct:regular.hpPct+path.bonus} : path.basic;
+}
+
+export function readySlime(live,role) {
+  return live.find(u=>originalSlime(u) && u.slimeRole===role && !u.slimeSpent && !(u.stunLeft>0));
 }

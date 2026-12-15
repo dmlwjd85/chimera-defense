@@ -23,7 +23,7 @@ import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceS
 import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
-import { slimeCfg, gradeOf, maxGens, splitShare, swallowCd, canSwallow, copyPower, growPct } from './slime.js';   // 슬라임 반전(slime.json)   // 마법 개편: 마법별 재사용 대기
+import { slimePaths, readySlime, memoryBlock, pinParent, swallowProfile, slimeCfg, gradeOf, maxGens, splitShare, swallowCd, canSwallow, copyPower, growPct } from './slime.js';   // 슬라임 반전(slime.json)   // 마법 개편: 마법별 재사용 대기
 
 // 3×3 자리: seat = 열×3 + 라인. 열 0 = 1열(브루저), 1 = 2열(딜러), 2 = 3열(응원·원거리). 라인 0 위 · 1 가운데 · 2 아래
 export const SEATS = 9;
@@ -706,7 +706,7 @@ export function startEncounter(state, data) {
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = g.clashHold?.on === false ? 0 : (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
-  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(2026-12-04 칸 모양): 🦅학익진 > 🐟어린진 > 🧱방진 > 🦅학익진 — 1열 모양으로 정함(faceoff.js). 유리한 쪽 피해 +adv%
   { const fc = g.formation; if (fc) { const fu = formOfField(state), fe = shapeOf(state.eSeats); const adv = shapeAdv(fu, fe, fc.beats); state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
@@ -1313,7 +1313,8 @@ export function clashUlt(state, uid, data, auto = false) {
   const defs = kinds.map((k) => CLASH_ULT[k]);
   const mk = matchK(state, data, u, e);
   const dmgK = Math.max(H.dmg ?? 1.2, ...defs.map((d) => d.dmg ?? 0));
-  const a = hurtEnemy(state, data, e, effDamage(u) * balanceOf(data).clashUlt * dmgK * mk.mult * K, u, false, { big: true, cause: 'clashUlt', eff: mk.tag });
+  const mainPower = effDamage(u) * balanceOf(data).clashUlt * dmgK * mk.mult * K;
+  const a = hurtEnemy(state, data, e, mainPower, u, false, { big: true, cause: 'clashUlt', eff: mk.tag });
   const stunOf = (t, sec) => { if (aliveE(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, sec * K * (t.boss ? 0.4 : 1)); };
   stunOf(e, Math.max(H.stun ?? 0.6, ...defs.map((d) => d.stun ?? 0)));
   let push = (defs.length ? Math.max(...defs.map((d) => d.push ?? 0.3)) : H.push ?? 0.4) * K;
@@ -1347,7 +1348,8 @@ export function clashUlt(state, uid, data, auto = false) {
   const finish = !!fin && to >= fin.at && !c.taps?.length;
   if (finish) { c.finisher = true; c.push = 1.5; } else c.push = Math.min(0.95, to);
   dstat(state, 'clashUlt');
-  state.events.push({ type: 'clashUlt', uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
+  const echo=a>0 && slimeEcho(state,data,u,clashUltName(u),[[e,mainPower]]);
+  state.events.push({ type: 'clashUlt', ...(echo && {echo}), uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
   say(state, `${u.stats.name} ${clashUltName(u)}! → ${e.name} ${Math.round(a)}`);
   return { ok: true, finish };
 }
@@ -2034,7 +2036,14 @@ function unitAct(state, data, u, g) {
   let gap = false;
   if (colOf(u.seat) === 1 && aliveE(t) && (t.stunLeft ?? 0) > 0) { const sharp = (u.hits ?? hitsOf(u, data)).some((h) => h === 'claw' || h === 'fang' || h === 'sting'); for (const h of hits) if (h[0] === t) h[1] *= sharp ? (g.lineGimmick?.gapSharp ?? 1.3) : (g.lineGimmick?.gap ?? 1.15); gap = true; dstat(state, 'gapHit'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
-  const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => { const k = matchK(state, data, u, e); return { eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a * k.mult * aw, u, false, { eff: k.tag, crit: (back || dived || gap) && e === t, big, cause: name ?? move })), eff: k.tag, hit: k.hit, gap: gap && e === t }; });
+  const direct = move==='ult' && u.kind==='chimera' ? [] : null;
+  const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => {
+    const k=matchK(state,data,u,e), power=a*k.mult*aw;
+    const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
+    if(dmg>0)direct?.push([e,power]);
+    return {eid:e.eid,dmg:Math.round(dmg),eff:k.tag,hit:k.hit,gap:gap && e===t};
+  });
+  const echo=direct && slimeEcho(state,data,u,name,direct);
   if (ultAfter) ultAfter();
   // 사냥 신호(늑대): 맞은 적은 잠깐 모두에게 더 아프게 맞음
   { const mk = findEffect(u, 'mark'); if (mk) for (const h of dealt) { const e = findE(state, h.eid); if (e && aliveE(e) && h.dmg > 0) { if (!(e.markLeft > 0)) state.events.push({ type: 'sig', uid: u.uid, name: '사냥 신호', eids: [e.eid], kind: 'mark' }); e.markPct = Math.max(e.markPct ?? 0, mk.percent); e.markLeft = mk.dur; } } }
@@ -2072,7 +2081,7 @@ function unitAct(state, data, u, g) {
   }
   const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links });
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(echo && {echo}) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
@@ -2201,6 +2210,20 @@ function bossTimers(state, data, e, d) {
         const turn=e.castCount ?? 0;
         const cast=chooseCast(e,live,e.raid?turn:2,styleOf,bs.names?.[e.id] ?? '필살기');
         e.castCount=turn+1;
+        if(slimePaths(state,data)){
+          const guard=readySlime(live.filter(u=>!marked(cast,u)),'guard');
+          if(guard){
+            const targets=live.filter(u=>marked(cast,u));
+            const saved=lowest(targets.filter(u=>!u.splitGen));
+            if(saved){
+              guard.slimeSpent=true;
+              cast.uids=targets.map(u=>u===saved?guard.uid:u.uid);
+              cast.cover={uid:guard.uid,saved:saved.uid};
+              say(state,guard.stats.name+' → '+saved.stats.name+' 대신 맞기!');
+              dstat(state,'slimeGuard');
+            }
+          }
+        }
         state.bossWarn = { eid:e.eid, ...cast, at:state.time+bs.warn };
         state.events.push({ type:'bossWarn', eid:e.eid, ...cast, warn:bs.warn }); say(state, `⚠ ${e.name}: ${state.bossWarn.name}!`);
       }
@@ -2327,6 +2350,25 @@ function timerSkills(state, data, u, d) {
 }
 
 // ---------- 슬라임 반전(2026-11-29, slime.json) ----------
+// Mirror the direct hits, never the cast itself. The recipient's armour and
+// raid defences apply once. Effects, revives, currency and links cannot repeat.
+function slimeEcho(state,data,source,name,strikes){
+  if(source.kind!=='chimera' || !slimePaths(state,data))return;
+  const u=readySlime(fighters(state),'echo');
+  if(!u)return;
+  const hits=[];
+  const pct=slimePaths(state,data).echoPct;
+  for(const [e,power] of strikes){
+    if(!(power>0) || !aliveE(e) || isAway(e))continue;
+    const dmg=hurtEnemy(state,data,e,power*pct/100,u,false,{cause:'불완전 복제',big:true});
+    if(dmg>0)hits.push({eid:e.eid,dmg:Math.round(dmg)});
+  }
+  if(!hits.length)return;
+  u.slimeSpent=true;
+  say(state,u.stats.name+' · '+name+' 복제! ('+pct+'%)');
+  dstat(state,'slimeEcho');
+  return {uid:u.uid,source:source.uid,form:source.speciesId,name,hits};
+}
 /** 쓰러진 슬라임이 둘로 쪼개져 빈 칸에서 또 싸움. 세대 수·몫은 등급과 특성, 한 번에 살아 있는 조각은 split.maxLive까지 */
 function slimeSplit(state, data, u) {
   const c = slimeCfg(data);
@@ -2372,7 +2414,7 @@ function slimeLastPiece(state, data, u, kids) {
 
 /** 꿀꺽: 대기가 찼으면 체력이 hpPct% 이하인 적(보스·중간 보스 빼고)을 삼켜 없애고 체력 회복. 표적 먼저, 없으면 앞줄 적 */
 function slimeSwallow(state, data, u, t) {
-  const sw = gradeOf(u, data)?.swallow;
+  const sw = swallowProfile(data,u);
   if (!sw || state.time < (u.swallowAt ?? -99)) return false;
   const e = [t, ...state.enemies.filter((x) => x !== t && colOf(x.seat) === 0)].find((x) => aliveE(x) && !isAway(x) && canSwallow(sw, x));
   if (!e) return false;
@@ -2600,9 +2642,12 @@ export function globeWeights(state, data, avoid = []) {
 /** 다음 지구본의 후보 셋 안에 들 확률(%) — 무게대로 셋을 겹치지 않게 뽑을 때의 정확한 값 */
 export function globeOdds(state, data) {
   const W = globeWeights(state, data);
+  const parent=state.slimeMemory;
+  if(parent && data.unitById[parent] && !W.some(([id])=>id===parent))W.push([parent,0,0]);
   const inc = Object.fromEntries(W.map(([id]) => [id, 0]));
   const walk = (left, p, k) => { if (k === 0 || !left.length) return; const tot = left.reduce((a, [, w]) => a + w, 0); left.forEach(([id, w], i) => { const q = p * (w / tot); inc[id] += q; walk([...left.slice(0, i), ...left.slice(i + 1)], q, k - 1); }); };
-  walk(W.map(([id, w]) => [id, w]), 1, 3);
+  if(parent)inc[parent]=1;
+  walk(W.filter(([id])=>id!==parent).map(([id, w]) => [id, w]), 1, parent ? 2 : 3);
   return W.map(([id, , have]) => ({ id, pct: Math.round(inc[id] * 100), have, favor: state.favor?.[id] ?? 0, wish: state.wish === id }));
 }
 /** 찜: 덱 동물 하나를 골라 두면 지구본에 더 잘 나옴(다시 누르면 풂). 한 번에 하나 */
@@ -2635,7 +2680,12 @@ export function rerollGlobe(state, data, keep = null) {
   state.gold -= cost; o.rerolls = (o.rerolls ?? 0) + 1;
   // 고정(keep = 후보 번호): 그 친구는 그대로 두고 나머지 둘만 새로
   const held = keep != null ? o.globe[keep] ?? null : null;
-  if (held) { const fresh = pickGlobe(state, data, o.globe.map((c) => c.speciesId), 2); o.globe = o.globe.map((c, i) => (i === keep ? c : fresh.shift() ?? c)); }
+  if(o.globe.some(c=>c.memory)){
+    const fixed=c=>c.memory || c===held;
+    const ids=new Set(o.globe.filter(fixed).map(c=>c.speciesId));
+    const fresh=pickGlobe(state,data,o.globe.map(c=>c.speciesId),o.globe.length).filter(c=>!ids.has(c.speciesId));
+    o.globe=o.globe.map(c=>fixed(c)?c:fresh.shift()??c);
+  } else if (held) { const fresh = pickGlobe(state, data, o.globe.map((c) => c.speciesId), 2); o.globe = o.globe.map((c, i) => (i === keep ? c : fresh.shift() ?? c)); }
   else o.globe = pickGlobe(state, data, o.globe.map((c) => c.speciesId));
   state.events.push({ type: 'globeReroll', cost, keep: held ? keep : null });
   return { ok: true, cost };
@@ -2643,8 +2693,9 @@ export function rerollGlobe(state, data, keep = null) {
 
 export function rollRewards(state, data) {
   // 같은 종 쏠림 방지 · 정들기 · 찜: globeWeights
-  const picks = [];
-  const left = globeWeights(state, data).map(([id, w]) => [id, w]);
+  const parent=state.slimeMemory;
+  const picks = parent && data.unitById[parent] ? [parent] : [];
+  const left = globeWeights(state, data).filter(([id])=>id!==parent).map(([id,w])=>[id,w]);
   while (picks.length < 3 && left.length) {
     let t = state.rng() * left.reduce((s, [, v]) => s + v, 0);
     let i = left.findIndex(([, v]) => (t -= v) < 0); if (i < 0) i = 0;
@@ -2662,6 +2713,7 @@ export function rollRewards(state, data) {
   if (state.hard) { const ks = ['globe', 'food', 'relic'].filter((k) => o[k]); o.dropped = ks[Math.floor(state.rng() * ks.length)]; }
   // 일일 미션: 삼총사(새 친구 없음) · 맨몸(유물 없음) · 흉년(먹이 없음) — 그 보상이 막힘
   { const ban = rule(state, 'trio') ? 'globe' : rule(state, 'bare') ? 'relic' : rule(state, 'famine') ? 'food' : null; if (ban) o.dropped = ban; }
+  pinParent(state,data,o,rollTraits);
   return o;
 }
 
@@ -2726,6 +2778,10 @@ export function takeReward(state, data, kind, arg, drop = null) {
     u.traits = c.traits;
     if (slot < 0) { state.field.push(u); state.seats[seat] = u.uid; u.seat = seat; }
     else state.bench[slot] = u;
+    if(o.globe.some(x=>x.memory)){
+      delete state.slimeMemory;
+      for(const x of o.globe)delete x.memory;
+    }
     o.taken = 'globe'; o.globe.splice(arg, 1);
     state.events.push({ type: 'reward', kind, uid: u.uid });
     return { ok: true, unit: u };
@@ -3116,6 +3172,28 @@ export function reviveUnit(state, data, uid) {
   state.events.push({ type: 'revive', uid });
   return { ok: true, cost };
 }
+// No sale, no free animal. A parent becomes one of the ordinary draft choices.
+export function rememberParent(state,data,uid,parent,keep=null){
+  const bi=state.bench.findIndex(u=>u?.uid===uid);
+  const u=bi>=0?state.bench[bi]:state.field.find(x=>x.uid===uid);
+  if(!u || !u.parts?.includes(parent) || !data.unitById[parent])return fail('notFound');
+  const reason=memoryBlock(state,data,u);
+  if(reason)return fail(reason);
+  if(bi>=0)state.bench[bi]=null;
+  else{
+    const seat=state.seats.indexOf(uid);
+    if(seat<0)return fail('notFound');
+    state.seats[seat]=null;
+    state.field=state.field.filter(x=>x!==u);
+  }
+  if(state.star===uid)state.star=null;
+  state.slimeMemory=parent;
+  pinParent(state,data,state.offer,rollTraits,keep);
+  refreshMods(state,data);
+  state.events.push({type:'slimeMemory',uid,parent});
+  return {ok:true};
+}
+
 /** 놓아주기: 동물을 덱에서 떠나보내고 금화 조금(마지막 한 마리는 못 놓음). */
 export function releaseUnit(state, data, uid) {
   if (state.phase !== 'regroup') return fail('notRegroup');

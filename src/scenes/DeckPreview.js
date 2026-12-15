@@ -55,9 +55,9 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     if(im)add(im.setDepth(3002));
     text(cx+29,y+33,sp.name,25,'#fff6d6',154,true);
     text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사거리 '+sp.range,16,colors[col],205);
-    if(rec){
+    if(rec || c.memory){
       g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
-      text(cx,y-2,lesson?'따라 하기':'추천',16,'#102431',125);
+      text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',16,'#102431',125);
     }
     if(goal){
       showPortrait(sc,g,goal.art,cx,y+191);
@@ -73,7 +73,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     g.fillStyle(rec?0x256654:0x493724).fillRoundedRect(x+14,y+382,W-28,43,10);
     text(cx,y+403,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
     add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
-    if(canRoll){
+    if(canRoll && !c.memory){
       text(x+W-35,y+33,kept?'고정됨':'📌',kept?14:23,kept?'#9fffc6':'#ffffff',61);
       add(sc.add.zone(x+W-35,y+33,64,62).setInteractive({useHandCursor:true}).setDepth(3006)).on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();onPin(i,kept);});
     }

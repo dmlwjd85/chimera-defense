@@ -1,3 +1,5 @@
+import { slimePaths, slimeRoles, originalSlime } from '../logic/slime.js';
+import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
 import { bossCast } from './animalMotion.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
@@ -80,6 +82,7 @@ const STANCE_NAME = { tank: '🛡 탱', deal: '⚔ 딜', support: '✚ 서폿' }
 const STANCE_COL = { tank: PAL.gold, deal: PAL.danger, support: PAL.success };
 const STYLE_ICON = { bruiser: '🛡', skirm: '⚔', ranged: '🏹', support: '✚' };
 const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 때리기', technician: '🎯 기술 때리기', buffer: '🎺 응원하기', weak: '약체' };
+const unitViewKey = u => `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}:${u.slimeRole ?? ''}`;
 const MERGE_NAME = { evolve: '진화', spirit: '신화급!', gradeUp: '✦ 등급 올리기!', chimera: '키메라!', weak: '🧬 슬라임…', reslime: '🫠 다시 합성', swap: '자리 바꾸기' };
 // 자리: 0~2 앞줄, 3~5 뒷줄. 세 줄 깊이(위·가운데·아래)를 살짝 엇갈려 세움
 // 3×3 자리(seat = 열×3 + 라인): 1열 브루저 · 2열 딜러 · 3열 응원. 정비 때 칸, 교전 때는 라인별로 가운데에 모여 붙음
@@ -919,7 +922,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     const remaining=raidTapMax(s,this.D,3)-(s.taps??0);
     const hint=!available?'방어 중':remaining<=0?'보호막 소진':now?'지금 눌러 기절 방어!  ×'+remaining:'아군 터치  ·  금빛에 기절 방어  ×'+remaining;
-    this.warnText.setText(w.name+' · '+(shapeNames[w.shape]??'')+'  '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
+    this.warnText.setText(w.name+' · '+(w.cover?'슬라임 대리 방어':shapeNames[w.shape]??'')+'  '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
     if (this.warnText.width>625) this.warnText.setScale(625/this.warnText.width);
     g.fillStyle(0x21121e).fillRoundedRect(436,188,408,10,4);
     g.fillStyle(now?0xffdc54:0xff5654).fillRect(440,190,400*left/total,6);
@@ -931,6 +934,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.warnUi = [];
     this.warnTargets=[];
     this.warnBoss=ev.eid;
+    if(ev.cover)onSlimeCover(this,ev.cover);
     const s = this.state;
     for (const u of s.field) {
       if (u.down || u.resting || !marked(ev,u)) continue;
@@ -1123,7 +1127,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
       if (this.state?.phase === 'regroup' && Math.hypot(p.upX - p.downX, p.upY - p.downY) < 8) this.unitMenu(u, v);
     });
-    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, name, tag, ring, top, aura, pref, tac, stat, meal, key: `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`, ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
+    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, name, tag, ring, top, aura, pref, tac, stat, meal, key: unitViewKey(u), ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
     rig?.inst.play('idle', { loop: true });
     return v;
   }
@@ -1659,7 +1663,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (at.bench && !regroup) continue;
       live.add(u.uid);
       let v = this.uViews.get(u.uid);
-      const key = `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}`;
+      const key = unitViewKey(u);
       const was = v && v.key !== key ? [v.c.x, v.c.y] : null;   // 변신·변신 풀림: 그 자리에서 그림만 바꿈
       if (v && v.key !== key) { v.c.destroy(); v = null; }
       if (!v) { v = this.makeUnitView(u); this.uViews.set(u.uid, v); v.c.setPosition(...(was ?? [at.x, at.y])); splitArrive(this, v, u.uid); }
@@ -1747,7 +1751,8 @@ export default class GauntletScene extends Phaser.Scene {
       this.stunStars(v, s.phase === 'fight' && (u.stunLeft ?? 0) > 0.15 && !u.down && !v.dive, this.realDt || 0.016);
       const rgUi = s.phase === 'regroup' && !this.finaleOn();   // 마지막 적 슬로우모션 동안은 정비 글자(밥·체력·자세) 숨김
       { const mi = rgUi ? mealInfo(u, this.D) : null, NM = { teen: '성장기', adult: '성체' };
-        const want = mi ? (this.pickFood ? `🍖 ${mi.meals}/${mi.need} → ${NM[mi.next]}` : `🍖${mi.meals}/${mi.need}`) : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
+        const slime=rgUi && originalSlime(u) && slimePaths(s,this.D);
+        const want = slime ? (slimeRoles[u.slimeRole]?.name ?? '진화 선택')+' '+Math.min(slime.wins,u.slimeGrow??0)+'/'+slime.wins : mi ? (this.pickFood ? `🍖 ${mi.meals}/${mi.need} → ${NM[mi.next]}` : `🍖${mi.meals}/${mi.need}`) : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
         if (v.meal.text !== want) v.meal.setText(want);
         v.meal.setVisible(!!want).setScale(this.pickFood && want ? 1.25 + 0.08 * Math.sin(this.time.now / 150) : 1).setColor(this.pickFood ? '#ffe066' : '#ffc9a0'); }
       { const want = rgUi ? (() => { const p = statLine(u, this.D); return `❤${Math.round(u.hp)}\n⚔${p.atk}${u.trained ? `\n🔨${u.trained}` : ''}${canReviveSkill(u) ? '\n✚부활' : ''}`; })() : ''; if (v.stat.text !== want) v.stat.setText(want); }
@@ -2332,6 +2337,7 @@ export default class GauntletScene extends Phaser.Scene {
           }
           if (!presented && !ev.auto) this.fx.cutIn?.(`⚡ ${ev.name ?? '힘싸움 필살기'}`, 0xff7a2e, `${u.stats.name} · 힘싸움 필살기`);
           else if (!presented) this.say(v.c.x, v.c.y - 150, `⚡ ${ev.name ?? '필살기'}`, 0xffb84d, { size: 20, force: true });
+          if(ev.echo)onSlimeEcho(this,ev.echo);
           v.lunge = { t: 0, dur: 0.32, reach: 34 }; this.slow = Math.max(this.slow ?? 0, 0.35);
           this.floatAt(v.c.x + 30, v.c.y - 120, ev.finish ? '날려 버려!' : '으랏차!', '#ffb84d', 26);
           if (e) { e.kick = { t: 0, dur: 0.3, px: 36 }; this.fx.ring(e.c.x, e.c.y + 10, 0xff7a2e, 1.8, 420); this.fx.burst?.('star', e.c.x, e.c.y - 40, 10, 0xffb84d); this.floatAt(e.c.x, e.c.y - 120, `${ev.dmg}`, '#ffb84d', 24); if (ev.eff === 'strong' || ev.eff === 'weak') this.effWord(e.c.x, e.c.y - 150, ev.eff, ev.hit); }
@@ -3284,6 +3290,7 @@ export default class GauntletScene extends Phaser.Scene {
     const stroke=ev.strike && beginStroke(v,ev.strike,attackDir,hitDelay,this.speed);
     const impact = () => {
       if (!launched) releaseStroke(v,stroke);
+      if(ev.echo)onSlimeEcho(this,ev.echo);
       if (drive && v.drive === drive) { drive.contact = true; drive.elapsed = 0; }
       areaFx(this, ev.area);
       for (const link of ev.links ?? []) {
@@ -4179,7 +4186,7 @@ export default class GauntletScene extends Phaser.Scene {
     const rec = this.guideOn() ? recommendReward(s, D) : null;
     if (rec) { const i = ['globe', 'food', 'relic'].indexOf(rec.kind); const x = 684 + i * 192; add(this.add.text(x + 172, y + 6, '👍 추천', style(13, '#0d1222', { backgroundColor: '#9cff6b', padding: { x: 5, y: 2 } })).setOrigin(1, 0).setDepth(2004)); this.recText = add(this.add.text(684, y + 124, `💡 ${rec.whyKey ? this.registry.get('T')?.(rec.whyKey, rec.whyVars) ?? rec.whyKey : rec.why}`, style(13, '#9cff6b')).setDepth(2002)); }
     const pick = (kind, go) => () => { const again = this.rewardActive === kind; this.dropMeat(); this.rewardActive = again && kind === 'food' ? null : kind; this.drawRewards(); if (this.rewardActive) go(); };
-    card(0, '동물', bonus ? '성체 영입' : '새 친구 뽑기', PAL.gold, pick('globe', () => this.spinGlobe()), s.bench.includes(null) || s.seats.includes(null));
+    card(0, '동물', s.slimeMemory && o.dropped!=='globe' ? D.unitById[s.slimeMemory].name+' 기억' : bonus ? '성체 영입' : '새 친구 뽑기', PAL.gold, pick('globe', () => this.spinGlobe()), s.bench.includes(null) || s.seats.includes(null));
     card(1, '먹이', bonus ? '즉시 성체' : '어린 1번\n성장기 2번\n→ 진화', PAL.success, pick('food', () => this.holdMeat()));
     card(2, '유물', o.relic && bonus ? '+ 유전자\n물약 1개' : o.relic ? '팀 전체\n끝까지 셈' : '없음', PAL.magic, pick('relic', () => this.showRelics()), !!o.relic);
     // 유물 카드에 고를 수 있는 유물 그림을 작게(무엇을 받는지 바로 보이게)
@@ -4363,7 +4370,8 @@ export default class GauntletScene extends Phaser.Scene {
       const z = this.subUi(this.add.zone(x + 90, y + 55, 180, 110).setInteractive({ useHandCursor: true }).setDepth(2003));
       z.on('pointerdown', () => { const r = takeReward(s, D, 'globe', i); if (r.ok) { sfx('summon'); this.globeKeep = null; this.rewardActive = null; this.drawRewards(); this.pointNewAnimal(sp); } else this.toast(r.reason === 'benchFull' ? '자리가 없음' : '못 고름'); });
       // 고정(📌): 다시 돌릴 때 이 친구는 그대로 두고 나머지 둘만 새로
-      if (canRoll) {
+      if(c.memory)this.subUi(this.add.text(x+90,y,'유전자 기억',style(15,'#0e2327',{backgroundColor:'#98f4d6',padding:{x:8,y:2}})).setOrigin(.5).setDepth(2004));
+      if (canRoll && !c.memory) {
         const pin = this.subUi(this.add.text(x + 160, y + 92, '📌', style(18)).setOrigin(0.5).setDepth(2004).setAlpha(kept ? 1 : 0.45));
         const pz = this.subUi(this.add.zone(x + 158, y + 90, 44, 40).setInteractive({ useHandCursor: true }).setDepth(2005));
         pz.on('pointerdown', () => { this.globeKeep = kept ? null : i; sfx('click'); hideTip(this); this.showGlobe(); });
@@ -4575,6 +4583,12 @@ export default class GauntletScene extends Phaser.Scene {
     this.menuObjs?.forEach((o) => o.destroy());
     const s = this.state, x = Math.max(90, Math.min(560, v.c.x)), items = [];
     let y = v.c.y - 120;
+    if(originalSlime(u) && slimePaths(s,this.D)){
+      items.push(['슬라임 진화 · 기억',()=>{
+        if(this.rewardActive){this.dropMeat();this.rewardActive=null;this.drawRewards();}
+        slimeWorkshop(this,u);
+      }]);
+    }
     items.push(['📖 상세 보기', () => this.openDetail(u.uid)]);
     if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(spendMsg('treat', r.reason)); else { this.toast(`🩹 ${u.stats.name} 다 나음!`, '#9cff6b'); sfx('heal'); } }]);
     else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`🩹 체력 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : spendMsg('heal', r.reason), r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) sfx('heal'); }]);

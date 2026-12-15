@@ -2,7 +2,7 @@
 import { enemyRig } from './rigs.js';
 import { style } from './ui.js';
 import { sfx } from './sfx.js';
-import { gradeOf, slimeTier } from '../logic/slime.js';
+import { gradeOf, slimeTier, slimeRoles, slimePaths } from '../logic/slime.js';
 
 const hexN = (h, d = 0x9cff6b) => (h ? parseInt(h.slice(1), 16) : d);
 
@@ -26,7 +26,23 @@ const lighten = (c, k) => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c
 export function slimeAura(scene, u) {
   const g = gradeOf(u, scene.D);
   if (!g) return null;
-  const col = hexN(g.aura), c = scene.add.container(0, 0);
+  const role=slimeRoles[u.slimeRole];
+  const col = role?.color ?? hexN(g.aura), c = scene.add.container(0, 0);
+  if(role){
+    const badge=scene.add.graphics();
+    badge.fillStyle(0x131931,.88).fillCircle(-33,30,13);
+    badge.lineStyle(2,col).strokeCircle(-33,30,13);
+    badge.fillStyle(col);
+    if(u.slimeRole==='guard'){
+      badge.fillRect(-40,23,14,8).fillTriangle(-40,30,-26,30,-33,38);
+      badge.fillStyle(0x243355).fillRect(-34,24,2,10);
+    }else if(u.slimeRole==='echo'){
+      badge.strokeCircle(-36,28,5).strokeCircle(-30,32,5);
+    }else{
+      badge.fillTriangle(-42,26,-34,26,-37,35).fillTriangle(-32,26,-24,26,-29,35);
+    }
+    c.add(badge);
+  }
   const glow = scene.add.ellipse(0, 34, 92, 26, col, g.auraAlpha ?? 0.3);
   const rim = scene.add.ellipse(0, 34, 92, 26).setStrokeStyle(2, col, Math.min(1, (g.auraAlpha ?? 0.3) + 0.35));
   c.add([glow, rim]);
@@ -115,6 +131,7 @@ export function slimeCard(scene, r, extra = '', onClose = null) {
   const name = scene.add.text(0, -h / 2 + 66, `"${u.stats.name}"`, style(28, col, { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
   const tease = scene.add.text(0, -h / 2 + 112, r.tease?.tease ?? '', style(16, '#ffffff', { stroke: '#000', strokeThickness: 3, wordWrap: { width: w - 60 }, align: 'center' })).setOrigin(0.5);
   const hint = scene.add.text(0, h / 2 - 34, `💡 반전: ${r.tease?.hint ?? '쓰러지면 쪼개져서 또 싸워요'}`, style(15, '#ffe9a8', { stroke: '#000', strokeThickness: 3, wordWrap: { width: w - 60 }, align: 'center' })).setOrigin(0.5);
+  if(slimePaths(scene.state,scene.D))hint.setText('정비 때 슬라임을 눌러 진화하거나 부모를 기억하세요.');
   root.add([dim, bg, head, name, tease, hint]);
   root.setScale(0.6).setAlpha(0);
   scene.tweens.add({ targets: root, scale: 1, alpha: 1, duration: 260, ease: 'Back.out' });

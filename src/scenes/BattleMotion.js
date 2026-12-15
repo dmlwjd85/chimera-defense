@@ -1,4 +1,4 @@
-import { bloom, catastrophe } from './lineageFX.js';
+import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { bossArts } from '../logic/bossArts.js';
 import { formKey, repertoire } from '../rig/repertoire.js';
 import { drawContact, bossAura } from './animalMotion.js';
@@ -374,6 +374,15 @@ export class BattleMotion {
       case 'catastrophe':
         catastrophe(g,f.fx,x,y,p,f.r,ink);
         break;
+      case 'slimeEcho': {
+        if(visible(f.origin) && p<.52) {
+          const u=f.origin.c;
+          releaseTrail(g,f.lineage,u.x,u.y-28,x,y,p/.52,52);
+          g.lineStyle(3,ink,a).strokeEllipse(u.x,u.y+20,95*p+32,28*p+10);
+        }
+        if(p>.44)bloom(g,f.lineage,x,y,(p-.44)/.56,56);
+        break;
+      }
       case 'bloom':
         bloom(g,f.lineage,x,y,p,f.r,f.reverse);
         break;

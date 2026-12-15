@@ -178,6 +178,206 @@
    93,
    -50,
    -93
+  ],
+  "tiger_myth_ult_00": [
+   0,
+   281,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_01": [
+   204,
+   281,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_02": [
+   408,
+   281,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_03": [
+   612,
+   281,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_04": [
+   816,
+   281,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_05": [
+   0,
+   441,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_06": [
+   204,
+   441,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_07": [
+   408,
+   441,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_08": [
+   612,
+   441,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_09": [
+   816,
+   441,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_10": [
+   0,
+   601,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_11": [
+   204,
+   601,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_12": [
+   408,
+   601,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_13": [
+   612,
+   601,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_14": [
+   816,
+   601,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_15": [
+   0,
+   761,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_16": [
+   204,
+   761,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_17": [
+   408,
+   761,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_18": [
+   612,
+   761,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_19": [
+   816,
+   761,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_20": [
+   0,
+   921,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_21": [
+   204,
+   921,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_22": [
+   408,
+   921,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_23": [
+   612,
+   921,
+   204,
+   160,
+   -110,
+   -146
+  ],
+  "tiger_myth_ult_24": [
+   816,
+   921,
+   204,
+   160,
+   -110,
+   -146
   ]
  },
  "frames": [
@@ -199,7 +399,32 @@
   "tiger_myth_attack_03",
   "tiger_myth_attack_04",
   "tiger_myth_attack_05",
-  "tiger_myth_attack_06"
+  "tiger_myth_attack_06",
+  "tiger_myth_ult_00",
+  "tiger_myth_ult_01",
+  "tiger_myth_ult_02",
+  "tiger_myth_ult_03",
+  "tiger_myth_ult_04",
+  "tiger_myth_ult_05",
+  "tiger_myth_ult_06",
+  "tiger_myth_ult_07",
+  "tiger_myth_ult_08",
+  "tiger_myth_ult_09",
+  "tiger_myth_ult_10",
+  "tiger_myth_ult_11",
+  "tiger_myth_ult_12",
+  "tiger_myth_ult_13",
+  "tiger_myth_ult_14",
+  "tiger_myth_ult_15",
+  "tiger_myth_ult_16",
+  "tiger_myth_ult_17",
+  "tiger_myth_ult_18",
+  "tiger_myth_ult_19",
+  "tiger_myth_ult_20",
+  "tiger_myth_ult_21",
+  "tiger_myth_ult_22",
+  "tiger_myth_ult_23",
+  "tiger_myth_ult_24"
  ],
  "standing": [
   "tiger_myth_idle_00",
@@ -362,6 +587,68 @@
      [
       0.291,
       "cast"
+     ]
+    ]
+   },
+   "ult": {
+    "frames": [
+     "tiger_myth_ult_00",
+     "tiger_myth_ult_01",
+     "tiger_myth_ult_02",
+     "tiger_myth_ult_03",
+     "tiger_myth_ult_04",
+     "tiger_myth_ult_05",
+     "tiger_myth_ult_06",
+     "tiger_myth_ult_07",
+     "tiger_myth_ult_08",
+     "tiger_myth_ult_09",
+     "tiger_myth_ult_10",
+     "tiger_myth_ult_11",
+     "tiger_myth_ult_12",
+     "tiger_myth_ult_13",
+     "tiger_myth_ult_14",
+     "tiger_myth_ult_15",
+     "tiger_myth_ult_16",
+     "tiger_myth_ult_17",
+     "tiger_myth_ult_18",
+     "tiger_myth_ult_19",
+     "tiger_myth_ult_20",
+     "tiger_myth_ult_21",
+     "tiger_myth_ult_22",
+     "tiger_myth_ult_23",
+     "tiger_myth_ult_24"
+    ],
+    "durs": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04
+    ],
+    "events": [
+     [
+      0.48,
+      "hit"
      ]
     ]
    }

@@ -358,6 +358,12 @@ export function armUlt(state, uid, data) {
   return { ok: true };
 }
 
+// Bound to this warning, never to a persistent unit. Breaking the cast
+// discards the timing bonus, and an early shield cannot be refreshed for free.
+export function perfectWindow(state) {
+  const left=state.bossWarn?.at-state.time;
+  return left>0 && left<=.55+1e-8;
+}
 export function tapShield(state, uid) {
   if (state.phase !== 'fight') return fail('noFight');
   const u = findU(state, uid);
@@ -370,7 +376,9 @@ export function tapShield(state, uid) {
   state.taps = (state.taps ?? 0) + 1;
   u.shieldT = Math.max(state.time + 1.2, warned ? state.bossWarn.at + 0.3 : 0, rmark ? rmark.at + 0.3 : 0); u.shieldBy = null;
   noteStatus(state, 'buff', null, [u], 'shield', 'tapShield', u.shieldT - state.time);
-  state.events.push({ type: 'tapShield', uid });
+  const perfect=!!warned && perfectWindow(state);
+  if (perfect) (state.bossWarn.perfect ??= []).push(uid);
+  state.events.push({ type: 'tapShield', uid, perfect });
   return { ok: true };
 }
 /** 한 번에 바꾸기(수업 버튼·초보용): plan 'hunt' = 딜러 사냥, 'guard' = 브루저 지키기 + 딜러 요격 + 응원 뒤, 'front' = 모두 기본(앞라인) */
@@ -2909,8 +2917,10 @@ function bossSlam(state, data, g) {
     const k = (bs.dmg + bs.dmgPerTier * stageTier(state)) * (styleOf(u) === 'bruiser' ? bs.bruiser : 1) * ((u.shieldT ?? 0) > state.time ? bs.shield : 1);
     const shK = (u.shieldT ?? 0) > state.time ? bs.shield : 1;
     hurtUnit(state, data, u, e.attack * k, e, { big: true, cause: w.name, fullAmount: shK < 1 ? e.attack * k / shK : undefined }); const a = state.lastLost;
-    if (aliveU(u)) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun);
-    hits.push({ uid: u.uid, dmg: Math.round(a), shield: (u.shieldT ?? 0) > state.time });
+    const shield=(u.shieldT ?? 0)>state.time;
+    const perfect=shield && !!w.perfect?.includes(u.uid);
+    if (aliveU(u) && !perfect) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun);
+    hits.push({ uid: u.uid, dmg: Math.round(a), shield, perfect });
   }
   raidSlamFx(state, data, e, hits);
   state.events.push({ type: 'bossSlam', eid: e.eid, lane: w.lane, name: w.name, hits }); say(state, `💥 ${w.name}!`); dstat(state, 'bossSlam');

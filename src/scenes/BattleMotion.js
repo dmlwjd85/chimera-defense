@@ -1,3 +1,4 @@
+import { drawContact, bossAura } from './animalMotion.js';
 import { facing } from './battleLine.js';
 import { climates, roleInk, signature } from './combatStyle.js';
 import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
@@ -77,13 +78,12 @@ export class BattleMotion {
       b.lastStars=this.sc.time.now+440;
       this.add('hitStars',365,{b,dir,ink,heavy});
     }
-    if (drive) {
-      this.add('crash', 482, { x, y:y-(drive.high?14:0), dir:drive.dir, ink, high:drive.high, heavy });
+    if (ev.strike) {
+      this.add('contact',heavy || ev.boss ? 385 : 290,{x,y,dir,heavy,s:ev.strike});
     } else {
-      if (ev.technique === 'bite' || ev.technique === 'claw') {
-        this.add(ev.technique, 340, { x, y, dir, ink:ev.technique==='bite'?0x87baff:signature(u).ink });
-      } else this.add('strike', heavy ? 368 : 285, { x, y, dir, ink, melee: ev.melee, heavy, role, cross: ev.move === 'ult' });
+      this.add('strike', heavy ? 368 : 285, { x, y, dir, ink, melee: ev.melee, heavy, role, cross: ev.move === 'ult' });
     }
+    if (drive) this.add('crash', 482, { x, y:y-(drive.high?14:0), dir:drive.dir, ink, high:drive.high, heavy });
     if ((drive || heavy) && visible(a) && this.sc.time.now - this.lastWind > 430) {
       this.lastWind = this.sc.time.now;
       this.add('wind', 195, { x, y, ink });
@@ -362,21 +362,9 @@ export class BattleMotion {
         }
         break;
       }
-      case 'claw':
-        slash(g,x,y,-.83*f.dir,65,ink,p,3);
-        sparks(g,x,y,ink,p,58,9);
+      case 'contact':
+        drawContact(g,f.s,x,y,f.dir,p,f.heavy);
         break;
-      case 'bite': {
-        const jaw=36-23*ease(p*3.6);
-        for(const side of [-1,1])for(const n of [-1,0,1]){
-          const X=x+n*16, Y=y+side*(jaw+(n===0?4:0));
-          const tip=Y-side*(n===0?12:18);
-          g.fillStyle(ink,a).fillTriangle(X-8,Y,X+8,Y,X+f.dir*4,tip);
-          edge(g,X-6*f.dir,Y,X+f.dir*4,tip,warm,2,a);
-        }
-        sparks(g,x,y,ink,p,48,8);
-        break;
-      }
       case 'strike':
         if (f.role==='skirm' && f.melee) crescent(g,x,y,f.dir,true,94,ink,p);
         if (f.role==='ranged' || f.role==='support') {
@@ -416,6 +404,9 @@ export class BattleMotion {
     const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss));
     if(this.boss!==boss){this.hpTrail=pct;this.boss=boss;}
     this.hpTrail=Math.max(pct,this.hpTrail-dt*.24);
+    const body=this.sc.eViews.get(boss.eid), warning=this.sc.state.bossWarn;
+    const charge=warning?.eid===boss.eid?clamp(1-(warning.at-this.sc.state.time)/this.sc.D.config.gauntlet.bossSkill.warn):0;
+    if (visible(body)) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
     const ward=this.sc.state.ward;
     const layers=ward?.eid===boss.eid?ward.left:0;
     this.name.setText(`${boss.name}   ·   ${phase(boss)}단계`+(layers?'   ◆ 결계 '+layers+'겹':''));

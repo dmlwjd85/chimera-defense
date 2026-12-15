@@ -1,3 +1,4 @@
+import { MotionBook } from './MotionBook.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { makePagedView } from './pagedView.js';
@@ -31,6 +32,10 @@ export default class CodexScene extends Phaser.Scene {
     let D = null;
     try { if (raw) D = buildData(raw); } catch (e) { console.warn('codex preload data', e); }
     const loadImg = (k, p) => { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); };
+    if (this.wantTab==='motion') {
+      loadImg('motion-grove','assets/bg/bg-forest-2.jpg');
+      return;
+    }
     if (this.wantTab === 'chimeras') {
       // 목록 그림: 찾은 칸만 컬러 카드, 보이는 못 찾은 칸은 미리 만든 검은 실루엣(실패하면 예전 그림)
       const found = new Set(save?.codex?.recipes ?? []);
@@ -90,9 +95,15 @@ export default class CodexScene extends Phaser.Scene {
     this.tab = d?.tab ?? 'units';
     this.input.on('pointerdown', unlockAudio);   // 모바일·PWA: 첫 터치로 소리 잠금 해제
     try { warmSfx(BASE_ANIMAL_IDS.map((id) => 'voice_' + id)); } catch { /* 미리 받기 실패해도 나중에 재생 */ }
+    if (this.tab==='motion') {
+      this.motionBook=new MotionBook(this,d.from ?? 'units');
+      return;
+    }
+    this.motionBook=null;
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 640, 45, '도감', 36);
+    button(this,258,42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
     TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
     // 탭 내용은 한 판에 모아 장으로 나눠 봄(2026-12-13 "스크롤이 뻑뻑해" → 스크롤 대신 ◀ 이전 / 다음 ▶ · 쓸어 넘기기)

@@ -25,9 +25,9 @@ export function preloadRigs(scene) {
 }
 
 /** 동작 도트 시트(PixelLab 동작): 폰 메모리 때문에 전투에 들어갈 때 덱에 든 종만 불러오고, 전투가 끝나면 내림. */
-export function queueMotionSheets(scene, speciesIds) {
+export function queueMotionSheets(scene, speciesIds, withSpirits = true) {
   const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []);
-  for (const id of new Set(speciesIds)) for (const key of [id, id + '_spirit']) {
+  for (const id of new Set(speciesIds)) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
     if (!have.has(key)) continue;
     if (scene.cache.json.exists('dotM-' + key)) { const d = scene.cache.json.get('dotM-' + key); if (!scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); continue; }
     scene.load.json('dotM-' + key, `data/dotm/${key}.dot.json`);
@@ -67,7 +67,8 @@ export function dotDataFor(scene, speciesId, stage) {
 const json = (scene, key) => scene.cache.json.get(key);
 
 /** 공격 동작들(할퀴기·들이받기·물기·덮치기 포함). 리그의 attacks 목록을 차례로 돌려 써서 공격이 단조롭지 않게 함. */
-export const ATTACK_MOTIONS = ['attack', 'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
+export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
+  'boss_push','boss_slam','boss_dive','boss_sweep','boss_claw','boss_bite','boss_shot','claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
 export function playAttack(inst, move = null) {
   inst.timeScale = 1;   // 쉬는 동작(fidget)·달리기에서 바꾼 빠르기를 되돌림
   const list = (inst.rig.attacks || []).filter((n) => inst.anims[n]);

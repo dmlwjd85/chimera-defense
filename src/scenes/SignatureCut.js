@@ -1,3 +1,4 @@
+import { drawMyth } from './animalMotion.js';
 import { openingPair, faceBeat } from './engagement.js';
 // A screen-space mini stage. The cast is reconstructed from the actual combat
 // event and live rigs; no simulation state or attack results are written here.
@@ -317,7 +318,8 @@ export class SignatureCut {
     const join=mates.find(o=>o.kind!=='chorus');
     const charge=ease(t/.2), dash=ease((t-.32)/.225), spring=ease((t-.55)/.135);
     const impact=clamp((t-.69)/.31), retreat=ease((t-.795)/.2), lift=sin(PI*spring);
-    const melee=close.has(sig.motion), guardCast=guard.has(sig.motion), heal=support.has(sig.motion);
+    const featuredSpirit=hero.unit.stage==='spirit' && ['fox','tiger'].includes(hero.unit.speciesId);
+    const melee=!featuredSpirit && close.has(sig.motion), guardCast=guard.has(sig.motion), heal=support.has(sig.motion);
     const accent=join ? signature(join.unit).ink : alt;
     const air=melee && sig.motion!=='rush' && (join || sig.motion==='pounce' || sig.motion==='quake');
     const x=320+20*charge+dash*(melee?370:133)+spring*(melee?98:37)-retreat*81;
@@ -332,6 +334,7 @@ export class SignatureCut {
     if(t>.41&&q.beat<2){
       q.beat=2;
       hero.play('ult','skill','attack');
+      if(featuredSpirit) hero.rig.inst.timeScale=1/((1-extra)*q.duration*.54);
       for(const m of mates)m.actor.play(m.kind==='chorus'?'skill':'ult','attack');
     }
     if(t>.55&&q.beat<3){q.beat=3;sfx(guardCast?'shield':'slash');}
@@ -372,6 +375,7 @@ export class SignatureCut {
     const delta=hit?0:dt;
     if (q.art) hero.box.setAlpha(1-open);
     hero.pose(delta,x+(!mates.length && !q.art ? (640-x)*open : -86*(1-charge)*open),y+32*open,1+.81*open+.13*lift);
+    if(featuredSpirit) drawMyth(f,sig.id,x+(sig.id==='fox'?-68:86),y-138,tx,ty-115,(t-.56)/.235,1.5);
     foe.pose(delta,tx,ty,1-.24*open);
     foe.box.setAlpha((.5+.5*charge)*(1-split));
     for(const m of mates){

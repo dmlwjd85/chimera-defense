@@ -1,3 +1,4 @@
+import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
 
 const gold=0xffd669, blue=0x7deaff, green=0x76ffc1, red=0xff7381;
@@ -55,7 +56,15 @@ export class TeamPlay {
       }
       case 'tauntRoll': {
         const ok=ev.result==='success';
-        if(this.rescue?.enemy===b)Object.assign(this.rescue,{roll:this.now,ok});
+        if(b && this.rescue?.enemy===b) {
+          const r=this.rescue;
+          Object.assign(r,{roll:this.now,ok});
+          // Snapshot both paths at the redirect. Never change the seat map.
+          if (ok && alive(r.tank) && alive(r.victim) && !sc.state.clashes?.some(c=>c.uid===r.tank.uid || c.uid===r.victim.uid)) {
+            const feet=v=>({x:v.bx??v.c.x,y:v.by??v.c.y});
+            r.pair=[feet(r.tank),feet(r.victim)];
+          }
+        }
         this.speak(a,'나를 봐!',gold,0,.74);
         this.speak(b,ok?'도발 성공':ev.result==='immune'?'도발 면역':'도발 실패',ok?gold:red,.09,.63);
         this.mark(b,ok?a:u(ev.for),ok?gold:red);
@@ -148,7 +157,15 @@ export class TeamPlay {
         x=dst.c.x+(fleeing?80:-82);y=dst.c.y+4;
         v.teamFace=dst.c.x < v.c.x ? -1 : 1;v.teamRun=true;
       }
-      if(v===r.tank&&t-r.at>.4&&(!r.roll||t-r.roll<.74)){
+      if(r.pair && !locked && (v===r.tank || v===r.victim)) {
+        const tank=v===r.tank;
+        const pass=guardChange(r.pair,tank,t-r.roll);
+        if(pass) {
+          x=pass.x; y=pass.y;
+          v.teamFace=tank && r.enemy.c.x>=v.c.x?1:-1;
+          v.teamRun=true;
+        }
+      } else if(v===r.tank&&t-r.at>.4&&(!r.roll||t-r.roll<.74)){
         v.teamFace=r.enemy.c.x < v.c.x ? -1 : 1;
         if(!locked)x=Math.max(x-62,r.victim.c.x+188);
         else y+=bound(r.victim.c.y-y,-19,19);

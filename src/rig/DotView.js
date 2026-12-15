@@ -59,12 +59,35 @@ export class DotView {
       if (r) { const ox = -r[4] / r[2]; o.setOrigin(p.facing < 0 ? 1 - ox : ox, -r[5] / r[3]); }
     }
     const { local } = this.dotScale();
+    // Fox-fire is emissive and independent of the original 16-colour sprite.
+    // Positions use the same nine tail angles as the hand-drawn fan.
+    if (this.dot.species==='fox_spirit') this.foxFire(p,local);
     o.setScale(local).setFlipX(p.facing < 0).setAlpha(p.alpha);
     o.setPosition(p.dx * local * p.facing, p.dy * local);
     if (p.silhouette) o.setTintFill(0x0b0e12); else if (p.white) o.setTintFill(0xffffff); else if (this.tint) o.setTint(this.tint); else o.clearTint();   // tint: 적 등급 색
     if (!this.opts?.parent) this.container.setDepth(this.inst.y ?? 0);
   }
 
+  foxFire(p,local) {
+    this.flames?.clear();
+    if (this.inst.motion!=='ult' || !p.frame.startsWith('fox_myth_ult_')) return;
+    const t=2480+3200*Number(p.frame.slice(-2))/24;
+    if(t<3430 || t>5080)return;
+    if(!this.flames) {
+      this.flames=this.scene.add.graphics();
+      this.container.add(this.flames);
+    }
+    const g=this.flames.setScale(local*p.facing,local);
+    for (let i=0;i<9;i++) {
+      const w=Math.sin(t*.005+i*.91),a=(-39+16.6*i+2.2*w)*Math.PI/180;
+      const x=Math.round(-7-(84+3*w)*Math.cos(a)), y=Math.round(-49-(70+2*w)*Math.sin(a));
+      const k=Math.min(1,(t-3430)/300,(4160+106*i-t)/155);
+      if(k<=0)continue;
+      g.fillStyle(0x7589ff,k*.44).fillCircle(x,y,9*k,8)
+        .fillStyle(0x4eeaff,k).fillTriangle(x-4,y+2,x+4,y+2,x+2*w,y-11*k)
+        .fillStyle(0xffffff,k).fillRect(x-1.5,y-2,3,4);
+    }
+  }
   update(dt) { const ev = this.inst.update(dt); this.sync(); return ev; }
-  destroy() { if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
+  destroy() { this.flames?.destroy(); if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
 }

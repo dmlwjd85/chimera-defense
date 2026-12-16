@@ -1,5 +1,6 @@
 // 덱 대결(1안): 내 대표 덱 코드 만들기 · 친구 덱 코드 넣기 · 전적. 서버 없이 코드만 주고받음.
 // 덱은 싱글 스토리에서 해금한 동물만(레벨 단계, 성장기까지). 대결에서는 마법·유물·금화 없음, 3판 2선승.
+import { helpButton } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage, unitToken } from './ui.js';
@@ -28,6 +29,7 @@ export default class DuelScene extends Phaser.Scene {
     this.S.duel ??= { wins: 0, losses: 0, foes: {}, plan: 'front' };
     this.cameras.main.setBackgroundColor('#101820');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    helpButton(this, 201, 36, 'duel');
     title(this, 640, 40, '⚔ 덱 대결', 34);
     this.add.text(640, 78, '연습 상대와 바로 싸우거나, 친구 코드를 넣어 친구 덱과 3판 2선승으로 싸워요', style(15, '#d8d2c2')).setOrigin(0.5);
     this.layer = [];

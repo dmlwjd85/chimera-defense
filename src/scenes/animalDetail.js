@@ -1,5 +1,6 @@
 // 동물 상세보기 창(2026-11-29): 정비 때 동물 메뉴의 '📖 상세 보기', 전투 중에는 동물을 꾹 누르면 열림(열려 있는 동안 전투는 멈춤).
 // 내용은 logic/detail.js 의 animalDetail(u, data) — 기술·필살기·타고난 스킬·패시브·특성·능력치. 글자는 15~17px 이상.
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, style, unitToken, hideTip } from './ui.js';
 import { animalDetail } from '../logic/detail.js';
@@ -46,6 +47,8 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
 
   // ── 오른쪽: 탭 + 내용
   add(scene.add.text(CX, PY + 22, `📖 ${d.name} 상세`, style(22, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(DEPTH + 2));
+  if (!scene.live) add(helpButton(scene, PX + PW - 108, PY + 35, u.kind === 'weak' ? 'slime' : 'traits',
+    {depth:DEPTH+3, unit:u.kind === 'weak' ? u : undefined}));
   let tabIdx = 0, content = null, scrollY = 0, maxScroll = 0, tabBtns = [];
   const maskG = scene.make.graphics({ x: 0, y: 0, add: false });
   maskG.fillStyle(0xffffff).fillRect(CX - 6, CY - 4, CW + 12, CH + 8);

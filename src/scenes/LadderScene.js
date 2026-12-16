@@ -1,4 +1,5 @@
 // 서버 등수(2026-12-09): 등록된 덱을 승률 순으로 보고, 골라서 도전(그 덱은 컴퓨터가 대신 싸움). 한 덱에 하루 한 번.
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage } from './ui.js';
 import { PAL } from './tokens.js';
@@ -23,6 +24,7 @@ export default class LadderScene extends Phaser.Scene {
     this.busy = false; this.last = d?.last ?? null;
     this.cameras.main.setBackgroundColor('#101820');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    helpButton(this, 201, 36, 'duel');
     title(this, 640, 36, '🏅 서버 등수', 32);
     this.add.text(640, 70, '내 덱을 등록하면 다른 친구들의 도전을 컴퓨터가 대신 받아요 · 승률 순 등수 · 한 덱에 하루 한 번 도전', style(14, '#d8d2c2')).setOrigin(0.5);
     button(this, 130, 686, 200, 44, '← 덱 대결', () => this.scene.start('Duel'));

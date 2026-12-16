@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, showTip, hideTip, drawPanel, drawCard, drawBadge } from './ui.js';
 import { PAL, BORDER } from './tokens.js';
@@ -21,6 +22,7 @@ export default class TalentScene extends Phaser.Scene {
     this.save = this.registry.get('save');
     this.cameras.main.setBackgroundColor('#0e141b');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    helpButton(this, 925, 36, 'upgrade');
     title(this, 640, 52, '별자리 나무', 40);
     this.add.text(640, 92, '판이 끝나면 들고 있던 유물이 조각💎으로 돌아와요. 가지마다 아래 별부터, 별마다 3등급까지 밝혀요.', style(14, '#cfd8dc')).setOrigin(0.5);
     this.pointText = this.add.text(210, 50, '', style(18, '#ffe9a8', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);

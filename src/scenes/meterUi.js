@@ -1,6 +1,7 @@
 // 딜 미터기 화면(2026-11-28 선생님 "딜 미터기 보여줘 넣은딜 막은딜 회복한양 등등").
 // 계산은 src/logic/meter.js(체력 장부만 읽음), 여기선 그리기만. 색은 #96 전투 숫자와 같게(combatfx.json colors),
 // 글자는 text.json meter.*. 전투 중엔 아래 띠 안에 작게(접힘이 기본, 전장을 안 가림) · 교전이 끝나면 기록 카드(항목별 막대·숫자·1등)
+import { helpButton } from './systemGuideUi.js';
 import { FONT } from '../text.js';
 import { button, drawPanel, drawButton } from './ui.js';
 import { PAL, TXT, TYPE, BORDER } from './tokens.js';
@@ -67,6 +68,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
   let body = [];
   const close = () => { [...parts, ...body].forEach((o) => o.destroy()); parts.length = 0; body = []; onClose?.(); };
   const X = 230, Y = 96, W = 820, H = 520;
+  if (!sc.live) add(helpButton(sc, 745, Y + H - 30, 'meter', {depth:depth+3, label:'?  기록 안내'}));
   const dim = add(sc.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.6).setDepth(depth).setInteractive());
   dim.on('pointerdown', (p, x, y, ev) => {
     ev?.stopPropagation?.();

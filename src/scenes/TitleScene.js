@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { accountButton, restoreButton } from './accountUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, badge } from './ui.js';
@@ -36,6 +37,7 @@ export default class TitleScene extends Phaser.Scene {
     if (this.textures.exists('title-logo-c')) this.add.image(591, 122, 'title-logo-c').setDisplaySize(304.5, 244).setDepth(5);
     else { title(this, 591, 64, '키메라', 72).setDepth(5); title(this, 591, 150, '디펜스', 72).setDepth(5); }
     showDebug(this, null);
+    helpButton(this, 148, 30, 'start', { width:154 });
     // 부제('지구의 심장을 지켜라…')는 선생님 결정(2026-11-26)으로 제목 화면에서 뺌
     const go = () => { unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
     // 메뉴 뒷판: 그림 위에서도 글자와 단추가 또렷하게

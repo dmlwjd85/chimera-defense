@@ -1,5 +1,6 @@
 // 스테이지 사이 상점(2026-11-26): 주머니 금화로 다음 연전 준비물을 삼.
 // 유물 2 · 먹이 꾸러미 · 부활 깃털 · 훈련. 산 것은 다음 스테이지를 시작할 때 들고 감.
+import { helpButton } from './systemGuideUi.js';
 import { button, style } from './ui.js';
 import { shopOffers, buyShop, rerollShop, writeSave, SHOP_REROLL_COST } from '../logic/meta.js';
 import { sfx } from './sfx.js';
@@ -17,6 +18,7 @@ export function showShop(scene, data, save, storage, onClose = () => {}) {
     g.fillStyle(0x1a1410, 1).fillRoundedRect(150, 70, 980, 580, 20).lineStyle(4, 0xd4b06a, 1).strokeRoundedRect(150, 70, 980, 580, 20);
     add(scene.add.text(640, 108, '🛒 떠돌이 상점', style(34, '#ffd84d', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
     add(scene.add.text(640, 150, `주머니 💰 ${save.pouch ?? 0}   ·   산 것은 다음 스테이지를 시작할 때 들고 가요`, style(16, '#f0e6d0')).setOrigin(0.5).setDepth(3002));
+    add(helpButton(scene, 1010, 113, 'shop', {depth:3003}));
     const shop = shopOffers(save, data);
     shop.items.forEach((it, i) => {
       const col = i % 3, row = Math.floor(i / 3), x = 200 + col * 300, y = 186 + row * 210, w = 280, h = 196;

@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, tab, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -17,6 +18,7 @@ export default class AchieveScene extends Phaser.Scene {
     const tabId = d?.tab ?? 'all';
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
+    helpButton(this, 201, 36, 'result');
     title(this, 640, 40, `🏆 업적 ${done} / ${all.length}`, 34);
     const tabs = [['all', '전체'], ...Object.entries(groups)];
     const tw = Math.min(124, 1180 / tabs.length);

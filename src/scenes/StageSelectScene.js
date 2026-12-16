@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { showShop } from './shopUi.js';
@@ -38,6 +39,7 @@ export default class StageSelectScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 200, 44, '세계 지도', 34);
+    helpButton(this, 57, 73, 'map', { width:96, height:34, label:'?  안내' });
 
     // star total and the animals waiting on stars
     const total = totalStars(save), max = (data.stages.length + (cfg.roadmap?.length ?? 0)) * 3;
@@ -90,7 +92,7 @@ export default class StageSelectScene extends Phaser.Scene {
     button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
     { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
       button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
-    button(this, 1185, 84, 140, 28, save.guideOff ? '💡 안내 꺼짐' : '💡 안내 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
+    button(this, 1185, 84, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
     { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
     button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
@@ -172,6 +174,7 @@ export default class StageSelectScene extends Phaser.Scene {
     box.fillStyle(0x141a2e, 1).fillRoundedRect(150, 110, 980, 500, 18).lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(150, 110, 980, 500, 18);
     add(this.add.zone(640, 360, 980, 500).setInteractive().setDepth(101));   // 상자 안을 눌러도 안 닫힘
     add(this.add.text(640, 146, '🏆 도전', style(30, '#ffe2b8')).setOrigin(0.5).setDepth(102));
+    add(helpButton(this, 1016, 148, 'challenge', {depth:104}));
     const cleared = this.clearedCount(), dy = dailyOf(Date.now(), data, cleared), R = DAILY_RULES[dy.rule], st = data.stageById[dy.stageId];
     const today = save.daily?.day === dy.day ? save.daily : null, open = cleared >= 1;
     const cards = [

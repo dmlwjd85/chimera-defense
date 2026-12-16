@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { slimePaths, slimeRoles, originalSlime } from '../logic/slime.js';
 import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
@@ -734,6 +735,7 @@ export default class GauntletScene extends Phaser.Scene {
     // UI 2차: 위 띠 = 토큰 색 띠(아래 짙은 선 + 크림 금 실선). 글자는 모두 가운데 줄(y 27)에 맞춤
     const top = this.add.graphics().setDepth(1800);
     top.fillStyle(PAL.s1, 0.94).fillRect(0, 0, 1280, 54).fillStyle(PAL.ink, 1).fillRect(0, 54, 1280, 2).fillStyle(PAL.rim, 0.35).fillRect(0, 52, 1280, 1);
+    if (!this.live) helpButton(this, s.duel ? 742 : 958, 27, null, { depth:1805, width:112, height:42, label:'?  안내' });
     this.hudEnc = this.add.text(110, 27, '', titleStyle(TYPE.h2, TXT.main, { strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ 자리 비움
     this.hudInfo = this.add.text(1256, 27, '', style(TYPE.label, TXT.main, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1801);
     const modeX = s.duel ? 466 : s.endless ? 376 : 296;
@@ -4309,6 +4311,7 @@ export default class GauntletScene extends Phaser.Scene {
     const objs = [], add = (o) => { objs.push(this.subUi(o)); return o; };
     const close = () => { objs.forEach((o) => o.destroy?.()); };
     add(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.72).setDepth(3000).setInteractive());
+    add(helpButton(this, 1142, 45, 'draft', {depth:3007}));
     const adv = globeAdvice(s,D), cfg = gcfg(D);
     const left = cfg.globeRerollMax - (s.offer.rerolls ?? 0), canRoll = left > 0;
     draftCards(this, add, cands, adv, cfg, ['#ffd84d','#ff8a7a','#9cff6b'], canRoll, (i,sp) => {

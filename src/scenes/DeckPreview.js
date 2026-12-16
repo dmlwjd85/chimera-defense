@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { forgeFusion } from '../logic/gauntlet.js';
 import { style, titleStyle, speciesImage, button } from './ui.js';
@@ -94,6 +95,7 @@ export function deckBook(sc){
   const panel=add(sc.add.graphics().setDepth(3111));
   panel.fillStyle(0x141a31).fillRoundedRect(95,40,1090,634,18);
   panel.lineStyle(2,0xf4ca80).strokeRoundedRect(95,40,1090,634,18);
+  add(helpButton(sc, 921, 88, 'links', {depth:3115}));
   txt(138,89,'이번 덱의 연계     '+active.length+' / '+links.length,29,'#ffdd95',470);
   txt(138,136,[boss.name,boss.tip].filter(Boolean).join('   ·   '),20,'#c8d8ff',940);
   txt(138,176,'두 그룹에서 한 종씩 출전시키세요. 오른쪽 유물은 두 번째 그룹을 대신합니다. 키메라는 두 재료 모두 인정됩니다.',16,'#b8bfd6',990);
@@ -135,6 +137,7 @@ export function forgeBook(sc,page=0,selected=-1) {
   panel.fillStyle(0x151c35).fillRoundedRect(52,26,1176,666,22);
   panel.lineStyle(2,0xb59256).strokeRoundedRect(52,26,1176,666,22);
   label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
+  put(helpButton(sc, 144, 68, 'forge', {depth:3207}));
   btn(1136,68,118,'닫기',close);
   label(640,116,'결계가 보스 피해 55% 감소   ·   영물·키메라가 행동할 때 한 겹 파괴   ·   앞선 승리로 최대 두 겹 제거',18,'#c5d9fa');
   const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';

@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { MotionBook } from './MotionBook.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
@@ -96,6 +97,7 @@ export default class CodexScene extends Phaser.Scene {
     this.input.on('pointerdown', unlockAudio);   // 모바일·PWA: 첫 터치로 소리 잠금 해제
     try { warmSfx(BASE_ANIMAL_IDS.map((id) => 'voice_' + id)); } catch { /* 미리 받기 실패해도 나중에 재생 */ }
     if (this.tab==='motion') {
+      helpButton(this, 946, 40, 'motion');
       this.motionBook=new MotionBook(this,d.from ?? 'units');
       return;
     }
@@ -103,6 +105,8 @@ export default class CodexScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 640, 45, '도감', 36);
+    const help = { traits:'traits', spirits:'spirit', chimeras:'chimera', flops:'slime', bonds:'bonds', legends:'legend', enemies:'boss' };
+    helpButton(this, 466, 42, help[this.tab] ?? 'codex');
     button(this,258,42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
     TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);

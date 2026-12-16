@@ -1,6 +1,7 @@
 // 실시간 대결 대기실(2026-12-09 "실시간 같은 화면과 결과를 확인할 수 있는 대결"):
 // 방 만들기(4자리 번호) / 번호 넣고 들어가기 → 방장이 ▶ 시작 → 두 기기가 같은 판(왼쪽 방장 · 오른쪽 손님)을 같이 봄.
 // 라운드마다 자기 덱의 자리·작전을 고르고, 싸움은 자동. 3판 2선승.
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -21,6 +22,7 @@ export default class LiveDuelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.off?.(); this.off = null; });
     this.cameras.main.setBackgroundColor('#101820');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    helpButton(this, 201, 36, 'duel');
     title(this, 640, 40, '📡 실시간 대결', 34);
     this.add.text(640, 78, '방 번호로 친구와 연결해서 같은 화면으로 3판 2선승! 라운드마다 자리·작전을 고르고 싸움은 자동', style(15, '#d8d2c2')).setOrigin(0.5);
     const rec = this.S.live ?? { wins: 0, losses: 0 };

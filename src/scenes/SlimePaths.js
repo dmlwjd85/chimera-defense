@@ -1,4 +1,6 @@
+import { helpButton } from './systemGuideUi.js';
 import { button, style, titleStyle, speciesImage } from './ui.js';
+import { memoryReasons } from '../logic/systemGuide.js';
 import { sfx } from './sfx.js';
 import { slimePaths, slimeRoles, memoryBlock, selectSlimeRole, swallowProfile } from '../logic/slime.js';
 import { rememberParent } from '../logic/gauntlet.js';
@@ -48,15 +50,6 @@ function mascot(g,x,y,role){
   }
 }
 
-const blocked={
-  notRegroup:'첫 교전이 끝나면 사용할 수 있어요',
-  wins:'출전해서 살아남은 승리만 쌓여요. 조각으로 살아남아도 돼요.',
-  pending:'이미 기억한 부모가 있어요. 먼저 동물을 영입하세요.',
-  banned:'새 친구를 뽑을 수 없는 이번 도전에서는 잠겨요.',
-  last:'다른 동물을 한 마리 이상 출전시켜 주세요.',
-  lastDraw:'이번 판에는 남은 영입 기회가 없어요.',
-};
-
 export function slimeWorkshop(sc,u,parent=null){
   const s=sc.state,d=sc.D,cfg=slimePaths(s,d);
   if(!cfg || s.phase!=='regroup')return;
@@ -86,6 +79,8 @@ export function slimeWorkshop(sc,u,parent=null){
   panel(57,26,1166,668,0x10182b,0xb6945f);
   label(638,69,u.stats.name+'   ·   슬라임 진화',33,gold,790,true);
   label(640,111,'정비 때마다 무료로 바꿀 수 있어요. 쪼개기와 재합성은 그대로 유지돼요.',18,pale);
+  add(helpButton(sc, 151, 73, 'slime', {depth:3225, unit:u}));
+  add(helpButton(sc, 300, 632, 'memory', {depth:3225, width:203, height:40, label:'?  기억 사용법', unit:u}));
   btn(1130,73,118,'닫기',close);
   const profile=swallowProfile(d,{...u,slimeRole:'feast'});
   const hasChimera=s.field.some(x=>x.kind==='chimera'&&!x.resting);
@@ -109,7 +104,7 @@ export function slimeWorkshop(sc,u,parent=null){
   const need=cfg.wins,n=Math.min(need,u.slimeGrow??0),reason=memoryBlock(s,d,u);
   label(297,507,'유전자 기억    '+n+' / '+need+'승',23,gold,360,true);
   for(let i=0;i<need;i++)g.fillStyle(i<n?0xffce74:0x43516c).fillRoundedRect(135+i*327/need,532,327/need-6,7,3);
-  label(298,585,'슬라임을 소모하면 다음 뽑기에\n선택한 부모가 반드시 등장해요.',17,pale,344);
+  label(298,576,'슬라임을 소모하면 다음 뽑기에\n선택한 부모가 반드시 등장해요.',17,pale,344);
   const options=[...new Set(u.parts)].filter(id=>d.unitById[id]);
   options.forEach((id,i)=>{
     const x=566+i*177,chosen=id===parent;
@@ -128,7 +123,7 @@ export function slimeWorkshop(sc,u,parent=null){
     sc.showRegroup();sfx('summon');
     sc.toast(d.unitById[parent].name+' 기억 완료 · 다음 뽑기에 등장해요','#afffce');
   },0x985330).setEnabled(!!parent && !reason);
-  label(817,633,blocked[reason]??'영입할 때까지 다시 뽑아도 유지돼요. 판매 금화는 받지 않아요.',16,reason?'#fab79e':'#b7eacb',680);
+  label(817,633,memoryReasons[reason]??'영입할 때까지 다시 뽑아도 유지돼요. 판매 금화는 받지 않아요.',16,reason?'#fab79e':'#b7eacb',680);
 }
 
 export function onSlimeCover(sc,cover) {

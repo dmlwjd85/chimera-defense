@@ -1,3 +1,4 @@
+import { helpButton } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { speciesImage, button, title, style, panel } from './ui.js';
@@ -24,6 +25,7 @@ export default class DeckScene extends Phaser.Scene {
     this.stageId = d?.stageId ?? null;
     this.cameras.main.setBackgroundColor('#101820');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    helpButton(this, 201, 36, 'deck');
     title(this, 640, 40, '소울펫과 덱', 34);
     this.layer = this.add.container(0, 0);
     this.btns = [];

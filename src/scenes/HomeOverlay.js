@@ -2,6 +2,7 @@
 // 연전 중이면 한 번 물어보고(이번 판은 진 것으로 정리 — 찾은 도감은 남음) 처음 화면으로.
 // ⏸ 잠시 멈춤(2026-12-02 "잠시 멈춤 기능 넣어줘"): 교전 중 🏠 옆 ⏸(또는 P·Esc) → 연전 장면을 통째로 멈춤(규칙·그림·시간 모두).
 //   앱이 가려졌다 돌아오면 저절로 멈춘 채로 기다림. 멈춘 동안에는 아무것도 누를 수 없어 난이도에 영향 없음.
+import { showSystemGuide } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, style, hideTip } from './ui.js';
 import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos } from '../logic/homeBtn.js';
@@ -29,9 +30,9 @@ export default class HomeOverlay extends Phaser.Scene {
     this.musicBtn = null;
     this.musicAt = null;
     this.pauseUi = null;
-    const toggle = () => { if (this.pauseUi) this.resumeGame(); else this.pauseGame(); };
+    const toggle = () => { if (this.guide) return; if (this.pauseUi) this.resumeGame(); else this.pauseGame(); };
     this.input.keyboard?.on('keydown-P', toggle);
-    this.input.keyboard?.on('keydown-ESC', toggle);
+    this.input.keyboard?.on('keydown-ESC', (e) => { if (e.repeat) return; if (this.guide) this.guide.close(); else toggle(); });
     // 앱이 가려지면(다른 앱·화면 꺼짐) 저절로 멈춤 → 돌아와서 '계속하기'
     const onHidden = () => this.pauseGame(true);
     this.game.events.on('hidden', onHidden);
@@ -43,7 +44,7 @@ export default class HomeOverlay extends Phaser.Scene {
   pausable() { const g = this.gauntlet(); return !!g && !this.scene.isPaused('Gauntlet') && canPause({ phase: g.state?.phase, result: g.state?.result, leaving: g.leaving, modal: g.modalOpen }); }
 
   pauseGame(auto = false) {
-    if (this.pauseUi || this.ask || !this.pausable()) return;
+    if (this.guide || this.pauseUi || this.ask || !this.pausable()) return;
     this.scene.pause('Gauntlet'); this.pausePending = true;   // 멈춤은 다음 프레임에 걸림 → 그때까지 창을 닫지 않게 표시
     if (!auto) sfx('click');
     this.showPause(auto);
@@ -65,6 +66,8 @@ export default class HomeOverlay extends Phaser.Scene {
     paint();
     const mus = musicLabeledButton(this, 640, 430, 300, 46, { depth: 23, size: 17 });
     const home = button(this, 640, 496, 300, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
+    const g = this.gauntlet();
+    if (g && !g.live) objs.push(button(this, 640, 604, 300, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
     this.pauseUi = [...objs, go, snd, mus, home];
   }
 
@@ -95,6 +98,7 @@ export default class HomeOverlay extends Phaser.Scene {
   }
 
   update() {
+    if (this.guide) return;
     const keys = this.activeKeys();
     const show = homeBtnVisible(keys);
     if (this.saveWarn.visible !== !saveHealth.ok) this.saveWarn.setVisible(!saveHealth.ok);

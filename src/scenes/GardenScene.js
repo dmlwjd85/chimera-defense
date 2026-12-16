@@ -1,5 +1,6 @@
 // 무릉도원(2026-11-27): 도감에서 고른 동물이 복숭아꽃 동산을 거닐고 어울림. 처음 1마리, 별을 모으면 10마리까지.
 // 쓰다듬기(하트 + 그 종 경험 조금) · 소품 꾸미기(끌어 놓기) · 사진 찍기.
+import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, tab, style, speciesImage } from './ui.js';
 import { unitRig, queueMotionSheets, dropMotionSheets } from './rigs.js';
@@ -182,7 +183,8 @@ export default class GardenScene extends Phaser.Scene {
     const b5 = button(this, 962, 34, 112, 44, '🛒 상점', () => this.openShop(), { size: 17, depth: 2002 });
     const b3 = button(this, 1076, 34, 100, 44, '📸 사진', () => this.photo(), { size: 17, depth: 2002 });
     const b4 = button(this, 1202, 34, 140, 44, '← 처음으로', () => this.scene.start('Title'), { size: 17, depth: 2002 });
-    this.ui.push(bar, t, s, s2, b1, b2, b5, b3, b4);
+    const help = helpButton(this, 135, 34, 'garden', {depth:2002, width:44, label:'?'});
+    this.ui.push(bar, t, s, s2, b1, b2, b5, b3, b4, help);
     this.ui.forEach((o) => this.fix(o));
     if (this.decor) this.drawPalette();
     this.drawArrows();
@@ -727,6 +729,7 @@ export default class GardenScene extends Phaser.Scene {
       add(this.add.text(640, 640, `${page + 1} / ${pages}`, style(16, '#fff')).setOrigin(0.5).setDepth(3003));
       add(button(this, 810, 640, 120, 40, '뒤 ▶', () => this.openPicker(page + 1), { size: 16, depth: 3003 }));
     }
+    add(helpButton(this, 160, 115, 'garden', {depth:3003}));
     add(button(this, 1150, 110, 110, 40, '닫기', () => this.closePicker(), { size: 16, depth: 3003 }));
     objs.forEach((o) => this.fix(o));
   }
@@ -829,6 +832,7 @@ export default class GardenScene extends Phaser.Scene {
     add(this.add.rectangle(640, 385, 1120, 560, 0x2a1f2e, 0.97).setStrokeStyle(3, 0xffd27a).setDepth(3001));
     add(this.add.text(640, 132, '🛒 무릉도원 상점', style(28, '#ffe9a0', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
     add(this.add.text(640, 168, `가진 ✨ 에센스 ${ess}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002));
+    add(helpButton(this, 186, 136, 'garden', {depth:3003}));
     add(button(this, 1140, 132, 110, 40, '닫기', () => this.closeShop(), { size: 16, depth: 3003 }));
     const head = (y, t, sub) => { add(this.add.text(130, y, t, style(20, '#ffd6e6', { stroke: '#000', strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(3002)); if (sub) add(this.add.text(130, y + 26, sub, style(13, '#cbbccb')).setOrigin(0, 0.5).setDepth(3002)); };
     const done = (r, what) => {

@@ -473,7 +473,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (sp?.story.length) this.time.delayedCall(1500, () => this.toast(`📖 사연 친구 ${sp.story.map((id) => this.D.unitById[id].name).join(' · ')} 합류 · 체력·공격 +${gcfg(this.D).storyBuff ?? 10}%`, '#ffe27a'));
     // 도전 안내는 출전 준비 화면의 상자에(showRegroup)
     if (bag.pouch || bag.prep) this.time.delayedCall(900, () => this.toast(`🎒 들고 옴: 💰${this.state.gold}${bag.prep?.relics?.length ? ` · 유물 ${bag.prep.relics.length}` : ''}${bag.prep?.food ? ` · 🍖${bag.prep.food}` : ''}${bag.prep?.feathers ? ` · 🪶${bag.prep.feathers}` : ''}`, '#ffd84d'));
-    { const lead = leaderOf(this.state, this.D); if (lead) this.time.delayedCall(sp?.story.length ? 3000 : bag.pouch || bag.prep ? 2400 : 900, () => this.toast(leaderLine(this.D, lead), '#ffd84d')); }   // 리더 스킬: 앞 알림이 지나간 뒤 한 줄(자세히는 위쪽 👑)
+    { const lead = leaderOf(this.state, this.D); if (lead) this.time.delayedCall(sp?.story.length ? 3000 : bag.pouch || bag.prep ? 2400 : 900, () => this.toast(leaderLine(this.D, lead), '#ffd84d', 2200)); }   // 리더 스킬: 앞 알림이 지나간 뒤 한 줄(조금 오래 보임, 자세히는 위쪽 👑)
     this.time.delayedCall(1500, () => this.warmVoices());
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D,
       rigs: { unitRig, queue: (ids) => { queueMotionSheets(this, ids); this.load.start(); } },   // 시험용: 그림 검수(키메라·슬라임 도트)
@@ -1047,10 +1047,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.tutAt('cast');
   }
 
-  toast(msg, color = '#ffd84d') {
+  toast(msg, color = '#ffd84d', hold = 900) {
     this.toastT?.destroy();
     this.toastT = this.add.text(640, 124, msg, style(18, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(2600);
-    this.tweens.add({ targets: this.toastT, alpha: 0, delay: 900, duration: 400 });
+    this.tweens.add({ targets: this.toastT, alpha: 0, delay: hold, duration: 400 });
   }
 
   // ---------- views ----------

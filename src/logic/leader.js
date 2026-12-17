@@ -48,8 +48,8 @@ export function leaderOf(state, data) {
   return sk;
 }
 
-/** 한 줄 소개: "👑 여우 · 여우불 지휘 — ⚔ 딜러 모두 피해 +18%" */
-export const leaderLine = (data, sk) => (sk ? `👑 ${data.unitById?.[sk.leader]?.name ?? ''} · ${sk.name} — ${sk.desc}` : '');
+/** 판을 시작할 때 잠깐 뜨는 한 줄: "👑 리더 여우 · 여우불 지휘 (위쪽 👑를 누르면 설명)". 효과 글까지 넣으면 길어서 뜬 동안 못 읽음 → 설명은 위쪽 띠의 👑 */
+export const leaderLine = (data, sk) => (sk ? `👑 리더 ${data.unitById?.[sk.leader]?.name ?? ''} · ${sk.name} (위쪽 👑를 누르면 설명)` : '');
 
 /**
  * 덱 짤 때 길잡이: 이 리더 스킬의 효과 줄을 받는 덱 동물 수.

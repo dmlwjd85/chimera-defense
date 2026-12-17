@@ -47,7 +47,8 @@ test('the leader skill is on only in a real run with a leader: not without one, 
   const s = run('fox');
   assert.equal(leaderOf(s, D)?.leader, 'fox');
   assert.ok(ownedRelics(s, D).some((r) => r.leader === 'fox'));
-  assert.ok(leaderLine(D, leaderOf(s, D)).includes('여우'));
+  { const line = leaderLine(D, leaderOf(s, D)); assert.ok(line.includes('여우') && line.includes('여우불 지휘')); }
+  for (const id of Object.keys(D.config.leader.skills)) assert.ok(leaderLine(D, leaderSkill(D, id, 5)).length <= 40, `${id}: 판 시작 알림은 짧게(잠깐 떴다 사라짐)`);
   const duel = createGauntlet(D, 'forest-2', 5, { pool: POOL, soul: { id: 'tiger', favor: 5 }, duel: { need: 2 } });
   assert.equal(leaderOf(duel, D), null);
   assert.equal(fieldMax(duel, D), D.config.maxDeployed);

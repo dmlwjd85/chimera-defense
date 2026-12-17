@@ -227,7 +227,7 @@
 - 리더 본인의 예전 보너스(처치 기세, 정 ♥마다 피해·체력, 갈림길)는 그대로 둠. 리더는 덱 뒤 칸에 있어도 첫 출전에 꼭 섬(사연 동물 자리는 안 뺏음).
 - **구현**: `src/logic/leader.js`(`leaderSkill` · `leaderOf` · `leaderDeckFit`) + `config.leader.skills`. 유물과 같은 길(`ownedRelics` → `computeMods`의 fx, `eco`)로 들어가서 기존 효과 키를 그대로 씀. 새로 넣은 것: `eco.fieldPlus`(출전 인원, `fieldMax`), `eco.foeAtk/foeHp`(적 약화, 보스는 `bossCut` 0.5배), `eco.globeSame`(지구본 같은 종 감점 없음), `who.col`(앞줄만).
 - **화면**: 덱 화면 왼쪽에 `👑 리더 스킬`(설명 · 💡 어울리는 덱 · 내 덱에서 받는 동물 n/m), 연전 화면 위쪽 띠 맨 앞 👑(누르면 설명 창), 판 시작 알림 한 줄, 난이도 창의 "처음엔 N마리"와 "전투는 최대 N마리"가 호랑이 리더면 +1.
-- 견주기: `node tools/leader-sim.mjs 20 --stage=stage-4` (같은 덱·같은 시드로 리더 스킬 켬/끔 클리어율).
+- 견주기: `node tools/leader-sim.mjs 8 --stage=stage-4 [--lv=4] [--favor=5]` (같은 덱·같은 시드로 리더 스킬 켬/끔). 2026-12-17: 16마리 × 16판 오류 없이 끝까지 돎. 다만 봇은 기본 덱으로 거의 늘 보스(12번째 교전)에서 져서(켬·끔 모두 평균 10교전 안팎) 세기 차이는 이걸로 가려지지 않음 → 수치는 직접 해 보며 `config.leader.skills`에서 조정.
 
 | 리더 | 스킬 | 갈래 | 효과(정 ♥0 → ♥5) |
 |---|---|---|---|

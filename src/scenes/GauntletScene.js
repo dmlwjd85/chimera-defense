@@ -29,7 +29,7 @@ import Phaser from 'phaser';
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
-import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, restoreRun } from '../logic/runSave.js';
+import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, savedRegroup } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
 import { diveMove, starterChoices, swapStarter, startStageOf, encCount, tutorGrow, homeCol, globeAdvice, COL_NAMES, COL_ICONS, roleOfEnemy as roleOfEnemyS, formOfIds, formOfField, faceoff, seatStyles, stageTier, createGauntlet, tickGauntlet, takeReward, moveAnimal, mergeHint, mergeOddsG, useRally, treatCost, healCost, healUnits, clutchOf, nextEncounter, nextPreview, castG, spellBlockG, unitsIn, gcfg, clashOfU, clashOfE, startEncounter, styleOf, canStance, cyclePrefStance, reviveUnit, releaseUnit, reviveCost, cycleTactic, tacticOf, TACTIC_LABEL, TACTICS, setPlan, statLine, cycleBuild, buildSet, BUILDS, tapShield, setStar, GOD_RULES, godRuleOf, weekKey, recommendSeats, cheerClash, holdClash, clashUlt, clashUltName, armUlt, ultReady, ultNeed, hasUltG, encFactors, buyExtraReward, extraCost, rerollGlobe, globeRerollCost, recommendReward, relicsFull, relicMax, buyPotion, trainUnit, trainCost, tuneOf, laneOf, mealInfo, canReviveSkill, squadSizes, commandFocus, commandLeft, commandTarget, globeOdds, setWish, DAILY_RULES } from '../logic/gauntlet.js';
@@ -220,6 +220,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
+    this.runKept = false;
     this.duelIn = d?.duel ?? null;
     this.live = d?.duel?.live ? { ...d.duel.live } : null;   // 실시간 대결: { code, role, seed, host }
     if (this.duelIn) { this.dd = duelData(this.D, this.duelIn.foe); this.D = this.dd.data; }
@@ -482,10 +483,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow('따라 해 봐요! ▶ 출발', 1170, 690, '처음 판은 하나씩 배워요'); });
   }
 
-  /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 지우고 난이도 창으로 */
+  /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {
-    const rs = savedRunOf(this.save, this.stageId), st = rs ? restoreRun(rs.snap, this.D) : null;
-    if (!st) { clearRun(this.save); writeSave(this.registry.get('storage'), this.save); this.toast('저장한 판을 읽지 못했어요', '#ff8a7a'); this.chooseDifficulty(); return; }
+    const rs = savedRunOf(this.save, this.stageId), st = rs ? savedRegroup(this.save,this.D) : null;
+    if (!st) { this.toast('저장한 판을 읽지 못했어요', '#ff8a7a'); this.chooseDifficulty(); return; }
     this.bindCheer();
     this.state = st;
     this.runKept = true;
@@ -4129,7 +4130,12 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.addUi(button(this, 1170, 660, 140, 56, s.prelude ? '▶ 출발' : needsFusion(s)?'합성 준비':'다음 ▶', () => this.goNext(), { depth: 2002, fill: 0x8a6a1a, stroke: PAL.gold, size: 22 }));
     // 💾 저장한 바로 그 정비에서만: 저장하고 나가기(판은 끝나지 않음 — 다음에 이 스테이지 난이도 창에서 이어 하기)
-    if (this.runKept && savedRunOf(this.save, this.stageId)?.enc === s.enc) this.addUi(button(this, 930, 114, 170, 30, '💾 저장하고 나가기', () => { this.leaving = true; this.scene.start('StageSelect'); }, { depth: 2002, fill: 0x1d4a6a, stroke: 0x9fe0ff, size: 14 }));
+    if (this.runKept && savedRunOf(this.save, this.stageId)?.enc === s.enc) this.addUi(button(this, 930, 114, 170, 30, '💾 저장하고 나가기', () => {
+      keepRun(this.save,s);
+      if (!writeSave(this.registry.get('storage'),this.save)) return this.toast('저장 공간을 확인해 주세요.', '#ff8a7a');
+      this.leaving = true;
+      this.scene.start('StageSelect');
+    }, { depth: 2002, fill: 0x1d4a6a, stroke: 0x9fe0ff, size: 14 }));
     if (this.meterLast) this.addMeterBtn();
     if (this._foKeep) { this._foKeep = false; enterFaceoff(this, seatXY); }   // 진영 대치 화면을 보던 중이면 다시 그 화면으로
     if (this.live) liveRegroup(this);

@@ -25,17 +25,55 @@ export function waitForControllerChange(serviceWorker, timeoutMs) {
   });
 }
 
-/** 지금 쓰는 저장본(서비스 워커 캐시 이름 chimera-<ver>)과 서버의 version.json을 비교 */
+// Compare the running page, even when its worker has already updated.
 export async function checkNewVersion(deps = {}) {
-  const cacheApi = deps.caches ?? (typeof caches !== 'undefined' ? caches : undefined);
   const fetchFn = deps.fetch ?? fetch;
   const now = deps.now ?? Date.now;
-  if (!cacheApi) return null;
-  const mine = (await cacheApi.keys()).find((k) => k.startsWith('chimera-'))?.slice(8) ?? null;
-  const res = await fetchFn('./version.json?t=' + now(), { cache: 'no-store' });
+  const meta = globalThis.document?.querySelector('meta[name="chimera-version"]');
+  let mine = deps.current ?? meta?.content;
+  if (!mine) {
+    const cacheApi = deps.caches ?? globalThis.caches;
+    if (!cacheApi) return null;
+    mine = (await cacheApi.keys()).find(k=>k.startsWith('chimera-'))?.slice(8) ?? null;
+  }
+  const opts = { cache:'no-store' };
+  if (deps.signal) opts.signal = deps.signal;
+  const res = await fetchFn('./version.json?t='+now(), opts);
   if (!res.ok) return null;
-  const { ver } = await res.json();
-  return { mine, ver, newer: !!(mine && ver && mine !== ver) };
+  const { ver, at } = await res.json();
+  const older = Date.parse(at) < Date.parse(deps.built ?? meta?.dataset.built);
+  return { mine, ver, newer: !!(mine && ver && mine !== ver && !older) };
+}
+
+// Only called by Boot. Network work is read-only until it wins the deadline.
+// Rechecking a target page prevents looping through a partly published release.
+export async function updateOnLaunch(deps = {}) {
+  const loc = deps.location ?? globalThis.location;
+  const current = deps.current ?? globalThis.document?.querySelector('meta[name="chimera-version"]')?.content;
+  if (!current || globalThis.navigator?.onLine === false) return false;
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer;
+  const check = async () => {
+    const result = await checkNewVersion({...deps,current,signal});
+    if (!result?.newer || !/^[a-f0-9]{10}$/.test(result.ver)) return null;
+    const url = withUpdateParam(loc.href, result.ver);
+    if (url === loc.href) return null;
+    const page = await (deps.fetch ?? fetch)(url,{cache:'no-store',signal});
+    if (!page.ok || !(await page.text()).includes(`name="chimera-version" content="${result.ver}"`)) return null;
+    return url;
+  };
+  try {
+    const url = await Promise.race([
+      check(), new Promise(resolve=>{ timer=setTimeout(()=>resolve(null),deps.timeoutMs??3500); }),
+    ]);
+    if (!url) return false;
+    try { (deps.sessionStorage ?? globalThis.sessionStorage)?.setItem('chimera-updating','1'); } catch { /* URL guards retries */ }
+    try { (deps.serviceWorker ?? globalThis.navigator?.serviceWorker)?.getRegistration?.().then(reg=>reg?.update()).catch(()=>{}); } catch { /* optional */ }
+    loc.replace(url);
+    return true;
+  } catch { return false; }
+  finally { clearTimeout(timer); controller.abort(); }
 }
 
 /**
@@ -64,7 +102,7 @@ export async function hardUpdate(deps) {
     }
     if (cacheApi) {
       const keys = await cacheApi.keys();
-      await Promise.all(keys.map((k) => cacheApi.delete(k)));
+      await Promise.all(keys.filter(k=>/^chimera-[a-zA-Z0-9]+$/.test(k)).map(k=>cacheApi.delete(k)));
     }
   } catch { /* 그래도 다시 켬 */ }
   loc.replace(withUpdateParam(loc.href, now()));

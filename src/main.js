@@ -90,7 +90,7 @@ game.events.once('ready', () => { initNativeShell(game).catch((e) => reportError
 // 설치형 앱(PWA): 크롬 '앱 설치'와 오프라인 실행. 개발 서버에서는 켜지 않는다.
 // 스토어 앱은 게임 파일이 앱 안에 들어 있어 서비스 워커를 쓰지 않는다(업데이트는 스토어로).
 if ('serviceWorker' in navigator && import.meta.env.PROD && !isNativeApp()) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}));
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installPrompt = e; game.events.emit('installable'); });
 window.addEventListener('appinstalled', () => { window.__installPrompt = null; game.events.emit('installed'); });

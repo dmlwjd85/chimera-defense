@@ -1,6 +1,11 @@
 import { isLazyArt, stashArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { FONT, makeT } from '../text.js';
+import { updateOnLaunch } from '../net/updateClient.js';
+import { isNativeApp } from '../logic/nativeApp.js';
+import { readStartupAccount, applyStartupAccount } from './accountUi.js';
+import { savedRegroup } from '../logic/runSave.js';
+import { buildData } from '../logic/data.js';
 import { loadSave, saveHealth } from '../logic/meta.js';
 import { preloadRigs } from './rigs.js';
 import { rotateCrumbs } from './debug.js';
@@ -16,6 +21,10 @@ export default class BootScene extends Phaser.Scene {
   preload() {
     rotateCrumbs();
     this.drawLoading();
+    // Both checks have deadlines. Never reload or replace progress from a
+    // background callback once the player has reached an interactive scene.
+    this.launchVersion = import.meta.env.PROD && !isNativeApp() ? updateOnLaunch() : Promise.resolve(false);
+    this.launchAccount = readStartupAccount();
     this.load.json('text', 'data/text.json');
     this.load.json('guide', 'data/guide.json');   // 영물 만들기·키메라 합성 초보자 안내 글
     for (const k of DATA_KEYS) this.load.json(k, `data/${k}.json`);
@@ -65,7 +74,7 @@ export default class BootScene extends Phaser.Scene {
     const slogan = add(this.add.text(640, 252, '합치고 키워서 막아라!', style(34, '#ffffff')).setOrigin(0.5).setAlpha(0));
     let updating = false;
     try { updating = sessionStorage.getItem('chimera-updating') === '1'; sessionStorage.removeItem('chimera-updating'); } catch { /* */ }
-    const status = this.add.text(640, 372, updating ? '🔄 새 버전으로 바꾸는 중… (처음 한 번은 조금 걸려요)' : '불러오는 중…', style(20, updating ? '#8fd3ff' : '#d8d2c2')).setOrigin(0.5);
+    const status = this.launchStatus = this.add.text(640, 372, updating ? '🔄 새 버전으로 바꾸는 중… (처음 한 번은 조금 걸려요)' : '불러오는 중…', style(20, updating ? '#8fd3ff' : '#d8d2c2')).setOrigin(0.5);
     const barBg = this.add.rectangle(640, 410, 520, 16, 0x000000, 0.6).setStrokeStyle(2, 0xd4b06a);
     const bar = this.add.rectangle(380, 410, 0, 12, 0xffd84d).setOrigin(0, 0.5);
     void barBg;
@@ -118,18 +127,27 @@ export default class BootScene extends Phaser.Scene {
     // 기기 저장 지키기: 브라우저가 공간이 모자랄 때 이 게임 기록을 먼저 지우지 않게 요청(설치한 앱·자주 쓰는 사이트는 허락됨)
     try { navigator.storage?.persist?.().catch(() => {}); } catch { /* 없는 브라우저 */ }
     try { storage.setItem('chimera-save-probe', '1'); storage.removeItem('chimera-save-probe'); } catch { saveHealth.ok = false; }
-    this.registry.set('save', loadSave(storage));
     document.title = T('title.pageTitle');
     const q = new URLSearchParams(location.search);
     if (q.get('sangunUlt') === '1' || q.get('ult') === '1' || q.get('ult') === 'sangun') {
+      this.registry.set('save', loadSave(storage));
       this.scene.start('Battle', { stageId: 'forest-1', testSangunUlt: true });
       return;
     }
-    const go = () => { clearInterval(this.loadTimer); this.scene.launch('HomeOverlay'); this.scene.start('Title'); };   // 어디서든 🏠 버튼
-    const wait = Math.max(0, 1600 - (performance.now() - (this.bootT0 ?? 0)));   // 한 마디가 잠깐은 보이게
-    // 글꼴이 준비된 뒤 첫 화면으로(늦으면 2.5초 뒤 그냥 진행 — loadFonts 안에서 시간 제한)
+    this.launchStatus.setText('업데이트와 최근 저장 기록 확인 중…');
+    const wait = Math.max(0,1600-(performance.now()-this.bootT0));
     const ready = window.__fontsReady ?? Promise.resolve();
-    const after = () => { if (wait > 0) this.time.delayedCall(wait, go); else go(); };
-    ready.then(after, after);
+    const delay = new Promise(resolve=>this.time.delayedCall(wait,resolve));
+    Promise.all([this.launchVersion,this.launchAccount,ready.catch(()=>{}),delay]).then(([updating,account])=>{
+      if (updating || !this.scene.isActive()) return;
+      this.registry.set('save',loadSave(storage));
+      const resolved=applyStartupAccount(this.registry,account);
+      const save=this.registry.get('save');
+      clearInterval(this.loadTimer);
+      this.scene.launch('HomeOverlay');
+      if (resolved && save.runSave && savedRegroup(save,buildData(raw))) {
+        this.scene.start('Gauntlet',{stageId:save.runSave.stageId,continueRun:true});
+      } else this.scene.start('Title');
+    });
   }
 }

@@ -2,11 +2,11 @@
 // 설정값은 public/data/firebase.json(공개되어도 되는 웹 설정). 비어 있으면 로그인 기능이 꺼진 채로 둠.
 // Firebase 코드는 로그인 버튼을 처음 누를 때만 불러옴(첫 화면을 무겁게 하지 않음).
 import { setSaveListener } from '../logic/meta.js';
-import { pickSource, progressOf } from '../logic/cloud.js';
+import { decodeCloud, progressOf } from '../logic/cloud.js';
 import { isNativeApp } from '../logic/nativeApp.js';
 
 const UPLOAD_DELAY = 8000;   // 저장이 몰릴 때 8초에 한 번만 올림
-let cfgP = null, fb = null, user = null, timer = null, pending = null, uploadedAt = 0, cloudProg = null;
+let cfgP = null, fb = null, user = null, timer = null, pending = null, uploadedAt = 0, sync = null;
 const watchers = new Set();
 
 /** 공개 웹 설정 읽기. apiKey·projectId가 없으면 null */
@@ -24,10 +24,16 @@ async function boot() {
   bootP ??= Promise.all([import('firebase/app'), import('firebase/auth')]).then(([{ initializeApp }, auth]) => {
     const app = initializeApp(cfg);
     fb = { auth, app, a: auth.getAuth(app), store: null, db: null };
-    auth.onAuthStateChanged(fb.a, (u) => { user = u && !u.isAnonymous ? u : null; for (const w of watchers) w(user); });   // 실시간 대결용 익명 로그인은 '로그인'으로 치지 않음(계정 저장 안 함)
+    auth.onAuthStateChanged(fb.a, (u) => {
+      const next = u && !u.isAnonymous ? u : null;
+      if (user?.uid!==next?.uid) { stopSync(); uploadedAt=0; }
+      user=next;
+      if (user) rememberLogin();
+      for (const w of watchers) w(user);
+    });   // 실시간 대결용 익명 로그인은 '로그인'으로 치지 않음(계정 저장 안 함)
     // 리다이렉트 로그인으로 돌아왔을 때만 결과를 받음(평소엔 이 확인이 몇 초씩 걸려 기다리지 않음)
     let redir = false; try { redir = sessionStorage.getItem('chimera-redirect') === '1'; sessionStorage.removeItem('chimera-redirect'); } catch { /* */ }
-    if (redir) auth.getRedirectResult(fb.a).catch(() => {});
+    if (redir) fb.redirect = auth.getRedirectResult(fb.a).catch(() => null);
     return fb;
   });
   return bootP;
@@ -120,7 +126,15 @@ export function watchUser(fn) { watchers.add(fn); fn(user); return () => watcher
 
 /** 예전에 로그인한 적이 있으면 조용히 이어 붙임(버튼을 누르지 않아도) */
 export async function resume() {
-  try { if (localStorage.getItem('chimera-login') === '1') await boot(); } catch { /* */ }
+  let known=false;
+  try { known=localStorage.getItem('chimera-login')==='1' || sessionStorage.getItem('chimera-redirect')==='1'; } catch { /* guest */ }
+  if (!known) return null;
+  const f=await boot();
+  if (!f) throw new Error('Account unavailable');
+  await f.redirect;
+  await f.a.authStateReady();
+  const u=f.a.currentUser;
+  return u && !u.isAnonymous ? u : null;
 }
 
 /** 구글 로그인. 팝업이 막히면 페이지 이동 방식으로. 스토어 앱 안에서는 폰의 구글 계정으로(팝업이 막혀 있음) */
@@ -234,49 +248,83 @@ export async function signOutNow() {
 
 const ref = () => fb.store.doc(fb.db, 'saves', user.uid);
 
-export async function readCloud() {
-  if (!fb || !user) return null;
+// Read only. A slow or disconnected client must never turn a cache miss
+// into permission to overwrite a server record.
+export async function readCloud(uid) {
   await storeOf();
-  const snap = await fb.store.getDoc(ref());
-  if (!snap.exists()) return null;
-  try { return JSON.parse(snap.data().save); } catch { return null; }
+  if (!uid || uid!==user?.uid) throw new Error('Account changed');
+  const snap=await fb.store.getDocFromServer(ref());
+  if (uid!==user?.uid) throw new Error('Account changed');
+  if (!snap.exists()) return {uid,raw:null,cloud:null};
+  const raw=snap.data().save;
+  return {uid,raw,cloud:decodeCloud(raw)};
 }
 
-export async function uploadNow(save) {
-  if (!fb || !user || !save) return false;
-  const p = progressOf(save);
-  await storeOf();
-  await fb.store.setDoc(ref(), { save: JSON.stringify(save), at: p.at || Date.now(), stars: p.stars, cleared: p.cleared, name: shortName(user), v: 1 });
-  uploadedAt = Date.now(); cloudProg = p;
-  return true;
-}
-/** 이번 실행에서 계정에 마지막으로 올린 시각(없으면 0) */
 export const lastUpload = () => uploadedAt;
+export const syncedUser = () => sync?.uid;
 
-/** 로그인 직후: 기기·계정 기록을 비교해 할 일을 돌려줌 ('upload'면 이미 올림) */
-export async function reconcile(local) {
-  const cloud = await readCloud();
-  cloudProg = cloud ? progressOf(cloud) : null;
-  const act = pickSource(local, cloud);
-  if (act === 'upload') await uploadNow(local);
-  return { act, cloud, local: progressOf(local), remote: progressOf(cloud) };
+// Serialize writes for this account. If another device saved after the read,
+// leave both copies intact and compare again on the next visit to the title.
+export async function uploadNow(save) {
+  const session=sync;
+  if (!session || user?.uid!==session.uid || !save) return false;
+  const p=progressOf(save), raw=JSON.stringify(save), doc=ref();
+  const payload={ save:raw, at:p.at||Date.now(), stars:p.stars, cleared:p.cleared, name:shortName(user), v:1 };
+  const write=async()=>{
+    if (session!==sync || user?.uid!==session.uid) return false;
+    if (raw===session.raw) return true;
+    const wrote=await fb.store.runTransaction(fb.db,async tx=>{
+      const prev=await tx.get(doc);
+      if (session!==sync || user?.uid!==session.uid) return false;
+      if ((prev.exists()?prev.data().save:null)!==session.raw) return false;
+      tx.set(doc,payload);
+      return true;
+    });
+    if (session!==sync) return false;
+    if (!wrote) { stopSync(); return false; }
+    session.raw=raw;
+    session.progress=p;
+    uploadedAt=Date.now();
+    return true;
+  };
+  session.queue=session.queue.then(write,write);
+  return session.queue;
 }
 
-/** 저장할 때마다 계정에도 올림(몰리면 한 번에) */
-export function startSync() {
-  setSaveListener((s) => {
-    if (!user) return;
-    // 별·깬 판이 계정 기록보다 줄어든 저장(초기화·기록 사라짐)은 올리지 않음 → 계정 기록이 남아 다음 로그인 때 고를 수 있음
-    const p = progressOf(s);
-    if (cloudProg && (p.stars < cloudProg.stars || p.cleared < cloudProg.cleared)) return;
-    pending = s;
-    if (timer) return;
-    timer = setTimeout(() => { timer = null; const x = pending; pending = null; uploadNow(x).catch(() => {}); }, UPLOAD_DELAY);
+export function startSync({uid,raw,cloud}) {
+  stopSync();
+  if (user?.uid!==uid || !uid) return;
+  sync={uid,raw,progress:progressOf(cloud),queue:Promise.resolve()};
+  let checkpoint=cloud?.runSave?.at;
+  setSaveListener(s=>{
+    if (user?.uid!==uid || sync?.uid!==uid) return;
+    const p=progressOf(s);
+    if (p.stars<sync.progress.stars || p.cleared<sync.progress.cleared) return;
+    pending=s;
+    // A checkpoint or its final result is likely to be followed by closing the game.
+    if (checkpoint!==s.runSave?.at) {
+      checkpoint=s.runSave?.at;
+      return flush();
+    }
+    if (!timer) timer=setTimeout(flush,UPLOAD_DELAY);
   });
-  addEventListener('pagehide', flush);
+  addEventListener('pagehide',flush);
+  document.addEventListener('visibilitychange',flushHidden);
 }
-export function stopSync() { setSaveListener(null); if (timer) clearTimeout(timer); timer = null; pending = null; removeEventListener('pagehide', flush); }
-function flush() { if (pending && user) { const x = pending; pending = null; uploadNow(x).catch(() => {}); } }
+export function stopSync() {
+  setSaveListener(null);
+  clearTimeout(timer);
+  timer=null; pending=null; sync=null;
+  removeEventListener('pagehide',flush);
+  document.removeEventListener('visibilitychange',flushHidden);
+}
+function flushHidden() { if (document.hidden) flush(); }
+function flush() {
+  clearTimeout(timer);
+  timer=null;
+  const save=pending; pending=null;
+  if (save && user) uploadNow(save).catch(()=>{});
+}
 
 // 브라우저 콘솔·시험에서 계정 지우기: window.__chimeraAccount.deleteAccountNow()
 if (typeof window !== 'undefined') window.__chimeraAccount = { currentUser, shortName, signOutNow, deleteAccountNow };

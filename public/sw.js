@@ -21,7 +21,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => /^chimera-(?:v\d+|[a-f0-9]{10})$/.test(k) && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('message', (e) => {
@@ -31,6 +31,8 @@ self.addEventListener('message', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // 배포 정보는 항상 서버에서 확인한다. 확인용 쿼리를 캐시에 쌓지 않는다.
+  if (new URL(req.url).pathname === new URL('version.json',self.registration.scope).pathname) return;
   const isPage = req.mode === 'navigate' || req.destination === 'document';
   if (isPage) {
     e.respondWith(networkFetch(req).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); return res; }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html'))));

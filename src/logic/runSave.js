@@ -38,3 +38,20 @@ export function keepRun(save, state, extra = {}) {
 export const clearRun = (save) => { if (save) delete save.runSave; };
 /** 그 스테이지에 이어 할 판이 있는가 */
 export const savedRunOf = (save, stageId) => (save?.runSave && (!stageId || save.runSave.stageId === stageId) ? save.runSave : null);
+
+/** Only resume a complete campaign regroup. A stale or damaged snapshot
+ * must not strand the player in an unopenable scene on every launch. */
+export function savedRegroup(save, data) {
+  const slot=savedRunOf(save);
+  if (!slot || !data.stageById[slot.stageId]) return null;
+  const s=restoreRun(slot.snap,data);
+  if (!s || s.mode!=='gauntlet' || s.phase!=='regroup' || s.result || s.prelude ||
+      s.special || s.duel || s.endless || s.daily || s.tutorial || s.stage.id!==slot.stageId ||
+      !Number.isInteger(s.enc) || s.enc!==slot.enc || s.enc<1 ||
+      !Array.isArray(s.plan) || s.plan.length!==slot.of || !Array.isArray(s.plan[s.enc]?.ids) ||
+      !s.offer || !s.finds || !Array.isArray(s.field) || !s.field.length ||
+      !Array.isArray(s.bench) || !Array.isArray(s.seats) || s.seats.length!==9 ||
+      !Array.isArray(s.relics) || !Array.isArray(s.enemies) || !Array.isArray(s.log) ||
+      s.field.some(u=>!u?.stats || !Number.isInteger(u.seat) || s.seats[u.seat]!==u.uid)) return null;
+  return s;
+}

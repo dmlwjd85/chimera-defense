@@ -26,15 +26,28 @@ export function defaultSave() {
 export function saveProgress(save) {
   if (!save || typeof save !== 'object') return { stars: 0, cleared: 0, essence: 0, at: 0 };
   const recs = Object.values(save.stages ?? {});
-  return { stars: recs.reduce((n, r) => n + (r ? r.stars ?? (r.cleared ? 1 : 0) : 0), 0), cleared: recs.filter((r) => r?.cleared).length, essence: +save.essence || 0, at: +save.savedAt || 0 };
+  return { stars: recs.reduce((n, r) => n + (r ? r.stars ?? (r.cleared ? 1 : 0) : 0), 0), cleared: recs.filter((r) => r?.cleared).length, essence: +save.essence || 0, at: +save.savedAt || +save.runSave?.at || 0 };
 }
 const hasProgress = (p) => p.stars > 0 || p.cleared > 0 || p.essence > 0;
+// A player may have a sixth-encounter snapshot, a team or discoveries
+// before clearing a single stage or earning any essence.
+export function hasSaveData(s) {
+  return !!s && (hasProgress(saveProgress(s)) || !!s.runSave || !!s.stats?.runs ||
+    !!s.achievements?.length || !!s.deck?.length || !!s.unlockedAnimals?.length ||
+    !!s.unlockGauge?.level || !!s.unlockGauge?.pts || !!s.pouch || !!s.shards ||
+    !!s.talents?.length || Object.keys(s.speciesXp??{}).length>0 ||
+    Object.values(s.codex??{}).some(v=>Array.isArray(v) && v.length>0));
+}
 const moreThan = (a, b) => a.stars > b.stars || (a.stars === b.stars && (a.cleared > b.cleared || (a.cleared === b.cleared && a.essence > b.essence)));
 
 // ---- 기기 저장 지킴이(2026-11-30 "데이터 날아간 경우가 있었어") ----
 // 본 기록 말고 따로 둠: 날마다 그날 첫 저장 직전 모습(-bak, 3일치) · 진행이 크게 줄어드는 저장 직전 모습(-rescue) · 읽다 깨진 원본(-broken)
 export const BAK_KEY = SAVE_KEY + '-bak', RESCUE_KEY = SAVE_KEY + '-rescue', BROKEN_KEY = SAVE_KEY + '-broken';
+const SYNC_KEY = SAVE_KEY + '-before-sync';
 const BAK_DAYS = 3;
+export function keepSyncBackup(storage, save) {
+  return !hasSaveData(save) || put(storage,SYNC_KEY,JSON.stringify(save));
+}
 const dayOf = (at) => { const d = new Date(at); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const readJson = (storage, key) => { try { const r = storage?.getItem(key); return r ? JSON.parse(r) : null; } catch { return null; } };
 const readBaks = (storage) => { const b = readJson(storage, BAK_KEY); return Array.isArray(b) ? b.filter((x) => x && typeof x.raw === 'string') : []; };
@@ -44,13 +57,14 @@ export const saveHealth = { ok: true, failAt: 0, restored: null };
 /** 남은 기록들(되살리기 창): [{ key, day, at, stars, cleared, essence }] 진행 많은 순 */
 export function listBackups(storage) {
   const out = [];
-  const add = (key, raw, day) => { try { const p = saveProgress(JSON.parse(raw)); if (hasProgress(p)) out.push({ key, day: day ?? (p.at ? dayOf(p.at) : ''), ...p }); } catch { /* 깨진 건 뺌 */ } };
+  const add = (key, raw, day) => { try { const s = JSON.parse(raw), p = saveProgress(s); if (hasSaveData(s)) out.push({ key, day: day ?? (p.at ? dayOf(p.at) : ''), ...p }); } catch { /* 깨진 건 뺌 */ } };
+  try { const raw=storage?.getItem(SYNC_KEY); if (raw) add('sync',raw); } catch { /* storage disabled */ }
   readBaks(storage).forEach((b, i) => add(`bak:${i}`, b.raw, b.day));
   try { const r = storage?.getItem(RESCUE_KEY); if (r) add('rescue', r); } catch { /* */ }
   const seen = new Set();   // 같은 기록이 두 곳에 남았으면 하나만
   return out.sort((a, b) => (moreThan(a, b) ? -1 : moreThan(b, a) ? 1 : b.at - a.at)).filter((b) => { const k = `${b.at}|${b.stars}|${b.cleared}|${b.essence}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }
-const rawOfBackup = (storage, key) => { try { return key === 'rescue' ? storage.getItem(RESCUE_KEY) : readBaks(storage)[+key.slice(4)]?.raw ?? null; } catch { return null; } };
+const rawOfBackup = (storage, key) => { try { return key === 'sync' ? storage.getItem(SYNC_KEY) : key === 'rescue' ? storage.getItem(RESCUE_KEY) : readBaks(storage)[+key.slice(4)]?.raw ?? null; } catch { return null; } };
 
 /** 남은 기록 하나를 본 기록으로(지금 기록은 -rescue로 비켜 둠). 성공하면 true */
 export function restoreBackup(storage, key) {
@@ -63,14 +77,17 @@ export function restoreBackup(storage, key) {
 export function replaceSaveRaw(storage, raw) {
   try {
     const prev = storage.getItem(SAVE_KEY);
-    if (prev && prev !== raw) { const pp = saveProgress(JSON.parse(prev)); if (hasProgress(pp)) put(storage, RESCUE_KEY, prev); }
+    if (prev && prev !== raw && hasSaveData(JSON.parse(prev))) put(storage, RESCUE_KEY, prev);
   } catch { /* 예전 기록이 깨졌으면 그냥 바꿈 */ }
   return put(storage, SAVE_KEY, raw);
 }
 
-function parseSave(raw) {
+export function parseSave(raw) {
   const s = JSON.parse(raw);
-  if (!s || typeof s !== 'object') throw new Error('not a save');
+  if (!s || typeof s !== 'object' || Array.isArray(s) ||
+      ['stages','codex','settings','unlocks'].some(k=>s[k]!=null && (typeof s[k]!=='object' || Array.isArray(s[k]))) ||
+      ['deck','achievements','talents','unlockedAnimals'].some(k=>s[k]!=null && !Array.isArray(s[k])) ||
+      ['units','recipes','bonds','spirits','enemies','failedPairs'].some(k=>s.codex?.[k]!=null && !Array.isArray(s.codex[k]))) throw new Error('not a save');
   migrateTalents(s);
   const gradeReset = (+s.spiritGradeReset || 0) < GRADE_RESET;   // 합치기 전에 봐야 함(새 저장 기본값이 덮으면 안 됨)
   const d = defaultSave();
@@ -82,7 +99,7 @@ function parseSave(raw) {
 
 /**
  * Read the save from a Storage-like object.
- * 본 기록이 없거나 깨졌으면 남겨 둔 기록(-bak · -rescue)에서 가장 많이 진행한 것을 되살림(깨진 원본은 -broken에 보관).
+ * 본 기록이 없거나 깨졌으면 남겨 둔 기록(-bak · -rescue)에서 가장 최근에 저장한 것을 되살림(깨진 원본은 -broken에 보관).
  * 아무것도 없을 때만 새 판.
  */
 export function loadSave(storage) {
@@ -91,7 +108,7 @@ export function loadSave(storage) {
   if (raw) {
     try { return parseSave(raw); } catch { put(storage, BROKEN_KEY, raw); }
   }
-  for (const b of listBackups(storage)) {
+  for (const b of listBackups(storage).sort((a,b)=>b.at-a.at)) {
     const r = rawOfBackup(storage, b.key);
     try { const out = parseSave(r); put(storage, SAVE_KEY, r); saveHealth.restored = { day: b.day, stars: b.stars }; return out; } catch { /* 다음 것 */ }
   }
@@ -111,9 +128,9 @@ let saveListener = null;
 /** 저장할 때마다 부를 함수(계정 저장이 씀). null이면 끔 */
 export function setSaveListener(fn) { saveListener = typeof fn === 'function' ? fn : null; }
 
-export function writeSave(storage, save) {
+export function writeSave(storage, save, { preserveTime=false } = {}) {
   try {
-    if (save && typeof save === 'object') save.savedAt = Date.now();
+    if (save && typeof save === 'object' && !preserveTime) save.savedAt = Date.now();
     const raw = JSON.stringify(save);
     keepBackups(storage, save, raw);
     let ok = put(storage, SAVE_KEY, raw);

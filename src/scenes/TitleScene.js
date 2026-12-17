@@ -9,7 +9,7 @@ import { unlockAudio, sfx } from './sfx.js';
 import { showDebug } from './debug.js';
 import { buildData } from '../logic/data.js';
 import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
-import { checkNewVersion, hardUpdate } from '../net/updateClient.js';
+import { hardUpdate } from '../net/updateClient.js';
 import { isNativeApp } from '../logic/nativeApp.js';
 
 // UI 2차: 오른쪽 아래 메뉴는 한 장의 뒷판 위 격자(2줄). 시작만 주요(주홍), 나머지는 보통, 초기화는 위험
@@ -23,7 +23,7 @@ export default class TitleScene extends Phaser.Scene {
   create() {
     const save = this.registry.get('save');
     const data = buildData(this.registry.get('raw'));
-    if (migrateChimeraGrades(save, data)) writeSave(this.registry.get('storage'), save);   // 옛 키메라 등급 추정은 데이터가 있을 때 한 번만
+    if (migrateChimeraGrades(save, data)) writeSave(this.registry.get('storage'), save, {preserveTime:true});   // 옛 키메라 등급 추정은 데이터가 있을 때 한 번만
     const uv = unlocksView(save, data);
     this.cameras.main.setBackgroundColor('#141a21');
     // 제목 배경: B7-C2 맞대결 포스터(제목 화면만). 없으면 예전 배경 → 그것도 없으면 도형 배경
@@ -39,7 +39,7 @@ export default class TitleScene extends Phaser.Scene {
     showDebug(this, null);
     helpButton(this, 148, 30, 'start', { width:154 });
     // 부제('지구의 심장을 지켜라…')는 선생님 결정(2026-11-26)으로 제목 화면에서 뺌
-    const go = () => { unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
+    const go = () => { if (this.choosingSave) return; unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
     // 메뉴 뒷판: 그림 위에서도 글자와 단추가 또렷하게
     panel(this, MENU.x, MENU.y, MENU.w, MENU.h, { depth: 4, alpha: 0.9 });
     const rowA = MENU.y + 36, rowB = MENU.y + 106, X0 = MENU.x + MENU.pad;
@@ -70,14 +70,13 @@ export default class TitleScene extends Phaser.Scene {
     { const total = this.registry.get('raw')?.achievements?.list?.length ?? 100;
       const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });
       at.on('pointerup', () => this.scene.start('Achieve')); }
-    // 🔄 업데이트(설치한 앱용): 새 버전이 올라왔는지 보고, 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
+    // 접속 시 자동 확인과 별개로 수동 복구용 단추를 남긴다. 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
     const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
       fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
       setButton: (label) => { try { up.set(label); } catch { /* */ } },
     }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
     // 스토어 앱은 게임 파일이 앱 안에 들어 있어 스토어에서 업데이트함 → 이 단추를 숨김
     if (isNativeApp()) up.setVisible(false);
-    else checkNewVersion().then((r) => { if (!r?.newer || !up.scene) return; up.set('🆕 새 버전!'); this.tweens.add({ targets: up, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 420 }); }).catch(() => {});
     accountButton(this, 838, 28);
     restoreButton(this, 654, 28);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1198, 28, 164, 42, '진행 초기화', () => {

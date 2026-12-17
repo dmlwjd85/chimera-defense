@@ -129,7 +129,7 @@ test('hardUpdate: version.json을 no-store로 받고, skip을 보내고, 캐시�
   assert.deepEqual(fetchCalls[0].opts, { cache: 'no-store' });
   assert.equal(serviceWorker.updated, true);
   assert.equal(waiting.got, 'skip');
-  assert.deepEqual(deleted, ['chimera-old', 'other']);
+  assert.deepEqual(deleted, ['chimera-old'], '다른 게임의 저장본은 보존');
   assert.equal(loc.replaced, 'https://ex.test/chimera-defense/?debug=1&v=99');
   assert.equal(storage['chimera-defense-save-v1'], '{"ok":1}');
   assert.equal(storage.save, 'keep-me');

@@ -1,22 +1,41 @@
-// 계정 저장(Firebase) — 기기 기록과 계정 기록 중 무엇을 쓸지 정하는 규칙(화면·네트워크 없이 시험 가능)
-import { saveProgress } from './meta.js';
+// 기기와 계정에서 읽어 온 두 기록을 비교한다. 별이 같아도 덱·인연·정비 상태는 다를 수 있다.
+import { saveProgress, hasSaveData, parseSave } from './meta.js';
 
-/** 진행 정도: 별 합계, 깬 스테이지 수, 에센스, 마지막 저장 시각 */
 export const progressOf = saveProgress;
-const empty = (p) => p.stars === 0 && p.cleared === 0;
+export function newerOf({local,remote}) {
+  const a=local.at, b=remote.at;
+  if (![a,b].every(t=>Number.isSafeInteger(t) && t>0) || a===b) return null;
+  return a>b ? 'local' : 'remote';
+}
 
-/**
- * 로그인했을 때 할 일.
- * 'upload' = 계정에 기록이 없거나 기기 쪽만 진행이 있음 → 기기 기록을 올림
- * 'download' = 기기가 새 판(진행 없음)이고 계정에 진행이 있음 → 계정 기록을 받음
- * 'same' = 같은 기록 · 'ask' = 둘 다 진행이 있고 다름 → 사람이 고름
- */
-export function pickSource(local, cloud) {
+export function pickSource(local, cloud, auto=false) {
   if (!cloud) return 'upload';
-  const L = progressOf(local), C = progressOf(cloud);
-  if (L.at && L.at === C.at) return 'same';
-  if (empty(C)) return 'upload';
-  if (empty(L)) return 'download';
-  if (L.stars === C.stars && L.cleared === C.cleared && L.essence === C.essence) return 'upload';
+  if (JSON.stringify(local)===JSON.stringify(cloud)) return 'same';
+  if (hasSaveData(cloud) && !hasSaveData(local)) return 'download';
+  if (hasSaveData(local) && !hasSaveData(cloud)) return 'upload';
+  const latest=newerOf({local:progressOf(local),remote:progressOf(cloud)});
+  if (auto && latest) return latest==='local' ? 'upload' : 'download';
   return 'ask';
+}
+
+// A malformed document must never be mistaken for a new account.
+export function decodeCloud(raw) {
+  if (typeof raw!=='string') throw new Error('Missing account save');
+  const obj=JSON.parse(raw);
+  if (!obj?.stages || typeof obj.stages!=='object' || Array.isArray(obj.stages) ||
+      !obj.codex || typeof obj.codex!=='object' || Array.isArray(obj.codex) ||
+      (obj.version!=null && obj.version!==1)) throw new Error('Invalid account save');
+  return parseSave(raw);
+}
+
+// Only the caller may apply a result. An auth response arriving after the
+// loading screen has closed cannot change a running game.
+export async function readBeforeDeadline(read, ms=4500) {
+  let timer;
+  try {
+    return await Promise.race([
+      read(),new Promise(resolve=>{timer=setTimeout(()=>resolve({offline:true}),ms);}),
+    ]);
+  } catch { return {offline:true}; }
+  finally { clearTimeout(timer); }
 }

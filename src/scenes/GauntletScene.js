@@ -8,7 +8,8 @@ import { bossCast } from './animalMotion.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
-import { perfectWindow } from '../logic/gauntlet.js';
+import { perfectWindow, fieldMax } from '../logic/gauntlet.js';
+import { leaderOf, leaderSkill, leaderLine } from '../logic/leader.js';   // 리더 스킬(2026-12-17)
 import { entryProgress, runFraction } from './engagement.js';
 import { advanceLine, battleShare, lineX, followBreakthrough, facing, toward } from './battleLine.js';
 import { TeamPlay } from './TeamPlay.js';
@@ -61,6 +62,7 @@ import { stageProfile, hitsOf, bodyOf, mcfg } from '../logic/matchup.js';
 /** 이름표 아이콘(2026-12-05): 동물은 때리는 유형(🐾🦷👊🐏🪶💧✨), 적은 몸(🧶🪨🦴👻🪽🍄) */
 const hitIcons = (u, D) => hitsOf(u, D).map((h) => mcfg(D).hits[h]?.icon ?? '').join('');
 const bodyIcon = (e, D) => mcfg(D).bodies[e.body ?? bodyOf(D, e.id)]?.icon ?? '';
+const LEADER_STRIP_W = 30;   // 위쪽 띠 맨 앞 👑(리더 스킬) 한 칸 너비
 import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD, sideForward, enemyLookOf, tintToward } from '../logic/battlefield.js';
 import { MidStage } from './midstage.js';
 import { SkillFX } from './skillfx.js';
@@ -349,7 +351,8 @@ export default class GauntletScene extends Phaser.Scene {
     box.fillStyle(0x141a2e, 1).fillRoundedRect(300, 70, 680, 600, 18).lineStyle(BORDER.outline, PAL.rim, 0.9).strokeRoundedRect(300, 70, 680, 600, 18);
     add(this.add.text(640, 108, this.stage.name, style(30, '#ffffff')).setOrigin(0.5).setDepth(3001));
     const prof = stageProfile(this.stage, this.D);
-    add(this.add.text(640, 144, `교전 ${encCount(this.stage, this.D)}번(마지막은 보스) · 처음엔 ${g.startUnits ?? 6}마리 · ${prof.tags.join('  ')}`, style(14, '#b9b4a6')).setOrigin(0.5).setDepth(3001));
+    const lead0 = this.save.soulPet && !this.duelIn ? leaderSkill(this.D, this.save.soulPet, this.save.favor?.[this.save.soulPet] ?? 0) : null;   // 리더 스킬: 호랑이면 처음부터 한 마리 더
+    add(this.add.text(640, 144, `교전 ${encCount(this.stage, this.D)}번(마지막은 보스) · 처음엔 ${(g.startUnits ?? 6) + (lead0?.eco?.fieldPlus ?? 0)}마리 · ${prof.tags.join('  ')}`, style(14, '#b9b4a6')).setOrigin(0.5).setDepth(3001));
     // 사다리: 노멀 → 하드 → 하드코어 → 신계 (앞 단계를 깨야 열림)
     const best = this.save.godBest?.[weekKey(Date.now())]?.[this.stageId];
     const rows = [
@@ -470,6 +473,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (sp?.story.length) this.time.delayedCall(1500, () => this.toast(`📖 사연 친구 ${sp.story.map((id) => this.D.unitById[id].name).join(' · ')} 합류 · 체력·공격 +${gcfg(this.D).storyBuff ?? 10}%`, '#ffe27a'));
     // 도전 안내는 출전 준비 화면의 상자에(showRegroup)
     if (bag.pouch || bag.prep) this.time.delayedCall(900, () => this.toast(`🎒 들고 옴: 💰${this.state.gold}${bag.prep?.relics?.length ? ` · 유물 ${bag.prep.relics.length}` : ''}${bag.prep?.food ? ` · 🍖${bag.prep.food}` : ''}${bag.prep?.feathers ? ` · 🪶${bag.prep.feathers}` : ''}`, '#ffd84d'));
+    { const lead = leaderOf(this.state, this.D); if (lead) this.time.delayedCall(sp?.story.length ? 3000 : bag.pouch || bag.prep ? 2400 : 900, () => this.toast(leaderLine(this.D, lead), '#ffd84d', 2200)); }   // 리더 스킬: 앞 알림이 지나간 뒤 한 줄(조금 오래 보임, 자세히는 위쪽 👑)
     this.time.delayedCall(1500, () => this.warmVoices());
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D,
       rigs: { unitRig, queue: (ids) => { queueMotionSheets(this, ids); this.load.start(); } },   // 시험용: 그림 검수(키메라·슬라임 도트)
@@ -810,12 +814,21 @@ export default class GauntletScene extends Phaser.Scene {
   /** 가진 유물 줄(위쪽 띠, 2026-11-27 "유물 선택률이 낮아"): 무엇을 가졌는지 늘 보이고, 누르면 자세히 */
   drawRelicStrip() {
     const s = this.state, ids = s.duel ? [] : (s.relics ?? []).filter((id) => this.D.relicById[id]);
-    const key = ids.join(',');
+    const lead = leaderOf(s, this.D);   // 리더 스킬: 유물 줄 맨 앞 👑(누르면 설명)
+    const key = (lead ? `${lead.id}:${lead.favor}|` : '') + ids.join(',');
     if (this.relicStripKey === key) return;
     this.relicStripKey = key;
     this.relicStrip?.forEach((o) => o.destroy()); this.relicStrip = [];
+    if (!ids.length && !lead) return;
+    let x0 = Math.max(352, (this.hudMode?.x ?? 250) + (this.hudMode?.width ?? 80) + 18);
+    if (lead) {
+      const cr = this.add.text(x0, 27, '👑', style(17)).setOrigin(0, 0.5).setDepth(1802);
+      const cz = this.add.zone(x0 + 12, 27, 30, 30).setInteractive({ useHandCursor: true }).setDepth(1803);
+      cz.on('pointerdown', (p, lx, ly, ev) => { ev?.stopPropagation?.(); this.leaderDetail(lead); });
+      this.relicStrip.push(cr, cz);
+      x0 += LEADER_STRIP_W;
+    }
     if (!ids.length) return;
-    const x0 = Math.max(352, (this.hudMode?.x ?? 250) + (this.hudMode?.width ?? 80) + 18);
     this.relicStrip.push(this.add.text(x0, 27, '💎', style(15)).setOrigin(0, 0.5).setDepth(1801));
     ids.slice(0, 15).forEach((id, i) => {
       const r = this.D.relicById[id], x = x0 + 34 + i * 29;
@@ -836,7 +849,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.pressureKey = key;
     const p = pressureAt(s,this.D);
     const start = Math.max(352,this.hudMode.x+this.hudMode.width+18);
-    const space = 882 - start - (s.relics.length ? 25+Math.min(15,s.relics.length)*29 : 0);
+    const space = 882 - start - (s.relics.length ? 25+Math.min(15,s.relics.length)*29 : 0) - (leaderOf(s,this.D) ? LEADER_STRIP_W : 0);
     const left = Math.max(0,s.plan.length-1-s.enc);
     const short = p.boss ? '결계 '+(layers??0)+'겹' : '보스까지 '+left+'전';
     let detail;
@@ -1034,10 +1047,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.tutAt('cast');
   }
 
-  toast(msg, color = '#ffd84d') {
+  toast(msg, color = '#ffd84d', hold = 900) {
     this.toastT?.destroy();
     this.toastT = this.add.text(640, 124, msg, style(18, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(2600);
-    this.tweens.add({ targets: this.toastT, alpha: 0, delay: 900, duration: 400 });
+    this.tweens.add({ targets: this.toastT, alpha: 0, delay: hold, duration: 400 });
   }
 
   // ---------- views ----------
@@ -4542,6 +4555,23 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 유물 자세히: 큰 그림 · 쉽게 말하면 · 정확히 · 옛이야기 한 줄 · 어디서 나오나 */
+  /** 리더 스킬 설명 창(위쪽 띠의 👑를 누르면): 누가 리더인지, 팀 전체에 무엇이 듣는지 */
+  leaderDetail(lead) {
+    const D = this.D, objs = [], a = D.unitById[lead.leader];
+    const add = (o) => { objs.push(o); return o; };
+    add(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.75).setDepth(3200).setInteractive());
+    const g = add(this.add.graphics().setDepth(3201)); g.fillStyle(0x2a2210, 1).fillRoundedRect(330, 190, 620, 320, 18).lineStyle(BORDER.outline, PAL.gold, 1).strokeRoundedRect(330, 190, 620, 320, 18);
+    add(this.add.text(430, 280, lead.icon, { fontSize: '84px' }).setOrigin(0.5).setDepth(3202));
+    add(this.add.text(510, 218, `👑 ${a?.name ?? ''} · ${lead.name}`, style(28, '#ffd84d', { stroke: '#000', strokeThickness: 4 })).setDepth(3202));
+    add(this.add.text(510, 262, `리더 스킬 · ${lead.kind} · 이번 판 내내 팀 전체에 들어요`, style(14, '#e8d9a8')).setDepth(3202));
+    add(this.add.text(510, 294, lead.desc, style(18, '#ffffff', { wordWrap: { width: 410 }, lineSpacing: 4 })).setDepth(3202));
+    add(this.add.text(360, 410, `💡 ${lead.tip}`, style(15, '#9cff6b', { wordWrap: { width: 560 } })).setDepth(3202));
+    add(this.add.text(360, 456, `💗 정 ♥${lead.favor} · ♥마다 리더 스킬 수치 +${D.config.leader?.favorPct ?? 0}% (덱 화면에서 정 붙이기)`, style(14, '#ff9fbf')).setDepth(3202));
+    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); };
+    const cb = button(this, 910, 220, 44, 44, '✕', close, { depth: 3203, size: 18 });
+    objs[0].on('pointerdown', close);
+  }
+
   relicDetail(r) {
     const D = this.D, objs = [], gc = gcfg(D);
     const add = (o) => { objs.push(o); return o; };
@@ -4821,7 +4851,7 @@ export default class GauntletScene extends Phaser.Scene {
     const pair = [peek(from),peek(to)];
     const placing = (from.where === 'bench' && to.where === 'seat') ? peek(from) : null;
     const r = moveAnimal(this.state, this.D, from, to);
-    if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? '전투는 최대 6마리' : '못 옮김'); return; }
+    if (!r.ok) { if (r.reason !== 'same') this.toast(r.reason === 'last' ? '한 마리는 남아야 함' : r.reason === 'fieldFull' ? `전투는 최대 ${fieldMax(this.state, this.D)}마리` : '못 옮김'); return; }
     if (r.kind === 'move' || r.kind === 'swap') {
       for (const u of pair) {
         const v=this.uViews.get(u?.uid);

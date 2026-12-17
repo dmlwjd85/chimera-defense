@@ -1,5 +1,13 @@
 // Roguelite relics (유물): after some waves pick 1 of 3. Unit effects use the same fx lines as traits; economy hooks via eco.
-export function ownedRelics(state, data) { return [...(state.relics ?? []).map((id) => data.relicById?.[id]), ...(state.talents ?? []).map((id) => data.talentById?.[id])].filter(Boolean); }
+import { leaderOf } from './leader.js';
+
+/** 가진 유물 + 특성 + (연전) 리더 스킬 한 칸. 리더 스킬도 같은 fx·eco 형식이라 여기 끼워 두면 모든 계산이 함께 읽음 */
+export function ownedRelics(state, data) {
+  const out = [...(state.relics ?? []).map((id) => data.relicById?.[id]), ...(state.talents ?? []).map((id) => data.talentById?.[id])].filter(Boolean);
+  const lead = leaderOf(state, data);
+  if (lead) out.push(lead);
+  return out;
+}
 
 /** Sum (numbers), max-merge (arrays first wins), or OR (booleans) of an eco key over owned relics. */
 export function eco(state, data, key) {
@@ -22,6 +30,7 @@ export function whoMatches(who, u, state) {
   if (who.kind && u.kind !== who.kind) return false;
   if (who.melee !== undefined && (u.stats.range <= 1) !== who.melee) return false;
   if (who.stage && !who.stage.includes(u.stage)) return false;
+  if (who.col !== undefined && !(Number.isInteger(u.seat) && Math.floor(u.seat / 3) === who.col)) return false;   // 자리 열(연전): 0 = 맨 앞줄
   if (who.pair && !(u.kind === 'base' && state.field.filter((o) => o.kind === 'base' && o.speciesId === u.speciesId).length >= 2)) return false;
   return true;
 }

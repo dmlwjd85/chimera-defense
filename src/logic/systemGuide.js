@@ -34,8 +34,8 @@ export const topics = {
     '하드에서 서로 다른 스테이지 1곳, 3곳, 5곳, 7곳을 깨면 한 자리씩 더 열려요. 같은 곳은 한 번만 세요.',
     '하드코어도 1곳, 3곳, 5곳, 7곳마다 한 자리씩 열려요. 7곳을 깨면 마지막 동물까지 고를 수 있어요.',
   ], '자리가 없어도 선택권은 보관돼요. 길이 열리면 지도 오른쪽 위에서 새 친구를 고르세요.', 'deck'],
-  deck: ['소울펫과 덱', '처음 데려갈 동물 고르기', [
-    '지도에서 덱을 열고 동물을 선택하세요. 지정으로 소울펫을 정하면 덱에 들어가요.',
+  deck: ['리더와 덱', '처음 데려갈 동물 고르기', [
+    '지도에서 덱을 열고 동물을 선택하세요. 리더로를 누르면 그 동물이 리더가 돼요. 리더마다 팀 전체가 받는 리더 스킬이 달라요.',
     '넣기와 빼기로 동료를 바꿔요. 첫 출전 수가 덱보다 작으면 앞자리부터 채우세요.',
     '덱 점검에서 부족한 역할을 확인하세요. 사연 친구가 지정된 스테이지에는 그 친구도 함께 가요.',
   ], '앞에서 버틸 동물 한 마리와 뒤에서 공격하거나 회복할 동물을 먼저 챙겨 보세요.', 'formation'],
@@ -271,7 +271,7 @@ export function guideStatus(id, { s, data, save, unit, tutorial, config } = {}) 
   if (id === 'upgrade' && save) return '에센스 ' + (save.essence ?? 0) + '개   ·   유물 조각 ' + (save.shards ?? 0) + '개';
   if (id === 'shop' && save) return '주머니 ' + (save.pouch ?? 0) + ' 금화' + (s ? '   ·   이번 판 ' + s.gold + ' 금화' : '');
   if (id === 'result' && save) return '업적 ' + (save.achievements?.length ?? 0) + '개 달성   ·   처음 화면의 업적에서 남은 목표를 확인하세요.';
-  if (id === 'deck' && data?.config?.soul) return '덱은 최대 ' + data.config.soul.deckSize + '마리예요. 소울펫을 바꾸려면 새 동물을 고르고 지정을 누르세요.';
+  if (id === 'deck' && data?.config?.soul) return '덱은 최대 ' + data.config.soul.deckSize + '마리예요. 리더를 바꾸려면 새 동물을 고르고 리더로를 누르세요.';
   if (id === 'food' && data?.config) return '어린 동물은 먹이 1개, 성장기는 ' + (data.config.gauntlet?.adultMeals ?? 2) + '개가 필요해요.' + (s && featured(s) ? ' 이번 특별 보상은 한 번에 성체가 돼요.' : '');
   if (id === 'slime' || id === 'memory') {
     if (s?.duel) return '덱 대결에서는 슬라임 진화와 유전자 기억을 사용할 수 없어요.';

@@ -915,6 +915,30 @@
    }
   ]
  },
+ "leader": {
+  "note": "리더 스킬(2026-12-17 사용자 \"내 덱에서 리더를 고르면 동물마다 특수한 리더 스킬\" · \"원래는 애착펫 … 그걸 발전시키자\"): 소울펫(👑)이 곧 리더. 리더로 세운 동물마다 다른 '팀 전체' 효과가 그 판(연전) 내내 켜짐. 덱 대결은 같은 조건이라 없음. 정(♥) 하나마다 수치 +favorPct%, flat에 적힌 값(마릿수·횟수)은 그대로. desc의 {fx.0.dmg}·{eco.goldWin}은 지금 수치로 바뀌어 보임. 형식은 유물과 같음(fx 효과 줄 + eco 값). 새 값: fieldPlus(출전 인원), foeAtk·foeHp(적 약화 %, 보스는 bossCut배), globeSame(지구본에서 이미 있는 종이 덜 나오던 것 없앰), who.col(자리 열: 0 = 맨 앞줄).",
+  "favorPct": 8,
+  "flat": ["fieldPlus", "cmdPlus", "cheerTaps", "phoenix"],
+  "bossCut": 0.5,
+  "skills": {
+   "dog": {"name": "문지기 대장", "icon": "🛡", "kind": "앞줄 수비", "desc": "맨 앞줄(1열)에 선 동물이 받는 피해 −{fx.0.taken}% · 체력 +{fx.0.hp}%", "tip": "튼튼한 동물을 앞줄에 세울수록 뒤가 편해요.", "fx": [{"who": {"col": 0}, "taken": -12, "hp": 10}]},
+   "rabbit": {"name": "잔상 걸음", "icon": "💨", "kind": "피하기·빠르기", "desc": "모든 동물 피하기 +{fx.0.dodge}% · 공격이 {fx.0.interval}% 빨라짐", "tip": "몸이 약한 동물이 많은 덱도 잘 버텨요.", "fx": [{"dodge": 6, "interval": -5}]},
+   "fox": {"name": "여우불 지휘", "icon": "🔥", "kind": "딜러 강화", "desc": "⚔ 딜러(때리기) 모두 피해 +{fx.0.dmg}%", "tip": "딜러를 많이 데려갈수록 세져요.", "fx": [{"who": {"role": "dealer"}, "dmg": 18}]},
+   "snake": {"name": "돌 눈빛", "icon": "🐍", "kind": "적 약화", "desc": "적 모두 공격 −{eco.foeAtk}% · 체력 −{eco.foeHp}% (보스는 절반)", "tip": "어떤 덱이든 싸움이 조금씩 쉬워져요.", "eco": {"foeAtk": 8, "foeHp": 6}},
+   "rooster": {"name": "새벽 나팔", "icon": "🎺", "kind": "응원", "desc": "힘싸움 응원 톡 +{eco.cheerTaps}번, 한 번에 더 세게 · 🎺 응원 동물의 응원 효과 +{eco.cheerPlus}%", "tip": "응원 동물을 데려가고 힘싸움 때 톡톡 눌러요.", "eco": {"cheerTaps": 3, "cheerPlus": 20}},
+   "crow": {"name": "반짝이 창고", "icon": "💰", "kind": "금화", "desc": "시작 금화 +{eco.startGold} · 교전을 이길 때마다 금화 +{eco.goldWin}", "tip": "금화로 단련·물약·보상 하나 더를 자주 쓰는 덱에 좋아요.", "eco": {"startGold": 15, "goldWin": 4}},
+   "bighorn": {"name": "박치기 대장", "icon": "🐏", "kind": "되받아치기", "desc": "🛡 막기 동물이 근접으로 맞으면 받은 피해의 {eco.thornsU}%를 되돌림 · 힘싸움에서 이기면 적이 {eco.clashStun}초 더 기절", "tip": "막기 동물을 여럿 세워 맞으면서 이기는 덱에 좋아요.", "eco": {"thornsU": 15, "clashStun": 0.4}},
+   "ant": {"name": "개미 군단", "icon": "🐜", "kind": "같은 종 짝", "desc": "같은 종이 둘 이상 나와 있으면 그 동물들 피해 +{fx.0.dmg}% · 체력 +{fx.0.hp}% · 지구본에 이미 있는 종도 잘 나옴", "tip": "같은 동물을 여러 마리 모으는 덱에 좋아요.", "fx": [{"who": {"pair": true}, "dmg": 18, "hp": 18}], "eco": {"globeSame": true}},
+   "frog": {"name": "연못 약손", "icon": "💧", "kind": "회복", "desc": "교전 뒤 회복 +{eco.healPlus}% · 치료비 −{eco.treatCut}%", "tip": "오래 버티며 싸우는 덱, 자주 다치는 덱에 좋아요.", "eco": {"healPlus": 20, "treatCut": 25}},
+   "grasshopper": {"name": "앙코르", "icon": "🎻", "kind": "마법", "desc": "마력이 {eco.manaRegen}% 빨리 참 · 시작 마력 +{eco.manaStart} · 마법 위력 +{eco.spellPower}%", "tip": "마법을 자주 쓰는 덱에 좋아요.", "eco": {"manaRegen": 25, "manaStart": 15, "spellPower": 10}},
+   "wolf": {"name": "사냥 신호", "icon": "🐺", "kind": "뒷줄 사냥", "desc": "뒷줄을 뚫었을 때 급소 피해 +{eco.diveBonus}% · 근접 딜러가 넣은 피해의 {eco.lifesteal}%만큼 회복", "tip": "호랑이·늑대처럼 달려드는 동물이 많을수록 좋아요.", "eco": {"diveBonus": 30, "lifesteal": 8}},
+   "monkey": {"name": "재주 넘기", "icon": "🧬", "kind": "키메라", "desc": "합성 성공 +{eco.geneAll}% · 키메라 피해 +{fx.0.dmg}% · 체력 +{fx.0.hp}%", "tip": "키메라를 빨리 만들어 키우는 덱에 좋아요.", "fx": [{"who": {"kind": "chimera"}, "dmg": 10, "hp": 10}], "eco": {"geneAll": 10}},
+   "bear": {"name": "버티기", "icon": "🐻", "kind": "버티기", "desc": "교전마다 처음 쓰러지는 동물이 체력 30%로 일어남 · 모든 동물 체력 +{fx.0.hp}%", "tip": "한 마리가 쓰러지면 무너지는 덱을 받쳐 줘요.", "fx": [{"hp": 6}], "eco": {"phoenix": 1}},
+   "bison": {"name": "대평원 돌진", "icon": "🦬", "kind": "힘싸움", "desc": "힘싸움이 우리 쪽으로 {eco.openPush}% 기울어 시작 · 힘싸움 미는 힘 +{eco.clashPow}%", "tip": "앞줄 힘싸움으로 밀어붙이는 덱에 좋아요.", "eco": {"openPush": 20, "clashPow": 15}},
+   "eagle": {"name": "하늘의 눈", "icon": "🦅", "kind": "원거리·표적", "desc": "표적 찍기 +{eco.cmdPlus}번 · 원거리 동물(사거리 2 이상) 피해 +{fx.0.dmg}%", "tip": "멀리서 쏘는 동물이 많을수록 세져요.", "fx": [{"who": {"melee": false}, "dmg": 10}], "eco": {"cmdPlus": 1}},
+   "tiger": {"name": "산군의 행차", "icon": "🐯", "kind": "출전 인원", "desc": "출전 인원 +{eco.fieldPlus} (처음부터 한 마리 더, 전투도 한 마리 더) · 모든 동물 피해 +{fx.0.dmg}%", "tip": "머릿수로 밀어붙이는 덱에 좋아요.", "fx": [{"dmg": 4}], "eco": {"fieldPlus": 1}}
+  }
+ },
  "soul": {
   "note": "소울펫: 판의 주인공. 첫 소환 확정, 처치마다 기세(피해 +1.5%, 최대 40회), 정 단계마다 피해·체력 +4%와 소울 기술 +6%. 정 3단계 + 영물이면 각성기. 정 2단계에서 동물마다 다른 갈림길 둘 중 하나를 고름(언제든 바꿀 수 있음).",
   "deckSize": 6,

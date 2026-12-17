@@ -581,6 +581,9 @@ export function companionInst(data, c) {
   return null;
 }
 
+/** 전투에 나갈 수 있는 마릿수: 기본 config.maxDeployed(6). 리더 스킬 '출전 인원 +1'(eco.fieldPlus)이면 그만큼 더(덱 대결은 같은 조건이라 그대로) */
+export const fieldMax = (state, data) => (data.config.maxDeployed ?? 6) + (state.duel ? 0 : eco(state, data, 'fieldPlus') ?? 0);
+
 /** New run of one stage. opts: battleOptions(...) plus { hard }. */
 export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   const stage = data.stageById[stageId];
@@ -611,7 +614,9 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   const legend = opts.legend ?? null;
   // 2026-11-27 사용자 "초반엔 3마리로 시작": 덱 앞에서부터 startUnits마리만 먼저 출전, 나머지는 보상(지구본)으로 합류
   // (덱 대결은 상대와 같은 조건이라 덱 6마리 그대로, 시험용으로 opts.startUnits로 바꿀 수 있음)
-  const startN = Math.max(1, Math.min(6, opts.startUnits ?? (opts.duel ? 6 : g.startUnits ?? 6)));
+  // 리더 스킬 '출전 인원 +1'(2026-12-17 사용자 "호랑이를 고르면 출전 인원+1"): 처음부터 한 마리 더
+  const plusN = opts.duel ? 0 : eco(state, data, 'fieldPlus') ?? 0;
+  const startN = Math.max(1, Math.min(6 + plusN, (opts.startUnits ?? (opts.duel ? 6 : g.startUnits ?? 6)) + plusN));
   let deckIds = state.pool.filter((id) => data.unitById[id]).slice(0, legend ? startN - 1 : startN);
   // 첫 스테이지(2026-12-02 사용자 "첫 스테이지에 무조건 막기 때리기 응원하기 한 종씩은 주고 시작"): 1열 막기·2열 때리기·3열 응원하기를 한 종씩 먼저.
   //  덱에 없는 역할은 처음 동물(roster.starter)에서, 그래도 없으면 아무 동물에서 데려와 덱 앞에 넣음
@@ -622,6 +627,13 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
     const want = Math.max(pick.length, legend ? startN - 1 : startN);
     deckIds = [...pick, ...state.pool.filter((id) => data.unitById[id] && !pick.includes(id))].slice(0, want);
     state.pool = [...pick, ...state.pool.filter((id) => !pick.includes(id))];
+  }
+  // 리더는 처음부터 출전(2026-12-17 리더 스킬): 덱 뒤 칸에 있어도 첫 출전 명단에 듦. 사연 동물 칸은 그대로 두고, 되도록 같은 줄(막기·때리기·응원) 동물과 바꿈
+  if (state.soul && !opts.duel && deckIds.length && !deckIds.includes(state.soul.id) && state.pool.includes(state.soul.id)) {
+    const laneOfId = (id) => { const st = baseStyle({ kind: 'base', speciesId: id, stats: data.unitById[id], build: null }); return st === 'bruiser' ? 0 : st === 'support' ? 2 : 1; };
+    const free = deckIds.map((id, i) => i).filter((i) => !state.storyAnimals.includes(deckIds[i]));
+    const at = free.filter((i) => laneOfId(deckIds[i]) === laneOfId(state.soul.id)).at(-1) ?? free.at(-1);
+    if (at != null) deckIds[at] = state.soul.id;
   }
   const units = deckIds.map((id) => newAnimal(state, data, id, lvStage(id)));
   // 전설 카드: 덱 한 칸을 차지하고 성체로 출전(같은 종 성체와 합치면 다시 신화급). 키메라는 키메라 그대로
@@ -817,6 +829,13 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   }
   // 대결: 친구 동물은 계산한 수치 그대로(스테이지 배율·성장 없음)
   if (def.raw) { e.hp = e.maxHp = def.hp; e.attack = def.attack; e.interval = def.interval; e.animal = def.animal; e.animalStage = def.stage; if (def.chimera) e.chimera = { ...def.chimera }; if (def.companion) e.companion = true; }
+  // 리더 스킬 '적 약화'(2026-12-17 사용자 "상대방을 너프한다거나"): 적 공격·체력 −%(보스는 leader.bossCut배만). 덱 대결의 친구 동물(raw)은 그대로
+  if (!def.raw && !state.duel) {
+    const cut = (key) => 1 - Math.min(60, eco(state, data, key) ?? 0) / 100 * (def.boss ? data.config.leader?.bossCut ?? 1 : 1);
+    const kh = cut('foeHp'), ka = cut('foeAtk');
+    if (kh < 1) e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * kh));
+    if (ka < 1) e.attack = Math.max(1, Math.round(e.attack * ka));
+  }
   if (e.heal) e.heal = { ...e.heal, percent: e.heal.percent * g.healMult };
   e.interval = e.interval || g.zeroInterval;
   Object.assign(e, { skin: def.skin, tint: def.tint, seat, gauge: state.rng() * 0.3, name: def.name, ranged, style, element: enemyElement(data, state.stage, id, state.rng()), shieldLeft: 0, patternT: def.pattern?.every ?? 0, healT: def.heal?.every ?? 0, burnDps: 0, burnLeft: 0, curseLeft: 0, pos: 0 });
@@ -2672,7 +2691,8 @@ export function globeWeights(state, data, avoid = []) {
   const counts = {};
   for (const u of [...state.field, ...state.bench]) if (u?.kind === 'base') counts[u.speciesId] = (counts[u.speciesId] ?? 0) + 1;
   const fv = data.config.favor?.perLevel ?? 0, wish = gcfg(data).globeWish ?? 1;
-  return pool.map((id) => [id, (1 / (1 + 0.6 * (counts[id] ?? 0))) * (1 + (fv * (state.favor?.[id] ?? 0)) / 100) * (state.wish === id ? wish : 1), counts[id] ?? 0]);
+  const same = eco(state, data, 'globeSame');   // 리더 스킬 '개미 군단': 이미 있는 종도 덜 나오지 않음(같은 종 모으기)
+  return pool.map((id) => [id, (same ? 1 : 1 / (1 + 0.6 * (counts[id] ?? 0))) * (1 + (fv * (state.favor?.[id] ?? 0)) / 100) * (state.wish === id ? wish : 1), counts[id] ?? 0]);
 }
 /** 다음 지구본의 후보 셋 안에 들 확률(%) — 무게대로 셋을 겹치지 않게 뽑을 때의 정확한 값 */
 export function globeOdds(state, data) {
@@ -2806,7 +2826,7 @@ export function takeReward(state, data, kind, arg, drop = null) {
     if (!c) return fail('notFound');
     const slot = state.bench.indexOf(null);
     const seat = state.seats.indexOf(null);
-    const fieldOk = seat >= 0 && state.field.length < (data.config.maxDeployed ?? 6);   // 전투 최대 6마리
+    const fieldOk = seat >= 0 && state.field.length < fieldMax(state, data);   // 전투 최대 6마리(리더 스킬 '출전 인원 +1'이면 7)
     if (slot < 0 && !fieldOk) return fail('benchFull');
     // 지구본: 중반(교전 globeTeenAt~)부터는 성장기로 와서 바로 한몫함
     const u = newAnimal(state, data, c.speciesId, arrivalStage(state, gcfg(data)));
@@ -2928,7 +2948,7 @@ export function moveAnimal(state, data, from, to) {
   if (!b) {
     if (to.where === 'seat') {
       // 전투에는 최대 6마리(config.maxDeployed, 2026-11-27 사용자 "전투에는 6마리가 최대야")
-      if (from.where !== 'seat' && state.field.length >= (data.config.maxDeployed ?? 6)) return fail('fieldFull');
+      if (from.where !== 'seat' && state.field.length >= fieldMax(state, data)) return fail('fieldFull');
       if (from.where === 'seat') { state.seats[from.index] = null; }
       else { state.bench[from.index] = null; state.field.push(a); }
       state.seats[to.index] = a.uid; a.seat = to.index;
@@ -3459,7 +3479,7 @@ export function forgeFusion(s,data,key) {
   };
   let a=plan.a,b=plan.b;
   if(!s.field.includes(a)) {
-    const slot=s.field.length<(data.config.maxDeployed??6) ? s.seats.indexOf(null) : -1;
+    const slot=s.field.length<fieldMax(s,data) ? s.seats.indexOf(null) : -1;
     const seat=slot>=0?slot:s.seats.indexOf(s.field.find(u=>u.resting)?.uid ?? s.field.at(-1).uid);
     const r=moveAnimal(s,data,ref(a),{where:'seat',index:seat});
     if(!r.ok)return r;

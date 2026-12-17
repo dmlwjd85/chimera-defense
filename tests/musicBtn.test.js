@@ -81,7 +81,7 @@ test('음악 단추: 제목은 (30,30), 메뉴는 집 단추 옆 (80,30) — ⏸
 });
 
 test('음악 단추: 메뉴 제목·글자가 왼쪽 위 단추(80,30 · 52×48 → 오른쪽 106)와 겹치지 않게 자리를 비움', () => {
-  assert.match(map, /title\(this, 200, 44, '세계 지도'/);
+  assert.match(map, /title\(this, 200, 31, '세계 지도'/);
   assert.match(garden, /add\.text\(170, 16, '🍑 무릉도원'/);
   assert.match(talent, /add\.text\(210, 50,/);
   assert.match(story, /add\.text\(170, 16,/);

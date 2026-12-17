@@ -1,3 +1,4 @@
+import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { forgeFusion } from '../logic/gauntlet.js';
@@ -83,7 +84,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
 }
 
 // The user can inspect all six paths without leaving regroup or picking a map.
-export function deckBook(sc){
+export function deckBook(sc,page=null){
   const s=sc.state,d=sc.D,active=teamLinks(s),boss=bossPlan(s,d);
   const all=[],add=o=>{all.push(sc.addUi(o));return o;};
   const close=()=>all.forEach(o=>o.destroy());
@@ -95,7 +96,35 @@ export function deckBook(sc){
   const panel=add(sc.add.graphics().setDepth(3111));
   panel.fillStyle(0x141a31).fillRoundedRect(95,40,1090,634,18);
   panel.lineStyle(2,0xf4ca80).strokeRoundedRect(95,40,1090,634,18);
-  add(helpButton(sc, 921, 88, 'links', {depth:3115}));
+  const lit=new Map(activeBonds(s,d).map(({bond})=>[bond.id,bond]));
+  const change=next=>{ close(); deckBook(sc,next); };
+  const bonds=page!==null;
+  add(helpButton(sc,921,88,bonds?'bonds':'links',{depth:3115}));
+  add(button(sc,1084,88,125,46,'닫기',close,{depth:3115,size:18}));
+  add(button(sc,725,88,188,46,bonds?'덱 연계  '+active.length:'동물 인연  '+lit.size,()=>change(bonds?null:0),{depth:3115,size:19,variant:'jade'}));
+  if (bonds) {
+    const known=new Set([...(sc.save.codex?.bonds??[]),...(s.finds?.bonds??[])]);
+    const list=[...d.lore.bonds].sort((a,b)=>Number(lit.has(b.id))-Number(lit.has(a.id)));
+    const pages=Math.ceil(list.length/6);
+    txt(138,89,'동물 인연   '+lit.size+'개 활성',29,'#ffdd95',466);
+    txt(138,136,'인연 셋  '+Math.min(3,known.size)+'/3     ·     이번 판 새로 발견  '+s.finds.bonds.length+'개     ·     판을 마치면 도감과 업적에 저장돼요.',19,'#c8d8ff',990);
+    txt(138,176,'출전할 두 동물의 가로와 세로 거리를 더하세요. 대각선은 2칸이에요. 정비 후 교전에 들어가면 발견으로 기록돼요.',16,'#b8bfd6',996);
+    list.slice(page*6,page*6+6).forEach((b,i)=>{
+      const y=201+i*62,on=lit.get(b.id),info=on??b,clash=info.kind==='clash';
+      const names=b.pair.map(id=>d.unitById[id].name).join(' + ');
+      const label=on?(known.has(b.id)?'발동':'발동 예정'):known.has(b.id)?'발견함':'미발견';
+      panel.fillStyle(on?(clash?0x482c30:0x194347):0x222b47).fillRoundedRect(128,y,1024,55,8);
+      txt(146,y+27,label,18,on?(clash?'#ffa987':'#88ffd3'):'#acbdd5',112);
+      txt(272,y+17,names,18,'#fff1cf',245);
+      txt(272,y+39,b.sameTeam?'함께 출전':b.tiles+'칸 이내',15,'#bdcce5',245);
+      txt(538,y+17,(clash?'⚡ ':info.flipped?'✨ ':'♥ ')+(on||known.has(b.id)?info.name:'???'),18,clash?'#ffab82':'#ffbbd5',566);
+      txt(538,y+39,on||known.has(b.id)?info.desc:'두 동물을 함께 출전시켜 효과를 확인하세요.',16,'#e0e6f7',588);
+    });
+    add(button(sc,429,615,145,44,'이전',()=>change((page+pages-1)%pages),{depth:3115,size:18}));
+    txt(608,615,(page+1)+' / '+pages,20,'#ffe6bb',93);
+    add(button(sc,851,615,145,44,'다음',()=>change((page+1)%pages),{depth:3115,size:18}));
+    return;
+  }
   txt(138,89,'이번 덱의 연계     '+active.length+' / '+links.length,29,'#ffdd95',470);
   txt(138,136,[boss.name,boss.tip].filter(Boolean).join('   ·   '),20,'#c8d8ff',940);
   txt(138,176,'두 그룹에서 한 종씩 출전시키세요. 오른쪽 유물은 두 번째 그룹을 대신합니다. 키메라는 두 재료 모두 인정됩니다.',16,'#b8bfd6',990);
@@ -109,7 +138,6 @@ export function deckBook(sc){
     txt(938,y+28,d.relicById[link.relic].name,17,s.relics.includes(link.relic)?'#ffdd81':'#c1c5e5',192);
   });
   txt(140,615,s.tier==='god'?'신계의 공명  ·  재료 영물과 키메라가 함께 출전하면 양쪽 필살기 충전':s.tutorial?'5번째 정비에서 키메라 합성을 배우고 6번째 정비에서 특별 보상을 고릅니다.':'3 · 6 · 9교전 특별 보상     성체 영입   /   즉시 성체 성장   /   유물과 유전자 물약',17,'#fcda90',975);
-  add(button(sc,1084,88,125,46,'닫기',close,{depth:3115,size:18}));
 }
 
 // Each card describes the actual two animals and the resulting active links.
@@ -139,7 +167,7 @@ export function forgeBook(sc,page=0,selected=-1) {
   label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
   put(helpButton(sc, 144, 68, 'forge', {depth:3207}));
   btn(1136,68,118,'닫기',close);
-  label(640,116,'결계가 보스 피해 55% 감소   ·   영물·키메라가 행동할 때 한 겹 파괴   ·   앞선 승리로 최대 두 겹 제거',18,'#c5d9fa');
+  label(640,116,'결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
   const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';
   label(640,154,status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
   if(!plans.length)label(640,364,'합성할 짝을 영입하거나 이미 만든 영물·키메라를 출전시키세요.',21);

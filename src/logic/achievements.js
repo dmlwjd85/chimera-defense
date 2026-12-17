@@ -57,7 +57,7 @@ export function achValue(save, data, a) {
     case 'relics': return len(c.relics);
     case 'legends': return len(c.legends);
     case 'miracles': return len(c.miracles);
-    case 'bonds': return len(c.bonds);
+    case 'bonds': return new Set(c.bonds ?? []).size;
     case 'flops': return len(c.failedPairs);
     case 'talents': return len(save.talents);
     case 'lv10': return (data.units ?? []).filter((u) => levelInfo(save.speciesXp?.[u.id] ?? 0, data.config).level >= 10).length;

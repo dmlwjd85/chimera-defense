@@ -3,7 +3,7 @@ import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { speciesImage, button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { rosterPool, favorState, buyFavor, writeSave } from '../logic/meta.js';
+import { rosterProgress, gateText, rosterPool, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { deckOf, soulGaps, soulSig } from '../logic/soul.js';
 import { speciesFit, stageProfile } from '../logic/matchup.js';
 import { previewStats, BUILDS, BUILD_SETS, tuneOf, gcfg } from '../logic/gauntlet.js';
@@ -42,6 +42,7 @@ export default class DeckScene extends Phaser.Scene {
     const add = (o) => { this.layer.add(o); return o; };
     const unlocked = rosterPool(S, D) ?? D.units.map((u) => u.id);
     const deck = deckOf(S, D, unlocked);
+    const progress = rosterProgress(S,D);
     const order = [...cfg.roster.starter, ...cfg.roster.unlocks.map((u) => u.id)];
     const stage = this.stageId ? D.stageById[this.stageId] : null;
 
@@ -53,7 +54,7 @@ export default class DeckScene extends Phaser.Scene {
     { const im0 = speciesImage(this, u.id, 'adult', 110, 150, 120); if (im0) { const im = add(im0); if (!open) im.setTint(PAL.shade).setAlpha(0.5); } }
     add(this.add.text(180, 96, `${isSoul ? '👑 ' : ''}${open ? u.name : '???'}`, style(26, isSoul ? '#ffd84d' : '#ffffff')));
     add(this.add.text(180, 132, `${ROLE[u.role]}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   사거리 ${u.range}`, style(14, '#cfe8ff')));
-    add(this.add.text(180, 156, open ? u.baseSkillDesc : '🔒 해금 게이지가 차면 고를 수 있음', style(14, '#aabbcc', { wordWrap: { width: 265 }, maxLines: 2 })));
+    add(this.add.text(180, 156, open ? u.baseSkillDesc : progress.slots ? '🔒 게이지를 채우고 지도에서 후보 중 한 마리를 고르세요.' : '🔒 다음 자리  '+gateText(progress.next)+' · 선택권은 보관돼요.', style(14, '#aabbcc', { wordWrap: { width: 265 }, maxLines: 2 })));
     // 수치 한 줄(출전 단계 기준, 고급 모드면 고른 빌드 반영): ❤ 체력 ⚔ 공격 ⚡ 빠르기 🛡 막기 💨 피하기
     { const lvl = levelsOf(S, D)[u.id] ?? 1, gl = cfg.gauntlet?.growLv ?? { teen: 3, adult: 6 };
       const stg = lvl >= (gl.adult ?? 99) ? 'adult' : lvl >= (gl.teen ?? 4) ? 'teen' : 'young';
@@ -96,7 +97,7 @@ export default class DeckScene extends Phaser.Scene {
       g.fillStyle(inDeck ? 0x1d3346 : PAL.s0, 1).fillRoundedRect(cx, cy, 140, 128, 10);
       g.lineStyle(this.sel === id ? 4 : 2, soul ? PAL.gold : this.sel === id ? 0xffffff : inDeck ? PAL.info : 0x3b4b5e, 1).strokeRoundedRect(cx, cy, 140, 128, 10);
       { const im0 = speciesImage(this, id, 'adult', cx + 70, cy + 46, 72); if (im0) { const im = add(im0); if (!has) im.setTint(PAL.shade).setAlpha(0.45); else if (!inDeck) im.setAlpha(0.55); } }
-      add(this.add.text(cx + 70, cy + 92, has ? `${soul ? '👑 ' : ''}${a.name}` : '🔒 해금 게이지', style(14, soul ? '#ffd84d' : has ? '#ffffff' : '#8899aa')).setOrigin(0.5));
+      add(this.add.text(cx + 70, cy + 92, has ? `${soul ? '👑 ' : ''}${a.name}` : '🔒 '+(progress.slots?'해금 게이지':gateText(progress.next)), style(14, soul ? '#ffd84d' : has ? '#ffffff' : '#8899aa')).setOrigin(0.5));
       add(this.add.text(cx + 70, cy + 112, has ? `${ROLE[a.role].split(' ')[0]}${E[a.element]?.icon ?? ''} ${soulSig(D, id).name}` : '', style(11, '#aabbcc')).setOrigin(0.5));
       if (inDeck) add(this.add.text(cx + 8, cy + 6, '✔', style(14, '#7CFC9A')));
       if (S.advanced && S.builds?.[id]) add(this.add.text(cx + 8, cy + 26, BUILDS[S.builds[id]].icon, style(14)));

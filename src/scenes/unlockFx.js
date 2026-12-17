@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { button, style, speciesImage } from './ui.js';
 import { FX } from './fx.js';
 import { sfx } from './sfx.js';
-import { unlockGauge, unlockCandidates, pickUnlock, writeSave } from '../logic/meta.js';
+import { gateText, unlockGauge, unlockCandidates, pickUnlock, writeSave } from '../logic/meta.js';
 import { deckOf } from '../logic/soul.js';
 
 const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 딜러', technician: '🎯 기술', buffer: '🎺 응원' };
@@ -22,12 +22,24 @@ export function drawGauge(scene, x, y, w, data, save, rep = null, depth = 20) {
     if (k > 0) { g.fillStyle(0x9cff6b, 1).fillRoundedRect(x, y, Math.max(12, w * k), 14, 6); g.fillStyle(0xffffff, 0.25 + flash * 0.5).fillRoundedRect(x, y, Math.max(12, w * k), 5, 3); }
     label.setText(`🎁 해금 게이지  ${Math.floor(pts)} / ${need}`);
   };
-  const cur = unlockGauge(save, data);
-  if (!rep) { paint(cur.pts, cur.need); right.setText(cur.pending ? `새 친구 ${cur.pending}마리 고를 수 있음!` : ''); return { g, label, right }; }
+  const refresh = () => {
+    const { pts, need, progress:p, pending, held } = unlockGauge(save,data);
+    const ready = p.joined + pending + held === p.total;
+    paint(ready ? need : pts, need);
+    if (p.joined === p.total) label.setText('모든 동물 합류 완료');
+    else if (ready) label.setText('선택권 모두 획득'+(!rep && held ? ' · '+held+'장 보관' : ''));
+    else if (!rep && held) label.setText('선택권 '+held+'장 보관  ·  '+pts+' / '+need);
+    if (rep) {
+      const message = pending ? '새 친구 '+pending+'마리 선택 가능' :
+        held ? '선택권 '+held+'장 보관  ·  '+gateText(p.next) : !p.slots && p.next ? '다음 자리  '+gateText(p.next) : '';
+      right.setText(message || (rep.gain ? '+'+rep.gain : ''));
+    }
+  };
+  if (!rep || !rep.gain) { refresh(); return { g, label, right, refresh }; }
   // 차오르는 연출: before → (꽉 참 × filled) → after
   const steps = [];
   let pts = rep.before.pts, need = rep.before.need, left = rep.gain;
-  while (left > 0) { const room = need - pts; const add = Math.min(room, left); steps.push({ from: pts, to: pts + add, need }); left -= add; pts += add; if (pts >= need) { pts = 0; need += (data.config.unlockGauge?.step ?? 50); } }
+  while (left > 0) { const room = Math.max(0, need - pts); const add = Math.min(room, left); steps.push({ from: pts, to: pts + add, need }); left -= add; pts += add; if (pts >= need) { pts = 0; need += (data.config.unlockGauge?.step ?? 50); } }
   if (!steps.length) steps.push({ from: rep.after.pts, to: rep.after.pts, need: rep.after.need });
   paint(steps[0].from, steps[0].need);
   right.setText(`+${rep.gain}`);
@@ -44,11 +56,11 @@ export function drawGauge(scene, x, y, w, data, save, rep = null, depth = 20) {
       }
       i += 1;
       if (i < steps.length) scene.time.delayedCall(350, run);
-      else right.setText(unlockGauge(save, data).pending ? `🎉 가득 참! 새 친구를 고를 수 있음` : `+${rep.gain}`);
+      else scene.time.delayedCall(510, refresh);
     } });
   };
   scene.time.delayedCall(500, run);
-  return { g, label, right };
+  return { g, label, right, refresh };
 }
 
 /** 실루엣 2마리 중 하나 고르기 → 해금 연출. onDone(id) */
@@ -60,11 +72,11 @@ export function showUnlockPicker(scene, data, save, storage, onDone = () => {}) 
   const close = () => { objs.forEach((o) => o.destroy()); };
   const bg = add(scene.add.rectangle(640, 360, 1280, 720, 0x05060c, 0.88).setInteractive());
   bg.setAlpha(0); scene.tweens.add({ targets: bg, alpha: 1, duration: 250 });
-  add(scene.add.text(640, 90, '🎁 해금 게이지가 가득 찼어요!', style(34, '#ffe066', { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5));
-  add(scene.add.text(640, 132, '그림자 속 두 친구 중 하나를 깨워요', style(17, '#cfe8ff')).setOrigin(0.5));
+  add(scene.add.text(640, 90, '🎁 새 친구를 만날 시간이에요!', style(34, '#ffe066', { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5));
+  add(scene.add.text(640, 132, ids.length===1 ? '마지막 친구를 깨워요' : '그림자 속 두 친구 중 하나를 깨워요', style(17, '#cfe8ff')).setOrigin(0.5));
   const E = data.config.elements?.defs ?? {};
   const cards = ids.map((id, i) => {
-    const u = data.unitById[id], x = 640 + (i === 0 ? -200 : 200), y = 370;
+    const u = data.unitById[id], x = ids.length===1 ? 640 : 640 + (i === 0 ? -200 : 200), y = 370;
     const c = scene.add.container(x, y).setDepth(D + 2);
     const gfx = scene.add.graphics();
     gfx.fillStyle(0x141a2e, 1).fillRoundedRect(-150, -170, 300, 340, 18).lineStyle(3, 0xd4b06a, 1).strokeRoundedRect(-150, -170, 300, 340, 18);

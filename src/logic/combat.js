@@ -1,7 +1,7 @@
 // One combat tick: movement, blocking, attacks, skills, traits, bonds, bosses, deaths (plan ch.2, 5, 7, 9).
 import { elementProc, addPatch, tickPatches } from './elements.js';
 import { findEffect, effectsOf, tickEnemyTimers, enemyVelocity, tickHealers } from './effects.js';
-import { computeMods, effDamage, effInterval, effRange, effBlock, effAoe, cdMult, statusMult } from './mods.js';
+import { recordBonds, computeMods, effDamage, effInterval, effRange, effBlock, effAoe, cdMult, statusMult } from './mods.js';
 import { makeEnemy } from './waves.js';
 import { soulOnHit, soulOnKill } from './soul.js';
 import { guardShare, moveMult, dealerCombo, tickRoles } from './roles.js';
@@ -319,9 +319,7 @@ export function combatTick(state, data, dt) {
   for (const u of state.field) { u.temp ??= []; u.skillCd ??= {}; }
   const view = computeMods(state, data);
   state.view = view;
-  for (const { bond } of view.bonds) {
-    if (state.seenBonds && !state.seenBonds.has(bond.id)) { state.seenBonds.add(bond.id); state.finds?.bonds.push(bond.id); state.events.push({ type: 'bondNew', id: bond.id }); }
-  }
+  recordBonds(state,view.bonds);
   const byUid = new Map(state.field.map((u) => [u.uid, u]));
   // rooster legend: enemies that come near a rooster early in a wave run away once
   for (const u of state.field) {

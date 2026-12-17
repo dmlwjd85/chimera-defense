@@ -234,7 +234,7 @@ export const starsFor = (state, data) => { const g = starGoals(state, data); ret
 export function unlockedAnimals(save, data) {
   const r = data.config.roster;
   if (!r) return [];
-  if (!save.unlockedAnimals) { const stars = totalStars(save); save.unlockedAnimals = r.unlocks.filter((u) => stars >= u.stars).map((u) => u.id); }
+  if (!save.unlockedAnimals) { const stars = save.unlockGauge ? 0 : totalStars(save); save.unlockedAnimals = r.unlocks.filter((u) => stars >= u.stars).map((u) => u.id); }
   return save.unlockedAnimals;
 }
 
@@ -260,22 +260,46 @@ export const LEGEND_SHOW_MAX = 6;
 export const legendShown = (list) => (list ?? []).slice(0, LEGEND_SHOW_MAX);
 export function setLegend(save, card) { save.legend = card ? { ...card } : null; return true; }
 
-/** 해금 게이지: { pts, level, need, pending } — need = base + step × level */
+// Only campaign clears count. A stage cleared on several difficulties
+// contributes once to each applicable track, never once per replay.
+export function rosterProgress(save, data) {
+  const r = data.config.roster, limits = data.config.unlockGauge?.limits;
+  const locked = lockedAnimals(save, data);
+  const total = r?.unlocks?.length ?? 0, joined = total - locked.length;
+  const records = data.stages.map(st => save.stages?.[st.id]).filter(Boolean);
+  const hard = records.filter(rec => rec.hard || rec.hardcore || rec.god).length;
+  const hardcore = records.filter(rec => rec.hardcore || rec.god).length;
+  const gates = [];
+  for (const [name, count, goals] of [['하드',hard,limits?.hard], ['하드코어',hardcore,limits?.hardcore]]) {
+    for (const goal of goals ?? []) gates.push({ name, count, goal });
+  }
+  const remaining = gates.filter(g => g.count < g.goal);
+  const limit = Math.min(total, (limits?.normal ?? total) + gates.length - remaining.length);
+  // A previously joined animal never becomes locked again. If the player
+  // already exceeds the new cap, show the next milestone that adds a slot.
+  const next = locked.length ? remaining[Math.max(0,joined-limit)] ?? null : null;
+  return { hard, hardcore, joined, total, limit, next, slots: Math.max(0,limit-joined) };
+}
+
+export const gateText = gate => gate ? gate.name + ' ' + gate.count + '/' + gate.goal + '곳' : '';
+
+// Save all earned choices. Only expose spendable ones to the picker.
 export function unlockGauge(save, data) {
   const c = data.config.unlockGauge ?? { base: 150, step: 50 };
-  const g = (save.unlockGauge ??= { pts: 0, level: 0, pending: 0 });
-  return { ...g, need: c.base + c.step * g.level };
+  const progress = rosterProgress(save, data);
+  const g = save.unlockGauge ?? { pts: 0, level: 0, pending: 0 };
+  const available = Math.min(g.pending, progress.total-progress.joined);
+  const pending = Math.min(available, progress.slots);
+  return { ...g, need: c.base + c.step * g.level, pending, held: available - pending, progress };
 }
-/** 다 찼을 때 고를 후보 2마리(잠긴 순서대로 앞의 둘). */
-export const unlockCandidates = (save, data) => lockedAnimals(save, data).slice(0, 2);
-/** 후보 중 하나를 골라 해금. 덱에 자리가 있으면 덱에도 넣음. */
+export const unlockCandidates = (save, data) => rosterProgress(save,data).slots ? lockedAnimals(save, data).slice(0, 2) : [];
 export function pickUnlock(save, data, id) {
-  const g = save.unlockGauge ??= { pts: 0, level: 0, pending: 0 };
-  if (!(g.pending > 0)) return { ok: false, reason: 'noPending' };
-  if (!unlockCandidates(save, data).includes(id)) return { ok: false, reason: 'notCandidate' };
+  const view = unlockGauge(save, data);
+  if (!view.pending) return { ok:false, reason:view.held ? 'difficulty' : 'noPending' };
+  if (!unlockCandidates(save, data).includes(id)) return { ok:false, reason:'notCandidate' };
   unlockedAnimals(save, data).push(id);
-  g.pending -= 1;
-  return { ok: true, id };
+  save.unlockGauge.pending -= 1;
+  return { ok:true, id };
 }
 /** 판 결과로 게이지 채우기. 클리어 100 + 별×30 + 무사고 30 + 상성 공격 많이 20, 하드 ×2, 지면 이긴 교전×10. */
 export function fillUnlockGauge(save, state, data, stars) {
@@ -291,11 +315,19 @@ export function fillUnlockGauge(save, state, data, stars) {
   if (state.hard) { parts.push(['하드 ×' + c.hard, gain * (c.hard - 1)]); gain *= c.hard; }
   const g = (save.unlockGauge ??= { pts: 0, level: 0, pending: 0 });
   const before = { pts: g.pts, need: c.base + c.step * g.level, level: g.level };
+  const unclaimed = lockedAnimals(save, data).length;
+  const earned = gain;
+  if (unclaimed <= g.pending) gain = 0;
   g.pts += gain;
   let filled = 0;
-  while (lockedAnimals(save, data).length - g.pending > 0 && g.pts >= c.base + c.step * g.level) { g.pts -= c.base + c.step * g.level; g.level += 1; g.pending += 1; filled += 1; }
-  if (!lockedAnimals(save, data).length) g.pts = 0;
-  return { gain, parts, before, after: { pts: g.pts, need: c.base + c.step * g.level, level: g.level }, filled, pending: g.pending };
+  while (unclaimed > g.pending && g.pts >= c.base + c.step * g.level) { g.pts -= c.base + c.step * g.level; g.level += 1; g.pending += 1; filled += 1; }
+  if (unclaimed <= g.pending) {
+    gain = Math.max(0, gain - g.pts);
+    g.pts = 0;
+  }
+  if (earned !== gain) parts.splice(0, parts.length, ['남은 게이지에 반영', gain]);
+  const { pending, held } = unlockGauge(save, data);
+  return { gain, parts, before, after: { pts: g.pts, need: c.base + c.step * g.level, level: g.level }, filled, pending, held };
 }
 
 export const stageUnlocked = (save, data, stageId) => {
@@ -322,6 +354,8 @@ export function xpSpecies(state) {
  */
 export function settleRun(save, state, data) {
   const cfg = data.config, ec = cfg.essence;
+  // Migrate star-based saves before this run can add any new stars.
+  unlockedAnimals(save,data);
   const stageId = state.stage.id;
   const clear = state.result === 'clear';
   // 무제한·일일 도전은 스테이지 기록(클리어·별·난이도 왕관)을 건드리지 않음 — 버리는 기록 칸에 적음
@@ -365,7 +399,9 @@ export function settleRun(save, state, data) {
   addUniq(save.codex.recipes, newRecipes);
   addUniq(save.codex.units, state.finds.species);
   addUniq(save.codex.failedPairs, newFlops);
-  addUniq(save.codex.bonds, state.finds.bonds);
+  save.codex.bonds ??= [];
+  const newBonds = [...new Set(state.finds.bonds ?? [])].filter(id=>!save.codex.bonds.includes(id));
+  addUniq(save.codex.bonds, newBonds);
   addUniq(save.codex.enemies, [...(state.seenEnemies ?? [])]);
   addUniq((save.codex.spirits ??= []), state.finds.spirits ?? []);
   const spiritGrades = settleSpiritGrades(save, state);   // 신화급 등급: 종마다 최고 등급(도감 모음)
@@ -397,7 +433,11 @@ export function settleRun(save, state, data) {
   const starsBefore = totalStars(save);
   const goals = starGoals(state, data), stars = starsFor(state, data);
   const spellsBefore = spellsUnlocked(save, data);
-  if (clear) rec.cleared = true;
+  if (clear) {
+    rec.cleared = true;
+    if (state.hard) rec.hard = true;
+    if (state.tier) rec[state.tier] = true;
+  }
   if (clear) { rec.stars = Math.max(starsOf(rec), stars); rec.bestTime = Math.min(rec.bestTime ?? Infinity, Math.round(state.time)); }
   const starsAfter = totalStars(save);
   const joined = [];   // 별 해금은 해금 게이지로 바뀜
@@ -449,12 +489,10 @@ export function settleRun(save, state, data) {
     const extra = Math.round(essence * ((ge.hardEssence ?? 1.5) - 1));
     if (extra > 0) { save.essence += extra; essence += extra; lines.push(['하드 보너스', extra]); }
     if (!gauntShards) shards = Math.round(shards * (ge.hardShards ?? 2));
-    if (clear) rec.hard = true;
     // 하드코어 ×2, 신계 ×2.5(에센스 덤), 신계는 이번 주 최고 기록(교전 수·시간)
     if (state.tier) {
       const k = state.tier === 'god' ? 1.5 : 1, more = Math.round(essence * k);
       if (more > 0) { save.essence += more; essence += more; lines.push([state.tier === 'god' ? '신계 보너스' : '하드코어 보너스', more]); }
-      if (clear) rec[state.tier] = true;
       if (state.tier === 'god') {
         const wk = state.godWeek ?? 'w0', score = state.enc * 1000 + (clear ? 5000 : 0) - Math.round(state.time);
         save.godBest ??= {};
@@ -467,7 +505,7 @@ export function settleRun(save, state, data) {
   // 업적 100개(2026-12-09): 누적 기록을 더하고 새로 채운 업적을 결과 화면에
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
-  return { endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

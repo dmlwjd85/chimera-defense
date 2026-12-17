@@ -1,4 +1,6 @@
-import { helpButton } from './systemGuideUi.js';
+import { activeBonds } from '../logic/mods.js';
+import { pressureAt } from '../logic/campaignPressure.js';
+import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { slimePaths, slimeRoles, originalSlime } from '../logic/slime.js';
 import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
@@ -375,6 +377,7 @@ export default class GauntletScene extends Phaser.Scene {
         add(this.add.text(600, y + 20, `👿 적 최대 ${sq.max}마리 · 보스전 ${sq.boss}마리${need ? ` · ⭐ 권장 별 ${need}개(지금 ${have})` : ''}`, style(13, !r.open ? '#666666' : short ? '#ff8a7a' : '#9fe0a0')).setOrigin(0, 0.5).setDepth(3001)); }
     });
     if (this.D.raid?.bosses?.[this.stage.boss]) btns.push(button(this, 850, 640, 170, 40, this.registry.get('T')?.('raid.card.button') ?? 'raid.card.button', () => showBossCard(this, this.D, this.stage, 3100), { depth: 3002, size: 15, fill: 0x3a2a6a, stroke: 0x9b6cf0, tip: this.registry.get('T')?.('raid.card.tip') }));   // 보스 레이드 카드12
+    btns.push(helpButton(this,440,640,'unlock',{depth:3002,width:180,height:40,label:'?  동물 해금'}));
     btns.push(button(this, 640, 640, 180, 40, '← 돌아가기', () => this.scene.start('StageSelect'), { depth: 3002, size: 15 }));
   }
 
@@ -741,6 +744,14 @@ export default class GauntletScene extends Phaser.Scene {
     const modeX = s.duel ? 466 : s.endless ? 376 : 296;
     this.hudMode = this.add.text(modeX + 12, 27, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(TYPE.caption, s.endless ? TXT.info : s.daily ? TXT.gold : s.hard ? TXT.danger : TXT.success)).setOrigin(0, 0.5).setDepth(1802);
     // 난이도 뱃지: 공용 알약 모양(띠 가운데 줄에 딱 붙임)
+    this.pressureKey = null;
+    this.pressureHint = pressureAt(s,this.D) && !this.live ?
+      this.add.text(882,27,'',style(18,TXT.gold)).setOrigin(1,.5).setDepth(1804).setInteractive({useHandCursor:true}) : null;
+    this.pressureHint?.on('pointerdown', (p,lx,ly,ev)=>{
+      ev?.stopPropagation();
+      const fightingBoss = s.phase === 'fight' && s.plan[s.enc]?.boss;
+      showSystemGuide(this.scene.get('HomeOverlay'),this,fightingBoss?'boss':'pressure');
+    });
     this.modeBg = this.add.graphics().setDepth(1801);   // 난이도 뱃지 바탕: 교전 글자 바로 오른쪽에 붙임(updateHud에서 따라감)
     // 교전 타이머(2026-11-29 "타이머 잘 안 보이는데"): 굵은 막대 + 테두리 + 큰 ⏱ 글씨. 남은 시간에 따라 하늘 → 노랑(20초) → 빨강(10초, 깜빡임)
     // UI 2차: 상태 판 하나에 [⏱ 타이머 뱃지 | 남은 시간 막대 / 우리 대 적 막대]를 묶음(예전엔 두 막대가 따로 떠 있었음)
@@ -815,6 +826,30 @@ export default class GauntletScene extends Phaser.Scene {
     });
   }
 
+  updatePressure(s, spec) {
+    if (!this.pressureHint) return;
+    const counter = spec?.boss && s.phase==='fight' && s.enemies.some(e=>e.countered);
+    const layers = spec?.boss ? (s.phase==='fight' ? s.ward?.left : wardLayers(s)) : null;
+    const key = [s.enc,s.phase,layers,counter,this.relicStripKey].join('/');
+    if (key===this.pressureKey) return;
+    this.pressureKey = key;
+    const p = pressureAt(s,this.D);
+    const start = Math.max(352,this.hudMode.x+this.hudMode.width+18);
+    const space = 882 - start - (s.relics.length ? 25+Math.min(15,s.relics.length)*29 : 0);
+    const left = Math.max(0,s.plan.length-1-s.enc);
+    const short = p.boss ? '결계 '+(layers??0)+'겹' : '보스까지 '+left+'전';
+    let detail;
+    if (p.boss) detail = counter ? '최후의 반격' : '체력 40%에 결계 복구와 반격';
+    else {
+      const stats = p.weight ? '적 체력 +'+Math.round((p.hp-1)*100)+'%  공격 +'+Math.round((p.attack-1)*100)+'%  ·  ' : '';
+      detail = stats+'승리 시 기본 회복 '+p.recovery+'%';
+    }
+    const text = this.pressureHint.setText(short+'  ·  '+detail).setColor(left<=2?TXT.danger:TXT.gold);
+    if (space < text.width*.77) text.setText(short);
+    if (space < text.width*.77 && !p.boss) text.setText(left+'전');
+    text.setVisible(space>=50).setScale(Math.max(0,Math.min(1,space/text.width)));
+  }
+
   updateHud() {
     const s = this.state, g = gcfg(this.D);
     const spec = s.plan[Math.min(s.enc, s.plan.length - 1)];
@@ -822,6 +857,7 @@ export default class GauntletScene extends Phaser.Scene {
     { const mx = Math.round(this.hudEnc.x + this.hudEnc.width + 16);   // 교전 글자 바로 옆(UI 2차: 떠 있던 뱃지)
       if (this.modeAt !== mx) { this.modeAt = mx; this.hudMode.setX(mx + 12); this.modeBg.clear(); drawBadge(this.modeBg, mx, 13, this.hudMode.width + 24, 28); this.relicStripKey = null; } }
     this.drawRelicStrip();
+    this.updatePressure(s,spec);
     this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}💰 ${s.gold}`);
     const fight = s.phase === 'fight';
     const lim = g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
@@ -916,14 +952,14 @@ export default class GauntletScene extends Phaser.Scene {
         if(show)o.setPosition(v.c.x,v.c.y+34);
       }
       if(!show)continue;
-      const guarded=u.shieldT>s.time;
+      const guarded=u.shieldT>w.at;
       if(!guarded)available++;
       const ink=guarded?0x59eaff:now?0xffdf51:col;
       if(w.fx)catastrophe(g,w.fx,v.c.x,v.c.y+5,-left/total,73,ink);
       ring.setFillStyle(ink,.2).setStrokeStyle(now?6:4,ink);
     }
     const remaining=raidTapMax(s,this.D,3)-(s.taps??0);
-    const hint=!available?'방어 중':remaining<=0?'보호막 소진':now?'지금 눌러 기절 방어!  ×'+remaining:'아군 터치  ·  금빛에 기절 방어  ×'+remaining;
+    const hint=!available?'방어 중':remaining<=0?'보호막 소진':w.counter?(now?'지금 눌러 보스 기절!  ×':'금빛에 방어하면 보스 기절  ×')+remaining:now?'지금 눌러 기절 방어!  ×'+remaining:'아군 터치  ·  금빛에 기절 방어  ×'+remaining;
     this.warnText.setText(w.name+' · '+(w.cover?'슬라임 대리 방어':shapeNames[w.shape]??'')+'  '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
     if (this.warnText.width>625) this.warnText.setScale(625/this.warnText.width);
     g.fillStyle(0x21121e).fillRoundedRect(436,188,408,10,4);
@@ -2184,6 +2220,15 @@ export default class GauntletScene extends Phaser.Scene {
     if (ev.type?.startsWith('raid') && this.raidFx) return this.raidFx.onEvent(ev);
     const s = this.state;
     switch (ev.type) {
+      case 'bossCounter':
+      case 'counterParried': {
+        const parried = ev.type==='counterParried', target = this.eViews.get(ev.eid);
+        const msg = parried ? '완벽 방어! 보스 기절' : '최후의 반격! 결계 '+ev.layers+'겹';
+        this.ticker(msg, parried ? '#8affdd' : '#ffb091');
+        if (target) this.say(target.c.x,target.c.y-135,msg,parried?PAL.success:PAL.danger,{force:true,size:22});
+        sfx(parried?'shield':'slam');
+        break;
+      }
       case 'wardHit': {
         const target=this.eViews.get(ev.eid), source=this.uViews.get(ev.uid);
         if(target && source){
@@ -2515,6 +2560,15 @@ export default class GauntletScene extends Phaser.Scene {
         break;
       }
       case 'regroup': this.time.delayedCall((ev && s.lastWin ? 2900 : 2200) + Math.max(0, this.finaleLeft() - 1150), () => this.showRegroup()); break;   // 마무리 슬로우모션이 길면 그만큼 뒤에
+      case 'bondNew': {
+        // One announcement even when several pairs enter the same fight.
+        const fresh = s.events.filter(e=>e.type==='bondNew');
+        if (fresh[0]===ev) {
+          this.ticker('새 인연  '+ev.name+(fresh.length>1?' 외 '+(fresh.length-1)+'개':''),'#ffc4dc');
+          sfx('bond');
+        }
+        break;
+      }
       case 'encStart': break;
       default: break;
     }
@@ -4066,7 +4120,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.drawRewards();
     this.drawPreview();
     if (campaign(s)) {
-      this.addUi(button(this, 84, 92, 138, 36, '덱 연계  '+teamLinks(s).length, () => deckBook(this), { depth:2003, size:17, fill:0x263756 }));
+      this.addUi(button(this, 84, 92, 138, 36, '연계 '+teamLinks(s).length+' · 인연 '+activeBonds(s,this.D).length, () => deckBook(this), { depth:2003, size:16, fill:0x263756 }));
     }
     // 작전 한 번에: 💪 앞싸움 · 🎯 노리기 · 🛡 지키기 (+ ? 설명). 2스테이지 수업 뒤부터 보임
     if ((s.tLevel ?? 2) === 2 || (s.tLevel === 1 && (this.save?.hints?.lessonDone || s.enc > 2))) {

@@ -76,24 +76,45 @@ export function ownFx(u, data) {
   return out;
 }
 
+// A formation tile is one orthogonal step on the 3×3 board. Path battles
+// use pos, which is always zero in the formation combat engine.
+export const tileDistance = (a,b) =>
+  Math.abs(a%3-b%3) + Math.abs(Math.floor(a/3)-Math.floor(b/3));
+const useSeats = (state,data) => state.mode==='gauntlet' && data.config?.gauntlet?.formationBonds!==false;
+
+export function recordBonds(state,bonds) {
+  if (!state.seenBonds || !state.finds || state.duel) return;
+  const found = (state.finds.bonds ??= []);
+  for (const {bond} of bonds) {
+    if (state.seenBonds.has(bond.id)) continue;
+    state.seenBonds.add(bond.id);
+    if (found.includes(bond.id)) continue;
+    found.push(bond.id);
+    state.events.push({type:'bondNew',id:bond.id,name:bond.name});
+  }
+}
+
 /** Bonds and clashes that are lit right now: [{ bond, units: {species: unit} }]. */
 export function activeBonds(state, data) {
   const bonds = data.lore?.bonds ?? [];
-  const live = state.field.filter((u) => alive(u) && bondSpecies(u));
+  const grid = useSeats(state,data);
+  const live = state.field.filter(u => alive(u) && bondSpecies(u) &&
+    (!grid || (!u.resting && u.hp>0 && Number.isInteger(u.seat) && state.seats[u.seat]===u.uid)));
   const out = [];
   for (const b of bonds) {
     const [a, c] = b.pair;
     const as = live.filter((u) => u.speciesId === a), cs = live.filter((u) => u.speciesId === c);
     if (!as.length || !cs.length) continue;
-    let pick = null;
-    if (b.sameTeam) pick = [as[0], cs[0]];
-    else {
-      for (const x of as) for (const y of cs) if (!pick && Math.abs(x.pos - y.pos) <= b.tiles) pick = [x, y];
+    // Prefer a qualifying spirit when a second copy of a species is present.
+    let units, flipped=false;
+    for (const x of as) for (const y of cs) {
+      if (!b.sameTeam && (grid ? tileDistance(x.seat,y.seat) : Math.abs(x.pos-y.pos)) > b.tiles) continue;
+      const pair = { [a]:x, [c]:y };
+      const flip = b.flip && (b.flip.by ?? b.pair).some(sp=>pair[sp]?.stage==='spirit');
+      if (!units || (flip && !flipped)) { units=pair; flipped=!!flip; }
     }
-    if (!pick) continue;
-    const units = { [a]: pick[0], [c]: pick[1] };
-    // 신화급이 되면 악연이 뒤집힌다: flip.by 에 든 종이 영물이면 뒤집힌 효과로 바뀜
-    if (b.flip && (b.flip.by ?? b.pair).some((sp) => units[sp]?.stage === 'spirit')) { out.push({ bond: { ...b, ...b.flip, kind: 'flip', id: b.id, flipped: true }, units }); continue; }
+    if (!units) continue;
+    if (flipped) { out.push({bond:{...b,...b.flip,kind:'flip',id:b.id,flipped:true},units}); continue; }
     if (!(b.kind === 'clash' && eco(state, data, 'noClash'))) out.push({ bond: b, units });
   }
   return out;
@@ -170,7 +191,9 @@ export function computeMods(state, data) {
     for (const u of state.field) {
       if (u.down) continue;
       if (a.src === u && !a.group) continue;
-      if (Math.abs(u.pos - a.src.pos) > a.radius) continue;
+      const distance = useSeats(state,data) && a.src.mods.auraRadiusAdd && a.group
+        ? tileDistance(u.seat,a.src.seat) : Math.abs(u.pos-a.src.pos);
+      if (distance > a.radius) continue;
       if (a.stage && !a.stage.includes(u.stage)) continue;
       for (const s of STATS) {
         if (typeof a[s] !== 'number') continue;

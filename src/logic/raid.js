@@ -115,7 +115,8 @@ export function raidTick(state, data, e, d) {
   const th = phaseTh(state, data, e);
   if (!r.minion && r.phase < th.length && e.hp / e.maxHp < th[r.phase]) {
     r.phase += 1;
-    if (state.bossWarn?.eid === e.eid) state.bossWarn = null;
+    // 체력이 정확히 40%에 멈췄다가 그 아래로 내려가도 이미 예고한 반격과 방어 입력은 보존한다.
+    if (state.bossWarn?.eid === e.eid && !state.bossWarn.counter) state.bossWarn = null;
     r.cast = null; state.raidMarks = state.raidMarks.filter((m) => m.eid !== e.eid);
     e.stunLeft = Math.max(e.stunLeft ?? 0, cm.phasePause ?? 0.8); r.lastStun = e.stunLeft;
     e.attack = Math.round(e.attack * (state.hard ? cm.phaseAtkHard ?? 1.25 : cm.phaseAtk ?? 1.15));

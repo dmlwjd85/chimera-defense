@@ -1,10 +1,10 @@
-import { helpButton } from './systemGuideUi.js';
+import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { stageUnlocked, starsOf, totalStars, nextUnlock, unlockedAnimals, unlockGauge, writeSave } from '../logic/meta.js';
+import { stageUnlocked, starsOf, totalStars, nextUnlock, gateText, unlockedAnimals, unlockGauge, writeSave } from '../logic/meta.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { soulGaps, soulSig } from '../logic/soul.js';
 import { DAILY_RULES, dailyOf, endlessStages } from '../logic/gauntlet.js';
@@ -38,29 +38,41 @@ export default class StageSelectScene extends Phaser.Scene {
     const cfg = data.config;
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
-    title(this, 200, 44, '세계 지도', 34);
+    title(this, 200, 31, '세계 지도', 30);
     helpButton(this, 57, 73, 'map', { width:96, height:34, label:'?  안내' });
 
-    // star total and the animals waiting on stars
+    // 별과 동물 해금은 별도로 진행된다.
     const total = totalStars(save), max = (data.stages.length + (cfg.roadmap?.length ?? 0)) * 3;
     this.add.text(290, 30, `⭐ ${total}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 }));
     this.add.text(292, 72, `/ ${max}`, style(14, '#aabbcc'));
     const nx = nextUnlock(save, data);
     const track = cfg.roster?.unlocks ?? [];
+    const { pending, progress } = unlockGauge(save,data);
     track.forEach((u, i) => {
       const x = 420 + i * 62, got = unlockedAnimals(save, data).includes(u.id), unit = data.unitById[u.id];
-      const key = 'unit-' + u.id;
       this.add.circle(x, 40, 23, got ? 0x24384a : PAL.s0).setStrokeStyle(BORDER.outline, got ? PAL.gold : nx?.id === u.id ? PAL.success : 0x3b4b5e);
       const im0 = speciesImage(this, u.id, 'young', x, 40, 40); if (im0) { if (!got) im0.setTint(PAL.shade).setAlpha(0.55); }
       if (!im0) this.add.text(x, 40, got ? unit.name[0] : '?', style(18)).setOrigin(0.5);
       this.add.text(x, 73, got ? '합류' : '🔒', style(11, got ? '#58d68d' : nx?.id === u.id ? '#9cff6b' : '#8899aa')).setOrigin(0.5);
-      const z = this.add.zone(x, 44, 56, 66).setInteractive();
-      z.on('pointerover', () => showTip(this, got ? `${unit.name} · 합류함` : '해금 게이지가 차면 그림자 속 친구를 고를 수 있음', x, 14));
+      const z = this.add.zone(x, 44, 56, 66).setInteractive({useHandCursor:true});
+      z.on('pointerdown', (p,lx,ly,ev) => {
+        ev?.stopPropagation();
+        showSystemGuide(this.scene.get('HomeOverlay'),this,'unlock');
+      });
+      z.on('pointerover', () => showTip(this, got ? `${unit.name} · 합류함` : '눌러서 해금 조건 보기', x, 14));
       z.on('pointerout', () => hideTip(this));
     });
-    // 해금 게이지(별 대신): 다 차면 새 친구 고르기
-    { const gx = 420 + track.length * 62 - 10; drawGauge(this, gx, 40, 1270 - gx - 10, data, save, null, 20);
-      if (unlockGauge(save, data).pending > 0) { const pb = button(this, gx + (1270 - gx - 10) / 2, 76, 200, 28, '🎁 새 친구 고르기', () => showUnlockPicker(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { size: 13, fill: 0x2e5a3a, stroke: PAL.success, depth: 30 }); this.tweens.add({ targets: pb.text, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 600 }); } }
+    const gx = 420 + track.length * 62 - 10, width = 1260 - gx;
+    drawGauge(this, gx, 40, width, data, save);
+    if (pending) {
+      button(this, gx+width/2, 76, width, 34, '🎁 새 친구 고르기 ×'+pending, () =>
+        showUnlockPicker(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })),
+        { size:16, fill:0x2e5a3a, stroke:PAL.success, depth:30 });
+    } else {
+      const n = cfg.roster.starter.length;
+      const label = !progress.slots && progress.next ? '다음 자리  '+gateText(progress.next) : '동물 해금  '+(n+progress.joined)+'/'+(n+progress.total);
+      helpButton(this,gx+width/2,76,'unlock',{label:'?  '+label,width,height:34,depth:30});
+    }
 
     // 한 장에 12칸(4 x 3). 칸 높이를 조금 줄여 설명 판 위에 장 넘기는 줄을 둠
     const W = 294, GX = 12, X0 = 640 - (4 * W + 3 * GX) / 2;
@@ -92,7 +104,7 @@ export default class StageSelectScene extends Phaser.Scene {
     button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
     { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
       button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
-    button(this, 1185, 84, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
+    button(this, 201, 74, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
     { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
     button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });

@@ -3,12 +3,13 @@ import { chooseCast, marked } from './bossArts.js';
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
+import { pressureAt, campPressure, beginCounter } from './campaignPressure.js';
 import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion } from './fusionForge.js';
 import { arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
 import { makeEnemy } from './waves.js';
-import { computeMods, effDamage, effInterval, effBlock, emptyMods } from './mods.js';
+import { recordBonds, tileDistance, computeMods, effDamage, effInterval, effBlock, emptyMods } from './mods.js';
 import { hitDamage } from './combat.js';
 import { findEffect, effectsOf } from './effects.js';
 import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
@@ -155,7 +156,7 @@ export function statLine(u, data) {
   const g = gcfg(data);
   const def = -((styleOf(u) === 'bruiser' ? -balanceOf(data).tankDefense : 0) + (u.mods?.taken ?? 0) + (u.stance === 'tank' ? (nativeStance(u) === 'tank' ? -35 : -25) : 0));
   const bd = u.kind === 'base' && u.build ? BUILDS[u.build]?.dodge : undefined;
-  const dodge = Math.min(0.6, (bd != null ? bd : styleOf(u) === 'skirm' ? g.dodge : 0) + (tuneOf(u, g)?.dodge ?? 0) + smallDodge(u, data));
+  const dodge = Math.max(0, Math.min(0.6, (bd != null ? bd : styleOf(u) === 'skirm' ? g.dodge : 0) + (tuneOf(u, g)?.dodge ?? 0) + smallDodge(u, data) + (findEffect(u,'evade')?.percent ?? 0)/100 + (u.mods?.dodge ?? 0)/100));
   return { hp: Math.round(u.maxHp ?? u.stats.hp), atk: Math.round(effDamage(u)), spd: Math.round((1 / effInterval(u)) * 10) / 10, def: Math.round(def), dodge: Math.round(dodge * 100) };
 }
 /** 덱 화면용: 종·단계·빌드의 기본 수치(전투 덤 제외) */
@@ -373,7 +374,8 @@ export function tapShield(state, uid) {
   const rmark = raidMarkOf(state, uid);   // 레이드 표식(🎯)도 눌러서 막음
   if (!warned && !rmark && !state.enemies.some((e) => aliveE(e) && e.diveMark?.uid === uid)) return fail('notMarked');
   if ((state.taps ?? 0) >= raidTapMax(state, state.dataRef, 3)) return fail('noTaps');
-  if ((u.shieldT ?? 0) > state.time) return fail('already');
+  // A short ally shield may expire before the warned attack actually lands.
+  if ((u.shieldT ?? 0) > (warned ? state.bossWarn.at ?? state.time : state.time)) return fail('already');
   state.taps = (state.taps ?? 0) + 1;
   u.shieldT = Math.max(state.time + 1.2, warned ? state.bossWarn.at + 0.3 : 0, rmark ? rmark.at + 0.3 : 0); u.shieldBy = null;
   noteStatus(state, 'buff', null, [u], 'shield', 'tapShield', u.shieldT - state.time);
@@ -701,6 +703,10 @@ export function startEncounter(state, data) {
   raidEncStart(state, data);   // 보스 레이드 패턴(raid.json, 비면 아무것도 안 함)
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
+  for (const u of state.field) {
+    u.firstClashUsed = false;
+    u.lastHitAt = state.time;
+  }
   for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.3 + state.rng() * 0.6; }
   state.teamwork = g.teamwork && !state.duel ? { callAt:0, aidAt:0 } : null;
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
@@ -711,7 +717,7 @@ export function startEncounter(state, data) {
   // 진형 상성(2026-12-04 칸 모양): 🦅학익진 > 🐟어린진 > 🧱방진 > 🦅학익진 — 1열 모양으로 정함(faceoff.js). 유리한 쪽 피해 +adv%
   { const fc = g.formation; if (fc) { const fu = formOfField(state), fe = shapeOf(state.eSeats); const adv = shapeAdv(fu, fe, fc.beats); state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
   state.routed = { u: false, e: false }; state.bossWarn = null; state.hazardT = (g.hazards?.[state.stage?.id]?.every ?? 0) * (0.5 + state.rng() * 0.4);
-  for (const e of state.enemies) if (e.boss) e.slamT = (g.bossSkill?.every?.[stageTier(state)] ?? 0) * 0.7;
+  for (const e of state.enemies) if (e.boss) e.slamT = (g.bossSkill?.every?.[stageTier(state)] ?? 0) * 0.7 * (e.pressure?.skillDelay ?? 1);
   state.grit = { u: 0, e: 0 }; state.reinforced = false; state.eRallyUsed = false; state.eRallyBuff = 0; state.rally = null; state.rallyUsed = false; state.rallyCount = 0; state.rallyBuff = 0; state.roosterCalled = false; state.moonNow = false;
   // 기적의 키메라는 불안정: 교전 시작 때 가끔 흐물흐물(이번 교전 피해 반)
   { const mc = data.config.genes?.miracle; if (mc) for (const u of state.field) if (u.stats?.cross && !u.resting && state.rng() < mc.wobble) { u.wobbly = true; state.events.push({ type: 'wobble', uid: u.uid }); say(state, `${u.stats.name} 흐물흐물…`); } }
@@ -742,7 +748,7 @@ export function startEncounter(state, data) {
   if (!state.hadTank.u && state.hadTank.e && !fighters(state).some(canStance)) { state.collapse.u = true; state.noWall = true; state.events.push({ type: 'collapse', side: 'u', noWall: true }); }
   // 꼬끼오(성체 수탉): 교전이 시작되면 잠깐 모두 빨라짐
   for (const u of fighters(state)) for (const fx of effectsOf(u, 'waveStartBuff')) { state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur + g.charge }); state.events.push({ type: 'sig', uid: u.uid, name: findSkillName(u, 'waveStartBuff') ?? '꼬끼오', kind: 'buff', all: true }); }
-  refreshMods(state, data);
+  recordBonds(state,refreshMods(state, data));
   state.events.push({ type: 'encStart', enc: state.enc, boss: spec.boss });
   return g;
 }
@@ -794,11 +800,14 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   // 첫 스테이지는 기존 적 체력이 낮아 성장·마법을 쓸 시간이 조금 더 필요하다.
   const opening = state.stage.id === 'forest-1' && !state.endless;
   const balance = balanceOf(data);
+  const pressure = pressureAt(state,data);
+  const mainBoss = pressure?.boss && id === state.stage.boss;
+  if (mainBoss) e.pressure = pressure;
   const healthScale = def.boss ? (opening ? balance.openingBossHp : balance.bossHp) : (opening ? balance.openingHp : balance.enemyHp);
-  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1)));
+  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
   const atk0 = def.attack || g.zeroAttack;
   const atk = 5 * Math.pow((atk0 * (def.spawnCount > 1 ? def.spawnCount * 0.5 : 1)) / 5, g.squash) * (def.boss ? g.bossAtk * (g.bossTune?.[id]?.atk ?? 1) : g.enemyAtk);
-  e.attack = Math.max(1, Math.round(atk * balance.enemyAttack * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * upA * (TM?.atk ?? 1)));
+  e.attack = Math.max(1, Math.round(atk * balance.enemyAttack * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * upA * (TM?.atk ?? 1) * (mainBoss ? pressure.bossAttack : pressure?.attack ?? 1)));
   // 신계 마지막 보스(2026-12-07 사용자 "신계 마지막 보스는 난이도 더 올려줘"): 그 스테이지 보스만 더 단단·아프게, 필살기 자주, 2단계도 켬
   const GF = g.godFinal;
   if (GF && def.boss && !def.miniboss && tierKey(state) === 'god' && state.stage.id === GF.stage && !state.endless) {
@@ -865,13 +874,14 @@ export function refreshMods(state, data) {
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;
-  try { computeMods(state, data); } catch (err) { for (const u of state.field) u.mods = u.mods ?? emptyMods(); }
+  const { bonds } = computeMods(state,data);
   // 최대 체력이 바뀌면(동료가 쓰러져 특성이 꺼짐 등) 체력도 같은 비율로 바뀜 → 장부에 'scale'(체력바 비율은 그대로라 화면엔 숫자 없음)
   if (hpBefore) for (const [u, h] of hpBefore) if (Math.abs(u.hp - h) > 1e-9) hpNote(state, { side: 'u', id: u.uid, d: u.hp - h, kind: 'scale', by: null, cause: 'maxHp' });
   // 유물 공명: 연전에서 유물 하나마다 모든 동물 피해 +relicAll%
   const n = (state.relics ?? []).length, k = gcfg(data).relicAll ?? 0;
   if (n && k) for (const u of state.field) if (u.mods) u.mods.dmg = (u.mods.dmg ?? 0) + n * k;
   for (const u of state.field) { if (u.maxHp == null) u.maxHp = u.stats.hp; if (u.hp > u.maxHp) { if (state.phase === 'fight') setHp(state, u, u.maxHp, 'scale', null, 'maxHp'); else u.hp = u.maxHp; } }
+  return bonds;
 }
 
 // ---------- the fight ----------
@@ -1020,11 +1030,16 @@ function sub(state, data, d, g) {
     if (!e.raid && state.hard && g.bossPhase2 && e.boss && !e.phase2 && e.hp < e.maxHp / 2) { e.phase2 = true; e.attack = Math.round(e.attack * 1.4); if (e.pattern) e.pattern = { ...e.pattern, every: e.pattern.every * 0.6, count: (e.pattern.count ?? 1) + 1 }; state.events.push({ type: 'phase2', eid: e.eid }); say(state, `${e.name}: 2단계!`); }
     if (e.shieldLeft > 0) e.shieldLeft -= d;
     if (e.raid) raidTick(state, data, e, d);
+    if (e.pressure) beginCounter(state,e,e.pressure);
     if (e.stunLeft > 0) { e.stunLeft -= d; continue; }
     e.gauge = Math.min(1, e.gauge + d / eInterval(e));
     inSeq(state, () => bossTimers(state, data, e, d));
   }
   for (const u of fighters(state)) {
+    // 연전에는 기본 자연 회복이 없다. 인연으로 추가되는 회복분만 적용한다.
+    if (g.formationBonds!==false && u.mods?.regen>0 && u.hp<u.maxHp && state.time-u.lastHitAt>=data.config.regen.delay) {
+      healTo(state,u,u.maxHp*data.config.regen.percentPerSec*u.mods.regen*d/10000,u,'꿀 나눠 먹기','regen');
+    }
     if (u.elCd > 0) u.elCd -= d;
     if (u.stunLeft > 0) { u.stunLeft -= d; continue; }
     u.gauge = Math.min(1, u.gauge + d / uInterval(state, u));
@@ -1108,7 +1123,7 @@ function sub(state, data, d, g) {
     }
   }
   if (slimeCfg(data)) slimeTick(state, data, d, g);
-  if (state.time - (state.modsAt ?? -9) > 0.5) { state.modsAt = state.time; refreshMods(state, data); }
+  if (state.time - (state.modsAt ?? -9) > 0.5) { state.modsAt = state.time; recordBonds(state,refreshMods(state, data)); }
   checkEnd(state, data, g);
 }
 
@@ -1611,6 +1626,11 @@ function updateClashes(state, data, d, g) {
     if ((c.biteT ?? 0) > tNow) { se *= 0.5; sh *= 0.5; }
     if (colOf(u.seat) === 0 && (u.hits ?? hitsOf(u, data)).some((h) => h === 'fist' || h === 'horn')) su *= 1 + (g.lineGimmick?.brace ?? 10) / 100;
     if (c.taps?.length) { const due = c.taps.filter((q) => q.at <= tNow); c.taps = c.taps.filter((q) => q.at > tNow); for (const q of due) { c.push = Math.min(0.95, c.push + q.push); if (q.stun) e.stunLeft = Math.max(e.stunLeft ?? 0, q.stun * (e.boss ? 0.4 : 1)); state.events.push({ type: 'clashTap', uid: c.uid, eid: c.eid }); } }
+    if (!c.started) {
+      c.started=true;
+      c.firstHold = !u.firstClashUsed && g.formationBonds!==false ? (u.mods?.firstHoldDur ?? 0) : 0;
+      u.firstClashUsed=true;
+    }
     const lean = su + se + sh > 0 ? (su - se - sh) / (su + se + sh) : 0;
     // 힘 차이는 절반만 반영하고 흔들림을 크게: 강한 쪽이 이기는 편이지만 엎치락뒤치락함
     // 기세(surge): 0.5~1.3초마다 바뀌는 밀고 당김 — 순간순간 엎치락뒤치락
@@ -1619,7 +1639,9 @@ function updateClashes(state, data, d, g) {
       if (c.ult >= 1 && !state.charging) { c.ultAt ??= state.time; if (state.time - c.ultAt >= (H.auto ?? 4)) clashUlt(state, c.uid, data, true); } }
     c.surgeT = (c.surgeT ?? 0) - d;
     if (c.surgeT <= 0) { c.surge = (state.rng() * 2 - 1) * g.clashNoise; c.surgeT = 0.5 + state.rng() * 0.8; }
-    { const dp = d * g.clashRate * (lean * g.clashLean + c.surge); c.push += (c.guardT ?? 0) > state.time ? Math.max(0, dp) : dp; }   // 곰 껴안기: 안 밀림
+    const dp = d * g.clashRate * (lean * g.clashLean + c.surge);
+    const resist = c.firstHold && u.mods?.firstHoldDur ? 1+c.firstHold/100 : 1;
+    c.push += dp>=0 ? dp : (c.guardT ?? 0)>state.time ? 0 : dp/resist;   // 곰 껴안기: 안 밀림
     if (c.push >= 1) {
       c.push = 0;
       const a = hurtEnemy(state, data, e, effDamage(u) * balanceOf(data).clashHit * g.clashBonus * matchK(state, data, u, e).mult, u, false, { big: true, cause: 'clash' });
@@ -1838,6 +1860,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   const hp0 = e.hp, blocked = shK < 1 ? Math.max(0, Math.min(a / shK, hp0) - Math.min(a, hp0)) : 0;
   a = Math.min(a, e.hp);
   e.hp -= a;
+  if (a>0 && src?.kind==='base' && src.speciesId==='wolf' && data.config.gauntlet?.formationBonds!==false) e.wolfHitAt=state.time;
   if (who && who.uid != null) for (const book of [state.dmgWave, state.dmgRun]) { const r = (book[who.uid] ??= { name: who.stats.name, speciesId: who.speciesId, soul: !!who.soul, dmg: 0 }); r.dmg += a; r.name = who.stats.name; }
   if (src) chargeUltG(src, data, 'hit', 1);
   if (e.hp <= 0.001) {
@@ -1876,6 +1899,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   state.lastLost = lost;
   hpNote(state, { side: 'u', id: u.uid, d: -lost, kind: info?.kind ?? 'hit', by: refOf(src), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, shieldBy: shOn ? u.shieldBy ?? null : null, kill: hp0 - a <= 0, raw: a });
   u.hp -= a;
+  if (a>0) u.lastHitAt=state.time;
   chargeUltG(u, data, 'hurt', (a / u.maxHp) * 100);
   if (u.hp <= 0 && !state.phoenixUsed && state.dataRef && eco(state, state.dataRef, 'phoenix')) { state.phoenixUsed = true; u.hp = 0; setHp(state, u, u.maxHp * 0.3, 'revive', u, 'phoenix'); state.events.push({ type: 'phoenix', uid: u.uid }); say(state, `${u.stats.name} 불사조 깃털로 일어남!`); return a; }
   if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeLastPiece(state, data, u, slimeSplit(state, data, u)); }
@@ -1931,8 +1955,12 @@ function unitAct(state, data, u, g) {
   const row = (e) => state.enemies.filter((x) => aliveE(x) && colOf(x.seat) === colOf(e.seat));
   if (move === 'a1') {
     hits.push([t, base]);
+    const radius = u.mods?.flags?.aoeSet;
+    if (radius && g.formationBonds!==false) {
+      for (const e of state.enemies) if (e!==t && aliveE(e) && tileDistance(t.seat,e.seat)<=radius) hits.push([e,base]);
+    }
     const ms = u.stats.effects.find((x) => x.type === 'multiShot');
-    if (ms) for (const o of state.enemies.filter((x) => aliveE(x) && x !== t).slice(0, ms.count - 1)) hits.push([o, base * 0.7]);
+    if (ms) for (const o of state.enemies.filter((x) => aliveE(x) && !hits.some(([e])=>x===e)).slice(0, ms.count - 1)) hits.push([o, base * 0.7]);
   } else if (move === 'a2') {
     const a2 = a2Of(u, cfg); name = a2.name;
     if (a2.aoe) {
@@ -2057,7 +2085,7 @@ function unitAct(state, data, u, g) {
     // 응원 '뒤': 노려지는(돌파 예고된) 후열 → 없으면 가장 약한 후열에 보호막(2초, 받는 피해 −40%)
     const marked = state.enemies.filter((e) => e.diveMark?.uid).map((e) => findU(state, e.diveMark.uid)).filter(aliveU);
     const to = marked[0] ?? lowest(fighters(state).filter(isBack).length ? fighters(state).filter(isBack) : fighters(state));
-    if (to) { to.shieldT = state.time + 2; to.shieldBy = refOf(u); noteStatus(state, 'buff', u, [to], 'shield', 'cheerShield', 2, true); cheer = to.uid; state.events.push({ type: 'cheer', uid: u.uid, to: to.uid, shield: true }); aid(state, 'shield', u, to, { dur: 2 }); }
+    if (to) { to.shieldT = Math.max(to.shieldT??0,state.time+2); to.shieldBy = refOf(u); noteStatus(state, 'buff', u, [to], 'shield', 'cheerShield', 2, true); cheer = to.uid; state.events.push({ type: 'cheer', uid: u.uid, to: to.uid, shield: true }); aid(state, 'shield', u, to, { dur: 2 }); }
   } else if (st === 'support') {
     const c = [...(state.clashes ?? [])].sort((a, b) => a.push - b.push)[0];
     const to = c ? findU(state, c.uid) : lowest(fighters(state));
@@ -2118,7 +2146,7 @@ function enemyAct(state, data, e, g) {
   if (cdg && state.rng() < cdg / 100) { state.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: 0, dodged: true, melee: !e.ranged, boss: e.boss, clutch: true }); return; }
   // 피하기 = 빌드(고급) 또는 돌격 딜러 기본 + 종 보정 + 작은 몸(힘싸움 중엔 반). 최대 60%
   const ev = (findEffect(t, 'evade')?.percent ?? 0) / 100;   // 약 올리기(토끼)·나무 타기(원숭이)
-  const dch = (bd != null ? bd : !clash && styleOf(t) === 'skirm' ? g.dodge : 0) + td + ev + smallDodge(t, data) * (clash ? 0.5 : 1);
+  const dch = (bd != null ? bd : !clash && styleOf(t) === 'skirm' ? g.dodge : 0) + td + ev + (g.formationBonds===false ? 0 : (t.mods?.dodge ?? 0)/100) + smallDodge(t, data) * (clash ? 0.5 : 1);
   if (dch > 0 && state.rng() < Math.min(0.6, dch)) {
     state.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: 0, dodged: true, melee: !e.ranged, boss: e.boss });
     // 반격(토끼): 피할 때마다 한 대
@@ -2204,12 +2232,18 @@ function bossTimers(state, data, e, d) {
   if (e.boss && bs && !state.bossWarn && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
     e.slamT = (e.slamT ?? bs.every[stageTier(state)]) - d;
     if (e.slamT <= 0) {
-      e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1);
+      e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1) * (e.pressure?.skillDelay ?? 1);
       const live = fighters(state);
       if (live.length) {
         const turn=e.castCount ?? 0;
         const cast=chooseCast(e,live,e.raid?turn:2,styleOf,bs.names?.[e.id] ?? '필살기');
         e.castCount=turn+1;
+        if(e.counterPending) {
+          e.counterPending=false;
+          cast.counter=true;
+          cast.name='최후의 반격 · '+cast.name;
+          cast.power=(cast.power ?? 1)*e.pressure.counter.power;
+        }
         if(slimePaths(state,data)){
           const guard=readySlime(live.filter(u=>!marked(cast,u)),'guard');
           if(guard){
@@ -2532,6 +2566,7 @@ function endEncounter(state, data, win) {
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
   if (state.rally) { state.rally = null; state.events.push({ type: 'rallyGone' }); }
   state.lastWin = win;
+  const pressure = pressureAt(state,data);
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득
   if (state.duel) {
@@ -2548,7 +2583,7 @@ function endEncounter(state, data, win) {
   if (win) {
     trainFusions(state);
     state.wins += 1;
-    state.gold += g.goldWin + g.goldPerEnc * state.enc + (eco(state, data, 'goldWin') ?? 0);
+    state.gold += Math.round((g.goldWin + g.goldPerEnc * state.enc) * (spec.boss ? 1 : pressure?.gold ?? 1)) + (eco(state, data, 'goldWin') ?? 0);
     state.events.push({ type: 'encWin', enc: state.enc, boss: spec.boss });
     if (spec.boss && !state.endless) { state.phase = 'ended'; state.result = 'clear'; state.wavesCleared = state.stage.waves.length; return; }
   } else {
@@ -2572,7 +2607,7 @@ function endEncounter(state, data, win) {
       u.down = false;
       if (inj) { u.resting = true; u.injured = win ? inj.win : inj.lose; u.hp = 1; state.events.push({ type: 'injured', uid: u.uid, n: u.injured }); }
       else if (win) { u.resting = true; u.hp = 1; } else u.hp = u.maxHp * g.lossRevive / 100;
-    } else u.hp = win ? Math.min(u.maxHp, u.hp + u.maxHp * ((state.hard ? g.hardHeal - (state.tier ? 5 : 0) : g.healPct) + (eco(state, data, 'healPlus') ?? 0)) / 100) : Math.max(u.hp, u.maxHp * g.lossRevive / 100);
+    } else u.hp = win ? Math.min(u.maxHp, u.hp + u.maxHp * ((pressure?.recovery ?? (state.hard ? g.hardHeal - (state.tier ? 5 : 0) : g.healPct)) + (eco(state, data, 'healPlus') ?? 0)) / 100) : Math.max(u.hp, u.maxHp * g.lossRevive / 100);
     u.gauge = 0; u.stunLeft = 0;
   }
   // 대기석(후보): 다친 동물은 부상이 줄고, 다 나으면 체력 가득
@@ -2744,7 +2779,7 @@ export function trainUnit(state, data, uid) {
 }
 
 /** 보상 하나 더(금화): 기본은 하나, 금화로 더 고를 수 있음(값은 살 때마다 오름) */
-export const extraCost = (state, data) => { const g = gcfg(data); return Math.round(g.extraCost * (1 + g.extraUp * (state.offer?.bought ?? 0))); };
+export const extraCost = (state, data) => { const g = gcfg(data); return Math.round(g.extraCost * (1 + g.extraUp * (state.offer?.bought ?? 0)) * (campPressure(state,data)?.extra ?? 1)); };
 export function buyExtraReward(state, data) {
   const o = state.offer;
   if (state.phase !== 'regroup' || !o) return fail('noOffer');
@@ -2980,6 +3015,10 @@ function bossSlam(state, data, g) {
     if (aliveU(u) && !perfect) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun*(w.power ?? 1));
     hits.push({ uid: u.uid, dmg: Math.round(a), shield, perfect });
   }
+  if (w.counter && hits.some(h => h.perfect)) {
+    e.stunLeft = Math.max(e.stunLeft ?? 0, e.pressure.counter.stun);
+    state.events.push({type:'counterParried',eid:e.eid});
+  }
   raidSlamFx(state, data, e, hits);
   state.events.push({ type: 'bossSlam', eid: e.eid, lane: w.lane, shape:w.shape, fx:w.fx, name: w.name, hits }); say(state, `💥 ${w.name}!`); dstat(state, 'bossSlam');
 }
@@ -3103,7 +3142,8 @@ export function treatCost(state, data, u) {
 export function healCost(state, data, list) {
   const inj = gcfg(data).comeback?.injury;
   if (!inj) return 0;
-  return list.filter((u) => u && !u.resting && u.hp < u.maxHp).reduce((a, u) => a + Math.ceil((inj.heal[STAGE_KEY(u)] ?? 5) * (1 - u.hp / u.maxHp) * (state.tier ? 2 : 1) * (1 - Math.min(60, eco(state, data, 'treatCut') ?? 0) / 100)), 0);
+  const price = campPressure(state,data)?.medicine ?? 1;
+  return list.filter((u) => u && !u.resting && u.hp < u.maxHp).reduce((a, u) => a + Math.ceil((inj.heal[STAGE_KEY(u)] ?? 5) * (1 - u.hp / u.maxHp) * price * (state.tier ? 2 : 1) * (1 - Math.min(60, eco(state, data, 'treatCut') ?? 0) / 100)), 0);
 }
 export function healUnits(state, data, uid = null) {
   if (state.phase !== 'regroup') return fail('notRegroup');

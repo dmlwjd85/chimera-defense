@@ -56,8 +56,9 @@ export default class ResultScene extends Phaser.Scene {
 
     // 받은 것 한 줄
     const ups = (r.xp ?? []).filter((x) => x.after > x.before);
-    const got = [`💠 ${r.essence}`, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
-    this.add.text(640, 262, got.join('     '), style(22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
+    const got = [`💠 ${r.essence}`, r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
+    const rewards = this.add.text(640, 262, got.join('     '), style(22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
+    if (rewards.width>1100) rewards.setScale(1100/rewards.width);
     // 조각이 어디서 나왔는지 한 줄(별자리 나무에 씀)
     if (r.shardLines?.length) this.add.text(640, 290, `💎 조각 ${r.shards} = ${r.shardLines.map((l) => `${l[0]} ${l[1]}`).join(' + ')}`, style(13, '#d9c8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
 
@@ -78,9 +79,12 @@ export default class ResultScene extends Phaser.Scene {
 
     // 해금 게이지
     if (r.gauge) {
-      drawGauge(this, 340, y + 20, 600, D, save, r.gauge, 25);
+      const gauge = drawGauge(this, 340, y + 20, 600, D, save, r.gauge, 25);
       if (unlockGauge(save, D).pending > 0) {
-        const pb = button(this, 640, y + 74, 240, 46, '🎁 새 친구', () => showUnlockPicker(this, D, save, storage, () => pb.destroy()), { size: 20, fill: 0x2e5a3a, stroke: 0x9cff6b, depth: 30 });
+        const pb = button(this, 640, y + 74, 240, 46, '🎁 새 친구', () => showUnlockPicker(this, D, save, storage, () => {
+          gauge.refresh();
+          if (!unlockGauge(save,D).pending) pb.destroy();
+        }), { size: 20, fill: 0x2e5a3a, stroke: 0x9cff6b, depth: 30 });
         this.tweens.add({ targets: pb.text, scale: { from: 1, to: 1.08 }, yoyo: true, repeat: -1, duration: 600 });
       }
     }

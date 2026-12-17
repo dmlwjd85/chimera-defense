@@ -1,6 +1,7 @@
 import { button, tab, style, titleStyle, panel, dimmer, hideTip, speciesImage } from './ui.js';
 import { TYPE, TXT, PAL } from './tokens.js';
 import { currentTopic, guideStatus, topics, sections } from '../logic/systemGuide.js';
+import { buildData } from '../logic/data.js';
 import { gcfg } from '../logic/gauntlet.js';
 import { openGuideHelp } from './guideUi.js';
 
@@ -24,7 +25,7 @@ export function showSystemGuide(overlay, source, topic, unit) {
   const battle = key === 'Gauntlet';
   const s = battle ? source.state : null;
   const initial = topic ?? currentTopic(s,source.rewardActive);
-  const data = source.D ?? source.data2 ?? source.registry.get('raw');
+  const data = source.D ?? source.data2 ?? buildData(source.registry.get('raw'));
   const context = { s, data, unit, save:source.registry.get('save'), tutorial:source.tut, config:battle ? gcfg(data) : null };
   const preview = battle && !topic && s.phase === 'regroup' && !source.modalOpen && !source.forgeOpen && !source.rewardActive;
   const ownPause = overlay.scene.isActive(key);
@@ -82,9 +83,10 @@ export function showSystemGuide(overlay, source, topic, unit) {
     sections.forEach(([name,ids],i)=>{
       put(tab(overlay,154+i*194,136,184,55,name,group===i,()=>draw(ids[0]),{depth:103,size:TYPE.h2}));
     });
+    const rowHeight = 492 / sections[group][1].length;
     sections[group][1].forEach((key,i)=>{
       const selected = key===id;
-      action(207,217+i*82,285,69,topics[key][0]+(selected?'  ›':''),()=>draw(key),selected?'jade':'ghost');
+      action(207,176+(i+.5)*rowHeight,285,rowHeight-13,topics[key][0]+(selected?'  ›':''),()=>draw(key),selected?'jade':'ghost');
     });
     put(panel(overlay,369,180,850,490,{depth:102,plain:true,alpha:1}));
     label(404,228,heading,TYPE.h1,TXT.title);

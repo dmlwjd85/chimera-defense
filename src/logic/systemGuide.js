@@ -3,11 +3,14 @@ import { campaign, featured, teamLinks } from './deckChoices.js';
 import { deployed, needsFusion, wardLayers } from './fusionForge.js';
 import { originalSlime, slimeRoles, memoryBlock, swallowProfile } from './slime.js';
 import { marked } from './bossArts.js';
+import { activeBonds } from './mods.js';
+import { pressureAt, campPressure } from './campaignPressure.js';
+import { unlockGauge, gateText } from './meta.js';
 import { raidTapMax } from './raid.js';
 
 export const sections = [
-  ['모험 준비', ['start','map','deck','formation','challenge','duel']],
-  ['정비와 보상', ['reward','draft','food','relic','links','care']],
+  ['모험 준비', ['start','map','unlock','deck','formation','challenge','duel']],
+  ['정비와 보상', ['reward','draft','food','relic','links','care','pressure']],
   ['합성과 진화', ['spirit','chimera','forge','slime','memory','retry']],
   ['전투와 보스', ['roles','command','ult','magic','boss','ward']],
   ['도감과 인연', ['codex','motion','traits','bonds','combo','legend']],
@@ -23,9 +26,14 @@ export const topics = {
   ], '처음에는 같은 종 두 마리로 영물을 만들면 확률 걱정 없이 보스전을 준비할 수 있어요.', 'reward'],
   map: ['세계 지도와 난이도', '스테이지를 고르는 법', [
     '지도에서 열린 스테이지를 누르면 아래에 적과 보상이 나와요. 출발 전에 덱을 확인하세요.',
-    '클리어하며 별을 모으세요. 위쪽 동물과 해금 게이지를 보고 새 친구를 고를 수 있어요.',
+    '위쪽 동물을 누르면 해금 조건이 보여요. 게이지가 차고 조건을 채우면 새 친구를 고르세요.',
     '하드부터는 한 번 지면 끝나요. 신계에서는 주간 규칙을 확인하고 에센스 보너스와 최고 기록에 도전하세요.',
-  ], '지도에서 전구를 눌러 자동 안내를 끄더라도 물음표로 이 설명을 다시 볼 수 있어요.', 'challenge'],
+  ], '지도에서 전구를 눌러 자동 안내를 끄더라도 물음표로 이 설명을 다시 볼 수 있어요.', 'unlock'],
+  unlock: ['동물 해금', '동료를 늘리는 법', [
+    '처음엔 6종으로 시작해요. 전투로 해금 게이지를 채워 선택권을 얻고 지도에서 최대 2종을 더 고르세요.',
+    '하드에서 서로 다른 스테이지 1곳, 3곳, 5곳, 7곳을 깨면 한 자리씩 더 열려요. 같은 곳은 한 번만 세요.',
+    '하드코어도 1곳, 3곳, 5곳, 7곳마다 한 자리씩 열려요. 7곳을 깨면 마지막 동물까지 고를 수 있어요.',
+  ], '자리가 없어도 선택권은 보관돼요. 길이 열리면 지도 오른쪽 위에서 새 친구를 고르세요.', 'deck'],
   deck: ['소울펫과 덱', '처음 데려갈 동물 고르기', [
     '지도에서 덱을 열고 동물을 선택하세요. 지정으로 소울펫을 정하면 덱에 들어가요.',
     '넣기와 빼기로 동료를 바꿔요. 첫 출전 수가 덱보다 작으면 앞자리부터 채우세요.',
@@ -51,7 +59,12 @@ export const topics = {
     '합성할 짝이나 전열이 부족하면 동물을 눌러요. 후보를 살펴본 뒤 영입할 수 있어요.',
     '짝이 있다면 먹이를 골라 성체를 만드세요. 조합이 갖춰졌다면 유물로 약점을 보완해요.',
     '보상을 받은 뒤 금화를 써서 더 고를 수 있어요. 다친 동물이 있다면 치료비를 먼저 남겨 두세요.',
-  ], '특별 보상에서는 성체 영입, 즉시 성체로 성장, 유물과 유전자 물약 중 하나를 고를 수 있어요.', 'draft'],
+  ], '특별 보상에서는 성체 영입, 즉시 성체로 성장, 유물과 유전자 물약 중 하나를 고를 수 있어요.', 'pressure'],
+  pressure: ['보스 접근과 정비', '보스 전에 남길 자원', [
+    '일반 모험에서는 보스에 가까워질수록 적의 체력과 공격력이 더 올라요. 초반에 합성할 짝을 모으세요.',
+    '후반에는 승리 후 기본 회복량과 금화 보상이 줄고 치료와 추가 보상 가격은 올라요. 치료비를 남겨 두세요.',
+    '합성한 동물과 미리 승리하면 보스의 첫 결계가 약해져요. 보스 체력 40%에 나올 반격에도 대비하세요.',
+  ], '위쪽 전투 정보를 누르면 다음 교전의 강화 수치와 정비 비용이 얼마나 올랐는지 볼 수 있어요.', 'boss'],
   draft: ['동물 뽑기와 고정', '후보를 비교하고 영입하기', [
     '동물 카드에 적힌 합성 결과와 성공률을 비교하세요. 먹이 수는 두 마리가 모두 성체가 되기까지 필요한 양이에요.',
     '남길 후보의 핀을 누르고 다시 돌리기를 선택해요. 돌릴수록 금화가 더 들어요.',
@@ -132,12 +145,12 @@ export const topics = {
   boss: ['보스 예고와 방어', '예고가 뜨면 아군을 지키세요', [
     '보스가 기술을 준비하면 발밑에 고리가 뜬 아군이 표적이에요. 여러 마리가 동시에 노려질 수 있어요.',
     '공격이 닿기 전에 지킬 아군을 짧게 누르세요. 보호막을 받은 아군은 고리가 푸르게 바뀌어요.',
-    '강타 직전 고리가 금빛일 때 막으면 기절도 방어해요. 보호막 횟수가 부족하면 체력이 낮은 아군부터 지키세요.',
+    '고리가 금빛일 때 막으면 기절도 막아요. 일반 모험에서 최후의 반격을 이렇게 막으면 보스가 1.5초간 기절해요.',
   ], '범위가 넓은 공격에 계속 당하면 다음 정비에서 동물을 여러 줄에 나누어 배치하세요.', 'ward'],
   ward: ['보스 결계', '합성 전력으로 결계 깨기', [
     '일반 모험의 보스전에는 이번 판에 만든 영물이나 키메라가 필요해요. 전설이나 동행만으로는 부족해요.',
     '결계가 남아 있으면 보스가 받는 피해가 55% 줄어요. 출전한 영물이나 키메라가 행동할 때마다 한 겹씩 깨져요.',
-    '보스전 전에 합성한 친구와 승리하면 결계를 최대 두 겹 줄일 수 있어요. 부상이나 대기 상태도 확인하세요.',
+    '합성한 친구와 미리 승리하면 첫 결계를 두 겹까지 줄여요. 보스 체력 40%에 결계가 두 겹까지 복구돼요.',
   ], '보스전 출발이 막히면 합성 공방을 열어 전열 복귀 또는 보스 지원 카드를 확인하세요.', 'forge'],
 
   codex: ['도감과 발견', '새로 만난 동물과 조합 찾기', [
@@ -156,9 +169,9 @@ export const topics = {
     '약점 옆의 화살표는 극복했을 때의 효과예요. 신화급으로 깨우거나 위기에 각성하면 약점이 뒤집힐 수 있어요.',
   ], '같은 종도 가진 특성이 다를 수 있어요. 두 마리의 상세 보기를 비교한 뒤 자리를 정해 보세요.', 'spirit'],
   bonds: ['동물의 인연', '짝과 거리 조건 읽기', [
-    '도감의 인연에서 두 동물 이름과 조건을 확인하세요. 하트는 좋은 인연, 번개는 서로 부딪히는 악연이에요.',
-    '함께 출전이라고 적힌 짝은 두 마리가 모두 전장에 있어야 해요. 거리 조건이 있다면 타일 수까지 확인하세요.',
-    '어떤 악연은 한쪽이 영물이 되면 좋은 효과로 바뀌어요. 발견한 인연 이름 옆의 반짝이는 이름을 살펴보세요.',
+    '정비에서 인연을 눌러 짝을 보세요. 두 동물 모두 출전하고 있어야 해요. 영물도 원래 동물로 인정해요.',
+    '위아래와 좌우로 한 칸씩 세요. 대각선은 두 칸이에요. 함께 출전 조건은 거리와 상관없어요.',
+    '교전에서 서로 다른 인연이나 악연 세 가지를 발견하면 판 종료 때 ‘인연 셋’을 얻어요. 덱 연계는 따로 세요.',
   ], '같은 줄에서 앞뒤 동물이 함께 쓰는 기술은 합동기에서 배치 방법을 확인하세요.', 'combo'],
   combo: ['힘싸움 합동기', '추격과 회복을 함께 발동하기', [
     '정비에서 한 줄에 앞뒤로 세 마리를 놓으세요. 적과 가장 가까운 1열에 앞에서 버틸 동물을 둬요.',
@@ -231,6 +244,28 @@ const name = u => u.nick || u.stats.name;
 
 // Render the current selection, including a benched slime, without changing it.
 export function guideStatus(id, { s, data, save, unit, tutorial, config } = {}) {
+  if (id === 'bonds' && data?.lore && save) {
+    const count = new Set([...(save.codex?.bonds??[]),...(s?.finds?.bonds??[])]).size;
+    const active = s ? activeBonds(s,data).length : 0;
+    return '인연 셋  '+Math.min(3,count)+'/3  ·  도감 '+count+'/'+data.lore.bonds.length+
+      (s ? '  ·  현재 배치 '+active+'개' : '')+'  ·  일부 악연은 영물로 성장하면 좋은 효과로 바뀌어요.';
+  }
+  if (id === 'unlock' && save && data?.unitById && data.config.roster) {
+    const { progress:p, pending, held } = unlockGauge({...save},data);
+    const n = data.config.roster.starter.length;
+    if (p.joined === p.total) return '동물 '+(n+p.total)+'종이 모두 합류했어요.';
+    const next = p.slots ? '빈자리 '+p.slots+'개' : '다음 자리  '+gateText(p.next);
+    return '합류 '+(n+p.joined)+'/'+(n+p.total)+'종   ·   '+next+'   ·   선택권 '+pending+'장 사용 가능, '+held+'장 보관';
+  }
+  if (id === 'pressure' && s) {
+    const now = pressureAt(s,data);
+    if (!now) return '일일 도전, 무제한 도전과 덱 대결에는 일반 모험의 후반 강화가 적용되지 않아요.';
+    const camp = s.phase === 'regroup' ? campPressure(s,data) : now;
+    const pct = x => Math.round(100*(x-1))+'%';
+    const info = now.boss ? '보스 체력 40%에 결계 복구와 최후의 반격' :
+      '적 체력 +'+pct(now.hp)+'  공격 +'+pct(now.attack)+'  ·  승리 시 기본 회복 '+now.recovery+'%';
+    return info+(camp ? '  ·  '+(s.phase === 'regroup'?'현재':'승리 후')+' 치료비 +'+pct(camp.medicine)+'  추가 보상 가격 +'+pct(camp.extra) : '');
+  }
   if (id === 'settings' && save) return '자동 팁 ' + (save.guideOff ? '꺼짐' : '켜짐') + '   ·   지도에서 전구 단추를 눌러 바꿀 수 있어요.';
   if (id === 'legend' && data?.config?.genes?.legendPieces) return '퍼즐 하나를 완성하려면 조각 ' + data.config.genes.legendPieces + '개가 필요해요.';
   if (id === 'upgrade' && save) return '에센스 ' + (save.essence ?? 0) + '개   ·   유물 조각 ' + (save.shards ?? 0) + '개';
@@ -287,7 +322,7 @@ export function guideStatus(id, { s, data, save, unit, tutorial, config } = {}) 
       const remaining = Math.max(0, raidTapMax(s,data,3) - (s.taps ?? 0));
       const warn = s.bossWarn;
       if (!warn) return '보호막 ' + remaining + '회 남음   ·   보스의 강타 예고가 뜨면 표적이 된 아군을 확인하세요.';
-      const targets = s.field.filter(u => active(u) && marked(warn,u) && !(u.shieldT > s.time));
+      const targets = s.field.filter(u => active(u) && marked(warn,u) && !(u.shieldT > (warn.at ?? s.time)));
       return warn.name + '   ·   보호막 ' + remaining + '회 남음   ·   ' + (targets.length ? '방어가 필요한 아군   ' + targets.map(name).join(', ') : '표적이 된 아군을 모두 보호했어요.');
     }
     case 'ult':

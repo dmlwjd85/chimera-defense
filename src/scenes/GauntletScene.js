@@ -20,6 +20,7 @@ import { drivePlan, drivePose, recoil, footwork, pursuit, followDash, dashBounce
 import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
+import { StagePhase } from './stagePhase.js';
 import { areaFx } from './areaFx.js';
 import { clearSkippedLesson } from '../logic/tutorialReward.js';
 // 연전 화면(2026-11-26): 다키스트 던전 + 유니콘 오버로드 느낌.
@@ -247,6 +248,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.art = this.stage.art ?? this.stage.id;
     setFightLanes(this.BF, this.art);
     this.drawStage();
+    this.stagePhase = new StagePhase(this);   // 보스 단계에 맞춰 전장·보스 겉모습이 바뀜(battlefield.json stagePhase)
     this.sangun = this.lastUlt = null;
     this.lastUltCut = -99999;
     this.motionFX = new BattleMotion(this);
@@ -1672,6 +1674,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.tickCommand();
     this.drawFlow();
     this.drawPortalSwirl();
+    this.stagePhase?.update(real);
     this.mid?.update();
     if (this.state.raidMarks) { if (!this.raidFx?.g?.scene) this.raidFx = new RaidFx(this); this.raidFx.update(); }
     if (dt > 0) this.silly(dt);

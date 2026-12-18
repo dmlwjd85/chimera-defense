@@ -60,5 +60,46 @@
   "_설명": "주인공 왕관: 머리 끝에 얹어(머리 위로 떠서 윗칸 동물을 가리지 않게). size = 글자 크기, dy = 머리 끝에서 아래로 내리는 px",
   "size": 14,
   "dy": 9
+ },
+ "stagePhase": {
+  "_설명": "보스 단계에 맞춰 전장과 보스 겉모습이 바뀜(2026-12-18 선생님 \"화산 폭발부터\"). 규칙은 그대로 두고 이미 있는 단계만 읽음: 레이드 보스는 raid.json common.phases(체력 70%·40%), 그 밖의 보스는 2단계·광폭화. 1 평소 · 2 분노 · 3 각성. enabled false = 전부 끔(전장·보스마다 따로 끌 수도 있음). fadeSec = 한 단계가 바뀌는 데 걸리는 초. 두 칸짜리 값은 [분노 때, 각성 때]. fields = 배경(art)별 전장 변화, bosses = 보스(id)별 겉모습. 그림은 새로 그리지 않고 색·빛·알갱이만 얹음(src/scenes/stagePhase.js). 좌표는 화면(1280×720) 기준",
+  "enabled": true,
+  "fadeSec": 1.4,
+  "fields": {
+   "stage-7": {
+    "_설명": "불의 산 기슭 = 화산 폭발. crater = 분화구 자리(배경 그림에서 눈으로 잰 값). glow = 분화구 빛의 진하기·크기. sky = 하늘을 덮는 검붉은 막(bottom까지 옅어짐). clouds = 화면 위에서 내려오는 화산재 구름(color 앞줄, back 뒷줄 = 불빛 받은 구름 밑, backHot 각성 때 어른거리는 색, scale 도트 확대, top 구름 윗변 높이). rivers = 용암 줄기(to 끝점, w 굵기, sway 굽이, reach 줄기가 내려온 정도 0~1). fountain = 분화구 불티(초당 개수). bombs = 용암탄(각성 때만, every초에 한 번쯤, land = 떨어지는 곳 [왼쪽 위, 오른쪽 아래] — 먼 산비탈만. 싸우는 줄보다 위여야 함). ground = 땅에서 올라오는 붉은 빛. grade = 화면 전체 붉은 기운. ash·embers = 재·불티(초당 개수, 차분한 전투면 절반). landmarkTint = 각성 때 성·차원문에 비치는 색",
+    "kind": "volcano",
+    "crater": [640, 116],
+    "glow": { "alpha": [0.45, 0.7], "size": [1.5, 2.6] },
+    "sky": { "color": "#1c0508", "bottom": 400, "alpha": [0.3, 0.55] },
+    "clouds": { "color": "#24120f", "back": "#4d2418", "backHot": "#6a2c16", "scale": 3, "top": -86 },
+    "rivers": [
+     { "to": [676, 316], "w": 4, "sway": 14, "reach": [0.75, 1] },
+     { "to": [512, 288], "w": 3, "sway": 12, "reach": [0, 1] },
+     { "to": [792, 282], "w": 3, "sway": 12, "reach": [0, 1] }
+    ],
+    "fountain": { "rate": [4, 24] },
+    "bombs": { "every": 2.2, "max": 3, "land": [[380, 250], [900, 310]] },
+    "ground": { "color": "#ff5a14", "top": 430, "alpha": [0.07, 0.15] },
+    "grade": { "color": "#ff4a14", "alpha": [0.04, 0.08] },
+    "ash": { "rate": [3.5, 8] },
+    "embers": { "rate": [3, 8] },
+    "landmarkTint": "#ffd9c0"
+   }
+  },
+  "bosses": {
+   "boss_lava": {
+    "_설명": "용암 바위 거인. accent·hot = 테두리·발밑 고리 색(분노 → 각성). body = 몸에 곱하는 색. scale = 커지는 정도(0.04 = 4%, 보스는 조금만). outline = 테두리 굵기 px, outlineAlpha = 테두리 진하기. glow = 갈라진 틈이 달아오르는 세기. aura = 불꽃 기운 색(막 피어날 때 → 사라질 때), auraRate = 초당 개수",
+    "accent": "#ff7a2a",
+    "hot": "#ffe2a0",
+    "body": ["#ffebe0", "#ebbdbd"],
+    "scale": [0.04, 0.08],
+    "outline": [2, 3],
+    "outlineAlpha": [0.7, 1],
+    "glow": [0.28, 0.55],
+    "aura": ["#ffc552", "#ff5a12", "#7a1608"],
+    "auraRate": [4, 22]
+   }
+  }
  }
 }

@@ -816,10 +816,14 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   const mainBoss = pressure?.boss && id === state.stage.boss;
   if (mainBoss) e.pressure = pressure;
   const healthScale = def.boss ? (opening ? balance.openingBossHp : balance.bossHp) : (opening ? balance.openingHp : balance.enemyHp);
-  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
+  // 난이도 올림(2026-12-17 사용자 "전체적으로 어렵게 … 머리 쓰면서 깨는 맛"): difficulty.enemyHp·enemyAttack을 올리되
+  //  보스는 bossHp·bossAttack배만(봇이 보스의 막기 타이밍을 못 맞춰 잴 수 없어 덜 올림), 첫 스테이지 보통 난이도는 firstStage배(처음 하는 사람의 첫 판은 그대로)
+  const DF = data.config.difficulty ?? {}, ease = opening && !state.hard ? DF.firstStage : null;
+  const dHp = (def.boss ? DF.bossHp ?? 1 : 1) * (ease?.hp ?? 1), dAtk = (def.boss ? DF.bossAttack ?? 1 : 1) * (ease?.attack ?? 1);
+  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * dHp * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
   const atk0 = def.attack || g.zeroAttack;
   const atk = 5 * Math.pow((atk0 * (def.spawnCount > 1 ? def.spawnCount * 0.5 : 1)) / 5, g.squash) * (def.boss ? g.bossAtk * (g.bossTune?.[id]?.atk ?? 1) : g.enemyAtk);
-  e.attack = Math.max(1, Math.round(atk * balance.enemyAttack * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * upA * (TM?.atk ?? 1) * (mainBoss ? pressure.bossAttack : pressure?.attack ?? 1)));
+  e.attack = Math.max(1, Math.round(atk * balance.enemyAttack * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * dAtk * upA * (TM?.atk ?? 1) * (mainBoss ? pressure.bossAttack : pressure?.attack ?? 1)));
   // 신계 마지막 보스(2026-12-07 사용자 "신계 마지막 보스는 난이도 더 올려줘"): 그 스테이지 보스만 더 단단·아프게, 필살기 자주, 2단계도 켬
   const GF = g.godFinal;
   if (GF && def.boss && !def.miniboss && tierKey(state) === 'god' && state.stage.id === GF.stage && !state.endless) {

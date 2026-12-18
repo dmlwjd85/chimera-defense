@@ -44,8 +44,15 @@ test('지휘: 찍힌 적이 받는 피해 +bonus%', () => {
     for (const e of st.enemies) { e.hp = e.maxHp = 1e6; e.attack = 0; }
     const t = alive(st)[0];
     assert.ok(G.commandFocus(st, data, t.eid).ok);
-    let x = 0; while (st.phase === 'fight' && x < C.dur - 0.3) { G.tickGauntlet(st, data, 0.1); st.events.length = 0; x += 0.1; }
-    return 1e6 - t.hp;
+    // 지형 피해(hazard · 도토리 낙하 같은 것)는 최대 체력에 비례해서, 체력을 100만으로 올려 둔 이 시험에서는 2만으로 부풀고 표적 덤도 안 붙음 → 빼고 견줌
+    // (2026-12-18 난이도 올림으로 첫 스테이지 적 수치가 바뀌자 이 씨앗에서 도토리가 표적에 떨어져서 드러남)
+    let x = 0, field = 0;
+    while (st.phase === 'fight' && x < C.dur - 0.3) {
+      G.tickGauntlet(st, data, 0.1);
+      for (const ev of st.events) if (ev.type === 'hazard') for (const h of ev.hits ?? []) if (h.side === 'e' && h.id === t.eid) field += h.dmg ?? 0;
+      st.events.length = 0; x += 0.1;
+    }
+    return 1e6 - t.hp - field;
   };
   const withBonus = run(D), plain = run(D0);
   assert.ok(plain > 0);

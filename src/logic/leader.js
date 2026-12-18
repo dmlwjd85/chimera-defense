@@ -29,7 +29,8 @@ export function leaderSkill(data, id, favor = 0) {
   const sk = {
     id: 'leader:' + id, leader: id, favor: favorOf(data, favor),
     name: def.name, icon: def.icon ?? '👑', kind: def.kind ?? '', tip: def.tip ?? '',
-    fx: (def.fx ?? []).map((line) => Object.fromEntries(Object.entries(line).map(([key, v]) => [key, num(key, v)]))),
+    // 대가 줄(cost: true · 예: 호랑이 '출전 +1 대신 체력 −%')은 정이 올라도 그대로(정을 붙였더니 손해가 커지면 이상함)
+    fx: (def.fx ?? []).map((line) => Object.fromEntries(Object.entries(line).map(([key, v]) => [key, line.cost ? v : num(key, v)]))),
     eco: Object.fromEntries(Object.entries(def.eco ?? {}).map(([key, v]) => [key, num(key, v)])),
   };
   sk.desc = fill(def.desc, sk);

@@ -20,7 +20,8 @@ const oldDamage = { bear: [0.64], bison: [0.72], dog: [0.55], ant: [0.85,20], fr
   monkey: [4.5,35], rabbit: [1,10], rooster: [0.7], grasshopper: [1.5] };
 for (const [id, [mul, dmg = 0]] of Object.entries(oldDamage)) Object.assign(oldTune[id], { mul, dmg });
 // 레이드 도입 당시의 정비와 전투 시간을 비교하므로 새 후반 강화·배치 인연·특별 보상·연계도 제외한다.
-const noAll = (r) => ({ ...r, config: { ...r.config, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45 }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), pressure: null, formationBonds: false, deckChoices: false, teamwork: false, balance: oldBalance, speciesTune: oldTune, allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
+// 2026-12-18 난이도 올림(적 공격·보스 몫·첫 스테이지 덜 올림·상성 배수·진형 맞수 덤)도 예전 값으로
+const noAll = (r) => ({ ...r, config: { ...r.config, matchup: null, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45, enemyAttack: 1, bossHp: 1, bossAttack: 1, firstStage: null }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), formation: { ...(r.config.gauntlet?.formation ?? {}), adv: 20 }, pressure: null, formationBonds: false, deckChoices: false, teamwork: false, balance: oldBalance, speciesTune: oldTune, allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
 const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {

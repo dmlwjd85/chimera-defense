@@ -75,6 +75,14 @@ test('tiger leader: one more animal from the start and one more on the field', (
   assert.equal(fieldMax(s, D), fieldMax(base, D) + 1);
   assert.equal(new Set(s.field.map((u) => u.seat)).size, s.field.length, '자리가 겹치면 안 됨');
   assert.ok(s.field.every((u) => Number.isInteger(u.seat) && s.seats[u.seat] === u.uid));
+  // 대가(2026-12-18 난이도 점검: 호랑이 리더만 유난히 쉬워져서): 모든 동물 체력 −%. 정이 올라도 대가는 그대로, 설명 글에 그 수치가 보임
+  const sk = leaderSkill(D, 'tiger', 0), top = leaderSkill(D, 'tiger', D.config.favor.max);
+  assert.ok(sk.fx[0].hp < 0, '출전 인원 +1에는 대가가 붙음');
+  assert.equal(top.fx[0].hp, sk.fx[0].hp, '대가는 정으로 커지지 않음');
+  assert.ok(sk.desc.includes(`체력 −${-sk.fx[0].hp}%`) && top.desc === sk.desc, sk.desc);
+  const fb = fight(run(null, { pool })), fs = fight(run('tiger', { pool }));
+  for (const u of fs.field) { const o = fb.field.find((x) => x.speciesId === u.speciesId); if (o) assert.equal(Math.round(u.mods.hp - o.mods.hp), sk.fx[0].hp, `${u.speciesId} 체력`); }
+  assert.ok(fs.field.every((u) => u.maxHp > 0 && u.hp > 0));
 });
 
 test('snake leader: enemies come weaker, bosses only half as much', () => {

@@ -727,7 +727,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     if (ev === 'joined') {
       const u = arg;
-      if (t.wait === 'globe') { t.learned.push('globe'); const bi = s.bench.findIndex((x) => x === u); if (bi >= 0) { const b = BENCH(bi); return ask('place', '✋ 끌어서 빈 자리에', b.x, b.y - 40, '1열 막기 · 2열 때리기 · 3열 응원하기'); } return this.tutLearn('globe'); }
+      if (t.wait === 'globe') { t.learned.push('globe'); const bi = s.bench.findIndex((x) => x === u); if (bi >= 0) { const b = BENCH(bi); return ask('place', '✋ 끌어서 빈 자리에', b.x - 45, b.y - 40, '1열 막기 · 2열 때리기 · 3열 응원하기'); } return this.tutLearn('globe'); }
       if ((t.wait === 'globe2' && t.evolveSp !== u.speciesId) ||
           (t.wait === 'globe3' && t.chimera?.b !== u.speciesId)) {
         s.tutSure = false;
@@ -1870,8 +1870,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.meal.setVisible(!!want).setScale(this.pickFood && want ? 1.25 + 0.08 * Math.sin(this.time.now / 150) : 1).setColor(this.pickFood ? '#ffe066' : '#ffc9a0'); }
       { const want = rgUi ? (() => { const p = statLine(u, this.D); return `❤${Math.round(u.hp)}\n⚔${p.atk}${u.trained ? `\n🔨${u.trained}` : ''}${canReviveSkill(u) ? '\n✚부활' : ''}`; })() : ''; if (v.stat.text !== want) v.stat.setText(want); }
       { const tc = (s.tLevel ?? 2) > 0 ? tacticOf(u, gcfg(this.D)) : null; const ic = tc && !['hold', 'help', 'front'].includes(tc) ? TACTIC_LABEL[tc].split(' ')[0] : ''; if (v.tac.text !== ic) v.tac.setText(ic); }
-      // 두 줄 대기석은 이름과 먹이를 한 줄로 묶는다.
-      { const compact = !!at.bench && benchN > BENCH_ONE; v.stat.setVisible(!compact); if (compact) { v.meal.setVisible(false); v.name?.setVisible(false); if (v.pref) v.pref.setAlpha(0); } }
+      v.stat.setVisible(!at.bench || benchN<=BENCH_ONE);
       // 쓰러짐(2026-11-27 "넘어지는 모션은?"): 바로 흐려지지 않고 털썩 쓰러지는 동작을 1초 보여 준 뒤 흐려짐
       if (u.down && v.downAt == null) { v.downAt = this.time.now; if (s.phase === 'fight') { this.fx.burst?.('puff', v.c.x, v.c.y + 34, 4, 0xc9b48a); this.say(v.c.x, v.c.y - 110, '털썩!', 0xff8a7a, { size: 16, hold: 420, pri: 0 }); } }
       if (!u.down) v.downAt = null;
@@ -1882,15 +1881,22 @@ export default class GauntletScene extends Phaser.Scene {
         const st = s.phase === 'fight' ? u.stance : null, col = STANCE_COL[st] ?? 0xffffff;
         v.aura.setStrokeStyle(3, col, st ? 0.9 : 0).setFillStyle(col, st ? 0.18 + 0.08 * Math.sin(this.time.now / 160) : 0);
         v.pref.setText(rgUi ? `${STANCE_NAME[u.prefStance] ?? '자동'}` : st ? STANCE_NAME[st] : '');
-        const want = `${u.companion ? '🤝' : ''}${hybridIcons(s, u.uid) ?? STYLE_ICON[styleOf(u)] ?? ''}${hitIcons(u, this.D)} ${u.stats.name}`;   // 영물·키메라는 두 역할 아이콘
-        if (at.bench && benchN > BENCH_ONE && rgUi) {
-          const compact = u.stats.name+' '+v.meal.text;
-          if (v.name.text !== compact) v.name.setText(compact);
-          v.name.setVisible(true).setY(56).setScale(Math.min(1.45, 174/v.name.width));
-        } else {
-          if (v.name.text !== want) v.name.setText(want);
-          v.name.setScale(1);
-        }
+      }
+      // 자세를 바꿀 수 없는 어린 동물도 대기석에서는 이름과 먹이 수치를 보여 준다.
+      if (at.bench && rgUi) {
+        const short=u.stats.name.replace(/^(어린|성장기|성체) /,'');
+        const count=v.meal.text.split(' → ')[0].replace('🍖 ','🍖');
+        const label=count ? short+' '+count : short;
+        if (v.name.text!==label) v.name.setText(label);
+        const width=benchN<=BENCH_ONE ? 100 : Math.min(100,416/(Math.ceil(benchN/2)-1)-4);
+        v.name.setVisible(true).setY(benchN<=BENCH_ONE ? 77 : 57)
+          .setScale(Math.min(1.45,width/v.name.width)/at.s);
+        v.meal.setVisible(false);
+        v.pref?.setAlpha(0);
+      } else {
+        const want = `${u.legend ? '⭐' : ''}${u.companion ? '🤝' : ''}${hybridIcons(s, u.uid) ?? STYLE_ICON[styleOf(u)] ?? ''}${hitIcons(u, this.D)} ${u.stats.name}`;
+        if (v.name.text !== want) v.name.setText(want);
+        v.name.setScale(1);
       }
       if (v.rig) {
         const r = v.rig.inst, m = r.motion;

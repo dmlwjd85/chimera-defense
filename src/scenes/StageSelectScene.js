@@ -1,14 +1,13 @@
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { showShop } from './shopUi.js';
 import { button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { stageUnlocked, starsOf, totalStars, nextUnlock, gateText, unlockedAnimals, unlockGauge, writeSave } from '../logic/meta.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { soulGaps, soulSig } from '../logic/soul.js';
 import { DAILY_RULES, dailyOf, endlessStages } from '../logic/gauntlet.js';
-import { VIEW, talentsView, shopView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
+import { VIEW, talentsView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
 import { sfx, unlockAudio } from './sfx.js';
 import { startStage } from './StoryScene.js';
@@ -106,9 +105,10 @@ export default class StageSelectScene extends Phaser.Scene {
       button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
     button(this, 201, 74, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
-    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
+    button(this, 340, 672, 210, 46, '◆ 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
     button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
     { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+    if (d?.challenges) this.showChallenges();
   }
 
   /** 지금 장의 스테이지 칸만 다시 그림(장을 넘길 때마다) */

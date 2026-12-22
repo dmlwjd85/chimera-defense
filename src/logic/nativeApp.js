@@ -3,7 +3,7 @@
 
 /** 스토어 앱 안에서 돌고 있는지. Capacitor가 웹뷰에 window.Capacitor를 넣어 준다(웹에는 없음). */
 export function isNativeApp(w = globalThis.window) {
-  try { return !!w?.Capacitor?.isNativePlatform?.(); } catch { return false; }
+  try { return import.meta.env?.MODE === 'android' || !!w?.Capacitor?.isNativePlatform?.(); } catch { return false; }
 }
 
 /** 뒤로 단추로 나가지 않는 화면(로딩·오프닝은 끝까지 보게 둠) */

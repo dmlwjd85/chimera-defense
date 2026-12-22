@@ -51,7 +51,11 @@ const BALANCE = {
 };
 const balanceOf = data => data.config.gauntlet?.balance ?? BALANCE;
 export const balanceDefaults = () => structuredClone(BALANCE);
+// 한 번의 동기 전투 갱신 중에는 같은 설정을 사용한다. 매 유닛·타격마다
+// 큰 기본 설정을 새로 만들지 않고, 다음 갱신에서는 변경된 설정을 다시 읽는다.
+let tickingData, tickingConfig;
 export function gcfg(data) {
+  if (data === tickingData && tickingConfig) return tickingConfig;
   return {
     encounters: 12, startUnits: 3, squadMin: 2, squadMax: 6, timeLimit: 60, healPct: 30, restBackPct: 50, life: 5,
     stagger: 0.15, enemyHp: 20, enemyAtk: 1.5, bossHp: 4, bossAtk: 1, growth: 0.05, atkGrowth: 0.04, squash: 0.55, summonCap: 2, bossBase: 6000, bossTune: { boss_bone: { hp: 0.45, atk: 0.55 } }, minionHp: 0.5, summonerHp: 0.7, bossSquad: 3, healMult: 0.3, hardHp: 1, lossRevive: 80, mvpGrow: true, stageHpPow: 0.5, stageAtkPow: 0.4, zeroAttack: 4, zeroInterval: 1.3,
@@ -590,6 +594,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   if (!stage) throw new Error('createGauntlet: unknown stage ' + stageId);
   const cfg = data.config, g = gcfg(data);
   const state = {
+    trainingPct: opts.daily || opts.endless || opts.duel || opts.lesson || stageId === 'arena' ? 0 : Math.max(0, Math.min(40, opts.trainingPct || 0)),
     mode: 'gauntlet', stage, rng: makeRng(seed), hard: !!opts.hard || !!opts.tier, tier: opts.tier ?? null, godWeek: opts.tier === 'god' ? weekKey(Date.now()) : null, godRule: opts.daily ? opts.daily.rule : opts.tier === 'god' ? opts.godRule ?? godRuleOf(Date.now()) : null, special: opts.endless ? 'endless' : opts.daily ? 'daily' : null, endless: !!opts.endless, daily: opts.daily ? { ...opts.daily } : null, phase: 'fight', result: null,
     enc: 0, encTime: 0, time: 0, actGap: 0, life: opts.hard ? 1 : g.life, field: [], bench: Array(cfg.benchSize + (opts.benchBonus ?? 0)).fill(null),
     seats: Array(SEATS).fill(null), enemies: [], eSeats: Array(SEATS).fill(null), nextUid: 1, nextEid: 1, events: [], log: [],
@@ -818,7 +823,7 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   const healthScale = def.boss ? (opening ? balance.openingBossHp : balance.bossHp) : (opening ? balance.openingHp : balance.enemyHp);
   // 난이도 올림(2026-12-17 사용자 "전체적으로 어렵게 … 머리 쓰면서 깨는 맛"): difficulty.enemyHp·enemyAttack을 올리되
   //  보스는 bossHp·bossAttack배만(봇이 보스의 막기 타이밍을 못 맞춰 잴 수 없어 덜 올림), 첫 스테이지 보통 난이도는 firstStage배(처음 하는 사람의 첫 판은 그대로)
-  const DF = data.config.difficulty ?? {}, ease = opening && !state.hard ? DF.firstStage : null;
+  const DF = data.config.difficulty ?? {}, ease = state.hard || state.special || state.duel ? null : opening ? DF.firstStage : DF.earlyNormal?.[state.stage.id];
   const dHp = (def.boss ? DF.bossHp ?? 1 : 1) * (ease?.hp ?? 1), dAtk = (def.boss ? DF.bossAttack ?? 1 : 1) * (ease?.attack ?? 1);
   e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * dHp * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
   const atk0 = def.attack || g.zeroAttack;
@@ -853,6 +858,11 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   if (state.hard && !def.boss && state.rng() < g.eliteChance * (state.tier ? 2 : 1)) {
     e.elite = ['shield', 'rage', 'regen', 'thorns'][Math.floor(state.rng() * 4)];
     e.hp = e.maxHp = Math.round(e.maxHp * g.eliteHp);
+  }
+  if (state.trainingPct && !def.raw && !state.duel && !state.special) {
+    const k = 1 - state.trainingPct / 100;
+    e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * k));
+    e.attack = Math.max(1, Math.round(e.attack * k));
   }
   state.eSeats[seat] = e.eid;
   e.tempo = g.tempo ?? 1;
@@ -940,8 +950,16 @@ const eInterval = (e) => e.interval * (e.tempo ?? 1) * (e.slowLeft > 0 ? 1 / Mat
 export function tickGauntlet(state, data, dt) {
   if (state.phase !== 'fight') return;
   const g = gcfg(data);
-  const max = 0.05;
-  for (let left = dt; left > 1e-9 && state.phase === 'fight'; left -= max) sub(state, data, Math.min(max, left), g);
+  const prevData = tickingData, prevConfig = tickingConfig;
+  tickingData = data;
+  tickingConfig = g;
+  try {
+    const max = 0.05;
+    for (let left = dt; left > 1e-9 && state.phase === 'fight'; left -= max) sub(state, data, Math.min(max, left), g);
+  } finally {
+    tickingData = prevData;
+    tickingConfig = prevConfig;
+  }
 }
 
 // A rescue is earned by taking an actual hit. One enemy keeps its next
@@ -1891,7 +1909,13 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
     if (src) { chargeUltG(src, data, 'kill', 1); if (src.soul) src.soulKills = (src.soulKills ?? 0) + 1; }
     // 반짝이 줍기·곳간 채우기: 그 동물이 쓰러뜨리면 금화
     { const gb = who && who.uid != null && who.stats ? findEffect(who, 'goldBonus') : null; if (gb && !state.duel) { state.gold += gb.amount; state.events.push({ type: 'sig', uid: who.uid, name: `💰 +${gb.amount}`, kind: 'gold' }); } }
-    if (e.boss) state.bossKilled = true;
+    if (e.boss && !e.miniboss && e.id === state.stage.boss && state.plan?.[state.enc]?.boss &&
+        state.lastBossEncounter !== state.enc) {
+      // 한 교전에서 부활하거나 같은 보스에 재도전해도 토벌은 한 번만 센다.
+      state.lastBossEncounter = state.enc;
+      state.bossKilled = true;
+      state.bossCount = (state.bossCount ?? 0) + 1;
+    }
     state.events.push({ type: 'kill', eid: e.eid, boss: e.boss, by: src?.uid ?? null });
   } else if (quiet && a > 0.5 && state.rng() < 0.15) state.events.push({ type: 'dot', eid: e.eid, dmg: a });
   if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
@@ -2571,6 +2595,13 @@ export function lossWhy(state, data) {
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
   if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
+  const boss = spec?.boss && state.enemies.find(e => e.id === state.stage?.boss && aliveE(e));
+  if (boss && state.ward?.left > 0) return W('boss',
+    boss.name + '의 결계가 ' + state.ward.left + '겹 남았어요',
+    '일찍 합성해 두 번 출전시키면 결계가 한 겹으로 줄어요. 보스를 눌러 집중 공격하세요.');
+  if (boss && state.enemies.some(e => e.minion) && data.enemyById[boss.id]?.pattern?.type === 'summon')
+    return W('boss', boss.name + '의 졸개 소환  ·  보스 체력 ' + Math.ceil(boss.hp * 100 / boss.maxHp) + '% 남음',
+      '보스를 눌러 집중 공격하고 졸개가 모이면 광역 마법을 쓰세요.');
   if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
     const want = counterOf(state.form.e, fc.beats), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = fc.how?.[want];

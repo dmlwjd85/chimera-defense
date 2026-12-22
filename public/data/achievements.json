@@ -1,5 +1,5 @@
 {
- "note": "업적 100개(2026-12-09 사용자 \"업적 100개로 늘리고 안내까지\"). metric: src/logic/achievements.js. flag = 판 중에 직접 줌(meta.settleRun)",
+ "note": "업적 조건과 표시는 src/logic/achievements.js에서 함께 관리합니다.",
  "groups": {
   "first": "🌱 처음",
   "stage": "🏳️ 스테이지",
@@ -61,10 +61,10 @@
    "id": "allRecipes",
    "group": "first",
    "icon": "📜",
-   "name": "레시피 7개 모두 발견",
-   "desc": "처음 동물로 만들 수 있는 키메라를 모두 찾아보세요",
-   "metric": "flag",
-   "target": 1
+   "name": "시작 동물의 일곱 조합",
+   "desc": "처음 만난 동물 6종으로 같은 분류의 키메라 7종을 완성하세요",
+   "metric": "starterRecipes",
+   "target": 7
   },
   {
    "id": "clear_forest-1",
@@ -175,6 +175,15 @@
    "target": 1
   },
   {
+   "id": "clear_stage-13",
+   "group": "stage",
+   "icon": "🏳️",
+   "name": "갈라지는 심장 정복",
+   "desc": "13 · 갈라지는 심장을 클리어하세요",
+   "metric": "clear:stage-13",
+   "target": 1
+  },
+  {
    "id": "hard_1",
    "group": "tier",
    "icon": "🔥",
@@ -205,10 +214,19 @@
    "id": "hard_12",
    "group": "tier",
    "icon": "🔥",
-   "name": "하드 완전 정복",
+   "name": "하드 열두 곳",
    "desc": "하드 난이도로 스테이지 12곳을 깨세요",
    "metric": "tier:hard",
    "target": 12
+  },
+  {
+   "id": "hard_13",
+   "group": "tier",
+   "icon": "🔥",
+   "name": "하드 전장 정복",
+   "desc": "하드 난이도에서 13곳을 모두 클리어하세요",
+   "metric": "tier:hard",
+   "target": 13
   },
   {
    "id": "hardcore_1",
@@ -241,10 +259,19 @@
    "id": "hardcore_12",
    "group": "tier",
    "icon": "💀",
-   "name": "하드코어 완전 정복",
+   "name": "하드코어 열두 곳",
    "desc": "하드코어 난이도로 스테이지 12곳을 깨세요",
    "metric": "tier:hardcore",
    "target": 12
+  },
+  {
+   "id": "hardcore_13",
+   "group": "tier",
+   "icon": "💀",
+   "name": "하드코어 전장 정복",
+   "desc": "하드코어 난이도에서 13곳을 모두 클리어하세요",
+   "metric": "tier:hardcore",
+   "target": 13
   },
   {
    "id": "god_1",
@@ -277,10 +304,19 @@
    "id": "god_12",
    "group": "tier",
    "icon": "⚡",
-   "name": "신계 완전 정복",
+   "name": "신계 열두 곳",
    "desc": "신계 난이도로 스테이지 12곳을 깨세요",
    "metric": "tier:god",
    "target": 12
+  },
+  {
+   "id": "god_13",
+   "group": "tier",
+   "icon": "⚡",
+   "name": "신계 전장 정복",
+   "desc": "신계 난이도에서 13곳을 모두 클리어하세요",
+   "metric": "tier:god",
+   "target": 13
   },
   {
    "id": "stars_5",
@@ -322,7 +358,7 @@
    "id": "stars_36",
    "group": "star",
    "icon": "⭐",
-   "name": "모든 별",
+   "name": "별 서른여섯",
    "desc": "스테이지 별을 모두 합쳐 36개 모으세요(★클리어 · ★생명 지킴 · ★쓰러진 아군 적게)",
    "metric": "stars",
    "target": 36
@@ -503,7 +539,7 @@
    "group": "codex",
    "icon": "🌈",
    "name": "기적의 키메라 1",
-   "desc": "강(江)이 다른 짝을 합성해 기적의 키메라 1종을 만드세요",
+   "desc": "분류가 다른 짝을 합성해 기적의 키메라 1종을 만드세요",
    "metric": "miracles",
    "target": 1
   },
@@ -512,7 +548,7 @@
    "group": "codex",
    "icon": "🌈",
    "name": "기적의 키메라 5",
-   "desc": "강(江)이 다른 짝을 합성해 기적의 키메라 5종을 만드세요",
+   "desc": "분류가 다른 짝을 합성해 기적의 키메라 5종을 만드세요",
    "metric": "miracles",
    "target": 5
   },
@@ -530,7 +566,7 @@
    "group": "codex",
    "icon": "💥",
    "name": "흑역사 다섯",
-   "desc": "안 맞는 짝을 합성해 실패해 보세요 5번(도감 흑역사 탭)",
+   "desc": "합성에 실패한 서로 다른 동물 짝 5종을 흑역사에 기록하세요",
    "metric": "flops",
    "target": 5
   },

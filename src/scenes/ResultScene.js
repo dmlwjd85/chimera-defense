@@ -1,6 +1,11 @@
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
-import { achName } from '../logic/achievements.js';
+import { showBossCard } from './raidfx.js';
+import { activeCover, FINALE, hasFinale, storeAction, training, TRAIN_MAX, TRAIN_STEP } from '../logic/soulStore.js';
+import { selectedTheme } from '../logic/playThemes.js';
+import { loadThemes, victoryBackdrop } from './PlayThemes.js';
+import { queueArt } from './lazyArt.js';
+import { achName, journeyGoal } from '../logic/achievements.js';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
@@ -20,13 +25,21 @@ import { DONE_BTN } from './doneUi.js';
 export default class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
 
+  preload() {
+    const save = this.registry.get('save');
+    const cover = activeCover(save);
+    if (cover) queueArt(this, [cover.art]);
+    if (selectedTheme(save)) loadThemes(this);
+  }
+
   create(d) {
     this.meterCard = null;   // 지난 결과 화면의 전투 기록 창 표시 지우기
     d = d?.report ? d : { report: { clear: false, essence: 0, lines: [], xp: [], newRecipes: [], newSpecies: [], newFlops: [], achievements: [], hintsMade: [] }, wave: 0, total: 12, life: 0, stageId: 'forest-1' };
     const D = this.D = buildData(this.registry.get('raw'));
     const r = d.report, save = this.registry.get('save'), storage = this.registry.get('storage');
     this.cameras.main.setBackgroundColor('#141a21');
-    if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
+    const themed = r.clear && victoryBackdrop(this, selectedTheme(save) ?? activeCover(save));
+    if (!themed && this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
     const E = r.endless, DY = r.daily;
     helpButton(this, 201, 36, 'result');
     title(this, 640, 70, E ? `♾ ${E.floor}층` : r.clear ? (DY ? '일일 도전 성공!' : '클리어!') : DY ? '일일 도전 실패' : '패배', 56).setColor(E ? '#9fe0ff' : r.clear ? '#7CFC9A' : '#ff6b6b');
@@ -46,6 +59,41 @@ export default class ResultScene extends Phaser.Scene {
       this.add.text(640, wy + 38, `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
     }
 
+    const goal = journeyGoal(save, D);
+    const newly = r.achievements?.length ?? 0;
+    const badge = newly ? '업적 ' + newly + '개  ·  영혼석 +' + (2 * newly) : goal ? '다음 목표' : '모든 업적 달성';
+    const next = goal ? goal.name + '  ' + goal.value + '/' + goal.target : '업적 둘러보기';
+    const track = button(this, 1090, 129, 322, 84, badge + '\n' + next, () =>
+      this.scene.start('Achieve', { tab: goal?.group ?? 'all' }), { size: 19, variant: newly ? 'jade' : 'secondary' });
+    if (track.text.width > 300) track.text.setScale(300 / track.text.width);
+    if (r.clear && hasFinale(save) && r.achievements?.includes('clear_stage-13')) {
+      const equip = button(this, 196, 130, 304, 82, '완주 기념  ·  용이 내린 비\n무료 테마 적용하기', () => {
+        const err = storeAction(save, { type: 'equip', id: FINALE.id }, next => writeSave(storage, next), D);
+        if (err) equip.set('저장 실패 · 다시 시도');
+        else this.scene.restart(d);
+      }, { size: 19, variant: 'jade' });
+      if (activeCover(save) === FINALE) equip.set('용이 내린 비  ·  적용 중').setEnabled(false);
+    }
+    if (!r.clear && !E && !DY) {
+      const stage = D.stageById[d.stageId];
+      if (D.raid?.bosses?.[stage?.boss]) button(this, 381, 38, 188, 48, '보스 공략 보기', () =>
+        showBossCard(this, D, stage), { size: 17, variant: 'secondary' });
+      const t = training(save, D);
+      const status = t.reduction ? '적 체력·공격 −' + t.reduction + '%'
+        : t.level ? '켜면 적 체력·공격 −' + (t.level * 2) + '%' : '교전 ' + (TRAIN_STEP - t.wins % TRAIN_STEP) + '승 뒤 개방';
+      const progress = t.level === TRAIN_MAX ? '최고 단계' : t.level + '단계';
+      if (t.level) {
+        button(this, 154, 201, 214, 50, t.reduction ? '가호 끄기' : '무료 가호 켜기', () => {
+          const error = storeAction(save, { type: 'assist' }, next => writeSave(storage, next), D);
+          if (!error) this.scene.restart(d);
+          else this.add.text(154, 240, error, style(14, '#ffd4bf')).setOrigin(0.5);
+        }, { size: 17, variant: 'secondary' });
+      }
+      if (d.gauntlet) button(this, 1124, 207, 216, 52, '덱 다시 짜기', () =>
+        this.scene.start('Deck', { stageId: d.stageId }), { size: 18, variant: 'jade' });
+      this.add.text(154, 125, '수련의 가호  ·  ' + progress + '\n' + status,
+        style(17, '#acf0d5', { align: 'center', lineSpacing: 6 })).setOrigin(0.5);
+    }
     // 별
     if (r.clear) {
       const st = this.add.text(640, 168, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), style(56, '#ffd84d', { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5).setScale(0.2);
@@ -56,7 +104,7 @@ export default class ResultScene extends Phaser.Scene {
 
     // 받은 것 한 줄
     const ups = (r.xp ?? []).filter((x) => x.after > x.before);
-    const got = [`💠 ${r.essence}`, r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
+    const got = [r.trainingXP && r.xp?.length ? `동물별 수련 경험치 +${r.trainingXP}` : null, r.soulGain ? `영혼석 +${r.soulGain}` : null, r.sealGain ? `신계 인장 +${r.sealGain}` : null, `💠 ${r.essence}`, r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
     const rewards = this.add.text(640, 262, got.join('     '), style(22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
     if (rewards.width>1100) rewards.setScale(1100/rewards.width);
     // 조각이 어디서 나왔는지 한 줄(별자리 나무에 씀)

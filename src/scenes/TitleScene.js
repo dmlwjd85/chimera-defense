@@ -1,5 +1,10 @@
 import { helpButton } from './systemGuideUi.js';
+import { play, android, selectedTheme } from '../logic/playThemes.js';
+import { loadThemes, renderTheme } from './PlayThemes.js';
 import { accountButton, restoreButton } from './accountUi.js';
+import { activeCover } from '../logic/soulStore.js';
+import { coverSparks } from './SoulStoreScene.js';
+import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, badge } from './ui.js';
 import { TYPE, TXT } from './tokens.js';
@@ -20,6 +25,12 @@ const START = { variant: 'primary' };
 export default class TitleScene extends Phaser.Scene {
   constructor() { super('Title'); }
 
+  preload() {
+    loadThemes(this);
+    const equipped = activeCover(this.registry.get('save'));
+    if (equipped) queueArt(this, [equipped.art]);
+  }
+
   create() {
     const save = this.registry.get('save');
     const data = buildData(this.registry.get('raw'));
@@ -28,11 +39,19 @@ export default class TitleScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#141a21');
     // 제목 배경: B7-C2 맞대결 포스터(제목 화면만). 없으면 예전 배경 → 그것도 없으면 도형 배경
     // (bg-title은 해금·결과·도감·스테이지 선택·덱·재능 화면이 흐린 배경으로 계속 씀)
-    const bgKey = ['bg-title-c', 'bg-title'].find((k) => this.textures.exists(k));
-    if (bgKey) this.add.image(640, 360, bgKey).setDisplaySize(1280, 720);
+    const bgKey = [activeCover(save)?.art, 'bg-title-c', 'bg-title'].find((k) => k && this.textures.exists(k));
+    const theme = selectedTheme(save);
+    if (android) {
+      const stop = play.watch(() => {
+        if (this.scene.isActive() && selectedTheme(save) !== theme) this.scene.restart();
+      });
+      this.events.once('shutdown', stop);
+    }
+    if (theme) renderTheme(this, theme, 640, 360, 1440, 720);
+    else if (bgKey) this.add.image(640, 360, bgKey).setDisplaySize(1280, 720);
     else this.drawBackdrop();
     // 불티: 아래에서 올라가며 사라지는 주황·금빛 작은 불씨(예전 분홍·초록 나뭇잎 대신)
-    if (this.textures.exists('fx-spark')) this.add.particles(0, 0, 'fx-spark', { x: { min: 0, max: 1280 }, y: 735, speedY: { min: -110, max: -40 }, speedX: { min: -18, max: 18 }, lifespan: { min: 4000, max: 7000 }, frequency: 110, scale: { start: 0.28, end: 0 }, alpha: { start: 0.95, end: 0 }, tint: [0xffb347, 0xffd36b, 0xff7a1a, 0xffe9a8], blendMode: 'ADD' }).setDepth(3);
+    coverSparks(this, theme || activeCover(save));
     // 제목: 산군 귀와 왕관 사이 틈에 두 줄(불빛 글자 그림). 그림이 없으면 글자로
     if (this.textures.exists('title-logo-c')) this.add.image(591, 122, 'title-logo-c').setDisplaySize(304.5, 244).setDepth(5);
     else { title(this, 591, 64, '키메라', 72).setDepth(5); title(this, 591, 150, '디펜스', 72).setDepth(5); }
@@ -50,8 +69,9 @@ export default class TitleScene extends Phaser.Scene {
     button(this, bx(1), rowB, bw, bh, '도감', () => this.scene.start('Codex'), { size: TYPE.label, depth: 6, ...WOOD });
     button(this, bx(2), rowB, bw, bh, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? TYPE.body : TYPE.label, depth: 6, ...WOOD });
     // 무릉도원(2026-11-27): 도감 동물이 거니는 동산 — 위 줄 오른쪽(아래 줄 이야기~강화 너비와 같게)
-    const gw = bw * 3 + MENU.gap * 2;
-    button(this, bx(0) - bw / 2 + gw / 2, rowA, gw, 40, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.label, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
+    const gw = bw * 1.5 + MENU.gap / 2;
+    button(this, bx(2) + bw / 2 - gw / 2, rowA, gw, 44, '◆ 통합 상점', () => this.scene.start('SoulStore'), { size: TYPE.label, depth: 6, variant: 'secondary' });
+    button(this, bx(0) - bw / 2 + gw / 2, rowA, gw, 44, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.label, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼
     const inst = button(this, X0 + sw / 2, MENU.y - 28, sw, 40, '📲 앱으로 설치', async () => {
       const p = window.__installPrompt; if (!p) return;
@@ -66,7 +86,7 @@ export default class TitleScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.game.events.off('installable', onAble); this.game.events.off('installed', onDone); });
     // 에센스·업적: 메뉴 뒷판 위 줄 왼쪽(시작 단추 너비 칸)
     this.add.text(X0 + sw / 2, rowA - 10, `✨ 에센스 ${save.essence}`, style(TYPE.body, TXT.gold)).setOrigin(0.5).setDepth(7);
-    // 업적 100개(2026-12-09): 누르면 업적·안내 화면
+    // 업적: 누르면 업적·안내 화면
     { const total = this.registry.get('raw')?.achievements?.list?.length ?? 100;
       const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });
       at.on('pointerup', () => this.scene.start('Achieve')); }

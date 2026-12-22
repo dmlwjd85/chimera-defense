@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "node tools/pack-art.mjs && vite build && node tools/sw-precache.mjs",
     "build:app": "node tools/pack-art.mjs && vite build --mode app && node tools/app-trim.mjs",
+    "android:play": "bash android-play/build.sh",
     "android:sync": "npm run build:app && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:aab": "npm run android:sync && cd android && ./gradlew bundleRelease",

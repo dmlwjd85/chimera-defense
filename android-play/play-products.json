@@ -1,0 +1,15 @@
+{
+  "packageName": "com.jjaem.chimeradefense",
+  "versionCode": 5,
+  "products": [
+    {
+      "productId": "chimera.boss.themes.v1",
+      "name": "보스 대결 테마 3종",
+      "description": "굶주린 왕, 용암의 거신, 심연의 지배자와 맞서는 영웅들의 첫 화면과 승리 화면 테마 3종을 소장하세요. 전투 능력에는 영향을 주지 않습니다.",
+      "type": "inapp",
+      "consumable": false,
+      "purchaseOption": "buy",
+      "suggestedPriceKRW": 2900
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import { isNativeApp, backAction } from '../logic/nativeApp.js';
 import { isLoginOverlayOpen, closeLoginOverlay } from '../scenes/loginOverlay.js';
 
 export async function initNativeShell(game) {
-  if (!isNativeApp()) return;
+  if (!isNativeApp() || import.meta.env.MODE === 'android') return;
   const [{ App }, { SystemBars }] = await Promise.all([import('@capacitor/app'), import('@capacitor/core')]);
 
   const home = () => { const h = game.scene.getScene('HomeOverlay'); return h?.sys?.isActive() ? h : null; };

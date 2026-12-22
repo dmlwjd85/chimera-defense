@@ -101,8 +101,11 @@ export default class StoryScene extends Phaser.Scene {
 
   /** 한 장의 무대: 분위기(어둡기) · 사연 동물 · 보스 자리와 몸짓을 장 종류에 맞게 */
   stage(pg) {
+    // 승천을 묘사하는 두 문장이 이어질 때 같은 삽화를 유지한다.
+    if (this.d.stageId === 'stage-13' && pg.part === 'outro' && pg.n === 2 &&
+        this.textures.exists('story-stage-13-outro-1') && !this.textures.exists('story-stage-13-outro-2')) return;
     this.clearCast();
-    // 그림 한 장이 있으면(제미나이로 그린 장면: story-<스테이지>-<intro|outro>-<번호>) 그 그림을 꽉 차게, 없으면 도트 무대
+    // 그림 한 장이 있으면( story-<스테이지>-<intro|outro>-<번호>) 그 그림을 꽉 차게, 없으면 도트 무대
     const art = `story-${this.d.stageId}-${pg.part}-${pg.n}`;
     if (this.textures.exists(art)) {
       const im = this.add.image(640, 360, art).setDisplaySize(1280, 720).setDepth(8).setAlpha(0);

@@ -488,7 +488,7 @@ export function parryWindow(data, now, len) {
  *  막기 구간이 꺼져 있거나 opts.bot(시험·밸런스 로봇) 이면 예전 방식: 톡마다 끊기 +1. */
 export function raidTap(state, data, opts = {}) {
   if (state.phase !== 'fight') return { ok: false, reason: 'noFight' };
-  const e = state.enemies.find((x) => alive(x) && x.raid?.cast && x.raid.cast.need != null);
+  const e = state.enemies.find((x) => (opts.eid == null || x.eid === opts.eid) && alive(x) && x.raid?.cast && x.raid.cast.need != null);
   if (!e) return { ok: false, reason: 'noCast' };
   const max = 8 + (eco(state, data, 'cheerTaps') ?? 0);
   if ((state.cheers ?? 0) >= max) return { ok: false, reason: 'noCheers' };

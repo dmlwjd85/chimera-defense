@@ -119,3 +119,16 @@ export function tintToward(color, mix) {
 
 /** 색이 초록 계열인가(회복·유리 표시 고리를 흐리게 하려고) */
 export const isGreen = (c) => { if (typeof c !== 'number') return false; const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return g > 150 && g > r + 25 && g > b + 25; };
+
+// 체력 바의 화면 좌표만 옮긴다. 경계에서 두 높이를 매 프레임 오가지 않게 여유를 둔다.
+export function clearBarLane(base, neighbours, previous = 0) {
+  const free = (offset, gap) => base+offset<=599 && base+offset>=110 &&
+    neighbours.every(other=>Math.abs(base+offset-other.y)>=gap);
+  if (free(0, previous ? 24 : 19)) return 0;
+  if (previous && free(previous,19)) return previous;
+  for (let i=1; i<=24; i++) {
+    if (free(i*21,19)) return i*21;
+    if (free(-i*21,19)) return -i*21;
+  }
+  return 0;
+}

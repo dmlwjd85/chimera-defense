@@ -21,3 +21,11 @@ dist-app/
 *.jks
 *.keystore
 keystore.properties
+
+/android-play/.gradle/
+/android-play/build/
+/android-play/out/
+/android-play/local.properties
+
+/node_modules
+*.p12

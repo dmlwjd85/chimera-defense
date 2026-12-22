@@ -65,6 +65,10 @@ export function roleUlt(state, data, u, id, K) {
   if (!S || S.kind === 'roar') return null;
   const es = state.enemies.filter((e) => K.aliveE(e) && !isAway(e)), us = K.fighters(state);
   const out = { done: true, hits: [], fx: { kind: S.kind, uid: u.uid, species: id, role: S.role }, name: S.name, desc: S.desc };
+  if (S.kind === 'taunt' && u.stats?.name) {
+    out.desc = u.stats.name + ' · ' + S.taunt + '초 도발 + 보호막' +
+      (S.healWeak ? ' · 약한 동료 체력 ' + S.healWeak + '% 회복' : ' · 아군 피해 ' + S.teamTaken + '% (' + S.teamDur + '초)');
+  }
   const tgt = es.includes(K.target) ? K.target : es[0];
   const bosses = es.filter((e) => e.boss);
   switch (S.kind) {

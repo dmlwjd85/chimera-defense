@@ -1,14 +1,13 @@
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { showShop } from './shopUi.js';
 import { button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { stageUnlocked, starsOf, totalStars, nextUnlock, gateText, unlockedAnimals, unlockGauge, writeSave } from '../logic/meta.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { soulGaps, soulSig } from '../logic/soul.js';
 import { DAILY_RULES, dailyOf, endlessStages } from '../logic/gauntlet.js';
-import { VIEW, talentsView, shopView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
+import { VIEW, talentsView, dailyChallengeAttention, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
 import { sfx, unlockAudio } from './sfx.js';
 import { startStage } from './StoryScene.js';
@@ -106,9 +105,10 @@ export default class StageSelectScene extends Phaser.Scene {
       button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
     button(this, 201, 74, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
-    { const sv = shopView(save); button(this, 340, 672, 210, 46, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })), { ...(sv === VIEW.DONE ? DONE_BTN : { variant: 'secondary' }), size: 16, tip: '남은 금화로 다음 스테이지 준비물 사기' }); }
+    button(this, 340, 672, 210, 46, '◆ 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
     button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
     { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+    if (d?.challenges) this.showChallenges();
   }
 
   /** 지금 장의 스테이지 칸만 다시 그림(장을 넘길 때마다) */
@@ -218,7 +218,7 @@ export default class StageSelectScene extends Phaser.Scene {
     this.picked = c.st?.id ?? null;
     this.goBtn?.destroy(); this.goBtn = null; this.storyBtn?.destroy(); this.storyBtn = null;
     const add = (o) => { this.detail.add(o); return o; };
-    const x = 60, y = 504;
+    const x = 60, y = 498;
     const info = c.st ?? c.road;
     const clim = cfg.climates?.[info.climate];
     const elem = (ids) => ids.map((e) => cfg.elements.defs[e]?.icon ?? '').join('');
@@ -235,7 +235,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const hz = cfg.gauntlet?.hazards?.[st.id];
     add(this.add.text(x, y + 84, `땅: ${st.zones.map((z) => ZONE_NAME[z]).join(' → ')}    적 체력 ×${st.mult}${kinds.length ? `    조심: ${kinds.join('·')}` : ''}${hz ? `    지형: ${hz.icon} ${hz.name}` : ''}`, style(13, '#aabbcc')));
     const gaps = save.soulPet ? soulGaps(data, save.soulPet, st).map((g) => g.text) : [];
-    add(this.add.text(x, y + 104, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e')));
+    add(this.add.text(x, y + 99, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e')));
     const carry = save.carry?.[st.id];
     const mid = 760;
     add(this.add.text(mid, y + 4, `${stars(starsOf(rec))}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 })));
@@ -251,7 +251,7 @@ export default class StageSelectScene extends Phaser.Scene {
       const line = [...home.map((id) => `${found.includes(id) ? data.relicById[id]?.icon ?? '✨' : '❔'}${(gc.relicHard ?? []).includes(id) ? '(하드)' : ''}`)];
       if (home.length) add(this.add.text(mid, y + 86, `🎁 이 스테이지 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}  ${line.join(' ')}${hard.length ? '' : ''}`, style(13, '#ffd84d'))); }
     const sp = (cfg.spells?.list ?? []).find((s) => s.stage === st.id);
-    if (sp) add(this.add.text(mid, y + 106, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
+    if (sp) add(this.add.text(mid, y + 99, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
     if (false && i > 0 && open) add(this.add.text(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa')));
     this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, variant: open ? 'primary' : 'off' });
     this.goBtn.setEnabled(open);

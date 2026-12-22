@@ -482,7 +482,7 @@ export class BattleMotion {
     // Parallax stays behind the actors. The playing field and input camera
     // never move, even when the player taps a unit during the impact.
     if(sc.fieldBackdrop?.scene){
-      const k=1+.054*this.zoom;
+      const k=1+Math.max(.054*this.zoom,sc.finale?.done?0:(sc.finale?.backdropZoom??0));
       sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);

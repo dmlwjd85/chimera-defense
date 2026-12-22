@@ -260,14 +260,16 @@ export class TeamPlay {
       }
       const color=mark.color;
       let x=v.c.x,y=v.c.y-86*v.c.scaleY;
-      for(let j=0;j<4;j++){
+      const head=y;
+      for(let j=0;j<10;j++){
         const conflict=occupied.find(r=>Math.abs(x-r.x)<r.w/2+29&&Math.abs(y-r.y)<r.h+18);
         if(!conflict)break;
-        x=conflict.x+(x<conflict.x?-1:1)*(conflict.w/2+31);
+        if(j<2 && conflict.y-conflict.h-19>85) y=conflict.y-conflict.h-19;
+        else x=bound(conflict.x+(v.c.x>640?-1:1)*(conflict.w/2+31),40,1240);
       }
       x=bound(x,40,1240);y=Math.max(85,y);
       occupied.push({x,y,w:54,h:15});
-      if(Math.abs(x-v.c.x)>8)ink.lineStyle(2,color,.85).lineBetween(x,y+12,v.c.x,y+24);
+      if(Math.abs(x-v.c.x)>8 || Math.abs(y-head)>8)ink.lineStyle(2,color,.7).lineBetween(x,y+12,v.c.x,head+24);
       ink.fillStyle(0x091427,.96).fillRoundedRect(x-27,y-15,54,30,14);
       ink.lineStyle(2,color).strokeRoundedRect(x-27,y-15,54,30,14);
       if(color===red||color===gold)ink.strokeCircle(x-14,y,5);

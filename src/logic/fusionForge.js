@@ -20,6 +20,10 @@ export function strikeWard(s,u) {
   if(!s.ward?.left || !deployed(u))return;
   const w=s.ward;
   w.left--;
+  if (w.left === 0 && s.bossReview && s.bossReview.eid === w.eid && s.bossReview.firstBreak == null) {
+    s.bossReview.firstBreak = s.encTime;
+    s.bossReview.breaker = u.stats.name;
+  }
   s.events.push({type:'wardHit',uid:u.uid,eid:w.eid,left:w.left});
 }
 export function trainFusions(s) {

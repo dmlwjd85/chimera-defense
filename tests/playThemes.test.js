@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { SKU, createPlay, selectedTheme, applyTheme, THEMES } from '../src/logic/playThemes.js';
+import { wallet, storeAction } from '../src/logic/soulStore.js';
+import { defaultSave } from '../src/logic/meta.js';
+
+test('Google Play 가격, 미등록·대기·취소, 중복 결제 방지, 구매 복원', () => {
+  const messages = [], bridge = { postMessage: m => messages.push(m) };
+  const p = createPlay(bridge);
+  const receive = data => bridge.onmessage({ data: JSON.stringify({ id: SKU, owned: false, ...data }) });
+  assert.deepEqual(messages, ['listen']);
+  receive({ id: 'unexpected', owned: true });
+  assert.equal(p.state().owned, false);
+  receive({ status: 'unlisted', canBuy: true });
+  p.buy();
+  assert.equal(messages.length, 1);
+  const offer = { price: '₩2,900', status: 'ready', canBuy: true };
+  receive(offer);
+  p.buy(); p.buy();
+  assert.equal(p.state().canBuy, false);
+  assert.equal(messages.length, 2);
+  receive({ ...offer, status: 'cancelled' });
+  assert.equal(p.state().canBuy, true);
+  receive({ ...offer, pending: true, status: 'pending' });
+  p.buy();
+  assert.equal(messages.length, 2);
+  p.refresh();
+  assert.equal(messages.at(-1), 'refresh');
+  receive({ owned: true, status: 'owned' });
+  assert.equal(p.state().owned, true);
+  assert.equal(p.state().canBuy, false);
+});
+test('테마 권한은 게임 세이브와 분리하고 환불·저장 실패 때 지급하지 않는다', () => {
+  const save = defaultSave(), old = wallet(save);
+  const id = THEMES[0].id;
+  assert.equal(applyTheme(save, id, () => true, false), false);
+  assert.equal(applyTheme(save, id, () => false, true), false);
+  assert.equal(selectedTheme(save, true), undefined);
+  assert.equal(applyTheme(save, id, () => true, true), true);
+  assert.equal(selectedTheme(save, true).id, id);
+  assert.equal(selectedTheme(save, false), undefined);
+  assert.deepEqual(wallet(save), old);
+  assert.equal(storeAction(save, { type: 'default' }, () => true), null);
+  assert.equal(selectedTheme(save, true), undefined);
+  assert.equal(createPlay(null).state().canBuy, false);
+});

@@ -2,7 +2,8 @@ import { spellsUnlocked } from './spells.js';
 import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
 import { migrateChimeraGrades, settleChimeraGrades } from './chimeraGrade.js';
 import { deckOf } from './soul.js';
-import { addRunStats, checkAchievements } from './achievements.js';
+import { creditClear, wallet, training } from './soulStore.js';
+import { addRunStats, checkAchievements, flawlessBoss, flagDone } from './achievements.js';
 // Outside-the-run progress (plan ch.10): essence, unlocks, species levels, codex, hints, achievements, local save.
 export const SAVE_KEY = 'chimera-defense-save-v1';
 
@@ -32,7 +33,7 @@ const hasProgress = (p) => p.stars > 0 || p.cleared > 0 || p.essence > 0;
 // A player may have a sixth-encounter snapshot, a team or discoveries
 // before clearing a single stage or earning any essence.
 export function hasSaveData(s) {
-  return !!s && (hasProgress(saveProgress(s)) || !!s.runSave || !!s.stats?.runs ||
+  return !!s && (hasProgress(saveProgress(s)) || !!s.runSave || !!s.soulStore || !!s.stats?.runs ||
     !!s.achievements?.length || !!s.deck?.length || !!s.unlockedAnimals?.length ||
     !!s.unlockGauge?.level || !!s.unlockGauge?.pts || !!s.pouch || !!s.shards ||
     !!s.talents?.length || Object.keys(s.speciesXp??{}).length>0 ||
@@ -367,9 +368,11 @@ export function xpSpecies(state) {
 
 /**
  * Apply a finished run to the save. Returns a report for the result screen.
- * Losing gives essence for cleared waves only, no xp.
+ * A ranked campaign loss after at least two victories gives partial training XP.
  */
 export function settleRun(save, state, data) {
+  const before = wallet(save);
+  const won = training(save, data).wins;
   const cfg = data.config, ec = cfg.essence;
   // Migrate star-based saves before this run can add any new stars.
   unlockedAnimals(save,data);
@@ -400,12 +403,15 @@ export function settleRun(save, state, data) {
 
   // xp
   const xp = [];
-  if (clear) {
+  const trainingXP = !clear && !special && !state.duel && !state.lesson && !state.quit && !state.tutorial && state.mode === 'gauntlet'
+    && state.result === 'lose' && state.life === 0 && state.wins >= 2
+    ? Math.min(18, 2 * state.wins) : 0;
+  if (clear || trainingXP) {
     const idx = data.stages.findIndex((s) => s.id === stageId);
     const base = cfg.speciesLevel.stageXp[Math.max(0, idx)] ?? cfg.speciesLevel.stageXp.at(-1);
     for (const [id, spirit] of xpSpecies(state)) {
       const before = levelInfo(save.speciesXp[id] ?? 0, cfg).level;
-      const gain = Math.round(base * (spirit ? 1 + cfg.speciesLevel.spiritBonus / 100 : 1));
+      const gain = trainingXP || Math.round(base * (spirit ? 1 + cfg.speciesLevel.spiritBonus / 100 : 1));
       save.speciesXp[id] = (save.speciesXp[id] ?? 0) + gain;
       const after = levelInfo(save.speciesXp[id], cfg).level;
       xp.push({ id, gain, before, after });
@@ -443,9 +449,8 @@ export function settleRun(save, state, data) {
   if (state.summonCount > 0) give('firstSummon');
   if (state.madeSpirit) give('firstSpirit');
   if (save.codex.recipes.length > 0) give('firstChimera');
-  const demoRecipes = data.recipes.filter((r) => r.parts.every((p) => data.unitById[p])).map((r) => r.id);
-  if (demoRecipes.every((r) => save.codex.recipes.includes(r))) give('allRecipes');
-  if (clear && state.bossKilled && state.life >= cfg.life) give('flawlessBoss');
+  if (flagDone(save, data, 'allRecipes')) give('allRecipes');
+  if (flawlessBoss(state)) give('flawlessBoss');
 
   const starsBefore = totalStars(save);
   const goals = starGoals(state, data), stars = starsFor(state, data);
@@ -459,7 +464,7 @@ export function settleRun(save, state, data) {
   const starsAfter = totalStars(save);
   const joined = [];   // 별 해금은 해금 게이지로 바뀜
   const gauge = fillUnlockGauge(save, state, data, clear ? stars : 0);
-  rec.bestWave = Math.max(rec.bestWave, clear ? state.stage.waves.length : state.wave);
+  rec.bestWave = Math.max(rec.bestWave || 0, clear ? state.stage.waves.length : state.wave ?? waves);
   save.essence += essence;
   // hint shards turn into hints automatically
   const hintsMade = [];
@@ -519,10 +524,15 @@ export function settleRun(save, state, data) {
     }
   }
   save.shards = (save.shards ?? 0) + shards;
-  // 업적 100개(2026-12-09): 누적 기록을 더하고 새로 채운 업적을 결과 화면에
+  // 업적: 누적 기록을 더하고 새로 채운 업적을 결과 화면에
+  if (state.mode === 'gauntlet' && !state.duel) {
+    (save.soulStore ??= {}).wins = won + (state.wins ?? 0);
+    creditClear(save, state, wasClear.god);
+  }
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
-  return { endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  const after = wallet(save);
+  return { bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

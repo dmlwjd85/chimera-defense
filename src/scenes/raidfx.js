@@ -11,7 +11,7 @@ import { sfx } from './sfx.js';
 const DEPTH = 1450;
 // 시전 막대는 전장 글자·말풍선·'쾅!'(1700~1760)과 가운데 하늘 띠(midstage 1840)보다 위,
 // 위 알림(1850)·필살기 컷(1900)·배너(2400)보다 아래(2026-11-28 선생님 "안가리게 해줘"). 판은 y 100 아래라 위쪽 HUD와 안 겹침
-export const CAST_DEPTH = 1845;
+export const CAST_DEPTH = 2650;
 const COL = { cast: 0x9b6cf0, hard: 0xff3b3b, mark: 0xff9f1a, zone: 0xff5a1f, shield: 0xd2b4ff, armor: 0xc08a4a, poison: 0x7bd36b, duel: 0xffe066 };
 
 export class RaidFx {
@@ -24,7 +24,7 @@ export class RaidFx {
     this.castRects = [];   // 시전 막대 판 자리(검수·겹침 재기용)
     this.labels = new Map();   // key → Text (다시 쓰고, 안 쓰이면 지움)
     this.used = new Set();
-    this.hit = null;           // 시전 막대 누르는 자리
+    this.hits = new Map();           // 시전 막대 누르는 자리
   }
 
   patName(ev) {
@@ -47,9 +47,10 @@ export class RaidFx {
   update() {
     const sc = this.sc, s = sc.state, g = this.g;
     g.clear(); this.gc.clear(); this.used.clear(); this.castRects = [];
-    if (!s?.raidMarks || s.phase !== 'fight') { this.sweep(); return; }
+    if (!s?.raidMarks || s.phase !== 'fight') { this.castHit([]); this.sweep(); return; }
     const now = s.time;
-    let castBar = null;
+    let castSlot=0;
+    const castBars = [];
     for (const e of s.enemies) {
       if (!(e.hp > 0) || !e.raid) continue;
       const v = sc.eViews.get(e.eid); if (!v) continue;
@@ -71,7 +72,7 @@ export class RaidFx {
         const c = r.cast, k = Math.min(1, Math.max(0, 1 - (c.end - now) / c.len)), gc = this.gc;
         const can = c.need != null, dots = can ? c.need * 14 + 8 : 0;
         const pw = 206 + dots, ph = 84;
-        const px = Math.max(8, Math.min(1272 - pw, x - pw / 2)), py = Math.max(100, y - 199);
+        const slot=castSlot++, px = 1092 - pw - (slot%2)*340, py = 112+96*Math.floor(slot/2);
         const bx = px + 10, by = py + 34, col = can ? COL.cast : COL.hard;
         gc.fillStyle(0x0b0816, 0.88).fillRoundedRect(px, py, pw, ph, 12);
         gc.lineStyle(2, col, 0.95).strokeRoundedRect(px, py, pw, ph, 12);
@@ -94,7 +95,7 @@ export class RaidFx {
         const hint = !can ? this.T('raid.cast.hard') : !c.win ? this.T('raid.cast.tap') : inWin ? this.T('raid.cast.now') : this.T('raid.cast.parry');
         this.label(`ch${e.eid}`, px + pw / 2, by + 34, hint, inWin ? '#ffe066' : '#ffffff', inWin ? 14 : 12, CAST_DEPTH + 1);
         this.castRects.push({ eid: e.eid, x: px, y: py, w: pw, h: ph });
-        if (can) castBar = { x: px, y: py, w: pw, h: ph };
+        if (can) castBars.push({eid:e.eid,x:px,y:py,w:pw,h:ph});
       }
       // 결투 줄
       if (r.duel) { const u = sc.uViews.get(r.duel.uid); if (u) { g.lineStyle(3, COL.duel, 0.8).lineBetween(x, y - 30, u.c.x, u.c.y - 30); this.label(`du${e.eid}`, (x + u.c.x) / 2, (y + u.c.y) / 2 - 40, '⚔', '#ffe066', 22); } }
@@ -134,22 +135,30 @@ export class RaidFx {
       if ((u.raidHeat ?? 0) > now) tags.push('🔥');
       if (tags.length) this.label(`st${u.uid}`, v.c.x, v.c.y - 96, tags.join(' '), '#c8ffb0', 13);
     }
-    this.castHit(castBar);
+    this.castHit(castBars);
     this.sweep();
   }
 
   /** 보라 막대 누르는 자리(막대가 있을 때만) */
-  castHit(bar) {
-    if (!bar) { this.hit?.destroy(); this.hit = null; return; }
-    if (!this.hit) {
-      this.hit = this.sc.add.zone(0, 0, bar.w + 40, bar.h + 40).setOrigin(0).setDepth(DEPTH + 3).setInteractive({ useHandCursor: true });
-      this.hit.on('pointerdown', (p, lx, ly, evt) => {
-        evt?.stopPropagation?.();
-        const r = raidTap(this.sc.state, this.sc.D);
-        if (r.ok && !r.parry) { sfx('hold'); vibe(25); } else if (r.reason === 'noCheers') this.sc.toast?.(this.T('raid.noCheers'));   // 막기 성공·실패의 소리와 글자는 사건(raidParry)에서
-      });
+  castHit(bars) {
+    for (const [eid,zone] of this.hits) {
+      if (!bars.some(bar=>bar.eid===eid)) { zone.destroy(); this.hits.delete(eid); }
     }
-    this.hit.setSize(bar.w + 40, bar.h + 40).setPosition(bar.x - 20, bar.y - 20);
+    for (const {eid,x,y,w,h} of bars) {
+      let zone=this.hits.get(eid);
+      if (!zone) {
+        zone=this.sc.add.zone(0,0,w+16,h+10).setOrigin(0).setDepth(CAST_DEPTH+2).setInteractive({useHandCursor:true});
+        zone.on('pointerdown', (_p,_x,_y,evt)=>{
+          evt?.stopPropagation?.();
+          const r=raidTap(this.sc.state,this.sc.D,{eid});
+          if (r.ok && !r.parry) { sfx('hold'); vibe(25); }
+          else if (r.reason==='noCheers') this.sc.toast?.(this.T('raid.noCheers'));
+        });
+        this.hits.set(eid,zone);
+      }
+      zone.setPosition(x-8,y-5).setSize(w+16,h+10);
+      zone.input.hitArea.setSize(w+16,h+10);
+    }
   }
 
   sweep() { for (const [k, t] of this.labels) if (!this.used.has(k)) { t.destroy(); this.labels.delete(k); } }
@@ -201,7 +210,7 @@ export class RaidFx {
     }
   }
 
-  destroy() { this.g.destroy(); this.gc.destroy(); this.hit?.destroy(); for (const t of this.labels.values()) t.destroy(); this.labels.clear(); }
+  destroy() { this.g.destroy(); this.gc.destroy(); this.castHit([]); for (const t of this.labels.values()) t.destroy(); this.labels.clear(); }
 }
 
 /** 보스 카드(카드12): 속성·약점·필요한 역할·기술(단계별)·추천 동물. 난이도·덱 화면에서 열림. 닫는 함수 돌려줌 */

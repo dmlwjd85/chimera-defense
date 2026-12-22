@@ -103,7 +103,7 @@ export default class TitleScene extends Phaser.Scene {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('정말? 한 번 더'); }
     }, { size: TYPE.body, variant: 'danger' });
-    badge(this, 16, 62, '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });
+    badge(this, 16, 62, this.sys.game.device.input.touch ? '정비는 끌어서 배치 · 꾹 눌러 상세 보기' : '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });
     this.input.keyboard.once('keydown-SPACE', () => { go(); });
     this.input.on('pointerdown', unlockAudio);
     // 최근 오류 기록(멈춤 점검용): 누르면 지움

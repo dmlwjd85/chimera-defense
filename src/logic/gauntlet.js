@@ -308,12 +308,53 @@ export function dailyOf(ms, data, open = 12) {
  */
 export const commandLeft = (state, data) => { const C = gcfg(data).command; return C?.on && !state.duel ? Math.max(0, C.uses + (eco(state, data, 'cmdPlus') ?? 0) - (state.cmdUsed ?? 0)) : 0; };
 export const commandTarget = (state) => { const c = state.cmd; if (!c || state.time >= c.until) return null; const e = findE(state, c.eid); return aliveE(e) && !isAway(e) ? e : null; };
+// The preview and the attack chooser use the same targeting constraints.
+function forcedTarget(state, u) {
+  for (const id of [u.diveMark?.eid, u.pinnedBy]) {
+    if (id == null) continue;
+    const e = findE(state, id);
+    if (aliveE(e) && !isAway(e)) return e;
+  }
+  return null;
+}
+export const reachesAir = u => !!u.stats.canHitFlying || u.stats.range > 1;
+export function focusBlock(state, u, e) {
+  if (!aliveE(e) || isAway(e)) return 'away';
+  const fixed = forcedTarget(state, u);
+  if (fixed) return fixed.eid === e.eid ? null : 'locked';
+  const clash = styleOf(u) === 'bruiser' && clashOfU(state, u.uid);
+  if (clash && clash.eid !== e.eid) return 'locked';
+  if (e.flying && !reachesAir(u)) return 'air';
+  return null;
+}
+export function wetlandLine(s) {
+  const team=fighters(s);
+  const air=team.filter(reachesAir).length;
+  const front=team.filter(u=>Math.floor(u.seat/3)===0).length;
+  return '박쥐왕 대비 · 공중 공격 '+air+'마리 · 앞줄 빈칸 '+Math.max(0,3-front);
+}
+
+export function wetlandTip(s) {
+  if(s.stage?.id!=='forest-2' || s.special || s.duel) return null;
+  const team=fighters(s);
+  if(!team.some(reachesAir)) return {advice:'공중 공격이 필요해요. 사거리 2 이상인 친구를 영입하세요.'};
+  if(!team.some(u=>Math.floor(u.seat/3)===0)) return {advice:'앞줄이 비었어요. 막기 역할의 친구를 앞에 놓으세요.'};
+  if(team.filter(reachesAir).length<2) return {advice:'공중 공격은 한 마리뿐이에요. 사거리 2 이상인 친구를 한 마리 더 준비해요.'};
+  if(team.length < (s.plan[s.enc]?.ids?.length ?? 0)) return {advice:'적이 더 많아요. 영입 후 빈자리를 채우세요.'};
+  return null;
+}
+export function commandPreview(state, e) {
+  const members = fighters(state).map(u => ({ uid:u.uid, block:focusBlock(state,u,e) }));
+  const count = members.filter(x => !x.block).length;
+  return { members, count, label:(e.flying ? '공중 ' : '집중 ') + count + '/' + members.length };
+}
+
 export function commandFocus(state, data, eid) {
   const C = gcfg(data).command;
   if (!C?.on || state.duel) return fail('off');
   if (state.phase !== 'fight' || state.charging) return fail('notFight');
   const e = findE(state, eid);
-  if (!aliveE(e)) return fail('noTarget');
+  if (!aliveE(e) || isAway(e)) return fail('noTarget');
   if (commandLeft(state, data) <= 0) return fail('noUses');
   if (state.time < (state.cmdAt ?? -99) + C.cd) return fail('cd');
   state.cmdUsed = (state.cmdUsed ?? 0) + 1; state.cmdAt = state.time;
@@ -715,8 +756,13 @@ const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge 
 export function startEncounter(state, data) {
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
+  state.bossReview = null;
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
   { const lay = enemyLayout(state, data, spec); spec.ids.forEach((id, i) => addEnemy(state, data, id, spec.wave, lay.seats[i] ?? null)); }   // 적 대열은 정비 때 미리 보인 그대로(enemyLayout)
+  if (spec.boss && !state.duel) {
+    const main = state.enemies.find(e=>e.id===state.stage.boss);
+    if (main) state.bossReview = { eid:main.eid, name:main.name, summons:0, damage:0, firstBreak:null };
+  }
   raidEncStart(state, data);   // 보스 레이드 패턴(raid.json, 비면 아무것도 안 함)
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
@@ -758,6 +804,7 @@ export function startEncounter(state, data) {
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginLinks(state);
   beginWard(state);
+  if (state.bossReview) state.bossReview.wardSeen=!!state.ward;
   state.charging = g.charge > 0;
   pairUp(state, g);
   state.hadTank = { u: fighters(state).some((u) => styleOf(u) === 'bruiser'), e: state.enemies.some((e) => aliveE(e) && e.style === 'bruiser') };
@@ -866,6 +913,7 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   }
   state.eSeats[seat] = e.eid;
   e.tempo = g.tempo ?? 1;
+  if (state.bossReview && e.id !== state.stage.boss) state.bossReview.summons++;
   state.enemies.push(e);
   state.seenEnemies.add(id);
   return e;
@@ -1351,7 +1399,7 @@ export const CLASH_ULT = {
   fox: { name: '여우불', desc: '불이 붙어 계속 아픔(넋에 강함)', push: 0.3 },
   rabbit: { name: '뒷발 두 번 차기', desc: '두 번 연달아 크게 밂', push: 0.25 },
   rooster: { name: '새벽 울음', desc: '우리 다른 힘싸움 필살기 줄을 채워 줌', push: 0.3 },
-  grasshopper: { name: '응원가', desc: '누르고 있기 힘 2초 돌려받음', push: 0.3 },
+  grasshopper: { name: '응원가', desc: '맞붙은 적을 밀어내요', push: 0.3 },
   monkey: { name: '바나나 던지기', desc: '쭈욱 미끄러져 오래 비틀', push: 0.3, stun: 1.6 },
   snake: { name: '돌 눈빛', desc: '눈이 마주친 상대가 돌처럼 굳어 오래 비틀', push: 0.3, stun: 1.8 },
 };
@@ -1410,13 +1458,23 @@ export function clashUlt(state, uid, data, auto = false) {
   return { ok: true, finish };
 }
 /** 이번 교전의 승패 요인(정비 화면용): 좋은 것 ✔ / 나쁜 것 ✘ 가장 큰 셋 */
+export function factorColumns(factors,win) {
+  const positive=factors.filter(x=>x.good===true);
+  const other=factors.filter(x=>x.good!==true);
+  return [
+    [positive, win?'승리 기여':'잘한 점'],
+    [other, positive.length && other.some(x=>x.good===false)?'다음에 주의':'교전 기록'],
+  ];
+}
+
 export function encFactors(state, data) {
   const now = state.dstat ?? {}, was = state.encStat ?? {};
   const d = (k) => (now[k] ?? 0) - (was[k] ?? 0);
   const name = (uid) => state.field.find((u) => u.uid === uid)?.stats.name ?? '';
   const f = [];
   const cw = d('clashW'), cl = d('clashL');
-  if (cw + cl) f.push(cw >= cl ? { good: true, w: cw - cl + 1, text: `💪 힘싸움 ${cw}:${cl} 우세` } : { good: false, w: cl - cw + 1, text: `😣 힘싸움 ${cw}:${cl} 밀림` });
+  if (cw && cw === cl) f.push({ good: null, w: 1, text: `힘싸움 ${cw}:${cl} 호각` });
+  else if (cw + cl) f.push(cw > cl ? { good: true, w: cw - cl + 1, text: `💪 힘싸움 ${cw}:${cl} 우세` } : { good: false, w: cl - cw + 1, text: `😣 힘싸움 ${cw}:${cl} 밀림` });
   if (d('uBreach')) f.push({ good: true, w: d('uBreach') * 1.5, text: `🎯 뒤 노리기 성공 ${d('uBreach')}번` });
   if (d('eBreach')) f.push({ good: false, w: d('eBreach') * 1.5, text: `💥 뒷줄이 뚫림 ${d('eBreach')}번` });
   if (d('eSup')) f.push({ good: true, w: d('eSup') * 2, text: `⛓ 적 후열 제압 ${d('eSup')}번` });
@@ -1461,7 +1519,7 @@ export const ULTS = {
   wolf: { name: '늑대 무리 사냥', desc: '우리 딜러 모두 적 후열을 노림(막기 무시)' },
   eagle: { name: '하늘의 눈', desc: '적 응원·원거리 3초 기절, 보호막 깨짐' },
   bighorn: { name: '뿔 방벽', desc: '우리 후열 4초 받는 피해 -50%, 들어온 적 브루저를 밀어냄' },
-  grasshopper: { name: '축제의 노래', desc: '마력 +30, 응원 톡 +3번' },
+  grasshopper: { name: '축제의 노래', desc: '마력 회복 · 보스 끊기 기회 +2회' },
   monkey: { name: '분신술', desc: '6초 동안 뒤를 노리는 적을 모두 낚아챔, 금화 +8' },
 };
 // 필살기가 우리를 돕는지(buff) 적을 묶는지(debuff): 연결 이펙트 색(금빛·보라)만 정함. 회복·버프 수치를 직접 적는 곰·호랑이·토끼·개·개구리·수탉은 위에서 따로 적음
@@ -1749,10 +1807,10 @@ function pickUnitTarget(state, u) {
   const es = state.enemies.filter((e) => aliveE(e) && !isAway(e));   // 화면 밖으로 날아간 적은 못 노림
   if (!es.length) return null;
   const st = styleOf(u);
-  if (u.diveMark?.eid != null) { const e = findE(state, u.diveMark.eid); if (aliveE(e) && !isAway(e)) return e; }
-  if (u.pinnedBy != null) { const e = findE(state, u.pinnedBy); if (aliveE(e) && !isAway(e)) return e; }
+  const fixed = forcedTarget(state,u);
+  if (fixed) return fixed;
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
-  { const cm = commandTarget(state); if (cm && (st !== 'bruiser' || !clashOfU(state, u.uid)) && (!cm.flying || u.stats.canHitFlying || u.stats.range > 1)) return cm; }
+  { const cm = commandTarget(state); if (cm && !focusBlock(state,u,cm)) return cm; }
   const cover = state.teamwork?.aid;
   if (cover?.dealer === u.uid && cover.threat != null) {
     const threat = es.find(e=>e.eid===cover.threat);
@@ -1901,6 +1959,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   const hp0 = e.hp, blocked = shK < 1 ? Math.max(0, Math.min(a / shK, hp0) - Math.min(a, hp0)) : 0;
   a = Math.min(a, e.hp);
   e.hp -= a;
+  if (state.bossReview && state.bossReview.eid === e.eid) state.bossReview.damage += a;
   if (a>0 && src?.kind==='base' && src.speciesId==='wolf' && data.config.gauntlet?.formationBonds!==false) e.wolfHitAt=state.time;
   if (who && who.uid != null) for (const book of [state.dmgWave, state.dmgRun]) { const r = (book[who.uid] ??= { name: who.stats.name, speciesId: who.speciesId, soul: !!who.soul, dmg: 0 }); r.dmg += a; r.name = who.stats.name; }
   if (src) chargeUltG(src, data, 'hit', 1);
@@ -2611,7 +2670,7 @@ export function lossWhy(state, data) {
   if (spec?.boss && (state.dstat?.bossSlam ?? 0) > (state.encStat?.bossSlam ?? 0) && (state.taps ?? 0) === 0) return W('boss', '보스 필살기를 그대로 맞았어요', '빨간 고리가 뜨면 그 줄 친구를 톡 눌러 🧿 막아요');
   if (mine < 6 && mine <= foes - 2) return W('few', `수가 모자랐어요 (우리 ${mine} : 적 ${foes})`, '보상에서 🌍 지구본으로 친구를 더 데려와요');
   if (state.isolated?.u) return W('back', '뒷줄이 먼저 쓰러졌어요', '브루저 작전을 🛡 지키기로, 빨간 화살표가 뜬 친구는 톡');
-  if (state.collapse?.u) return W('wall', '앞줄 브루저가 먼저 쓰러졌어요', '힘싸움을 톡 눌러 응원하고, 응원 동물을 뒤에 세워요');
+  if (state.collapse?.u) return W('wall', '앞줄 브루저가 먼저 쓰러졌어요', '뒤에 응원 동물을 세우고 번개가 차면 필살기를 눌러요');
   return W('weak', '힘이 모자랐어요', '🍖 먹이로 키우고 같은 동물끼리 합쳐요 · ⭐ 별자리 나무');
 }
 

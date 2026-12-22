@@ -122,7 +122,7 @@ export class SpellFX {
       K.emit('sound', 'note', 'rise', cx, cy, 6, 3);
       for (const v of us) { K.ring(v.c.x, v.c.y + 34, 52, th, { flat: 0.4, dur: 360, px: 3 }); }
       K.shake(90, 0.004);
-      this.sc.tweens.add({ targets: this.sc.cameras.main, zoom: this.sc.cameras.main.zoom * 1.012, duration: 70, yoyo: true });
+      this.sc.zoomPunch?.(.012);
     });
     this.later(300, () => { for (const v of us) { K.emit('sound', 'note', 'pop', v.c.x, v.c.y - 60, 2, 3); this.sc.floatAt(v.c.x, v.c.y - 96, '⚡빨라짐', '#ffe066', 14, null); } });
   }

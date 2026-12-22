@@ -17,7 +17,7 @@
     {"id": "raid_salt", "icon": "🧂", "name": "소금 주머니", "rarity": "common", "gauntlet": true, "raid": true, "desc": "보스 보호막을 깨는 데 필요한 동물 수 -1", "eco": {"raidShieldNeed": 1}},
     {"id": "raid_mugwort", "icon": "🌿", "name": "해독 쑥", "rarity": "common", "gauntlet": true, "raid": true, "desc": "보스 독이 반 겹씩 덜 쌓임 · 낙석·지형 피해 절반", "eco": {"raidCleanse": true, "hazardHalf": true}},
     {"id": "raid_lantern", "icon": "🏮", "name": "길잡이 등불", "rarity": "common", "gauntlet": true, "raid": true, "desc": "보스 장판 피해 절반", "eco": {"raidZoneHalf": true}},
-    {"id": "raid_wedge", "icon": "🪨", "name": "쐐기돌", "rarity": "rare", "gauntlet": true, "raid": true, "desc": "응원 톡 +2(보라 막대 끊기에도 씀)", "eco": {"cheerTaps": 2}},
+    {"id": "raid_wedge", "icon": "🪨", "name": "쐐기돌", "rarity": "rare", "gauntlet": true, "raid": true, "desc": "보스 보라 막대 끊기 +2회", "eco": {"cheerTaps": 2}},
   {
    "id": "pack_howl",
    "icon": "🐺",
@@ -337,7 +337,7 @@
     {"id": "war_drum", "icon": "🥁", "name": "전쟁 북", "rarity": "rare", "gauntlet": true, "desc": "힘싸움 미는 힘 +25%, 브루저 체력 +20%", "eco": {"clashPow": 25}, "fx": [{"who": {"role": "bruiser"}, "hp": 20}]},
     {"id": "field_ration", "icon": "🍙", "name": "야전 주먹밥", "rarity": "common", "gauntlet": true, "desc": "교전 뒤 회복 +25%, 모든 동물 체력 +10%", "eco": {"healPlus": 25}, "fx": [{"hp": 10}]},
     {"id": "growth_herb", "icon": "🌱", "name": "성장 약초", "rarity": "rare", "gauntlet": true, "desc": "교전을 이길 때마다 가장 어린 동물이 먹이 반 그릇", "eco": {"halfFeed": 1}},
-    {"id": "war_horn", "icon": "📯", "name": "응원 나팔", "rarity": "common", "gauntlet": true, "desc": "힘싸움 응원 톡 +4번, 한 번에 더 세게", "eco": {"cheerTaps": 4}},
+    {"id": "war_horn", "icon": "📯", "name": "응원 나팔", "rarity": "common", "gauntlet": true, "desc": "보스 보라 막대 끊기 +4회", "eco": {"cheerTaps": 4}},
     {"id": "thorn_mail", "icon": "🌵", "name": "가시 갑옷", "rarity": "common", "gauntlet": true, "desc": "브루저가 근접으로 맞으면 받은 피해의 25%를 되돌림", "eco": {"thornsU": 25}},
     {"id": "shadow_cloak", "icon": "🦇", "name": "그림자 망토", "rarity": "rare", "gauntlet": true, "desc": "딜러가 탱커에게 붙잡혀도 빠져나감", "eco": {"slipAll": 1}},
     {"id": "vanguard_flag", "icon": "🚩", "name": "선봉 깃발", "rarity": "common", "gauntlet": true, "desc": "쾅! 부딪히는 순간 힘싸움이 우리 쪽으로 기울어 시작", "eco": {"openPush": 40}},

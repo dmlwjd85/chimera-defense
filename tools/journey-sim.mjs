@@ -61,7 +61,7 @@ export function attempt(save, stage, tier, seed, options = {}) {
     endless: options.endless,
   });
   s.botSeat = 'smart';
-  s.cheerBot = true;
+  s.cheerBot = G.gcfg(D).clashHold?.on !== false;
   G.autoRun(s, D, options.pick);
   assert.equal(s.phase, 'ended', JSON.stringify([s.phase, s.enc, s.prelude, s.result]));
   const r = M.settleRun(save, s, D);

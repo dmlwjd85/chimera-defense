@@ -218,7 +218,7 @@ export default class StageSelectScene extends Phaser.Scene {
     this.picked = c.st?.id ?? null;
     this.goBtn?.destroy(); this.goBtn = null; this.storyBtn?.destroy(); this.storyBtn = null;
     const add = (o) => { this.detail.add(o); return o; };
-    const x = 60, y = 504;
+    const x = 60, y = 498;
     const info = c.st ?? c.road;
     const clim = cfg.climates?.[info.climate];
     const elem = (ids) => ids.map((e) => cfg.elements.defs[e]?.icon ?? '').join('');
@@ -235,7 +235,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const hz = cfg.gauntlet?.hazards?.[st.id];
     add(this.add.text(x, y + 84, `땅: ${st.zones.map((z) => ZONE_NAME[z]).join(' → ')}    적 체력 ×${st.mult}${kinds.length ? `    조심: ${kinds.join('·')}` : ''}${hz ? `    지형: ${hz.icon} ${hz.name}` : ''}`, style(13, '#aabbcc')));
     const gaps = save.soulPet ? soulGaps(data, save.soulPet, st).map((g) => g.text) : [];
-    add(this.add.text(x, y + 104, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e')));
+    add(this.add.text(x, y + 99, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e')));
     const carry = save.carry?.[st.id];
     const mid = 760;
     add(this.add.text(mid, y + 4, `${stars(starsOf(rec))}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 })));
@@ -251,7 +251,7 @@ export default class StageSelectScene extends Phaser.Scene {
       const line = [...home.map((id) => `${found.includes(id) ? data.relicById[id]?.icon ?? '✨' : '❔'}${(gc.relicHard ?? []).includes(id) ? '(하드)' : ''}`)];
       if (home.length) add(this.add.text(mid, y + 86, `🎁 이 스테이지 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}  ${line.join(' ')}${hard.length ? '' : ''}`, style(13, '#ffd84d'))); }
     const sp = (cfg.spells?.list ?? []).find((s) => s.stage === st.id);
-    if (sp) add(this.add.text(mid, y + 106, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
+    if (sp) add(this.add.text(mid, y + 99, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
     if (false && i > 0 && open) add(this.add.text(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa')));
     this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, variant: open ? 'primary' : 'off' });
     this.goBtn.setEnabled(open);

@@ -1,11 +1,12 @@
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
-import { forgeFusion } from '../logic/gauntlet.js';
+import { forgeFusion, wetlandTip } from '../logic/gauntlet.js';
 import { style, titleStyle, speciesImage, button } from './ui.js';
 import { portraitOf, sourceBox } from './portraitArt.js';
 import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
 
+export const draftRole = role => ({bruiser:'탱커', buffer:'지원', dealer:'공격', technician:'기술'})[role];
 let serial=0;
 // Load the existing codex illustration only while this offer is visible.
 // No writes to the codex, even for an undiscovered recipe.
@@ -38,8 +39,9 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     return t;
   };
   const lesson=String(sc.tut?.wait??'').startsWith('globe');
-  text(640,45,lesson?'첫 번째 친구를 데려오세요':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
-  if(boss.tip)text(640,87,boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
+  text(640,45,lesson?'친구를 골라요 · 자유 선택':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
+  const tip=wetlandTip(s);
+  if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
   const W=352,H=437,gap=22,y=126,x0=640-(cands.length*(W+gap)-gap)/2;
   cands.forEach((c,i)=>{
     const sp=d.unitById[c.speciesId], x=x0+i*(W+gap),cx=x+W/2;
@@ -62,9 +64,14 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',16,'#102431',125);
     }
     if(goal){
+      if (!goal.same && goal.art?.speciesId) {
+        const seen=s.previewRecipes ??= [];
+        if (!seen.includes(goal.art.speciesId)) seen.push(goal.art.speciesId);
+      }
       showPortrait(sc,g,goal.art,cx,y+191);
-      text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name,21,'#ffdb87',324,true);
-      const chance=goal.first?'첫 합성 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
+      const role=draftRole(d.recipeById[goal.art?.speciesId]?.role);
+      text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name+(role?' · '+role:''),21,'#ffdb87',324,true);
+      const chance=goal.first?'이번 판 첫 키메라 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
       text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
     }else{
       text(cx,y+206,'다른 종의 성체가 필요해요',18);
@@ -80,7 +87,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       add(sc.add.zone(x+W-35,y+33,64,62).setInteractive({useHandCursor:true}).setDepth(3006)).on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();onPin(i,kept);});
     }
   });
-  text(640,593,lesson?'안내에 따라 첫 번째 카드를 누르세요':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
+  text(640,593,lesson?'첫 카드는 따라 하기용이에요. 다른 친구를 골라도 계속 진행돼요.':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
 }
 
 // The user can inspect all six paths without leaving regroup or picking a map.

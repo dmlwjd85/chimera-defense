@@ -31,9 +31,14 @@ export default class AchieveScene extends Phaser.Scene {
     const guide = goalGuide(save, D, goal);
     const tracked = goal && goal.id === save.trackedAchievement;
     panel(this, 40, 122, 1200, 90, { stroke: 0xe7ba6a });
+    const pinned = all.find(a => !a.done && a.id === save.trackedAchievement);
     const heading = goal ? (tracked ? '내 목표' : '추천 목표') + '    ' + goal.name + '    ' + goal.value + ' / ' + goal.target
       : tabId === 'all' ? '모든 업적 달성!' : '이 분류의 업적을 모두 달성했어요!';
-    this.add.text(70, 135, heading, style(23, '#ffe09b'));
+    const otherTab = pinned && !tracked;
+    const focus = otherTab ? '내 목표   '+pinned.name+'  '+pinned.value+' / '+pinned.target
+      +'      ·      '+heading.replace('추천 목표','이 분류 추천') : heading;
+    const headingText = this.add.text(70, 135, focus, style(23, '#ffe09b'));
+    if (headingText.width>880) headingText.setScale(880/headingText.width);
     const tip = this.add.text(70, 170, !goal && done !== all.length ? '다른 분류에서 다음 목표를 골라 보세요.' : guide.tip, style(18, '#e2ecf5'));
     if (tip.width > 880) tip.setScale(880 / tip.width);
     button(this, 1098, 167, 228, 56, guide.label, () => this.scene.start(guide.scene, { challenges: !!guide.challenges }), { size: 20, variant: 'jade' });

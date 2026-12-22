@@ -36,6 +36,28 @@ export function victoryBackdrop(s, cover) {
 
 export function previewVictory(s, p) {
   s.children.getAll().slice().forEach(child => child.destroy());
+  if (Number.isInteger(p.frame)) {
+    title(s,640,83,p.name,40).setColor(TXT.gold);
+    for (const x of [335,945]) {
+      const win=x===945;
+      s.label(x,158,win?'승리 화면 미리보기':'첫 화면 미리보기',23,TXT.sub);
+      // 실제 16:9 화면처럼 2:1 테마의 양 가장자리를 조금 자른다.
+      renderTheme(s,p,x,353,624,312).setCrop(57,0,910,512);
+      s.add.rectangle(x,353,555,312,0x090c1b,win?.32:.16).setStrokeStyle(2,p.tint[0]);
+      if (win) {
+        s.add.rectangle(x,353,350,300,0x090c1b,.55);
+        s.label(x,244,'클리어!',26,'#7CFC9A');
+        s.label(x,283,'★★★',30,'#ffd84d');
+        s.label(x,379,'전투 결과',18,TXT.sub);
+      } else {
+        s.label(x,269,'키메라 디펜스',30,TXT.gold);
+        s.add.rectangle(x+46,476,94,34,0xa44227);
+        s.label(x+46,476,'시작',17);
+      }
+    }
+    button(s,640,590,288,64,'상점으로 돌아가기',()=>s.paint(),{size:22,variant:'jade'});
+    return;
+  }
   victoryBackdrop(s, p);
   title(s, 640, 70, '클리어!', 56).setColor('#7CFC9A');
   s.label(640, 122, '승리 화면 미리보기', 20, TXT.sub);
@@ -67,7 +89,7 @@ export function paintThemes(s, notice) {
   panel(s, 70, 171, 680, 486, { stroke: PAL.gold });
   renderTheme(s, p, 410, 350, 646, 323);
   s.label(252, 544, p.name, 22, TXT.gold);
-  button(s, 565, 544, 287, 48, '승리 화면 미리보기', () => previewVictory(s, p), { size: 18 });
+  button(s, 565, 544, 287, 48, '첫 화면 · 승리 화면 미리보기', () => previewVictory(s, p), { size: 18 });
   THEMES.forEach((item, i) => {
     button(s, 200 + i * 210, 601, 196, 52, item.name, () => {
       s.bossFrame = i;
@@ -91,5 +113,6 @@ export function paintThemes(s, notice) {
   s.label(x, 506, notice || messages[current.status] || messages.error, 16, TXT.sub);
   button(s, x, 569, 270, 52, '구매 복원 · 새로고침', () => play.refresh(),
     { size: 18, variant: 'secondary' }).setEnabled(current.status !== 'paying' && current.status !== 'unsupported');
-  s.label(x, 626, '구매한 Google Play 계정으로 복원할 수 있어요.', 15, TXT.muted);
+  s.label(x, 616, '같은 Google Play 계정의 테마 구매만 복원해요.', 15, TXT.muted);
+  s.label(x, 638, '게임 진행 기록은 별도로 저장하고 불러와요.', 15, TXT.muted);
 }

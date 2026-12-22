@@ -524,6 +524,7 @@ export class FX {
   /** 무협 RPG풍 기술 컷인: 화면을 가르는 띠, 속도선, 붓글씨 같은 기술 이름. */
   cutIn(name, color = 0xffe066, sub = '') {
     const sc = this.scene, now = sc.time.now;
+    if (sc.dangerActive?.()) { sc.ticker?.(name); return false; }
     if (now - (sc.lastCutIn ?? -9999) < 3500) return false;
     sc.lastCutIn = now;
     this._banner?.forEach((o) => { sc.tweens.killTweensOf(o); o.destroy(); }); this._banner = null;   // 앞에 떠 있던 큰 글자 띠는 치움(겹침 방지)

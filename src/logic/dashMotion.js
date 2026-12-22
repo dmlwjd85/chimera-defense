@@ -35,8 +35,8 @@ export function dashPlan(dx, dy, opt = {}) {
 
 // Integrate a smooth velocity ramp at either end, cruising in between.
 // Peak speed is 1.25 times the average instead of twice the average.
-export function strideCurve(t) {
-  const p = clamp01(t), ramp = .2;
+export function strideCurve(t, ramp = .2) {
+  const p = clamp01(t);
   const a = Math.min(p, 1 - p);
   const k = a / ramp;
   const dist = a < ramp ? ramp * k ** 3 * (1 - k / 2) : a - ramp / 2;
@@ -47,10 +47,10 @@ export function strideCurve(t) {
  *  돌아올 때도 달려서 옴(깡충 뛰는 건 점프하는 종만 — lift) */
 export function dashOffset(dash, k) {
   const a = dash.arrive ?? 0.28, b = dash.leave ?? 0.7;
-  const out = k < a ? strideCurve(k / a) : k < b ? 1 : 1 - strideCurve((k - b) / (1 - b));
+  const out = k < a ? strideCurve(k / a) : k < b ? 1 : 1 - strideCurve((k - b) / (1 - b), .28);
   const side = Math.sin(out * Math.PI);   // 가는 길·오는 길 가운데에서 가장 큼, 닿은 자리·제자리에서는 0
   const lift = (dash.lift ?? 0) * side * (k > b ? .23 : 1);
-  return { ox: dash.dx * out, oy: dash.dy * out + (dash.bow ?? 0) * side - lift, back: k > b, out, lift };
+  return { ox: dash.dx * out, oy: dash.dy * out + (dash.bow ?? 0) * (k>b ? .75 : 1) * side - lift, back: k > b, out, lift };
 }
 
 /** 60프레임으로 걸어 가며 숫자로 재기(재현·시험용). formula: 'plan' | 'legacy' */

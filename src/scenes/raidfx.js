@@ -71,9 +71,9 @@ export class RaidFx {
       if (r.cast) {
         const c = r.cast, k = Math.min(1, Math.max(0, 1 - (c.end - now) / c.len)), gc = this.gc;
         const can = c.need != null, dots = can ? c.need * 14 + 8 : 0;
-        const pw = 206 + dots, ph = 84;
-        const slot=castSlot++, px = 1092 - pw - (slot%2)*340, py = 112+96*Math.floor(slot/2);
-        const bx = px + 10, by = py + 34, col = can ? COL.cast : COL.hard;
+        const pw = sc.phone ? 320 : 206 + dots, ph = sc.phone ? 112 : 84;
+        const slot=castSlot++, px = 1092 - pw - (slot%2)*340, py = 112+(ph+12)*Math.floor(slot/2);
+        const bx = sc.phone ? px+(pw-180-dots)/2 : px+10, by = py+(sc.phone ? 42 : 34), col = can ? COL.cast : COL.hard;
         gc.fillStyle(0x0b0816, 0.88).fillRoundedRect(px, py, pw, ph, 12);
         gc.lineStyle(2, col, 0.95).strokeRoundedRect(px, py, pw, ph, 12);
         gc.fillStyle(0x000000, 0.7).fillRoundedRect(bx - 3, by - 3, 186, 22, 8);
@@ -90,10 +90,11 @@ export class RaidFx {
           if (inWin) gc.lineStyle(4, 0xffe066, 1).strokeRoundedRect(px - 2, py - 2, pw + 4, ph + 4, 14);
         }
         if (can) for (let i = 0; i < c.need; i++) gc.fillStyle(i < c.pts ? 0xffe066 : 0x333344, 1).fillCircle(bx + 186 + 10 + i * 14, by + 8, 5);
-        const nm = this.label(`cn${e.eid}`, px + pw / 2, by - 16, `${this.patName({ boss: e.raid.minion ? s.stage?.boss : e.id, pid: c.pid, taste: c.taste })}${can ? '' : ' ⚠'}`, can ? '#e6d4ff' : '#ffb0a0', 16, CAST_DEPTH + 1);
+        const nm = this.label(`cn${e.eid}`, px + pw / 2, by - (sc.phone ? 22 : 16), `${this.patName({ boss: e.raid.minion ? s.stage?.boss : e.id, pid: c.pid, taste: c.taste })}${can ? '' : ' ⚠'}`, can ? '#e6d4ff' : '#ffb0a0', sc.phone ? 28 : 16, CAST_DEPTH + 1);
         if (nm.width > pw - 16) nm.setScale((pw - 16) / nm.width); else if (!sc.tweens.isTweening(nm)) nm.setScale(1);
-        const hint = !can ? this.T('raid.cast.hard') : !c.win ? this.T('raid.cast.tap') : inWin ? this.T('raid.cast.now') : this.T('raid.cast.parry');
-        this.label(`ch${e.eid}`, px + pw / 2, by + 34, hint, inWin ? '#ffe066' : '#ffffff', inWin ? 14 : 12, CAST_DEPTH + 1);
+        const hint = sc.phone && can && !inWin ? this.T(c.win ? 'raid.cast.phoneWait' : 'raid.cast.phoneTap') : !can ? this.T('raid.cast.hard') : !c.win ? this.T('raid.cast.tap') : inWin ? this.T('raid.cast.now') : this.T('raid.cast.parry');
+        const cue = this.label(`ch${e.eid}`, px+pw/2, by+(sc.phone ? 42 : 34), hint, inWin ? '#ffe066' : '#ffffff', sc.phone ? 32 : inWin ? 14 : 12, CAST_DEPTH+1);
+        if (sc.phone) cue.setScale(Math.min(1,(pw-12)/cue.width));
         this.castRects.push({ eid: e.eid, x: px, y: py, w: pw, h: ph });
         if (can) castBars.push({eid:e.eid,x:px,y:py,w:pw,h:ph});
       }

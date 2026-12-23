@@ -1,3 +1,4 @@
+import { phoneLayout } from '../logic/reading.js';
 import { helpButton } from './systemGuideUi.js';
 import { play, android, selectedTheme } from '../logic/playThemes.js';
 import { loadThemes, renderTheme } from './PlayThemes.js';
@@ -64,7 +65,7 @@ export default class TitleScene extends Phaser.Scene {
     const rowA = MENU.y + 36, rowB = MENU.y + 106, X0 = MENU.x + MENU.pad;
     const sw = 188, bw = 128, bh = 46;
     const bx = (i) => X0 + sw + MENU.gap + i * (bw + MENU.gap) + bw / 2;
-    button(this, X0 + sw / 2, rowB, sw, 54, '시작', go, { size: TYPE.h2, depth: 6, ...START });
+    button(this, X0 + sw / 2, rowB, sw, phoneLayout() ? 64 : 54, phoneLayout() ? '게임 시작' : '시작', go, { size: TYPE.h2, depth: 6, ...START });
     button(this, bx(0), rowB, bw, bh, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: TYPE.body, depth: 6, ...WOOD, tip: '오프닝 다시 보기' });
     button(this, bx(1), rowB, bw, bh, '도감', () => this.scene.start('Codex'), { size: TYPE.label, depth: 6, ...WOOD });
     button(this, bx(2), rowB, bw, bh, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? TYPE.body : TYPE.label, depth: 6, ...WOOD });
@@ -103,7 +104,7 @@ export default class TitleScene extends Phaser.Scene {
       if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('정말? 한 번 더'); }
     }, { size: TYPE.body, variant: 'danger' });
-    badge(this, 16, 62, this.sys.game.device.input.touch ? '정비는 끌어서 배치 · 꾹 눌러 상세 보기' : '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });
+    if (!phoneLayout()) badge(this, 16, 62, this.sys.game.device.input.touch ? '정비는 끌어서 배치 · 꾹 눌러 상세 보기' : '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });
     this.input.keyboard.once('keydown-SPACE', () => { go(); });
     this.input.on('pointerdown', unlockAudio);
     // 최근 오류 기록(멈춤 점검용): 누르면 지움

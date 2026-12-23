@@ -11,7 +11,7 @@ import { DEPTH, PX, PY, PW, PH, TAB_Y, TAB_H, CX, CY, CW, CH } from '../logic/de
 export function showAnimalDetail(scene, u, data, opts = {}) {
   sfx('menuOpen');
   if (scene.detailObjs) closeDetail(scene);
-  const d = animalDetail(u, data);
+  const d = animalDetail(u, data), phone = scene.phone;
   const objs = [], add = (o) => { objs.push(o); return o; };
   scene.detailObjs = objs;
   scene.detailHold = true;            // 전투 시계 멈춤
@@ -41,12 +41,12 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   ];
   lines.forEach(([k, v], i) => {
     const y = PY + 322 + i * 34;
-    add(scene.add.text(PX + 34, y, k, style(17, '#aebbd0')).setDepth(DEPTH + 2));
-    add(scene.add.text(PX + 296, y, v, style(17, '#ffffff')).setOrigin(1, 0).setDepth(DEPTH + 2));
+    add(scene.add.text(PX + 34, y, k, style(phone ? 24 : 17, '#cfe8ff')).setDepth(DEPTH + 2));
+    add(scene.add.text(PX + 296, y, v, style(phone ? 24 : 17, '#ffffff')).setOrigin(1, 0).setDepth(DEPTH + 2));
   });
 
   // ── 오른쪽: 탭 + 내용
-  add(scene.add.text(CX, PY + 22, `📖 ${d.name} 상세`, style(22, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(DEPTH + 2));
+  add(scene.add.text(CX, PY + 15, `📖 ${d.name} 상세`, style(phone ? 28 : 22, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(DEPTH + 2));
   if (!scene.live) add(helpButton(scene, PX + PW - 108, PY + 35, u.kind === 'weak' ? 'slime' : 'traits',
     {depth:DEPTH+3, unit:u.kind === 'weak' ? u : undefined}));
   let tabIdx = 0, content = null, scrollY = 0, maxScroll = 0, tabBtns = [];
@@ -59,14 +59,15 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
     content = scene.add.container(CX, CY).setDepth(DEPTH + 2); content.setMask(mask);
     let y = 0;
     for (const sec of t.sections) {
-      content.add(scene.add.text(0, y, `${sec.icon} ${sec.title}`, style(19, '#ffd84d', { stroke: '#000', strokeThickness: 3 })));
-      y += 32;
+      content.add(scene.add.text(0, y, `${sec.icon} ${sec.title}`, style(phone ? 32 : 19, '#ffd84d', { stroke: '#000', strokeThickness: 3 })));
+      y += phone ? 48 : 32;
       for (const r of sec.rows) {
         const col = r.locked ? '#7f8a9c' : '#ffe9a8';
-        const nm = scene.add.text(8, y, `${r.locked ? '🔒 ' : ''}${r.name}`, style(17, col));
-        const ds = scene.add.text(8, y + 24, r.desc, style(16, r.locked ? '#7f8a9c' : '#e8ecf4', { wordWrap: { width: CW - 20 }, lineSpacing: 3 }));
+        const nm = scene.add.text(8, y, `${r.locked ? '🔒 ' : ''}${r.name}`, style(phone ? 28 : 17, col, {wordWrap:{width:CW-20,useAdvancedWrap:true}}));
+        const row = phone ? nm.height+8 : 24;
+        const ds = scene.add.text(8, y + row, r.desc, style(phone ? 28 : 16, r.locked ? '#7f8a9c' : '#e8ecf4', { wordWrap: { width: CW - 20 }, lineSpacing: 3 }));
         content.add([nm, ds]);
-        y += 24 + ds.height + 12;
+        y += row + ds.height + (phone ? 22 : 12);
       }
       y += 8;
     }
@@ -74,9 +75,9 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
     arrow.setVisible(maxScroll > 0);
     tabBtns.forEach((b, i) => b.set(i === tabIdx ? `▶ ${d.tabs[i].title}` : d.tabs[i].title));
   };
-  const arrow = add(scene.add.text(CX + CW - 6, CY + CH - 2, '▼ 더 있어요 (휠·끌기)', style(14, '#ffd84d', { backgroundColor: '#121a2eee', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setDepth(DEPTH + 4));
+  const arrow = add(scene.add.text(CX + CW - 6, CY + CH - 2, phone ? '위로 밀어 보세요' : '▼ 더 있어요 (휠·끌기)', style(phone ? 24 : 14, '#ffd84d', { backgroundColor: '#121a2eee', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setDepth(DEPTH + 4));
   d.tabs.forEach((t, i) => {
-    const b = button(scene, CX + 90 + i * 190, TAB_Y, 176, TAB_H, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 16, fill: 0x1f2a4a });
+    const b = button(scene, CX + 90 + i * 190, TAB_Y, 176, phone ? 56 : TAB_H, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 16, fill: 0x1f2a4a });
     tabBtns.push(b); objs.push(b);
   });
   paintTab();
@@ -93,7 +94,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   scene.input.keyboard?.once('keydown-ESC', esc);
   scene.detailOff = () => { scene.input.off('wheel', wheel); scene.input.off('pointerdown', down); scene.input.off('pointermove', move); scene.input.off('pointerup', up); scene.input.keyboard?.off('keydown-ESC', esc); };
 
-  const cb = button(scene, PX + PW - 90, PY + PH - 34, 150, 40, '닫기 ✕', close, { depth: DEPTH + 3, size: 18, fill: 0x4a2a2a });
+  const cb = button(scene, PX + PW - 90, PY + PH - 34, 150, phone ? 58 : 40, '닫기 ✕', close, { depth: DEPTH + 3, size: 18, fill: 0x4a2a2a });
   objs.push(cb);
   add(scene.add.text(CX, PY + PH - 34, scene.state?.phase === 'fight' ? '전투는 멈춰 있어요 · 닫으면 이어져요' : '', style(14, '#9fb0c8')).setOrigin(0, 0.5).setDepth(DEPTH + 2));
   return { close };

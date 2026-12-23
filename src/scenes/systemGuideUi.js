@@ -1,3 +1,5 @@
+import { phoneLayout } from '../logic/reading.js';
+import { fitLine } from './readingUi.js';
 import { button, tab, style, titleStyle, panel, dimmer, hideTip, speciesImage } from './ui.js';
 import { TYPE, TXT, PAL } from './tokens.js';
 import { currentTopic, guideStatus, topics, sections } from '../logic/systemGuide.js';
@@ -21,6 +23,7 @@ const previewPages = { food:0, spirit:1, chimera:3, retry:2 };
 // must still be in effect when the user returns to it.
 export function showSystemGuide(overlay, source, topic, unit) {
   if (overlay.guide || overlay.ask || source.live || source.leaving) return;
+  const phone = phoneLayout();
   const key = source.scene.key;
   const battle = key === 'Gauntlet';
   const s = battle ? source.state : null;
@@ -56,7 +59,7 @@ export function showSystemGuide(overlay, source, topic, unit) {
   // on an animal, reward or map tile underneath the close button.
   const onRelease = (x,y,w,msg,fn,variant) => {
     let pointer;
-    const b = action(x,y,w,48,msg,()=>{},variant);
+    const b = action(x,y,w,phone ? 68 : 48,msg,()=>{},variant);
     b.zone.on('pointerdown', p => { pointer=p; });
     b.zone.on('pointerup', (p,_x,_y,ev) => {
       if (pointer !== p) return;
@@ -89,16 +92,16 @@ export function showSystemGuide(overlay, source, topic, unit) {
       action(207,176+(i+.5)*rowHeight,285,rowHeight-13,topics[key][0]+(selected?'  ›':''),()=>draw(key),selected?'jade':'ghost');
     });
     put(panel(overlay,369,180,850,490,{depth:102,plain:true,alpha:1}));
-    label(404,228,heading,TYPE.h1,TXT.title);
+    fitLine(label(404,228,heading,TYPE.h1,TXT.title),528);
     steps.forEach((step,i)=>{
-      const y=309+i*88;
+      const y=phone ? 306+i*93 : 309+i*88;
       put(overlay.add.circle(427,y,21,PAL.s0).setDepth(105));
       label(427,y,String(i+1),TYPE.h2,TXT.gold,true);
-      paragraph(468,y,step,TYPE.h3,709,78,TXT.main);
+      paragraph(468,y,step,phone ? 32 : TYPE.h3,709,phone ? 86 : 78,TXT.main);
     });
     put(panel(overlay,392,543,805,103,{depth:104,tone:'dark',plain:true,stroke:status?PAL.info:PAL.rim}));
-    label(420,594,status?'현재 상태':'도움말',TYPE.h3,status?TXT.info:TXT.gold);
-    paragraph(535,594,status||tip,TYPE.h3,633,83,TXT.sub);
+    label(420,594,status?'현재 상태':'도움말',phone ? 24 : TYPE.h3,status?TXT.info:TXT.gold);
+    paragraph(535,594,status||tip,phone ? 28 : TYPE.h3,633,90,TXT.sub);
     action(1072,229,240,46,topics[related][0]+'  ›',()=>draw(related),'ghost');
     if (preview && Object.hasOwn(previewPages,id)) {
       onRelease(650,61,225,'그림으로 보기',()=>{ close(); openGuideHelp(source,previewPages[id]); },'jade');

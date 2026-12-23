@@ -1,3 +1,4 @@
+import { phoneLayout, phoneButtonSize } from '../logic/reading.js';
 // Shared drawing helpers for all scenes (placeholder art: shapes and text, swappable for images later).
 import Phaser from 'phaser';
 import { FONT, FONT_TITLE } from '../text.js';
@@ -58,8 +59,14 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const g = scene.add.graphics().setDepth(depth);
   let v = opts.variant ?? variantOf(opts.fill);
   const x0 = x - w / 2, y0 = y - h / 2;
-  const size = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
+  const phone = phoneLayout();
+  const requested = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
+  const size = phone ? phoneButtonSize(h, requested) : requested;
   const text = scene.add.text(x, y, label, titleStyle(size, opts.color ?? TXT.main, { align: 'center', strokeThickness: STROKE.text })).setOrigin(0.5).setDepth(depth + 1);
+  const fit = () => {
+    if (phone) text.setScale(Math.min(1, (w-10)/Math.max(1,text.width), (h-6)/Math.max(1,text.height)));
+  };
+  fit();
   text.setShadow(0, 2, '#1c1024', 0, true, false);
   let enabled = true, hover = false, down = false, ox = 0, oy = 0;   // ox·oy: moveTo로 옮긴 만큼
   const draw = () => {
@@ -82,7 +89,7 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   });
   const api = {
     bg: g, text, zone,
-    set(label2) { text.setText(label2); return api; },
+    set(label2) { text.setText(label2); fit(); return api; },
     setEnabled(b) { if (b === enabled) return api; enabled = b; draw(); text.setAlpha(b ? 1 : 0.6); return api; },
     setVariant(nv) { v = nv; draw(); return api; },
     setVisible(b) { g.setVisible(b); zone.setVisible(b); text.setVisible(b); if (b) zone.setInteractive(); else zone.disableInteractive(); return api; },

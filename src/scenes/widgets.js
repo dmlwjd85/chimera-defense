@@ -246,13 +246,14 @@ export function mergeConfirmBox(scene, opts) {
   const savedPaused = scene.paused;
   scene.paused = true;
   const D = 3000;
-  const W = 720, H = opts.swapLabel ? 420 : 390;
+  const phone = scene.phone;
+  const W = phone ? 1036 : 720, H = phone ? 544 : opts.swapLabel ? 420 : 390;
   const x0 = 640 - W / 2, y0 = Math.max(40, 360 - H / 2);
   const objs = [];
   const btns = [];
   objs.push(scene.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.62).setInteractive().setDepth(D));
   objs.push(panel(scene, x0, y0, W, H, { depth: D + 1, alpha: 0.97 }));
-  objs.push(scene.add.text(640, y0 + 28, opts.title, style(22, '#ffe6b0', { fontStyle: 'bold', stroke: '#2a1a08', strokeThickness: 4 })).setOrigin(0.5).setDepth(D + 2));
+  objs.push(scene.add.text(640, y0 + (phone ? 52 : 28), opts.title, style(phone ? 36 : 22, '#ffe6b0', { fontStyle: 'bold', stroke: '#2a1a08', strokeThickness: 4 })).setOrigin(0.5).setDepth(D + 2));
 
   const putToken = (unit, x, y, label) => {
     if (unit) {
@@ -264,17 +265,17 @@ export function mergeConfirmBox(scene, opts) {
       const t = scene.add.text(x, y - 8, opts.unknownLabel ?? '???', style(20, '#ffe6b0', { fontStyle: 'bold' })).setOrigin(0.5).setDepth(D + 3);
       objs.push(q, t);
     }
-    objs.push(scene.add.text(x, y + 48, label ?? '', style(15, '#f6ead2', { align: 'center', wordWrap: { width: 180 }, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 0).setDepth(D + 2));
+    objs.push(scene.add.text(x, y + 48, label ?? '', style(phone ? 28 : 15, '#f6ead2', { align: 'center', wordWrap: { width: phone ? 274 : 180 }, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5, 0).setDepth(D + 2));
   };
-  const cy = y0 + 150;
-  putToken(opts.from, 640 - 220, cy, opts.fromName);
-  objs.push(scene.add.text(640 - 110, cy - 8, '＋', style(28, '#d4b06a')).setOrigin(0.5).setDepth(D + 2));
+  const cy = y0 + (phone ? 174 : 150), gap = phone ? 312 : 220;
+  putToken(opts.from, 640 - gap, cy, opts.fromName);
+  objs.push(scene.add.text(640 - gap/2, cy - 8, '＋', style(28, '#d4b06a')).setOrigin(0.5).setDepth(D + 2));
   putToken(opts.to, 640, cy, opts.toName);
-  objs.push(scene.add.text(640 + 110, cy - 8, '→', style(28, '#d4b06a')).setOrigin(0.5).setDepth(D + 2));
-  putToken(opts.result?.unknown ? null : opts.result?.unit, 640 + 220, cy, opts.resultName);
+  objs.push(scene.add.text(640 + gap/2, cy - 8, '→', style(28, '#d4b06a')).setOrigin(0.5).setDepth(D + 2));
+  putToken(opts.result?.unknown ? null : opts.result?.unit, 640 + gap, cy, opts.resultName);
 
   if (opts.warn) {
-    objs.push(scene.add.text(640, y0 + H - 118, opts.warn, style(14, '#ffcf8a', { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5).setDepth(D + 2));
+    objs.push(scene.add.text(640, y0 + H - (phone ? 182 : 118), opts.warn, style(phone ? 28 : 14, '#ffcf8a', { align: 'center', wordWrap: { width: W - 80 } })).setOrigin(0.5).setDepth(D + 2));
   }
 
   let closed = false;
@@ -293,11 +294,11 @@ export function mergeConfirmBox(scene, opts) {
   const onEnter = (ev) => { ev?.stopPropagation?.(); if (!closed) accept(); };
   const onEsc = (ev) => { ev?.stopPropagation?.(); if (!closed) cancel(); };
 
-  const by = y0 + H - 48;
-  btns.push(button(scene, opts.swapLabel ? 470 : 540, by, 160, 50, opts.yesLabel, accept, { depth: D + 4, size: 20, fill: 0x3a6b3a, stroke: PAL.success }));
-  btns.push(button(scene, opts.swapLabel ? 650 : 740, by, 160, 50, opts.noLabel, cancel, { depth: D + 4, size: 20, fill: PAL.s2, stroke: 0xa8b0b8 }));
+  const by = y0 + H - (phone ? 70 : 48), w = phone ? 276 : 160, h = phone ? 88 : 50;
+  btns.push(button(scene, phone ? opts.swapLabel ? 338 : 486 : opts.swapLabel ? 470 : 540, by, w, h, opts.yesLabel, accept, { depth: D + 4, size: 20, fill: 0x3a6b3a, stroke: PAL.success }));
+  btns.push(button(scene, phone ? opts.swapLabel ? 640 : 794 : opts.swapLabel ? 650 : 740, by, w, h, opts.noLabel, cancel, { depth: D + 4, size: 20, fill: PAL.s2, stroke: 0xa8b0b8 }));
   if (opts.swapLabel && opts.onSwap) {
-    btns.push(button(scene, 830, by, 160, 50, opts.swapLabel, () => { close(); opts.onSwap(); }, { depth: D + 4, size: 16, fill: 0x1f3a52, stroke: PAL.info }));
+    btns.push(button(scene, phone ? 942 : 830, by, w, h, opts.swapLabel, () => { close(); opts.onSwap(); }, { depth: D + 4, size: 16, fill: 0x1f3a52, stroke: PAL.info }));
   }
   scene.input.keyboard?.on('keydown-ENTER', onEnter);
   scene.input.keyboard?.on('keydown-ESC', onEsc);

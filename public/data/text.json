@@ -228,6 +228,8 @@
   "raid.el.none": "속성 없음",
   "raid.cast.tap": "보라 막대 터치 · 끊기 1회 사용",
   "raid.cast.parry": "노란 칸에서 터치 · 끊기 1회 사용",
+  "raid.cast.phoneWait": "노란 칸에서 눌러요",
+  "raid.cast.phoneTap": "눌러서 막아요!",
   "raid.cast.now": "지금 눌러요!",
   "raid.parry.ok": "✋ 막았다!",
   "raid.parry.early": "너무 일러요!",

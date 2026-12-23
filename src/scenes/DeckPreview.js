@@ -1,3 +1,4 @@
+import { readDetails } from './readingUi.js';
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
@@ -15,7 +16,7 @@ function showPortrait(sc, card, unit, x, y, depth=3002) {
   if(!art)return;
   const img=new Image();
   img.onload=()=>{
-    if(!card.scene || !sc.sys.isActive())return;
+    if(!card.scene || !(sc.sys.isActive() || sc.sys.isPaused()))return;
     const key='draft-'+(++serial);
     const tex=sc.textures.createCanvas(key,320,224);
     if(!tex)return;
@@ -38,10 +39,12 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     if(t.width>width)t.setScale(width/t.width);
     return t;
   };
+  const phone = sc.phone && !sc.live;
   const lesson=String(sc.tut?.wait??'').startsWith('globe');
   text(640,45,lesson?'친구를 골라요 · 자유 선택':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
   const tip=wetlandTip(s);
-  if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
+  if (phone) text(640,85,'그림을 눌러 살펴보고, 데려올 친구를 골라요',28,'#cbdff9',1020);
+  else if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
   const W=352,H=437,gap=22,y=126,x0=640-(cands.length*(W+gap)-gap)/2;
   cands.forEach((c,i)=>{
     const sp=d.unitById[c.speciesId], x=x0+i*(W+gap),cx=x+W/2;
@@ -57,37 +60,58 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     g.lineStyle(1,0xffd784,.34).lineBetween(x+20,y+109,x+W-20,y+109);
     const im=speciesImage(sc,sp.id,tier,x+68,y+49,91);
     if(im)add(im.setDepth(3002));
-    text(cx+29,y+33,sp.name,25,'#fff6d6',154,true);
-    text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사거리 '+sp.range,16,colors[col],205);
+    text(cx+(phone ? 14 : 29),y+(phone ? 36 : 33),sp.name,phone ? 36 : 25,'#fff6d6',154,true);
+    const job=['막기','공격','응원'][col];
+    if (phone) text(cx+14,y+78,job,28,colors[col],205);
+    else text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사거리 '+sp.range,16,colors[col],205);
     if(rec || c.memory){
       g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
-      text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',16,'#102431',125);
+      text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
     }
-    if(goal){
-      if (!goal.same && goal.art?.speciesId) {
-        const seen=s.previewRecipes ??= [];
-        if (!seen.includes(goal.art.speciesId)) seen.push(goal.art.speciesId);
+    if(goal && !goal.same && goal.art?.speciesId) {
+      const seen=s.previewRecipes ??= [];
+      if (!seen.includes(goal.art.speciesId)) seen.push(goal.art.speciesId);
+    }
+    const chance=goal && (goal.first?'이번 판 첫 키메라 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%');
+    if (phone) {
+      if (goal) showPortrait(sc,g,goal.art,cx,y+186);
+      else text(cx,y+196,'어른 둘을 모아요',28);
+      text(cx,y+279,goal ? '→ '+goal.name : '아직 짝이 없어요',32,'#ffdb87',328,true);
+      text(cx,y+323,goal?.first ? '첫 키메라 100%' : chance || '다른 친구가 필요해요',28,'#92efdd',326);
+      g.fillStyle(0x221536,.96).fillRoundedRect(x+209,y+201,132,54,10);
+      text(x+275,y+228,'자세히',28,'#fff5d9',126,true);
+      const inspect = () => readDetails(sc, sp.name+' · '+job, [
+        stageTitle[tier]+' · 사거리 '+sp.range, sp.baseSkillDesc,
+        goal && goal.partner+' + '+sp.name+' → '+goal.name, chance,
+        goal && (partner?'데려오면 둘 다 어른이 돼요.':goal.cost?'둘 다 어른이 되려면 먹이 '+goal.cost+'개가 필요해요.':'지금 합성할 수 있어요.'),
+        goal?.desc, boss.good.includes(sp.id) && '보스를 상대하기 좋은 친구예요.', tip?.advice || boss.tip, canRoll && !c.memory && '핀을 누르면 다시 뽑아도 이 카드가 남아요.'
+      ]);
+      add(sc.add.zone(cx,y+172,W,344).setInteractive({useHandCursor:true}).setDepth(3004))
+        .on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();inspect();});
+      add(button(sc,cx,y+392,320,76,sp.name+' 데려오기',()=>onTake(i,sp),{depth:3004,variant:rec?'jade':'primary'}));
+    } else {
+      if(goal){
+        showPortrait(sc,g,goal.art,cx,y+191);
+        const role=draftRole(d.recipeById[goal.art?.speciesId]?.role);
+        text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name+(role?' · '+role:''),21,'#ffdb87',324,true);
+        text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
+      }else{
+        text(cx,y+206,'다른 종의 성체가 필요해요',18);
+        text(cx,y+268,sp.baseSkillDesc??'',15);
       }
-      showPortrait(sc,g,goal.art,cx,y+191);
-      const role=draftRole(d.recipeById[goal.art?.speciesId]?.role);
-      text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name+(role?' · '+role:''),21,'#ffdb87',324,true);
-      const chance=goal.first?'이번 판 첫 키메라 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%';
-      text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
-    }else{
-      text(cx,y+206,'다른 종의 성체가 필요해요',18);
-      text(cx,y+268,sp.baseSkillDesc??'',15);
+      const desc=add(sc.add.text(cx,y+350,goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
+      if(desc.height>52)desc.setScale(52/desc.height);
+      g.fillStyle(rec?0x256654:0x493724).fillRoundedRect(x+14,y+382,W-28,43,10);
+      text(cx,y+403,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
+      add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
     }
-    const desc=add(sc.add.text(cx,y+350,goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
-    if(desc.height>52)desc.setScale(52/desc.height);
-    g.fillStyle(rec?0x256654:0x493724).fillRoundedRect(x+14,y+382,W-28,43,10);
-    text(cx,y+403,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
-    add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
     if(canRoll && !c.memory){
       text(x+W-35,y+33,kept?'고정됨':'📌',kept?14:23,kept?'#9fffc6':'#ffffff',61);
       add(sc.add.zone(x+W-35,y+33,64,62).setInteractive({useHandCursor:true}).setDepth(3006)).on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();onPin(i,kept);});
     }
   });
-  text(640,593,lesson?'첫 카드는 따라 하기용이에요. 다른 친구를 골라도 계속 진행돼요.':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
+  if (phone) text(640,592,lesson?'어떤 친구를 골라도 괜찮아요!':adv ? adv.name+' 추천 · '+adv.why : '한 마리를 골라 보세요',26,'#baf1bd',1120);
+  else text(640,593,lesson?'첫 카드는 따라 하기용이에요. 다른 친구를 골라도 계속 진행돼요.':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
 }
 
 // The user can inspect all six paths without leaving regroup or picking a map.
@@ -150,7 +174,7 @@ export function deckBook(sc,page=null){
 // Each card describes the actual two animals and the resulting active links.
 // The first tap selects a recipe. Only the separate confirmation spends animals.
 export function forgeBook(sc,page=0,selected=-1) {
-  const s=sc.state,d=sc.D,plans=forgeOptions(s,d),rescue=needsFusion(s);
+  const s=sc.state,d=sc.D,plans=forgeOptions(s,d),rescue=needsFusion(s),phone=sc.phone && !sc.live;
   sc.menuObjs?.forEach(o=>o.destroy());sc.menuObjs=null;
   sc.forgeOpen=true;
   const items=[],put=o=>{items.push(sc.addUi(o));return o;};
@@ -162,10 +186,10 @@ export function forgeBook(sc,page=0,selected=-1) {
     for(const o of items)o.destroy();
   };
   const label=(x,y,msg,size,ink='#ffefd3',width=1080)=>{
-    const t=put(sc.add.text(x,y,msg,style(size,ink)).setOrigin(.5).setDepth(3203));
+    const t=put(sc.add.text(x,y,msg,style(phone ? Math.max(28,size) : size,ink)).setOrigin(.5).setDepth(3203));
     if(t.width>width)t.setScale(width/t.width);
   };
-  const btn=(x,y,w,txt,fn,color=0x304366)=>put(button(sc,x,y,w,46,txt,fn,{depth:3207,size:18,fill:color}));
+  const btn=(x,y,w,txt,fn,color=0x304366)=>put(button(sc,x,y,w,phone ? 64 : 46,txt,fn,{depth:3207,size:18,fill:color}));
   const refresh=(pg,sel=-1)=>{close();forgeBook(sc,pg,sel);};
   put(sc.add.rectangle(640,360,1280,720,0x060815,.93).setDepth(3200).setInteractive());
   const panel=put(sc.add.graphics().setDepth(3201));
@@ -174,9 +198,9 @@ export function forgeBook(sc,page=0,selected=-1) {
   label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
   put(helpButton(sc, 144, 68, 'forge', {depth:3207}));
   btn(1136,68,118,'닫기',close);
-  label(640,116,'결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
+  label(640,116,phone ? '영물과 키메라가 움직이면 보스의 결계가 한 겹씩 깨져요' : '결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
   const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';
-  label(640,154,status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
+  label(640,154,phone ? status+'  ·  연성석 '+(s.stones??0)+'개' : status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
   if(!plans.length)label(640,364,'합성할 짝을 영입하거나 이미 만든 영물·키메라를 출전시키세요.',21);
   const pages=Math.max(1,Math.ceil(plans.length/3));
   plans.slice(page*3,page*3+3).forEach((p,i)=>{
@@ -185,7 +209,7 @@ export function forgeBook(sc,page=0,selected=-1) {
     card.fillStyle(hot?0x223f48:0x222b48).fillRoundedRect(cx-171,193,342,335,15);
     card.lineStyle(hot?3:1,hot?0xffda83:0x67769b).strokeRoundedRect(cx-171,193,342,335,15);
     const parent=p.rebind?'전설 재합성':p.deploy?'전열 복귀':p.retry?'슬라임 복원':p.a.stats.name+'  ×  '+(p.loan?'지원 성체':p.b.stats.name);
-    label(cx,223,parent,18,'#c6daf3',310);
+    label(cx,223,phone ? parent.replace(/(어린|성장기|성체) /g,'') : parent,18,'#c6daf3',310);
     showPortrait(sc,card,p.art,cx,322,3202);
     label(cx,424,p.name,23,'#ffdc87',303);
     label(cx,459,p.deploy?'체력과 배치를 확인하세요':p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
@@ -195,7 +219,15 @@ export function forgeBook(sc,page=0,selected=-1) {
       .on('pointerdown',(_p,_x,_y,ev)=>{ev.stopPropagation();refresh(page,idx);});
   });
   const p=plans[selected];
-  label(640,564,p?.desc || '카드를 선택하면 결과를 확인할 수 있습니다. 합성하면 재료 두 마리가 한 마리로 바뀝니다.',18,'#e0e6fd',1000);
+  if (phone) {
+    label(540,564,p?.deploy ? '준비한 친구를 전투에 내보내요' : p ? '합성하면 재료로 쓴 두 친구가 하나가 돼요' : '그림을 눌러 어떤 친구가 되는지 살펴봐요',28,'#e0e6fd',740);
+    btn(1040,564,252,'합성 설명',()=>readDetails(sc,p?.name ?? '합성 공방',[
+      p?.desc,'연성석은 세 번 싸울 때마다 한 개 받아요.',
+      '보스는 결계가 있으면 피해를 55% 덜 받아요.',
+      '영물과 키메라가 행동할 때마다 한 겹을 깨요.',
+      '보스의 체력이 40%까지 떨어지면 두 겹이 다시 생겨요.'
+    ]));
+  } else label(640,564,p?.desc || '카드를 선택하면 결과를 확인할 수 있습니다. 합성하면 재료 두 마리가 한 마리로 바뀝니다.',18,'#e0e6fd',1000);
   if(pages>1){
     btn(190,633,132,'◀ 이전',()=>refresh((page+pages-1)%pages));
     label(314,633,(page+1)+' / '+pages,18);

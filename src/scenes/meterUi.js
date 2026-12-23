@@ -24,7 +24,7 @@ export class MeterHud {
     this.sc = sc; this.depth = depth; this.T = Tof(sc); this.col = meterColors(sc); this.pref = pref;
     this.open = false;   // (예전 펼침 칸은 없앰 — 아래 전투 기록 줄을 가리지 않음)
     this.g = sc.add.graphics().setDepth(depth);
-    this.head = sc.add.text(0, 0, '', tf(TYPE.body, TXT.main)).setDepth(depth + 1);
+    this.head = sc.add.text(0, 0, '', tf(sc.phone ? 28 : TYPE.body, TXT.main)).setDepth(depth + 1);
     this.line = sc.add.text(0, 0, '', tf(TYPE.caption, TXT.sub)).setDepth(depth + 1);
     this.rowsT = [];
     this.zone = sc.add.zone(0, 0, 10, 10).setOrigin(0).setDepth(depth + 2).setInteractive({ useHandCursor: true });
@@ -47,10 +47,10 @@ export class MeterHud {
     // UI 2차: 아래 띠 단추 줄(높이 48, 가운데 y = top)에 다른 단추와 같은 입체 단추로
     const hw = 168, hh = 48, y0 = top - hh / 2;
     const m2 = drawButton(g, x0, y0, hw, hh, 'secondary', {});
-    this.head.setText(`📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
+    this.head.setText(this.sc.phone ? (live ? '기록 닫기' : '기록 보기') : `📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
     this.zone.setPosition(x0, y0).setSize(hw, hh);
     if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, hh);
-    if (live) { this.line.setText(''); return; }
+    if (live || this.sc.phone) { this.line.setText(''); return; }
     const parts = METER_KEYS.filter((k) => lead[k] != null).map((k) => `${ICON[k]} ${nameOf(lead[k])} ${fmt(m.units[lead[k]][k])}`);
     this.line.setText(parts.length ? parts.slice(0, 3).join('   ') : T('meter.empty')).setPosition(x0 + hw + 14, top - 9);
   }

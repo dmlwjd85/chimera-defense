@@ -1,3 +1,4 @@
+import { phoneLayout } from '../logic/reading.js';
 // 스테이지 사연 컷신(2026-11-30): 판을 시작할 때 궁지에 몰린 사연 동물(3장), 이기면 바로잡힌 끝(2장).
 // 새 그림 없이 지금 있는 배경·도트 그림·말 띠·표정 딱지를 코드로 움직임. 글과 배정은 public/data/story.json의 stages.
 // 누르면 다음, '건너뛰기'로 바로 넘어감. 한 번 본 컷신은 자동으로 안 나오고 지도에서 📖 사연으로 다시 봄.
@@ -57,11 +58,11 @@ export default class StoryScene extends Phaser.Scene {
     const band = this.add.graphics().setDepth(50);
     band.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);
     band.lineStyle(BORDER.outline, PAL.rim, 0.7).lineBetween(260, 592, 1020, 592);
-    this.caption = this.add.text(640, 650, '', style(25, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
+    this.caption = this.add.text(640, 650, '', style(phoneLayout() ? 32 : 25, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
     this.pageNo = this.add.text(640, 578, '', style(14, '#ffd95e', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setDepth(51);
-    this.hint = this.add.text(1240, 700, '누르면 다음 ▶', style(13, '#cfd8dc')).setOrigin(1, 0.5).setDepth(51);
-    this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    button(this, 1180, 36, 140, 40, '건너뛰기 ⏭', () => this.finish(), { size: 15, depth: 60 });
+    this.hint = this.add.text(1240, phoneLayout() ? 561 : 700, '누르면 다음 ▶', style(phoneLayout() ? 24 : 13, '#fff8ee', { stroke:'#1c1024', strokeThickness:3 })).setOrigin(1, 0.5).setDepth(51);
+    if (!phoneLayout()) this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+    button(this, 1170, 36, phoneLayout() ? 192 : 140, phoneLayout() ? 58 : 40, '건너뛰기 ⏭', () => this.finish(), { size: 15, depth: 60 });
     this.input.on('pointerdown', (p, objs) => { unlockAudio(); if (!objs.length) this.advance(); });
     this.input.keyboard.on('keydown-SPACE', () => this.advance());
     this.input.keyboard.on('keydown-ENTER', () => this.advance());
@@ -82,7 +83,12 @@ export default class StoryScene extends Phaser.Scene {
   }
 
   type(text) {
-    this.full = text; this.caption.setText('');
+    this.full = text;
+    if (phoneLayout()) {
+      const cap = this.caption.setText(text);
+      cap.setScale(Math.min(1, 108 / cap.height));
+    }
+    this.caption.setText('');
     let n = 0;
     this.typing = this.time.addEvent({ delay: 30, repeat: text.length - 1, callback: () => { n += 1; this.caption.setText(text.slice(0, n)); if (n >= text.length) this.typing = null; } });
   }

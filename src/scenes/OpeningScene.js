@@ -1,3 +1,4 @@
+import { phoneLayout } from '../logic/reading.js';
 import { queueArt, lazyKeys } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style } from './ui.js';
@@ -28,12 +29,12 @@ export default class OpeningScene extends Phaser.Scene {
     this.rigs = [];
     // 자막 띠: 화면 아래 26%(그림을 덜 가림). 장마다 cap: 'right'면 오른쪽 아래 절반에만
     this.band = this.add.graphics().setDepth(50);
-    this.caption = this.add.text(640, 655, '', style(26, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
+    this.caption = this.add.text(640, 655, '', style(phoneLayout() ? 32 : 26, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
     this.pageNo = this.add.text(640, 584, '', style(13, '#d4b06a')).setOrigin(0.5).setDepth(51);
     this.captionAt('bottom');
-    this.hint = this.add.text(1240, 700, '누르면 다음 ▶', style(13, '#cfd8dc')).setOrigin(1, 0.5).setDepth(51);
-    this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    button(this, 1180, 36, 140, 40, '건너뛰기 ⏭', () => this.finish(), { size: 15, depth: 60 });
+    this.hint = this.add.text(1240, phoneLayout() ? 561 : 700, '누르면 다음 ▶', style(phoneLayout() ? 24 : 13, '#fff8ee', { stroke:'#1c1024', strokeThickness:3 })).setOrigin(1, 0.5).setDepth(51);
+    if (!phoneLayout()) this.tweens.add({ targets: this.hint, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+    button(this, 1170, 36, phoneLayout() ? 192 : 140, phoneLayout() ? 58 : 40, '건너뛰기 ⏭', () => this.finish(), { size: 15, depth: 60 });
     this.i = -1;
     this.input.on('pointerdown', (p, objs) => { unlockAudio(); if (!objs.length) this.advance(); });
     this.input.keyboard.on('keydown-SPACE', () => this.advance());
@@ -92,7 +93,13 @@ export default class OpeningScene extends Phaser.Scene {
   }
 
   type(text) {
-    this.full = text; this.caption.setText('');
+    this.full = text;
+    if (phoneLayout()) {
+      const cap = this.caption.setText(text);
+      cap.setScale(Math.min(1, (cap.y === 620 ? 144 : 108) / cap.height));
+      this.hint.setY(cap.y === 620 ? 696 : 561);
+    }
+    this.caption.setText('');
     let n = 0;
     this.typing = this.time.addEvent({ delay: 34, repeat: text.length - 1, callback: () => { n += 1; this.caption.setText(text.slice(0, n)); if (n >= text.length) this.typing = null; } });
   }

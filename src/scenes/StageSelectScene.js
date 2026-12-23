@@ -1,3 +1,5 @@
+import { phoneLayout } from '../logic/reading.js';
+import { readDetails, fitLine } from './readingUi.js';
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
@@ -100,14 +102,14 @@ export default class StageSelectScene extends Phaser.Scene {
     this.detail = this.add.container(0, 0).setDepth(2);
     this.pickOnPage();
 
-    button(this, 120, 672, 160, 46, '← 처음', () => this.scene.start('Title'));
+    button(this, 120, 672, 160, phoneLayout() ? 64 : 46, '← 처음', () => this.scene.start('Title'));
     { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
-      button(this, 880, 672, 170, 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
+      button(this, 880, 672, 170, phoneLayout() ? 64 : 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
     button(this, 201, 74, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
-    button(this, 340, 672, 210, 46, '◆ 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
-    button(this, 600, 672, 300, 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
-    { const tv = talentsView(save, data); button(this, 1120, 672, 250, 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+    button(this, 340, 672, 210, phoneLayout() ? 64 : 46, '◆ 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
+    button(this, 600, 672, 300, phoneLayout() ? 64 : 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
+    { const tv = talentsView(save, data); button(this, 1120, 672, 250, phoneLayout() ? 64 : 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
     if (d?.challenges) this.showChallenges();
   }
 
@@ -129,24 +131,32 @@ export default class StageSelectScene extends Phaser.Scene {
       panel(this, x, y, W, H, { alpha: open ? 0.95 : 0.55 });
       const art = c.st ? 'thumb-' + (c.st.art ?? c.st.id) : null;
       if (art && this.textures.exists(art)) {
-        const im = this.add.image(x + 62, y + 44, art).setDisplaySize(108, 64);
+        const im = this.add.image(x + 62, phoneLayout() ? y + 35 : y + 44, art).setDisplaySize(108, phoneLayout() ? 52 : 64);
         if (!open) im.setTint(PAL.s2);
-        if (clim?.tint && open) this.add.rectangle(x + 62, y + 44, 108, 64, Phaser.Display.Color.GetColor(clim.tint[0], clim.tint[1], clim.tint[2]), clim.tint[3] + 0.12);
+        if (clim?.tint && open) this.add.rectangle(x + 62, im.y, 108, im.displayHeight, Phaser.Display.Color.GetColor(clim.tint[0], clim.tint[1], clim.tint[2]), clim.tint[3] + 0.12);
       } else {
-        this.add.rectangle(x + 62, y + 44, 108, 64, PAL.shade).setStrokeStyle(BORDER.inner, 0x3b4b5e);
+        this.add.rectangle(x + 62, y + (phoneLayout() ? 35 : 44), 108, phoneLayout() ? 52 : 64, PAL.shade).setStrokeStyle(BORDER.inner, 0x3b4b5e);
         this.add.text(x + 62, y + 44, c.road ? '준비 중' : '🔒', style(c.road ? 13 : 24, '#667788')).setOrigin(0.5);
       }
       if (c.st && !open) this.add.text(x + 62, y + 44, '🔒', style(26)).setOrigin(0.5);
       const name = c.st ? c.st.name : `${c.n} · ${c.road.name}`;
-      this.add.text(x + 124, y + 10, name, style(15, open ? '#ffe2b8' : '#8a8f96', { wordWrap: { width: W - 132 } }));
-      this.add.text(x + 124, y + 48, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
-      if (c.st) {
-        const rec = save.stages[c.st.id], n = starsOf(rec);
-        this.add.text(x + 124, y + 66, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
-        this.add.text(x + 12, y + 86, open ? `보스 ${data.enemyById[c.st.boss]?.name ?? '-'}` : '앞 스테이지를 깨면 열림', style(12, open ? '#ffb4a8' : '#667788'));
+      if (phoneLayout()) {
+        fitLine(this.add.text(x+16,y+84,name,style(28,open ? '#fff8ee' : '#d6c4ad')).setOrigin(0,.5), W-32);
+        if (open) {
+          this.add.text(x+132,y+13,stars(starsOf(save.stages[c.st.id])),style(28,'#ffd95e'));
+          fitLine(this.add.text(x+132,y+48,(clim?.icon ?? '')+' '+(clim?.name ?? ''),style(20,'#cfe8ff')),145);
+        }
       } else {
-        this.add.text(x + 124, y + 68, `보스 ${c.road.boss}`, style(12, '#8a6f6f'));
-        this.add.text(x + 12, y + 86, c.road.theme, style(11, '#667788', { wordWrap: { width: W - 24 } }));
+        this.add.text(x + 124, y + 10, name, style(15, open ? '#ffe2b8' : '#8a8f96', { wordWrap: { width: W - 132 } }));
+        this.add.text(x + 124, y + 48, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
+        if (c.st) {
+          const rec = save.stages[c.st.id], n = starsOf(rec);
+          this.add.text(x + 124, y + 66, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
+          this.add.text(x + 12, y + 86, open ? `보스 ${data.enemyById[c.st.boss]?.name ?? '-'}` : '앞 스테이지를 깨면 열림', style(12, open ? '#ffb4a8' : '#667788'));
+        } else {
+          this.add.text(x + 124, y + 68, `보스 ${c.road.boss}`, style(12, '#8a6f6f'));
+          this.add.text(x + 12, y + 86, c.road.theme, style(11, '#667788', { wordWrap: { width: W - 24 } }));
+        }
       }
       const z = this.add.zone(x + W / 2, y + H / 2, W, H).setInteractive({ useHandCursor: !!c.st });
       z.on('pointerdown', () => { unlockAudio(); sfx('page'); this.pick(i, c); });
@@ -215,6 +225,8 @@ export default class StageSelectScene extends Phaser.Scene {
     const data = this.D, save = this.S, cfg = data.config, p = this.cardPos[i];
     this.sel.clear().lineStyle(BORDER.outline, PAL.gold, 1).strokeRoundedRect(p.x - 2, p.y - 2, p.W + 4, p.H + 4, 12);
     this.detail.removeAll(true);
+    this.infoBtn?.destroy();
+    this.infoBtn = null;
     this.picked = c.st?.id ?? null;
     this.goBtn?.destroy(); this.goBtn = null; this.storyBtn?.destroy(); this.storyBtn = null;
     const add = (o) => { this.detail.add(o); return o; };
@@ -222,44 +234,57 @@ export default class StageSelectScene extends Phaser.Scene {
     const info = c.st ?? c.road;
     const clim = cfg.climates?.[info.climate];
     const elem = (ids) => ids.map((e) => cfg.elements.defs[e]?.icon ?? '').join('');
-    add(this.add.text(x, y, c.st ? c.st.name : `${c.n} · ${c.road.name}`, style(22, '#ffe2b8')));
-    add(this.add.text(x, y + 34, `${clim?.icon ?? ''} ${clim?.name ?? ''}   ${clim?.strong?.length && clim.strong.length < 8 ? `${elem(clim.strong)} 강해짐` : clim?.strong?.length ? '모든 속성 강해짐' : ''}${clim?.weak?.length ? `   ${elem(clim.weak)} 약해짐` : ''}`, style(15, '#cfe8ff')));
-    add(this.add.text(x, y + 58, `“${clim?.tale ?? ''}”`, style(13, '#9fb3c8', { fontStyle: 'italic' })));
+    const phone = phoneLayout(), facts = [];
+    const fact = (x, y, msg, options) => {
+      if (phone) facts.push(msg);
+      else add(this.add.text(x, y, msg, options));
+    };
+    add(this.add.text(x, y + (phone ? 10 : 0), c.st ? c.st.name : `${c.n} · ${c.road.name}`, style(phone ? 36 : 22, '#ffe2b8')));
+    fact(x, y + 34, `${clim?.icon ?? ''} ${clim?.name ?? ''}   ${clim?.strong?.length && clim.strong.length < 8 ? `${elem(clim.strong)} 강해짐` : clim?.strong?.length ? '모든 속성 강해짐' : ''}${clim?.weak?.length ? `   ${elem(clim.weak)} 약해짐` : ''}`, style(15, '#cfe8ff'));
+    fact(x, y + 58, `“${clim?.tale ?? ''}”`, style(13, '#9fb3c8', { fontStyle: 'italic' }));
     if (!c.st) {
-      add(this.add.text(x, y + 84, `땅: ${c.road.zones}   보스: ${c.road.boss}   — ${c.road.theme}`, style(13, '#aabbcc')));
-      add(this.add.text(1130, y + 50, '준비 중', style(22, '#667788')).setOrigin(0.5));
+      if (phone) add(this.add.text(x, y + 65, c.road.theme, style(28,'#fff8ee')));
+      fact(x, y + 84, `땅: ${c.road.zones}   보스: ${c.road.boss}   — ${c.road.theme}`, style(13, '#aabbcc'));
+      add(this.add.text(1130, y + 50, '준비 중', style(28, '#d6c4ad')).setOrigin(0.5));
       return;
     }
     const st = c.st, open = stageUnlocked(save, data, st.id), rec = save.stages[st.id], boss = data.enemyById[st.boss];
     const kinds = [...new Set(st.waves.flatMap((w) => Object.keys(w.mix)))].filter((id) => data.enemyById[id]?.resist || data.enemyById[id]?.revive).map((id) => data.enemyById[id].name);
     const hz = cfg.gauntlet?.hazards?.[st.id];
-    add(this.add.text(x, y + 84, `땅: ${st.zones.map((z) => ZONE_NAME[z]).join(' → ')}    적 체력 ×${st.mult}${kinds.length ? `    조심: ${kinds.join('·')}` : ''}${hz ? `    지형: ${hz.icon} ${hz.name}` : ''}`, style(13, '#aabbcc')));
+    fact(x, y + 84, `땅: ${st.zones.map((z) => ZONE_NAME[z]).join(' → ')}    적 체력 ×${st.mult}${kinds.length ? `    조심: ${kinds.join('·')}` : ''}${hz ? `    지형: ${hz.icon} ${hz.name}` : ''}`, style(13, '#aabbcc'));
     const gaps = save.soulPet ? soulGaps(data, save.soulPet, st).map((g) => g.text) : [];
-    add(this.add.text(x, y + 99, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e')));
+    fact(x, y + 99, `보스 ${boss?.name ?? '-'} — ${BOSS_ROLE[st.boss] ?? ''}${gaps.length ? `     👑 ${data.unitById[save.soulPet].name}: ${gaps.slice(0, 2).join(' · ')}` : ''}`, style(13, '#f0883e'));
     const carry = save.carry?.[st.id];
     const mid = 760;
-    add(this.add.text(mid, y + 4, `${stars(starsOf(rec))}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 })));
-    add(this.add.text(mid, y + 42, rec?.cleared ? `클리어 ✔${rec.bestTime ? `  최고 ${mmss(rec.bestTime)}` : ''}` : rec ? `최고 웨이브 ${rec.bestWave}` : '처음', style(14, rec?.cleared ? '#58d68d' : '#cccccc')));
+    fact(mid, y + 4, `${stars(starsOf(rec))}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 }));
+    fact(mid, y + 42, rec?.cleared ? `클리어 ✔${rec.bestTime ? `  최고 ${mmss(rec.bestTime)}` : ''}` : rec ? `최고 웨이브 ${rec.bestWave}` : '처음', style(14, rec?.cleared ? '#58d68d' : '#cccccc'));
     // 난이도 클리어 표시는 별 조건 줄이 아니라 그 위에(오른쪽 '출발' 단추와 안 겹치게)
     { const marks = [rec?.hard && '👑 하드', rec?.hardcore && '💜 하드코어', rec?.god && '⚡ 신계'].filter(Boolean).join('  ');
-      if (marks) add(this.add.text(mid + 110, y + 10, marks, style(14, '#ffd84d'))); }
-    add(this.add.text(mid, y + 64, `★ 클리어 · ★ 생명 ${cfg.stars?.life ?? 60}%↑ · ★ 쓰러짐 ${cfg.gauntlet?.lowStars ?? 5}↓`, style(14, '#aabbcc')));
+      if (marks) fact(mid + 110, y + 10, marks, style(14, '#ffd84d')); }
+    fact(mid, y + 64, `★ 클리어 · ★ 생명 ${cfg.stars?.life ?? 60}%↑ · ★ 쓰러짐 ${cfg.gauntlet?.lowStars ?? 5}↓`, style(14, '#aabbcc'));
     // 재도전 동기: 이 스테이지 전리품 유물(여기서만 나옴, 한 번 얻으면 어디서나) · 하드·신계 전용
     { const gc = cfg.gauntlet ?? {}, found = save.codex.relics ?? [];
       const home = Object.entries(gc.relicHome ?? {}).filter(([, sid]) => sid === st.id).map(([id]) => id);
       const hard = home.filter((id) => (gc.relicHard ?? []).includes(id));
       const line = [...home.map((id) => `${found.includes(id) ? data.relicById[id]?.icon ?? '✨' : '❔'}${(gc.relicHard ?? []).includes(id) ? '(하드)' : ''}`)];
-      if (home.length) add(this.add.text(mid, y + 86, `🎁 이 스테이지 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}  ${line.join(' ')}${hard.length ? '' : ''}`, style(13, '#ffd84d'))); }
+      if (home.length) fact(mid, y + 86, `🎁 이 스테이지 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}  ${line.join(' ')}${hard.length ? '' : ''}`, style(13, '#ffd84d')); }
     const sp = (cfg.spells?.list ?? []).find((s) => s.stage === st.id);
-    if (sp) add(this.add.text(mid, y + 99, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2')));
-    if (false && i > 0 && open) add(this.add.text(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa')));
-    this.goBtn = button(this, 1130, y + 58, 190, 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, variant: open ? 'primary' : 'off' });
+    if (sp) fact(mid, y + 99, rec?.cleared ? `🔮 배운 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})` : `🔮 깨면 배우는 마법: ${sp.icon} ${sp.name} (마력 ${sp.cost})`, style(13, '#d7bde2'));
+    if (false && i > 0 && open) fact(mid, y + 86, carry ? `데려갈 동물: ${carry.white ? '흰 ' : ''}${carry.stage === 'teen' ? '성장기' : '어린'} ${data.unitById[carry.speciesId].name}` : `데려갈 동물 없음 → 시작 골드 +${cfg.carry.fallbackGold}`, style(13, carry ? '#9cff6b' : '#aaaaaa'));
+    const story = storyOf(data, st.id);
+    if (phone) {
+      const line = open ? '보스  '+(boss?.name ?? '-')+'   ·   '+(clim?.name ?? '') : '앞 스테이지를 깨면 열려요';
+      fitLine(add(this.add.text(x, y+66, line, style(32, open ? '#fff8ee' : '#ffdb87'))), 522);
+      if (story) facts.push('사연 친구  '+story.animals.map(id => data.unitById[id].name).join(' · '));
+      this.infoBtn = button(this, 692, 556, 196, 80, '자세히', () => readDetails(this, st.name, facts), { variant:'jade' });
+    }
+    this.goBtn = button(this, 1130, y + 58, 190, phone ? 80 : 60, open ? '▶ 출발' : '🔒', () => startStage(this, st.id), { size: open ? 24 : 16, variant: open ? 'primary' : 'off' });
     this.goBtn.setEnabled(open);
     // 사연 친구(이 판에 꼭 함께 가는 동물) + 📖 사연 다시 보기
-    { const sy = storyOf(data, st.id);
+    { const sy = story;
       if (sy) {
-        add(this.add.text(1130, y + 12, `📖 사연 친구 ${sy.animals.map((id) => data.unitById[id].name).join(' · ')}`, style(13, '#ffe27a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5));
-        if (open && save.storySeen?.[st.id]?.intro) { this.storyBtn?.destroy(); this.storyBtn = button(this, 1130, y + 108, 190, 28, '📖 사연 다시 보기', () => this.scene.start('Story', { stageId: st.id, parts: rec?.cleared && save.storySeen?.[st.id]?.outro ? ['intro', 'outro'] : ['intro'], replay: true, next: ['StageSelect', {}] }), { size: 13, fill: 0x4a3a1d, stroke: PAL.gold }); }
+        if (!phone) add(this.add.text(1130, y + 12, `📖 사연 친구 ${sy.animals.map((id) => data.unitById[id].name).join(' · ')}`, style(13, '#ffe27a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5));
+        if (open && save.storySeen?.[st.id]?.intro) { this.storyBtn?.destroy(); this.storyBtn = button(this, phone ? 912 : 1130, phone ? 556 : y + 108, 190, phone ? 80 : 28, phone ? '이야기' : '📖 사연 다시 보기', () => this.scene.start('Story', { stageId: st.id, parts: rec?.cleared && save.storySeen?.[st.id]?.outro ? ['intro', 'outro'] : ['intro'], replay: true, next: ['StageSelect', {}] }), { size: 13, fill: 0x4a3a1d, stroke: PAL.gold }); }
         else { this.storyBtn?.destroy(); this.storyBtn = null; }
       } else { this.storyBtn?.destroy(); this.storyBtn = null; } }
   }

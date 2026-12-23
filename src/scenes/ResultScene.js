@@ -1,3 +1,5 @@
+import { phoneLayout } from '../logic/reading.js';
+import { fitLine, readDetails } from './readingUi.js';
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { showBossCard } from './raidfx.js';
@@ -33,6 +35,7 @@ export default class ResultScene extends Phaser.Scene {
   }
 
   create(d) {
+    const phone = this.phone = phoneLayout();
     this.detailObjs = null;
     this.meterCard = null;   // 지난 결과 화면의 전투 기록 창 표시 지우기
     d = d?.report ? d : { report: { clear: false, essence: 0, lines: [], xp: [], newRecipes: [], newSpecies: [], newFlops: [], achievements: [], hintsMade: [] }, wave: 0, total: 12, life: 0, stageId: 'forest-1' };
@@ -44,7 +47,7 @@ export default class ResultScene extends Phaser.Scene {
     const E = r.endless, DY = r.daily;
     helpButton(this, 201, 36, 'result');
     title(this, 640, 70, E ? `♾ ${E.floor}층` : r.clear ? (DY ? '일일 도전 성공!' : '클리어!') : DY ? '일일 도전 실패' : '패배', 56).setColor(E ? '#9fe0ff' : r.clear ? '#7CFC9A' : '#ff6b6b');
-    this.add.text(640, 118, E ? `무제한 도전 · ${D.stageById[E.stageId]?.name ?? ''}까지` : DY ? `☀ ${DAILY_RULES[DY.rule]?.name ?? ''} · ${D.stageById[d.stageId]?.name ?? ''}` : `${D.stageById[d.stageId]?.name ?? ''}${d.tier === 'god' ? ' · ⚡ 신계' : d.tier === 'hardcore' ? ' · 하드코어' : d.hard ? ' · 하드' : ''}`, style(16, '#cfd6e6')).setOrigin(0.5);
+    this.add.text(640, 118, E ? `무제한 도전 · ${D.stageById[E.stageId]?.name ?? ''}까지` : DY ? `☀ ${DAILY_RULES[DY.rule]?.name ?? ''} · ${D.stageById[d.stageId]?.name ?? ''}` : `${D.stageById[d.stageId]?.name ?? ''}${d.tier === 'god' ? ' · ⚡ 신계' : d.tier === 'hardcore' ? ' · 하드코어' : d.hard ? ' · 하드' : ''}`, style(phone ? 24 : 16, '#cfd6e6')).setOrigin(0.5);
     // 무제한 도전: 기록 · 일일 도전: 오늘 성과
     if (E) {
       const t = this.add.text(640, 158, E.isNew ? `🏆 새 기록! (전 ${E.prev}층)` : `내 최고 ${E.best}층`, style(E.isNew ? 30 : 22, E.isNew ? '#ffd84d' : '#cfd6e6', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
@@ -55,9 +58,15 @@ export default class ResultScene extends Phaser.Scene {
     // 왜 졌나 + 바꿔 볼 것(2026-11-28)
     if (!r.clear && d.why) {
       const wy = E ? 192 : 176;
-      panel(this, 290, wy - 6, 700, 62, { alpha: 0.9 });
-      this.add.text(640, wy + 12, `💡 ${d.why.why}`, style(17, '#ffd6a8')).setOrigin(0.5);
-      this.add.text(640, wy + 38, d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사거리 2 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
+      if (phone) {
+        const tip = d.stageId==='forest-2' && !DY && !E ? '앞줄은 탱커, 공중은 사거리 2 이상!' : d.why.tip;
+        panel(this,290,wy-10,700,68,{alpha:.94});
+        fitLine(this.add.text(640,wy+24,tip || d.why.why,style(32,'#ffe2b8')).setOrigin(.5),668);
+      } else {
+        panel(this, 290, wy - 6, 700, 62, { alpha: 0.9 });
+        this.add.text(640, wy + 12, `💡 ${d.why.why}`, style(17, '#ffd6a8')).setOrigin(0.5);
+        this.add.text(640, wy + 38, d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사거리 2 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
+      }
     }
 
     const goal = journeyGoal(save, D);
@@ -93,29 +102,36 @@ export default class ResultScene extends Phaser.Scene {
       if (d.gauntlet) button(this, 1124, 207, 216, 52, d.stageId==='forest-2' ? '공중 대응 덱 편집' : '덱 다시 짜기', () =>
         this.scene.start('Deck', { stageId: d.stageId }), { size: 18, variant: 'jade' });
       this.add.text(154, 125, '수련의 가호  ·  ' + progress + '\n' + status,
-        style(17, '#acf0d5', { align: 'center', lineSpacing: 6 })).setOrigin(0.5);
+        style(phone ? 20 : 17, '#acf0d5', { align: 'center', lineSpacing: 6 })).setOrigin(0.5);
     }
     // 별
     if (r.clear) {
       const st = this.add.text(640, 168, '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars), style(56, '#ffd84d', { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5).setScale(0.2);
       this.tweens.add({ targets: st, scale: 1, duration: 500, ease: 'Back.out' });
       const g = r.goals ?? {};
-      this.add.text(640, 214, `${g.clear ? '✔' : '✘'} 클리어   ${g.life ? '✔' : '✘'} 생명   ${g.time ? '✔' : '✘'} 쓰러짐 ${g.downNeed ?? 3}↓`, style(15, '#aabbcc')).setOrigin(0.5);
+      if (!phone) this.add.text(640, 214, `${g.clear ? '✔' : '✘'} 클리어   ${g.life ? '✔' : '✘'} 생명   ${g.time ? '✔' : '✘'} 쓰러짐 ${g.downNeed ?? 3}↓`, style(15, '#aabbcc')).setOrigin(0.5);
     }
 
     // 받은 것 한 줄
     const ups = (r.xp ?? []).filter((x) => x.after > x.before);
     const got = [r.trainingXP && r.xp?.length ? `동물별 수련 경험치 +${r.trainingXP}` : null, r.soulGain ? `영혼석 총 +${r.soulGain}${newly?' (업적 포함)':''}` : null, r.sealGain ? `신계 인장 +${r.sealGain}` : null, `에센스 +${r.essence}`, r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
-    const rewards = this.add.text(640, 262, got.join('     '), style(22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
+    this.rewardSummary = [d.why?.why,d.why?.tip,...got, ...(r.shardLines??[]).map(([k,v])=>k+' '+v)];
+    const summary = [r.trainingXP && r.xp?.length ? '경험치 +'+r.trainingXP : '',r.soulGain && '영혼석 +'+r.soulGain,
+      '에센스 +'+r.essence,r.shards && '조각 +'+r.shards].filter(Boolean);
+    if (phone && r.clear && r.goals) {
+      const g=r.goals;
+      this.rewardSummary.unshift((g.clear?'★':'☆')+' 클리어    '+(g.life?'★':'☆')+' 생명    '+(g.time?'★':'☆')+' 쓰러짐 '+(g.downNeed ?? 3)+'회 이하');
+    }
+    const rewards = this.add.text(640, phone ? r.clear ? 248 : 278 : 262, phone ? summary.join('   ·   ') : got.join('     '), style(phone ? 32 : 22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
     if (rewards.width>1100) rewards.setScale(1100/rewards.width);
     // 조각이 어디서 나왔는지 한 줄(별자리 나무에 씀)
-    if (r.shardLines?.length) this.add.text(640, 290, `💎 조각 ${r.shards} = ${r.shardLines.map((l) => `${l[0]} ${l[1]}`).join(' + ')}`, style(13, '#d9c8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    if (!phone && r.shardLines?.length) this.add.text(640, 290, `💎 조각 ${r.shards} = ${r.shardLines.map((l) => `${l[0]} ${l[1]}`).join(' + ')}`, style(13, '#d9c8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
 
     // 전설 새기기(1장): 이번 판에 만든 신화급·키메라
     let y = 318;
     if (r.legends?.length) {
       const cur = save.legend;
-      this.add.text(640, y, `⭐ 이 친구를 다음 스테이지에도 데려갈까요? (한 마리만, 어른으로 출전)${cur ? `  · 지금: ${cur.name}` : ''}`, style(16, '#ffd84d')).setOrigin(0.5);
+      this.add.text(640, y, phone ? '다음 판에 데려갈 친구를 골라요' : `⭐ 이 친구를 다음 스테이지에도 데려갈까요? (한 마리만, 어른으로 출전)${cur ? `  · 지금: ${cur.name}` : ''}`, style(phone ? 28 : 16, '#ffd84d')).setOrigin(0.5);
       const list = legendShown(r.legends), perRow = 3;   // 6마리까지(한 줄 3개, 두 줄)
       const pos = (i) => { const row = Math.floor(i / perRow), inRow = Math.min(perRow, list.length - row * perRow); return [640 - (inRow - 1) * 110 + (i % perRow) * 220, y + 40 + row * 48]; };
       const btns = list.map((c, i) => button(this, ...pos(i), 200, 40, `데려가기: ${c.name}`, () => {
@@ -150,11 +166,12 @@ export default class ResultScene extends Phaser.Scene {
 
     // 버튼 셋
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
-    button(this, 330, 650, 200, 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
-    button(this, 550, 650, 200, 56, '↻ 다시', retry, { size: 22 });
-    { const sv = shopView(save); button(this, 770, 650, 200, 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
-    button(this, 990, 650, 200, 56, '📋 자세히', () => this.details(r), { size: 20 });
-    if (d.gauntlet && !E && !DY) this.add.text(640, 598, `금화 이월 +${r.pouchIn ?? 0}   ·   주머니 총 ${save.pouch ?? 0}   ·   다음 출전이나 상점에서 써요`, style(17, '#ffd84d')).setOrigin(0.5);
+    button(this, 330, 650, 200, phone ? 76 : 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
+    button(this, 550, 650, 200, phone ? 76 : 56, '↻ 다시', retry, { size: 22 });
+    { const sv = shopView(save); button(this, 770, 650, 200, phone ? 76 : 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
+    button(this, 990, 650, 200, phone ? 76 : 56, '📋 자세히', () => this.details(r), { size: 20 });
+    if (phone && d.gauntlet && !E && !DY) this.add.text(640,590,'저금한 금화 +'+(r.pouchIn??0)+'   ·   가진 금화 '+(save.pouch??0),style(24,'#ffd95e')).setOrigin(.5);
+    else if (d.gauntlet && !E && !DY) this.add.text(640, 598, `금화 이월 +${r.pouchIn ?? 0}   ·   주머니 총 ${save.pouch ?? 0}   ·   다음 출전이나 상점에서 써요`, style(17, '#ffd84d')).setOrigin(0.5);
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)
     if (d.meter?.run) {
       const T = this.registry.get('T') ?? ((k) => k), names = d.meter.names ?? {};
@@ -168,9 +185,10 @@ export default class ResultScene extends Phaser.Scene {
   /** 패배 힌트 칸: 줄마다 짧은 글 + (있으면) 그 화면으로 가는 단추. 버튼 줄(y 650)·남은 금화 줄(y 600) 위에 둠 */
   showHints(d, list, y0) {
     const D = this.D, save = this.registry.get('save'), storage = this.registry.get('storage');
-    const rowH = 54, h = 38 + list.length * rowH;
+    const rowH = this.phone ? 64 : 54, h = 38 + list.length * rowH;
+    if (this.phone) y0 = 410;
     panel(this, 150, y0, 980, h, { alpha: 0.9 });
-    this.add.text(176, y0 + 10, '💡 다음엔 이렇게 해 봐요', style(15, '#ffd84d'));
+    this.add.text(176, y0 + 10, '💡 다음엔 이렇게 해 봐요', style(this.phone ? 24 : 15, '#ffd84d'));
     const go = (b) => {
       const a = b.args ?? {};
       if (b.shop) return showShop(this, D, save, storage, () => this.scene.restart(d));
@@ -180,8 +198,12 @@ export default class ResultScene extends Phaser.Scene {
     };
     list.forEach((hnt, i) => {
       const ty = y0 + 38 + i * rowH;
-      this.add.text(176, ty, hnt.text, style(16, '#e8f0ff', { wordWrap: { width: hnt.btn ? 730 : 920 }, lineSpacing: 3 }));
-      if (hnt.btn) button(this, 1020, ty + 20, 190, 36, hnt.btn.label, () => go(hnt.btn), { size: 15, fill: 0x2e5a3a, stroke: 0x9cff6b });
+      if (this.phone) {
+        const txt = this.add.text(176,ty+26,hnt.text,style(24,'#fff8ee',{wordWrap:{width:hnt.btn?716:918,useAdvancedWrap:true}})).setOrigin(0,.5);
+        txt.setScale(Math.min(1,60/txt.height));
+        this.rewardSummary.push(hnt.text);
+      } else this.add.text(176, ty, hnt.text, style(16, '#e8f0ff', { wordWrap: { width: hnt.btn ? 730 : 920 }, lineSpacing: 3 }));
+      if (hnt.btn) button(this, 1020, ty + 20, 190, this.phone ? 52 : 36, hnt.btn.label, () => go(hnt.btn), { size: 15, fill: 0x2e5a3a, stroke: 0x9cff6b });
     });
   }
 
@@ -193,7 +215,7 @@ export default class ResultScene extends Phaser.Scene {
     const close=()=>objects.forEach(o=>o.destroy());
     add(this.add.rectangle(640,360,1280,720,0x050813,.83).setDepth(3300).setInteractive().on('pointerdown',close));
     add(this.add.rectangle(640,360,866,576,0x162235).setStrokeStyle(2,0xc69d58).setInteractive().setDepth(3301));
-    const line=(y,text,size,color='#f1f6fe')=>add(this.add.text(640,y,text,style(size,color)).setOrigin(.5).setDepth(3302));
+    const line=(y,text,size,color='#f1f6fe')=>add(fitLine(this.add.text(640,y,text,style(this.phone ? Math.max(32,size) : size,color)).setOrigin(.5).setDepth(3302),830));
     line(121,stats ? stats.name+'  ·  보스전 분석' : '새 인연',31,'#ffd78d');
     if (stats) {
       line(184,'추가 소환 '+stats.summons+'마리     ·     보스에게 준 피해 '+Math.round(stats.damage).toLocaleString('ko-KR'),23);
@@ -219,17 +241,27 @@ export default class ResultScene extends Phaser.Scene {
     if (this.detailObjs) { this.detailObjs.forEach((o) => o.destroy()); this.detailObjs = null; return; }
     const D = this.D, objs = [];
     const add = (o) => { objs.push(o.setDepth?.(4000) ?? o); return o; };
+    const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `🏆 업적: ${achName(D, a)}`)];
+    // 신화급 등급 새 기록(도감 등급 모음)
+    for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
+    for (const x of r.chimeraGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }
+    for (const l of r.legendShards ?? []) finds.unshift(l.done ? `✨ 전설 레시피 공개! ${D.recipeByPair?.[l.key]?.name ?? ''} = ${l.key.split('+').map((p) => D.unitById[p]?.name ?? p).join(' + ')}` : `🧩 전설 그림자 조각 +1 (${l.n}/${l.need}) 누구의 그림자일까?`);
+    if (this.phone) {
+      const amounts = rows => (rows ?? []).map(([name,n])=>name+'  +'+n);
+      return readDetails(this,'이번 판에 얻은 것',[
+        ...this.rewardSummary, ...finds, ...amounts(r.lines),
+        r.gauge && '새 친구 해금 게이지 +'+r.gauge.gain, ...amounts(r.gauge?.parts),
+        ...(r.xp ?? []).map(x=>D.unitById[x.id]?.name+'  +'+x.gain+'   레벨 '+x.before+' → '+x.after),
+        r.xp?.length && '레벨 3부터 성장기, 레벨 6부터 어른으로 시작해요.',
+        ...(r.mvp ?? []).map(m=>m.name+' · 준 피해 '+Math.round(m.dmg))
+      ]);
+    }
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.75).setInteractive().on('pointerdown', () => this.details(r)));
     add(panel(this, 60, 80, 560, 520)).setDepth?.(4001);
     add(this.add.text(85, 96, `💠 에센스 +${r.essence}`, style(22, '#ffd84d')));
     (r.lines ?? []).forEach(([t, v], i) => { add(this.add.text(95, 136 + i * 26, t, style(16))); add(this.add.text(590, 136 + i * 26, `+${v}`, style(16, '#ffd84d')).setOrigin(1, 0)); });
     let y = 146 + (r.lines?.length ?? 0) * 26;
     if (r.gauge) { add(this.add.text(85, y, `🎁 해금 게이지 +${r.gauge.gain}`, style(18, '#9cff6b'))); y += 28; r.gauge.parts.forEach(([t, v]) => { add(this.add.text(95, y, `${t} +${v}`, style(14, '#cfe8ff'))); y += 22; }); }
-    const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `🏆 업적: ${achName(D, a)}`)];
-    // 신화급 등급 새 기록(도감 등급 모음)
-    for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
-    for (const x of r.chimeraGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }
-    for (const l of r.legendShards ?? []) finds.unshift(l.done ? `✨ 전설 레시피 공개! ${D.recipeByPair?.[l.key]?.name ?? ''} = ${l.key.split('+').map((p) => D.unitById[p]?.name ?? p).join(' + ')}` : `🧩 전설 그림자 조각 +1 (${l.n}/${l.need}) 누구의 그림자일까?`);
     finds.slice(0, 5).forEach((t, i) => add(this.add.text(95, y + 10 + i * 22, t, style(14, '#d7bde2'))));
     add(panel(this, 660, 80, 560, 520)).setDepth?.(4001);
     add(this.add.text(685, 96, '종 경험치', style(22, '#ffe2b8')));

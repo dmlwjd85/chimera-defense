@@ -1914,7 +1914,7 @@ export default class GauntletScene extends Phaser.Scene {
       const rgUi = s.phase === 'regroup' && !this.finaleOn();   // 마지막 적 슬로우모션 동안은 정비 글자(밥·체력·자세) 숨김
       { const mi = rgUi ? mealInfo(u, this.D) : null, NM = { teen: '성장기', adult: '성체' };
         const slime=rgUi && originalSlime(u) && slimePaths(s,this.D);
-        const want = slime ? (slimeRoles[u.slimeRole]?.name ?? '진화 선택')+' '+Math.min(slime.wins,u.slimeGrow??0)+'/'+slime.wins : mi ? (this.pickFood ? `🍖 ${mi.meals}/${mi.need} → ${NM[mi.next]}` : `🍖${mi.meals}/${mi.need}`) : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
+        const want = this.phone && this.pickFood && mi && !slime ? '🍖 '+(mi.need-mi.meals)+'개' : slime ? (slimeRoles[u.slimeRole]?.name ?? '진화 선택')+' '+Math.min(slime.wins,u.slimeGrow??0)+'/'+slime.wins : mi ? (this.pickFood ? `🍖 ${mi.meals}/${mi.need} → ${NM[mi.next]}` : `🍖${mi.meals}/${mi.need}`) : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
         if (v.meal.text !== want) v.meal.setText(want);
         v.meal.setVisible(!!want).setScale(this.pickFood && want ? 1.25 + 0.08 * Math.sin(this.time.now / 150) : 1).setColor(this.pickFood ? '#ffe066' : '#ffc9a0'); }
       { const want = rgUi ? (() => { const p = statLine(u, this.D); return `❤${Math.round(u.hp)}\n⚔${p.atk}${u.trained ? `\n🔨${u.trained}` : ''}${canReviveSkill(u) ? '\n✚부활' : ''}`; })() : ''; if (v.stat.text !== want) v.stat.setText(want); }
@@ -4438,7 +4438,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
       if (phone) {
         const action = !on ? (o.dropped===kind ? '잠김' : kind==='globe' ? '자리 없음' : '없음')
-          : taken ? '받았어요' : act && kind==='food' ? '친구 선택' : ['친구 뽑기','먹이 주기','유물 보기'][i];
+          : taken ? '받았어요' : act && kind==='food' ? '먹이 취소' : ['친구 뽑기','먹이 주기','유물 보기'][i];
         fitLine(add(this.add.text(x+90,y+91,action,titleStyle(32,taken ? TXT.gold : on ? TXT.main : TXT.muted)).setOrigin(.5).setDepth(2002)),170);
       } else {
         if (act) { b.lineStyle(BORDER.outline, 0xffffff, 1).strokeRoundedRect(x - 2, y - 2, w + 4, 122, 13); add(this.add.text(x + w / 2, y + 112, '▼ 고르는 중', style(13, '#ffffff', { backgroundColor: '#000000aa', padding: { x: 6, y: 1 } })).setOrigin(0.5).setDepth(2004)); }
@@ -4467,7 +4467,8 @@ export default class GauntletScene extends Phaser.Scene {
         const prompt = !this.rewardActive ? '보상을 골라요' : {
           globe:'데려올 친구를 골라요', food:'먹이를 줄 친구를 눌러요', relic:'유물을 눌러 살펴봐요'
         }[kind];
-        this.tutShow(prompt);
+        const help = this.rewardActive === 'food' ? (featured(s) ? '한 번에 어른으로 자라요' : '아래 숫자만큼 먹으면 자라요') : '';
+        this.tutShow(prompt,null,null,help);
       }
       if (this.rewardActive) go();
     };
@@ -4487,6 +4488,18 @@ export default class GauntletScene extends Phaser.Scene {
   holdMeat() {
     this.dropMeat();
     this.pickFood = true;
+    if (this.phone && !this.live) {
+      // The selected card shows the food. A mouse-style floating label would
+      // sit right on top of that card after a touch has ended.
+      this.meat = pixIcon(this,'meat',966,251,58).setDepth(3100).setVisible(false);
+      if (!this.tut) {
+        const msg = featured(this.state) ? '친구를 누르면 바로 어른이 돼요' : '먹이를 줄 친구를 눌러요';
+        this.meatTip = this.add.text(960,368,msg,style(32,TXT.success,{
+          backgroundColor:'#0d1222',fixedWidth:552,align:'center',padding:{y:6},
+        })).setOrigin(.5).setDepth(2005);
+      }
+      return;
+    }
     const p = this.input.activePointer;
     this.meat = pixIcon(this, 'meat', p.worldX || 900, p.worldY || 300, 64).setDepth(3100).setAngle(-20);
     this.meatTip = this.add.text(p.worldX || 900, (p.worldY || 300) + 40, '먹일 동물을 눌러요', style(13, '#9cff6b', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3100);
@@ -4502,6 +4515,7 @@ export default class GauntletScene extends Phaser.Scene {
     const m = this.meat; this.meat = null;
     if (!m) return;
     if (toX == null) { m.destroy(); return; }
+    m.setVisible(true);
     this.tweens.killTweensOf(m);
     this.tweens.add({ targets: m, x: toX, y: toY - 40, scale: m.scale * 0.5, angle: 360, duration: 320, ease: 'Quad.in', onComplete: () => { this.fx.burst?.('spark', toX, toY - 40, 10, 0xffc9a0); m.destroy(); } });
   }
@@ -4852,6 +4866,7 @@ export default class GauntletScene extends Phaser.Scene {
     const before = animal && statLine(animal, this.D);
     const r = takeReward(this.state, this.D, 'food', uid);
     if (!r.ok) { this.toast(r.reason === 'maxed' ? '이미 다 자랐고 체력도 가득해요. 다른 동물을 눌러요' : '못 먹임'); return; }
+    const guided = this.phone && this.tut?.wait === 'food';
     this.tutAt('fed', r);
     { const q = this.posOf('u', uid); this.dropMeat(q?.[0] ?? null, q?.[1] ?? null); }
     this.rewardActive = null;
@@ -4861,7 +4876,7 @@ export default class GauntletScene extends Phaser.Scene {
       const q = this.posOf('u', r.unit.uid) ?? p, left = r.need - r.meal;
       if (q) { this.fx.ring?.(q[0], q[1] + 20, 0xffc9a0, 1.1, 420); this.say(q[0], q[1] - 120, `냠냠 🍖 ${r.meal}/${r.need} · ${left}번 더 먹으면 성체!`, 0xffc9a0, { size: 18, hold: 1600, force: true }); }
       sfx('heal');
-      this.toast(`${r.unit.stats.name} 냠냠 🍖 ${r.meal}/${r.need} . ${left}번 더 먹으면 성체가 돼요`, '#ffc9a0');
+      if (!guided) this.toast(`${r.unit.stats.name} 냠냠 🍖 ${r.meal}/${r.need} . ${left}번 더 먹으면 성체가 돼요`, '#ffc9a0');
       this.drawRewards();
       return;
     }
@@ -4871,7 +4886,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!this.phone) this.growthLine.setText(`${r.unit.stats.name} · 최대 체력 ${before.hp} → ${after.hp} · 공격력 ${before.atk} → ${after.atk}`);
     }
     sfx(r.healed ? 'heal' : 'evolve');
-    this.toast(r.healed ? `${r.unit.stats.name} 체력 가득` : `${r.unit.stats.name}로 자람!`, '#9cff6b');
+    if (!guided) this.toast(r.healed ? `${r.unit.stats.name} 체력 가득` : `${r.unit.stats.name}로 자람!`, '#9cff6b');
     this.drawRewards();
   }
 

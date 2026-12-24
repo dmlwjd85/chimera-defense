@@ -3,14 +3,15 @@
 import { previewStats, baseStyle, BUILDS, SEATS, seatOrder, companionInst, companionScale, companionDeckCut } from './gauntlet.js';
 import { rosterPool } from './meta.js';
 import { deckOf } from './soul.js';
+import { DUEL_PLANS, PLAN_ICON, PLAN_NAME, BENCH_MAX, dcfg } from './duelRules.js';
 
 const ABC = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // 헷갈리는 I·O 뺌
 const STAGES = ['young', 'teen'];
 /** 덱 대결은 모두 기본 성체(2026-12-10 "덱 대결은 기본 성체로 하고 데려가기만 도감에서 한 마리"): 레벨·빌드 없이 같은 조건 */
 export const DUEL_STAGE = 'adult';
 const BUILD_KEYS = [null, ...Object.keys(BUILDS)];
-export const PLANS = ['front', 'hunt', 'guard'];
-export const PLAN_LABEL = { front: '💪 앞싸움', hunt: '🎯 노리기', guard: '🛡 지키기' };
+export const PLANS = DUEL_PLANS;
+export const PLAN_LABEL = Object.fromEntries(DUEL_PLANS.map((p) => [p, `${PLAN_ICON[p]} ${PLAN_NAME[p]}`]));
 export const DUEL = { hpMul: 6, cpuBonus: 1.6, rounds: 3, need: 2 };   // cpuBonus: 컴퓨터가 움직이는 친구 덱 보정(같은 덱끼리 봇 승률 약 50%)
 
 /** 내 대표 덱: 해금한 동물 중 덱 6마리(부족하면 해금 목록에서 채움), 단계는 레벨 기준(성장기까지), 고급 빌드 반영 */
@@ -19,6 +20,13 @@ export function myDuelDeck(save, data) {
   const ids = deckOf(save, data, open).filter((id) => open.includes(id));
   for (const id of open) if (ids.length < 6 && !ids.includes(id)) ids.push(id);
   return ids.slice(0, 6).map((id) => ({ id, stage: DUEL_STAGE, build: null }));
+}
+
+/** 후보 둘(2026-12-25): 라운드를 지면 덱의 한 마리와 바꿀 수 있는 동물. 고른 것(save.duel.bench)이 먼저, 모자라면 덱에 없는 해금 동물로 채움 */
+export function myDuelBench(save, data) {
+  const open = rosterPool(save, data) ?? data.units.map((u) => u.id), deck = new Set(myDuelDeck(save, data).map((u) => u.id));
+  const want = (save?.duel?.bench ?? []).filter((id) => open.includes(id) && !deck.has(id));
+  return [...new Set([...want, ...open.filter((id) => !deck.has(id))])].slice(0, BENCH_MAX);
 }
 
 const sum = (s) => [...s].reduce((a, c) => a + ABC.indexOf(c) * 7 + 3, 0) % ABC.length;
@@ -45,9 +53,24 @@ export function duelCompanion(save, data) {
   if (!c) return null;
   return myCompanions(save, data).find((x) => x.kind === c.kind && x.id === c.id) ?? null;
 }
+/** 후보 덧붙이기(2026-12-25): 코드 끝에 'Z' + 후보마다 1자 + 확인 1자. 예전 코드(후보 없음)는 그대로 읽힘 */
+const benchTail = (bench, data) => {
+  const xs = (bench ?? []).slice(0, BENCH_MAX).map((id) => ABC[data.units.findIndex((x) => x.id === id)]).filter(Boolean).join('');
+  return xs ? `Z${xs}${ABC[sum('Z' + xs)]}` : '';
+};
+function splitBench(s, data) {
+  const m = s.match(/^(K.*)Z([0-9A-Z]{1,2})([0-9A-Z])$/);
+  if (!m || ABC[sum('Z' + m[2])] !== m[3]) return null;
+  const ids = [...m[2]].map((c) => data.units[ABC.indexOf(c)]?.id);
+  return ids.every(Boolean) && !decodeCore(m[1], data).error ? { core: m[1], bench: ids } : null;
+}
 /** 덱(+동행) → 짧은 코드(2026-12-09 "코드 조금 간단하게"): 보통 9자(예: KC3A-7QX2-C), 동행이 있으면 11자.
  *  K + 머리 1자(작전·동행·빌드 유무) + [동행 2자] + 동물마다 1자(종·단계) [+ 빌드 1자] + 확인 1자. 번호가 커서 안 들어가면 예전 긴 코드로 */
-export function encodeDeck(deck, plan, data, companion = null) {
+export function encodeDeck(deck, plan, data, companion = null, bench = null) {
+  const core = encodeCore(deck, plan, data, companion), tail = benchTail(bench, data);
+  return tail ? `${core}-${tail}` : core;
+}
+function encodeCore(deck, plan, data, companion = null) {
   const pi = Math.max(0, PLANS.indexOf(plan)), hasB = deck.some((u) => u.build), comp = companion ? 1 : 0;
   let body = 'K' + ABC[10 + pi * 4 + comp * 2 + (hasB ? 1 : 0)];
   if (companion) {
@@ -85,6 +108,11 @@ export function encodeDeckLong(deck, plan, data, companion = null) {
 /** 코드 → { deck, plan, companion } 또는 { error } (예전 K1 코드도 그대로 읽음) */
 export function decodeDeck(code, data) {
   const s = String(code ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+  const b = splitBench(s, data);   // 뒤에 후보가 붙어 있으면 떼어 읽음
+  const r = decodeCore(b ? b.core : s, data);
+  return r.error ? r : { ...r, bench: (b?.bench ?? []).filter((id) => !r.deck.some((u) => u.id === id)) };
+}
+function decodeCore(s, data) {
   if (s.length < 4 || s[0] !== 'K') return { error: '코드가 아니에요' };
   const body = s.slice(0, -1), chk = s.slice(-1);
   if (ABC[sum(body)] !== chk) return { error: '코드 글자가 하나 틀렸어요' };
@@ -135,14 +163,14 @@ function decodeShort(body, h, data) {
 
 /** 연습 상대(2026-12-09 "도전 먹통인데 실제 할 수 있도록"): 친구 코드가 없어도 바로 싸워 볼 수 있는 덱 셋 */
 export const PRESET_FOES = [
-  { key: 'p1', name: '🐣 연습 상대', ids: ['rabbit', 'rooster', 'frog', 'ant'], plan: 'front' },
-  { key: 'p2', name: '🐺 늑대 무리', ids: ['wolf', 'dog', 'fox', 'crow', 'bighorn'], plan: 'hunt' },
-  { key: 'p3', name: '🐯 산군 친위대', ids: ['tiger', 'bear', 'bison', 'eagle', 'monkey', 'wolf'], plan: 'guard' },
+  { key: 'p1', name: '🐣 연습 상대', ids: ['rabbit', 'rooster', 'frog', 'ant'], plan: 'front', bench: [] },
+  { key: 'p2', name: '🐺 늑대 무리', ids: ['wolf', 'dog', 'fox', 'crow', 'bighorn'], plan: 'hunt', bench: ['rooster'] },
+  { key: 'p3', name: '🐯 산군 친위대', ids: ['tiger', 'bear', 'fox', 'monkey', 'snake', 'rooster'], plan: 'guard', bench: ['bison', 'rabbit'] },
 ];
 export function presetFoes(data) {
   return PRESET_FOES.map((p) => {
     const deck = p.ids.filter((id) => data.unitById[id]).map((id) => ({ id, stage: DUEL_STAGE, build: null }));
-    return deck.length >= 3 ? { ...p, code: encodeDeck(deck, p.plan, data) } : null;
+    return deck.length >= 3 ? { ...p, code: encodeDeck(deck, p.plan, data, null, (p.bench ?? []).filter((id) => data.unitById[id])) } : null;
   }).filter(Boolean);
 }
 
@@ -154,7 +182,8 @@ export function duelData(data, foe) {
   const g = data.config.gauntlet ?? {};
   const enemyById = { ...data.enemyById }, enemyRole = { ...(g.enemyRole ?? {}) };
   const C = companionCfg(data), cpu = data.config.duel?.cpuBonus ?? DUEL.cpuBonus;   // 컴퓨터가 움직이는 친구 덱 보정(config.duel.cpuBonus가 있으면 그 값)
-  const list = [...foe.deck, ...(foe.companion && companionInst(data, foe.companion) ? [{ id: foe.companion.id, stage: foe.companion.kind === 'chimera' ? 'chimera' : 'spirit', build: null, companion: true, grade: foe.companion.grade ?? null }] : [])];
+  const bench = (foe.bench ?? []).filter((id) => data.unitById[id] && !foe.deck.some((u) => u.id === id)).slice(0, BENCH_MAX);   // 후보(진 라운드 뒤 한 마리 교체)
+  const list = [...foe.deck, ...bench.map((id) => ({ id, stage: DUEL_STAGE, build: null, bench: true })), ...(foe.companion && companionInst(data, foe.companion) ? [{ id: foe.companion.id, stage: foe.companion.kind === 'chimera' ? 'chimera' : 'spirit', build: null, companion: true, grade: foe.companion.grade ?? null }] : [])];
   const deckStats = foe.deck.map((u) => { const p = previewStats(data, u.id, u.stage, u.build); return { hp: p.hp, damage: p.atk, interval: 1 / Math.max(0.1, p.spd) }; });
   const ids = list.map((u, i) => {
     const chim = u.stage === 'chimera', id = `foe${i}_${u.id}`, a = chim ? data.recipeById[u.id] : data.unitById[u.id], p = previewStats(data, u.id, u.stage, u.build, u.grade ?? null);
@@ -162,24 +191,27 @@ export function duelData(data, foe) {
     const So = data.config.solo?.on ? data.config.solo : null;   // 큰 한 마리 보정도 똑같이(내 쪽과 같은 규칙)
     const ck = u.companion ? companionScale(data, { hp: p.hp, damage: p.atk, interval: 1 / Math.max(0.1, p.spd) }, deckStats, u.grade) : 1;   // 동행 힘 상한
     const fk = u.companion ? (C.foe ?? 1) : 1;   // 친구 동행은 스킬 없이 능력치만 → 그만큼 메워 줌(config.companion.foe)
-    const sh = !u.companion && list.length > foe.deck.length ? companionDeckCut(data, foe.companion.id) : null;   // 동행 몫: 동행을 데려온 친구 덱도 똑같이 힘을 나눠 씀
+    const sh = !u.companion && foe.companion ? C.foeDeck ?? companionDeckCut(data, foe.companion.id) : null;   // 동행 몫: 동행을 데려온 친구 덱도 똑같이 힘을 나눠 씀
     const hk = u.companion ? (1 + (C.hp ?? 0) / 100) * (1 + (So?.hp ?? 0) / 100) * ck * fk : 1 + (sh?.hp ?? 0) / 100, dk = u.companion ? (1 + (C.dmg ?? 0) / 100) * (1 + (So?.dmg ?? 0) / 100) * ck * fk : 1 + (sh?.dmg ?? 0) / 100;
+    // 오른쪽(적 규칙) 보정: 종마다 '적 규칙'으로 싸울 때 약해지는 정도가 달라 따로 메움(duel.foe 배수) + 종 균형(duel.tune %, 왼쪽과 똑같이)
+    const fair = u.companion ? 1 : (dcfg(data).foe?.[u.id] ?? 1) * (1 + (dcfg(data).tune?.[u.id] ?? 0) / 100);
     const name = chim ? a.name : u.stage === 'spirit' ? a.stageNames?.spirit ?? a.name : a.name;
-    enemyById[id] = { id, name, grade: u.grade ?? null, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * cpu * hk), attack: Math.round(p.atk * cpu * dk),
+    enemyById[id] = { id, name, grade: u.grade ?? null, animal: chim ? null : u.id, chimera: chim ? { id: u.id, parts: [...a.parts] } : null, companion: !!u.companion, stage: chim ? 'adult' : u.stage, build: u.build, raw: true, hp: Math.round(p.hp * DUEL.hpMul * cpu * fair * hk), attack: Math.round(p.atk * cpu * fair * dk),
       interval: Math.round((1 / Math.max(0.1, p.spd)) * 100) / 100, speed: 1, gold: 0, leak: 1, flying: false, spawnCount: 1, blockSlots: 1,
       heal: style === 'support' ? { every: 3, percent: 6, radius: 3 } : null, boss: false, scaleWithWave: false, holdFactor: 1, slowFactor: 1, color: a.color, desc: '', codex: '' };
     enemyRole[id] = style;
     return id;
   });
   // 친구 덱의 자리: 추천 배치(브루저 1열·딜러 2열·응원 3열)
+  const benchIds = ids.filter((_, i) => list[i].bench), field = ids.filter((_, i) => !list[i].bench);
   const seats = {}; const used = new Set();
-  for (const st of ['bruiser', 'support', 'ranged', 'skirm']) ids.forEach((id) => { if (enemyRole[id] !== st || seats[id] != null) return; const k = seatOrder(st).find((x) => !used.has(x)); used.add(k); seats[id] = k; });
-  ids.forEach((id) => { if (seats[id] == null) { const k = [...Array(SEATS).keys()].find((x) => !used.has(x)); used.add(k); seats[id] = k; } });
+  for (const st of ['bruiser', 'support', 'ranged', 'skirm']) field.forEach((id) => { if (enemyRole[id] !== st || seats[id] != null) return; const k = seatOrder(st).find((x) => !used.has(x)); used.add(k); seats[id] = k; });
+  field.forEach((id) => { if (seats[id] == null) { const k = [...Array(SEATS).keys()].find((x) => !used.has(x)); used.add(k); seats[id] = k; } });
   const arena = { id: 'arena', name: '⚔ 덱 대결', mult: 1, zones: ['plains', 'forest', 'village'], climate: 'clear', par: 600, art: 'forest-1', waves: [{ mix: {}, extra: [] }], boss: null };
-  const plan = Array.from({ length: DUEL.rounds }, () => ({ ids: [...ids], wave: 1, boss: false, seats }));
+  const plan = Array.from({ length: DUEL.rounds }, () => ({ ids: [...field], wave: 1, boss: false, seats: { ...seats } }));
   return {
-    data: { ...data, enemyById, stageById: { ...data.stageById, arena }, config: { ...data.config, gauntlet: { ...g, enemyRole, mvpGrow: false, enemyDivers: [...(g.enemyDivers ?? []), ...(foe.plan === 'hunt' ? ids.filter((id) => enemyRole[id] === 'skirm') : [])] } } },
-    plan, foePlan: foe.plan,
+    data: { ...data, enemyById, stageById: { ...data.stageById, arena }, config: { ...data.config, gauntlet: { ...g, enemyRole, mvpGrow: false } } },
+    plan, foePlan: foe.plan, foeBench: benchIds,
   };
 }
 

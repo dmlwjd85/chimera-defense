@@ -21,6 +21,7 @@ import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
+import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
 import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
@@ -439,6 +440,7 @@ export function setPlan(state, data, plan) {
     else if (plan === 'guard') u.tactic = { bruiser: 'guard', skirm: 'intercept', support: 'back' }[st] ?? u.tactic;
     else if (plan === 'front') u.tactic = TACTICS[st]?.[0] ?? null;
   }
+  if (state.duel) state.duel.myPlan = plan;   // 덱 대결: 싸움이 시작될 때 상대 작전과 맞대어 봄(duelRules.js)
   state.events.push({ type: 'plan', plan });
   return { ok: true };
 }
@@ -469,7 +471,7 @@ function setHp(state, x, hp, kind, by, cause) {
   if (Math.abs(d) > 1e-9) hpNote(state, { side: x.eid != null ? 'e' : 'u', id: x.eid ?? x.uid, d, kind, by: refOf(by), cause });
   return d;
 }
-const healTo = (state, x, amt, by, cause, kind = 'heal') => setHp(state, x, Math.min(x.maxHp, x.hp + amt * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
+const healTo = (state, x, amt, by, cause, kind = 'heal') => setHp(state, x, Math.min(x.maxHp, x.hp + amt * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
 /** 도움 효과(aid 사건)로 그려지는 회복: 장부에 적되 aid 표시(화면 숫자는 #97 도움 효과가 띄움). 반환 = 찬 체력(반올림, 이전 healU와 같음) */
 const healA = (state, x, amt, by, cause) => { const d = healTo(state, x, amt, by, cause); if (d > 1e-9) state.hpLog[state.hpLog.length - 1].aid = true; return Math.round(d); };
 /** 버프·디버프를 걸었다는 기록(체력 변화 없음) */
@@ -497,7 +499,7 @@ function stopKind(state, mv, g) {
 }
 /** 돌파꾼인가(후열을 노림) */
 function divesU(u, g) { return (styleOf(u) === 'skirm' || styleOf(u) === 'ranged') && tacticOf(u, g) === 'hunt'; }
-const isDiverE = (e, g) => g.enemyDivers.includes(e.id) || e.style === 'skirm';
+const isDiverE = (e, g) => !!e.diver || g.enemyDivers.includes(e.id) || e.style === 'skirm';
 function divesE(state, e, g) { return isDiverE(e, g) && (state.temper?.diveChance ?? 0.65) > 0; }
 
 /** 신화급·키메라는 태세(탱·딜·서폿)를 넘나듦 */
@@ -613,7 +615,8 @@ export function companionScale(data, comp, deck, grade = null) {
 
 /** 동행 몫: 동행을 데려간 쪽 덱 동물의 체력·피해 % (config.companion.deck, 종마다 따로는 deckBy[종 또는 키메라 id] = 같은 %로 둘 다) */
 export function companionDeckCut(data, speciesId) {
-  const C = data.config.companion ?? {}, by = C.deckBy?.[speciesId];
+  const C = data.config.companion ?? {}, own = C.deckBy?.[speciesId], ps = own == null ? data.recipeById?.[speciesId]?.parts : null;
+  const base = C.deck?.hp ?? 0, by = own ?? (ps?.some((p) => C.deckBy?.[p] != null) ? Math.round(ps.reduce((a, p) => a + (C.deckBy[p] ?? base), 0) / ps.length) : null);   // 키메라는 두 재료의 평균
   return by != null ? { hp: by, dmg: by } : C.deck ?? null;
 }
 
@@ -652,7 +655,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.mana = Math.min(cfg.spells?.max ?? 0, state.mana + (eco(state, data, 'manaStart') ?? 0));
   state.gold += eco(state, data, 'startGold') ?? 0;   // 특성 '씨앗 주머니'
   state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
-  if (opts.duel) { state.duel = { ...opts.duel }; state.life = state.maxLife = 99; }
+  if (opts.duel) { state.duel = { ...opts.duel, basePlan: opts.duel.basePlan ?? opts.duel.foePlan ?? 'front', myPlan: opts.duel.myPlan ?? 'front', foeBench: [...(opts.duel.foeBench ?? [])] }; state.life = state.maxLife = 99; }
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
@@ -695,6 +698,8 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   for (const u of units) if (state.soul && u.speciesId === state.soul.id) { u.soul = true; u.soulKills = 0; }
   state.field = units;
   state.seats = autoSeat(state, units);
+  // 덱 대결 후보(2026-12-25): 라운드를 지면 한 마리를 바꿔 넣을 수 있는 대기 동물
+  if (state.duel) (opts.duel.bench ?? []).filter((id) => data.unitById[id] && !deckIds.includes(id)).slice(0, BENCH_MAX).forEach((id, i) => { if (i < state.bench.length) state.bench[i] = newAnimal(state, data, id, lvStage(id)); });
   // 상점에서 미리 산 것: 유물(바로 지님) · 먹이(가장 어린 동물이 한 단계) · 깃털(첫 부활 공짜)
   if (!rule(state, 'bare')) for (const id of opts.prep?.relics ?? []) if (data.relicById[id] && !state.relics.includes(id)) state.relics.push(id);
   for (let i = 0; i < (opts.prep?.food ?? 0); i++) { const kid = state.field.filter((u) => u.kind === 'base' && NEXT[u.stage]).sort((a, b) => (a.stage === 'young' ? 0 : 1) - (b.stage === 'young' ? 0 : 1))[0]; if (kid) grow(state, data, kid); }
@@ -797,7 +802,12 @@ export function startEncounter(state, data) {
     if (state.rng() < 0.2) k = ['dive', 'wall', 'mixed'][Math.floor(state.rng() * 3)];
     if (state.lesson === 'wall') { k = 'lessonWall'; for (const e of es) if (e.style === 'bruiser') { e.maxHp = Math.round(e.maxHp * g.lessonWallHp); e.hp = e.maxHp; } }
     if (state.lesson === 'dive') k = 'lessonDive';
-    if (state.duel) k = { hunt: 'dive', guard: 'wall', front: 'mixed' }[state.duel.foePlan] ?? 'mixed';
+    if (state.duel) {
+      if (!state.duel.live) state.duel.foePlan = cpuPlan(state, data);   // 컴퓨터 덱: 라운드마다 작전을 새로 고름(싸움이 시작될 때 공개)
+      duelStart(state, data);
+      k = { hunt: 'dive', guard: 'wall', front: 'mixed' }[state.duel.foePlan] ?? 'mixed';
+      for (const e of state.enemies) e.diver = state.duel.foePlan === 'hunt' && e.style === 'skirm';
+    }
     state.temperName = k; state.temper = g.temper[k];
   }
   for (const u of state.field) u.diveMark = null;
@@ -947,11 +957,12 @@ export function refreshMods(state, data) {
       if (on) { if (u.uid === state.star) { m.dmg = (m.dmg ?? 0) + g.starDmg; m.hp = (m.hp ?? 0) + g.starHp; } else m.dmg = (m.dmg ?? 0) + g.starOthers; }
       // 큰 한 마리 보정(config.solo.hp·dmg)과 동행 보정(config.companion): 다른 덤(덱 대결 체력 ×6 등)에 곱해서 — 더하면 묻혀 버림
       { const S = data.config.solo, C = data.config.companion ?? {}, mul = (k) => (S?.on && isBig(u) ? 1 + (S[k] ?? 0) / 100 : 1) * (u.companion ? (1 + (C[k] ?? 0) / 100) * (u.compK ?? 1) : 1);
-        for (const k of ['hp', 'dmg']) { const f = mul(k); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
+        const dt = state.duel && !u.companion && u.kind === 'base' ? 1 + (dcfg(data).tune?.[u.speciesId] ?? 0) / 100 : 1;   // 덱 대결 종 균형(양쪽 똑같이, duel.tune %): 체력은 여기서, 피해는 덤 상한에 묻히지 않게 duelHit에서 곱함
+        for (const k of ['hp', 'dmg']) { const f = mul(k) * (k === 'hp' ? dt : 1); if (f !== 1) m[k] = (100 + (m[k] ?? 0)) * f - 100; }
         if (u.companion && C.taken) m.taken = (m.taken ?? 0) + C.taken;
         // 동행 몫(2026-11-29 선생님 "동행 없는 같은 덱 상대로 60% 안쪽"): 동행을 데려간 쪽 덱 동물은 힘을 조금 나눠 씀(config.companion.deck) — 몸 하나 더의 덤을 메움
         { const dk = state.hasCompanion ? companionDeckCut(data, state.hasCompanion) : null;
-          if (!u.companion && dk) for (const k of ['hp', 'dmg']) if (dk[k]) m[k] = (100 + (m[k] ?? 0)) * (1 + dk[k] / 100) - 100; } }
+          if (!u.companion && dk?.hp) m.hp = (100 + (m.hp ?? 0)) * (1 + dk.hp / 100) - 100; } }   // 피해 몫은 덤 상한에 묻히지 않게 duelHit에서(2026-12-25)
       u.extraMods = Object.keys(m).length ? m : null;
     } }
   const hpBefore = state.phase === 'fight' ? state.field.map((u) => [u, u.hp]) : null;
@@ -1145,6 +1156,7 @@ function sub(state, data, d, g) {
     state.events.push({ type: 'collapse', side: 'e' }); say(state, '적 진형 붕괴!');
   }
   inSeq(state, () => comebackTick(state, data, g));
+  if (state.duel) { duelHeat(state, data); if (!state.duel.live && cpuShout(state, data)) duelShout(state, data, 'e'); }
   inSeq(state, () => reviveTick(state, data, g));
   inSeq(state, () => hazardTick(state, data, g, d));
   if (state.bossWarn && state.time >= state.bossWarn.at) inSeq(state, () => bossSlam(state, data, g));
@@ -1817,6 +1829,10 @@ function pickUnitTarget(state, u) {
     if (threat && (!threat.flying || u.stats.canHitFlying || u.stats.range>1)) return threat;
   }
   { const deep = es.filter((e) => (e.deepT ?? 0) > state.time); if (deep.length && st !== 'bruiser' && state.rng() < 0.6) return deep[0]; }
+  if (state.duel && st !== 'bruiser' && state.rng() < (dcfg(state.dataRef).preySeek ?? 0)) {   // 덱 대결: 천적이 닿는 데 있으면 먼저 노림(앞줄이 서 있으면 근접은 뒷줄 못 감)
+    const wall = u.stats.range <= 1 && es.some((e) => e.style === 'bruiser'), prey = es.filter((e) => (!e.flying || u.stats.canHitFlying || u.stats.range > 1) && (!wall || !['ranged', 'support'].includes(e.style)) && preyTag(state.dataRef, u, e) > 0);
+    if (prey.length) return lowest(prey);
+  }
   if (st === 'bruiser') {
     const c = clashOfU(state, u.uid); const e = c && findE(state, c.eid); if (e && aliveE(e)) return e;
     // 전진: 적 후열(브루저가 아닌 적) 중 가까운 라인 → 없으면 남은 적
@@ -1876,6 +1892,10 @@ function pickEnemyTarget(state, e, g) {
   if (state.focusUntil && state.time > state.focusUntil) { state.focus = null; state.focusUntil = 0; }
   if (state.focus != null && state.rng() < g.focusChance) { const u = findU(state, state.focus); if (aliveU(u)) return u; }
   { const deep = us.filter((u) => (u.deepT ?? 0) > state.time); if (deep.length && state.rng() < g.deepFocus) return deep[0]; }
+  if (state.duel && e.style !== 'bruiser' && state.rng() < (dcfg(state.dataRef).preySeek ?? 0)) {   // 덱 대결: 오른쪽도 똑같이 천적을 먼저
+    const wall = !e.ranged && us.some((u) => styleOf(u) === 'bruiser'), prey = us.filter((u) => (!wall || !['ranged', 'support'].includes(styleOf(u))) && preyTag(state.dataRef, e, u) > 0);
+    if (prey.length) return lowest(prey);
+  }
   // 적 돌격대: 우리 뒷줄(원거리·응원)을 노림 → 우리 쪽 지켜 주기·떼어 내기가 나옴
   // 배우는 단계 0(1스테이지)은 앞라인 싸움만: 적 돌격대도 앞줄·딜러를 침. 그 뒤로는 예고 없는 후열 공격이 가끔(0.4) — 큰 돌파는 예고(빨간 화살표)로
   if (e.style === 'skirm') {
@@ -1950,6 +1970,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
   if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
+  if (state.duel) amount *= duelHit(state, data, 'u', who, e) * (state.hasCompanion && who && !who.companion ? 1 + (companionDeckCut(data, state.hasCompanion)?.dmg ?? 0) / 100 : 1);
   if (who && who.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적(독·불도)
   let a = amount * (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1) * (state.collapse?.e ? 1 + gcfg(data).collapseTaken / 100 : 1) * (e.suppressed ? 1 + (gcfg(data).supTaken + (eco(state, data, 'supPlus') ?? 0)) / 100 : 1) * ((e.deepT ?? 0) > state.time ? 1 + gcfg(data).deepTaken / 100 : 1);
   if (state.ward?.eid===e.eid && state.ward.left>0) a *= .45;
@@ -1986,9 +2007,10 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
   const cb = cbCfg(state);
   if (src && src.eid != null) amount *= (state.form?.adv < 0 ? 1 + (cbForm(state)?.adv ?? 0) / 100 : 1) * (state.routed?.e ? 1 - (state.dataRef?.config?.gauntlet?.rout?.teamDmg ?? 0) / 100 : 1) * (1 + (state.grit?.e ?? 0) / 100) * ((state.eRallyBuff ?? 0) > state.time ? 1 + (cb?.rally?.eDmg ?? 0) / 100 : 1);
-  amount *= 1 - ((state.grit?.u ?? 0) > 0 ? (cb?.grit?.taken ?? 0) * (state.grit.u / (cb?.grit?.uMax || 1)) : 0) / 100;
+  amount *= 1 - ((state.grit?.u ?? 0) > 0 ? (state.duel ? 0 : cb?.grit?.taken ?? 0) * (state.grit.u / (cb?.grit?.uMax || 1)) : 0) / 100;
   { const c = clutchOf(state, u); if (c?.taken) amount *= 1 + c.taken / 100; }
   amount *= raidTakenMult(state, u);   // 레이드 저주
+  if (state.duel) amount *= duelHit(state, data, 'e', src && src.eid != null ? src : null, u);
   if (src && src.eid != null && src.companion) amount *= soloMult(state, data, src, state.eBook, src.eid, state.enemies.map((x) => ({ down: !aliveE(x) })));   // 친구 덱 동행도 똑같이
   const lu0 = state.dataRef?.config?.gauntlet?.lineup;
   const taken = (styleOf(u) === 'bruiser' ? -balanceOf(data).tankDefense : 0) + (lu0 && styleOf(u) !== 'bruiser' && colOf(u.seat) === 0 ? lu0.exposed : 0) + (u.mods?.taken ?? 0) + buffSum(state, 'taken') + (state.collapse?.u ? gcfg(data).collapseTaken : 0) + (state.isolated?.u && styleOf(u) === 'bruiser' ? gcfg(data).isolateTaken : 0) + (state.focus === u.uid ? gcfg(data).focusTaken : 0) + (u.suppressed ? gcfg(data).supTaken : 0) + ((u.deepT ?? 0) > state.time ? gcfg(data).deepTaken : 0) + (u.stance === 'tank' ? (nativeStance(u) === 'tank' ? -35 : -25) : 0);
@@ -2674,6 +2696,17 @@ export function lossWhy(state, data) {
   return W('weak', '힘이 모자랐어요', '🍖 먹이로 키우고 같은 동물끼리 합쳐요 · ⭐ 별자리 나무');
 }
 
+/** 덱 대결 라운드 기록: 양쪽 활약(때린 양 + 고친 양) 큰 순서 — 정비 화면에 보여 줌 */
+function duelReport(state) {
+  const cl = state.clBook ?? {};
+  const mine = state.field.map((u) => ({ uid: u.uid, sp: u.speciesId, name: u.stats.name, dmg: Math.round(cl[u.uid]?.dmg ?? 0), heal: Math.round(cl[u.uid]?.heal ?? 0), down: !!u.down }));
+  const foes = state.enemies.map((e) => ({ id: e.id, sp: e.animal ?? null, name: e.name, dmg: Math.round(state.eBook?.[e.eid]?.dmg ?? 0), heal: 0, down: e.hp <= 0 }));
+  const by = (a, b) => b.dmg + b.heal - a.dmg - a.heal;
+  state.eBookById = Object.fromEntries(foes.map((f) => [f.id, f.dmg]));
+  state.duel.last = { win: state.lastWin, plan: { ...state.duel.plan }, adv: state.duel.adv ?? 0, timeUp: !!state.timeUp, t: Math.round(state.encTime), mine: mine.sort(by), foes: foes.sort(by) };
+  state.eBook = {};
+}
+
 function endEncounter(state, data, win) {
   const g = gcfg(data), spec = state.plan[state.enc];
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
@@ -2684,12 +2717,16 @@ function endEncounter(state, data, win) {
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득
   if (state.duel) {
     if (win) state.wins += 1; else state.losses += 1;
+    duelRoundEnd(state, data, win);
+    duelReport(state);
     state.events.push({ type: win ? 'encWin' : 'encLose', enc: state.enc, life: state.life, duel: true });
     state.enc += 1;
     if (state.wins >= state.duel.need || state.losses >= state.duel.need || state.enc >= state.plan.length) { state.phase = 'ended'; state.result = state.wins > state.losses ? 'clear' : 'lose'; return; }
     for (const u of state.field) { u.down = false; u.resting = false; u.hp = u.maxHp; u.gauge = 0; u.stunLeft = 0; }
     state.enemies = []; state.eSeats = Array(SEATS).fill(null);
     state.phase = 'regroup'; state.prelude = true; state.offer = null;
+    // 컴퓨터 덱이 졌으면 한 마리를 바꿈(정비 화면에 바로 보여 줌). 실시간은 친구가 고름
+    if (!state.duel.live) { const sw = cpuSwapPick(state, data, (id) => roleOfEnemy(g, id, data.enemyById[id])); if (sw) foeSwap(state, data, sw.out, sw.in); }
     state.events.push({ type: 'regroup', prelude: true });
     return;
   }
@@ -3039,6 +3076,12 @@ export function moveAnimal(state, data, from, to) {
   const a = at(from), b = at(to);
   if (!a) return fail('empty');
   if (from.where === to.where && from.index === to.index) return fail('same');
+  let duelUndo = null;   // 덱 대결 후보: 진 쪽만 한 라운드에 한 마리, 꼭 맞바꾸기로
+  if (state.duel && (from.where === 'bench' || to.where === 'bench')) {
+    if (!b || from.where === to.where) return fail('duelBenchPair');
+    duelUndo = swapAllowed(state, a, b);
+    if (!duelUndo.ok) return fail(duelUndo.reason);
+  }
   if (!b) {
     if (to.where === 'seat') {
       // 전투에는 최대 6마리(config.maxDeployed, 2026-11-27 사용자 "전투에는 6마리가 최대야")
@@ -3059,7 +3102,14 @@ export function moveAnimal(state, data, from, to) {
   if (kind === 'swap' || a.resting || b.resting) {
     const put = (r, u) => { if (r.where === 'seat') { state.seats[r.index] = u.uid; u.seat = r.index; if (!state.field.includes(u)) state.field.push(u); } else { state.bench[r.index] = u; state.field = state.field.filter((x) => x !== u); u.seat = null; } };
     put(from, b); put(to, a);
+    if (duelUndo) {
+      const inn = from.where === 'bench' ? a : b, out = inn === a ? b : a;
+      state.duel.swap.u += duelUndo.undo ? 1 : -1;
+      state.duel.swapped = { ...(state.duel.swapped ?? {}), u: duelUndo.undo ? null : { in: inn.uid, out: out.uid } };
+      if (inn.tactic == null) setPlan(state, data, state.duel.myPlan ?? 'front');
+    }
     refreshMods(state, data);
+    if (duelUndo) for (const u of state.field) u.hp = u.maxHp;
     state.events.push({ type: 'moved', uid: a.uid });
     return { ok: true, kind: 'swap' };
   }
@@ -3194,13 +3244,14 @@ function comebackTick(state, data, g) {
   if (!cb) return;
   const us = state.field.filter((u) => u && !u.resting), uf = sideFrac(us), ef = sideFrac(state.enemies);
   const gr = cb.grit, gap = (a, b) => Math.max(0, Math.min(1, (a - b - gr.gap) / gr.span));
-  const gu = Math.round(gr.uMax * gap(ef, uf)), ge = Math.round(gr.eMax * gap(uf, ef));
+  const dg = state.duel ? dcfg(data).grit : null;   // 덱 대결: 투지는 양쪽 똑같이
+  const gu = Math.round((dg ?? gr.uMax) * gap(ef, uf)), ge = Math.round((dg ?? gr.eMax) * gap(uf, ef));
   if (gu > 0 && !(state.grit.u > 0)) { state.events.push({ type: 'grit', side: 'u' }); say(state, '🔥 우리 편 투지!'); dstat(state, 'gritU'); }
   if (ge > 0 && !(state.grit.e > 0)) { state.events.push({ type: 'grit', side: 'e' }); say(state, '🔥 적도 이를 악묾!'); }
   state.grit = { u: gu, e: ge };
   // 적 증원(긴장감): 우리가 크게 앞서면 한 번, 문에서 적 하나가 더 나옴(보스 교전 제외) — 앞서도 끝까지 안심 못 함
   const rf = cb.reinforce, spec = state.plan[state.enc];
-  if (rf && !state.reinforced && !spec?.boss && !eco(state, data, 'noReinforce') && state.encTime > rf.after && uf - ef > rf.gap && ef > 0) {
+  if (rf && !state.duel && !state.reinforced && !spec?.boss && !eco(state, data, 'noReinforce') && state.encTime > rf.after && uf - ef > rf.gap && ef > 0) {
     state.reinforced = true;
     if (state.rng() < rf.chance && state.eSeats.includes(null)) {
       const ids = spec.ids.filter((id) => !data.enemyById[id]?.boss);
@@ -3210,14 +3261,14 @@ function comebackTick(state, data, g) {
   }
   // 적의 역전(대장의 함성): 적이 크게 밀리면 한 번 — 적 회복 + 몇 초 세짐. 이기고 있어도 끝까지 긴장
   const rc0 = cb.rally;
-  if (rc0?.eHeal && !state.eRallyUsed && state.encTime > rc0.after && ef < rc0.below && uf - ef > rc0.gap) {
+  if (rc0?.eHeal && !state.duel && !state.eRallyUsed && state.encTime > rc0.after && ef < rc0.below && uf - ef > rc0.gap) {
     state.eRallyUsed = true; state.eRallyBuff = state.time + rc0.dur;
     for (const e of state.enemies) if (aliveE(e)) healTo(state, e, e.maxHp * rc0.eHeal / 100, null, 'eRally');
     state.events.push({ type: 'eRally' }); say(state, '👿 적 대장의 함성!'); dstat(state, 'eRally');
   }
   // 역전 찬스: 한 교전에 한 번, 크게 밀릴 때 버튼(누르면 useRally)
   const rc = cb.rally;
-  if (!state.rallyUsed && !state.rally && state.encTime > rc.after && uf < rc.below && ef - uf > rc.gap) { state.rally = { until: state.time + rc.window }; state.events.push({ type: 'rallyReady' }); }
+  if (!state.duel && !state.rallyUsed && !state.rally && state.encTime > rc.after && uf < rc.below && ef - uf > rc.gap) { state.rally = { until: state.time + rc.window }; state.events.push({ type: 'rallyReady' }); }
   if (state.rally && state.time > state.rally.until) { state.rally = null; state.rallyUsed = true; state.events.push({ type: 'rallyGone' }); }
   // 역전의 깃발: 한 번 더(쓰고 나서 다시 크게 밀리면)
   if (state.rallyUsed && !state.rally && (state.rallyCount ?? 0) < 1 + (eco(state, data, 'rallyPlus') ?? 0) && (state.rallyCount ?? 0) > 0 && state.time > (state.rallyBuff ?? 0) + 3 && uf < rc.below && ef - uf > rc.gap) { state.rallyUsed = false; }
@@ -3234,6 +3285,17 @@ function comebackTick(state, data, g) {
     if (c.heal && downs > 0 && !state.roosterCalled) { state.roosterCalled = true; for (const x of us) if (!x.down) healTo(state, x, x.maxHp * c.heal / 100, u, c.name); state.events.push({ type: 'clutch', uid: u.uid, name: c.name, desc: c.desc, heal: true }); say(state, `${u.stats.name} ${c.name}!`); continue; }
     if (on && !u.clutchOn) { u.clutchOn = true; state.events.push({ type: 'clutch', uid: u.uid, name: c.name, desc: c.desc }); say(state, `🔥 ${u.stats.name} ${c.name}!`); dstat(state, 'clutch'); }
   }
+}
+/** 덱 대결 함성(2026-12-25): 라운드마다 한 번, side 'u' | 'e'. 우리 편 체력이 차고(밀릴수록 많이) 몇 초 세짐 · 상대는 잠깐 멈칫 */
+export function duelShout(state, data, side = 'u') {
+  if (!canShout(state, data, side)) return fail('notReady');
+  const S = dcfg(data).shout, heal = shoutHeal(state, data, side);
+  state.duel.shout[side] -= 1; state.duel.buff[side] = state.time + S.dur;
+  const us = side === 'u' ? fighters(state) : state.enemies.filter(aliveE), them = side === 'u' ? state.enemies.filter(aliveE) : fighters(state);
+  for (const x of us) setHp(state, x, Math.min(x.maxHp, x.hp + x.maxHp * heal / 100), 'heal', null, side === 'u' ? 'rally' : 'eRally');
+  for (const x of them) x.stunLeft = Math.max(x.stunLeft ?? 0, S.stun ?? 0);
+  state.events.push({ type: 'duelShout', side, heal: Math.round(heal) }); say(state, side === 'u' ? '📣 우리 편 함성!' : '📣 상대 함성!');
+  return { ok: true, heal };
 }
 /** 역전 찬스 쓰기(버튼): 모두 조금 회복 · 적 잠깐 멈춤 · 몇 초 피해 + */
 export function useRally(state, data) {

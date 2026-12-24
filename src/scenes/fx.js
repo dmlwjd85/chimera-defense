@@ -497,7 +497,7 @@ export class FX {
         this.bolt(tx + Phaser.Math.Between(-20, 20), ty - 160, tx, ty, 0xfff6a0);
         for (let i = 1; i < targets.length; i++) this.bolt(targets[i - 1][0], targets[i - 1][1], targets[i][0], targets[i][1], 0xc8e6ff);
         targets.forEach(([x, y]) => { this.burst('flare', x, y, 1, 0xfff6a0); this.burst('spark', x, y, 6, 0xfff6a0); });
-        sc.cameras.main.flash(60, 255, 250, 200);
+        if (sc.time.now - (sc.alphaAt ?? -999) > 120) sc.cameras.main.flash(60, 255, 250, 200);   // 우두머리 한 방과 겹치면 화면 번쩍임은 뺌
         break;
       }
       case 'moon': {

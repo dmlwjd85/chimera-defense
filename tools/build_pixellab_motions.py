@@ -3,7 +3,7 @@
 #  - public/data/dotm/<종>.dot.json, <종>_spirit.dot.json
 # 정리(규칙 docs/동작_주문_규칙.md): 반투명 0, 외딴 점 0(작은 떨어진 덩어리 지움), 색은 확정 원화 팔레트(16색 이하)로만,
 # 외곽선 #291a1f. 잘라 붙이기·늘리기·사이 장 합성은 하지 않음 — 장은 PixelLab이 몸 전체를 다시 그린 그대로.
-# 쓰는 법: python3 tools/build_pixellab_motions.py [종,종...]   → 검수 표 qa/motions/<종>.json
+# 쓰는 법: python3 tools/build_pixellab_motions.py [종,종...] [--main = 영물 시트는 그대로]   → 검수 표 qa/motions/<종>.json
 import json, os, sys, glob
 from PIL import Image
 import sys as _sys; _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,6 +26,7 @@ CLIP = {'idle': ('idle', 0.16), 'walk': ('move', 0.085), 'a1': ('attack', 0.065)
         'el': ('skill', 0.07), 'ult': ('ult', 0.07), 'hit': ('hit', 0.06), 'down': ('down', 0.08),
         # 돌파·막기(2026-11-27, tools/pixellab/intercept_spec.py): 점프 · 막아서기 · 다리걸기 · 발목잡기
         'leap': ('leap', 0.07), 'block': ('block', 0.075), 'sweep': ('sweep', 0.065), 'grab': ('grab', 0.07),
+        'stagger': ('stagger', 0.05),   # 세게 맞고 몸이 들림(우두머리 동작, 2026-12-24)
         'push': ('push', 0.11)}   # 힘싸움 밀기(2026-12-13, 반복)
 ATTACKS = {'a1', 'a2', 'el', 'ult'}
 FLYERS = {'eagle', 'crow'}
@@ -127,11 +128,12 @@ def hit_frame(ims, ref=None, lo_frac=0.0):
     return cand[int(np.argmax(diffs))]
 
 
-def build(sp):
+def build(sp, spirit=True):
     report = {'species': sp, 'motions': {}}
     enemy = sp.startswith('en_'); chim = sp.startswith('ch_')
     one = enemy or chim
     groups = {'main': ['adult']} if one else {'main': ['baby', 'teen', 'adult'], 'spirit': ['myth']}
+    if not spirit: groups.pop('spirit', None)   # 영물 시트는 따로 다듬은 것이 많음(산군·새 도안 14종) → --main이면 안 건드림
     for gname, stages in groups.items():
         pal = palette_of([os.path.join(SRC, f'{sp}_{st}.png') for st in stages])
         assert len(pal) <= 16, f'{sp} {gname} palette {len(pal)}'
@@ -149,9 +151,10 @@ def build(sp):
             if idle_fs:
                 bots = sorted(Image.open(f).getbbox()[3] - 1 for f in idle_fs); foot_c = bots[len(bots) // 2]
             sset = {'top': None}
+            rec = None if one else alpha_recipe(sp, st)
             for d in sorted(glob.glob(os.path.join(SRC, 'anim', f'{sp}_{st}_*'))):
                 m = d.rsplit('_', 1)[1]
-                if m not in CLIP: continue
+                if m not in CLIP or rec and m in rec['clips']: continue
                 fs = sorted(glob.glob(os.path.join(d, 'f[0-9]*.png')))[1:]   # f00 = 넣은 원화와 같은 장 → 뺌
                 if one:   # 덧그린 번쩍임이 있는 장 빼기(enemy_motion_spec.DROP / chimera_motion_spec.DROP)
                     dr = set((ENEMY_DROP if enemy else CHIM_DROP).get((sp[3:], m), [])); fs = [f for i, f in enumerate(fs) if i not in dr]
@@ -187,6 +190,9 @@ def build(sp):
                     if m in ('el', 'ult'): clip['events'].append([round(t_hit + 0.01, 3), 'hit'])
                 sset[name] = clip
                 report['motions'][f'{st}_{m}'] = {'n': len(ims), 'max|h%|': max(abs(r['h%']) for r in q), 'foot±': max(abs(r['foot']) for r in q)}
+            if rec:
+                sset.update(alpha_clips(sp, st, rec, frames, pfn, anchor_c, foot_c))
+                for k, c in rec['clips'].items(): report['motions'][f'{st}_{k}'] = {'n': len(c['frames']), '새 장': sum(not r.startswith('anim/') for r in c['frames'])}
             # 보스 단계 그림(en_<id>_t1/_t2)은 대기·공격·기술·쓰러짐만 주문함 → 걷기·맞기는 자기 대기 장을 그대로 씀(새 장 없음, 맞기는 번쩍임을 코드로)
             if enemy and sp[-3:] in ('_t1', '_t2') and ('idle' in sset or 'move' in sset):
                 idf = (sset.get('idle') or sset['move'])['frames']
@@ -197,7 +203,8 @@ def build(sp):
                 dfr = sset['down']['frames']
                 if len(dfr) >= 3:
                     seq = dfr + dfr[-2::-1]
-                    durs = [0.06] * (len(dfr) - 1) + [0.5] + [0.05] * (len(dfr) - 1)
+                    k = 7 / (len(dfr) - 1) if rec and len(dfr) > 8 else 1   # 사이 그림을 넣어 장이 늘어도 넘어지는 빠르기는 그대로
+                    durs = [round(0.06 * k, 4)] * (len(dfr) - 1) + [0.5] + [round(0.05 * k, 4)] * (len(dfr) - 1)
                     sset['fall'] = {'frames': seq, 'durs': durs}
             # 나는 새(아기·성장기·성체)는 하늘에 떠 있는 동안 늘 날갯짓: 대기 = 날기 장을 조금 느리게
             if (sp in FLYERS and st != 'myth' or enemy and ENEMY[sp[3:]][2] or chim) and 'move' in sset and 'idle' not in sset:   # 키메라: 대기 장이 검수에서 빠진 나는 키메라(치즈 도둑)도
@@ -249,6 +256,44 @@ def build(sp):
     return report
 
 
+def alpha_recipe(sp, st):
+    """우두머리 동작 레시피(art-src/pixellab/alpha/<종>_<단계>/recipe.json, 만드는 법 tools/pixellab/alpha.py). 없으면 None"""
+    p = os.path.join(SRC, 'alpha', f'{sp}_{st}', 'recipe.json')
+    return json.load(open(p)) if os.path.exists(p) else None
+
+
+def alpha_clips(sp, st, R, frames, pfn, anchor_c, foot_c):
+    """레시피의 동작들을 장 목록에 더하고 클립을 돌려줌. 같은 장을 여러 동작이 쓰면 한 번만 넣음."""
+    import alpha_habits as HB
+    src = Image.open(os.path.join(SRC, f'{sp}_{st}.png')); have = {}; out = {}
+    def add(ref):
+        if ref in have: return have[ref]
+        kind, m, *_ = ref.split('/'); f = ref.split('/')[-1]
+        path = os.path.join(SRC, 'anim', f'{sp}_{st}_{m}', f + '.png') if kind == 'anim' else os.path.join(SRC, 'alpha', f'{sp}_{st}', ref + '.png')
+        raw = Image.open(path).convert('RGBA')
+        for x0, y0, x1, y1 in R.get('erase', {}).get(ref, []): raw.paste((0, 0, 0, 0), (x0, y0, x1, y1))   # 몸에 붙은 효과 선(PixelLab 덧그림)만 지움. 몸은 안 건드림
+        im = clean(raw, pfn); W = im.width
+        if W == CANVAS[st]: a, ft = anchor_c, foot_c                                   # 예전 장·그 사이 장
+        else: a, ft = int(W * 0.40 - src.width / 2) + src.width // 2, W - FOOT_PAD - 1   # 큰 동작 칸(alpha.py canvas)
+        n = f"{sp}_{st}_{m.split('_s')[0]}_" + (f[1:] if kind == 'anim' else kind[0] + ''.join(c for c in ref.split('/', 2)[2] if c.isalnum()) if kind == 'tween' else 'b' + f[1:])
+        frames.append((n, im, st, a, ft)); have[ref] = n
+        return n
+    for m, c in R['clips'].items():
+        name, dur = CLIP[m]; fr = [add(r) for r in c['frames']]; n = len(fr)
+        old = len(sorted(glob.glob(os.path.join(SRC, 'anim', f'{sp}_{st}_{m}', 'f[0-9]*.png')))) - 1
+        d = c.get('durs') or [round(dur * old / n * (0.94 if m in ('idle', 'walk') else 1), 4)] * n   # 사이 그림만 넣은 동작은 전체 길이 그대로(빨라지거나 느려지지 않게)
+        clip = {'frames': fr, 'durs': d}
+        if m in ('idle', 'walk', 'push'): clip['loop'] = True; clip['durs'] = [round(dur * old / n, 4)] * n
+        if m == 'down': clip['stay'] = True
+        if 'hit' in c:
+            clip['hold'] = {'frame': c['hit'], 'sec': c.get('hold', 0.09)}; t = round(sum(d[:c['hit']]) + 0.01, 3)
+            clip['events'] = [[t, 'cast' if m in ('el', 'ult') else 'hit']] + ([[round(t + 0.01, 3), 'hit']] if m in ('el', 'ult') else [])
+            fx = HB.H[sp]['a2' if m in ('a2', 'el', 'ult') else 'a1'][0]
+            clip['alpha'] = {'fx': fx, 'power': 1 if m == 'a1' else 1.45, 'weight': HB.H[sp]['weight']}   # 닿는 순간 이펙트(src/logic/alphaImpact.js)
+        out[name] = clip
+    return out
+
+
 def write_index():
     keys = sorted(os.path.basename(f)[:-9] for f in glob.glob(os.path.join(PUB, 'data', 'dotm', '*.dot.json')))
     json.dump({'note': '동작 시트가 있는 종(전투에 들어갈 때 덱에 든 종만 불러옴)', 'species': keys}, open(os.path.join(PUB, 'data', 'dotm', 'index.json'), 'w'), ensure_ascii=False, indent=1)
@@ -257,7 +302,7 @@ def write_index():
 if __name__ == '__main__':
     sps = sys.argv[1].split(',') if len(sys.argv) > 1 else sorted({(os.path.basename(d).split('_adult_')[0] if os.path.basename(d).startswith('en_') else os.path.basename(d).split('_')[0]) for d in glob.glob(os.path.join(SRC, 'anim', '*'))})
     for sp in sps:
-        r = build(sp)
+        r = build(sp, '--main' not in sys.argv)
         print(sp, r['main'], r.get('spirit'))
         for k, v in r['motions'].items(): print('  ', k, v)
     write_index()

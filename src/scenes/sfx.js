@@ -325,6 +325,9 @@ const SOUNDS = {
   // 포효: 귀여운 '어흥'(낮지 않게, 떨림)
   roar: () => { tone('triangle', 520, 330, 0.45, 0.2, 0, { lp: 3000, vib: 24, vibDepth: 22 }); noise(0.3, 0.1, 0, { type: 'bandpass', f: 1500, q: 1 }); },
   // 쾅: 통통 튀는 '봉!'
+// 우두머리 한 방(2026-12-24): 낮게 '쿵' 떨어지는 울림 + 짧은 '퍽' + 바깥 부서지는 소리 / 휘두르는 바람
+  alphaHit: () => { tone('sine', jit(150), 40, 0.34, 0.5); tone('triangle', jit(92), 46, 0.2, 0.26, 0.015); noise(0.14, 0.34, 0, { type: 'lowpass', f: 1100, q: 1 }); noise(0.05, 0.24, 0, { type: 'highpass', f: 2600, q: 1 }); },
+  alphaSwing: () => { noise(0.2, 0.12, 0, { type: 'bandpass', f: 620, q: 1.4 }); },
   slam: () => { tone('sine', jit(260), jit(520), 0.14, 0.32); noise(0.08, 0.16, 0, { type: 'bandpass', f: 1600, q: 1 }); tone('triangle', N(84), N(84), 0.1, 0.06, 0.05); },
   stampede: () => { for (let i = 0; i < 5; i++) { tone('sine', 280 + i * 40, 520 + i * 60, 0.1, 0.18, i * 0.08); noise(0.05, 0.08, i * 0.08, { type: 'bandpass', f: 1800 }); } },
   howl: () => tone('sine', 520, 980, 0.8, 0.16, 0, { glide: 0.4, vib: 5, vibDepth: 18, attack: 0.12 }),

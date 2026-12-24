@@ -1,0 +1,217 @@
+{
+ "clips": {
+  "idle": {
+   "frames": [
+    "anim/idle/f01",
+    "tween/idle/01-02_s2/f01",
+    "anim/idle/f02",
+    "tween/idle/02-03_s3/f01",
+    "anim/idle/f03",
+    "tween/idle/03-04_s3/f01",
+    "anim/idle/f04",
+    "tween/idle/04-01_s3/f01"
+   ]
+  },
+  "walk": {
+   "frames": [
+    "anim/walk/f01",
+    "tween/walk/01-02_s2/f01",
+    "anim/walk/f02",
+    "tween/walk/02-03_s1/f01",
+    "anim/walk/f03",
+    "tween/walk/03-04_s1/f01",
+    "anim/walk/f04",
+    "tween/walk/04-05_s3/f01",
+    "anim/walk/f05",
+    "tween/walk/05-06_s2/f01",
+    "anim/walk/f06",
+    "tween/walk/06-07_s1/f03",
+    "anim/walk/f07",
+    "tween/walk/07-08_s1/f03",
+    "anim/walk/f08",
+    "tween/walk/08-01_s1/f01"
+   ]
+  },
+  "hit": {
+   "frames": [
+    "anim/hit/f01",
+    "tween/hit/01-02_s3/f01",
+    "anim/hit/f02",
+    "tween/hit/02-03_s2/f01",
+    "anim/hit/f03",
+    "tween/hit/03-04_s3/f01",
+    "anim/hit/f04"
+   ]
+  },
+  "down": {
+   "frames": [
+    "anim/down/f01",
+    "tween/down/01-02_s3/f02",
+    "anim/down/f02",
+    "tween/down/02-03_s2/f02",
+    "anim/down/f03",
+    "tween/down/03-04_s3/f01",
+    "anim/down/f04",
+    "tween/down/04-05_s3/f02",
+    "anim/down/f05",
+    "tween/down/05-06_s1/f02",
+    "anim/down/f06",
+    "tween/down/06-07_s1/f02",
+    "anim/down/f07",
+    "tween/down/07-08_s3/f01",
+    "anim/down/f08"
+   ]
+  },
+  "a1": {
+   "hand": true,
+   "frames": [
+    "big/a1_s3/f01",
+    "big/a1_s3/f02",
+    "big/a1_s3/f03",
+    "big/a1_s3/f04",
+    "big/a1_s3/f06",
+    "big/a1_s3/f11",
+    "tween/a1_s3/11-12_s2/f02",
+    "big/a1_s3/f12",
+    "big/a1_s3/f13",
+    "big/a1_s3/f14",
+    "big/a1_s3/f15",
+    "big/a1_s3/f16"
+   ],
+   "durs": [
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.05,
+    0.07,
+    0.03,
+    0.05,
+    0.07,
+    0.07,
+    0.06,
+    0.05
+   ],
+   "hit": 7,
+   "hold": 0.11
+  },
+  "a2": {
+   "hand": true,
+   "frames": [
+    "big/a2_s2/f02",
+    "big/a2_s2/f03",
+    "big/a2_s2/f04",
+    "big/a2_s2/f05",
+    "big/a2_s2/f06",
+    "big/a2_s2/f07",
+    "big/a2_s2/f08",
+    "tween/a2_s2/08-09_s3/f03",
+    "big/a2_s2/f09",
+    "big/a2_s2/f12",
+    "big/a2_s2/f13",
+    "big/a2_s2/f14",
+    "big/a2_s2/f15",
+    "big/a2_s2/f16"
+   ],
+   "durs": [
+    0.07,
+    0.04,
+    0.04,
+    0.04,
+    0.05,
+    0.05,
+    0.045,
+    0.03,
+    0.05,
+    0.07,
+    0.07,
+    0.06,
+    0.05,
+    0.05
+   ],
+   "hit": 8,
+   "hold": 0.13
+  },
+  "el": {
+   "hand": true,
+   "frames": [
+    "big/a2_s2/f02",
+    "big/a2_s2/f03",
+    "big/a2_s2/f04",
+    "big/a2_s2/f05",
+    "big/a2_s2/f06",
+    "big/a2_s2/f07",
+    "big/a2_s2/f08",
+    "tween/a2_s2/08-09_s3/f03",
+    "big/a2_s2/f09",
+    "big/a2_s2/f12",
+    "big/a2_s2/f13",
+    "big/a2_s2/f12",
+    "big/a2_s2/f13",
+    "big/a2_s2/f14",
+    "big/a2_s2/f15",
+    "big/a2_s2/f16"
+   ],
+   "durs": [
+    0.1,
+    0.05,
+    0.045,
+    0.045,
+    0.05,
+    0.05,
+    0.045,
+    0.03,
+    0.05,
+    0.055,
+    0.055,
+    0.055,
+    0.055,
+    0.06,
+    0.05,
+    0.05
+   ],
+   "hit": 8,
+   "hold": 0.14
+  },
+  "stagger": {
+   "hand": true,
+   "frames": [
+    "big/stagger_s13/f03",
+    "big/stagger_s13/f05",
+    "big/stagger_s13/f06",
+    "big/stagger_s13/f12",
+    "big/stagger_s13/f13",
+    "big/stagger_s13/f14",
+    "big/stagger_s13/f15"
+   ],
+   "durs": [
+    0.035,
+    0.05,
+    0.08,
+    0.06,
+    0.05,
+    0.05,
+    0.05
+   ]
+  }
+ },
+ "note": "장 이름: anim=예전 장 · tween=사이에 새로 넣은 장 · big=크게 새로 그린 동작. hand=손으로 고른 동작(alpha.py recipe가 안 건드림). hit=때리는 장, hold=그 장에서 더 멈추는 초",
+ "erase": {
+  "big/a2_s2/f09": [
+   [
+    93,
+    60,
+    98,
+    81
+   ]
+  ],
+  "tween/a2_s2/08-09_s3/f03": [
+   [
+    96,
+    60,
+    101,
+    84
+   ]
+  ]
+ }
+}

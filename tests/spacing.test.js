@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BITE, frontOf, strikeFront, contactGap, pushShare, allowed, easeSep } from '../src/logic/spacing.js';
+import { BITE, frontOf, strikeFront, contactGap, stayFor, pushShare, allowed, easeSep } from '../src/logic/spacing.js';
+import { dashPlan, DASH_HOLD } from '../src/logic/dashMotion.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
 const sheet = (k) => JSON.parse(readFileSync(new URL(`../public/data/dotm/${k}.dot.json`, import.meta.url)));
 const inst = (k, stage = 'adult') => new DotInstance(sheet(k), { stage });
@@ -24,4 +25,11 @@ test('비켜서기: 때리는 쪽보다 맞는 쪽이 더 밀리고, 빨리 비�
   const [a, b] = pushShare(true, false); assert.ok(a < b); assert.equal(a + b, 1); assert.deepEqual(pushShare(true, true), [0.5, 0.5]); assert.ok(allowed(true) > allowed(false));
   let go = 0, back = 40; for (let i = 0; i < 6; i++) { go = easeSep(go, 40, 1 / 60); back = easeSep(back, 0, 1 / 60); }
   assert.ok(go > 30 && back > 20); assert.equal(easeSep(10, 40, 0), 10);
+});
+test('두 번 때리는 큰 공격은 다 때린 뒤에 물러남: 표적 앞에 머무는 시간이 두 번째 타격보다 김', () => {
+  for (const sp of ['wolf', 'tiger']) for (const clip of ['attack', 'attack2', 'skill']) {
+    const a = inst(sp), c = a.anims[clip], len = c.durs.reduce((x, y) => x + y, 0) + c.hold.sec, stay = stayFor(a, clip), p = dashPlan(200, 0, { stay });
+    assert.ok(stay > 0.55 && stay < len, `${sp} ${clip} ${stay}`); assert.ok(Math.abs((p.leave - p.arrive) * p.dur - stay) < 1e-6);
+  }
+  assert.ok(stayFor(inst('en_miniboss'), 'attack') < DASH_HOLD, '짧은 공격은 예전 시간 그대로'); const q = dashPlan(200, 0); assert.ok(Math.abs((q.leave - q.arrive) * q.dur - DASH_HOLD) < 1e-6);
 });

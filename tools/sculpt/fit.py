@@ -7,7 +7,7 @@ from quad import pose
 from art import PAD
 sp = sys.argv[1]; W = importlib.import_module(sp); PT = importlib.import_module(sp + '_parts'); H, Wd = PT.S
 LAB = ['body', 'head', 'tail', 'fn', 'hn', 'ff', 'hf']; WT = dict(body=2, head=2.5, tail=1, fn=1.3, hn=1.3, ff=1, hf=1)
-mask = {k: PT.MASK[k].copy() for k in LAB}; mask['head'] |= PT.MASK['earn'] | PT.MASK['earf']; ALL = PT.IN; low = np.arange(H)[:, None] - PAD >= 61
+mask = {k: PT.MASK[k].copy() for k in LAB}; mask['head'] |= PT.MASK['earn'] | PT.MASK['earf']; ALL = PT.IN; low = np.arange(H)[:, None] - PAD >= PT.LOWLINE
 KD = [('hip', 0), ('hip', 1), ('loin', 0), ('chest', 0), ('chest', 1), ('neck', 0), ('neck', 1), ('head', 0), ('head', 1), ('tail', 0), ('tail', 1), ('taillen',), *[('tailrest', i) for i in range(4)],
       *[(a, b, i) for a in ('fore', 'hind') for b, i in (('top', 0), ('top', 1), ('top', 2), ('foot', 0), ('foot', 1), ('heel', 0), ('heel', 1))], ('fore', 'stag'), ('hind', 'stag'), ('hind', 'met'), ('hind', 'hock')]
 SC = [1.5] * len(KD); SC[12:16] = [6] * 4; SC[-1] = 5
@@ -47,7 +47,7 @@ def apply(x):
         p[6] = a
     return D, [tuple(p) for p in pr]
 def labels(D, pr):
-    m = copy.copy(W.M); m.prims = pr; mats = W.extra(pose(D, {}), D, {}); r = raw(m, mats, Wd, H, PAD + 60, PAD + 79, ss=1); return r['grp'].reshape(H, Wd)
+    m = copy.copy(W.M); m.prims = pr; mats = W.A.hide(pose(D, {})); r = raw(m, mats, Wd, H, PAD + W.A.ORG[0], PAD + W.A.ORG[1], ss=1); return r['grp'].reshape(H, Wd)
 def loss(x):
     try: L = labels(*apply(x))
     except Exception: return 9.
@@ -56,7 +56,7 @@ def loss(x):
         m = L == g(k)
         if k == 'body': m = m | ((L == g('hn')) & ~low)
         if k == 'hn': m = m & low; t = mask['hn'] & low; s += WT[k] * iou(m, t); continue
-        if k == 'head': m = m | (L == g('jaw'))
+        if k == 'head' and 'jaw' in W.M.groups: m = m | (L == g('jaw'))
         s += WT[k] * iou(m, mask[k])
     return 1 - (s / sum(WT.values()) * .5 + iou(L >= 0, ALL) * .5) + 2e-4 * float((x ** 2).sum()) / 10
 if __name__ == '__main__':

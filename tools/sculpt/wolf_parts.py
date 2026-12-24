@@ -14,7 +14,7 @@ P = {'earn': [(73, -2), (84, -2), (85.5, 9), (80, 14), (75, 15), (73, 12)], 'ear
      'hf': [(46, 55), (52, 56.5), (57, 59.5), (56, 62), (62, 72), (60, 79), (44, 79), (41, 66), (43, 60)], 'ff': [(76, 59), (81, 59), (88, 56), (92, 56), (92, 70), (98, 74), (98, 80), (83, 80), (83, 73), (78, 71), (76, 68)]}
 MASK = {k: poly(S, p) & IN for k, p in P.items()}
 NEAR = MASK['earn'] | MASK['earf'] | MASK['head'] | MASK['tail'] | MASK['fn'] | MASK['hf'] | MASK['ff']
-MASK['hn'] &= ~NEAR; low = np.zeros(S, bool); low[PAD + 61:, :] = True
+MASK['hn'] &= ~NEAR; LOWLINE = 61; low = np.zeros(S, bool); low[PAD + LOWLINE:, :] = True
 MASK['body'] = IN & ~NEAR & ~(MASK['hn'] & low)
 def tex(k, good=None):
     m = MASK[k] if good is None else good; return fill(A, m)

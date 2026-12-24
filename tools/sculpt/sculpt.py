@@ -59,17 +59,20 @@ def raw(model, mats, W, H, ox, oy, yaw=28, tilt=10, kg=1.2, ss=SS, back=False, z
     per = lambda name: Q @ np.linalg.inv(mats[name])[:3].T      # 어느 뼈 좌표로든
     return dict(w=w, h=h, ss=ss, hit=hit, dep=dep, grp=grp, prim=pr[hit], n=nrm[hit] @ cam.T, wn=nrm[hit], loc=loc[hit], wt=wt[hit], per=per, g=grp[hit], X=X, U=U, F=F)
 
-def down(r, col, line, W, H, OUT=1, thr=(2.4, 5.0), keep=(), low=(), pale=()):
-    """칸마다 가장 많은 색. line = 가는 선으로 칠한 곳(칸의 1/3만 덮어도 남김). keep = 묶음끼리 겹침 선을 긋지 않을 쌍"""
+def down(r, col, line, W, H, OUT=1, thr=(2.4, 5.0), keep=(), low=(), pale=(), prev=None, hold=1.0):
+    """칸마다 가장 많은 색. line = 가는 선으로 칠한 곳(칸의 1/3만 덮어도 남김). keep = 묶음끼리 겹침 선을 긋지 않을 쌍
+    prev = 앞 장에서 고른 색. 두 색이 비슷하게 섞인 칸은 앞 장 색을 그대로 둠(hold 0~1, 작을수록 잘 안 바뀜) → 무늬가 장마다 자글거리지 않게"""
     ss = r['ss']; full = np.full(r['w'] * r['h'], -1, int); full[r['hit']] = col; ln = np.zeros(r['w'] * r['h'], bool); ln[r['hit']] = line
     cut = lambda a: a.reshape(H, ss, W, ss).transpose(0, 2, 1, 3).reshape(H, W, ss * ss)
-    C, LN, D, G = cut(full), cut(ln), cut(r['dep']), cut(r['grp']); cov = (C >= 0).sum(-1); ins = cov * 2 >= ss * ss
-    cnt = np.stack([(C == k).sum(-1) for k in range(C.max() + 1)], -1); out = np.where(ins, cnt.argmax(-1), -1)
+    C, LN, D, G = cut(full), cut(ln), cut(r['dep']), cut(r['grp']); cov = (C >= 0).sum(-1); ins = cov * 2 >= ss * ss if prev is None else cov >= ss * ss * np.where(prev >= 0, .5 - (1 - hold) * .3, .5 + (1 - hold) * .3)
+    cnt = np.stack([(C == k).sum(-1) for k in range(C.max() + 1)], -1); best = cnt.argmax(-1); out = np.where(ins, best, -1)
+    if prev is not None:
+        q = np.clip(prev, 0, cnt.shape[-1] - 1); a = np.take_along_axis(cnt, q[..., None], -1)[..., 0]; stay = ins & (prev >= 0) & (prev < cnt.shape[-1]) & (a >= hold * cnt.max(-1)); out = np.where(stay, prev, out)
     lc = np.stack([((C == k) & LN).sum(-1) for k in range(C.max() + 1)], -1); m = lc.max(-1) * 3 >= ss * ss; out = np.where(ins & m, lc.argmax(-1), out)
     d = np.where(ins, np.where(C >= 0, D, -1e6).max(-1), -1e6)
     gc = np.stack([(G == k).sum(-1) for k in range(G.max() + 1)], -1).argmax(-1); gc[~ins] = -1
     # 겹침 선: 뒤에 있는 칸에 긋기
-    big = np.zeros((H, W), bool); mid = np.zeros((H, W), bool); weak = np.zeros((H, W), bool); no = np.zeros((G.max() + 2, G.max() + 2), bool)
+    big = np.zeros((H, W), bool); mid = np.zeros((H, W), bool); weak = np.zeros((H, W), bool); ng = max([G.max(), *[i for p in (*keep, *low) for i in p]]) + 2; no = np.zeros((ng, ng), bool)
     for a, b in keep: no[a, b] = no[b, a] = True
     lo = np.zeros_like(no)
     for a, b in low: lo[a, b] = lo[b, a] = True

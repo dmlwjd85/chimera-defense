@@ -29,8 +29,9 @@ export function dashPlan(dx, dy, opt = {}) {
   const sp = opt.speed ?? DASH_MAX_SPEED;
   const arrive = Math.max(DASH_MIN_ARRIVE, dist / sp);
   const leave = arrive * 1.18;
-  const dur = arrive + DASH_HOLD + leave;
-  return { t: 0, dur, dx: dx ?? 0, dy: dy ?? 0, arrive: arrive / dur, leave: (arrive + DASH_HOLD) / dur, bow, lift };
+  const hold = Math.max(DASH_HOLD, opt.stay ?? 0);   // opt.stay(초): 두 번 때리는 큰 동작은 다 때릴 때까지 표적 앞에 머묾(logic/spacing.js stayFor)
+  const dur = arrive + hold + leave;
+  return { t: 0, dur, dx: dx ?? 0, dy: dy ?? 0, arrive: arrive / dur, leave: (arrive + hold) / dur, bow, lift };
 }
 
 // Integrate a smooth velocity ramp at either end, cruising in between.

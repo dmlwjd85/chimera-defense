@@ -12,7 +12,7 @@ import { bossCast } from './animalMotion.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
 import { alphaClip, alphaPlan, softStrike } from '../logic/alphaImpact.js';
-import { contactGap, pushShare, allowed, easeSep } from '../logic/spacing.js';
+import { contactGap, stayFor, pushShare, allowed, easeSep } from '../logic/spacing.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
 import { perfectWindow, fieldMax } from '../logic/gauntlet.js';
 import { leaderOf, leaderSkill, leaderLine } from '../logic/leader.js';   // 리더 스킬(2026-12-17)
@@ -1738,6 +1738,7 @@ export default class GauntletScene extends Phaser.Scene {
           v.dashBack = false;
         } else {
           ox += off.ox; oy += off.oy;
+          if (off.back && !v.dashBack) { const r = v.rig?.inst; v.dash.backstep = !!r && [...ATTACK_MOTIONS, 'skill', 'ult'].includes(r.motion) && !r.finished; }   // 공격 그림이 아직 끝나지 않았으면 적을 본 채 뒷걸음으로 물러남(때리다 말고 등을 돌리지 않게)
           v.dashBack = off.back;
         }
       }
@@ -3099,7 +3100,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (this.time.now < v.blockUntil && v.blocker.c?.scene) return toward(v.c.x,v.blocker.c.x,facing(v));
       v.blocker=null;
     }
-    if (v.dashBack && v.dash && !v.wind) return -(v.dash.dir ?? Math.sign(v.dash.dx));
+    if (v.dashBack && v.dash && !v.dash.backstep && !v.wind) return -(v.dash.dir ?? Math.sign(v.dash.dx));
     const c = clashOfU(s, u.uid);
     let fv = c ? this.eViews.get(c.eid) : null;
     if (!fv && v.foe != null && this.time.now - (v.foeAt ?? 0) < 2500 && s.enemies.some((e) => e.eid === v.foe && e.hp > 0)) fv = this.eViews.get(v.foe);
@@ -3459,7 +3460,7 @@ export default class GauntletScene extends Phaser.Scene {
       v.wind = null;
       const dx = (tv.bx ?? tv.c.x) - (tv.c.x < v.c.x ? -gap : gap) - (v.bx ?? v.c.x);
       const dy = (tv.by ?? tv.c.y) + 5 - (v.by ?? v.c.y);
-      if (!dashBusy(v.dash)) v.dash = pursuit(dashPlan(dx, dy, this.dashWay('u', u, v, tv)),tv,v,false,1,gap);   // 탱커 줄 뒤의 적: 빙 돌아 뛰거나(점프하는 종은) 뛰어넘음
+      if (!dashBusy(v.dash)) v.dash = pursuit(dashPlan(dx, dy, { ...this.dashWay('u', u, v, tv), stay: stayFor(ar, hitClip) }),tv,v,false,1,gap);   // 탱커 줄 뒤의 적: 빙 돌아 뛰거나(점프하는 종은) 뛰어넘음
     }
     if (v.rig && skirmDash) {   // 치고 빠지기: 달려가는 동안은 달리기, 닿는 순간 확실하게 한 방(2026-11-27 "딜러가 달려갔으면 확실하게 타격 모션")
       this.runAnim(v);

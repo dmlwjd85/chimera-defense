@@ -39,8 +39,8 @@ test('우두머리 동작이 든 시트: 때리는 장이 하나, 0.2~0.52초 �
 });
 test('성체 호랑이: 장 수가 늘어도 빠르기는 비슷하고, 한 장이 화면 갱신(1/60초)의 정수배라 박자가 고름', () => {
   const a = sheet('tiger').sets.adult, sum = (c) => c.durs.reduce((x, y) => x + y, 0);
-  assert.equal(a.idle.frames.length, 8); assert.equal(a.move.frames.length, 16); assert.ok(a.move.steady);
-  for (const [k, t] of [['idle', 0.64], ['move', 0.68], ['hit', 0.24], ['down', 0.64]]) {
+  assert.equal(a.idle.frames.length, 16); assert.equal(a.move.frames.length, 16); assert.ok(a.move.steady);
+  for (const [k, t] of [['idle', 1.33], ['move', 0.8], ['hit', 0.28], ['down', 0.83]]) {
     assert.ok(Math.abs(sum(a[k]) / t - 1) < 0.2, k);
     for (const d of a[k].durs) assert.ok(Math.abs(d * 60 - Math.round(d * 60)) < 0.01 && d * 60 > 1.9, `${k} ${d}`);
   }

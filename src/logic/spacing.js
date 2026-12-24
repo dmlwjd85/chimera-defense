@@ -17,6 +17,15 @@ export function hitFrame(clip) {
   let t = 0; for (let i = 0; i < clip.durs.length; i++) { t += clip.durs[i]; if (at <= t + 1e-6) return i; }
   return clip.durs.length - 1;
 }
+/**
+ * 달려가 때릴 때 표적 앞에 머물 시간(초). 손으로 그린 큰 공격(hold가 있는 동작)은 첫 타격 뒤에도 물고 흔들거나 반대 앞발을 휘두르므로,
+ * 그 몫까지 다 때리고 물러남(예전에는 첫 타격 직후 돌아서서 두 번째 공격을 허공에 했음). 마지막 0.3초는 뛰어 물러나는 그림. 없으면 0
+ */
+export function stayFor(inst, clip) {
+  const c = inst?.anims?.[clip]; if (!c?.hold) return 0;
+  const sum = (d) => d.reduce((a, b) => a + b, 0), hit = sum(c.durs.slice(0, c.hold.frame));
+  return hit + c.hold.sec + clamp(sum(c.durs) - hit - 0.3, 0, 0.45) - 0.04;
+}
 /** 공격 그림이 앞으로 가장 멀리 나가는 길이: 때리는 장, 그리고 뒤에 더 나가는 장(맞은 쪽이 밀려나므로 조금 봐줌) */
 export function strikeFront(inst, clip) {
   const c = inst?.anims?.[clip]; if (!c?.frames) return frontOf(inst);

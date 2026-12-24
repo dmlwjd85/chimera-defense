@@ -22,6 +22,16 @@ def keys(K):
         for k, g in f.items(): v = g(t); o[k] = (v.reshape(4, 2).tolist() if k == 'tail' else v.tolist()) if k in VEC else float(v[0])
         return o
     return at
+def aim(K, D):
+    """armn·armf(앞발을 어깨에서 [앞으로, 위로, 발끝 숙임, 옆으로]만큼 떨어진 곳에) → fn·ff(선 자리에서 옮긴 양). 몸을 세우고 팔을 휘두르는 동작을 쓰기 쉽게"""
+    from quad import pose
+    base = keys([(t, {k: v for k, v in d.items() if k[:3] != 'arm'}) for t, d in K]); o = []; S = D['fore']
+    for t, d in K:
+        d = dict(d)
+        for k, z in (('n', 1), ('f', -1)):
+            if 'arm' + k in d: a = [*d.pop('arm' + k), 0, 0][:4]; q = (pose(D, base(t))['chest'] @ np.r_[S['top'][:2], S['top'][2] * z, 1])[:3]; x = q[0] + a[0]; d['f' + k] = [x - S['foot'][0] - S['stag'] * (z < 0), q[1] + a[1] - .083 * x, a[2], a[3]]
+        o.append((t, d))
+    return o
 def follow(at, lag=.035, gain=1.0):
     """꼬리·귀가 몸의 움직임을 늦게 따라오게: 마디마다 조금씩 더 늦은 때의 몸 빠르기로 휨"""
     def g(t):
@@ -103,9 +113,12 @@ u = 1 / 60
 CLIPS = {'a1': (snap2, [2*u, 3*u, 3*u, 5*u, 2*u, 2*u, 2*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 5*u, 4*u, 3*u, 3*u, 3*u, 3*u, 3*u, 3*u], .335, .11), 'a2': (pounce, [2*u, 3*u, 3*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 3*u] + [2*u] * 9 + [3*u] * 10, .475, .14),
          'el': (howl, [2*u, 3*u, 2*u, 2*u, 3*u, 3*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 3*u, 2*u, 3*u, 2*u, 2*u, 3*u, 3*u] + [3*u] * 9, .50, .14), 'hit': (flinch, [2*u, 2*u, 3*u, 3*u, 3*u, 4*u], None, 0),
          'stagger': (rear, [2*u, 2*u, 2*u] + [3*u] * 11, None, 0), 'down': (drop, [2*u] * 4 + [3*u] * 14, None, 0)}
-def frames(name):
-    """장마다 (자세, 초), 닿는 장 번호"""
-    if name in LOOP: f, n, d = LOOP[name]; return [(f(i / n), d) for i in range(n)], None
-    f, du, hit, _ = CLIPS[name]; s = np.r_[0, np.cumsum(du)[:-1]]; h = None if hit is None else int(np.abs(s - hit).argmin()); at = s + np.array(du) * .35
-    if h is not None: at[h] = hit
-    return [(f(t), d) for t, d in zip(at, du)], h
+def framer(LOOP, CLIPS):
+    """동작 이름 → 장마다 (자세, 초), 닿는 장 번호"""
+    def frames(name):
+        if name in LOOP: f, n, d = LOOP[name]; return [(f(i / n), d) for i in range(n)], None
+        f, du, hit, _ = CLIPS[name]; s = np.r_[0, np.cumsum(du)[:-1]]; h = None if hit is None else int(np.abs(s - hit).argmin()); at = s + np.array(du) * .35
+        if h is not None: at[h] = hit
+        return [(f(t), d) for t, d in zip(at, du)], h
+    return frames
+frames = framer(LOOP, CLIPS)

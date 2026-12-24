@@ -204,7 +204,8 @@ def build(sp, spirit=True):
                 if len(dfr) >= 3:
                     seq = dfr + dfr[-2::-1]
                     k = 7 / (len(dfr) - 1) if rec and len(dfr) > 8 else 1   # 사이 그림을 넣어 장이 늘어도 넘어지는 빠르기는 그대로
-                    durs = [round(0.06 * k, 4)] * (len(dfr) - 1) + [0.5] + [round(0.05 * k, 4)] * (len(dfr) - 1)
+                    t2 = (lambda d: round(max(2, round(d * 60)) / 60, 4)) if rec else (lambda d: d)
+                    durs = [t2(0.06 * k)] * (len(dfr) - 1) + [0.5] + [t2(0.05 * k)] * (len(dfr) - 1)
                     sset['fall'] = {'frames': seq, 'durs': durs}
             # 나는 새(아기·성장기·성체)는 하늘에 떠 있는 동안 늘 날갯짓: 대기 = 날기 장을 조금 느리게
             if (sp in FLYERS and st != 'myth' or enemy and ENEMY[sp[3:]][2] or chim) and 'move' in sset and 'idle' not in sset:   # 키메라: 대기 장이 검수에서 빠진 나는 키메라(치즈 도둑)도
@@ -266,7 +267,8 @@ def alpha_clips(sp, st, R, frames, pfn, anchor_c, foot_c):
     """레시피의 동작들을 장 목록에 더하고 클립을 돌려줌. 같은 장을 여러 동작이 쓰면 한 번만 넣음."""
     import alpha_habits as HB
     src = Image.open(os.path.join(SRC, f'{sp}_{st}.png')); have = {}; out = {}
-    def add(ref):
+    tick = lambda d: max(2, round(d * 60)) / 60   # 한 장 = 화면이 바뀌는 횟수의 정수배(아니면 2번·3번이 섞여 드르륵거림, 2026-12-25)
+    def add(ref, shift=0):
         if ref in have: return have[ref]
         kind, m, *_ = ref.split('/'); f = ref.split('/')[-1]
         path = os.path.join(SRC, 'anim', f'{sp}_{st}_{m}', f + '.png') if kind == 'anim' else os.path.join(SRC, 'alpha', f'{sp}_{st}', ref + '.png')
@@ -275,15 +277,18 @@ def alpha_clips(sp, st, R, frames, pfn, anchor_c, foot_c):
         im = clean(raw, pfn); W = im.width
         if W == CANVAS[st]: a, ft = anchor_c, foot_c                                   # 예전 장·그 사이 장
         else: a, ft = int(W * 0.40 - src.width / 2) + src.width // 2, W - FOOT_PAD - 1   # 큰 동작 칸(alpha.py canvas)
-        n = f"{sp}_{st}_{m.split('_s')[0]}_" + (f[1:] if kind == 'anim' else kind[0] + ''.join(c for c in ref.split('/', 2)[2] if c.isalnum()) if kind == 'tween' else 'b' + f[1:])
+        tag = f[1:] if kind == 'anim' else 'g' + f[1:] if kind == 'gait' else kind[0] + ''.join(c for c in ref.split('/', 2)[2] if c.isalnum()) if kind == 'tween' else 'b' + f[1:]
+        n = f"{sp}_{st}_{'walk' if kind == 'gait' else m.split('_s')[0]}_{tag}"
+        ft -= shift   # 장 통째로 한 칸 올리고 내림(걷기 몸통 높이가 꺾이지 않게)
         frames.append((n, im, st, a, ft)); have[ref] = n
         return n
     for m, c in R['clips'].items():
-        name, dur = CLIP[m]; fr = [add(r) for r in c['frames']]; n = len(fr)
+        name, dur = CLIP[m]; fr = [add(r, k) for r, k in zip(c['frames'], c.get('shift') or [0] * len(c['frames']))]; n = len(fr)
         old = len(sorted(glob.glob(os.path.join(SRC, 'anim', f'{sp}_{st}_{m}', 'f[0-9]*.png')))) - 1
-        d = c.get('durs') or [round(dur * old / n * (0.94 if m in ('idle', 'walk') else 1), 4)] * n   # 사이 그림만 넣은 동작은 전체 길이 그대로(빨라지거나 느려지지 않게)
+        d = c.get('durs') or [round(tick(dur * old / n), 4)] * n   # 사이 그림만 넣은 동작은 전체 길이 그대로(빨라지거나 느려지지 않게)
         clip = {'frames': fr, 'durs': d}
-        if m in ('idle', 'walk', 'push'): clip['loop'] = True; clip['durs'] = [round(dur * old / n, 4)] * n
+        if m in ('idle', 'walk', 'push'): clip['loop'] = True
+        if m == 'walk' and c['frames'][0].startswith('gait/'): clip['steady'] = True   # 그림에 몸통 오르내림이 이미 있음 → 게임 코드의 통통 튀기를 줄임(frontline.js footwork)
         if m == 'down': clip['stay'] = True
         if 'hit' in c:
             clip['hold'] = {'frame': c['hit'], 'sec': c.get('hold', 0.09)}; t = round(sum(d[:c['hit']]) + 0.01, 3)

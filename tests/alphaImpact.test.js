@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { alphaPlan, alphaClip, softStrike, ALPHA_FX, BIG_GAP } from '../src/logic/alphaImpact.js';
+import { footwork } from '../src/scenes/frontline.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
 const dir = new URL('../public/data/dotm/', import.meta.url);
 const sheet = (k) => JSON.parse(readFileSync(new URL(k + '.dot.json', dir)));
@@ -36,8 +37,23 @@ test('우두머리 동작이 든 시트: 때리는 장이 하나, 0.2~0.52초 �
   }
   assert.ok(n >= 3);
 });
-test('성체 호랑이: 기본 동작 장 수가 늘고 걸리는 시간은 그대로', () => {
+test('성체 호랑이: 장 수가 늘어도 빠르기는 비슷하고, 한 장이 화면 갱신(1/60초)의 정수배라 박자가 고름', () => {
   const a = sheet('tiger').sets.adult, sum = (c) => c.durs.reduce((x, y) => x + y, 0);
-  assert.equal(a.idle.frames.length, 8); assert.equal(a.move.frames.length, 16);
-  assert.ok(Math.abs(sum(a.idle) - 0.64) < 0.01 && Math.abs(sum(a.move) - 0.68) < 0.01 && Math.abs(sum(a.hit) - 0.24) < 0.01);
+  assert.equal(a.idle.frames.length, 8); assert.equal(a.move.frames.length, 16); assert.ok(a.move.steady);
+  for (const [k, t] of [['idle', 0.64], ['move', 0.68], ['hit', 0.24], ['down', 0.64]]) {
+    assert.ok(Math.abs(sum(a[k]) / t - 1) < 0.2, k);
+    for (const d of a[k].durs) assert.ok(Math.abs(d * 60 - Math.round(d * 60)) < 0.01 && d * 60 > 1.9, `${k} ${d}`);
+  }
+});
+test('이어 그린 걷기는 코드의 통통 튀기를 줄임(두 번 튀면 드르륵거림)', () => {
+  const run = (steady) => { const v = { uid: 1, walking: true, c: { x: 0, y: 0 }, rig: { inst: { anims: { move: { steady } } } } }, body = {}; let top = 0; for (let i = 0; i < 60; i++) { v.c.x += 3; footwork(v, body, 30, 1 / 60, true); top = Math.max(top, 30 - body.y); } return top; };
+  assert.ok(run(true) < run(false) * 0.3 && run(false) > 3);
+});
+test('이어 그린 걷기는 어떤 빠르기로 틀어도 모든 장이 같은 시간 보임(칸이 들쭉날쭉하면 드르륵거림)', () => {
+  for (const ts of [.58, .72, .9, 1, 1.264, 1.31, 1.58, 2]) {
+    const r = new DotInstance(sheet('tiger'), { stage: 'adult', motion: 'idle' }); r.play('move', { loop: true }); r.timeScale = ts;
+    const seen = []; let last = -1;
+    for (let i = 0; i < 400; i++) { r.update(1 / 60 + (i % 2 ? .0008 : -.0008)); const f = r.frameIndex(); if (f !== last) { seen.push(1); last = f; } else seen[seen.length - 1]++; }
+    assert.equal(new Set(seen.slice(1, -1)).size, 1, `빠르기 ${ts}: ${[...new Set(seen)]}`);
+  }
 });

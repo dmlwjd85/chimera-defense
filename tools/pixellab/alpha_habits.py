@@ -85,6 +85,12 @@ TWEEN = {'idle': 'breathing calmly, a very small smooth movement between two clo
          'a1': 'dropping its weight forward, one smooth part of the movement', 'a2': 'leaping forward and landing, one smooth part of the movement', 'stagger': 'leaning back, one smooth part of the movement'}
 TKEEP = ('Moves directly from the first pose to the last pose without any extra movement. Side view facing right. Same character, same markings, same colors, same size and proportions in every frame. '
          'No motion blur, no afterimage, no effects, no projectiles, no background, no props added.')
+# 걷기 한 바퀴를 한 번에(alpha.py gait). 장 사이를 따로 메우면 장마다 몸통 높이·무늬가 튀어 드르륵거림(2026-12-25 사용자)
+GAIT = {'quad': 'walks forward in place with a slow heavy prowling gait like a real big animal: the four legs step one after another, each paw lifts, swings forward low and is set down softly, the shoulders roll gently, the head and back stay level and steady at the same height, the tail sways slowly',
+        'biped': 'walks forward in place with a steady calm gait: the left and right feet step in turn, each foot lifts, swings forward and is set down softly, the head and body stay level and steady at the same height'}
+BIPED = ('rooster', 'crow', 'eagle', 'monkey', 'rabbit')
 def order(sp, st, m):
-    who = H[sp]['who'][st]; act = STAGGER if m == 'stagger' else H[sp][m][1]
+    who = H[sp]['who'][st]
+    if m == 'gait': return f"{who} {GAIT['biped' if sp in BIPED else 'quad']}. Smooth seamless loop. {TKEEP.split('pose without any extra movement. ')[1]}"
+    act = STAGGER if m == 'stagger' else H[sp][m][1]
     return f'{who} {act}. {KEEP}'

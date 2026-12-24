@@ -1,6 +1,7 @@
 // 무릉도원(2026-11-27): 도감에서 고른 동물이 복숭아꽃 동산을 거닐고 어울림. 처음 1마리, 별을 모으면 10마리까지.
 // 쓰다듬기(하트 + 그 종 경험 조금) · 소품 꾸미기(끌어 놓기) · 사진 찍기.
 import { helpButton } from './systemGuideUi.js';
+import { resourceText } from './resourceUi.js';
 import Phaser from 'phaser';
 import { button, tab, style, speciesImage } from './ui.js';
 import { unitRig, queueMotionSheets, dropMotionSheets } from './rigs.js';
@@ -178,7 +179,8 @@ export default class GardenScene extends Phaser.Scene {
     const slots = G.gardenSlots(this.save, this.D), next = G.starsToNextSlot(this.save, this.D);
     const bar = this.add.rectangle(640, 34, 1280, 68, 0x1a1420, 0.55).setDepth(2000);
     const t = this.add.text(170, 16, '🍑 무릉도원', style(28, '#ffe3ef', { stroke: '#5a2040', strokeThickness: 5 })).setDepth(2001);
-    const s = this.add.text(380, 14, `🐾 ${this.g.animals.length} / ${slots}마리 · ✨ ${this.save.essence ?? 0}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
+    const s = this.add.text(380, 14, `🐾 ${this.g.animals.length} / ${slots}마리  ·  ✨ ${this.save.essence ?? 0}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
+    const tap = resourceText(this, s, 'essence', { depth: 2002, height: 30 });   // 누르면 에센스 모으는 곳
     const s2 = this.add.text(380, 40, next ? `⭐ 별 ${next}개 더 모으면 한 마리 더 (지금 ${totalStars(this.save)}개)` : '🌸 동산이 가득 열렸어요', style(13, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
     const b1 = button(this, 680, 34, 140, 44, '🐾 데려오기', () => this.openPicker(), { size: 17, depth: 2002 });
     const b2 = button(this, 828, 34, 140, 44, this.decor ? '✔ 다 꾸몄어요' : '🏮 꾸미기', () => this.toggleDecor(), { size: 17, depth: 2002, fill: this.decor ? 0x8a6a1a : undefined });
@@ -186,7 +188,7 @@ export default class GardenScene extends Phaser.Scene {
     const b3 = button(this, 1076, 34, 100, 44, '📸 사진', () => this.photo(), { size: 17, depth: 2002 });
     const b4 = button(this, 1202, 34, 140, 44, '← 처음으로', () => this.scene.start('Title'), { size: 17, depth: 2002 });
     const help = helpButton(this, 135, 34, 'garden', {depth:2002, width:44, label:'?'});
-    this.ui.push(bar, t, s, s2, b1, b2, b5, b3, b4, help);
+    this.ui.push(bar, t, s, s2, b1, b2, b5, b3, b4, help, ...tap);
     this.ui.forEach((o) => this.fix(o));
     if (this.decor) this.drawPalette();
     this.drawArrows();
@@ -833,7 +835,7 @@ export default class GardenScene extends Phaser.Scene {
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(3000).setInteractive());
     add(this.add.rectangle(640, 385, 1120, 560, 0x2a1f2e, 0.97).setStrokeStyle(3, 0xffd27a).setDepth(3001));
     add(this.add.text(640, 132, '🛒 무릉도원 상점', style(28, '#ffe9a0', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
-    add(this.add.text(640, 168, `가진 ✨ 에센스 ${ess}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002));
+    resourceText(this, add(this.add.text(640, 168, `가진 ✨ 에센스 ${ess}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002)), 'essence', { height: 36 }).forEach(add);
     add(helpButton(this, 186, 136, 'garden', {depth:3003}));
     add(button(this, 1140, 132, 110, 40, '닫기', () => this.closeShop(), { size: 16, depth: 3003 }));
     const head = (y, t, sub) => { add(this.add.text(130, y, t, style(20, '#ffd6e6', { stroke: '#000', strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(3002)); if (sub) add(this.add.text(130, y + 26, sub, style(13, '#cbbccb')).setOrigin(0, 0.5).setDepth(3002)); };

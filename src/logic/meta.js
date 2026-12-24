@@ -622,6 +622,8 @@ export function buyFavor(save, data, id) {
 
 // ---------- 스테이지 사이 상점(주머니 금화) ----------
 const SHOP_PRICE = { common: 35, rare: 55, epic: 80 };
+/** 떠돌이 상점의 유전자 물약 값(상점 진열과 모으는 곳 안내가 같이 씀) */
+export const GENE_POTION_PRICE = 40;
 /** 상점 진열: 연전 유물 2 · 먹이 꾸러미 · 불사조 깃털(공짜 부활) · 훈련(덱 동물 레벨 +1). 같은 진열은 새로 고칠 때까지 유지 */
 export function shopOffers(save, data, rng = Math.random) {
   if (save.shop?.items?.length) return save.shop;
@@ -635,7 +637,7 @@ export function shopOffers(save, data, rng = Math.random) {
     ...relics.map((r) => ({ kind: 'relic', id: r.id, icon: r.icon, name: r.name, desc: r.desc, price: SHOP_PRICE[r.rarity] ?? 30 })),
     { kind: 'food', icon: '🍖', name: '먹이 꾸러미', desc: '다음 스테이지 시작 때 가장 어린 동물이 한 단계 자람', price: 30 },
     { kind: 'feather', icon: '🪶', name: '부활 깃털', desc: '다음 스테이지에서 부활 한 번 공짜', price: 25 },
-    { kind: 'gene', icon: '🧪', name: '유전자 물약', desc: '다음 스테이지의 첫 합성 한 번 성공 +20%', price: 40 },
+    { kind: 'gene', icon: '🧪', name: '유전자 물약', desc: '다음 스테이지의 첫 합성 한 번 성공 +20%', price: GENE_POTION_PRICE },
     { kind: 'train', id: trainee, icon: '🏋', name: `${data.unitById[trainee]?.name ?? ''} 훈련`, desc: '이 동물 레벨 +1(출전 단계가 빨리 자람)', price: 40 },
   ];
   save.shop = { items: items.map((x) => ({ ...x, sold: false })) };

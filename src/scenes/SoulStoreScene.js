@@ -8,6 +8,7 @@ import { queueArt } from './lazyArt.js';
 import { button, panel, style, title, tab } from './ui.js';
 import { PAL, TXT } from './tokens.js';
 import { showShop } from './shopUi.js';
+import { resourceText } from './resourceUi.js';
 
 const unit = { soul: '영혼석', seal: '신계 인장' };
 
@@ -49,8 +50,8 @@ export default class SoulStoreScene extends Phaser.Scene {
     const seal = this.page === 'seal', owned = this.page === 'owned';
     title(this, 225, 48, '통합 상점', 38);
     panel(this, 628, 18, 400, 58, { plain: true });
-    this.label(726, 47, '◆  영혼석  ' + money.soul, 21, TXT.info);
-    this.label(923, 47, '✦  신계 인장  ' + money.seal, 21, TXT.gold);
+    resourceText(this, this.label(726, 47, '◆  영혼석  ' + money.soul, 21, TXT.info), 'soul');
+    resourceText(this, this.label(923, 47, '✦  신계 인장  ' + money.seal, 21, TXT.gold), 'seal');
     button(this, 1140, 48, 164, 48, '← 돌아가기', () => this.scene.start(this.back), { size: 18 });
     const tabs = [['soul', '영혼석 상점'], ['seal', '신계 교환소'], ['owned', '보관함  ' + bag.length]];
     tabs.forEach(([id, name], i) => tab(this, 164 + i * 200, 119, 188, 48, name, id === this.page, () => {
@@ -120,7 +121,8 @@ export default class SoulStoreScene extends Phaser.Scene {
     panel(this, 90, 540, 1100, 144, { alpha: 0.98 });
     this.label(398, 582, p.name + '  ·  첫 화면 미리보기', 24, TXT.title);
     const pay = unit[p.currency] + ' ' + balance + ' → ' + (balance - cost) + '  ·  구매 후 바로 적용';
-    this.label(398, 635, have ? '이미 보유하고 있어요' : enough ? pay : unit[p.currency] + ' ' + (cost - balance) + '개가 더 필요해요', 18, enough ? TXT.sub : TXT.warning);
+    const price = this.label(398, 635, have ? '이미 보유하고 있어요' : enough ? pay : unit[p.currency] + ' ' + (cost - balance) + '개가 더 필요해요', 18, enough ? TXT.sub : TXT.warning);
+    if (!have && !enough) resourceText(this, price, p.currency);
     button(this, 783, 615, 158, 58, '돌아가기', () => this.paint(), { depth: 6, size: 18 });
     button(this, 1010, 615, 250, 58, have ? '적용하기' : unit[p.currency] + ' ' + cost + '개로 구매',
       () => this.commit({ type: have ? 'equip' : 'buy', id: p.id }), { depth: 6, size: 18, variant: 'primary' }).setEnabled(enough);

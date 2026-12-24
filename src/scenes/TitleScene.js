@@ -1,5 +1,6 @@
 import { phoneLayout } from '../logic/reading.js';
 import { helpButton } from './systemGuideUi.js';
+import { resourceZone } from './resourceUi.js';
 import { play, android, selectedTheme } from '../logic/playThemes.js';
 import { loadThemes, renderTheme } from './PlayThemes.js';
 import { accountButton, restoreButton } from './accountUi.js';
@@ -86,7 +87,8 @@ export default class TitleScene extends Phaser.Scene {
     this.game.events.on('installable', onAble); this.game.events.on('installed', onDone);
     this.events.once('shutdown', () => { this.game.events.off('installable', onAble); this.game.events.off('installed', onDone); });
     // 에센스·업적: 메뉴 뒷판 위 줄 왼쪽(시작 단추 너비 칸)
-    this.add.text(X0 + sw / 2, rowA - 10, `✨ 에센스 ${save.essence}`, style(TYPE.body, TXT.gold)).setOrigin(0.5).setDepth(7);
+    { const et = this.add.text(X0 + sw / 2 - 13, rowA - 14, `✨ 에센스 ${save.essence}`, style(TYPE.body, TXT.gold)).setOrigin(0.5).setDepth(7);
+      resourceZone(this, 'essence', X0 + sw / 2, rowA - 18, sw, 38, { depth: 7, mark: [et.x + et.width / 2 + 16, rowA - 14] }); }   // 누르면 모으는 곳. 바로 아래 업적 글자와 누르는 자리가 겹치지 않는 높이
     // 업적: 누르면 업적·안내 화면
     { const total = this.registry.get('raw')?.achievements?.list?.length ?? 100;
       const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });

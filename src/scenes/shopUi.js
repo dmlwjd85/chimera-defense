@@ -6,6 +6,7 @@ import { shopOffers, buyShop, rerollShop, writeSave, SHOP_REROLL_COST } from '..
 import { sfx } from './sfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
 import { doneLabel } from '../logic/doneState.js';
+import { resourceText } from './resourceUi.js';
 
 export function showShop(scene, data, save, storage, onClose = () => {}) {
   const objs = [];
@@ -17,7 +18,8 @@ export function showShop(scene, data, save, storage, onClose = () => {}) {
     const g = add(scene.add.graphics().setDepth(3001));
     g.fillStyle(0x1a1410, 1).fillRoundedRect(150, 70, 980, 580, 20).lineStyle(4, 0xd4b06a, 1).strokeRoundedRect(150, 70, 980, 580, 20);
     add(scene.add.text(640, 108, '🛒 떠돌이 상점', style(34, '#ffd84d', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
-    add(scene.add.text(640, 150, `주머니 💰 ${save.pouch ?? 0}   ·   산 것은 다음 스테이지를 시작할 때 들고 가요`, style(16, '#f0e6d0')).setOrigin(0.5).setDepth(3002));
+    resourceText(scene, add(scene.add.text(380, 150, `주머니 💰 ${save.pouch ?? 0}`, style(18, '#ffd84d')).setOrigin(0.5).setDepth(3002)), 'pouch', { height: 40 }).forEach(add);
+    add(scene.add.text(730, 150, '산 것은 다음 스테이지를 시작할 때 들고 가요', style(16, '#f0e6d0')).setOrigin(0.5).setDepth(3002));
     add(helpButton(scene, 1010, 113, 'shop', {depth:3003}));
     const shop = shopOffers(save, data);
     shop.items.forEach((it, i) => {

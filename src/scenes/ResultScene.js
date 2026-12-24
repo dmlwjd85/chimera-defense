@@ -1,6 +1,7 @@
 import { phoneLayout } from '../logic/reading.js';
 import { fitLine, readDetails } from './readingUi.js';
 import { helpButton } from './systemGuideUi.js';
+import { resourceZone, resourceText, resourceRow } from './resourceUi.js';
 import Phaser from 'phaser';
 import { showBossCard } from './raidfx.js';
 import { activeCover, FINALE, hasFinale, storeAction, training, TRAIN_MAX, TRAIN_STEP } from '../logic/soulStore.js';
@@ -114,16 +115,16 @@ export default class ResultScene extends Phaser.Scene {
 
     // 받은 것 한 줄
     const ups = (r.xp ?? []).filter((x) => x.after > x.before);
-    const got = [r.trainingXP && r.xp?.length ? `동물별 수련 경험치 +${r.trainingXP}` : null, r.soulGain ? `영혼석 총 +${r.soulGain}${newly?' (업적 포함)':''}` : null, r.sealGain ? `신계 인장 +${r.sealGain}` : null, `에센스 +${r.essence}`, r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? `💎 ${r.shards}` : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean);
-    this.rewardSummary = [d.why?.why,d.why?.tip,...got, ...(r.shardLines??[]).map(([k,v])=>k+' '+v)];
-    const summary = [r.trainingXP && r.xp?.length ? '경험치 +'+r.trainingXP : '',r.soulGain && '영혼석 +'+r.soulGain,
-      '에센스 +'+r.essence,r.shards && '조각 +'+r.shards].filter(Boolean);
+    // [글자, 재화 이름]: 이름이 있으면 누를 때 모으는 곳이 뜸
+    const got = [r.trainingXP && r.xp?.length ? [`동물별 수련 경험치 +${r.trainingXP}`, 'xp'] : null, r.soulGain ? [`영혼석 총 +${r.soulGain}${newly?' (업적 포함)':''}`, 'soul'] : null, r.sealGain ? [`신계 인장 +${r.sealGain}`, 'seal'] : null, [`에센스 +${r.essence}`, 'essence'], r.newBonds?.length ? '♥ 새 인연 '+r.newBonds.length+'개' : null, r.achievements?.includes('bonds_3') ? '🏆 인연 셋' : null, r.shards ? [`💎 ${r.shards}`, 'shards'] : null, ups.length ? `⬆ ${ups.map((x) => D.unitById[x.id]?.name).slice(0, 3).join('·')}` : null, r.newRecipes?.length ? `🧬 ${r.newRecipes.map((id) => D.recipeById[id]?.name).join('·')}` : null].filter(Boolean).map((x) => (Array.isArray(x) ? x : [x]));
+    this.rewardSummary = [d.why?.why,d.why?.tip,...got.map(([t]) => t), ...(r.shardLines??[]).map(([k,v])=>k+' '+v)];
+    const summary = [r.trainingXP && r.xp?.length ? ['경험치 +'+r.trainingXP,'xp'] : null,r.soulGain && ['영혼석 +'+r.soulGain,'soul'],
+      ['에센스 +'+r.essence,'essence'],r.shards && ['조각 +'+r.shards,'shards']].filter(Boolean);
     if (phone && r.clear && r.goals) {
       const g=r.goals;
       this.rewardSummary.unshift((g.clear?'★':'☆')+' 클리어    '+(g.life?'★':'☆')+' 생명    '+(g.time?'★':'☆')+' 쓰러짐 '+(g.downNeed ?? 3)+'회 이하');
     }
-    const rewards = this.add.text(640, phone ? r.clear ? 248 : 278 : 262, phone ? summary.join('   ·   ') : got.join('     '), style(phone ? 32 : 22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5);
-    if (rewards.width>1100) rewards.setScale(1100/rewards.width);
+    resourceRow(this, 640, phone ? r.clear ? 248 : 278 : 262, phone ? summary : got, style(phone ? 32 : 22, '#ffe2b8', { stroke: '#000', strokeThickness: 4 }), { max: 1100, height: phone ? 52 : 34 });
     // 조각이 어디서 나왔는지 한 줄(별자리 나무에 씀)
     if (!phone && r.shardLines?.length) this.add.text(640, 290, `💎 조각 ${r.shards} = ${r.shardLines.map((l) => `${l[0]} ${l[1]}`).join(' + ')}`, style(13, '#d9c8ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
 
@@ -145,6 +146,7 @@ export default class ResultScene extends Phaser.Scene {
     // 해금 게이지
     if (r.gauge) {
       const gauge = drawGauge(this, 340, y + 20, 600, D, save, r.gauge, 25);
+      resourceZone(this, 'gauge', 640, y + 18, 620, 44, { depth: 27 });
       if (unlockGauge(save, D).pending > 0) {
         const invite = () => '🎁 새 친구 선택  ·  '+unlockGauge(save, D).pending+'회';
         const pb = button(this, 640, y + 75, 320, 58, invite(), () => showUnlockPicker(this, D, save, storage, () => {
@@ -170,8 +172,8 @@ export default class ResultScene extends Phaser.Scene {
     button(this, 550, 650, 200, phone ? 76 : 56, '↻ 다시', retry, { size: 22 });
     { const sv = shopView(save); button(this, 770, 650, 200, phone ? 76 : 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
     button(this, 990, 650, 200, phone ? 76 : 56, '📋 자세히', () => this.details(r), { size: 20 });
-    if (phone && d.gauntlet && !E && !DY) this.add.text(640,590,'저금한 금화 +'+(r.pouchIn??0)+'   ·   가진 금화 '+(save.pouch??0),style(24,'#ffd95e')).setOrigin(.5);
-    else if (d.gauntlet && !E && !DY) this.add.text(640, 598, `금화 이월 +${r.pouchIn ?? 0}   ·   주머니 총 ${save.pouch ?? 0}   ·   다음 출전이나 상점에서 써요`, style(17, '#ffd84d')).setOrigin(0.5);
+    if (phone && d.gauntlet && !E && !DY) resourceText(this, this.add.text(640,590,'저금한 금화 +'+(r.pouchIn??0)+'   ·   가진 금화 '+(save.pouch??0),style(24,'#ffd95e')).setOrigin(.5), 'pouch', { height: 40 });
+    else if (d.gauntlet && !E && !DY) resourceText(this, this.add.text(640, 598, `금화 이월 +${r.pouchIn ?? 0}   ·   주머니 총 ${save.pouch ?? 0}   ·   다음 출전이나 상점에서 써요`, style(17, '#ffd84d')).setOrigin(0.5), 'pouch', { height: 36 });
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)
     if (d.meter?.run) {
       const T = this.registry.get('T') ?? ((k) => k), names = d.meter.names ?? {};

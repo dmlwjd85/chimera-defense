@@ -4,6 +4,7 @@ import { fitLine, readDetails } from './readingUi.js';
 import { activeBonds } from '../logic/mods.js';
 import { pressureAt } from '../logic/campaignPressure.js';
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
+import { resourceZone, resourceText } from './resourceUi.js';
 import { slimePaths, slimeRoles, originalSlime } from '../logic/slime.js';
 import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
@@ -4238,7 +4239,7 @@ export default class GauntletScene extends Phaser.Scene {
         line(414,'영물이나 키메라가 필요해요',TXT.gold);
       }
     }
-    if(!simple && s.prelude && campaign(s))this.addUi(this.add.text(893,110,'보스전 필수  ·  이번 판 영물 또는 키메라',style(15,'#ffda8b')).setDepth(2002));
+    if(!simple && s.prelude && campaign(s))this.addUi(this.add.text(850,110,'보스전 필수  ·  이번 판 영물 또는 키메라',style(15,'#ffda8b')).setDepth(2002));
     if (!simple && s.prelude) this.addUi(this.add.text(684, 142, campaign(s) && plan.tip ? plan.name+'  ·  '+plan.tip : '자리와 작전을 보고, 다음 적을 확인한 뒤 ▶ 출발', style(15, '#d8d2c2')).setDepth(2001));
     if (s.prelude && !this.tut) this.drawStarterPick((s.daily || s.endless) ? 272 : 176);
     // 도전 안내(출전 준비 화면에 계속 보임)
@@ -4246,7 +4247,8 @@ export default class GauntletScene extends Phaser.Scene {
       this.addUi(this.add.text(700, 186, `☀ 오늘의 미션 · ${R.name}`, style(20, '#ffd84d')).setDepth(2002)); this.addUi(this.add.text(700, 216, `${R.desc}\n한 번 지면 끝 · 처음 깨면 💎 ${gcfg(D).daily?.shards ?? 12}`, style(14, '#f0e6d0', { lineSpacing: 4 })).setDepth(2002)); } }
     if (s.prelude && s.endless) { const bx = this.addUi(this.add.graphics().setDepth(2001)); bx.fillStyle(0x1d4a6a, 0.9).fillRoundedRect(684, 176, 552, 84, 12).lineStyle(BORDER.outline, PAL.info, 0.9).strokeRoundedRect(684, 176, 552, 84, 12);
       this.addUi(this.add.text(700, 186, `♾ 무제한 도전 · 내 최고 ${this.save.endless?.best ?? 0}층`, style(20, '#9fe0ff')).setDepth(2002)); this.addUi(this.add.text(700, 216, `스테이지 1부터 끝없이 가요. 키운 동물과 유물을 그대로 들고 다음 스테이지로\n스테이지를 넘을 때마다 적이 세져요 · 생명 ${s.maxLife}`, style(14, '#e6f4ff', { lineSpacing: 4 })).setDepth(2002)); }
-    this.goldText = this.addUi(this.add.text(1236, 104, s.duel ? '' : `💰 ${s.gold}`, style(24, '#ffd84d')).setOrigin(1, 0).setDepth(2001));
+    this.goldText = this.addUi(this.add.text(1212, 104, s.duel ? '' : `💰 ${s.gold}`, style(24, '#ffd84d')).setOrigin(1, 0).setDepth(2001));
+    if (!s.duel) resourceZone(this, 'gold', 1186, 118, 108, 44, { depth: 2002, mark: [1228, 118] }).forEach((o) => this.addUi(o));   // 누르면 금화 모으는 곳
     this.growthLine = this.addUi(this.add.text(684, 140, '', style(16, '#9cff6b')).setDepth(2001));
     if (!simple && s.mvp) { const mu = s.mvp.meal ? s.field.find((x) => x.uid === s.mvp.uid) : null, mi = mu ? mealInfo(mu, D) : null; this.growthLine.setText(s.mvp.grew ? `⭐ ${s.mvp.from} → ${s.mvp.to}` : mi ? `⭐ ${s.mvp.from} 활약 먹이 🍖 ${mi.meals}/${mi.need} · ${mi.left}번 더 먹으면 성체` : `⭐ ${s.mvp.from}`); }
     if (s.mvp?.grew) { const p = this.posOf('u', s.mvp.uid); if (p) { this.fx.evolve(p[0], p[1], false); sfx('evolve'); } }
@@ -4298,7 +4300,7 @@ export default class GauntletScene extends Phaser.Scene {
       const hurt = s.field.filter((u) => u.resting);
       if (!simple && hurt.length) this.addUi(this.add.text(684, 476, `🤕 부상 ${hurt.map((u) => `${u.stats.name} ${u.injured ?? 1}교전`).join(', ')}. 눌러서 치료하거나 후보와 바꿔요`, style(13, '#ffb27a', { wordWrap: { width: 540 } })).setDepth(2001));
       if (!simple && s.moonNow) this.addUi(this.add.text(1236, 184, '🌕 보름달! 이번 정비는 합성 +10%', style(14, '#fff6a0', { backgroundColor: '#1d2440', padding: { x: 8, y: 3 } })).setOrigin(1, 0).setDepth(2003));
-      if (!simple && (s.genePotion ?? 0) > 0) this.addUi(this.add.text(1236, 158, '🧪 유전자 물약: 다음 합성 +20%', style(13, '#9fd8ff')).setOrigin(1, 0).setDepth(2003));
+      if (!simple && (s.genePotion ?? 0) > 0) { const pt = this.addUi(this.add.text(1236, 152, '🧪 유전자 물약: 다음 합성 +20%', style(13, '#9fd8ff')).setOrigin(1, 0).setDepth(2003)); resourceText(this, pt, 'potion', { height: 22 }).forEach((o) => this.addUi(o)); }
       { const tv = fieldTrainView(s, D); if (!simple && isShown(tv)) this.addUi(this.add.text(870, 444, trainHintText(s, D), style(13, tv === VIEW.DONE ? DONE_TEXT : '#d8d2c2')).setAlpha(tv === VIEW.DONE ? 0.9 : 1).setDepth(2001)); }
     }
     this.midUi = this.ui.slice(midStart);
@@ -4408,9 +4410,10 @@ export default class GauntletScene extends Phaser.Scene {
     const bonus = featured(s);
     if (s.firstFusion || bonus || (s.stones>0 && !o.taken)) {
       const msg = [bonus ? '특별 보상' : '', s.firstFusion ? '첫 키메라 확정' : s.stones?'연성석 '+s.stones+'개':''].filter(Boolean).join('  ·  ');
+      const tapStone = (t) => { if (!s.firstFusion && s.stones) resourceText(this, t, 'stone', { height: phone ? 40 : 28 }).forEach(add); };
       if (phone) {
-        if (!o.taken) fitLine(add(this.add.text(1236,180,msg,style(28,TXT.gold)).setOrigin(1,.5).setDepth(2002)),300);
-      } else add(this.add.text(806,184,msg,style(16,'#ffda87')).setDepth(2002));
+        if (!o.taken) tapStone(fitLine(add(this.add.text(1236,180,msg,style(28,TXT.gold)).setOrigin(1,.5).setDepth(2002)),270));
+      } else tapStone(add(this.add.text(806,184,msg,style(16,'#ffda87')).setDepth(2002)));
     }
     const y = 214, w = 180;
     // 보상 카드 = 그림 버튼(2026-11-27): 🌐 돌아가는 지구본 · 🍖 도트 고기 · 💎 도트 보석. 글자는 옆에 짧게

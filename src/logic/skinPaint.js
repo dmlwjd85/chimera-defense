@@ -63,11 +63,11 @@ export const SPIRIT_PARTS = {
 /** 키메라 시트는 100장이 넘어 손으로 나누지 않고 비슷한 색끼리 묶는다: 가장 넓은 묶음 = A(몸), 나머지 = B(다른 부모), 아주 밝고 옅은 색 = D(배·얼굴). 어느 색도 빠지지 않는다 */
 export function autoParts(palette, count = () => 1) {
   const cs = palette.map((h, i) => { const [L, a, b] = toLab(rgbOf(h)); return { i, h, L, C: Math.hypot(a, b), H: Math.atan2(b, a), n: count(h) }; }).filter((c) => c.h !== OUTLINE);
-  const dark = cs.filter((c) => c.L <= 0.24), light = cs.filter((c) => c.L > 0.86 && c.C < 0.06), rest = cs.filter((c) => !light.includes(c) && !dark.includes(c));
+  const dark = cs.filter((c) => c.L <= 0.24), light = cs.filter((c) => c.L > 0.8 && c.C < 0.085), rest = cs.filter((c) => !light.includes(c) && !dark.includes(c));
   const near = (a, b) => { const d = Math.abs(a.H - b.H) % (2 * Math.PI), h = Math.min(d, 2 * Math.PI - d); return (a.C < 0.035 && b.C < 0.035) || (Math.min(a.C, b.C) >= 0.035 && h < 0.62); };
   const seed = rest.reduce((best, c) => { const w = rest.filter((x) => near(c, x)).reduce((s, x) => s + x.n, 0); return !best || w > best.w ? { c, w } : best; }, null)?.c;
   const byL = (l) => l.sort((x, y) => x.L - y.L).map((c) => c.i);
-  const out = { A: byL(rest.filter((c) => c === seed || near(seed, c))), B: byL(rest.filter((c) => c !== seed && !near(seed, c))), D: byL(light), dark: dark.map((c) => c.i) };
+  const out = { A: byL(rest.filter((c) => c === seed || near(seed, c))), B: byL(rest.filter((c) => c !== seed && !near(seed, c))), D: byL(light), dark: dark.map((c) => c.i), auto: true };
   for (const k of ['B', 'D', 'dark']) if (!out[k].length) delete out[k];
   return out;
 }
@@ -77,16 +77,12 @@ const NAMES = 'ABCDEFS', LINE = 8, KEEP = 9;   // 점마다 재질 번호: 0 = �
 
 /** 스킨 하나를 칠할 준비(색 표·재질 표). 한 번 만들어 여러 장에 씀 */
 export function skinKit(palette, parts, look) {
-  const at = new Map(), labs = palette.map((h) => toLab(rgbOf(h))[0]);
+  const at = new Map(), kit = { at, palette, lum: palette.map((h) => toLab(rgbOf(h))[0]), parts, look, tab: {}, tex: {}, out: toLab(rgbOf(OUTLINE)) };
   const named = Object.entries(parts).filter(([m, v]) => NAMES.includes(m) && Array.isArray(v) && v.length);
-  for (const [m, idx] of named) {
-    const ls = idx.map((i) => labs[i]), lo = Math.min(...ls), hi = Math.max(...ls);
-    for (const i of idx) at.set(key(...rgbOf(palette[i])), [NAMES.indexOf(m) + 1, Math.max(parts.floor?.[m] ?? 0, Math.min(parts.cap?.[m] ?? 1, idx.length === 1 ? 0.62 : (labs[i] - lo) / (hi - lo || 1))), i]);
-  }
+  for (const [m, idx] of named) place(kit, NAMES.indexOf(m) + 1, idx);
   at.set(key(...rgbOf(OUTLINE)), [LINE, 0]);
-  for (const i of parts.dark ?? []) at.set(key(...rgbOf(palette[i])), [LINE, 0]);
+  for (const i of parts.dark ?? []) at.set(key(...rgbOf(palette[i])), parts.auto ? [LINE, 0, i] : [LINE, 0]);   // 자동으로 나눈 시트는 외곽선 색과 더 검은 먹색을 가려 둠
   for (const i of parts.keep ?? []) at.set(key(...rgbOf(palette[i])), [KEEP, 1]);
-  const kit = { at, parts, look, tab: {}, tex: {}, out: toLab(rgbOf(OUTLINE)) };
   for (const m of NAMES) {
     const own = look[m] ?? (m === 'S' ? look.A : m === 'F' ? look.E ?? look.B : m === 'D' ? look.A : m === 'E' ? look.C : look.B) ?? look.A;
     kit.tab[m] = [rampTable(own), look[m + '2'] ? rampTable(look[m + '2']) : null];
@@ -107,7 +103,41 @@ export function settleFill(kit, frames) {
   if (area[4] > area[1] + filled && area[4] > area[2]) swap('D');   // 흰 몸(토끼·양): 흰 털에 으뜸 색, 본래 A 자리에 배 색
   else if (q > 1 && filled + (q === 2 ? area[q] : 0) > area[1]) { if (q === 2) swap('B'); else q = 1; }
   if (q) kit.fill = q;
+  if (kit.parts.auto) regroup(kit, frames);
   return kit;
+}
+
+/** 얼룩 없애기: 어떤 색이 제 묶음보다 이웃 묶음과 훨씬 많이 맞닿고 빛깔도 가까우면(곰 털의 갈색 얼룩, 갈기 그늘) 그 묶음으로 옮긴다. 시트마다 한 번만 정하므로 장마다 흔들리지 않는다 */
+function regroup(kit, frames) {
+  const pal = kit.palette, L = pal.map((h) => toLab(rgbOf(h))), line = toLab(rgbOf(OUTLINE)), of = pal.map((h) => kit.at.get(key(...rgbOf(h)))?.[0] ?? 0), was = of.slice();
+  for (let turn = 0; turn < 2; turn++) {
+    const touch = pal.map(() => new Float64Array(10)), far = pal.map(() => new Float64Array(10)), size = new Float64Array(pal.length);
+    kit.probe = (mat, pi, ink, w) => { for (let i = w; i < mat.length - w; i++) { const c = pi[i]; if (c < 0 || !mat[i] || mat[i] >= LINE) continue; size[c]++; for (const j of [i - 1, i + 1, i - w, i + w]) { const q = mat[j]; if (!q || q >= LINE || pi[j] === c) continue; const o = pi[j] >= 0 && L[pi[j]] ? L[pi[j]] : line; touch[c][q]++; far[c][q] += Math.hypot(L[c][1] - o[1], L[c][2] - o[2]); } } };
+    for (const [px, w, h] of frames) paintFrame(px, w, h, kit, 0, 0);
+    delete kit.probe;
+    const all = size.reduce((a, b) => a + b, 0), head = kit.main === 'D' ? 4 : kit.main === 'B' ? 2 : 1;
+    let moved = false;
+    for (let c = 0; c < pal.length; c++) {
+      const own = of[c]; if (!own || own >= LINE || !size[c] || (own === head && size[c] > all * 0.1)) continue;   // 몸을 이루는 큰 색은 으뜸 묶음에 둠
+      let to = 0; for (let q = 1; q < LINE; q++) if (q !== own && touch[c][q] > touch[c][to]) to = q;
+      if (to && touch[c][to] > touch[c][own] * (to === 4 && L[c][0] > 0.64 ? 0.55 : 1.6) && far[c][to] / touch[c][to] < 0.052) { of[c] = to; moved = true; }
+    }
+    if (!moved) break;
+    for (let q = 1; q < LINE; q++) place(kit, q, pal.map((_, i) => i).filter((i) => of[i] === q));
+  }
+  // 원래 아주 어두운 몸(들소·까마귀)은 밝기를 조금 올려, 짙은 스킨에서도 명암과 얼굴이 묻히지 않게
+  const sum = new Float64Array(10), n = new Float64Array(10);
+  kit.probe = (mat, pi, ink, w, h, tone) => { for (let i = 0; i < mat.length; i++) if (mat[i] && mat[i] < LINE) { sum[mat[i]] += tone[i]; n[mat[i]]++; } };
+  for (const [px, w, h] of frames) paintFrame(px, w, h, kit, 0, 0);
+  delete kit.probe;
+  kit.raise = Array.from(sum, (v, q) => (n[q] ? Math.min(0.24, Math.max(0, 0.5 - v / n[q])) : 0));
+  kit.moved = of.map((q, i) => [i, was[i], q]).filter(([, a, b]) => a !== b);
+}
+/** 색 번호 묶음을 재질 q에 두고 밝기 단을 다시 셈 */
+function place(kit, q, idx) {
+  if (!idx.length) return;
+  const { palette, parts } = kit, m = NAMES[q - 1], ls = idx.map((i) => toLab(rgbOf(palette[i]))[0]), lo = Math.min(...ls), hi = Math.max(...ls);
+  idx.forEach((i, n) => kit.at.set(key(...rgbOf(palette[i])), [q, Math.max(parts.floor?.[m] ?? 0, Math.min(parts.cap?.[m] ?? 1, idx.length === 1 ? 0.62 : parts.auto ? 0.96 - (hi - ls[n]) / Math.max(hi - lo, 0.4) * 0.96 : (ls[n] - lo) / (hi - lo || 1))), i]));
 }
 
 /** 재질 결: 밝기를 얼마나 바꿀지(d)와 빛나는 색(e, 0~1 세기·색). u·v = 그 재질 덩어리 가운데 기준 자리, t = 밝기, r = 가장자리에서 안쪽으로 몇 점 */
@@ -150,12 +180,21 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const q = m(x + dx, y + dy); if (q && q < LINE) n[q] += 1 + R - Math.max(Math.abs(dx), Math.abs(dy)); }
     let b = 0; for (let q = 1; q < LINE; q++) if (n[q] > n[b]) b = q; return b;
   };
+  // 몸을 외곽선 색으로 칠한 키메라(곰·까마귀): 팔다리·얼굴의 선은 그보다 더 검은 먹색이다. 넓게 뭉치지 않은 먹색은 선으로 남겨 생김새를 지킨다
+  const ink = new Uint8Array(N);
+  if (kit.main && kit.fill) for (let i = 0; i < N; i++) if (mat[i] === kit.fill) tone[i] = 0.44 + tone[i] * 0.56;   // 몸 색(외곽선 색)이 이 묶음의 가장 어두운 단: 원래 밝던 털이 거꾸로 어두워지지 않게
+  if (parts.auto) {
+    const black = (x, y) => { const i = y * w + x; return m(x, y) === LINE && pi[i] >= 0; };
+    const thick = new Uint8Array(N);
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (black(x + dx, y + dy)) n++; if (n === 9) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) thick[(y + dy) * w + x + dx] = 1; }
+    for (let i = 0; i < N; i++) if (mat[i] === LINE && pi[i] >= 0 && !thick[i]) ink[i] = 1;
+  }
   // 외곽선 색 덩어리(검은 발·먼 다리·까마귀 몸): 안쪽이 다 먹선인 점에서 한 점 넓힌 곳까지 채움
   if (!parts.eyes) {
     const core = new Uint8Array(N);
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (mat[i] !== LINE || rimLine[i]) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (m(x + dx, y + dy) === LINE) n++; if (n >= (parts.stripe ? 6 : 8) && !(parts.stripe && (rimLine[i - 1] || rimLine[i + 1] || rimLine[i - w] || rimLine[i + w]))) core[i] = 1; }
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (mat[i] !== LINE || rimLine[i] || ink[i]) continue; let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (m(x + dx, y + dy) === LINE) n++; if (n >= (parts.stripe ? 6 : 8) && !(parts.stripe && (rimLine[i - 1] || rimLine[i + 1] || rimLine[i - w] || rimLine[i + w]))) core[i] = 1; }
     const fill = [];
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (mat[i] !== LINE || rimLine[i]) continue; if (core[i] || (!parts.stripe && (core[i - 1] || core[i + 1] || core[i - w] || core[i + w]))) fill.push(i); }
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (mat[i] !== LINE || rimLine[i] || ink[i]) continue; if (core[i] || (!parts.stripe && (core[i - 1] || core[i + 1] || core[i - w] || core[i + w]))) fill.push(i); }
     // 이어진 덩어리는 한 재질로(반만 다른 색이 되지 않게): 덩어리 전체 둘레에서 가장 많이 맞닿은 재질
     const inF = new Uint8Array(N), fixed = parts.stripe ? 7 : parts.fill ? NAMES.indexOf(parts.fill) + 1 : kit.fill ?? 0;
     for (const i of fill) inF[i] = 1;
@@ -166,7 +205,7 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
       if (parts.stripe && i0 % w > w * 0.35 && n[4] > n[1] * 0.8) continue;   // 얼굴 흰 털에 둘러싸인 덩어리 = 눈·눈썹: 줄무늬로 칠하지 않음
       let q = fixed; if (!q && parts.prefer) { const p = NAMES.indexOf(parts.prefer) + 1; if (n[p] * 4 >= n.reduce((a, b) => a + b, 0)) q = p; }
       if (!q) { for (let k = 1; k < LINE; k++) if (n[k] > n[q]) q = k; if (kit.votes && q) kit.votes[q] += all.length; if (!q) q = nearest(i0 % w, Math.floor(i0 / w), 12) || 1; }
-      for (const i of all) { mat[i] = q; tone[i] = parts.stripe ? 0.5 : parts.prefer === NAMES[q - 1] ? (parts.cap ? 0.4 : 0.2) : 0.18; }
+      for (const i of all) { mat[i] = q; tone[i] = parts.stripe ? 0.5 : parts.prefer === NAMES[q - 1] ? (parts.cap ? 0.4 : 0.2) : kit.main && q === kit.fill ? 0.33 : 0.18; }
     }
   }
   // 한 색이 두 곳에 쓰인 그림(곰 치마 금무늬의 그늘 = 주둥이 색, 구미호 목걸이 = 꼬리 끝 색): 덩어리마다 생김새를 보고 재질을 옮김
@@ -202,6 +241,19 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
       for (let k = 0; k <= n; k++) for (const o of [0, 1]) { const x = Math.round(x0 + (x1 - x0) * k / n), y = Math.round(y0 + (y1 - y0) * k / n) + o, i = y * w + x; if (y < h && mat[i] && !rimLine[i] && mat[i] !== q) { mat[i] = q; tone[i] = o ? 0.2 : 0.45; } }
     }
   }
+  // 다른 묶음 한가운데 떨어진 서너 점짜리 티: 둘레 색으로. 먹선에 닿은 점(눈·코·부리)은 생김새라서 그대로 둠
+  if (parts.auto) {
+    const seen = new Uint8Array(N);
+    for (let i0 = 0; i0 < N; i0++) {
+      const q = mat[i0]; if (!q || q >= LINE || seen[i0]) continue;
+      const st = [i0], all = [], n = new Uint16Array(10); seen[i0] = 1; let line = 0;
+      while (st.length) { const i = st.pop(), x = i % w; all.push(i); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = i + dy * w + dx; if (x + dx < 0 || x + dx >= w || j < 0 || j >= N || j === i) continue; if (mat[j] === q) { if (!seen[j]) { seen[j] = 1; st.push(j); } } else if (!mat[j] || mat[j] >= LINE) line++; else n[mat[j]]++; } }
+      if (all.length > 7) continue;
+      let b = 0; for (let k = 1; k < LINE; k++) if (n[k] > n[b]) b = k;
+      const dim = all.every((i) => pi[i] >= 0 && kit.lum[pi[i]] < 0.4);   // 원래 어두운 그늘 점은 눈이 아니라 털의 그늘
+      if (b && n[b] > line * (dim ? 0.5 : 6)) for (const i of all) { mat[i] = b; tone[i] = tone[i] * 0.5 + 0.2; }
+    }
+  }
   for (const i of un) { const x = i % w; mat[i] = nearest(x, (i - x) / w, 3) || 1; tone[i] = 0.5; }
   // 가장자리에서 안쪽으로 몇 점인지(먹선·바깥까지의 거리)
   const dist = new Float32Array(N);
@@ -216,6 +268,17 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
   const cx = new Float32Array(10), cy = new Float32Array(10), cn = new Uint32Array(10);
   for (let i = 0; i < N; i++) if (mat[i] && mat[i] < LINE) { const x = i % w; cx[mat[i]] += x; cy[mat[i]] += (i - x) / w; cn[mat[i]]++; }
   for (let q = 1; q < LINE; q++) if (cn[q]) { cx[q] = Math.round(cx[q] / cn[q]); cy[q] = Math.round(cy[q] / cn[q]); }
+  if (kit.probe) { kit.probe(mat, pi, ink, w, h, tone); return null; }
+  // 자동으로 나눈 시트: 선과 명암이 촘촘한 곳(얼굴·발)은 무늬를 가라앉히고, 넓은 곳의 무늬는 몸의 볼록함을 따라 휘게 함
+  let calm = null, bx = null, by = null;
+  if (parts.auto) {
+    const E = new Float32Array(N), B = new Float32Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (!mat[i] || rimLine[i]) continue; if (mat[i] === LINE) E[i] = 1; else for (const j of [x + 1 < w ? i + 1 : i, y + 1 < h ? i + w : i]) if (mat[j] && mat[j] !== LINE && Math.abs(tone[i] - tone[j]) + (mat[i] !== mat[j] ? 0.5 : 0) > 0.3) E[i] = 0.8; B[i] = Math.sqrt(Math.min(dist[i], 12)) * 3; }
+    const blur = (S, R) => { const T = new Float32Array(N), O = new Float32Array(N), n = R * 2 + 1; for (let y = 0; y < h; y++) { let a = 0; for (let x = -R; x < w; x++) { if (x + R < w) a += S[y * w + x + R]; if (x - R - 1 >= 0) a -= S[y * w + x - R - 1]; if (x >= 0) T[y * w + x] = a / n; } } for (let x = 0; x < w; x++) { let a = 0; for (let y = -R; y < h; y++) { if (y + R < h) a += T[(y + R) * w + x]; if (y - R - 1 >= 0) a -= T[(y - R - 1) * w + x]; if (y >= 0) O[y * w + x] = a / n; } } return O; };
+    const D = blur(blur(E, 2), 2), F = blur(blur(B, 3), 3);
+    calm = new Float32Array(N); bx = new Float32Array(N); by = new Float32Array(N);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; const face = Math.min(1, Math.max(0, (x / w - 0.52) * 10)) * Math.min(1, Math.max(0, (0.52 - y / h) * 12)); calm[i] = Math.min(1, Math.max(0.12, 1.25 - D[i] * 4.2)) * (1 - face * 0.5); bx[i] = (F[y * w + Math.min(w - 1, x + 1)] - F[y * w + Math.max(0, x - 1)]) / 2; by[i] = (F[Math.min(h - 1, y + 1) * w + x] - F[Math.max(0, y - 1) * w + x]) / 2; }
+  }
   const lab = new Float32Array(N * 3), glow = new Float32Array(N * 3);
   let lit = false;
   const tall = look.tall ?? 96, hot = (look.hot ?? ['#fff3b0', '#ffb02e', '#ff5a14']).map((c) => toLab(rgbOf(c))), star = (look.stars ?? ['#ffffff', '#bfe9ff', '#ffe9a6', '#ffc4ee']).map((c) => toLab(rgbOf(c)));
@@ -230,8 +293,10 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
     const M = NAMES[q - 1], X = x + lx, Y = y + ly, u = x - cx[q], v = y - cy[q], r = dist[i] - 1;
     const gx = (H[y * w + Math.min(w - 1, x + 1)] - H[y * w + Math.max(0, x - 1)]) / 2, gy = (H[Math.min(h - 1, y + 1) * w + x] - H[Math.max(0, y - 1) * w + x]) / 2;
     const nl = 1 / Math.hypot(gx, gy, 1.15), light = (gx * 0.5 + gy * 0.72 + 1.15 * 0.48) * nl;   // 빛은 왼쪽 위 앞
-    const t0 = tone[i], [d, e = 0, special, f = 0] = (TEX[tex[M]] ?? TEX.plain)(u, v, t0, r);
-    let t = t0 * 0.8 + 0.12 + (look.lift?.[M] ?? 0) + (light - 0.48) * 0.34 + d;
+    const t0 = tone[i], K = calm ? calm[i] : 1, W0 = calm ? 5 : 0, Z = calm && tex[M] === 'lava' ? 0.72 : 1;
+    let [d, e = 0, special, f = 0] = (TEX[tex[M]] ?? TEX.plain)(W0 ? (u - bx[i] * W0) * Z : u, W0 ? (v - by[i] * W0) * Z : v, t0, r);
+    if (calm) { d *= K * (0.55 + Math.min(1, Math.max(0, light)) * 0.6); if (e && K < 0.72) e = 0; d += Math.max(-0.2, Math.min(0.2, -(bx[i] * 0.55 + by[i] * 0.85) * -0.32)); }
+    let t = t0 * 0.8 + 0.12 + (kit.raise?.[q] ?? 0) * (1 - t0 * 0.6) + (look.lift?.[M] ?? 0) + (light - 0.48) * 0.34 + d;
     const [T1, T2] = tab[M];
     t = Math.min(1, Math.max(0, t));
     const ti = Math.round(t * (TONES - 1));

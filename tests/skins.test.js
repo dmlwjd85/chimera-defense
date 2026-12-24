@@ -54,3 +54,13 @@ test('키메라: 흰 몸이어도 가장 넓은 덩어리가 스킨의 으뜸 �
   const look = CHIMERA_SKINS.find((s) => s.id === 'chimera-ocean').look, kit = settleFill(skinKit(pal, autoParts(pal, () => 9), look), [[px, w, h]]);
   assert.equal(kit.main, 'D'); assert.equal(kit.tex.D, 'scale');
 });
+
+test('키메라: 몸이 외곽선 색이어도 더 검은 얼굴·팔다리 선은 남고, 큰 몸 색이 여러 묶음으로 갈라지지 않음', () => {
+  const pal = ['#2a1a1f', '#010208', '#4a2d24', '#5a4a48', '#213349'], w = 40, h = 40, px = new Uint8ClampedArray(w * h * 4);
+  const put = (x, y, k) => px.set([...[1, 3, 5].map((i) => parseInt(pal[k].slice(i, i + 2), 16)), 255], (y * w + x) * 4);
+  for (let y = 2; y < 38; y++) for (let x = 2; x < 38; x++) put(x, y, 0);
+  for (let y = 8; y < 32; y++) put(20, y, 1);   // 팔다리 선
+  const look = CHIMERA_SKINS.find((s) => s.id === 'chimera-ocean').look, kit = settleFill(skinKit(pal, autoParts(pal, () => 9), look), [[px, w, h]]), out = paintFrame(px, w, h, kit, 0, 0, 0);
+  const lum = (x, y) => out[(y * w + x) * 4] + out[(y * w + x) * 4 + 1] + out[(y * w + x) * 4 + 2];
+  for (let y = 10; y < 30; y++) assert.ok(lum(20, y) < 170 && lum(12, y) > lum(20, y) + 60 && lum(28, y) > lum(20, y) + 60, `${y}: ${lum(12, y)} ${lum(20, y)} ${lum(28, y)}`);
+});

@@ -52,7 +52,7 @@ export const SPIRIT_PARTS = {
   wolf: { A: [4, 5, 6, 7, 9, 11], C: [10, 13, 14], E: [8, 12, 15], dark: [0, 1, 2] },
   eagle: { A: [3, 4, 5, 7, 8, 9, 11, 13, 14, 15], C: [10, 12], S: [2, 6], E: [0], floor: { C: 0.55 } },
   bighorn: { A: [4, 6, 7, 8, 9, 10, 12, 13], B: [2, 3, 5], D: [11, 14, 15], dark: [0], move: [{ from: 'B', thin: 0.3, to: 'A' }] },
-  frog: { A: [2, 3, 5, 8], B: [4, 7, 9, 10], C: [6, 12, 14], D: [11, 13], dark: [0], keep: [15], eyes: true },
+  frog: { orb: 15, A: [2, 3, 5, 8], B: [4, 7, 9, 10], C: [6, 12, 14], D: [11, 13], dark: [0], keep: [15], eyes: true },
   grasshopper: { A: [1, 2, 4, 6, 8, 11, 14], C: [5, 10, 13], D: [7, 9, 12, 15], dark: [0] },
   ant: { A: [2, 3, 4, 5, 6, 7, 8, 10, 12, 13], C: [9, 11, 14, 15], dark: [0] },
   dog: { A: [2, 3, 5, 7, 9, 11, 14, 13], C: [4, 6, 8, 10], D: [12, 15], dark: [1] },
@@ -82,7 +82,7 @@ export function skinKit(palette, parts, look) {
   for (const [m, idx] of named) place(kit, NAMES.indexOf(m) + 1, idx);
   at.set(key(...rgbOf(OUTLINE)), [LINE, 0]);
   for (const i of parts.dark ?? []) at.set(key(...rgbOf(palette[i])), parts.auto ? [LINE, 0, i] : [LINE, 0]);   // 자동으로 나눈 시트는 외곽선 색과 더 검은 먹색을 가려 둠
-  for (const i of parts.keep ?? []) at.set(key(...rgbOf(palette[i])), [KEEP, 1]);
+  for (const i of parts.keep ?? []) at.set(key(...rgbOf(palette[i])), [KEEP, 1, i]);
   for (const m of NAMES) {
     const own = look[m] ?? (m === 'S' ? look.A : m === 'F' ? look.E ?? look.B : m === 'D' ? look.A : m === 'E' ? look.C : look.B) ?? look.A;
     kit.tab[m] = [rampTable(own), look[m + '2'] ? rampTable(look[m + '2']) : null];
@@ -312,6 +312,18 @@ export function paintFrame(src, w, h, kit, lx, ly, pad = 0) {
     // 위쪽 가장자리 빛 · 아래 오른쪽 되비침
     if (rim && r < 1 && rimAt(x, y - 1) && !m(x, y - 2)) put(i, rim, 0.85); else if (rim && r < 1 && rimAt(x - 1, y) && !m(x - 2, y)) put(i, rim, 0.4);
     if (back && r < 1 && ((rimAt(x + 1, y) && !m(x + 2, y)) || (rimAt(x, y + 1) && !m(x, y + 2)))) put(i, back, 0.5);
+  }
+  // 개구리 임금의 물방울: 원화는 희기만 한 덩어리 → 빛나는 물 구슬로(넓게 뭉친 흰 점만)
+  if (parts.orb != null) {
+    const seen = new Uint8Array(N), water = ['#1f5fa8', '#2f8fd8', '#63c4f2', '#b4ecff', '#ffffff'].map((c) => toLab(rgbOf(c)));
+    for (let i0 = 0; i0 < N; i0++) {
+      if (pi[i0] !== parts.orb || seen[i0] || !mat[i0]) continue;
+      const st = [i0], all = []; seen[i0] = 1; let x0 = w, x1 = 0, y0 = h;
+      while (st.length) { const i = st.pop(), x = i % w, y = (i - x) / w; all.push(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < N && !seen[j] && pi[j] === parts.orb && mat[j]) { seen[j] = 1; st.push(j); } }
+      if (all.length < 60) continue;
+      const R = (x1 - x0 + 1) / 2, ox = x0 + R - 0.5, oy = y0 + R - 0.5;
+      for (const i of all) { const x = (i % w - ox) / R, y = (Math.floor(i / w) - oy) / R, r = Math.hypot(x, y), g = Math.hypot(x + 0.38, y + 0.42); put(i, water[g < 0.26 ? 4 : r > 0.86 ? 3 : g < 0.62 ? 2 : g < 1.12 ? 1 : 0]); }
+    }
   }
   function rimAt(x, y) { return x >= 0 && y >= 0 && x < w && y < h && rimLine[y * w + x]; }
   // 먹선: 바깥은 원화 외곽선, 안쪽은 맞닿은 재질의 가장 짙은 색과 섞어 부드럽게

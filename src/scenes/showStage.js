@@ -67,7 +67,7 @@ export function placeStand(scene, x, y, { stand = worn(scene.registry.get('save'
   if (art) box.add(scene.add.image(0, 0, bitmap(scene, 'show-stand-' + stand.key, art)).setOrigin(0.5, 1).setScale(px));
   const u = unit ?? { kind: 'base', speciesId: animal ?? standAnimal(save), stage: 'spirit', uid: -7, stats: {} }, sub = scene.add.container(0, -top); box.add(sub);
   const rig = unitRig(scene, u, sub, 0.22);
-  if (rig?.dot) { rig.view.px = px / (rig.inst.stageDef.scale ?? 1); dressRig(scene, rig, u, { ...(skin === undefined ? {} : { skin }), fx: 7 }); }
+  if (rig?.dot) { rig.view.bare = true; rig.view.px = px / (rig.inst.stageDef.scale ?? 1); dressRig(scene, rig, u, { ...(skin === undefined ? {} : { skin }), fx: 7 }); }
   else if (!rig && !art) { box.destroy(); return null; }
   const play = (name, loop = false) => { const r = rig?.inst; if (r?.anims?.[name]) r.play(name, { loop }); };
   if (motion !== 'idle') play(motion, true);

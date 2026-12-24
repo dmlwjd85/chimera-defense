@@ -90,6 +90,7 @@ export function skinPortrait(scene, dot, skin, frame) {
 /** 움직이는 그림(unitRig가 만든 것)에 입히기. fx = 둘레 알갱이 수(0이면 없음) */
 export function dressRig(scene, rig, unit, { skin = skinOf(scene.registry.get('save'), unit), fx = null } = {}) {
   if (!rig?.dot || !rig.view?.wear || !skin) return rig;
+  rig.view.bare = true;   // 덧그리는 장신구는 스킨이 칠해지는 동안에도 보이지 않게
   const n = fx ?? (skin.tier === 3 ? 4 : 0);   // 전투는 차분하게: 전설 스킨만 네 알
   skinnedDot(scene, rig.view.dot, skin, (d) => { if (rig.view.sprite?.scene) rig.view.wear(d, n && FX_ART[skin.fx] ? { kind: skin.fx, n } : null, skin.look); });
   return rig;

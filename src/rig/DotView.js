@@ -53,7 +53,7 @@ export class DotView {
 
   /** 스킨 입히기: 같은 장 이름을 가진 다시 칠한 시트로 바꾼다. 동작 상태(inst)는 그대로. fx = { kind, n } 둘레 알갱이 */
   wear(dot, fx = null, look = null) {
-    this.dot = dot; this.skinLook = look; this._face = null;
+    this.dot = dot; this.skinLook = look; this.bare = true; this._face = null;
     this.sprite.setTexture(dot.sheet, this.inst.getPose().frame);
     this.fx = fx; this.fxT = this.fxT ?? (this.inst.dot.species.length * 0.7);
     if (fx && !this.fxG) { this.fxG = this.scene.add.graphics(); this.container.addAt(this.fxG, 0); }
@@ -101,6 +101,12 @@ export class DotView {
       const x=Math.round(-7-(84+3*w)*Math.cos(a)), y=Math.round(-49-(70+2*w)*Math.sin(a));
       const k=Math.min(1,(t-3430)/300,(4160+106*i-t)/155);
       if(k<=0)continue;
+      if(this.bare) {   // 스킨·꾸미기 방: 몸과 같은 크기의 점으로 그린 여우불(스킨 빛깔)
+        const c=this.skinLook, num=(h,d)=>h?parseInt(h.slice(1),16):d, tall=Math.round(9*k), lean=Math.round(w);
+        for(const [col,grow] of [[num(c?.halo??c?.back,0x4a6cff),0],[num(c?.back&&c?.halo?c.back:c?.rim,0x4eeaff),1.4],[0xffffff,2.8]])
+          for(let j=0;j<tall-grow*1.5;j++) { const r=Math.round((j<3?2+j*.5:3.4*(1-(j-3)/Math.max(1,tall-3)))-grow*.8); if(r>=0)g.fillStyle(col,1).fillRect(x-r+(j>4?lean:0),y+4-j,r*2+1,1); }
+        continue;
+      }
       g.fillStyle(0x7589ff,k*.44).fillCircle(x,y,9*k,8)
         .fillStyle(0x4eeaff,k).fillTriangle(x-4,y+2,x+4,y+2,x+2*w,y-11*k)
         .fillStyle(0xffffff,k).fillRect(x-1.5,y-2,3,4);

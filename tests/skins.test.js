@@ -64,3 +64,16 @@ test('키메라: 몸이 외곽선 색이어도 더 검은 얼굴·팔다리 선�
   const lum = (x, y) => out[(y * w + x) * 4] + out[(y * w + x) * 4 + 1] + out[(y * w + x) * 4 + 2];
   for (let y = 10; y < 30; y++) assert.ok(lum(20, y) < 170 && lum(12, y) > lum(20, y) + 60 && lum(28, y) > lum(20, y) + 60, `${y}: ${lum(12, y)} ${lum(20, y)} ${lum(28, y)}`);
 });
+
+test('스킨을 입은 몸에는 굵은 덧그림(뱀 머리·목걸이·등 가시·공격 문양)이 얹히지 않음', async () => {
+  const { SoulArt } = await import('../src/rig/soulArt.js');
+  const draw = (bare, name, form) => {
+    let big = 0; const ctx = new Proxy({}, { get: (t, k) => (k === 'fillRect' ? (x, y, w, h) => { if (w > 1 || h > 2) big++; } : t[k] ?? (() => {})), set: (t, k, v) => { t[k] = v; return true; } });
+    const im = () => new Proxy({}, { get: (t, k) => (k === 'scene' ? null : () => im1) }), im1 = im();
+    const art = Object.assign(Object.create(SoulArt.prototype), { images: [im1, im1], texture: { context: ctx, refresh() {} } });
+    const inst = { form: { a: 'F', b: 'S', pair: 'FS', id: 'auto_fox_snake' }, cur: { name, t: 0.5, dur: 1, clip: { form, big: name === 'ult', beat: 0.48 } }, dot: { rects: { f: [0, 0, 60, 60, -30, -60] } } };
+    art.render({ inst, bare, skinLook: bare ? CHIMERA_SKINS[0].look : null, sprite: { x: 0, y: 0, width: 60, rotation: 0 }, scene: { game: { renderer: {} } } }, { frame: 'f', facing: 1, alpha: 1 }, 1);
+    return big;
+  };
+  for (const [name, form] of [['idle', null], ['attack', 'x'], ['ult', 'x']]) { assert.equal(draw(true, name, form), 0, name); assert.ok(draw(false, name, form) > 20, `원래 모습은 그대로: ${name}`); }
+});

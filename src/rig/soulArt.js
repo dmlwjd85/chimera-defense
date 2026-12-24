@@ -12,22 +12,8 @@ const palette={
 export const pigment=k=>palette[k]??palette.T;
 
 // Rasterise solid pieces in horizontal runs. No subpixel blur on scales or eyes.
-// 스킨을 입은 키메라: 덧그리는 뱀 머리와 목도 그 스킨의 색 띠로 바꿔 몸과 한 벌로 보이게 한다(가장 짙은 선은 그대로)
-const dyes=new WeakMap();
-export function dyeOf(look){
-  if(!look)return null;
-  if(!dyes.has(look)){
-    const ramp=look.B??look.A,memo={};
-    dyes.set(look,h=>memo[h]??=(()=>{
-      if(!/^#[0-9a-f]{6}$/i.test(h))return h;
-      const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),l=(r*.3+g*.59+b*.11)/255;
-      return l<.13?h:ramp[Math.min(ramp.length-1,Math.floor((l-.13)/.87*ramp.length*1.12))];
-    })());
-  }
-  return dyes.get(look);
-}
-function brushes(c,dye=null) {
-  const box=(color,x,y,w=1,h=w)=>{c.fillStyle=dye?dye(color):color;c.fillRect(round(x),round(y),round(w),round(h));};
+function brushes(c) {
+  const box=(color,x,y,w=1,h=w)=>{c.fillStyle=color;c.fillRect(round(x),round(y),round(w),round(h));};
   const oval=(color,x,y,r,v=r)=>{
     r=Math.max(.55,r);v=Math.max(.55,v);
     for(let dy=-Math.floor(v);dy<=v;dy++){
@@ -362,7 +348,8 @@ export class SoulArt {
     const {inst,sprite}=view,f=inst.form,cur=inst.cur;
     const t=cur.t/cur.dur,big=!!cur.clip.big,phase=cur.clip.beat??.48;
     const active=!!cur.clip.form;
-    const snake=f.a!==f.b && f.pair.includes('S') ? f.pair.replace('S','') : '';
+    const bare=!!view.bare;   // 스킨을 입었거나 꾸미기 방: 몸 위에 덧그리는 뱀 장신구·공격 문양은 선이 굵어 따로 놀므로 그리지 않고, 작은 불티만 남긴다
+    const snake=!bare && f.a!==f.b && f.pair.includes('S') ? f.pair.replace('S','') : '';
     const show=!pose.silhouette && (active || (snake && !['down','fall'].includes(cur.name)));
     for(const im of this.images){
       im.setVisible(!!show);
@@ -371,11 +358,10 @@ export class SoulArt {
     }
     if(!show)return;
     const frame=Math.floor(t*(active ? big?25:15:12));
-    const code=cur.name+'_'+frame;
-    if(this.prev===code && this.look===view.skinLook)return;
-    this.look=view.skinLook;
+    const code=cur.name+'_'+frame+(bare?'_b':'');
+    if(this.prev===code)return;
     this.prev=code;
-    const c=this.texture.context,p=brushes(c),ps=view.skinLook?brushes(c,dyeOf(view.skinLook)):p;
+    const c=this.texture.context,p=brushes(c);
     c.clearRect(0,0,W*2,H);
     const charge=active?sin(PI*cut(t/phase)):0;
     const strike=active?Math.max(0,1-abs(t-phase)*5):0;
@@ -384,21 +370,21 @@ export class SoulArt {
     const root=[Math.max(-8,Math.min(8,left+sprite.width*.5)),Math.max(-72,Math.min(-26,top+h*.59))];
     const [first,last]=cur.clip.second?[f.b,f.a]:[f.a,f.b];
     c.save();c.translate(ox,oy);
-    if(active && !(big && (f.id==='fox_spirit'||f.id==='tiger_spirit'))){
+    if(active && !bare && !(big && (f.id==='fox_spirit'||f.id==='tiger_spirit'))){
       if(!(snake && first==='S'))mantle(p,first,t,strike,open,big,false);
       if((big || f.a!==f.b) && !(snake && last==='S')){
         mantle(p,last,t+.08,strike,open*cut((t-.1)*5)*(big?1:.67),big,true);
       }
     }
-    if(snake)serpentLayer(ps,snake,false,t,charge,strike,root);
+    if(snake)serpentLayer(p,snake,false,t,charge,strike,root);
     c.translate(W,0);
-    if(snake)serpentLayer(ps,snake,true,t,charge,strike,root);
+    if(snake)serpentLayer(p,snake,true,t,charge,strike,root);
     if(active){
-      const [ink,shine]=palette[last];
+      const [ink,shine]=view.skinLook?[view.skinLook.back??palette[last][0],view.skinLook.rim??palette[last][1]]:palette[last];
       for(let i=0;i<(big?12:6);i++){
         const a=i*2.4+t*5,x=cos(a)*(37+23*open),y=-41+sin(a)*50*open-14*charge;
         if(x>5 && y<-36 && y>-85)continue;
-        if(open>.25)p.box(i%2?ink:shine,x,y,2,2+round(3*strike));
+        if(open>.25)p.box(i%2?ink:shine,x,y,bare?1:2,bare?1+round(strike):2+round(3*strike));
       }
     }
     c.restore();

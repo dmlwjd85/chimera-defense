@@ -8,6 +8,8 @@ import { activeCover, FINALE, hasFinale, storeAction, training, TRAIN_MAX, TRAIN
 import { selectedTheme } from '../logic/playThemes.js';
 import { loadThemes, victoryBackdrop } from './PlayThemes.js';
 import { queueArt } from './lazyArt.js';
+import { worn } from '../logic/cosmetics.js';
+import { queueStand, placeStand, hangAir, cheerLayer } from './showStage.js';
 import { achName, journeyGoal } from '../logic/achievements.js';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
@@ -33,6 +35,7 @@ export default class ResultScene extends Phaser.Scene {
     const cover = activeCover(save);
     if (cover) queueArt(this, [cover.art]);
     if (selectedTheme(save)) loadThemes(this);
+    queueStand(this);
   }
 
   create(d) {
@@ -45,6 +48,11 @@ export default class ResultScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#141a21');
     const themed = r.clear && victoryBackdrop(this, selectedTheme(save) ?? activeCover(save));
     if (!themed && this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
+    if (r.clear) {   // 꾸미기 방: 날씨 → 승리 축하 → 받침대 위의 내 영물(글자·단추보다 뒤)
+      hangAir(this, 0);
+      const cheer = worn(save, 'cheer'); if (cheer) cheerLayer(this, cheer.key, { depth: 0 });
+      if (worn(save, 'stand')) placeStand(this, 120, 716, { depth: 0, motion: 'victory' });
+    }
     const E = r.endless, DY = r.daily;
     helpButton(this, 201, 36, 'result');
     title(this, 640, 70, E ? `♾ ${E.floor}층` : r.clear ? (DY ? '일일 도전 성공!' : '클리어!') : DY ? '일일 도전 실패' : '패배', 56).setColor(E ? '#9fe0ff' : r.clear ? '#7CFC9A' : '#ff6b6b');

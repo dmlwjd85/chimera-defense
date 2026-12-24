@@ -12,8 +12,22 @@ const palette={
 export const pigment=k=>palette[k]??palette.T;
 
 // Rasterise solid pieces in horizontal runs. No subpixel blur on scales or eyes.
-function brushes(c) {
-  const box=(color,x,y,w=1,h=w)=>{c.fillStyle=color;c.fillRect(round(x),round(y),round(w),round(h));};
+// 스킨을 입은 키메라: 덧그리는 뱀 머리와 목도 그 스킨의 색 띠로 바꿔 몸과 한 벌로 보이게 한다(가장 짙은 선은 그대로)
+const dyes=new WeakMap();
+export function dyeOf(look){
+  if(!look)return null;
+  if(!dyes.has(look)){
+    const ramp=look.B??look.A,memo={};
+    dyes.set(look,h=>memo[h]??=(()=>{
+      if(!/^#[0-9a-f]{6}$/i.test(h))return h;
+      const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),l=(r*.3+g*.59+b*.11)/255;
+      return l<.13?h:ramp[Math.min(ramp.length-1,Math.floor((l-.13)/.87*ramp.length*1.12))];
+    })());
+  }
+  return dyes.get(look);
+}
+function brushes(c,dye=null) {
+  const box=(color,x,y,w=1,h=w)=>{c.fillStyle=dye?dye(color):color;c.fillRect(round(x),round(y),round(w),round(h));};
   const oval=(color,x,y,r,v=r)=>{
     r=Math.max(.55,r);v=Math.max(.55,v);
     for(let dy=-Math.floor(v);dy<=v;dy++){
@@ -358,9 +372,10 @@ export class SoulArt {
     if(!show)return;
     const frame=Math.floor(t*(active ? big?25:15:12));
     const code=cur.name+'_'+frame;
-    if(this.prev===code)return;
+    if(this.prev===code && this.look===view.skinLook)return;
+    this.look=view.skinLook;
     this.prev=code;
-    const c=this.texture.context,p=brushes(c);
+    const c=this.texture.context,p=brushes(c),ps=view.skinLook?brushes(c,dyeOf(view.skinLook)):p;
     c.clearRect(0,0,W*2,H);
     const charge=active?sin(PI*cut(t/phase)):0;
     const strike=active?Math.max(0,1-abs(t-phase)*5):0;
@@ -375,9 +390,9 @@ export class SoulArt {
         mantle(p,last,t+.08,strike,open*cut((t-.1)*5)*(big?1:.67),big,true);
       }
     }
-    if(snake)serpentLayer(p,snake,false,t,charge,strike,root);
+    if(snake)serpentLayer(ps,snake,false,t,charge,strike,root);
     c.translate(W,0);
-    if(snake)serpentLayer(p,snake,true,t,charge,strike,root);
+    if(snake)serpentLayer(ps,snake,true,t,charge,strike,root);
     if(active){
       const [ink,shine]=palette[last];
       for(let i=0;i<(big?12:6);i++){

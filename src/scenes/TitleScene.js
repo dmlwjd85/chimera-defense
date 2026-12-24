@@ -6,6 +6,8 @@ import { loadThemes, renderTheme } from './PlayThemes.js';
 import { accountButton, restoreButton } from './accountUi.js';
 import { activeCover } from '../logic/soulStore.js';
 import { coverSparks } from './SoulStoreScene.js';
+import { worn } from '../logic/cosmetics.js';
+import { queueStand, placeStand, hangAir } from './showStage.js';
 import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, badge } from './ui.js';
@@ -31,6 +33,7 @@ export default class TitleScene extends Phaser.Scene {
     loadThemes(this);
     const equipped = activeCover(this.registry.get('save'));
     if (equipped) queueArt(this, [equipped.art]);
+    queueStand(this);
   }
 
   create() {
@@ -53,7 +56,8 @@ export default class TitleScene extends Phaser.Scene {
     else if (bgKey) this.add.image(640, 360, bgKey).setDisplaySize(1280, 720);
     else this.drawBackdrop();
     // 불티: 아래에서 올라가며 사라지는 주황·금빛 작은 불씨(예전 분홍·초록 나뭇잎 대신)
-    coverSparks(this, theme || activeCover(save));
+    if (!hangAir(this)) coverSparks(this, theme || activeCover(save));   // 산 날씨가 있으면 불티 대신
+    if (worn(save, 'stand')) placeStand(this, 500, 716);   // 산 받침대 위에 내 영물(메뉴 뒷판 왼쪽)
     // 제목: 산군 귀와 왕관 사이 틈에 두 줄(불빛 글자 그림). 그림이 없으면 글자로
     if (this.textures.exists('title-logo-c')) this.add.image(591, 122, 'title-logo-c').setDisplaySize(304.5, 244).setDepth(5);
     else { title(this, 591, 64, '키메라', 72).setDepth(5); title(this, 591, 150, '디펜스', 72).setDepth(5); }
@@ -71,9 +75,10 @@ export default class TitleScene extends Phaser.Scene {
     button(this, bx(1), rowB, bw, bh, '도감', () => this.scene.start('Codex'), { size: TYPE.label, depth: 6, ...WOOD });
     button(this, bx(2), rowB, bw, bh, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? TYPE.body : TYPE.label, depth: 6, ...WOOD });
     // 무릉도원(2026-11-27): 도감 동물이 거니는 동산 — 위 줄 오른쪽(아래 줄 이야기~강화 너비와 같게)
-    const gw = bw * 1.5 + MENU.gap / 2;
-    button(this, bx(2) + bw / 2 - gw / 2, rowA, gw, 44, '◆ 통합 상점', () => this.scene.start('SoulStore'), { size: TYPE.label, depth: 6, variant: 'secondary' });
-    button(this, bx(0) - bw / 2 + gw / 2, rowA, gw, 44, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.label, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
+    // 2026-12-24: 꾸미기 방이 들어와 세 칸(아래 줄과 같은 자리)
+    button(this, bx(1), rowA, bw, 44, '◆ 통합 상점', () => this.scene.start('SoulStore'), { size: TYPE.body, depth: 6, variant: 'secondary' });
+    button(this, bx(2), rowA, bw, 44, '✨ 꾸미기 방', () => this.scene.start('Wardrobe'), { size: TYPE.body, depth: 6, variant: 'jade', tip: '모은 재화로 스킨과 화면 꾸미기를 사서 바꿔요' });
+    button(this, bx(0), rowA, bw, 44, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.body, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼
     const inst = button(this, X0 + sw / 2, MENU.y - 28, sw, 40, '📲 앱으로 설치', async () => {
       const p = window.__installPrompt; if (!p) return;

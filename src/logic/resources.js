@@ -11,19 +11,19 @@ const BOOK = {
   soul: (save) => ({
     name: '영혼석', have: `${wallet(save).soul}개`,
     from: ['스테이지를 깰 때마다 받아요', `노멀 ${SOUL_REWARD.normal} · 하드 ${SOUL_REWARD.hard} · 하드코어 ${SOUL_REWARD.hardcore} · 신계 ${SOUL_REWARD.god}개`, '업적을 하나 이룰 때마다 2개'],
-    use: ['통합 상점에서 첫 화면 꾸미기'],
+    use: ['꾸미기 방에서 스킨과 화면 꾸미기'],
   }),
   seal: (save) => ({
     name: '신계 인장', have: `${wallet(save).seal}개`,
     from: [`스테이지를 신계로 처음 깨면 ${FIRST_SEALS}개`, `신계로 다시 깨면 ${REPEAT_SEALS}개`, '하드코어를 깬 스테이지에 신계가 열려요'],
-    use: ['통합 상점의 신계 교환소'],
+    use: ['꾸미기 방의 신계 꾸미기 · 신계 교환소'],
   }),
   essence: (save, data) => {
     const e = data.config.essence;
     return {
       name: '에센스', have: `${save.essence ?? 0}개`,
       from: [`스테이지를 깨면 ${e.clear}개, 처음 깨면 ${e.firstClear}개 더`, `새 동물을 만나면 ${e.newSpecies}개, 새 키메라는 ${e.newRecipe}개`, '져도 싸운 만큼 조금 받아요', '하드부터는 더 많이 받아요'],
-      use: ['강화 · 정 붙이기 · 무릉도원 상점'],
+      use: ['강화 · 정 붙이기 · 무릉도원 · 꾸미기 방'],
     };
   },
   shards: (save, data) => {

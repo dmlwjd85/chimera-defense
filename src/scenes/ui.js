@@ -246,7 +246,7 @@ export function unitToken(scene, unit, data) {
     const img = scene.add.image(0, stageR * 0.9, dot.sheet, dset.idle.frames[0]).setOrigin(0.5, (dot.foot + 1) / dot.frameH);
     const h = dot.foot + 1 - (dset.top ?? 0), w = dot.frameW;
     img.setScale(Math.min((stageR * (unit.stage === 'spirit' ? 1.9 : 2.5)) / h, (stageR * 2.8) / w));
-    c.add(img);
+    c.add(img); c.face = { img, dot };   // 스킨을 입힐 때(skinSheets.dressToken) 씀
   } else if (key) {
     if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
     if (unit.white) c.add(scene.add.circle(0, 0, stageR * 1.3, 0xffffff, 0.35));

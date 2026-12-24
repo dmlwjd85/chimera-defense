@@ -54,14 +54,15 @@ export default class SoulStoreScene extends Phaser.Scene {
     resourceText(this, this.label(923, 47, '✦  신계 인장  ' + money.seal, 21, TXT.gold), 'seal');
     button(this, 1140, 48, 164, 48, '← 돌아가기', () => this.scene.start(this.back), { size: 18 });
     const tabs = [['soul', '영혼석 상점'], ['seal', '신계 교환소'], ['owned', '보관함  ' + bag.length]];
-    tabs.forEach(([id, name], i) => tab(this, 164 + i * 200, 119, 188, 48, name, id === this.page, () => {
+    tabs.forEach(([id, name], i) => tab(this, 148 + i * 166, 119, 158, 48, name, id === this.page, () => {
       this.page = id;
       this.paint();
-    }, { size: 19 }));
-    button(this, 812, 119, 262, 48, '떠돌이 상점 · 금화 ' + (save.pouch ?? 0), () =>
+    }, { size: 17 }));
+    button(this, 1120, 119, 216, 48, '✨ 꾸미기 방 · 스킨', () => this.scene.start('Wardrobe', { back: 'SoulStore' }), { size: 17, variant: 'jade' });
+    button(this, 672, 119, 216, 48, '떠돌이 상점 · 금화 ' + (save.pouch ?? 0), () =>
       showShop(this, this.D, save, this.storage, () => this.paint()), { size: 17, variant: 'secondary' });
-    button(this, 1086, 119, 262, 48, '무릉도원 · 에센스 ' + save.essence, () =>
-      this.scene.start('Garden', { shop: true }), { size: 17, variant: 'jade' });
+    button(this, 896, 119, 216, 48, '무릉도원 · 에센스 ' + save.essence, () =>
+      this.scene.start('Garden', { shop: true }), { size: 17, variant: 'secondary' });
 
     if (android) {
       button(this, 475, 48, 242, 50, '✦ 보스 테마  ·  3종', () => {

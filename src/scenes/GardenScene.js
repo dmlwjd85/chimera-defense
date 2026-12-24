@@ -4,6 +4,7 @@ import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import Phaser from 'phaser';
 import { button, tab, style, speciesImage } from './ui.js';
+import { dressRig } from './skinSheets.js';
 import { unitRig, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import GauntletScene from './GauntletScene.js';
 import { buildData } from '../logic/data.js';
@@ -201,7 +202,7 @@ export default class GardenScene extends Phaser.Scene {
     const shadow = this.add.ellipse(0, 34, 66, 14, 0x000000, 0.28);
     const sub = this.add.container(0, 30);
     let fix = 1; try { fix = GauntletScene.prototype.sizeFix.call(this, unit); } catch { /* 크기 맞춤 없이 */ }
-    const rig = unitRig(this, unit, sub, BASE * fix);
+    const rig = dressRig(this, unitRig(this, unit, sub, BASE * fix), unit);
     if (!rig) { c.destroy(); return null; }
     rig.inst.play('idle', { loop: true });
     c.add([shadow, sub]);

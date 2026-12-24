@@ -12,6 +12,8 @@ import { previewStats, BUILDS, BUILD_SETS, tuneOf, gcfg } from '../logic/gauntle
 import { levelsOf } from '../logic/meta.js';
 import { showBossCard } from './raidfx.js';   // 보스 레이드 카드12
 import { doneLabel } from '../logic/doneState.js';
+import { worn } from '../logic/cosmetics.js';
+import { queueArt } from './lazyArt.js';
 import { startStage } from './StoryScene.js';
 import { storyPool } from '../logic/stageStory.js';
 
@@ -21,12 +23,16 @@ const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 딜러', technician: '🎯 �
 export default class DeckScene extends Phaser.Scene {
   constructor() { super('Deck'); }
 
+  preload() { const c = worn(this.registry.get('save'), 'camp'); if (c) queueArt(this, [c.art]); }
+
   create(d) {
     this.D = buildData(this.registry.get('raw'));
     this.S = this.registry.get('save');
     this.stageId = d?.stageId ?? null;
     this.cameras.main.setBackgroundColor('#101820');
-    if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
+    const camp = worn(this.S, 'camp');
+    this.camped = !!camp && this.textures.exists(camp.art);   // 산 진영 그림: 또렷하게 깔고 칸을 조금 비치게
+    if (this.camped) { this.add.image(640, 360, camp.art).setDisplaySize(1280, 720); this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.16); } else if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     helpButton(this, 201, 36, 'deck');
     title(this, 640, 40, '리더와 덱', 34);
     this.layer = this.add.container(0, 0);
@@ -50,7 +56,7 @@ export default class DeckScene extends Phaser.Scene {
 
     // ---- left: the selected animal ----
     const g = add(this.add.graphics());
-    g.fillStyle(PAL.shade, 0.92).fillRoundedRect(30, 76, 430, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(30, 76, 430, 572, 16);
+    g.fillStyle(PAL.shade, this.camped ? 0.8 : 0.92).fillRoundedRect(30, 76, 430, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(30, 76, 430, 572, 16);
     const u = D.unitById[this.sel], sig = soulSig(D, u.id), isSoul = S.soulPet === u.id, open = unlocked.includes(u.id);
     const lv = S.favor?.[u.id] ?? 0;
     { const im0 = speciesImage(this, u.id, 'adult', 110, 150, 120); if (im0) { const im = add(im0); if (!open) im.setTint(PAL.shade).setAlpha(0.5); } }
@@ -97,7 +103,7 @@ export default class DeckScene extends Phaser.Scene {
     this.btns.push(fb, sb);
 
     // ---- right: roster grid ----
-    g.fillStyle(PAL.shade, 0.92).fillRoundedRect(476, 76, 774, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(476, 76, 774, 572, 16);
+    g.fillStyle(PAL.shade, this.camped ? 0.8 : 0.92).fillRoundedRect(476, 76, 774, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(476, 76, 774, 572, 16);
     const plusN = S.soulPet ? leaderSkill(D, S.soulPet, S.favor?.[S.soulPet] ?? 0)?.eco?.fieldPlus ?? 0 : 0;   // 호랑이 리더: 처음부터 한 마리 더
     add(this.add.text(496, 88, `덱 ${deck.length}/${sc.deckSize}${(this.D?.config?.gauntlet?.startUnits ?? 6) < sc.deckSize ? `  (처음엔 앞 ${this.D.config.gauntlet.startUnits + plusN}마리만 출전${plusN ? ' 👑+' + plusN : ''}, 나머지는 보상으로 합류)` : ''}${S.legend ? `   ⭐ 데려가는 친구: ${S.legend.name} (한 칸, 어른으로 출전)` : ''}`, style(14, '#ffe2b8')));
     if (S.legend) this.btns.push(button(this, 1180, 96, 110, 26, '⭐ 두고 가기', () => { S.legend = null; this.save(); this.paint(); }, { size: 12, fill: 0x4a3d14 }));

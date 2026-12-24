@@ -13,6 +13,7 @@ import { makeEnemy } from '../logic/waves.js';
 import { dotOn, dotify } from './dotfx.js';
 import { crumb, debugOn } from './debug.js';
 import { DOT_PX } from '../rig/dotData.js';
+import { dressRig } from './skinSheets.js';
 import { unitRig, enemyRig, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig } from './rigs.js';
 import { FX, ambient, weather, STRIKE } from './fx.js';
 import { Globe, HAB_SPOT } from './globe.js';
@@ -1050,7 +1051,7 @@ export default class BattleScene extends Phaser.Scene {
   makeUnitView(unit) {
     const c = this.add.container(0, 0);
     const sub = this.add.container(0, 30);
-    const rig = unitRig(this, unit, sub, 0.22);
+    const rig = dressRig(this, unitRig(this, unit, sub, 0.22), unit);
     if (rig && !rig.dot && dotOn()) dotify(this, sub);   // 진짜 도트 그림에는 화면 픽셀화 효과를 겹치지 않음
     const tok = rig ? sub : unitToken(this, unit, this.data2);
     const top = rig?.dot ? Math.min(-70, 30 + Math.round(rig.view.topY()) - 8) : rig ? -70 : -38;   // 도트는 그림 키에 맞춰 체력 막대를 머리 위로

@@ -5,6 +5,7 @@ import { openingPair, faceBeat } from './engagement.js';
 // event and live rigs; no simulation state or attack results are written here.
 import { PortraitBank, opening, reveal } from './PortraitCut.js';
 import { unitRig, enemyRig, enemyFaceRig } from './rigs.js';
+import { dressRig } from './skinSheets.js';
 import { titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
@@ -22,7 +23,7 @@ const support = new Set(['dawn','anthem']);
 function actor(sc, parent, unit, enemy, size) {
   const box=sc.add.container(0,0);
   parent.add(box);
-  const rig=enemy ? enemyRig(sc,unit,box,220,.68) : unitRig(sc,unit,box,.64);
+  const rig=enemy ? enemyRig(sc,unit,box,220,.68) : dressRig(sc,unitRig(sc,unit,box,.64),unit);
   if(!rig){box.destroy();return null;}
   const r=rig.inst;
   r.setFacing?.(enemy ? enemyFaceRig(rig,rig.faceId ?? unit.id) : 1);

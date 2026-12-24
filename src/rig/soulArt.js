@@ -348,7 +348,8 @@ export class SoulArt {
     const {inst,sprite}=view,f=inst.form,cur=inst.cur;
     const t=cur.t/cur.dur,big=!!cur.clip.big,phase=cur.clip.beat??.48;
     const active=!!cur.clip.form;
-    const snake=f.a!==f.b && f.pair.includes('S') ? f.pair.replace('S','') : '';
+    const bare=!!view.bare;   // 스킨을 입었거나 꾸미기 방: 몸 위에 덧그리는 뱀 장신구·공격 문양은 선이 굵어 따로 놀므로 그리지 않고, 작은 불티만 남긴다
+    const snake=!bare && f.a!==f.b && f.pair.includes('S') ? f.pair.replace('S','') : '';
     const show=!pose.silhouette && (active || (snake && !['down','fall'].includes(cur.name)));
     for(const im of this.images){
       im.setVisible(!!show);
@@ -357,7 +358,7 @@ export class SoulArt {
     }
     if(!show)return;
     const frame=Math.floor(t*(active ? big?25:15:12));
-    const code=cur.name+'_'+frame;
+    const code=cur.name+'_'+frame+(bare?'_b':'');
     if(this.prev===code)return;
     this.prev=code;
     const c=this.texture.context,p=brushes(c);
@@ -369,7 +370,7 @@ export class SoulArt {
     const root=[Math.max(-8,Math.min(8,left+sprite.width*.5)),Math.max(-72,Math.min(-26,top+h*.59))];
     const [first,last]=cur.clip.second?[f.b,f.a]:[f.a,f.b];
     c.save();c.translate(ox,oy);
-    if(active && !(big && (f.id==='fox_spirit'||f.id==='tiger_spirit'))){
+    if(active && !bare && !(big && (f.id==='fox_spirit'||f.id==='tiger_spirit'))){
       if(!(snake && first==='S'))mantle(p,first,t,strike,open,big,false);
       if((big || f.a!==f.b) && !(snake && last==='S')){
         mantle(p,last,t+.08,strike,open*cut((t-.1)*5)*(big?1:.67),big,true);
@@ -379,11 +380,11 @@ export class SoulArt {
     c.translate(W,0);
     if(snake)serpentLayer(p,snake,true,t,charge,strike,root);
     if(active){
-      const [ink,shine]=palette[last];
+      const [ink,shine]=view.skinLook?[view.skinLook.back??palette[last][0],view.skinLook.rim??palette[last][1]]:palette[last];
       for(let i=0;i<(big?12:6);i++){
         const a=i*2.4+t*5,x=cos(a)*(37+23*open),y=-41+sin(a)*50*open-14*charge;
         if(x>5 && y<-36 && y>-85)continue;
-        if(open>.25)p.box(i%2?ink:shine,x,y,2,2+round(3*strike));
+        if(open>.25)p.box(i%2?ink:shine,x,y,bare?1:2,bare?1+round(strike):2+round(3*strike));
       }
     }
     c.restore();

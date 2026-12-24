@@ -50,6 +50,9 @@ import { spendMsg } from '../logic/spendMsg.js';
 import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(정비 메뉴 · 전투 중 꾹 누르기)
 import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurrent, endGlobeSpinSession } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, duelCompanion, DUEL } from '../logic/duel.js';
+import { dressRig } from './skinSheets.js';
+import { campMat } from './showStage.js';
+import { skinOf, worn } from '../logic/cosmetics.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine, animalSfxSpecies, BASE_ANIMAL_IDS } from './sfx.js';
@@ -1188,7 +1191,7 @@ export default class GauntletScene extends Phaser.Scene {
     const sub = this.add.container(0, 30);
     // 슬라임: 쪼개진 조각은 작게(세대마다 ×0.78), 변신하면 따라 한 적의 모습
     const kidK = u.splitGen ? Math.pow(0.78, u.splitGen) : 1;
-    const rig = (u.copy && disguiseRig(this, u, sub, UNIT_SCALE * kidK)) || unitRig(this, u, sub, UNIT_SCALE * this.sizeFix(u) * kidK);
+    const rig = (u.copy && disguiseRig(this, u, sub, UNIT_SCALE * kidK)) || dressRig(this, unitRig(this, u, sub, UNIT_SCALE * this.sizeFix(u) * kidK), u);   // 산 스킨은 내 동물에게만
     if (rig && !rig.dot && dotOn()) dotify(this, sub);
     const tok = rig ? sub : unitToken(this, u, this.D);
     const top = rig?.dot ? Math.max(-150, Math.min(-60, 30 + Math.round(rig.view.topY()))) : -70;
@@ -1377,7 +1380,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.ultfx.reset();
     this.motionFX.reset(); this.teamPlay.reset();
     this.cinema.next = 0;
-    if (!this.duelIn) this.cinema.portraits.prepare(this.state.field);
+    if (!this.duelIn) this.cinema.portraits.prepare(this.state.field.filter((u) => !skinOf(this.save, u)));   // 스킨을 입은 친구는 원래 색 그림 대신 도트로 시작
     this._foKeep = false; exitFaceoff(this);
     this.warmVoices();   // 울음 미리 받기
     this.hideRally();
@@ -3267,7 +3270,7 @@ export default class GauntletScene extends Phaser.Scene {
     const stageC = this.add.container(640, 360); root.add(stageC);
     // 몸은 발 기준으로 그려지므로 발을 화면 아래쪽(y≈600)에 둠 — 위로 잘리지 않게
     const atkC = this.add.container(-700, 240); stageC.add(atkC);
-    const ar = unitRig(this, u, atkC, 0.8);
+    const ar = dressRig(this, unitRig(this, u, atkC, 0.8), u);
     if (ar) { ar.view.update(0); ar.inst.setFacing?.(1); }
     else atkC.add(this.add.text(0, 0, STYLE_ICON[styleOf(u)] ?? '⭐', style(160)).setOrigin(0.5));
     const tgtC = this.add.container(420, 240).setAlpha(0); stageC.add(tgtC);
@@ -3322,7 +3325,7 @@ export default class GauntletScene extends Phaser.Scene {
     const bg = this.add.graphics(); bg.fillStyle(PAL.shade, 0.9).fillRect(0, 0, 1280, 720); root.add(bg);
     const rays = this.add.graphics(); root.add(rays);
     const body = this.add.container(640, 600).setScale(0.1).setAngle(-360); root.add(body);   // 발 기준(y 600) — 위로 잘리지 않게
-    const rg = unitRig(this, u, body, 0.75);
+    const rg = dressRig(this, unitRig(this, u, body, 0.75), u);
     if (rg) rg.view.update(0); else body.add(this.add.text(0, -60, '✨', style(160)).setOrigin(0.5));
     const name = this.add.text(640, 150, u.stats.name, style(70, '#ffffff', { stroke: '#' + color.toString(16).padStart(6, '0'), strokeThickness: 12 })).setOrigin(0.5).setScale(3).setAlpha(0).setAngle(-4);
     const s2 = this.add.text(640, 226, sub, style(22, '#efe3c8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setAlpha(0);
@@ -4191,7 +4194,9 @@ export default class GauntletScene extends Phaser.Scene {
       const corner = (c, l, dx) => { const a = seatXY('u', c * 3 + l); return [a.x + dx * a.s, a.y + 34]; };
       const pad = 92, poly = [corner(2, 0, -pad), corner(0, 0, pad), corner(0, 2, pad), corner(2, 2, -pad)];
       const lo = (p, k) => [p[0], p[1] + k];
-      sg.fillStyle(PAL.shade, 0.22).fillPoints([lo(poly[0], -34), lo(poly[1], -34), lo(poly[2], 40), lo(poly[3], 40)].map(([x, y]) => ({ x, y })), true);
+      const mat = campMat(this, [lo(poly[0], -34), lo(poly[1], -34), lo(poly[2], 40), lo(poly[3], 40)]);
+      if (mat) this.slots.push(mat.setDepth(59));   // 산 진형 깔개(전투 준비 꾸미기)
+      sg.fillStyle(PAL.shade, mat ? 0.12 : 0.22).fillPoints([lo(poly[0], -34), lo(poly[1], -34), lo(poly[2], 40), lo(poly[3], 40)].map(([x, y]) => ({ x, y })), true);
       sg.lineStyle(BORDER.outline, PAL.rim, 0.35).strokePoints([lo(poly[0], -34), lo(poly[1], -34), lo(poly[2], 40), lo(poly[3], 40)].map(([x, y]) => ({ x, y })), true);
       for (let c = 0; c < 3; c++) { const a = corner(c, 0, 0), b = corner(c, 2, 0); sg.lineStyle(BORDER.outline, COLC[c], 0.25).lineBetween(a[0], a[1] - 26, b[0], b[1] + 30); }
       for (let i = 0; i < 9; i++) {
@@ -4431,7 +4436,7 @@ export default class GauntletScene extends Phaser.Scene {
       b.fillStyle(color,on ? .16 : .05).fillCircle(iconX,iconY,phone ? 32 : 44);
       let pic = null;
       if (kind === 'globe') {
-        const G = new Globe(this, iconX, iconY - 2, phone ? 28 : 34, this.registry.get('raw').globe, { depth: 2002, speed: on && !o.taken ? 5 : 0.6 });
+        const G = new Globe(this, iconX, iconY - 2, phone ? 28 : 34, this.registry.get('raw').globe, { depth: 2002, speed: on && !o.taken ? 5 : 0.6, skin: worn(this.save, 'globe')?.key });
         add(G); this.rewardGlobe = G; pic = G;
         if (!on) G.objs.forEach((q) => q.setAlpha?.(0.35));
       } else {
@@ -4572,7 +4577,7 @@ export default class GauntletScene extends Phaser.Scene {
     objs.push(shade);
     this.globeSpinObjs = objs;
     this.tweens.add({ targets: shade, fillAlpha: 0.78, duration: 260 });
-    const G = new Globe(this, 640, 330, 170, this.registry.get('raw').globe, { depth: 3001, speed: 30 });
+    const G = new Globe(this, 640, 330, 170, this.registry.get('raw').globe, { depth: 3001, speed: 30, skin: worn(this.save, 'globe')?.key });
     this.bigGlobe = G;
     // 클로즈업: 작게 시작해 확 다가옴(반지름을 키움), 받침·후광은 따라 나타남
     const R0 = G.R; G.R = 30;

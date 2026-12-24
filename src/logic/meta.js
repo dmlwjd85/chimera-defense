@@ -366,6 +366,12 @@ export function xpSpecies(state) {
   return out;
 }
 
+// 난이도별 에센스 배수. 정산(settleRun)과 난이도 고르기 글자가 같은 값을 씀(tests/resources.test.js가 견줘 봄)
+const TIER_ESSENCE = { hardcore: 2, god: 2.5 };   // 하드 몫 위에 한 번 더 곱함
+const hardEssence = (data) => data.config.gauntlet?.hardEssence ?? 1.5;
+/** 같은 판을 노멀로 깼을 때와 견준 에센스 배수: 노멀 1 · 하드 1.5 · 하드코어 3 · 신계 3.75 */
+export const essenceMult = (data, tier) => (!tier || tier === 'normal' ? 1 : hardEssence(data) * (TIER_ESSENCE[tier] ?? 1));
+
 /**
  * Apply a finished run to the save. Returns a report for the result screen.
  * A ranked campaign loss after at least two victories gives partial training XP.
@@ -508,12 +514,12 @@ export function settleRun(save, state, data) {
   // 하드: 에센스·유물 조각을 더 줌, 하드로 깨면 왕관 기록
   if (state.hard) {
     const ge = data.config.gauntlet ?? {};
-    const extra = Math.round(essence * ((ge.hardEssence ?? 1.5) - 1));
+    const extra = Math.round(essence * (hardEssence(data) - 1));
     if (extra > 0) { save.essence += extra; essence += extra; lines.push(['하드 보너스', extra]); }
     if (!gauntShards) shards = Math.round(shards * (ge.hardShards ?? 2));
-    // 하드코어 ×2, 신계 ×2.5(에센스 덤), 신계는 이번 주 최고 기록(교전 수·시간)
+    // 하드 몫 위에 하드코어 ×2, 신계 ×2.5를 더 곱함(노멀과 견준 배수는 essenceMult), 신계는 이번 주 최고 기록(교전 수·시간)
     if (state.tier) {
-      const k = state.tier === 'god' ? 1.5 : 1, more = Math.round(essence * k);
+      const more = Math.round(essence * ((TIER_ESSENCE[state.tier] ?? 2) - 1));
       if (more > 0) { save.essence += more; essence += more; lines.push([state.tier === 'god' ? '신계 보너스' : '하드코어 보너스', more]); }
       if (state.tier === 'god') {
         const wk = state.godWeek ?? 'w0', score = state.enc * 1000 + (clear ? 5000 : 0) - Math.round(state.time);

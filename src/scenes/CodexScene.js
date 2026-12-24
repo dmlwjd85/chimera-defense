@@ -1,4 +1,5 @@
 import { helpButton } from './systemGuideUi.js';
+import { resourceText } from './resourceUi.js';
 import { MotionBook } from './MotionBook.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
@@ -212,7 +213,7 @@ export default class CodexScene extends Phaser.Scene {
       writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id, page: this.pager?.page ?? 0 });
     }, { depth: 3003, size: 14, fill: 0x5a2a4a, stroke: 0xff9fbf });
     fb.setEnabled(st.ok);
-    add(this.add.text(650, 628, `가진 에센스 ${S.essence}`, style(12, '#ffd84d')));
+    { const et = add(this.add.text(590, 596, `가진 에센스 ${S.essence}`, style(12, '#ffd84d'))); resourceText(this, et, 'essence', { depth: 3003, height: 36 }).forEach(add); }
     const cb = button(this, 1050, 100, 44, 44, '✕', close, { depth: 3003, size: 18 });
     this.detail = [...objs, { destroy: () => { fb.destroy(); cb.destroy(); } }];
   }

@@ -1,4 +1,5 @@
 import { helpButton } from './systemGuideUi.js';
+import { resourceText } from './resourceUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { speciesImage, button, title, style, panel } from './ui.js';
@@ -87,6 +88,7 @@ export default class DeckScene extends Phaser.Scene {
       this.btns.push(pb);
     });
     add(this.add.text(50, 576, `💗 정 ${'♥'.repeat(lv)}${'♡'.repeat(cfg.favor.max - lv)}`, style(16, '#ff9fbf')));
+    resourceText(this, add(this.add.text(300, 576, `💠 에센스 ${S.essence}`, style(16, '#ffd84d'))), 'essence', { height: 36 }).forEach(add);
     const st = favorState(S, D, u.id);
     const fb = button(this, 135, 624, 180, 34, st.reason === 'max' ? doneLabel('정 붙이기') : `정 붙이기 · 💠${st.cost ?? cfg.favor.costs[lv] ?? '-'}`, () => { if (buyFavor(S, D, u.id).ok) { this.save(); this.paint(); } }, { size: 14, variant: 'secondary', tip: `리더일 때 ♥마다 리더 스킬 수치 +${cfg.leader?.favorPct ?? 0}%, 본인 피해·체력 +${sc.favorDmg}%\n가진 에센스 ${S.essence}` });
     fb.setEnabled(st.ok && open);

@@ -6,6 +6,7 @@ import { buildData } from '../logic/data.js';
 import { buyUnlock, writeSave } from '../logic/meta.js';
 import { VIEW, unlockRowView, hintUnlockView, doneLabel } from '../logic/doneState.js';
 import { DONE_BTN } from './doneUi.js';
+import { resourceText } from './resourceUi.js';
 
 
 export default class UnlockScene extends Phaser.Scene {
@@ -19,7 +20,7 @@ export default class UnlockScene extends Phaser.Scene {
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     helpButton(this, 201, 36, 'upgrade');
     title(this, 640, 50, '해금', 36);
-    this.add.text(640, 100, `에센스 ${save.essence}`, style(24, '#ffd84d')).setOrigin(0.5);
+    resourceText(this, this.add.text(640, 100, `에센스 ${save.essence}`, style(24, '#ffd84d')).setOrigin(0.5), 'essence');
     if (d?.msg) this.add.text(640, 135, d.msg, style(16, '#58d68d')).setOrigin(0.5);
     const rows = [
       ['startGold', '시작 골드', `+${U.startGold.step}씩`, save.unlocks.startGold, U.startGold.costs],

@@ -10,6 +10,7 @@ import { talentState, buyTalent, resetTalents, writeSave, talentPoints, talentPo
 export const SHORT_DESC = { f4: '힘싸움 승리 시 기절 +0.3초', f5: '맞으면 근접 적에 6% 되돌림', d4: '날아드는 적 요격 +15%', d5: '근접 딜러 준 피해 3% 회복', m5: '밀릴 때 함성 한 번 더', j4: '승리마다 슬라임 +2% (5번)' };
 export const scaledDesc = (desc, rank) => (rank <= 1 ? desc : desc.replace(/\d+(\.\d+)?/, (m) => String(+(parseFloat(m) * rank).toFixed(1))));
 import { sfx } from './sfx.js';
+import { resourceZone } from './resourceUi.js';
 import { VIEW, talentsView, doneLabel } from '../logic/doneState.js';
 
 /** 스킬트리: 판이 끝나면 남는 유물 조각으로 여러 갈래의 특성을 차례로 찍는다. */
@@ -28,7 +29,8 @@ export default class TalentScene extends Phaser.Scene {
     this.pointText = this.add.text(210, 50, '', style(18, '#ffe9a8', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     if (this.save.talentRefund) { const n = this.save.talentRefund; delete this.save.talentRefund; writeSave(this.registry.get('storage'), this.save); this.time.delayedCall(300, () => { const t = this.add.text(640, 360, `별자리 나무가 새로 짜였어요\n예전에 쓴 조각 💎${n}개를 돌려받았어요`, style(24, '#ffffff', { align: 'center', backgroundColor: '#1f2a4aee', padding: { x: 24, y: 16 }, stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(50); this.tweens.add({ targets: t, alpha: 0, delay: 3200, duration: 500, onComplete: () => t.destroy() }); }); }
     panel(this, 1040, 28, 200, 44, { r: 22, plain: true });
-    this.shardText = this.add.text(1140, 50, '', style(20, '#e0c3ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    this.shardText = this.add.text(1130, 50, '', style(20, '#e0c3ff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+    resourceZone(this, 'shards', 1140, 50, 200, 48, { mark: [1220, 50] });
     this.layer = this.add.container(0, 0);
     button(this, 120, 670, 180, 46, '← 돌아가기', () => this.scene.start(this.back));
     button(this, 1140, 670, 200, 46, '↺ 전부 되돌리기', () => { const n = resetTalents(this.save, this.D); if (n) { writeSave(this.registry.get('storage'), this.save); sfx('down'); this.paint(); } }, { variant: 'danger', size: 15, tip: '쓴 조각을 모두 돌려받고 다시 찍기' });

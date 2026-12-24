@@ -1,6 +1,7 @@
 import { phoneLayout } from '../logic/reading.js';
 import { readDetails, fitLine } from './readingUi.js';
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
+import { resourceZone } from './resourceUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
@@ -44,7 +45,8 @@ export default class StageSelectScene extends Phaser.Scene {
 
     // 별과 동물 해금은 별도로 진행된다.
     const total = totalStars(save), max = (data.stages.length + (cfg.roadmap?.length ?? 0)) * 3;
-    this.add.text(290, 30, `⭐ ${total}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 }));
+    const starText = this.add.text(290, 30, `⭐ ${total}`, style(26, '#ffd84d', { stroke: '#000', strokeThickness: 4 }));
+    resourceZone(this, 'stars', 336, 58, 104, 68, { mark: [starText.x + starText.width + 16, 46] });
     this.add.text(292, 72, `/ ${max}`, style(14, '#aabbcc'));
     const nx = nextUnlock(save, data);
     const track = cfg.roster?.unlocks ?? [];
@@ -65,6 +67,7 @@ export default class StageSelectScene extends Phaser.Scene {
     });
     const gx = 420 + track.length * 62 - 10, width = 1260 - gx;
     drawGauge(this, gx, 40, width, data, save);
+    resourceZone(this, 'gauge', gx + width / 2, 34, width, 44, { depth: 22, mark: [gx + width - 10, 27] });
     if (pending) {
       button(this, gx+width/2, 76, width, 34, '🎁 새 친구 고르기 ×'+pending, () =>
         showUnlockPicker(this, data, save, this.registry.get('storage'), () => this.scene.restart({ page: this.page })),

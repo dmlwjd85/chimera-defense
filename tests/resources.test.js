@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { loadData } from './helpers.js';
-import { defaultSave, settleRun, shopOffers, GENE_POTION_PRICE } from '../src/logic/meta.js';
+import { defaultSave, essenceMult, settleRun, shopOffers, GENE_POTION_PRICE } from '../src/logic/meta.js';
 import { wallet } from '../src/logic/soulStore.js';
 import { createGauntlet, gcfg } from '../src/logic/gauntlet.js';
 import { prepareChoices } from '../src/logic/deckChoices.js';
@@ -48,6 +48,19 @@ test('에센스: 클리어 · 첫 클리어 · 새 동물 · 새 키메라 · �
   assert.match(t, new RegExp(`새 키메라는 ${run({}, { finds: { recipes: [D.recipes[0].id] } }, save).report.essence - again}개`));
   assert.ok(run({}, { result: 'lose', wavesCleared: 5 }).report.essence > 0);
   assert.ok(run({ hard: true }, {}, save).report.essence > again);
+});
+
+test('난이도 고르기에 적힌 에센스 배수 = 실제로 받는 배수', () => {
+  // 반올림이 묻히도록 웨이브를 많이 깬 판으로 견줌
+  const got = (opts) => run(opts, { wavesCleared: 4000 }).report.essence, normal = got({});
+  for (const [tier, opts] of [['normal', {}], ['hard', { hard: true }], ['hardcore', { tier: 'hardcore' }], ['god', { tier: 'god' }]]) {
+    assert.ok(Math.abs(got(opts) / normal - essenceMult(D, tier)) < 0.001, `${tier}: 받은 배수 ${got(opts) / normal}, 적힌 배수 ${essenceMult(D, tier)}`);
+  }
+  assert.equal(essenceMult(D, 'hardcore'), 3);
+  // 화면 글자는 숫자를 직접 적지 않고 essenceMult에서 읽음
+  const src = readFileSync(new URL('../src/scenes/GauntletScene.js', import.meta.url), 'utf8');
+  for (const tier of ['hard', 'hardcore']) assert.ok(src.includes("에센스 ×${essenceMult(this.D, '" + tier + "')}"), tier);
+  assert.doesNotMatch(src, /에센스 ×\d/);
 });
 
 test('유물 조각: 유물 · 이긴 교전 · 클리어 · 일일 도전', () => {

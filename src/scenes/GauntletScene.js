@@ -33,7 +33,7 @@ import { clearSkippedLesson } from '../logic/tutorialReward.js';
 import Phaser from 'phaser';
 import { storeAction, training, SOUL_REWARD, FIRST_SEALS, REPEAT_SEALS } from '../logic/soulStore.js';
 import { buildData } from '../logic/data.js';
-import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
+import { battleOptions, essenceMult, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
 import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, savedRegroup } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
@@ -368,8 +368,8 @@ export default class GauntletScene extends Phaser.Scene {
     const best = this.save.godBest?.[weekKey(Date.now())]?.[this.stageId];
     const rows = [
       { key: 'normal', label: '노멀', open: true, fill: 0x2e5a3a, stroke: PAL.success, desc: `♥ 생명 ${g.life} · 지면 생명 -1` },
-      { key: 'hard', label: '하드', open: !!rec.cleared, fill: 0x5a1e1e, stroke: PAL.danger, desc: rec.cleared ? `한 번 지면 끝 · 정예·보스 2단계 · 보상 2개 · 에센스 ×${g.hardEssence}` : '노멀을 깨면 열림' },
-      { key: 'hardcore', label: '하드코어', open: !!rec.hard, fill: 0x3a0f2a, stroke: 0xff4fa0, desc: rec.hard ? '정예 2배 · 다음 적 짐작 없음 · 부활 2배 값 · 에센스 ×2' : '하드를 깨면 열림' },
+      { key: 'hard', label: '하드', open: !!rec.cleared, fill: 0x5a1e1e, stroke: PAL.danger, desc: rec.cleared ? `한 번 지면 끝 · 정예·보스 2단계 · 보상 2개 · 에센스 ×${essenceMult(this.D, 'hard')}` : '노멀을 깨면 열림' },
+      { key: 'hardcore', label: '하드코어', open: !!rec.hard, fill: 0x3a0f2a, stroke: 0xff4fa0, desc: rec.hard ? `정예 2배 · 다음 적 짐작 없음 · 부활 2배 값 · 에센스 ×${essenceMult(this.D, 'hardcore')}` : '하드를 깨면 열림' },
       { key: 'god', label: '⚡ 신계', open: !!rec.hardcore, fill: 0x2a2a6a, stroke: PAL.magic, desc: rec.hardcore ? `이번 주 · ${rule.name}: ${rule.desc}${best ? ` · 내 최고 ${best.enc}교전` : ''}` : '하드코어를 깨면 열림' },
     ];
     const btns = [];

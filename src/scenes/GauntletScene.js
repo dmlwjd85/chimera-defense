@@ -178,6 +178,7 @@ const CHATTER = new Set(['step', 'summon', 'slip', 'herb', 'edodge', 'fear', 'th
 /** 하던 동작을 끊지 않는 동작들 */
 const MREG = { x: 1080, y: 115, w: 130, h: 30 };   // 정비 화면 '📊 전투 기록' 단추 자리(오른쪽 판 맨 위 '승리!' 줄 오른쪽)
 const MREG_ALT = [{ x: 1165, y: 452, w: 130, h: 30 }, { x: 1080, y: 150, w: 130, h: 30 }, { x: 540, y: 670, w: 130, h: 30 }];   // 겹치면 차례로 시도
+const RUN_RATE = 1.25;   // 달리기 그림 한 바퀴 약 0.4초(전투 빠르기 0.8을 곱한 뒤)
 const BUSY_MOTIONS = [...ATTACK_MOTIONS, 'skill', 'ult', 'hit', 'stagger', 'block', 'sweep', 'grab', 'fall', 'leap', 'down', 'victory'];
 // 앞으로 튀어나왔다 돌아오는 곡선(0→1→0)
 const bump = (k) => Math.sin(Math.min(1, Math.max(0, k)) * Math.PI);
@@ -1964,7 +1965,10 @@ export default class GauntletScene extends Phaser.Scene {
         else if (v.drive && !v.drive.contact) { /* 타격 장까지 밀기 자세로 되돌리지 않음 */ }
         else if (cl && s.phase === 'fight' && !busy && !v.dash && !v.sortie && !s.charging && !((u.stunLeft ?? 0) > 0)) this.sumoPose(v, cl.push >= 0);   // 힘싸움: 스모처럼 밀기·버티기
         else if (((v.fillUntil ?? 0) > this.time.now || v.hop) && !busy) { /* 쉬지 않는 동작(fidget)·승리 점프가 잠깐 정함 */ }
-        else if (!busy && (v.walking || v.dash) && r.anims.move) { if (m !== 'move') r.play('move', { loop: true }); r.timeScale = s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : v.homeWalk ? 0.9 : 1; }   // 교전 중 이동은 달려감
+        else if (!busy && (v.walking || v.dash) && r.anims.move) {   // 교전 중 이동은 달려감(달리기 그림이 있는 동물은 그 그림으로)
+          const run = r.anims.run && s.phase === 'fight' && (v.dash || (v.pace ?? 0) > (m === 'run' ? .35 : .6)), want = run ? 'run' : 'move';
+          if (m !== want) r.play(want, { loop: true }); r.timeScale = run ? RUN_RATE : s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : v.homeWalk ? 0.9 : 1;
+        }
         else if (!busy && !v.walking && !v.dash && m !== 'idle') { r.play('idle', { loop: true }); r.timeScale = 1; }
         if (s.phase === 'fight' && !s.result && !u.down && !v.dive && !v.walking && !v.dash && !((u.stunLeft ?? 0) > 0) && !busy && !cl) this.fidget(v, 'u', dt, cl);
         // 피해는 규칙에서 먼저 깎이고 주먹은 조금 뒤에 닿음 → 맞는 동작은 닿을 때(hitReact). 공격 아닌 피해(지형·독·옆구리)는 0.26초 뒤 대신 움찔
@@ -3408,7 +3412,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!dashBusy(v.dash)) v.dash = pursuit(dashPlan(dx, dy, this.dashWay('u', u, v, tv)),tv,v);   // 탱커 줄 뒤의 적: 빙 돌아 뛰거나(점프하는 종은) 뛰어넘음
     }
     if (v.rig && skirmDash) {   // 치고 빠지기: 달려가는 동안은 달리기, 닿는 순간 확실하게 한 방(2026-11-27 "딜러가 달려갔으면 확실하게 타격 모션")
-      v.rig.inst.play('move', { loop: true }); v.rig.inst.timeScale = 2;
+      this.runAnim(v);
       this.time.delayedCall(Math.max(40, arrivalMs(v.dash) - 40), () => { if (!v.rig) return; if (ev.move === 'skill') { v.rig.inst.timeScale = 1; v.rig.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); } else swing(); });
     } else if (v.rig && v.dive) this.time.delayedCall(Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000), () => { if (ev.move === 'skill') v.rig?.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); else if (v.rig) swing(); });
     else if (v.rig) { if (ev.move === 'skill') v.rig.inst.play(v.rig.inst.anims.skill ? 'skill' : 'attack'); else swing(); }
@@ -3653,6 +3657,12 @@ export default class GauntletScene extends Phaser.Scene {
 
   // ---------- 돌파 몸놀림(2026-11-27): 순간이동 대신 달려들기·점프·날아들기, 막아서기·다리걸기·발목잡기 ----------
   /** 동작이 있으면 그걸, 없으면 다음 후보로(아기·성장기·키메라는 자기 걷기·쓰러짐 장을 씀) */
+  /** 달려가기: 달리기 그림이 있으면 그것으로, 없으면 걷기 그림을 빠르게 */
+  runAnim(v, rate = 2) {
+    const r = v?.rig?.inst; if (!r) return;
+    r.play(r.anims.run ? 'run' : r.anims.move ? 'move' : 'idle', { loop: true }); r.timeScale = r.anims.run ? RUN_RATE : rate;
+  }
+
   playAny(v, names, opts = {}) {
     const r = v?.rig?.inst; if (!r) return null;
     const n = names.find((x) => r.anims[x]) ?? 'idle';
@@ -3695,7 +3705,7 @@ export default class GauntletScene extends Phaser.Scene {
     const bow = mv === 'dash' && tv ? (this.bowAround(side0, v.c.x, v.c.y, tv.c.x, tv.c.y, tv) || (v.c.y <= FIGHT_LANE_Y[1] ? 60 : -60)) : 0;
     this.startDive(v, [{ d, to: 'home', arc: mv === 'jump' ? 95 : mv === 'fly' ? 40 : 0, bow, enter: () => {
       if (mv === 'jump') { this.playAny(v, ['leap', 'move'], { loop: true }); this.fx.burst?.('puff', v.c.x, v.c.y + 30, 6, 0xd9c49a); }
-      else { this.playAny(v, ['move'], { loop: true }); if (v.rig) v.rig.inst.timeScale = mv === 'dash' ? 2 : 1.4; if (mv === 'dash') this.fx.burst?.('puff', v.c.x, v.c.y + 30, 8, 0xd9c49a); }
+      else { this.runAnim(v, mv === 'dash' ? 2 : 1.4); if (mv === 'dash') this.fx.burst?.('puff', v.c.x, v.c.y + 30, 8, 0xd9c49a); }
       this.say(v.c.x, v.c.y - 120, mv === 'jump' ? '점프!' : mv === 'fly' ? '날아들기!' : '돌아 뛰기!', 0xffffff, { size: 15, hold: 380 });
     } }, { d: 0.42, to: 'stay', enter: () => this.diveStrike(v, mv) }]);   // 닿으면 반드시 한 방(2026-11-27)
     return d;
@@ -3731,7 +3741,7 @@ export default class GauntletScene extends Phaser.Scene {
     const runD = jumpy ? Math.max(0.42, rd / 470) : Math.max(0.4, (rd * 1.2) / 420);
     if (!jumpy && b && !dashBusy(b.dash)) this.time.delayedCall(Math.max(0, Math.round((runD - 0.3) * 1000)), () => { if (b.c?.scene && !dashBusy(b.dash) && !b.dive) b.dash = dashPlan(-dir * 26, side * 26); });
     const run = { d: runD, to: [cx, cy + (jumpy ? 0 : side * 22)], arc: jumpy ? (mv === 'fly' ? 50 : 90) : 0, bow: jumpy ? 0 : side * 70, mode: 'rise', enter: () => {
-      if (mv === 'jump') this.playAny(v, ['leap', 'move'], { loop: true }); else { this.playAny(v, ['move'], { loop: true }); if (v.rig) v.rig.inst.timeScale = mv === 'dash' ? 2 : 1.4; }
+      if (mv === 'jump') this.playAny(v, ['leap', 'move'], { loop: true }); else { this.runAnim(v, mv === 'dash' ? 2 : 1.4); }
       if (mv === 'dash') this.fx.burst?.('puff', v.c.x, v.c.y + 30, 6, 0xd9c49a);
     } };
     const back = { d: 0.42, to: 'home', enter: () => { v.dashBack = true; if (v.rig) v.rig.inst.timeScale = 1; this.playAny(v, ['move'], { loop: true }); } };

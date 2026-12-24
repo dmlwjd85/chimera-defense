@@ -27,6 +27,7 @@ CLIP = {'idle': ('idle', 0.16), 'walk': ('move', 0.085), 'a1': ('attack', 0.065)
         # 돌파·막기(2026-11-27, tools/pixellab/intercept_spec.py): 점프 · 막아서기 · 다리걸기 · 발목잡기
         'leap': ('leap', 0.07), 'block': ('block', 0.075), 'sweep': ('sweep', 0.065), 'grab': ('grab', 0.07),
         'stagger': ('stagger', 0.05),   # 세게 맞고 몸이 들림(우두머리 동작, 2026-12-24)
+        'run': ('run', 0.0333),   # 전투에서 달려가기(도트 조각기, 2026-12-25)
         'push': ('push', 0.11)}   # 힘싸움 밀기(2026-12-13, 반복)
 ATTACKS = {'a1', 'a2', 'el', 'ult'}
 FLYERS = {'eagle', 'crow'}
@@ -287,8 +288,8 @@ def alpha_clips(sp, st, R, frames, pfn, anchor_c, foot_c):
         old = len(sorted(glob.glob(os.path.join(SRC, 'anim', f'{sp}_{st}_{m}', 'f[0-9]*.png')))) - 1
         d = c.get('durs') or [round(tick(dur * old / n), 4)] * n   # 사이 그림만 넣은 동작은 전체 길이 그대로(빨라지거나 느려지지 않게)
         clip = {'frames': fr, 'durs': d}
-        if m in ('idle', 'walk', 'push'): clip['loop'] = True
-        if m == 'walk' and c['frames'][0].startswith('gait/'): clip['steady'] = True   # 그림에 몸통 오르내림이 이미 있음 → 게임 코드의 통통 튀기를 줄임(frontline.js footwork)
+        if m in ('idle', 'walk', 'run', 'push'): clip['loop'] = True
+        if m == 'run' or (m == 'walk' and c['frames'][0].split('/')[0] in ('gait', 'drawn')): clip['steady'] = True   # 그림에 몸통 오르내림이 이미 있음 → 게임 코드의 통통 튀기를 줄임(frontline.js footwork)
         if m == 'down': clip['stay'] = True
         if 'hit' in c:
             clip['hold'] = {'frame': c['hit'], 'sec': c.get('hold', 0.09)}; t = round(sum(d[:c['hit']]) + 0.01, 3)

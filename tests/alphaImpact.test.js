@@ -57,3 +57,9 @@ test('이어 그린 걷기는 어떤 빠르기로 틀어도 모든 장이 같은
     assert.equal(new Set(seen.slice(1, -1)).size, 1, `빠르기 ${ts}: ${[...new Set(seen)]}`);
   }
 });
+test('성체 늑대(도트 조각기): 걷기·달리기는 한 바퀴를 고르게, 공격은 0.2~0.52초 사이에 닿음', () => {
+  const a = sheet('wolf').sets.adult;
+  for (const k of ['move', 'run']) { assert.ok(a[k].steady && a[k].loop, k); assert.equal(new Set(a[k].durs).size, 1, k); }
+  for (const k of ['attack', 'attack2', 'skill']) { const t = a[k].events.find((e) => e[1] === 'hit')[0]; assert.ok(t > 0.2 && t < 0.53, `${k} ${t}`); assert.equal(a[k].alpha.fx, 'bite'); }
+  assert.ok(a.stagger && a.down.stay);
+});

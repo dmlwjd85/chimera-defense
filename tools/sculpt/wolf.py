@@ -5,9 +5,9 @@ import art, relief
 import wolf_parts as PT
 from sculpt import Model, V, raw, down, rot, mat, camera
 from art import PAD, UP
-from scipy.ndimage import label, distance_transform_edt as edt
+from scipy.ndimage import binary_dilation, binary_erosion, label, distance_transform_edt as edt
 from quad import pose, LEGS
-PAL = PT.PAL; SWAP = {'#615450': '#8f3b36'}
+PAL = PT.PAL; SWAP = {'#0c0405': '#4d1a20', '#615450': '#b04a48'}
 RGB = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in PAL], np.uint8)
 D = dict(anchor=3, sole=2, hip=(-17, 36), loin=(17, 1, 0), chest=(15, 0, 0), neck=(10, 6, 0), head=(10.5, 12.5, 0), headyaw=22, jaw=(3.5, -3.6, 0), ear=(-3, 11.5, 9.4),
          tail=(-11, 7, 0), tailrest=(62, -6, -20, -26), taillen=11.3, tailr=(6, 6, 5, 2.5), pawsize=(6.8, 3.5, -.6, 3.3),
@@ -53,35 +53,33 @@ def at_rest(bone, u, v, z=0):
     p = CAM[0] * (u - ORG[0]) + CAM[1] * (ORG[1] - v); a, b = (INV[bone] @ np.r_[p, 1])[:3], (INV[bone] @ np.r_[p + CAM[2], 1])[:3]; return a + (b - a) * (z - a[2]) / (b[2] - a[2])
 # ---- 원화 윤곽 그대로인 머리 · 귀 · 발
 base, keep_head = M, [i for i, p in enumerate(M.prims) if M.groups[p[2]] == 'head' and M.tag[i] != 'ear']; shp = PT.S
-HD = relief.depths(base, rest, lambda i: i in keep_head, shp, ORG, 28, 10); C0 = at_rest('head', 91.2, 33); D['jaw'] = tuple(C0)
+HD = relief.depths(base, rest, lambda i: i in keep_head, shp, ORG, 28, 10); FACES = ('headc', 'heads', 'headh', 'headw'); JAW0 = 40      # 40줄 아래는 벌린 아래턱(몸과 겹치면 외곽선을 그음)
 F = Model(); F.bones, F.groups = list(base.bones), list(base.groups)
 for i, p in enumerate(base.prims):
     g = base.groups[p[2]]
     if g in ('head', 'jaw', 'mouth', 'teeth') or base.tag[i] == 'paw': continue
     F.prims.append(p); F.tag.append(base.tag[i])
-for b in ('headc', 'heado'): rest[b] = rest['head']; INV[b] = INV['head']
-rest['jaw'] = rest['head'] @ mat(np.eye(3), C0); rest['tongue'] = rest['fangd'] = rest['jaw']; INV['jaw'] = np.linalg.inv(rest['jaw'])
-relief.relief(F, 'headc', 'head', PT.HEADM, HD, rest, CAM, ORG, 'head'); relief.relief(F, 'heado', 'head', PT.OPENM, HD, rest, CAM, ORG, 'open')
+for b in FACES:
+    rest[b] = rest['head']; INV[b] = INV['head']; m = PT.FACE[b][0]; up, dn = m.copy(), m.copy(); up[PAD + JAW0:] = False; dn[:PAD + JAW0 - 1] = False
+    relief.relief(F, b, 'head', up if b in ('headh', 'headw') else m, HD, rest, CAM, ORG, 'head')
+    if b in ('headh', 'headw'): relief.relief(F, b, 'jaw', dn, tuple(q + 7 for q in HD), rest, CAM, ORG, 'jaw')
 G = relief.G
 for k, (u, v), dz in (('earn', (79, 13), 4), ('earf', (98.5, 11), 4)):
     f0 = HD[0][int((v + PAD) * G), int((u + PAD) * G)] - dz; relief.relief(F, k, 'head', PT.EARM[k], (np.full_like(HD[0], f0 + 2.2), np.full_like(HD[0], f0 - 2.2)), rest, CAM, ORG, 'ear', k=.6)
 for k in LEGS:
     gi = base.groups.index(k); fb = relief.depths(base, rest, lambda i: base.prims[i][2] == gi, shp, ORG, 28, 10); m = PT.MASK[k].copy(); m[:PAD + (71 if k in ('fn', 'hn') else 69)] = False; relief.relief(F, k + 'p', k, m, fb, rest, CAM, ORG, 'paw', k=1.5)
-# 입속 · 아래턱 · 이빨(벌렸을 때만)
-loc = lambda u, v, z=0: at_rest('jaw', u, v, z); tip, lip = loc(103.6, 37.4), loc(103, 36)
-F.cone('jaw', 'jaw', (1, -1.4, 0), tip + V(-1.5, .4, 0), 3, 2.7, 1.5, tag='jaw'); F.ball('jaw', 'jaw', tip + V(-2, .6, 0), (3.4, 2.6, 4.2), 1.5, tag='jaw')
-F.ball('gape', 'mouth', (lip[0] * .52, 0, 0), (lip[0] * .56, 5.6, 4.4), 0, tag='mouth'); F.ball('tongue', 'mouth', (lip[0] * .55, 1.6, 0), (lip[0] * .42, 1.7, 3), 0, tag='tongue')
-for z in (-1, 1): F.cone('fangu', 'teeth', lip + V(-.8, .6, 3 * z), lip + V(-1.6, -4.6, 2.9 * z), 1.35, .3, 0, tag='tooth'); F.cone('fangd', 'teeth', tip + V(-2.2, 1.6, 2.4 * z), tip + V(-2.8, 5.6, 2.3 * z), 1.2, .3, 0, tag='tooth')
 FT = np.array(F.tag); GI = {g: i for i, g in enumerate(F.groups)}; BR = np.stack([rest[b][:3] if b in rest else np.eye(4)[:3] for b in F.bones])
 HID = mat(np.eye(3), V(0, -9999, 0))
-def headmove(a):
-    """머리가 선 자세에서 얼마나 돌고(회전 벡터 °) 옮겨졌나(화면 칸)"""
+YAW = (-2.5, 5)      # 먼 쪽 볼이 드러나거나(-) 먼 눈이 가려지지(+) 않게
+def headmove(a, loose=0):
+    """머리가 선 자세에서 얼마나 돌고(회전 벡터 °) 옮겨졌나(화면 칸). 얼굴은 화면에서 기울기만 하고(기본 24도까지) 옆으로는 거의 안 돌림 → 어느 장에서나 원화 얼굴"""
     from scipy.spatial.transform import Rotation as Ro
-    r0 = rest['head']; c = V(3, 0, 0, 1); return Ro.from_matrix(a[:3, :3] @ r0[:3, :3].T).as_rotvec(degrees=True), CAM @ ((a @ c)[:3] - (r0 @ c)[:3])
-def snap(a, lock=None):
+    r0 = rest['head']; c = V(3, 0, 0, 1); rv = Ro.from_matrix(a[:3, :3] @ r0[:3, :3].T).as_rotvec(degrees=True); t = rv @ CAM[2]; q = rv - t * CAM[2]; n = np.linalg.norm(q); q *= min(1, (6 + loose * .1) / (n + 1e-9)); y = q @ CAM[1]; q += CAM[1] * (np.clip(y, *YAW) - y); t = np.clip(t, -24 - loose, 24 + loose)
+    return t * CAM[2] + q, CAM @ ((a @ c)[:3] - (r0 @ c)[:3])
+def snap(a, lock=None, loose=0):
     """머리는 온 칸 단위로 옮기고, 조금 도는 것은 안 돌린 것으로(얼굴이 장마다 자글거리지 않게). lock = 앞 장을 보고 정한 값(steady)"""
     from scipy.spatial.transform import Rotation as Ro
-    r0 = rest['head']; c = V(3, 0, 0, 1); rv, d = headmove(a); e = d.copy()
+    r0 = rest['head']; c = V(3, 0, 0, 1); rv, d = headmove(a, loose); e = d.copy()
     if lock: rv, e[:2] = np.array(lock[0]), lock[1]
     else: rv = rv * (np.linalg.norm(rv) > 2.6); e[:2] = np.round(d[:2])
     o = np.eye(4); o[:3, :3] = Ro.from_rotvec(rv, degrees=True).as_matrix() @ r0[:3, :3]; o[:3, 3] = (r0 @ c)[:3] + CAM.T @ e - o[:3, :3] @ c[:3]; return o
@@ -90,17 +88,19 @@ def steady(Ps, loop):
     rv = d = None; out = [dict(p) for p in Ps]
     for turn in range(2 if loop else 1):
         for p in out:
-            r, t = headmove(pose(D, {**p, 'jaw': 0})['head']); t = t[:2]
+            r, t = headmove(pose(D, {**p, 'jaw': 0})['head'], p.get('loose', 0)); t = t[:2]
             if rv is None or np.linalg.norm(r - rv) > 3.4: rv = r * (np.linalg.norm(r) > 3.4)
             d = np.round(t) if d is None else np.where(np.abs(t - d) > .82, np.round(t), d); p['lock'] = (rv.tolist(), d.tolist())
     return out
+def mouth(P):
+    """입 벌린 도 → 어느 얼굴을 쓸지"""
+    j = P.get('jaw', 0); return FACES[0 if j < (3 if P.get('mad', 0) > .3 else 8) else 1 if j < 27 else 2 if j < 46 else 3]
 def bones(P):
-    """자세 → 뼈 행렬(다문 입/벌린 입 머리 가운데 하나만)"""
-    j = P.get('jaw', 0) * .72; m = pose(D, {**P, 'jaw': j}); o = j > 17; m['headc'], m['heado'] = (HID, m['head']) if o else (m['head'], HID)
-    m['fangu'] = m['head'] @ mat(np.eye(3), C0) if o else HID; m['gape'] = m['head'] @ mat(rot(0, -j / 2, 0), C0 + V(1, 2, 0) * max(0, 1 - j / 34)) if o else HID; m['tongue'] = m['fangd'] = m['jaw'] if o else HID
-    if not o: m['jaw'] = HID
-    for k in ('headc', 'heado'):      # 머리는 온 칸 단위로 옮기고 3도씩 돌림(얼굴이 장마다 자글거리지 않게)
-        if m[k] is not HID: m[k] = snap(m[k], P.get('lock'))
+    """자세 → 뼈 행렬(입 모양 넷 가운데 하나만 보이게)"""
+    m = pose(D, {**P, 'jaw': 0}); old = m['head']; new = snap(old, P.get('lock'), P.get('loose', 0)); fix = new @ np.linalg.inv(old); m['head'] = new
+    for k in ('earn', 'earf'): m[k] = fix @ m[k]
+    for k in FACES: m[k] = new if k == mouth(P) else HID
+    for k in ('jaw', 'fangu', 'fangd', 'gape', 'tongue'): m[k] = HID
     return m
 def paint(r, P, m):
     """선 자세의 원화 자리를 찾아 그 색을 칠함 + 표정"""
@@ -108,42 +108,31 @@ def paint(r, P, m):
     for i, b in enumerate(F.bones):
         w = r['wt'][:, i]; k = w > 0
         if k.any(): q = np.c_[r['loc'][k], np.ones(k.sum())] @ np.linalg.inv(m[b])[:3].T; R[k] += w[k, None] * (np.c_[q, np.ones(len(q))] @ BR[i].T)
-    u, v = R @ CAM[0] + ORG[0], ORG[1] - R @ CAM[1]; o = P.get('jaw', 0) * .72 > 17
+    u, v = R @ CAM[0] + ORG[0], ORG[1] - R @ CAM[1]; fc = mouth(P); jj = P.get('jaw', 0)
     for k in ('body', 'tail', *LEGS): c = g == GI[k]; col[c] = art.sample(PT.BIG[k], u[c], v[c])
     def swing(leg, body):      # 허벅지·위팔이 선 자세보다 앞(+)·뒤(-)로 돈 각도(몸 기준)
         d = [x[body][:3, :3].T @ x[leg][:3, 0] for x in (m, rest)]; t = [np.degrees(np.arctan2(q[1], q[0])) for q in d]; return (t[0] - t[1] + 180) % 360 - 180
     fold = swing('hn1', 'pelvis') > 14; hide = [('hn', 'hn1', fold), ('fn', 'fn1', swing('fn1', 'chest') < -26)]      # 다리를 접으면 허벅지·위팔 앞쪽 밝은 줄은 가려짐
+    if not -26 < swing('fn1', 'chest') < 45 or abs(swing('fn2', 'fn1')) > 22: c = (g == GI['fn']) & (v < 73) & (col < 10); col[c] = np.where(v[c] > 54, 15, 10)      # 접은 앞다리에 옆 그늘 줄이 긁힌 자국처럼 남지 않게
     for k, bn, on in hide:
         if on: c = (g == GI[k]) & (v < 62) & ((v < 54) | (r['wt'][:, F.b(bn)] > .5)) & (col > 10); col[c] = 10
     for k in LEGS:
         c = (g == GI[k]) & (tag == 'paw') & (col <= 3); line |= c; c = (g == GI[k]) & (tag != 'paw') & (v > 71) & (col < 12); col[c] = 15 if k[1] == 'n' else 12      # 발가락 줄은 발에만
-    h = (g == GI['head']) & (tag != 'ear')      # 선 자세에서 안 보이던 먼 쪽 볼은 보이는 쪽을 뒤집어 칠함
+    h = ((g == GI['head']) & (tag != 'ear')) | (g == GI['jaw'])      # 선 자세에서 안 보이던 먼 쪽 볼은 보이는 쪽을 뒤집어 칠함
     q = np.c_[r['loc'][h], np.ones(h.sum())] @ np.linalg.inv(m['head'])[:3].T; y, x = [np.clip(((a + PAD) * G).astype(int), 0, n_ - 1) for a, n_ in ((v[h], HD[0].shape[0]), (u[h], HD[0].shape[1]))]; far = (R[h] @ CAM[2] < relief.KEEP[0][1][y, x] - 2.5) & (q[:, 2] < 0)
-    q[far, 2] *= -1; w = np.c_[q[far], np.ones(far.sum())] @ rest['head'][:3].T; i = np.flatnonzero(h)[far]; farm = np.zeros(n, bool); farm[i] = True; u[i] = w @ CAM[0] + ORG[0]; v[i] = ORG[1] - w @ CAM[1]; jj = P.get('jaw', 0) * .72; snarl = 5 < jj <= 17; col[h] = art.sample(PT.BIG['open' if o or snarl else 'head'], u[h], v[h])
-    if snarl:      # 이빨을 드러내고 으르렁(턱은 다문 채)
-        d = v - (32.2 + (u - 92) * .32); t = h & (u > 92.4) & (u < 104.6) & ~farm; tall = 2.9 - .12 * np.abs(u - 99); inn = t & (d > 0) & (d < tall); col[inn] = 15; rim = t & (((d > -.95) & (d <= 0)) | ((d >= tall) & (d < tall + .95))); sep = inn & (np.abs((u - 93.6) % 2.6 - 1.3) > .85); cor = h & ~farm & (np.abs(u - 92.1) < .7) & (d > -.9) & (d < 3.2)
-        col[rim | sep | cor] = 1; line |= inn | rim | cor; line &= ~(h & (v > 30) & (u > 92) & (u < 104) & ~(inn | rim | cor))
+    q[far, 2] *= -1; w = np.c_[q[far], np.ones(far.sum())] @ rest['head'][:3].T; i = np.flatnonzero(h)[far]; farm = np.zeros(n, bool); farm[i] = True; u[i] = w @ CAM[0] + ORG[0]; v[i] = ORG[1] - w @ CAM[1]; col[h] = art.sample(PT.BIG[fc], u[h], v[h])
+    mo = h & ~farm & (u > 90) & (u < 108) & (v > 31.5) & (v < 47) if fc != 'headc' else h & (v > 27.5); line |= mo & ((col <= 1) if fc == 'headc' else (col == 1) | ((col == 15) & (u > 94) & (v > 33.8) & (v < 46)))
     for k in ('earn', 'earf'): c = (g == GI['head']) & (tag == 'ear') & (r['wt'][:, F.b(k)] > .5); col[c] = art.sample(PT.BIG[k], u[c], v[c])
-    line |= h & (col <= 1) & (v > 27.5)
     eye, mad = P.get('eye', 0), P.get('mad', 0)
-    if eye > .6 and jj <= 5:      # 정신을 잃으면 웃는 입 대신 축 처진 입
+    if eye > .6 and fc == 'headc':      # 정신을 잃으면 웃는 입 대신 축 처진 입
         c = h & (v > 30.5) & (v < 37.4) & (u > 91) & (u < 104.4); col[c & (col <= 1)] = 15; ln = h & (u > 94) & (u < 104.4) & (np.abs(v - (35.4 + .06 * np.clip(98 - u, 0, 9) ** 2)) < .55); line &= ~c; col[ln] = 1; line |= ln
-    if eye <= .2 and mad <= .05: w = h & (np.abs(u - 91.5) < .85) & (np.abs(v - 21.5) < .85); col[w] = 15; line |= w      # 눈 반짝임
+    if eye <= .2: w = h & ~farm & (np.abs(u - 91.5) < .85) & (np.abs(v - 21.5) < .85); col[w] = 15; line |= w      # 눈 반짝임
     if eye > .6:
         for cu, cv, a, b, tilt in ((90.3, 22.5, 4.4, 4, .06), (102.6, 22.4, 2.2, 3.4, -.1)):
             e = h & (((u - cu) / a) ** 2 + ((v - cv) / b) ** 2 < 1); col[e] = 12; ln = h & (np.abs(u - cu) < a - .4) & (np.abs(v - (cv + .7 - .05 * (u - cu) ** 2 + tilt * (u - cu))) < .62); line &= ~e; col[ln] = 1; line |= ln
-    elif eye > .2 or mad > .05:
-        e = max(mad, 0)
-        for lo, hi, top, y0, sl, side in ((84.6, 96, 15.5, 19.2 + eye * 3.5, .34, 1), (99.6, 105, 16, 19.4 + eye * 3, -.5, -1)):
-            vl = y0 + e * (1.1 + sl * (u - (86.5 if side > 0 else 104))); c = h & (u > lo) & (u < hi); lid = c & (v < vl) & (v > top + (1.5 if side > 0 else 0)); col[lid] = 9; line &= ~lid
-            br = c & (v < vl - .7) & (v > vl - 2.6) & (e > .5); col[br] = 4; ln = c & (np.abs(v - vl) < .5 + .35 * e); col[ln] = 1; line |= ln
-        gl = h & (np.abs(u - 91.4) < .6) & (np.abs(v - 23.1) < .6) & (e > .3); col[gl] = 15; line |= gl
-    j = g == GI['jaw']
-    if o:      # 입꼬리를 볼 쪽으로 넓힘
-        du, dv = 92.6 - u, v - 33.6; wed = h & (du > -1) & (du < jj * .11) & (dv > -.8 - .1 * du) & (dv < (jj * .11 - du) * 1.0); col[wed] = 0; line |= wed
-    if o:
-        q = r['per']('jaw'); col[j] = np.where(q[j, 1] < tip[1] - 1.3, 12, 15); mo = tag == 'mouth'; col[mo] = 0; top = q[:, 1] > 1.2; lip = j & top & (q[:, 0] > 2); col[lip & (q[:, 1] > 1.9)] = 1
-        col[tag == 'tongue'] = 5; t = tag == 'tooth'; col[t] = 15; line |= t
+    elif mad > .3:      # 싸울 때: 원화 눈은 그대로 두고 눈 위에 눈썹만 살짝 얹음
+        for lo, hi, top, y0, sl, u0 in ((85, 96.4, 15.6, 17.7, .23, 86),):
+            vl = y0 + sl * (u - u0); c = h & ~farm & (u > lo) & (u < hi); lid = c & (v < vl) & (v > top); col[lid] = 9; line &= ~lid; ln = c & (np.abs(v - vl) < .62); col[ln] = 1; line |= ln
     for a, b in (('fn', 50), ('hn', 62)): c = (g == GI[a]) & (v < b) & ((a == 'fn') | (not fold) | ((u < 41) & (v < 52))); r['grp'][r['hit'][c]] = GI['body']      # 어깨·허벅지 위쪽은 몸과 한 덩어리(줄을 긋지 않음)
     return col, line
 KEEP = [('head', 'jaw'), ('jaw', 'mouth'), ('head', 'mouth'), ('teeth', 'mouth'), ('teeth', 'jaw'), ('teeth', 'head')]
@@ -157,13 +146,16 @@ def tidy(o, keep):
         if len(q): o[a, b] = np.bincount(q).argmax()
     return o
 def draw(P, W=176, H=176, ox=70, oy=None, ss=4):
-    oy = H - 5 if oy is None else oy; m = bones(P); r = raw(F, m, W, H, ox, oy, ss=ss, zoom=1 + P.get('zoom', 0)); col, line = paint(r, P, m)
+    oy = H - 5 if oy is None else oy; m = bones(P); r = raw(F, m, W, H, ox, oy, ss=ss, zoom=1 + P.get('zoom', 0) * .65); col, line = paint(r, P, m)
     out, ins, edge, big, mid, gc, line_px, dep, weak = down(r, col, line, W, H, keep=[(GI[a], GI[b]) for a, b in KEEP], low=[(GI[a], GI[b]) for a, b in LOW], pale=(12, 13, 14, 15))
     soft = weak & np.isin(gc, [GI['body'], GI['fn'], GI['hn']]) & ~big; mid &= ~soft      # 회색끼리 살짝 겹친 곳은 검은 줄 대신 옅은 그늘
-    ll, k = label(soft, np.ones((3, 3))); soft &= np.bincount(ll.ravel(), minlength=k + 1)[ll] >= 18
+    ll, k = label(soft, np.ones((3, 3))); soft &= np.bincount(ll.ravel(), minlength=k + 1)[ll] >= 34
     ll, k = label(big | mid, np.ones((3, 3))); few = np.bincount(ll.ravel(), minlength=k + 1)[ll] < 8; mid &= ~few; big &= ~few     # 토막 난 겹침 선은 지움
-    out = tidy(out, line_px); light = np.isin(out, [15, 14, 13, 12]); hb = np.isin(gc, [GI['head'], GI['body'], GI['jaw']]); pale = mid & light & ~hb; ll, k = label(pale, np.ones((3, 3))); mid &= ~(pale & (np.bincount(ll.ravel(), minlength=k + 1)[ll] < 9))     # 밝은 털 위 짧은 긁힌 줄은 지움
-    out = np.where(big, 1, np.where(mid, np.where(light, np.where(hb, 12, 7), 1), np.where(soft & (out > 7), 8, out)))
+    leg = (big | mid) & np.isin(gc, [GI['body'], GI['fn'], GI['hn']]); ll, k = label(big | mid, np.ones((3, 3))); short = leg & (np.bincount(ll.ravel(), minlength=k + 1)[ll] < 14) & ~binary_dilation(~ins, np.ones((3, 3)), iterations=2); mid &= ~short; big &= ~short     # 옆구리 한가운데 짧은 줄도
+    out = tidy(out, line_px); light = np.isin(out, [15, 14, 13, 12]); jw = gc == GI['jaw']; jw = jw | np.roll(jw, 1, 0) | np.roll(jw, -1, 0) | np.roll(jw, 1, 1) | np.roll(jw, -1, 1); hb = np.isin(gc, [GI['head'], GI['body']]) & ~jw; near = np.roll(light, 1, 0) | np.roll(light, -1, 0) | np.roll(light, 1, 1) | np.roll(light, -1, 1); pale = mid & light & ~hb & ~jw; ll, k = label(pale, np.ones((3, 3))); mid &= ~(pale & (np.bincount(ll.ravel(), minlength=k + 1)[ll] < 9))     # 밝은 털 위 짧은 긁힌 줄은 지움
+    out = np.where(big, 1, np.where(mid, np.where(light, np.where(hb, 12, np.where(jw, 1, 7)), np.where(hb & near, 12, 1)), np.where(soft & (out > 7), 8, out)))
+    leg = binary_erosion(gc == GI['fn'], np.ones((3, 3))) & mid & light; out[leg] = 15     # 앞다리 하나가 접히며 생긴 긁힌 줄은 털로 메움
+    chin = (out == 1) & (mid | big) & binary_dilation(np.isin(gc, [GI['head'], GI['jaw']]), np.ones((3, 3))) & binary_dilation(gc == GI['body'], np.ones((3, 3))); ll, k = label(chin, np.ones((3, 3))); out[chin & (np.bincount(ll.ravel(), minlength=k + 1)[ll] < 9)] = 12     # 턱 밑 점선은 옅은 그늘로
     for far, near, cs in CAST:      # 앞쪽 몸이 뒤쪽에 드리우는 먹선 그늘(원화의 두꺼운 그늘 자리)
         f, n = gc == GI[far], (gc == GI[near]) & ins
         if f.any() and n.any():

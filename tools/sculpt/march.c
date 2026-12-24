@@ -57,7 +57,7 @@ void render(const Prim*P,int np,const float*Mi,const float*M,int nb,int ng,float
       for(int i=0;i<4;i++){ float v[3]={w[0]+e*K[i][0],w[1]+e*K[i][1],w[2]+e*K[i][2]}; float d=map(P,&L,Mi,v,ng,kg,0,0); for(int k=0;k<3;k++) n[k]+=K[i][k]*d; }
       float l=len3(n[0],n[1],n[2])+1e-9f; for(int k=0;k<3;k++) nrm[o*3+k]=n[k]/l;
       // 뼈마다 되돌린 자리(칠하는 데 씀): 가까운 덩어리들의 뼈로 섞은 무게
-      float ws[32]; memset(ws,0,sizeof ws); float tot=0; for(int j=0;j<L.n;j++) if(P[L.id[j]].group==bg){ float q=expf(-(pd[j]-pd[bp])*.7f); ws[P[L.id[j]].bone]+=q; tot+=q; }
+      float ws[64]; memset(ws,0,sizeof ws); float tot=0; for(int j=0;j<L.n;j++) if(P[L.id[j]].group==bg){ float q=expf(-(pd[j]-pd[bp])*.7f); ws[P[L.id[j]].bone]+=q; tot+=q; }
       for(int b=0;b<nb;b++) wt[o*nb+b]=ws[b]/tot; for(int k=0;k<3;k++) loc[o*3+k]=w[k];
     }
   }

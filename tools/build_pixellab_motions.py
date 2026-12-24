@@ -137,6 +137,7 @@ def build(sp, spirit=True):
     if not spirit: groups.pop('spirit', None)   # 영물 시트는 따로 다듬은 것이 많음(산군·새 도안 14종) → --main이면 안 건드림
     for gname, stages in groups.items():
         pal = palette_of([os.path.join(SRC, f'{sp}_{st}.png') for st in stages])
+        for a, b in (alpha_recipe(sp, stages[-1]) or {}).get('swap', {}).items(): pal = [tuple(int(b[i:i + 2], 16) for i in (1, 3, 5)) if '#%02x%02x%02x' % tuple(c) == a else c for c in pal]      # 거의 같은 두 색을 합치고 빈자리에 혀 색을 넣음(레시피 swap)
         assert len(pal) <= 16, f'{sp} {gname} palette {len(pal)}'
         # 적: PixelLab이 맞기·쓰러짐에 덧그리는 빛·연기·휘두름 자국이 잦아서, 원화 팔레트에서 먼 색은 지움(2026-11-26)
         pfn = nearest(pal, far=9 * 40 ** 2 if one else None)

@@ -45,19 +45,21 @@ def ik2(a, t, l1, l2, pole):
     return a + u * x + unit(p) * h, end
 
 SS = 4
-def raw(model, mats, W, H, ox, oy, yaw=28, tilt=10, kg=1.2, ss=SS):
+def camera(yaw=28, tilt=10):
+    f = np.radians(yaw); t = np.radians(tilt); F0 = V(np.sin(f), 0, np.cos(f)); return np.stack([V(np.cos(f), 0, -np.sin(f)), V(0, np.cos(t), 0) - F0 * np.sin(t), F0 * np.cos(t) + V(0, np.sin(t), 0)])      # 오른쪽 · 위 · 보는 쪽
+def raw(model, mats, W, H, ox, oy, yaw=28, tilt=10, kg=1.2, ss=SS, back=False, zoom=1):
     """깎아 보기. (ox, oy) = 원점이 찍힐 칸"""
-    f = np.radians(yaw); t = np.radians(tilt); F0 = V(np.sin(f), 0, np.cos(f)); X = V(np.cos(f), 0, -np.sin(f)); U = V(0, np.cos(t), 0) - F0 * np.sin(t); F = F0 * np.cos(t) + V(0, np.sin(t), 0)
+    X, U, F = camera(yaw, tilt); F = -F if back else F
     cam = np.stack([X, U, F]).astype(np.float32); nb = len(model.bones); M = np.zeros((nb, 12), np.float32); Mi = np.zeros((nb, 12), np.float32)
     for i, n in enumerate(model.bones): M[i] = mats[n][:3].ravel(); Mi[i] = np.linalg.inv(mats[n])[:3].ravel()
     w, h = W * ss, H * ss; n = w * h; dep = np.empty(n, np.float32); grp = np.empty(n, np.int32); pr = np.empty(n, np.int32); nrm = np.zeros((n, 3), np.float32); loc = np.zeros((n, 3), np.float32); wt = np.zeros((n, nb), np.float32)
     P = lambda a: a.ctypes.data_as(ctypes.c_void_p); fl = ctypes.c_float
-    LIB.render(model.arr(), len(model.prims), P(Mi), P(M), nb, len(model.groups), fl(kg), P(cam), fl(-ox), fl(oy), fl(1 / ss), w, h, P(dep), P(grp), P(pr), P(nrm), P(loc), P(wt))
+    LIB.render(model.arr(), len(model.prims), P(Mi), P(M), nb, len(model.groups), fl(kg), P(cam), fl(-ox / zoom), fl(oy / zoom), fl(1 / ss / zoom), w, h, P(dep), P(grp), P(pr), P(nrm), P(loc), P(wt))
     hit = np.flatnonzero(grp >= 0); Q = np.concatenate([loc[hit], np.ones((len(hit), 1), np.float32)], 1)
     per = lambda name: Q @ np.linalg.inv(mats[name])[:3].T      # 어느 뼈 좌표로든
     return dict(w=w, h=h, ss=ss, hit=hit, dep=dep, grp=grp, prim=pr[hit], n=nrm[hit] @ cam.T, wn=nrm[hit], loc=loc[hit], wt=wt[hit], per=per, g=grp[hit], X=X, U=U, F=F)
 
-def down(r, col, line, W, H, OUT=1, thr=(2.4, 5.0), keep=(), low=()):
+def down(r, col, line, W, H, OUT=1, thr=(2.4, 5.0), keep=(), low=(), pale=()):
     """칸마다 가장 많은 색. line = 가는 선으로 칠한 곳(칸의 1/3만 덮어도 남김). keep = 묶음끼리 겹침 선을 긋지 않을 쌍"""
     ss = r['ss']; full = np.full(r['w'] * r['h'], -1, int); full[r['hit']] = col; ln = np.zeros(r['w'] * r['h'], bool); ln[r['hit']] = line
     cut = lambda a: a.reshape(H, ss, W, ss).transpose(0, 2, 1, 3).reshape(H, W, ss * ss)
@@ -67,12 +69,12 @@ def down(r, col, line, W, H, OUT=1, thr=(2.4, 5.0), keep=(), low=()):
     d = np.where(ins, np.where(C >= 0, D, -1e6).max(-1), -1e6)
     gc = np.stack([(G == k).sum(-1) for k in range(G.max() + 1)], -1).argmax(-1); gc[~ins] = -1
     # 겹침 선: 뒤에 있는 칸에 긋기
-    big = np.zeros((H, W), bool); mid = np.zeros((H, W), bool); no = np.zeros((G.max() + 2, G.max() + 2), bool)
+    big = np.zeros((H, W), bool); mid = np.zeros((H, W), bool); weak = np.zeros((H, W), bool); no = np.zeros((G.max() + 2, G.max() + 2), bool)
     for a, b in keep: no[a, b] = no[b, a] = True
     lo = np.zeros_like(no)
     for a, b in low: lo[a, b] = lo[b, a] = True
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        q = np.roll(d, (dy, dx), (0, 1)); gq = np.roll(gc, (dy, dx), (0, 1)); j = np.where(ins & (gq >= 0) & (gq != gc) & ~no[gc, gq], q - d, 0); big |= j > thr[1]; mid |= j > np.where(lo[gc, gq], .5, thr[0])
+        q = np.roll(d, (dy, dx), (0, 1)); gq = np.roll(gc, (dy, dx), (0, 1)); j = np.where(ins & (gq >= 0) & (gq != gc) & ~no[gc, gq], q - d, 0); big |= j > thr[1]; w_ = j > np.where(lo[gc, gq], .5, thr[0]); mid |= w_; weak |= w_ & (j <= thr[0]) & ~np.isin(out, pale) & ~np.isin(np.roll(out, (dy, dx), (0, 1)), pale)
     o = np.roll
     edge = ~ins & (o(ins, 1, 0) | o(ins, -1, 0) | o(ins, 1, 1) | o(ins, -1, 1))
-    return out, ins, edge, big, mid & ~big, gc
+    return out, ins, edge, big, mid & ~big, gc, ins & m, d, weak

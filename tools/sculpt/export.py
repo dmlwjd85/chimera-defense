@@ -4,7 +4,7 @@ import importlib, json, os, sys
 from multiprocessing import Pool
 from PIL import Image
 import moves
-W = 192; FOOT_PAD = 6      # 칸 크기와 발밑선(tools/build_pixellab_motions.py의 큰 동작 칸 규칙과 같음)
+W = 232; FOOT_PAD = 6      # 칸 크기와 발밑선(tools/build_pixellab_motions.py의 큰 동작 칸 규칙과 같음)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art-src', 'pixellab')
 sp, st = sys.argv[1], sys.argv[2]; animal = importlib.import_module(sp if st == 'adult' else f'{sp}_{st}')
 def one(a):
@@ -12,7 +12,7 @@ def one(a):
     for _ in range(5):      # 팔꿈치·배가 땅 아래로 내려가면 몸을 그만큼 들고 다시 그림
         im = Image.fromarray(animal.draw(P, W=W, H=W, ox=ax + animal.D['anchor'], oy=W - FOOT_PAD - 1 - animal.D['sole'])); low = im.getbbox()[3] - 1 - (W - FOOT_PAD - 1)
         if low <= 0: break
-        P = {**P, 'y': P.get('y', 0) + low * .8}
+        P = {**P, 'y': P.get('y', 0) + low * .8}; P.pop('lock', None)
     f = os.path.join(OUT, 'drawn', m, f'f{i:02d}.png'); os.makedirs(os.path.dirname(f), exist_ok=True); im.save(f)
     b = im.getbbox(); return m, i, b
 OUT = os.path.join(ROOT, 'alpha', f'{sp}_{st}')
@@ -23,9 +23,11 @@ if __name__ == '__main__':
     for m in names:
         fr, h = moves.frames(m); d = os.path.join(OUT, 'drawn', m)
         for f in (os.listdir(d) if os.path.isdir(d) else []): os.remove(os.path.join(d, f))
-        jobs += [(m, i, P) for i, (P, _) in enumerate(fr)]; c = {'hand': True, 'frames': [f'drawn/{m}/f{i:02d}' for i in range(len(fr))], 'durs': [round(x, 4) for _, x in fr]}
+        Ps = [P for P, _ in fr]; Ps = animal.steady(Ps, m in moves.LOOP) if hasattr(animal, 'steady') else Ps
+        jobs += [(m, i, P) for i, P in enumerate(Ps)]; c = {'hand': True, 'frames': [f'drawn/{m}/f{i:02d}' for i in range(len(fr))], 'durs': [round(x, 4) for _, x in fr]}
         if h is not None: c['hit'] = h; c['hold'] = moves.CLIPS[m][3]
         R['clips'][m] = c
+    if hasattr(animal, 'SWAP'): R['swap'] = animal.SWAP
     with Pool(2) as p: res = p.map(one, jobs, 4)
     cut = [r for r in res if r[2][0] <= 0 or r[2][2] >= W or r[2][1] <= 0 or r[2][3] >= W]; assert not cut, f'칸 밖으로 잘림 {cut[:3]}'
     for m in names: b = [r[2][3] - 1 for r in res if r[0] == m]; print(m, len(b), '발밑선', min(b), max(b), '(기준', W - FOOT_PAD - 1, ')')

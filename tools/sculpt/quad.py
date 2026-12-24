@@ -36,6 +36,6 @@ def pose(D, P):
         if hind:
             up = Rp @ rot(0, S['hock'], 0) @ V(0, S['met'], 0); ank = heel + up; knee, ank2 = ik2(a, ank, S['l1'], S['l2'], ax + V(0, .15, 0)); d = ank2 - ank; heel = heel + d; ball = ball + d
             M[k + '3'] = mat(frame(heel - ank2, ax), ank2)
-        else: knee, ank2 = ik2(a, heel, S['l1'], S['l2'], -ax + V(0, .55, 0)); d = ank2 - heel; ball = ball + d
+        else: knee, ank2 = ik2(a, heel, S['l1'], S['l2'], -ax + V(0, .25, 0)); d = ank2 - heel; ball = ball + d
         M[k + '1'] = mat(frame(knee - a, ax), a); M[k + '2'] = mat(frame(ank2 - knee, ax), knee); M[k + 'p'] = mat(Rp @ rot(z * 0 + D.get('pawyaw', 26), 0, 0), ball)
     return M

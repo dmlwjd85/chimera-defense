@@ -9,7 +9,7 @@ def keys(K):
     ch = {}
     for t, d in K:
         for k, v in d.items():
-            v = np.ravel(v).astype(float) if k in VEC else np.array([v], float)
+            v = np.ravel(v).astype(float) if k in VEC else np.array([v - (k == 'zoom')], float)      # zoom은 1에서 벗어난 만큼
             if k in VEC: v = np.r_[v, np.zeros(VEC[k] - len(v))]
             ch.setdefault(k, []).append((t, v))
     f = {}
@@ -40,64 +40,69 @@ def foot(ph, duty, fwd, back, lift, curl, roll=32):
 
 def idle(t):      # t 0~1 한 바퀴
     b = sin(TAU * t); c = sin(TAU * t - .9); tw = np.exp(-((t - .62) / .035) ** 2)
-    return dict(y=.55 * b - .4, sq=.5 + .5 * b, neck=[1.4 * c, 0, 0], head=[-1.2 * sin(TAU * t - 1.4), 0, 0], ear=26 * tw, tail=[[2 * sin(TAU * t - 1), 5 * sin(TAU * t - .4)], [2.5 * sin(TAU * t - 1.7), 7 * sin(TAU * t - 1.2)], [3 * sin(TAU * t - 2.4), 8 * sin(TAU * t - 2)], [4 * sin(TAU * t - 3.1), 9 * sin(TAU * t - 2.8)]])
-def trot(t):      # 늑대의 잰걸음: 대각선 두 발이 함께
-    F = lambda p: foot(t + p, .54, 11, 12, 9.5, 62); H = lambda p: foot(t + p, .56, 12, 12, 7, 46); w = TAU * t; b = cos(2 * w - .9)
-    return dict(y=-1.6 - 1.5 * b, pitch=1.2 * sin(2 * w + .3), roll=1.4 * sin(w), side=2.5 * sin(w + .4), yaw=0, bend=1.5 * sin(2 * w), neck=[-9 + 2 * sin(2 * w + .9), 0, 0], head=[8 - 2.4 * sin(2 * w + .5), 0, 1.5 * sin(w)], ear=8 + 5 * sin(2 * w - .5),
-                fn=F(0), hf=H(.02), ff=F(.5), hn=H(.52), tail=[[-10 + 4 * sin(2 * w - .6), 6 * sin(w - .6)], [4 * sin(2 * w - 1.4), 8 * sin(w - 1.3)], [5 * sin(2 * w - 2.2), 9 * sin(w - 2)], [6 * sin(2 * w - 3), 10 * sin(w - 2.7)]])
-def gallop(t):    # 전력 질주: 뒷발 차고 몸을 쭉 폄 → 앞발 딛고 → 몸을 동그랗게 모음
-    F = lambda p: foot(t - p, .3, 17, 17, 14, 80, 44); H = lambda p: foot(t - p, .3, 21, 17, 9, 50, 46); w = TAU * t
-    return dict(x=2 * sin(w), y=-1.5 + 3.4 * sin(w - .75) + 1.2 * sin(2 * w), pitch=7.5 * sin(w - .5), bend=20 * cos(w - .35), neck=[-24 - 9 * sin(w - .7), 0, 0], head=[20 + 3 * sin(w - 1), 0, 0], jaw=16 + 5 * sin(w), ear=52, mad=.7,
-                hn=H(.0), hf=H(.12), fn=F(.44), ff=F(.56), tail=[[-46 + 12 * sin(w - 1), 0], [9 * sin(w - 1.8), 3], [11 * sin(w - 2.6), -3], [12 * sin(w - 3.4), 0]])
-UP = [-46, 0, -8, 0, 4, 0, 10, 0]     # 꼬리 세움
-snap2 = follow(keys([     # 기본 공격: 낮게 도사림 → 왼쪽 콱 → 오른쪽 콱
-    (0, {}), (.11, dict(x=-6, y=-6, pitch=-9, bend=6, neck=[-20], head=[20], ear=42, mad=1, jaw=13, tail=UP)),
-    (.21, dict(x=-10, y=-9, pitch=-13, bend=10, neck=[-24], head=[27], ear=48, mad=1, jaw=20, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0], tail=UP)),
-    (.29, dict(x=8, y=3, pitch=9, bend=-7, neck=[2, 0, -8], head=[5, 8, -10], jaw=54, fn=[14, 12, 24], ff=[17, 15, 30], hn=[0, 0, 30], hf=[0, 0, 26])),
-    (.335, dict(x=18, y=-3, pitch=-5, bend=-3, neck=[-13, 0, 10], head=[-4, -4, 14], jaw=5, fn=[21, 0], ff=[24, 0], hn=[2, 0, 44], hf=[2, 0, 40])),
-    (.40, dict(x=18, y=-5, pitch=-6, neck=[-13, 0, 10], head=[-5, -5, 15], jaw=4, fn=[21, 0], ff=[24, 0])),
-    (.485, dict(x=12, y=0, pitch=4, bend=2, neck=[14, 0, 0], head=[8, 24, -26], jaw=56, fn=[21, 0], ff=[24, 0], hn=[2, 0, 10], hf=[2, 0, 10])),
-    (.545, dict(x=23, y=-5, pitch=-7, bend=-3, neck=[-17, 0, -8], head=[-6, 22, -24], jaw=4, mad=1, fn=[21, 0], ff=[24, 0], hn=[2, 0, 46], hf=[4, 0, 42], ear=48, tail=UP)),
-    (.63, dict(x=20, y=-5, pitch=-6, neck=[-14], head=[4, 12, -10], jaw=12, mad=1, fn=[21, 0], ff=[24, 0], hn=[2, 0, 24], hf=[4, 0, 20])),
-    (.74, dict(x=5, y=3, pitch=5, neck=[2], head=[4], jaw=8, mad=.8, ear=20, fn=[8, 8, 20], ff=[8, 5, 14], hn=[0, 0, 4], hf=[0, 0, 4])), (.86, dict(y=-2, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])), (.94, {})]))
-pounce = follow(keys([    # 강타: 웅크림 → 높이 덮침 → 물고 세차게 흔듦
-    (0, {}), (.12, dict(x=-7, y=-10, pitch=-5, bend=12, neck=[-22], head=[24], ear=40, mad=1, jaw=8, tail=UP)),
-    (.24, dict(x=-12, y=-14, pitch=-8, bend=18, neck=[-26], head=[31], ear=50, mad=1, jaw=16, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0], tail=UP)),
-    (.315, dict(x=6, y=11, pitch=32, bend=-8, neck=[-4], head=[-8], jaw=40, fn=[12, 30, 40], ff=[16, 34, 40], hn=[0, 0, 55], hf=[0, 0, 52])),
-    (.39, dict(x=24, y=27, pitch=10, bend=-13, neck=[2], head=[2], jaw=64, fn=[37, 35, 10], ff=[42, 37, 6], hn=[2, 21, 80], hf=[0, 25, 84], ear=54)),
-    (.455, dict(x=33, y=6, pitch=-15, bend=-4, neck=[-14], head=[-2], jaw=26, fn=[38, 3, -6], ff=[42, 0], hn=[18, 18, 60], hf=[16, 22, 66])),
-    (.475, dict(x=34, y=1, pitch=-16, bend=0, neck=[-18], head=[-6], jaw=10, fn=[38, 0], ff=[42, 0], hn=[22, 14, 54], hf=[20, 18, 58])),
-    (.56, dict(x=33, y=-9, pitch=-7, bend=12, side=-9, neck=[-14, 16, 16], head=[2, 26, 30], jaw=12, fn=[38, 0], ff=[42, 0], hn=[27, 0, 8], hf=[27, 0, 10])),
-    (.635, dict(x=33, y=-8, pitch=-7, bend=8, side=10, neck=[-14, -12, -16], head=[2, -14, -32], jaw=10, fn=[38, 0], ff=[42, 0], hn=[27, 0], hf=[27, 0])),
-    (.71, dict(x=32, y=-9, pitch=-7, bend=8, side=-10, neck=[-14, 18, 16], head=[2, 27, 32], jaw=12, fn=[38, 0], ff=[42, 0], hn=[27, 0], hf=[27, 0])),
-    (.785, dict(x=32, y=-7, pitch=-6, bend=6, side=9, neck=[-12, -9, -14], head=[2, -12, -26], jaw=10, mad=1, ear=50, fn=[38, 0], ff=[42, 0], hn=[27, 0], hf=[27, 0], tail=UP)),
-    (.87, dict(x=28, y=-6, pitch=0, bend=4, side=0, neck=[4], head=[8], jaw=34, mad=1, fn=[36, 0], ff=[38, 0], hn=[25, 0, 14], hf=[25, 0, 10])),
-    (.98, dict(x=10, y=6, pitch=2, bend=-2, neck=[0], head=[2], jaw=10, mad=.7, ear=20, fn=[16, 9, 24], ff=[18, 11, 28], hn=[10, 8, 30], hf=[10, 6, 26])), (1.08, dict(x=1, y=-5, pitch=-2, bend=5, jaw=3, fn=[1, 0], ff=[1, 0], hn=[1, 0], hf=[1, 0])), (1.2, {})]))
-HOWL = dict(pitch=9, neck=[24], jaw=34, eye=1, ear=52, mad=0, tail=[-20, 0, 0, 0, 4, 0, 6, 0])
-howl = follow(keys([      # 속성 공격: 하늘에 대고 울부짖음 → 그대로 덮쳐 물어 던짐
-    (0, {}), (.08, dict(y=-6, pitch=-5, bend=6, neck=[-22], head=[-6], eye=1, ear=30, sq=.6, fn=[0, 0], ff=[0, 0])),
-    (.17, dict(x=-4, y=-1, head=[50], sq=1.5, **HOWL)), (.23, dict(x=-4.6, y=-.4, head=[54, 0, 3], sq=1.2, **{**HOWL, 'jaw': 40})), (.29, dict(x=-4, y=-1, head=[51, 0, -3], sq=.9, **HOWL)), (.35, dict(x=-5, y=-3, head=[50], sq=.4, **HOWL, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])),
-    (.41, dict(x=-6, y=-7, pitch=-2, bend=8, neck=[-6], head=[14], jaw=48, eye=0, mad=1, sq=0, fn=[0, 0, 10], ff=[0, 0, 10], hn=[0, 0], hf=[0, 0], tail=UP)),
-    (.465, dict(x=14, y=7, pitch=10, bend=-10, neck=[-6], head=[6, 14, -16], jaw=60, fn=[24, 16, 20], ff=[27, 19, 20], hn=[2, 0, 52], hf=[2, 0, 50])),
-    (.50, dict(x=25, y=0, pitch=-6, bend=-5, neck=[-14, 0, -8], head=[-4, 16, -20], jaw=8, eye=0, mad=1, ear=50, fn=[29, 0], ff=[33, 0], hn=[8, 6, 60], hf=[6, 8, 60])),
-    (.585, dict(x=25, y=-7, pitch=-8, bend=8, side=-7, neck=[-18, 14, 14], head=[0, 24, 28], jaw=10, fn=[29, 0], ff=[33, 0], hn=[17, 0], hf=[17, 0])),
-    (.68, dict(x=23, y=2, pitch=9, bend=0, side=11, neck=[20, -16, -14], head=[16, -24, -30], jaw=12, eye=0, mad=1, fn=[29, 0, 12], ff=[33, 0, 12], hn=[17, 0], hf=[17, 0], tail=UP)),
-    (.78, dict(x=20, y=0, pitch=5, side=4, neck=[10, -4, -4], head=[10, -8, -8], jaw=36, mad=.9, ear=30, fn=[26, 0], ff=[30, 0], hn=[16, 0], hf=[16, 0])),
-    (.9, dict(x=7, y=5, pitch=2, jaw=8, mad=.6, fn=[10, 9, 24], ff=[12, 7, 20], hn=[6, 6, 24], hf=[6, 4, 20])), (1.0, dict(y=-4, bend=4, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])), (1.1, {})]))
-flinch = follow(keys([(0, dict(x=-3, pitch=4, neck=[8], head=[10], eye=.6, ear=30)), (.04, dict(x=-8, y=-2, pitch=7, bend=6, side=6, neck=[16, 0, 8], head=[16, -16, 16], jaw=26, eye=1, ear=54, fn=[-1, 5, 16], ff=[-2, 3, 10], tail=[14, 0, 8, 0, 6, 0, 0, 0])), (.1, dict(x=-10, y=-5, pitch=2, bend=9, neck=[4, 0, 4], head=[2, -8, 8], jaw=14, eye=1, ear=50, fn=[-5, 0], ff=[-5, 0])), (.2, dict(x=-4, y=-3, pitch=-1, eye=.5, ear=20, fn=[-2, 0], ff=[-2, 0])), (.27, {})]))
-rear = follow(keys([(0, dict(x=-4, y=1, pitch=8, neck=[12], head=[16], eye=1, jaw=20, ear=40)), (.07, dict(x=-12, y=4, pitch=24, bend=-6, neck=[18, 0, 8], head=[24, -14, 16], jaw=44, eye=1, ear=56, fn=[-4, 21, 30], ff=[2, 17, 20], hn=[0, 0], hf=[0, 0])),
-    (.16, dict(x=-17, y=2, pitch=34, bend=0, neck=[4, 0, 4], head=[10, -10, 10], jaw=36, eye=1, ear=50, fn=[-8, 33, 50], ff=[2, 30, 44], hn=[-2, 0], hf=[-8, 4, 10])), (.26, dict(x=-13, y=-4, pitch=8, bend=8, neck=[-12], head=[-4], jaw=16, eye=.9, fn=[-8, 6, 0], ff=[-5, 3, 0], hn=[-6, 0], hf=[-8, 0])),
-    (.33, dict(x=-10, y=-11, pitch=-9, bend=13, neck=[-22], head=[8, 0, 6], jaw=12, eye=.8, ear=44, fn=[-6, 0], ff=[-4, 0], hn=[-6, 0], hf=[-6, 0])), (.45, dict(x=-3, y=-3, pitch=-2, bend=3, neck=[-6], head=[6], eye=0, mad=.6, ear=16, fn=[-2, 0], ff=[-1, 0], hn=[-2, 0], hf=[-1, 0])), (.54, {})]))
-LIE = dict(x=2, y=-22, pitch=-1, bend=2, neck=[-46, -6, 0], head=[38, -10, 6], eye=1, ear=28, fn=[20, 0, 0, 3], ff=[13, 0, 0, -2], hn=[8, 0, 0, 6], hf=[6, 0, 0, -4])
-drop = follow(keys([(0, dict(x=-3, pitch=4, neck=[8], head=[8, 0, 6], eye=.7, ear=30)), (.08, dict(x=-7, y=-1, pitch=9, bend=-4, neck=[18], head=[24, -10, 14], jaw=34, eye=1, ear=52, fn=[-2, 7, 20], ff=[-2, 3, 10])),
-    (.2, dict(x=-3, y=-9, pitch=-10, bend=8, neck=[-8], head=[-4, 0, 10], jaw=16, eye=1, fn=[2, 0, 10], ff=[1, 0], hn=[0, 0], hf=[0, 0])), (.33, dict(x=2, y=-15, pitch=-13, bend=8, neck=[-22], head=[12, 0, 8], jaw=10, eye=1, fn=[12, 0], ff=[8, 0], hn=[4, 0, 10], hf=[3, 0, 10], tail=[-30, 0, -10, 0, 0, 0, 0, 0])),
-    (.42, dict(LIE, y=-21, pitch=-5, neck=[-36], head=[26, 0, 8], jaw=8, tail=[-54, 0, -14, 0, 4, 0, 10, 0])), (.5, dict(LIE, y=-19, pitch=-3, neck=[-38, -4, 0], head=[44, -6, 2], jaw=12, tail=[-40, 0, -10, 0, 10, 0, 14, 0])), (.6, dict(LIE, jaw=0, tail=[-8, 0, 6, 0, 16, 0, 20, 0])), (.72, dict(LIE, jaw=0, tail=[-20, 0, 6, 0, 18, 0, 24, 0])), (.8, dict(LIE, jaw=0, tail=[-19, 0, 6, 0, 18, 0, 24, 0]))]))
+    return dict(y=1.0 * b - .8, sq=.6 + 1.1 * b, neck=[2.2 * c, 0, 0], head=[-2 * c, 0, 0], ear=30 * tw, tail=[[3 * sin(TAU * t - 1), 8 * sin(TAU * t - .4)], [4 * sin(TAU * t - 1.7), 11 * sin(TAU * t - 1.2)], [5 * sin(TAU * t - 2.4), 13 * sin(TAU * t - 2)], [6 * sin(TAU * t - 3.1), 15 * sin(TAU * t - 2.8)]])
+def trot(t):      # 늑대의 잰걸음: 대각선 두 발이 함께, 통통 튀며 발을 높이 듦
+    F = lambda p: foot(t + p, .5, 15, 13, 11.5, 72); H = lambda p: foot(t + p, .52, 15, 15, 10, 58); w = TAU * t; b = cos(2 * w - .9)
+    return dict(y=-1.4 - 2.6 * b, pitch=1.2 * sin(2 * w + .3), roll=.6 * sin(w), side=2 * sin(w + .4), bend=2 * sin(2 * w), neck=[-6 + 2 * sin(2 * w + .9), 0, 0], head=[6 - 2 * sin(2 * w + .5), 0, 0], ear=9 + 9 * sin(2 * w - .5),
+                fn=F(0), hf=H(.02), ff=F(.5), hn=H(.52), tail=[[-16 + 7 * sin(2 * w - .6), 8 * sin(w - .6)], [7 * sin(2 * w - 1.4), 10 * sin(w - 1.3)], [9 * sin(2 * w - 2.2), 12 * sin(w - 2)], [10 * sin(2 * w - 3), 13 * sin(w - 2.7)]])
+def gallop(t):    # 전력 질주: 뒷발 차고 몸을 쭉 펴 날아감 → 앞발 딛고 → 몸을 동그랗게 모음
+    F = lambda p: foot(t - p, .27, 22, 20, 18, 92, 52); H = lambda p: foot(t - p, .28, 27, 21, 13, 62, 58); w = TAU * t
+    return dict(x=3 * sin(w), y=.5 + 6 * sin(w - .75) + 2 * sin(2 * w), pitch=13 * sin(w - .5), bend=32 * cos(w - .35), neck=[-22 - 14 * sin(w - .7), 0, 0], head=[20 + 5 * sin(w - 1), 0, 0], jaw=26 + 12 * sin(w), ear=52, mad=.8,
+                hn=H(.0), hf=H(.11), fn=F(.45), ff=F(.56), tail=[[-52 + 18 * sin(w - 1), 0], [14 * sin(w - 1.8), 4], [17 * sin(w - 2.6), -4], [18 * sin(w - 3.4), 0]])
+UP = [-58, 0, -10, 0, 6, 0, 14, 0]     # 꼬리 세움
+snap2 = follow(keys([     # 기본 공격: 바닥에 붙을 듯 도사림 → 튀어 나가 콱 → 고개를 젖혔다 더 크게 콱
+    (0, {}), (.10, dict(x=-10, y=-9, pitch=-13, bend=10, neck=[-18], head=[24], ear=42, mad=1, jaw=16, tail=UP)),
+    (.215, dict(x=-18, y=-13, pitch=-19, bend=16, neck=[-22], head=[34], ear=50, mad=1, jaw=22, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0], tail=UP)),
+    (.285, dict(x=14, y=8, pitch=13, bend=-14, neck=[0, 0, -8], head=[2, 4, -12], jaw=62, zoom=1.06, fn=[26, 20, 24], ff=[30, 24, 30], hn=[0, 0, 56], hf=[2, 0, 52])),
+    (.335, dict(x=30, y=-4, pitch=-8, bend=-6, neck=[-16, 0, 12], head=[-4, -4, 18], jaw=5, zoom=1.1, fn=[33, 0], ff=[37, 0], hn=[6, 4, 66], hf=[8, 2, 62])),
+    (.40, dict(x=31, y=-7, pitch=-9, bend=0, neck=[-16, 0, 12], head=[-6, -5, 20], jaw=5, zoom=1.09, fn=[33, 0], ff=[37, 0], hn=[12, 0, 40], hf=[14, 0, 40])),
+    (.485, dict(x=18, y=4, pitch=13, bend=8, neck=[16, 0, 0], head=[0, 5, -22], jaw=66, zoom=1.07, fn=[33, 0, 8], ff=[37, 0, 8], hn=[12, 0, 8], hf=[14, 0, 8])),
+    (.545, dict(x=39, y=-9, pitch=-14, bend=-4, neck=[-24, 0, -10], head=[-6, 8, -26], jaw=5, mad=1, zoom=1.16, fn=[34, 0], ff=[39, 0], hn=[13, 2, 66], hf=[16, 0, 60], ear=50, tail=UP)),
+    (.63, dict(x=36, y=-10, pitch=-10, bend=6, neck=[-18], head=[6, 4, -12], jaw=17, mad=1, zoom=1.1, fn=[34, 0], ff=[39, 0], hn=[14, 0, 24], hf=[17, 0, 20])),
+    (.76, dict(x=10, y=11, pitch=9, bend=-6, neck=[4], head=[4], jaw=18, mad=.9, ear=20, zoom=1, fn=[14, 17, 34], ff=[15, 13, 28], hn=[6, 9, 34], hf=[5, 7, 30])), (.87, dict(x=-2, y=-7, pitch=-5, bend=8, jaw=0, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])), (.97, {})]))
+pounce = follow(keys([    # 강타: 납작 웅크려 엉덩이를 씰룩 → 머리 위로 솟구쳐 내리꽂힘 → 물고 온몸을 채찍처럼 흔듦 → 뜯어 올림
+    (0, {}), (.10, dict(x=-12, y=-13, pitch=-6, bend=16, side=4, neck=[-20], head=[26], ear=40, mad=1, jaw=12, tail=UP)),
+    (.17, dict(x=-17, y=-14, pitch=-8, bend=22, side=-7, neck=[-24], head=[33], ear=50, mad=1, jaw=18)), (.245, dict(x=-20, y=-15, pitch=-10, bend=25, side=5, neck=[-26], head=[37], ear=52, mad=1, jaw=20, zoom=1, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0], tail=UP)),
+    (.315, dict(x=2, y=26, pitch=44, bend=-14, side=0, neck=[-2], head=[-12], jaw=44, zoom=1.08, fn=[12, 48, 40], ff=[16, 52, 40], hn=[0, 3, 74], hf=[0, 0, 70])),
+    (.39, dict(x=24, y=46, pitch=16, bend=-20, neck=[6], head=[2], jaw=72, zoom=1.16, fn=[40, 60, 4], ff=[46, 62, 0], hn=[4, 40, 92], hf=[0, 45, 96], ear=54)),
+    (.45, dict(x=36, y=17, pitch=-26, bend=-8, neck=[-10], head=[0], jaw=52, zoom=1.17, fn=[44, 14, -8], ff=[48, 9, 0], hn=[-2, 52, 100], hf=[-6, 58, 104])),
+    (.475, dict(x=39, y=0, pitch=-28, bend=0, neck=[-20], head=[-4], jaw=10, zoom=1.18, fn=[44, 0], ff=[48, 0], hn=[2, 40, 96], hf=[-3, 46, 100], tail=[-40, 0, -8, 0, 0, 0, 6, 0])),
+    (.515, dict(y=-6, bend=9, hn=[24, 9, 60], hf=[14, 14, 70])), (.56, dict(x=38, y=-14, pitch=-8, yaw=8, bend=18, side=-15, neck=[-16, 10, 20], head=[4, 8, 34], jaw=13, zoom=1.12, fn=[44, 0], ff=[48, 0], hn=[36, 0, 12], hf=[27, 4, 20])),
+    (.635, dict(x=39, y=-10, pitch=-6, yaw=-9, bend=8, side=16, neck=[-8, -12, -20], head=[4, -10, -36], jaw=12, fn=[42, 0], ff=[50, 0], hn=[27, 5, 20], hf=[36, 0, 6])),
+    (.71, dict(x=37, y=-14, pitch=-9, yaw=9, bend=14, side=-16, neck=[-18, 12, 20], head=[4, 8, 36], jaw=13, fn=[44, 0], ff=[48, 0], hn=[36, 0, 10], hf=[27, 5, 20])),
+    (.785, dict(x=38, y=-9, pitch=-5, yaw=-9, bend=6, side=15, neck=[-6, -11, -18], head=[6, -10, -32], jaw=12, zoom=1.12, mad=1, ear=50, fn=[42, 0], ff=[50, 0], hn=[28, 4, 16], hf=[36, 0], tail=UP)),
+    (.88, dict(x=28, y=7, pitch=30, yaw=0, bend=-10, side=0, neck=[20], head=[14, 0, 8], jaw=16, zoom=1.08, mad=1, fn=[34, 24, 30], ff=[38, 20, 24], hn=[32, 0], hf=[32, 0], tail=UP)),
+    (.97, dict(x=22, y=2, pitch=14, bend=2, neck=[10], head=[12], jaw=52, zoom=1.02, mad=1, ear=30, fn=[30, 5, 10], ff=[32, 3, 8], hn=[28, 0], hf=[28, 0])),
+    (1.08, dict(x=6, y=9, pitch=2, bend=-4, neck=[0], head=[2], jaw=12, mad=.8, ear=20, zoom=1, fn=[10, 13, 30], ff=[12, 15, 34], hn=[8, 12, 36], hf=[8, 9, 30])), (1.18, dict(x=-1, y=-8, pitch=-4, bend=9, jaw=0, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])), (1.3, {})]), gain=.55)
+HOWL = dict(pitch=22, bend=-8, neck=[20], jaw=52, eye=1, ear=52, mad=0, tail=[-34, 0, -4, 0, 6, 0, 10, 0], hn=[0, 0], hf=[0, 0])
+howl = follow(keys([      # 속성 공격: 몸을 말았다가 앞발을 들고 하늘에 울부짖음 → 그대로 날아가 물어 휘두름
+    (0, {}), (.08, dict(x=2, y=-13, pitch=-12, bend=18, neck=[-24], head=[-8], eye=1, ear=30, sq=1, fn=[0, 0], ff=[0, 0])),
+    (.165, dict(x=-8, y=3, head=[30], sq=2.6, zoom=1.05, **HOWL, fn=[-2, 13, 40], ff=[2, 10, 34])), (.215, dict(x=-9, y=4, head=[34, 0, 4], sq=2.2, **{**HOWL, 'jaw': 60}, fn=[-2, 15, 46], ff=[2, 12, 40])), (.265, dict(x=-8, y=3, head=[30, 0, -4], sq=1.8, **HOWL, fn=[-2, 14, 42], ff=[2, 11, 36])),
+    (.315, dict(x=-9, y=3, head=[33, 0, 3], sq=1.2, zoom=1.05, **{**HOWL, 'jaw': 58}, fn=[-2, 13, 40], ff=[2, 10, 34])),
+    (.39, dict(x=-15, y=-14, pitch=-8, bend=20, neck=[-20], head=[32], jaw=24, eye=0, mad=1, sq=0, zoom=1, fn=[0, 0, 0], ff=[0, 0, 0], hn=[0, 0], hf=[0, 0], tail=UP)),
+    (.455, dict(x=16, y=23, pitch=16, bend=-16, neck=[-2], head=[2, 5, -14], jaw=70, zoom=1.12, fn=[32, 34, 14], ff=[36, 37, 10], hn=[0, 14, 80], hf=[0, 18, 84])),
+    (.50, dict(x=36, y=0, pitch=-16, bend=-4, neck=[-16, 0, -8], head=[-4, 7, -24], jaw=8, eye=0, mad=1, ear=50, zoom=1.16, fn=[41, 0], ff=[45, 0], hn=[2, 22, 86], hf=[-2, 27, 90])),
+    (.545, dict(y=-7, bend=8, hn=[20, 5, 50], hf=[10, 9, 60])), (.59, dict(x=36, y=-14, pitch=-10, yaw=8, bend=18, side=-14, neck=[-20, 12, 18], head=[2, 8, 34], jaw=12, zoom=1.1, fn=[41, 0], ff=[45, 0], hn=[32, 0, 8], hf=[24, 4, 16])),
+    (.69, dict(x=31, y=8, pitch=24, yaw=-10, bend=-6, side=16, neck=[22, -12, -16], head=[14, -10, -34], jaw=14, zoom=1.08, eye=0, mad=1, fn=[36, 18, 30], ff=[40, 14, 24], hn=[28, 0], hf=[28, 0], tail=UP)),
+    (.79, dict(x=26, y=0, pitch=8, yaw=0, side=4, neck=[12, 0, -4], head=[12, 0, -8], jaw=56, mad=1, ear=30, zoom=1.02, fn=[33, 0], ff=[36, 0], hn=[25, 0], hf=[25, 0])),
+    (.92, dict(x=8, y=9, pitch=3, jaw=12, mad=.8, zoom=1, fn=[12, 14, 30], ff=[14, 11, 26], hn=[8, 11, 32], hf=[8, 8, 28])), (1.03, dict(x=-1, y=-8, bend=9, pitch=-3, fn=[0, 0], ff=[0, 0], hn=[0, 0], hf=[0, 0])), (1.14, {})]))
+flinch = follow(keys([(0, dict(x=-6, pitch=8, neck=[12], head=[12, 0, 10], eye=1, ear=30, jaw=30)), (.045, dict(x=-17, y=2, pitch=15, bend=12, side=12, neck=[22, 0, 14], head=[14, -10, 28], jaw=44, eye=1, ear=54, fn=[-6, 14, 34], ff=[-6, 9, 24], hn=[-3, 0], hf=[-3, 0], tail=[24, 0, 14, 0, 10, 0, 0, 0])),
+    (.12, dict(x=-19, y=-10, pitch=-4, bend=18, side=4, neck=[-6, 0, 6], head=[4, -6, 14], jaw=17, eye=1, ear=50, fn=[-13, 0], ff=[-13, 0], hn=[-6, 0], hf=[-6, 0])), (.22, dict(x=-7, y=-7, pitch=-4, bend=8, eye=.5, ear=20, mad=.5, fn=[-5, 0], ff=[-5, 0], hn=[-2, 0], hf=[-2, 0])), (.3, {})]))
+rear = follow(keys([(0, dict(x=-8, y=4, pitch=14, neck=[16], head=[16, 0, 8], eye=1, jaw=40, ear=40)), (.06, dict(x=-20, y=15, pitch=38, bend=-10, neck=[20, 0, 10], head=[18, -8, 22], jaw=60, eye=1, ear=56, fn=[-6, 38, 40], ff=[2, 32, 30], hn=[-8, 6, 34], hf=[-6, 9, 40])),
+    (.15, dict(x=-31, y=15, pitch=56, bend=4, neck=[0, 0, 6], head=[6, -8, 14], jaw=50, eye=1, ear=50, fn=[-20, 58, 60], ff=[-8, 54, 54], hn=[-20, 10, 20], hf=[-16, 13, 26])), (.24, dict(x=-33, y=-5, pitch=30, bend=18, neck=[-12], head=[0], jaw=26, eye=1, fn=[-24, 26, 20], ff=[-16, 20, 16], hn=[-24, 0], hf=[-22, 0])),
+    (.31, dict(x=-28, y=-17, pitch=-10, bend=22, neck=[-24], head=[12, 0, 8], jaw=16, eye=1, ear=44, fn=[-19, 0], ff=[-16, 0], hn=[-24, 0], hf=[-22, 0])), (.38, dict(x=-23, y=-11, pitch=-8, bend=14, neck=[-14, 0, 14], head=[8, 0, 20], eye=1, jaw=10, fn=[-19, 0], ff=[-16, 0], hn=[-20, 0], hf=[-18, 0])), (.45, dict(x=-18, y=-10, pitch=-6, bend=10, neck=[-12, 0, -14], head=[10, 0, -20], eye=.5, mad=.6, jaw=10, fn=[-16, 0], ff=[-14, 0], hn=[-14, 0], hf=[-12, 0])),
+    (.55, dict(x=-6, y=3, pitch=3, mad=.8, eye=0, jaw=16, ear=16, fn=[-6, 8, 20], ff=[-4, 6, 16], hn=[-5, 6, 20], hf=[-3, 4, 16])), (.62, dict(y=-4)), (.68, {})]))
+LIE = dict(x=0, y=-22, pitch=-8, bend=-5, neck=[-26, 0, 0], head=[32, 0, 4], eye=1, ear=28, fn=[25, 0, 0, 2], ff=[19, 0, 0, -2], hn=[-28, 0, 66, 4], hf=[-22, 0, 66, -2])
+drop = follow(keys([(0, dict(x=-6, y=2, pitch=10, neck=[12], head=[10, 0, 10], eye=1, ear=30, jaw=36)), (.08, dict(x=-15, y=16, pitch=30, bend=-8, neck=[18], head=[20, -8, 20], jaw=58, eye=1, ear=54, fn=[-8, 34, 40], ff=[-4, 28, 34], hn=[-6, 10, 40], hf=[-4, 13, 46])),
+    (.18, dict(x=-12, y=11, pitch=6, bend=8, neck=[4], head=[6, 0, 14], jaw=40, eye=1, fn=[4, 22, 30], ff=[4, 26, 34], hn=[-4, 14, 40], hf=[-2, 17, 44], tail=[-60, 0, -14, 0, 6, 0, 16, 0])), (.27, dict(x=-6, y=-18, pitch=-20, bend=14, neck=[-20], head=[6, 0, 10], jaw=26, eye=1, fn=[14, 0], ff=[10, 0], hn=[2, 6, 40], hf=[2, 8, 44], tail=[-70, 0, -20, 0, 0, 0, 10, 0])),
+    (.33, dict(LIE, x=-2, y=-21, pitch=-10, neck=[-30], head=[24, 0, 8], jaw=20, hn=[-14, 2, 60, 4], hf=[-10, 3, 60, -2], tail=[-76, 0, -24, 0, 4, 0, 16, 0])), (.42, dict(LIE, x=-1, y=-12, pitch=-5, neck=[-16, -2, 0], head=[34, -2, 4], jaw=26, hn=[-24, 7, 74, 4], hf=[-18, 9, 74, -2], tail=[-56, 0, -16, 0, 12, 0, 22, 0])), (.51, dict(LIE, jaw=12, tail=[-10, 0, 8, 0, 18, 0, 24, 0])),
+    (.58, dict(LIE, y=-19.5, neck=[-21, 0, 0], jaw=8, tail=[-26, 0, 6, 0, 16, 0, 22, 0])), (.66, dict(LIE, jaw=0, tail=[-14, 0, 6, 0, 18, 0, 24, 0])), (.74, dict(LIE, jaw=0, tail=[-20, 0, 6, 0, 18, 0, 24, 0])), (.82, dict(LIE, jaw=0, tail=[-19, 0, 6, 0, 18, 0, 24, 0]))]))
 # 이름: (자세 함수, 장마다 초, 닿는 장, 멈칫 초). 한 바퀴 도는 것은 장 수와 한 장의 초
 LOOP = {'idle': (idle, 16, .0833), 'walk': (trot, 16, .05), 'run': (gallop, 12, .0333)}
 u = 1 / 60
-CLIPS = {'a1': (snap2, [3*u, 3*u, 3*u, 4*u, 2*u, 2*u, 4*u, 2*u, 3*u, 2*u, 2*u, 5*u, 4*u, 3*u, 3*u, 3*u, 3*u, 3*u], .335, .10), 'a2': (pounce, [3*u, 3*u, 4*u, 4*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 3*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 3*u, 3*u, 3*u, 3*u, 3*u, 4*u, 4*u], .475, .13),
-         'el': (howl, [3*u, 2*u, 3*u, 3*u, 3*u, 3*u, 3*u, 3*u, 2*u, 2*u, 2*u, 3*u, 2*u, 3*u, 3*u, 2*u, 3*u, 3*u, 3*u, 4*u, 4*u, 4*u], .50, .13), 'hit': (flinch, [2*u, 2*u, 2*u, 3*u, 3*u, 3*u], None, 0),
-         'stagger': (rear, [2*u, 2*u, 3*u, 3*u, 3*u, 3*u, 3*u, 3*u, 4*u, 4*u], None, 0), 'down': (drop, [2*u] * 3 + [3*u] * 13, None, 0)}
+CLIPS = {'a1': (snap2, [2*u, 3*u, 3*u, 5*u, 2*u, 2*u, 2*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 5*u, 4*u, 3*u, 3*u, 3*u, 3*u, 3*u, 3*u], .335, .11), 'a2': (pounce, [2*u, 3*u, 3*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 2*u, 3*u] + [2*u] * 9 + [3*u] * 10, .475, .14),
+         'el': (howl, [2*u, 3*u, 2*u, 2*u, 3*u, 3*u, 3*u, 3*u, 2*u, 2*u, 2*u, 2*u, 3*u, 2*u, 3*u, 2*u, 2*u, 3*u, 3*u] + [3*u] * 9, .50, .14), 'hit': (flinch, [2*u, 2*u, 3*u, 3*u, 3*u, 4*u], None, 0),
+         'stagger': (rear, [2*u, 2*u, 2*u] + [3*u] * 11, None, 0), 'down': (drop, [2*u] * 4 + [3*u] * 14, None, 0)}
 def frames(name):
     """장마다 (자세, 초), 닿는 장 번호"""
     if name in LOOP: f, n, d = LOOP[name]; return [(f(i / n), d) for i in range(n)], None

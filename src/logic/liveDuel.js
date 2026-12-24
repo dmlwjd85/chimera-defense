@@ -1,14 +1,16 @@
 // 실시간 대결(2026-12-09) 규칙 쪽: 라운드 번호, 손님 고른 것 넣기, 상태 지문(두 기기 비교용), 덱 코드로 대결 준비
 import { decodeDeck, duelData } from './duel.js';
+import { foeSwap } from './duelRules.js';
 
 export const LIVE = { step: 1 / 60, maxSteps: 12, prepSec: 40, waitSec: 15 };
 
 /** 지금 정비 중인(다음에 싸울) 라운드 번호 1~ */
 export const liveRound = (s) => (s?.wins ?? 0) + (s?.losses ?? 0) + 1;
 
-/** 손님 작전·자리를 판에 넣음(방장 기기에서, 올리기 전에) */
-export function applyGuestPick(s, pick) {
+/** 손님 작전·자리·교체(진 라운드 뒤 한 마리)를 판에 넣음(방장 기기에서, 올리기 전에). 교체는 자리보다 먼저 */
+export function applyGuestPick(s, pick, data = null) {
   if (!s || !pick) return false;
+  if (pick.swap && data) foeSwap(s, data, pick.swap.out, pick.swap.in);
   if (s.duel && ['front', 'hunt', 'guard'].includes(pick.plan)) s.duel.foePlan = pick.plan;
   const spec = s.plan?.[s.enc];
   if (!spec || !pick.seats) return false;

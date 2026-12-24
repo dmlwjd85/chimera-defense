@@ -68,6 +68,6 @@ test('등수·실시간 대결 이름은 구글 이름·이메일에서 가져�
   const fs = await import('node:fs');
   for (const f of ['src/scenes/LadderScene.js', 'src/scenes/LiveDuelScene.js']) assert.ok(!/shortName|displayName|\.email/.test(fs.readFileSync(f, 'utf8')), f);
   const rules = fs.readFileSync('firestore.rules', 'utf8');
-  assert.match(rules.slice(rules.indexOf('match /duelLadder/{uid}')), /allow delete: if request\.auth != null && request\.auth\.uid == uid;/);
-  assert.match(fs.readFileSync('src/net/account.js', 'utf8'), /deleteDoc\(fb\.store\.doc\(fb\.db, 'duelLadder', user\.uid\)\)/);
+  for (const c of ['duelLadder', 'duelLadder2']) assert.match(rules.slice(rules.indexOf(`match /${c}/{uid}`)), /allow delete: if request\.auth != null && request\.auth\.uid == uid;/);
+  assert.match(fs.readFileSync('src/net/account.js', 'utf8'), /for \(const c of \['duelLadder', 'duelLadder2'\]\) try \{ await fb\.store\.deleteDoc\(fb\.store\.doc\(fb\.db, c, user\.uid\)\)/);
 });

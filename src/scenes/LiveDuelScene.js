@@ -5,7 +5,7 @@ import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, title, style, panel, speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { myDuelDeck, encodeDeck, duelCompanion } from '../logic/duel.js';
+import { myDuelDeck, myDuelBench, encodeDeck, duelCompanion } from '../logic/duel.js';
 import { liveSetup } from '../logic/liveDuel.js';
 import { createRoom, joinRoom, watchRoom, patchRoom, myUid } from '../net/duelRoom.js';
 import { sfx } from './sfx.js';
@@ -24,13 +24,13 @@ export default class LiveDuelScene extends Phaser.Scene {
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     helpButton(this, 201, 36, 'duel');
     title(this, 640, 40, '📡 실시간 대결', 34);
-    this.add.text(640, 78, '방 번호로 친구와 연결해서 같은 화면으로 3판 2선승! 라운드마다 자리·작전을 고르고 싸움은 자동', style(15, '#d8d2c2')).setOrigin(0.5);
+    this.add.text(640, 78, '방 번호로 친구와 연결해서 같은 화면으로 3판 2선승! 라운드마다 자리와 작전을 숨겨 고르고, 싸울 때는 📣 함성 한 번', style(15, '#d8d2c2')).setOrigin(0.5);
     const rec = this.S.live ?? { wins: 0, losses: 0 };
     this.add.text(640, 108, `내 실시간 전적 ${rec.wins}승 ${rec.losses}패`, style(15, '#9cff6b')).setOrigin(0.5);
     if (d?.last) this.add.text(640, 134, d.last.why ? `${d.last.win ? '🎉' : '😣'} ${d.last.why}` : d.last.win ? `🎉 방금 대결 승리! (${d.last.score?.join(' : ') ?? ''})` : `😣 방금 대결 패배 (${d.last.score?.join(' : ') ?? ''})`, style(17, d.last.win ? '#ffd84d' : '#ff8a7a')).setOrigin(0.5);
     // 내 덱
     const deck = myDuelDeck(this.S, this.D), comp = duelCompanion(this.S, this.D);
-    this.myCode = encodeDeck(deck, this.S.duel.plan ?? 'front', this.D, comp);
+    this.myCode = encodeDeck(deck, this.S.duel.plan ?? 'front', this.D, comp, myDuelBench(this.S, this.D));
     panel(this, 40, 160, 400, 490);
     this.add.text(64, 176, '🐾 내 덱', style(20, '#ffe6b0'));
     deck.forEach((u, i) => { const x = 110 + (i % 3) * 130, y = 260 + Math.floor(i / 3) * 120; const im = speciesImage(this, u.id, u.stage, x, y, 80); this.add.text(x, y + 46, this.D.unitById[u.id].name, style(14, '#ffffff')).setOrigin(0.5); void im; });

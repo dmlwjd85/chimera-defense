@@ -4,6 +4,9 @@
 // 등록된 덱은 컴퓨터가 대신 싸워 줌(알아서 도전을 받음).
 import { liveDb } from './account.js';
 
+// 2026-12-25: 왼쪽(도전자)이 거의 늘 이기던 것을 고치면서 등수를 새로 시작. 예전 기록(duelLadder)은 지우지 않고 안 씀
+const LADDER = 'duelLadder2';
+
 let ctx = null;
 const db = async () => (ctx ??= await liveDb().catch((e) => { console.warn('ladder db', e); return null; }));
 export const ladderUid = () => ctx?.uid ?? null;
@@ -16,7 +19,7 @@ export async function listLadder() {
   const c = await db();
   if (!c) return { error: '인터넷 연결을 확인해 주세요' };
   try {
-    const q = c.store.query(c.store.collection(c.db, 'duelLadder'), c.store.limit(300));
+    const q = c.store.query(c.store.collection(c.db, LADDER), c.store.limit(300));
     const snap = await c.store.getDocs(q);
     return { me: c.uid, list: snap.docs.map((d) => ({ uid: d.id, ...d.data() })) };
   } catch (e) { console.warn('listLadder', e); return { error: '등수를 불러오지 못했어요' }; }
@@ -26,7 +29,7 @@ export async function listLadder() {
 export async function registerDeck(name, deck) {
   const c = await db();
   if (!c) return { error: '인터넷 연결을 확인해 주세요' };
-  const ref = c.store.doc(c.db, 'duelLadder', c.uid);
+  const ref = c.store.doc(c.db, LADDER, c.uid);
   try {
     const cur = await c.store.getDoc(ref);
     if (cur.exists()) await c.store.updateDoc(ref, { name, deck, at: Date.now() });
@@ -39,7 +42,7 @@ export async function registerDeck(name, deck) {
 export async function removeMyLadder() {
   const c = await db();
   if (!c) return { error: '인터넷 연결을 확인해 주세요' };
-  try { await c.store.deleteDoc(c.store.doc(c.db, 'duelLadder', c.uid)); return { ok: true }; }
+  try { await c.store.deleteDoc(c.store.doc(c.db, LADDER, c.uid)); return { ok: true }; }
   catch (e) { console.warn('removeMyLadder', e); return { error: '등수 기록을 지우지 못했어요' }; }
 }
 
@@ -50,6 +53,17 @@ export async function triedToday(uids) {
   const d = dayNo(), out = new Set();
   await Promise.all(uids.map(async (u) => { try { const s = await c.store.getDoc(c.store.doc(c.db, 'duelFights', fightId(d, c.uid, u))); if (s.exists()) out.add(u); } catch { /* */ } }));
   return out;
+}
+
+/** 요즘(7일) 내 덱에 도전한 기록: [{ by, day, win }] — win = 내 덱이 이김. 새 것부터 */
+export async function fightsOnMe(days = 7) {
+  const c = await db();
+  if (!c) return [];
+  try {
+    const d = dayNo(), q = c.store.query(c.store.collection(c.db, 'duelFights'), c.store.where('target', '==', c.uid), c.store.where('day', 'in', Array.from({ length: days }, (_, i) => d - i)), c.store.limit(100));
+    const snap = await c.store.getDocs(q);
+    return snap.docs.map((x) => x.data()).filter((x) => x.result).map((x) => ({ by: x.by, day: x.day, win: x.result === 'lose', at: x.at ?? 0 })).sort((a, b) => b.day - a.day || b.at - a.at);
+  } catch (e) { console.warn('fightsOnMe', e); return []; }
 }
 
 /** 도전 시작: 오늘 이 상대 대결 문서를 만듦(하루 한 번). { id } 또는 { error } */
@@ -68,7 +82,7 @@ export async function reportFight(id, target, win) {
   const c = await db();
   if (!c || !id) return false;
   try {
-    const me = c.store.doc(c.db, 'duelLadder', c.uid), op = c.store.doc(c.db, 'duelLadder', target);
+    const me = c.store.doc(c.db, LADDER, c.uid), op = c.store.doc(c.db, LADDER, target);
     const [ms, os] = await Promise.all([c.store.getDoc(me), c.store.getDoc(op)]);
     const b = c.store.writeBatch(c.db);
     b.update(c.store.doc(c.db, 'duelFights', id), { result: win ? 'win' : 'lose' });

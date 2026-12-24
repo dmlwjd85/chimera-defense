@@ -28,6 +28,8 @@ service cloud.firestore {
     match /duelFights/{id} {
       function today() { return int(math.floor((request.time.toMillis() + 32400000) / 86400000)); }
       allow get: if request.auth != null;
+      // 2026-12-25 복수전: 내 덱에 도전한 기록만 목록으로 볼 수 있음
+      allow list: if request.auth != null && resource.data.target == request.auth.uid;
       allow create: if request.auth != null && request.resource.data.keys().hasOnly(['by', 'target', 'day', 'result', 'at'])
         && request.resource.data.by == request.auth.uid && request.resource.data.target is string && request.resource.data.target != request.auth.uid
         && request.resource.data.day == today() && request.resource.data.result == null
@@ -36,6 +38,30 @@ service cloud.firestore {
         && request.resource.data.result in ['win', 'lose'] && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['result']);
     }
     match /duelLadder/{uid} {
+      function fields() { return request.resource.data.keys().hasOnly(['name', 'deck', 'w', 'l', 'at', 'fight'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.deck is string && request.resource.data.deck.size() <= 40; }
+      function fightOk() {
+        let f = request.resource.data.fight;
+        let path = /databases/$(database)/documents/duelFights/$(f);
+        let after = getAfter(path).data;
+        let mine = uid == request.auth.uid;
+        let up = (mine == (after.result == 'win'));
+        return f is string && f != resource.data.fight && get(path).data.result == null && after.by == request.auth.uid
+          && (mine || after.target == uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['w', 'l', 'fight'])
+          && (up ? (request.resource.data.w == resource.data.w + 1 && request.resource.data.l == resource.data.l)
+                 : (request.resource.data.l == resource.data.l + 1 && request.resource.data.w == resource.data.w));
+      }
+      allow get, list: if request.auth != null;
+      // 2026-12-13: 내 등수 기록은 내가 지울 수 있음(계정 삭제·등수에서 빠지기)
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && fields() && request.resource.data.w == 0 && request.resource.data.l == 0;
+      allow update: if request.auth != null && fields() && ((request.auth.uid == uid && request.resource.data.w == resource.data.w
+        && request.resource.data.l == resource.data.l && request.resource.data.fight == resource.data.fight) || fightOk());
+    }
+    // 새 등수(2026-12-25): 왼쪽이 늘 이기던 대결을 고치면서 승패를 새로 셈. 규칙은 위와 같음(예전 앱이 아직 duelLadder를 씀)
+    match /duelLadder2/{uid} {
       function fields() { return request.resource.data.keys().hasOnly(['name', 'deck', 'w', 'l', 'at', 'fight'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 12
         && request.resource.data.deck is string && request.resource.data.deck.size() <= 40; }

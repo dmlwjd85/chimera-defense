@@ -23,7 +23,7 @@ export function verdictLine(D, fo) {
   if (fo.adv > 0) return { text: `👍 ${fc.why?.[fo.u] ?? '유리해요'}: 우리 피해 +${fc.adv ?? 0}%`, col: '#9cff6b', how: null };
   if (fo.adv < 0) return { text: `👎 적이 유리해요 → ${shapeName(D, fo.win)}로!`, col: '#ff9f9f', how };
   if (!fo.u) return { text: `🤔 1열 모양을 만들면 진형이 생겨요`, col: '#d8d2c2', how };
-  return { text: `⚖ 비김 · ${shapeName(D, fo.win)}이면 유리`, col: '#d8d2c2', how };
+  return { text: fo.win ? `⚖ 비김 · ${shapeName(D, fo.win)}이면 유리` : '⚖ 진형은 비김', col: '#d8d2c2', how };
 }
 
 // 단추(button api)는 .scene이 없어서 예전엔 안 지워지고 남았음(2026-12-05 "오른쪽 아래 출발 단추가 안 사라짐") → destroy가 있으면 무조건 부름

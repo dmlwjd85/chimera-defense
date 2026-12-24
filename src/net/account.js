@@ -231,7 +231,7 @@ export async function deleteAccountNow() {
   if (needsRelogin(fb.a.currentUser)) return { ok: false, why: 'relogin', msg: '안전을 위해 다시 로그인한 뒤에 지울 수 있어요' };
   stopSync();
   try { await storeOf(); await fb.store.deleteDoc(ref()); } catch { /* 기록이 없어도 계정은 지움 */ }
-  try { await fb.store.deleteDoc(fb.store.doc(fb.db, 'duelLadder', user.uid)); } catch { /* 등수에 없으면 넘어감 */ }
+  for (const c of ['duelLadder', 'duelLadder2']) try { await fb.store.deleteDoc(fb.store.doc(fb.db, c, user.uid)); } catch { /* 등수에 없으면 넘어감 */ }
   try { await fb.auth.deleteUser(fb.a.currentUser); } catch (e) {
     if (e?.code === 'auth/requires-recent-login') return { ok: false, why: 'relogin', msg: '안전을 위해 다시 로그인한 뒤에 지울 수 있어요' };
     return fail(e, '계정을 지우지 못했어요');

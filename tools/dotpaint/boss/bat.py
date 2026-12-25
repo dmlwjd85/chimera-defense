@@ -25,6 +25,7 @@ B.layer('armF', m('armF'), ['chest', 'armF1', 'armF2', 'armF3'], -4, 7, [[(120, 
 B.layer('body', m('body'), ['pelvis', 'chest'], 0, 16, [[(56, 52), (70, 46), (90, 42), (118, 42), (129, 56), (131, 70), (131, 95), (127, 104), (118, 111), (100, 114), (84, 113), (68, 114), (58, 102), (55, 86), (53, 66)]], P4, r=16)
 B.layer('legN', m('legN'), ['pelvis', 'legN1', 'legN2', 'legN3'], 14, 9, [[(60, 86), (80, 88), (86, 100), (62, 102)]], P4, r=(9, 6, 5))
 B.layer('collar', m('collar'), ['chest'], 16, 3, [], None)
+B.layer('armN', m('armN'), ['chest', 'armN1', 'armN2', 'armN3'], 20, 9, [[(58, 48), (74, 46), (80, 58), (76, 70), (60, 64)]], P4, r=(8, 7, 5))
 B.layer('earF', m('earF'), ['head', 'earF'], 6, 3, [[(110, 22), (122, 26), (122, 36), (112, 36)]], P4, r=4)
 B.layer('earN', m('earN'), ['head', 'earN'], 12, 3, [[(78, 30), (92, 26), (94, 40), (80, 42)]], P4, r=4)
 EYES = [[(91, 34), (104, 40), (101, 44), (92, 42)], [(114, 41), (120, 35), (120, 43), (115, 43)]]
@@ -35,7 +36,6 @@ def blink(a):
     return a
 B.layer('head', m('head'), ['head'], 18, 14, [[(88, 18), (115, 18), (116, 28), (88, 28)]], P4, faces={'blink': blink})
 B.layer('crown', m('crown'), ['crown'], 20, 4)
-B.layer('armN', m('armN'), ['chest', 'armN1', 'armN2', 'armN3'], 20, 9, [[(58, 48), (74, 46), (80, 58), (76, 70), (60, 64)]], P4, r=(8, 7, 5))
 def jaw(o, u, b, P):      # 아래턱: 윗니 아래부터 늘어나며 벌어짐
     j = P.get('jaw', 0)
     if abs(j) < .2: return o
@@ -105,4 +105,5 @@ if __name__ == '__main__':
     r = B.rest(K); print('윤곽 겹침', r[0], '같은 색', r[1]); im = np.asarray(view(Image.fromarray(B.image(r[2][B.OY:B.OY + K.shape[0], B.OX:B.OX + K.shape[1]])), 5)).copy(); d_ = np.repeat(np.repeat(B.diff, 5, 0), 5, 1); im2 = im.copy(); im2[d_] = (255, 0, 0); Image.fromarray(np.hstack([im, im2])).save('/tmp/bs/rest.png'); B.parts('/tmp/bs/parts.png')
     a = sys.argv[1:]
     if a and a[0] == 'export': export(SETS, 'en_boss_bat', 100, VAR, '박쥐왕 새 도트(도감 카드 원화를 보고 직접 찍음, 2026-12-25). 그림 1칸 = 화면 1px. 만든 도구 tools/dotpaint/boss', 'claw', 'belly', ('screech', 1, 5))
+    elif a and a[0] == 'poses': poses(SETS, a[2:], a[1], 10, 1.0, (10, 6, 330, 262))
     elif a: sheet(SETS, a[1:], a[0], 9, .9, (10, 6, 330, 262))

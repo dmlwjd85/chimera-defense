@@ -2,13 +2,13 @@
 // 아이콘은 ui.js 의 24칸 도트(fsOn 바깥 모서리 / fsOff 안쪽 모서리).
 import { button, pixIcon, panel, style } from './ui.js';
 import { PAL, TXT, TYPE } from './tokens.js';
-import { fullscreenState, canToggle, toggleFullscreen } from '../logic/fullscreen.js';
+import { fullscreenState, canToggle, everywhere, toggleFullscreen } from '../logic/fullscreen.js';
 
 const FALLBACK = { 'fs.on': '전체화면', 'fs.off': '전체화면 끄기' };
 const say = (scene, k) => scene.registry?.get('T')?.(k) ?? FALLBACK[k] ?? '';
 
 /** 메뉴 화면 윗줄에서 전체화면 단추 자리만큼 옆 것을 비킴. 단추가 없는 기기(앱·아이폰)는 0 */
-export const fsGap = (n) => (canToggle(fullscreenState()) ? n : 0);
+export const fsGap = (n) => (everywhere(fullscreenState()) ? n : 0);
 
 /**
  * 전체화면 단추. label=true면 아이콘 + 글자, 아니면 아이콘만.

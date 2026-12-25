@@ -12,13 +12,13 @@ test('16종 모두 필살기 장면·색·맞는 때와 그림판이 있음', ()
   for (const k of SPECIES) {
     assert.ok(body(k).includes('k.hit()'), k + ': 맞는 순간이 없음');
     assert.match(src, new RegExp(`ULT_INK = \\{[^}]*\\b${k}: 0x`)); assert.match(src, new RegExp(`HIT = \\{[^}]*\\b${k}: \\d`));
-    assert.ok(META['ult_' + k], k + ': 칸 정보 없음'); assert.ok(existsSync(new URL(`../public/assets/fx/bossart/ult_${k}.png`, import.meta.url)), k + ': 그림 없음');
+    assert.ok(META['ult_' + k], k + ': 칸 정보 없음'); assert.ok(existsSync(new URL(`../public/assets/fx/bossart/ult_${k}.webp`, import.meta.url)), k + ': 그림 없음');
   }
 });
 
 test('장면이 부르는 그림 이름이 그 종의 그림판에 다 있음', () => {
   for (const k of SPECIES) {
-    const b = body(k), used = new Set(['rune', 'aura', 'ring', ...[...b.matchAll(/k\.(?:fx|front|floor|fly|sprite|drop)\((?:[^'()]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]].filter(Boolean))]);
+    const b = body(k), used = new Set(['rune', 'aura', 'ring', ...[...b.matchAll(/k\.(?:fx|front|floor|fly|sprite|live|drop)\((?:[^'()]*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap((m) => [m[1], m[2]].filter(Boolean))]);
     if (b.includes('k.boom(')) { used.add('quake'); if (!b.includes('dust: null')) used.add('dust'); } if (b.includes('k.dome(')) used.add('dome');
     for (const n of used) assert.ok(META['ult_' + k][n], `${k}: ${n} 그림 없음`);
   }

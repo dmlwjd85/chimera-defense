@@ -2793,7 +2793,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (ev.q === 'perfect') { sfx('hold'); vibe([12, 30, 18]); } else { sfx('click'); vibe(ev.q === 'miss' ? 6 : 12); }
         break;
       }
-      case 'ultArm': { const a = this.uViews.get(ev.uid); if (a) { this.floatAt(a.c.x, a.c.y - 120, '⚡ 필살기!', '#ffd23a', 22); this.fx.ring?.(a.c.x, a.c.y - 20, 0xffb02e, 1.2, 320); } sfx('hold'); vibe(20); break; }
+      case 'ultArm': { const a = this.uViews.get(ev.uid); if (a) { this.floatAt(a.c.x, a.c.y - 120, '⚡ 필살기!', '#ffd23a', 22); if (!this.stageFx?.asked.size) this.fx.ring?.(a.c.x, a.c.y - 20, 0xffb02e, 1.2, 320); } sfx('hold'); vibe(20); break; }
       case 'tapShield': { const a = this.uViews.get(ev.uid); this.motionFX.protect(null, a, a); if (a) { this.flashShield(a.c.x, a.c.y - 20, PAL.info, 1200); this.floatAt(a.c.x, a.c.y - 110, ev.perfect?'정확한 방어!':'🧿 막아!', ev.perfect?'#ffe577':'#8fd3ff', ev.perfect?22:18); } sfx('shield'); vibe(15); break; }
       case 'herb': { const a = this.uViews.get(ev.uid); if (a) this.floatAt(a.c.x, a.c.y - 100, '🌱 쑥쑥', '#9cff6b', 16); break; }
       case 'guard': {
@@ -3221,7 +3221,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (tos.length <= 2) this.aidLink(from, v, K.col, land, kind==='heal'); else this.time.delayedCall(80 + i * 70, land);
     });
     this.aidCast(from, K.col, ev.song ? 'cheer' : 'buff', give, s0(this, ev.from));
-    if (from && tos.length > 2) { const w = this.add.circle(from.c.x, from.c.y - 20, 30, K.col, 0).setStrokeStyle(BORDER.outline, K.col, 0.8).setDepth(1540).setBlendMode('ADD'); this.tweens.add({ targets: w, scale: 9, alpha: 0, duration: 520, ease: 'Quad.out', onComplete: () => w.destroy() }); }
+    if (from && tos.length > 2 && !this.stageFx?.busy) { const w = this.add.circle(from.c.x, from.c.y - 20, 30, K.col, 0).setStrokeStyle(BORDER.outline, K.col, 0.8).setDepth(1540).setBlendMode('ADD'); this.tweens.add({ targets: w, scale: 9, alpha: 0, duration: 520, ease: 'Quad.out', onComplete: () => w.destroy() }); }
     sfx(ev.kind === 'heal' ? 'heal' : ev.kind === 'cleanse' ? 'charm' : 'stance');
   }
 
@@ -3820,18 +3820,18 @@ export default class GauntletScene extends Phaser.Scene {
           if (t.holdDeath) { t.holdDeath = 0; if (!t.dying && t.c.scene && t.eRef) this.enemyDeath(t, t.eRef); }
         }
         // 피해 숫자는 체력 장부(clarity)가 맞는 순간에 띄움. 차분한 전투 기준(체력 calm.dmgPct 이상·약점·큰 기술만)도 clarity가 따름
-        this.fx.hit(t.c.x, t.c.y - 10, heavy ? 'orange' : 'white', heavy);
+        if (!staged) this.fx.hit(t.c.x, t.c.y - 10, heavy ? 'orange' : 'white', heavy);   // 필살기 무대는 제 터짐 그림이 있음
         if (ev.el) this.react(t, h.eff === 'strong' ? 'bad' : h.eff === 'weak' ? 'good' : 'none', 'e', h.eff === 'strong' ? '▼ 약점! 💦' : h.eff === 'weak' ? '▲ 버팀' : '…');
         else if (h.gap) this.floatAt(t.c.x, t.c.y - 128, '⚡ 빈틈!', '#ffe066', 20);
         else if (h.eff === 'strong' || h.eff === 'prey' || (h.eff === 'weak' && Math.random() < 0.35)) this.effWord(t.c.x, t.c.y - 128, h.eff, h.hit);
         const mine = alpha && !launched && (h.eid === ev.eid || !blow) ? alphaPlan(alpha, { kill, heavy, since: this.time.now - (this.alphaAt ?? -9999) }) : null;
         if (mine) { t.blowAt = 0; blow = mine; if (mine.dim) this.alphaAt = this.time.now; }
-        if (fu == null) this.motionFX.connect(v, t, mine ? { ...ev, alpha: mine } : ev, heavy, h.eid === ev.eid ? drive : null);
+        if (fu == null && !staged) this.motionFX.connect(v, t, mine ? { ...ev, alpha: mine } : ev, heavy, h.eid === ev.eid ? drive : null);
         t.ring.setStrokeStyle(3, 0xff6b5a, 1); this.tweens.add({ targets: t.ring, alpha: { from: 1, to: 0 }, duration: 380, onComplete: () => t.ring.setAlpha(1).setStrokeStyle(3, 0xff6b5a, 0) });
         t.kick = { t: 0, hop:Math.max(drive?17:heavy?14:5,ev.strike?.hop ?? 0),dur: drive ? .31 : kill ? .23 : .215, px: (t.c.x >= v.c.x ? 1 : -1) * Math.max(drive ? (kill || heavy ? 51 : 27) : kill ? 34 : heavy ? 26 : 10,ev.strike?.knock ?? 0) };
         if (mine) { const k = t.kick; k.px = Math.sign(k.px) * Math.max(Math.abs(k.px), mine.knock); k.hop = Math.max(k.hop, mine.hop); k.dur = Math.max(k.dur, 0.34); }
         this.hitReact(t, heavy || !!mine?.big);
-        if (heavy && !kill && !t.dying) this.fx.burst?.('puff', t.c.x + 10, t.c.y + 34, 3, 0xc9b48a);   // 발밑 먼지
+        if (heavy && !kill && !t.dying && !staged) this.fx.burst?.('puff', t.c.x + 10, t.c.y + 34, 3, 0xc9b48a);   // 발밑 먼지
         if (ev.back && h.eid === ev.eid) this.backstabFx(t, v.c.x > t.c.x);
       }
       if (ev.el) try { this.fx.element(ev.el, [v.c.x, v.c.y], targets.map((t) => [t.c.x, t.c.y])); } catch { /* */ }

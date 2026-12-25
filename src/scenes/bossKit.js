@@ -15,14 +15,14 @@ export function queueBossKit(scene, ids) {
 export class Kit {
   constructor(scene, id, v, dir) { this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; }
   /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이 */
-  fx(k, x, y, { s = 1, depth = 1300, ox = 0.5, oy = 0.5, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null } = {}) {
+  fx(k, x, y, { s = 1, depth = 1300, ox: ax, oy: ay, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null, out = 0, tint = null } = {}) {
     const { scene, id } = this;
     const go = () => {
-      const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return;
-      const o = scene.add.image(x, y, key(id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha), t0 = scene.time.now;
-      if (glow) o.setBlendMode('ADD');
+      const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return; const ox = ax ?? m.ox, oy = ay ?? m.oy; let end = 0;
+      const o = scene.add.image(x, y, key(id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s * m.z).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha), t0 = scene.time.now;
+      if (glow) o.setBlendMode('ADD'); if (tint != null) o.setTint(tint);
       if (on) { const f = () => (o.scene && on.c?.scene ? o.setPosition(on.c.x + x, on.c.y + y) : null); f(); scene.events.on('postupdate', f); o.once('destroy', () => scene.events.off('postupdate', f)); }   // on = 따라다닐 대상(이때 x·y는 그 자리에서 떨어진 거리)
-      let i = 0; const ev = scene.time.addEvent({ delay: m.ms * pace, loop: true, callback: () => { i++; if (!o.scene || (i >= m.n && scene.time.now - t0 >= loop)) { ev.remove(); o.destroy?.(); } else o.setFrame(k + (i % m.n)); } });
+      let i = 0; const ev = scene.time.addEvent({ delay: m.ms * pace, loop: true, callback: () => { i++; if (!o.scene) return ev.remove(); if (i >= m.n && scene.time.now - t0 >= loop) { if (!out || end > 1) { ev.remove(); return o.destroy(); } if (!end) { end = 1; scene.tweens.add({ targets: o, alpha: 0, duration: out, onComplete: () => { end = 2; } }); } } o.setFrame(k + (i % m.n)); } });   // out = 다 돌고 나서 이만큼(ms) 스러짐
     };
     if (delay > 0) scene.time.delayedCall(delay, go); else go();
   }
@@ -31,7 +31,7 @@ export class Kit {
     const { scene, id } = this;
     scene.time.delayedCall(Math.max(1, delay), () => {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) { hit?.(); return; }
-      const o = scene.add.image(from.x, from.y, key(id), k + 0).setScale(DOT * s).setDepth(depth).setFlipX(!aim && to.x < from.x), q = { u: 0 }, t0 = scene.time.now;
+      const o = scene.add.image(from.x, from.y, key(id), k + 0).setScale(DOT * s * m.z).setDepth(depth).setFlipX(!aim && to.x < from.x), q = { u: 0 }, t0 = scene.time.now;
       if (aim) o.setRotation(Math.atan2(to.y - from.y, to.x - from.x));
       scene.tweens.add({ targets: q, u: 1, duration: ms, ease: arc ? 'Linear' : 'Quad.in', onUpdate: () => { if (!o.scene) return; const u = q.u; o.setPosition(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - arc * 4 * u * (1 - u) + wave * Math.sin(u * 14 + delay)).setFrame(k + (Math.floor((scene.time.now - t0) / m.ms) % m.n)); if (spin) o.setAngle(spin * (scene.time.now - t0) / 1000); if (fade && u > 0.7) o.setAlpha((1 - u) / 0.3); }, onComplete: () => { o.destroy(); hit?.(); } });
     });
@@ -48,9 +48,9 @@ export class Kit {
   /** 다른 그림 묶음을 쓰는 같은 손 */
   on(id) { return new Kit(this.scene, id, this.v, this.dir); }
   /** 스스로 움직이지 않는 그림(지형 필살기: 나무·파도…). o.show(i) = i번째 장 */
-  sprite(k, x, y, { s = 1, depth = 1290, ox = 0.5, oy = 0.5, dir = this.dir, alpha = 1 } = {}) {
-    const m = frames(this.scene, this.id, k); if (!m) return null;
-    const o = this.scene.add.image(x, y, key(this.id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha);
+  sprite(k, x, y, { s = 1, depth = 1290, ox: ax, oy: ay, dir = this.dir, alpha = 1 } = {}) {
+    const m = frames(this.scene, this.id, k); if (!m) return null; const ox = ax ?? m.ox, oy = ay ?? m.oy;
+    const o = this.scene.add.image(x, y, key(this.id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s * m.z).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha);
     o.show = (i) => o.scene && o.setFrame(k + Math.max(0, Math.min(m.n - 1, i))); return o;
   }
   /** 싸우는 우리 친구들(보이는 것) */

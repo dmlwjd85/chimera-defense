@@ -14,7 +14,7 @@ export const bossArts={
   boss_witch:['dw','안개 부채','독거품',['독버섯 고리','rear','mushroom'],['늪의 숨결','near','mist'],['늪의 손아귀','all','grasp']],
   boss_knight:['qc','칠흑 베기','갑주 돌파',['그믐 결투','dealer','moon'],['십자 단죄','cross','cross'],['무덤의 손','all','graves']],
   boss_gate:['bm','성문 밀기','사슬 쓸기',['차원 봉쇄','ends','gate'],['저편의 쇠사슬','pair','chain'],['무너지는 기둥','all','pillars']],
-  boss_mole:['kt','땅울림','땅굴 할퀴기',['땅굴 기습','isolated','pit'],['지층 뒤집기','front','strata']],
+  boss_mole:['kt','땅울림','땅굴 할퀴기',['땅굴 기습','isolated','pit'],['지층 뒤집기','front','strata'],['폭주 광차','all','cart']],
   overlord:['np','왕의 송곳니','왕좌 휩쓸기',['왕의 만찬','strong','fang'],['무너진 왕관','crown','crown']],
   destroyer:['uj','균열 발톱','파멸 내려찍기',['공간 절단','diagonal','rift'],['세계의 끝','all','nova']],
 };

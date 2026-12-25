@@ -112,17 +112,19 @@ def crack(w=260, h=104, n=9, R=ICE):
             for r, wd in ((34, 1), (66, .7)): e = np.hypot(f.x - w / 2, (f.y - h / 2) / .37) + 5 * np.sin(np.arctan2(f.y - h / 2, f.x - w / 2) * 7); f.put(np.abs(e - r * t) < 1.6, R[3])
         fr.append(f)
     return fr
-def slabs(w=150, h=150, n=11, R=ICE):
+def slabs(w=150, h=150, n=11, R=ICE, pool=None, band=False):
     """갈라진 얼음판이 벌떡 일어섰다 물속으로 잠김"""
+    pool = pool or WATER
     up = [.25, .75, 1.1, 1.02, 1, 1, .92, .7, .42, .2, .06]; fr = []; cy = h - 16; PL = [(-26, 58, 40, -62, .9), (28, 66, 38, 58, 1), (0, 84, 46, -8, 1.05), (-44, 36, 26, -74, .8), (48, 38, 26, 72, .8)]; g = np.random.default_rng(4)
     for i in range(n):
-        f = Cv(w, h); u = up[i]; f.put(dsc(f, w / 2, cy, w * .44 * min(1, u + .35), 11), WATER[0]); f.put(dsc(f, w / 2, cy - 1, w * .40 * min(1, u + .35), 8), WATER[1])
+        f = Cv(w, h); u = up[i]; f.put(dsc(f, w / 2, cy, w * .44 * min(1, u + .35), 11), pool[0]); f.put(dsc(f, w / 2, cy - 1, w * .40 * min(1, u + .35), 8), pool[1])
         for x, L, wd, tilt, k in sorted(PL, key=lambda q: -abs(q[0]) + (30 if q[3] == -8 else 0)):
             a = np.radians(tilt * (.25 + .55 * min(1, u))); L_ = L * u * k; ax, ay = np.sin(a), -np.cos(a); nx, ny = np.cos(a), np.sin(a) * .5; b = (w / 2 + x * (.6 + .3 * min(1, u)), cy + 3 - abs(x) * .04); Pt = lambda s, v: (b[0] + ax * L_ * s + nx * wd / 2 * v, b[1] + ay * L_ * s + ny * wd / 2 * v); jag = [(1, -1), (.93, -.55), (1.06, -.2), (.95, .25), (1.09, .6), (.98, 1)]; top = [Pt(s, v) for s, v in jag]; face = [Pt(0, -1), *top, Pt(0, 1)]; th = 7 if tilt > 0 else -7
             f.put(f.poly([(px + th, py + 2) for px, py in face]), R[0]); f.put(f.poly([(px + th * .85, py + 1.5) for px, py in face]), R[1]); m = f.poly(face); f.put(m, R[2]); f.put(m & f.poly([Pt(0, -1), Pt(1.1, -1), Pt(1.1, -.1), Pt(0, .35)]), R[3])
+            if band: s_ = ((f.x - b[0]) * ax + (f.y - b[1]) * ay) + 2.2 * np.sin(f.x * .35 + x); f.put(m & (np.abs((s_ / 15) % 1 - .3) < .22), R[1]); f.put(m & (np.abs((s_ / 15) % 1 - .62) < .06), R[4])      # 지층 무늬
             for s0, v0, s1, v1 in ((.2, -.7, .8, -.2), (.35, .1, .95, .55), (.1, .3, .5, .8)): f.put(m & f.line(Pt(s0, v0), Pt(s1, v1), 1.8, 1.2)[0], R[4])
             [f.put(f.line(p, q, 2, 2)[0], R[4]) for p, q in zip(top, top[1:])]
-        for k in range(12): a = np.pi * k / 11; x, y = w / 2 + w * .43 * min(1, u + .3) * np.cos(a), cy + 1 + 7 * np.sin(a); r = 5 + 2.5 * np.sin(k * 2.4 + i); f.put(dsc(f, x, y, r, r * .7), WATER[3]); f.put(dsc(f, x - 1, y - 1.4, r * .62, r * .42), WATER[5])
+        for k in range(12): a = np.pi * k / 11; x, y = w / 2 + w * .43 * min(1, u + .3) * np.cos(a), cy + 1 + 7 * np.sin(a); r = 5 + 2.5 * np.sin(k * 2.4 + i); f.put(dsc(f, x, y, r, r * .7), pool[3]); f.put(dsc(f, x - 1, y - 1.4, r * .62, r * .42), pool[5])
         f.cut(f.y > cy + 13); fr.append(f.ink(R[0]))
     return fr
 VT = ['#2a1250', '#7a3ae0', '#c79bff', '#ffffff']; ST = ['#23282c', '#3f484c', '#647074', '#8e9a98', '#4f6a3a']
@@ -171,6 +173,7 @@ SETS = {
     'grasp': lambda: (dict(hand=grasp(['#121a12', '#26331e', '#435229', '#6d7c3c', '#a3ad5e']), splash=splash(('#12261a', '#24482a', '#3f7a3a', '#74b04c', '#c4e47a', '#f4fbd6')), hit=burst(['#143418', '#2f8a2a', '#7ee03c', '#d8ff8a', '#fbffe6'], 120, 6, 14)), dict(hand=70, splash=58, hit=42)),
     'graves': lambda: (dict(hand=grasp(['#2c2622', '#6c5d50', '#a89880', '#d8ccb0', '#f6f0dc'], style='bone', pool=('#1a1512', '#3a2e26', '#5e4c3c')), dust=puff(['#2c2422', '#4a3e38', '#74645a'], ink='#14100e', rise=40), hit=burst(['#2b3a80', '#6478d0', '#a8baf6', '#eaf0ff', '#ffffff'], 120, 6, 14)), dict(hand=70, dust=58, hit=42)),
     'pillars': lambda: (dict(col=column(('#241b33', '#3f3254', '#62517c', '#8d7aa8', '#c0aed4'), ('#6a22c0', '#c86cff', '#fae8ff')), dust=puff(['#3a2f4c', '#6a5a80', '#a595b8'], ink='#1a1226', rise=46), hit=burst(['#371160', '#8a2be0', '#d27bff', '#f8e2ff', '#ffffff'], 120, 6, 14), ring=shock(['#371160', '#8a2be0', '#d27bff', '#f8e2ff'], 220, 100, 0, crack='#d27bff')), dict(col=62, dust=58, hit=42, ring=50)),
+    'cart': lambda: (dict(cart=minecart(['#123a5a', '#1d5f95', '#2e83c4', '#5cbbe4', '#e6ffff']), rail=rail(), boom=boom(['#1d5f95', '#2e83c4', '#5cbbe4', '#9beaf8', '#ffffff'], 140, 130, 9, smoke=('#2a1a14', '#5a3a28', '#8a5e3c')), shard=leaves(170, 120, 9, ['#123a5a', '#1d5f95', '#2e83c4', '#5cbbe4', '#e6ffff'], 5, 30), dust=puff(['#5a3a28', '#8a5e3c', '#c79a68'], ink='#2a1a14', rise=46), hit=burst(['#6a4a1c', '#e8922a', '#ffd25a', '#fff2b8', '#ffffff'], 120, 6, 14)), dict(cart=45, rail=100, boom=48, shard=46, dust=58, hit=42)),
 }
 if __name__ == '__main__':
     for k in sys.argv[1:] or SETS:

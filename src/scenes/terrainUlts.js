@@ -134,4 +134,26 @@ export const TERRAIN = {
     },
     cancel(k, st) { for (const q of st.t ?? []) { fade(k, q.o, 300, 0, { y: '-=60' }); fade(k, q.m, 200); } st.shade?.stop(300); },
   },
+  // 11 땅속 길: 굴 깊은 곳에서 수정을 가득 실은 광차가 불똥을 튀기며 달려 나와 우리 편을 들이받고 터짐
+  cart: {
+    home: 'stage-11',
+    warn(k, st) {
+      const a = span(k); Object.assign(st, a); st.y = a.y1 + 58; st.from = k.home ? { x: 752, y: 286, s: 0.16 } : { x: k.b.x - k.dir * 420, y: st.y, s: 1.0 }; st.to = { x: (k.dir < 0 ? a.x1 : a.x0) - k.dir * 210, y: st.y, s: 1.0 };
+      st.r = Array.from({ length: 4 }, (_, i) => { const o = k.sprite('rail', st.to.x + k.dir * (i * 236 - 120), st.y + 2, { s: 0.5, depth: 97.6, alpha: 0 }); if (o) k.scene.tweens.add({ targets: o, alpha: 0.95, duration: 260, delay: 120 + i * 90 }); return o; });
+      st.o = k.sprite('cart', st.from.x, st.from.y, { oy: 0.965, s: st.from.s, depth: k.home ? -7 : 1287, alpha: 0 }); st.shade = k.shade(0x0c0a14, 0.5, 900);
+    },
+    step(k, st, left, now) {
+      const u = clamp(1 - (left - 0.02) / 1.15), e = u * u; st.o?.show(Math.floor(now / 45) % 6); if (!u) return; st.o?.setAlpha?.(clamp(u * 5));
+      st.o?.setPosition?.(lerp(st.from.x, st.to.x, u ** 1.4), lerp(st.from.y, st.to.y, e)); st.o?.setScale?.(lerp(st.from.s, st.to.s, e)); if (e > 0.25) st.o?.setDepth?.(1287);
+      if (now > (st.next ?? 0)) { st.next = now + 110; k.shake(110, 0.002 + 0.006 * u); if (e > 0.3) k.fx('dust', lerp(st.from.x, st.to.x, u ** 1.4) - k.dir * 60 * e, lerp(st.from.y, st.to.y, e) + 4, { s: 0.6 * e, oy: 1, depth: 1286 }); }
+    },
+    cast(k, T, st) {
+      const o = st.o, end = (k.dir < 0 ? st.x0 : st.x1) + k.dir * 130, d = Math.abs(end - st.to.x) || 1, ms = 460, t0 = k.scene.time.now;
+      const crash = () => { o?.destroy?.(); k.fx('boom', end, st.y - 70, { s: 1.35 }); k.fx('shard', end, st.y - 30, { s: 1.5, delay: 40, depth: 1296 }); k.fx('shard', end - k.dir * 60, st.y - 60, { s: 1.2, delay: 130, depth: 1296 }); k.fx('dust', end, st.y + 10, { s: 1.4, oy: 1, delay: 90 }); k.shake(480, 0.022); k.sfx('slam'); };
+      if (o?.scene) { o.setPosition(st.to.x, st.y).setScale(1).setDepth(1287).setAlpha(1); k.scene.tweens.add({ targets: o, x: end, duration: ms, ease: 'Linear', onUpdate: () => o.show(Math.floor((k.scene.time.now - t0) / 40) % 6), onComplete: crash }); } else k.later(ms, crash);
+      for (const t of T) { const w = Math.max(1, clamp(Math.abs(t.x - st.to.x) / d) * ms - 40); k.fx('hit', t.x, t.y - 6, { s: 1.05, delay: w }); k.later(w, () => { k.toss(t.v, 54, 78, 0.6); k.shake(140, 0.013); }); }
+      for (const r of st.r ?? []) fade(k, r, 600, 900); st.shade?.stop(900, 400);
+    },
+    cancel(k, st) { fade(k, st.o, 260); for (const r of st.r ?? []) fade(k, r, 300); st.shade?.stop(300); },
+  },
 };

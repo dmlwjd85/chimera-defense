@@ -415,3 +415,67 @@ def column(S, G, w=110, h=210, n=14, seed=7):
             for k in range(12): b = np.pi * (k + .5) / 12; x, y = w / 2 + np.cos(b) * (18 + 34 * e), gy - 3 + 5 * np.sin(b); r = (6 + 9 * np.sin(k * 2.1) ** 2) * (1 - t) ** .5 * min(1, t * 5); m = (np.hypot(f.x - x, (f.y - y + r * .4) * 1.15) < r) & (N > t * .85 - .15); f.put(m, '#7d6c8a'); f.put(m & (f.y < y - r * .45), '#b3a3bd')
         f.cut(f.y > gy + 9); fr.append(f.ink())
     return fr
+def facets(f, P, R, lx=-.55, ly=-.8, seed=0, N=None):
+    """모난 돌·수정 덩이: 가운데로 모이는 면마다 빛을 다르게(빛은 왼쪽 위)"""
+    P = [np.array(p, float) for p in P]; c = np.mean(P, 0) + (1.5, 1.5); m = f.poly([tuple(p) for p in P]); f.put(m, R[1])
+    for a, b in zip(P, P[1:] + P[:1]):
+        n = np.array(((a + b) / 2 - c)); n /= np.hypot(*n) + 1e-6; v = .5 - .0 + .5 * (n[0] * lx + n[1] * ly); q = f.poly([tuple(a), tuple(b), tuple(c + n * 1.5)]) & m; i = int(cl(v * len(R), 0, len(R) - 1)); f.put(q, R[i])
+        if N is not None: f.put(q & (N > .66), R[max(0, i - 1)]); f.put(q & (N < .24), R[min(len(R) - 1, i + 1)])
+    return m
+def lump(S, C=None, r=24, n=8, seed=3):
+    """던진 바윗덩이(구르며 남). S = 돌 색 5, C = 박힌 수정 색 4"""
+    g = np.random.default_rng(seed); w = int(r * 2.9); K = [(a, g.uniform(.82, 1.12)) for a in np.arange(9) * 2 * np.pi / 9 + g.uniform(-.12, .12, 9)]; N = noise(w, w, 4); fr = []; X_ = [(.7, 1.0), (2.9, .85), (4.6, 1.05)]
+    for i in range(n):
+        f = Cv(w, w); t = i * 2 * np.pi / n; c = w / 2
+        for a0, l in (X_ if C else ()):
+            a = a0 + t; d = np.array((np.cos(a), np.sin(a))); p = np.array((-d[1], d[0])); b = c + d * r * .72; tip = b + d * r * .62 * l; m = f.poly([tuple(b - p * r * .2), tuple(b + d * r * .34 * l - p * r * .22), tuple(tip), tuple(b + d * r * .30 * l + p * r * .2), tuple(b + p * r * .18)]); f.put(m, C[1]); f.put(m & (((f.x - b[0]) * p[0] + (f.y - b[1]) * p[1]) * np.sign(p[0] * -.5 + p[1] * -.85) > 0), C[3]); f.put(m & (np.abs((f.x - b[0]) * p[0] + (f.y - b[1]) * p[1]) < .8), C[2])
+        facets(f, [(c + np.cos(a + t) * r * k, c + np.sin(a + t) * r * k) for a, k in K], S, N=N); q = f.poly([(c - 1.5 + np.cos(a + t + .3) * r * k * .50, c - 2 + np.sin(a + t + .3) * r * k * .46) for a, k in K[::2]]); f.put(q, S[3]); f.put(q & (N > .62), S[2]); f.put(q & (f.y < c - 5) & (N < .5), S[4])
+        for a0, q0, q1 in ((.4, .45, .9), (2.2, .5, .95), (3.9, .4, .85)): f.put(f.line((c + np.cos(a0 + t) * r * q0, c + np.sin(a0 + t) * r * q0), (c + np.cos(a0 + t + .35) * r * q1, c + np.sin(a0 + t + .35) * r * q1), 1.6, .8)[0], S[0])
+        fr.append(f.ink())
+    return fr
+def clawpit(C, F, E, w=170, h=170, n=14, seed=5):
+    """발밑 땅이 꺼지고 두더지 앞발의 커다란 수정 발톱이 솟아 움켜쥐고 들어감. 앞 4장 = 흙이 들썩(예고). C = 수정 색 5, F = 털 색 4, E = 흙 색 4"""
+    g = np.random.default_rng(seed); N = noise(h, w, 5); fr = []; cx, gy = w / 2, h - 24; up = [.10, .16, .12, .2, .75, 1.08, 1.02, 1, .98, .92, .7, .42, .18, .04]; gr = [0, 0, 0, 0, -.25, -.1, .55, 1, 1, 1, .95, .9, .9, .9]; D = [(g.uniform(-1, 1), g.uniform(.35, 1), g.uniform(3, 8)) for _ in range(22)]
+    for i in range(n):
+        f = Cv(w, h); U, G = up[i], gr[i]; s = min(1, .42 + .14 * i) if i < 4 else 1. if i < 11 else (1, .9, .7)[i - 11]; e = ((f.x - cx) / (62 * s)) ** 2 + ((f.y - gy) / (15 * s)) ** 2 + .16 * np.sin(np.arctan2(f.y - gy, f.x - cx) * 9 + 1); f.put(e < 1.32, E[1]); f.put((e < 1.32) & (f.y < gy - 4 * s), E[2]); f.put(e < 1, '#160d0c'); f.put((e < 1) & (e > .74) & (f.y < gy), E[0]); wob = 1.6 * np.sin(i * 2.3)
+        on = np.zeros(f.x.shape, bool); gyF = gy + 14 * s * np.sqrt(np.maximum(0, 1 - ((f.x - cx) / (60 * s)) ** 2))
+        if U > .08:
+            py = gy + 26 - 40 * U; m = (((f.x - cx - wob) / 40) ** 2 + ((f.y - py) / 26) ** 2 < 1) & (f.y < gyF); v = -(f.x - cx) / 60 - (f.y - py) / 34 + (N - .5) * .9; f.put(m, F[0]); f.put(m & (v > -.3), F[1]); f.put(m & (v > .15), F[2]); f.put(m & (v > .62), F[3]); on |= m
+            for k, (dx, ln, wd) in enumerate(((-30, .80, 12), (30, .80, 12), (0, 1.0, 14.5))):
+                sg = -1 if dx < 0 else 1 if dx > 0 else 0; P = []; L = 92 * ln * U; a = np.radians(sg * 24 * (1 - .4 * G))
+                for q in np.linspace(0, 1, 14): P.append((cx + wob + dx + np.sin(a) * L * q - sg * G * 40 * q ** 2 - (0 if sg else G * 12 * q * q), py - 12 - np.cos(a) * L * q + G * 16 * q ** 2.4))
+                for j, (p, r) in enumerate(zip(P, P[1:])):
+                    w0, w1 = [wd * (1 - ((j + d) / 13.) ** 1.9) + 1 for d in (0, 1)]; m, u = f.line(p, r, w0 * 2, w1 * 2); m &= f.y < gyF; d_ = np.subtract(r, p); L_ = np.hypot(*d_) + 1e-6; s_ = ((f.x - p[0]) * -d_[1] + (f.y - p[1]) * d_[0]) / L_; wh = w0 + (w1 - w0) * u; f.put(m, C[1]); f.put(m & (s_ < -wh * .1), C[2] if sg <= 0 else C[0]); f.put(m & (s_ > wh * .1) & (s_ < wh * .55), C[3]); f.put(m & (np.abs(s_ - wh * .28) < wh * .16), C[4]); on |= m
+        f.put((e < 1.32) & (e > 1) & (f.y > gy + 2) & ~(on & (f.y < gyF)), E[2]); f.put((e < 1.32) & (e > 1.18) & (f.y > gy + 2), E[1])
+        t = i / 4. if i < 4 else (i - 3) / 7.
+        for vx, vy, r in D:
+            if t > 1: break
+            k = .25 if i < 4 else 1; x, y = cx + vx * (46 + 40 * t * k), gy - 4 - vy * 150 * k * t * (1.08 - t); q = r * (1 - .6 * t) * (.6 if i < 4 else 1); facets(f, [(x + np.cos(b) * q, y + np.sin(b) * q * .9) for b in np.arange(5) * 1.257 + vx * 9 + i * .5], E)
+        f.cut(f.y > h - 3); fr.append(f.ink())
+    return fr
+def minecart(C, WD=('#2c1a16', '#4e2f22', '#7a4a30', '#a86c42', '#d0935c'), IR=('#211c26', '#3e3844', '#686270', '#9a94a0', '#d4d0d6'), w=190, h=150, n=6, seed=2):
+    """수정을 가득 실은 폭주 광차(오른쪽으로 달림, 되풀이): 나무 판자·쇠테·징, 앞에 등불, 바퀴에서 불똥"""
+    g = np.random.default_rng(seed); N = noise(h, w, 5); fr = []; SH = [(g.uniform(-52, 50), g.uniform(26, 52), g.uniform(-22, 22), g.uniform(7, 12)) for _ in range(13)]
+    for i in range(n):
+        f = Cv(w, h); b = 2.2 * np.sin(i * 2 * np.pi / 3) - 1; t = np.radians(2.4 * np.sin(i * 2 * np.pi / 3 + 1)); ox, oy = w / 2 - 4, h - 42; T = lambda x, y: (ox + x * np.cos(t) - y * np.sin(t), oy + b + x * np.sin(t) + y * np.cos(t)); q = lambda *P: f.poly([T(*p) for p in P]); X = (f.x - ox) * np.cos(t) + (f.y - oy - b) * np.sin(t); Y = -(f.x - ox) * np.sin(t) + (f.y - oy - b) * np.cos(t)
+        for cx_, L, tl, wd in sorted(SH, key=lambda v: -v[1]):      # 실린 수정
+            a = np.radians(tl + cx_ * .35); d = np.array((np.sin(a), -np.cos(a))); p = np.array((d[1], -d[0])) * -1; B0 = np.array((cx_, -40.)); tip = B0 + d * L; e = [B0 - p * wd, B0 + d * L * .62 - p * wd, tip, B0 + d * L * .7 + p * wd * .9, B0 + p * wd]; m = q(*e); f.put(m, C[2]); f.put(q(e[0], e[1], tip, B0 + d * L * .55 - p * wd * .15, B0 - p * wd * .2), C[4 if p[0] > 0 else 1]); f.put(q(B0 + p * wd * .35, B0 + d * L * .6 + p * wd * .35, tip, e[3], e[4]), C[1 if p[0] > 0 else 4]); f.put(f.line(T(*(B0 - p * wd * .15)), T(*tip), 1.4, .8)[0] & m, C[3]); en = f.poly([T(*z) for z in e]); f.put(en & ~f.poly([T(*(np.mean(e, 0) + (np.array(z) - np.mean(e, 0)) * .9)) for z in e]), C[0])
+        bd = q((-70, -44), (70, -44), (56, 8), (-56, 8)); v = .62 - (Y + 44) / 120 + (N - .5) * .5 + .12 * np.sin(X * .9 + 3 * N); pl = np.floor((Y + 44) / 13); v = v + .10 * np.sin(pl * 2.4)
+        for lo, c in zip((-9, .22, .42, .62, .82), WD): f.put(bd & (v > lo), c)
+        f.put(bd & (np.abs((Y + 44) % 13 - 12.2) < .9), WD[0])
+        for x0, x1 in ((-46, -36), (-5, 5), (36, 46)):
+            k = 1 - .2 * 0; m = q((x0 * 1.06, -44), (x1 * 1.06, -44), (x1 * .86, 8), (x0 * .86, 8)); f.put(m, IR[2]); f.put(m & (X < (x0 + x1) / 2 * (1.06 - .2 * (Y + 44) / 52) - 2), IR[3]); f.put(m & (X > (x0 + x1) / 2 * (1.06 - .2 * (Y + 44) / 52) + 3), IR[1])
+            for y in (-36, -18, 0): xc = (x0 + x1) / 2 * (1.06 - .2 * (y + 44) / 52); z = np.hypot(X - xc, Y - y); f.put(z < 2.8, IR[0]); f.put(z < 2, IR[4])
+        for y0, y1, xw in ((-51, -41, 75), (3, 13, 62)): m = q((-xw, y0), (xw, y0), (xw, y1), (-xw, y1)); f.put(m, IR[2]); f.put(m & (Y < y0 + 3.4), IR[3]); f.put(m & (Y < y0 + 1.6), IR[4]); f.put(m & (Y > y1 - 2.6), IR[1])
+        gx, gy_ = 80, -28; m = np.hypot(X - gx, Y - gy_) < 11; f.put(q((62, -34), (78, -34), (78, -22), (60, -22)), IR[1]); f.put(m, IR[1]); f.put(np.hypot(X - gx, Y - gy_) < 8.4, '#e8922a'); f.put(np.hypot(X - gx, Y - gy_) < 6.4, '#ffd25a'); f.put(np.hypot(X - gx - 1, Y - gy_ + 1) < 3.6, '#fffbe0')
+        for wx in (-38, 40):      # 바퀴
+            x, y = ox + wx, h - 22; r = np.hypot(f.x - x, f.y - y); an = np.arctan2(f.y - y, f.x - x); f.put(r < 17, IR[0]); f.put(r < 15.4, IR[2]); f.put((r < 15.4) & (f.x + f.y < x + y - 6), IR[3]); f.put(r < 11, '#17131b'); sp = np.abs(((an - i * 2 * np.pi / 5 / n * 2) % (2 * np.pi / 5)) - np.pi / 5) * r; f.put((r < 11.5) & (sp < 2.1), IR[2]); f.put(r < 4.6, IR[3]); f.put(r < 2.2, IR[0])
+            for k in range(5): a = np.radians(180 + 8 + 11 * k + 6 * np.sin(i * 2.1 + k)); L0 = 17 + 5 * ((i + k) % 3); L1 = L0 + 9 + 5 * ((i * 2 + k) % 3); f.put(f.line((x - 6 + np.cos(a) * L0, y + 14 + np.sin(a) * L0 * .8), (x - 6 + np.cos(a) * L1, y + 14 + np.sin(a) * L1 * .8), 2.4, 1)[0], '#ffd25a' if (k + i) % 2 else '#ff9a3a')
+        fr.append(f.ink())
+    return fr
+def rail(WD=('#2c1a16', '#4e2f22', '#7a4a30', '#a86c42'), IR=('#211c26', '#3e3844', '#686270', '#b4aeba'), w=240, h=30):
+    """땅 위로 드러나는 선로 한 토막(이어 놓음)"""
+    f = Cv(w, h)
+    for k in range(8): x = 8 + k * 30; m = f.poly([(x, 4), (x + 13, 4), (x + 9, 27), (x - 5, 27)]); f.put(m, WD[1]); f.put(m & (f.y < 8), WD[3]); f.put(m & (f.y >= 8) & (np.sin(f.x * 1.7 + f.y * .4) > .2), WD[2])
+    for y, k in ((7, 1), (20, 1.4)): f.put((np.abs(f.y - y) < 2.2 * k), IR[2]); f.put((f.y > y - 2.2 * k) & (f.y < y - .8 * k), IR[3]); f.put((f.y > y + .9 * k) & (f.y < y + 2.2 * k), IR[1])
+    return [f.ink()]

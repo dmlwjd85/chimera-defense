@@ -265,13 +265,14 @@ export function laneHud(sc,ys) {
     }
   },{depth:1811,variant:'jade',size:29}).setVisible(false);
   const queue=text(25,1795).setPosition(640,573).setBackgroundColor('#212035').setPadding(12,4,12,4).setColor(gold).setVisible(false);
+  sc.laneMessages={note,change,queue,seal};
   const tags=ys.map((y,i)=>{
     const hit=sc.add.zone(81,y,152,70).setInteractive({useHandCursor:true}).setDepth(1794);
     hit.on('pointerdown',(p,x,y,e)=>{e.stopPropagation();openBoard(sc,i);});
     return {hit,txt:text(24,1793).setPosition(81,y-6)};
   });
   const btn=button(sc,293,661,186,62,'길 지휘',()=>openBoard(sc,sc.state.fronts?.warning?.lanes[0]??1),{depth:1802,variant:'jade',size:29});
-  let shown, wasAlert;
+  let shown;
   const show=on=>{
     if (on===shown) return;
     shown=on;
@@ -288,6 +289,9 @@ export function laneHud(sc,ys) {
     show(!!(f&&s.phase==='fight'&&!s.duel&&!sc.live&&!sc.opening));
     if (!shown) {seal.setVisible(false);mini(false);change.setVisible(false);queue.setVisible(false);return;}
     const m=f.map, w=f.warning, t=s.encTime;
+    const casting=sc.raidFx?.castRects?.length;
+    const critical=w||m.warn!=null;
+    if(sc.inRally&&(critical||s.bossWarn||casting))sc.dismissRally();
     const warning=f.ground.warn&&!sc.lessonHold&&!sc.tut?.wait;
     const side=opening(f.ground);
     const sealed=f.sealedUntil>t;
@@ -300,7 +304,7 @@ export function laneHud(sc,ys) {
       const prompt='샛굴 봉쇄 · 1회 ('+Math.ceil(cut.left)+'초)';
       if(seal.text.text!==prompt)seal.set(prompt);
     }
-    change.setPosition(sc.liveMeter?.shown?854:927,233).setVisible(!ready&&!!(warning||shortCut||sealed));
+    change.setPosition(866,casting?255:sc.inRally?245:235).setVisible(!ready&&!!(warning||shortCut||sealed));
     if(sealed){
       fitLine(change.setText('잠복 해제! 지금 공격해요!').setColor(gold),314);
     }else if(shortCut){
@@ -311,18 +315,19 @@ export function laneHud(sc,ys) {
       change.setText(f.ground.future.title+'  '+Math.ceil(f.ground.until-t)+'초').setColor(f.ground.warn===2?'#ff997f':'#ffe3a0');
       fitLine(change,314);
     }
-    const msg=w?w.name+'!\n'+w.lanes.map(i=>LANES[i]).join('·')+' 방어  '+Math.ceil(w.at-t)+'초':
+    const below=!!(s.bossWarn||casting);
+    const msg=w?(below?'':w.name+'!  ')+w.lanes.map(i=>LANES[i]).join('·')+' 방어  '+Math.ceil(w.at-t)+'초':
       m.warn!=null?mapText(m)+'  '+Math.ceil(m.warn)+'초':
       f.message?.until>t?(f.message.whole?'':LANES[f.message.i]+'  ')+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
-    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!s.bossWarn);
-    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!s.bossWarn&&!sealed));
-    if (wasAlert!==!!w) {
-      wasAlert=!!w;
-      note.setAlign('center').setPosition(w?461:640,w?209:139).setDepth(w?2790:1794);
-      note.setBackgroundColor(w?'#301524':null);
+    const visible=!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(critical||!below&&!sc.inRally&&!sealed);
+    note.setText(msg).setColor(critical?red:gold).setVisible(!!visible);
+    if(visible){
+      note.setPosition(below?504:665,below?255:139);
+      note.setDepth(critical?2790:1794);
+      note.setBackgroundColor(critical?'#301524':null);
+      fitLine(note,below?352:672);
     }
-    fitLine(note,w?385:685);
     g.clear();ink.clear();
     const queues=drawPaths(ink,s);
     mini(!sc.tut?.wait&&!sc.lessonHold&&!sc.cinema.shot&&!sc.detailHold,queues);
@@ -382,6 +387,7 @@ export function rallyChoice(sc) {
     title.setVisible(false); hint.setVisible(false); plate.clear();
     for(const b of actions)b.setVisible(false);
   }
+  sc.dismissRally=hide;
   hide();
   return dt=>{
     const s=sc.state,f=s.fronts;

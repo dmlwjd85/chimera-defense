@@ -2,6 +2,7 @@
 // 땅으로 내려 싸우면서 생긴 위·가운데 빈 하늘에 필살기 이름 띠·동물 말풍선·보스 예고를 띄움.
 // 짧게 떴다 사라지고, 여러 개가 같이 뜨면 줄을 세워 겹치지 않게(자리 없으면 잠깐 기다렸다 뜨거나 버림).
 // 문구는 public/data/text.json 의 mid.* 한 곳에서만 가져옴(다국어).
+import { reserveHud, layoutPanels, priority, enqueue, urgent } from './battleMessages.js';
 import { PAL, BORDER } from './tokens.js';
 import { FONT } from '../text.js';
 import { midPlace, midRows } from '../logic/battlefield.js';
@@ -13,6 +14,7 @@ export class MidStage {
   constructor(scene, bf, art) {
     this.sc = scene;
     this.rows = midRows(bf, art);
+    this.hud = [];
     this.live = [];   // { rect, until, objs }
     this.wait = [];   // 자리가 없어 기다리는 것 { make, w, h, want, expire }
     const dict = scene.cache.json.get('text') ?? {};
@@ -28,60 +30,69 @@ export class MidStage {
     return this.T(keys[Math.floor(Math.random() * keys.length)], vars);
   }
 
-  busy() {
-    const now = this.sc.time.now;
-    const out = this.live.filter((l) => l.until > now).map((l) => l.rect);
-    // 힘싸움 막대(화면 오른쪽 가장자리 판)는 피해서
-    for (const b of this.sc.clashBars ?? []) out.push({ x0: b.x - (b.hw ?? 80), x1: b.x + (b.hw ?? 80), y0: b.y - (b.hh ?? 34), y1: b.y + (b.hh ?? 14) });
-    // 보스 시전 막대 판도 피해서(2026-11-28 "안가리게")
-    for (const r of this.sc.raidFx?.castRects ?? []) out.push({ x0: r.x - 6, x1: r.x + r.w + 6, y0: r.y - 6, y1: r.y + r.h + 6 });
-    if(this.sc.minimapRect)out.push(this.sc.minimapRect);
-    // 왼쪽 위 실시간 딜 미터 판도 피해서
-    { const r = this.sc.liveMeter?.shown ? this.sc.liveMeter.rect : null; if (r) out.push({ x0: r.x - 6, x1: r.x + r.w + 6, y0: r.y - 6, y1: r.y + r.h + 6 }); }
+  busy(rank=0) {
+    const out=this.hud.slice();
+    for(const l of this.live){
+      if(l.until>this.sc.time.now&&!l.hidden&&priority(l.kind)>=rank)out.push(l.rect);
+    }
     return out;
   }
 
   /** 필살기 컷(화면 전체 띠)이나 배너가 떠 있는 동안은 기다림 */
   blocked() {
     const now = this.sc.time.now;
-    if(this.sc.state?.bossWarn)return true;
+    if(this.sc.state?.phase==='fight'&&urgent(this.sc))return true;
     return now - (this.sc.lastCutIn ?? -9999) < 1250 || !!this.sc.fx?._banner;
   }
 
-  place(w, h, want, make, life, kind = null) {
+  place(w, h, want, make, life, kind = 'quip', expire = this.sc.time.now+1600) {
     // 정비 화면에선 오른쪽 판(x 660~)이 덮으므로 왼쪽 절반 안에(2026-12-05 "다음 교전: 보스" 띠가 판 뒤로 잘림)
     const rg = this.sc.state?.phase === 'regroup';
     // Reserve the lower sky for the impact. Retire its cast title so the
     // result can land on the same frame, clear of tips and boss warnings.
     const result = kind==='ultResult';
-    // 전투 안내는 전투 자막(129)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
+    // 전투 안내는 전투 자막(139)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
     const guideRow = kind === 'guide' && this.sc.state?.phase === 'fight' && this.sc.state.fronts?.ground;
     const rows = guideRow ? [186] : result ? [205,143] : this.rows;
-    const at = !result && this.blocked() ? null : midPlace({ rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
-    if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
+    const rank=priority(kind);
+    const tail=kind==='quip'||kind==='portal'?12:0;
+    const find=busy=>midPlace({rows,w,h:h+2*tail,want:rg?Math.min(want,330):want,busy,maxX:rg?652:1268});
+    let at=null;
+    if(result||!this.blocked()){
+      at=find(this.busy());
+      if(!at&&rank>0)at=find(this.busy(rank));
+    }
+    if(!at){
+      enqueue(this.wait,{w,h,want,make,life,kind,expire},this.sc.time.now);
+      return false;
+    }
     const objs = make(at);
+    if(!objs.length)return false;
     const until = this.sc.time.now + life;
     this.live.push({ rect: at, until, objs, kind });
+    this.live.sort((a,b)=>priority(b.kind)-priority(a.kind));
     for (const o of objs) { o.setDepth?.(DEPTH + (o.__z ?? 0)); }
-    // 나타남: 살짝 커지며(번짐 없음) → 머묾 → 위로 조금 뜨며 사라짐
+    // 사라질 때도 배정된 줄을 벗어나지 않는다.
     this.sc.tweens.add({ targets: objs, alpha: { from: 0, to: 1 }, duration: 120 });
-    this.sc.time.delayedCall(life - 220, () => { const on = objs.filter((o) => o.active); if (on.length) this.sc.tweens.add({ targets: on, alpha: 0, y: '-=10', duration: 220, onComplete: () => on.forEach((o) => o.destroy()) }); });
+    this.sc.time.delayedCall(life - 220, () => { const on = objs.filter((o) => o.active); if (on.length) this.sc.tweens.add({ targets: on, alpha: 0, duration: 220, onComplete: () => on.forEach((o) => o.destroy()) }); });
     return true;
   }
 
   update() {
     const now = this.sc.time.now;
-    this.live = this.live.filter((l) => l.until > now);
-    // 이미 떠 있던 도움말도 보스 방어 안내·미니맵을 덮지 않게 처리한다.
-    const map=this.sc.minimapRect;
-    for(const {rect:r,kind,objs} of this.live){
-      const overMap=map&&r.x0<map.x1&&r.x1>map.x0&&r.y0<map.y1&&r.y1>map.y0;
-      const hide=overMap||kind==='guide'&&(this.sc.state?.bossWarn||this.sc.inRally);
-      for(const o of objs)if(o.active)o.setVisible(!hide);
+    this.live = this.live.filter(l=>{
+      if(l.until>now)return true;
+      for(const o of l.objs)if(o.active)o.setVisible(false);
+      return false;
+    });
+    const fight=this.sc.state?.phase==='fight';
+    this.hud=fight?reserveHud(this.sc):[];
+    const waiting=this.wait;
+    this.wait=[];
+    for(const it of waiting){
+      if(it.expire>now)this.place(it.w,it.h,it.want,it.make,it.life,it.kind,it.expire);
     }
-    if (!this.wait.length) return;
-    const w = this.wait; this.wait = [];
-    for (const it of w) if (it.expire > now) this.place(it.w, it.h, it.want, it.make, it.life, it.kind);
+    layoutPanels(this.live,this.hud,now,fight&&urgent(this.sc));
   }
 
   /** 도트 느낌 판: 진한 2px 테두리 + 색 2px 안쪽 테두리(둥글림·그림자 번짐 없음) */
@@ -194,7 +205,7 @@ export class MidStage {
       const g = this.panel(at.x, at.y, w, h, PAL.shade, color);
       const t = sc.add.text(at.x, at.y, text, { fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#' + color.toString(16).padStart(6, '0'), stroke: '#000000', strokeThickness: 4 }).setOrigin(0.5);
       return [g, t];
-    }, 2400);
+    }, 2400, 'notice');
   }
 
   /**
@@ -211,7 +222,7 @@ export class MidStage {
       const tx = Math.round(at.x + w / 2 - 22), ty = Math.round(at.y + h / 2);
       g.fillStyle(0xc48aff, 1).fillRect(tx - 6, ty, 12, 4).fillRect(tx - 2, ty + 4, 8, 4).fillRect(tx + 2, ty + 8, 4, 4);
       const n = sc.add.text(at.x - w / 2 + 12, at.y - h / 2 + 5, label, { fontFamily: FONT, fontSize: '13px', color: '#ffb0d8' });
-      const t = sc.add.text(at.x - w / 2 + 12, at.y + 6, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#f0dcff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0, 0.5);
+      const t = sc.add.text(at.x - w / 2 + 12, at.y + 8, text, { fontFamily: FONT, fontSize: '17px', fontStyle: 'bold', color: '#f0dcff', stroke: '#000000', strokeThickness: 3 }).setOrigin(0, 0.5);
       return [g, n, t];
     }, 3200, 'portal');
   }
@@ -242,5 +253,5 @@ export class MidStage {
     this.wait = this.wait.filter((w) => w.kind !== kind);
   }
 
-  clear() { for (const l of this.live) l.objs.forEach((o) => o.destroy()); this.live = []; this.wait = []; }
+  clear() { this.hud=[];for (const l of this.live) l.objs.forEach((o) => o.destroy()); this.live = []; this.wait = []; }
 }

@@ -72,7 +72,7 @@ export class RaidFx {
         const c = r.cast, k = Math.min(1, Math.max(0, 1 - (c.end - now) / c.len)), gc = this.gc;
         const can = c.need != null, dots = can ? c.need * 14 + 8 : 0;
         const pw = sc.phone ? 320 : 206 + dots, ph = sc.phone ? 112 : 84;
-        const slot=castSlot++, px = 1092 - pw - (slot%2)*340, py = 112+(ph+12)*Math.floor(slot/2);
+        const slot=castSlot++, px = (sc.liveMeter?.shown?1018:1092) - pw - (slot%2)*340, py = 112+(ph+12)*Math.floor(slot/2);
         const bx = sc.phone ? px+(pw-180-dots)/2 : px+10, by = py+(sc.phone ? 42 : 34), col = can ? COL.cast : COL.hard;
         gc.fillStyle(0x0b0816, 0.88).fillRoundedRect(px, py, pw, ph, 12);
         gc.lineStyle(2, col, 0.95).strokeRoundedRect(px, py, pw, ph, 12);

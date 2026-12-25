@@ -1145,11 +1145,10 @@ export default class GauntletScene extends Phaser.Scene {
       const action = !available ? '막고 있어요' : remaining<=0 ? '보호막을 다 썼어요' : now ? '지금 눌러 막아요!' : '고리 안 친구를 눌러요';
       this.warnText.setText(action+'  '+left.toFixed(1)+'초');
     }
-    if (this.warnText.width>550) this.warnText.setScale(550/this.warnText.width);
-    else this.warnText.setScale(1);
-    g.fillStyle(0x21121e).fillRoundedRect(311,188,408,10,4);
-    g.fillStyle(now?0xffdc54:0xff5654).fillRect(315,190,400*left/total,6);
-    g.fillStyle(0xffe67c,.8).fillRect(315+400*.55/total,185,4,16);
+    fitLine(this.warnText,this.liveMeter?.shown?480:550);
+    g.fillStyle(0x21121e).fillRoundedRect(361,188,408,10,4);
+    g.fillStyle(now?0xffdc54:0xff5654).fillRect(365,190,400*left/total,6);
+    g.fillStyle(0xffe67c,.8).fillRect(365+400*.55/total,185,4,16);
   }
 
   bossWarnFx(ev) {
@@ -1171,7 +1170,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.tweens.add({ targets: r, scale: { from: 1.2, to: 0.85 }, alpha: { from: 1, to: 0.5 }, yoyo: true, repeat: -1, duration: 260 });
       this.warnUi.push(r);
     }
-    const t = this.add.text(515, this.phone ? 158 : 168, '', style(this.phone ? 32 : 22, '#ff6b5a', { stroke: '#000', strokeThickness: 6, backgroundColor: '#1a0a0acc', padding: { x: 12, y: 4 } })).setOrigin(0.5).setDepth(2680);
+    const t = this.add.text(565, this.phone ? 158 : 168, '', style(this.phone ? 32 : 22, '#ff6b5a', { stroke: '#000', strokeThickness: 6, backgroundColor: '#1a0a0acc', padding: { x: 12, y: 4 } })).setOrigin(0.5).setDepth(2680);
     this.warnText=t;
     this.warnMeter=this.add.graphics().setDepth(2680);
     this.warnUi.push(t,this.warnMeter);
@@ -1205,10 +1204,10 @@ export default class GauntletScene extends Phaser.Scene {
     const it = this.tickQ?.shift();
     if (!it) { this.tickOn = false; return; }
     this.tickOn = true;
-    const t = this.add.text(532, 129, it[0], style(22, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
+    const t = this.add.text(640, 139, it[0], style(22, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
     this.battleTicker=t;
     this.tweens.add({ targets: t, scale: Math.min(1,480/t.width), alpha: 1, duration: 160, ease: 'Back.out' });
-    this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, y: 112, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
+    this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
   }
 
   doSpell(id) {
@@ -1223,7 +1222,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.toastT?.destroy();
     if (this.phone) hold = Math.max(hold,1500);
     this.toastT = this.add.text(640, this.phone ? 142 : 124, msg, style(this.phone ? 32 : 18, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(2600);
-    if (this.phone) fitLine(this.toastT, 1160);
+    if (this.phone) fitLine(this.toastT, this.state?.phase==='fight'?640:1160);
     this.tweens.add({ targets: this.toastT, alpha: 0, delay: hold, duration: 400 });
   }
 
@@ -1962,7 +1961,6 @@ export default class GauntletScene extends Phaser.Scene {
     this.tickCommand();
     this.drawFlow();
     this.drawPortalSwirl();
-    this.mid?.update();
     if (this.state.raidMarks) { if (!this.raidFx?.g?.scene) this.raidFx = new RaidFx(this); this.raidFx.update(); }
     if (dt > 0) this.silly(dt);
     if (dt > 0) { this.guideT = (this.guideT ?? 0) - dt; if (this.guideT <= 0) { this.guideT = 0.6; this.guideFight(); } }
@@ -1970,7 +1968,6 @@ export default class GauntletScene extends Phaser.Scene {
     this.stageShade.setAlpha(this.state.phase === 'fight' ? .38 : 1);
     this.motionFX.update(real);
     this.followWarning();
-    this.teamPlay.update();
     if (this.meterHud) this.meterHud.update(real, this.meterEnc, this.meterName, BAR.y);
     if (this.liveMeter?.shown && this.state.phase === 'fight') {
       this.liveAvT = (this.liveAvT ?? 0) - real;
@@ -1981,6 +1978,9 @@ export default class GauntletScene extends Phaser.Scene {
       }
       this.liveMeter.update(real, this.meterEnc, this.state.field, this.uViews, this.liveAvoid ?? []);
     }
+    // 이번 프레임 경고·시전 막대·지형 안내가 확정된 뒤에 대사를 배치한다.
+    this.mid?.update();
+    this.teamPlay.update();
     if (this.state.phase === 'ended' && !this.leaving) this.finish();
   }
 

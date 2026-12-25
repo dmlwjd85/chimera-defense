@@ -161,7 +161,7 @@ const ACTS = {
   },
   // 독수리: 거대한 독수리 그림자가 하늘을 가르고, 벼락이 줄줄이 꽂힘
   eagle(k) {
-    const T = k.aims(5), m = k.mid(T), o = k.spirit(-260, 440, { f: 2.7, alpha: 0.94, depth: TOP, w: 4 }); k.v.kick = { t: 0, dur: 0.6, px: 0, hop: 120 }; if (o) k.tw(o, { x: 1560, y: 360, duration: 860, ease: 'Sine.inOut', onComplete: () => o.destroy() }); k.front('gust', 420, 330, { s: 1.6, delay: k.ms(140) }); k.front('gust', 820, 380, { s: 1.6, delay: k.ms(330) });
+    const T = k.aims(5), m = k.mid(T), r = k.v.ultOwn ? null : k.v.rig?.inst; r?.play?.(r.anims?.run ? 'run' : 'leap', { loop: true }); k.after(1100, () => r?.play?.('idle', { loop: true })); const o = k.spirit(-260, 420, { f: 2.2, alpha: 0.94, depth: TOP, w: 4 }); k.v.kick = { t: 0, dur: 0.6, px: 0, hop: 120 }; if (o) k.tw(o, { x: 1560, y: 330, duration: 860, ease: 'Sine.inOut', onComplete: () => o.destroy() }); k.front('gust', 420, 330, { s: 1.6, delay: k.ms(140) }); k.front('gust', 820, 380, { s: 1.6, delay: k.ms(330) });
     T.forEach((q, i) => k.after(400 + i * 135, () => { if (!ok(q)) return; const x = q.c.x, y = feet(q); k.front('bolt', x, y + 4, { oy: 1, s: 1.5, depth: TOP + 2 }); k.front('bolt', x + 34, y, { oy: 1, s: 1.2, dir: -1, delay: k.ms(50), depth: TOP + 1 }); k.floor('quake', x, y, { s: 1.05 }); k.front('blast', x, y - 40, { s: 0.95 }); k.blow(q, 10, 46, 0.36); k.shake(k.ms(170), 0.014); if (!i) { k.hit(); k.flash(0xd8f0ff, 0.4, 150); } k.sfx('slam'); }));
     for (let i = 0; i < 6; i++) k.after(260 + i * 90, () => k.fly('feather', { x: 300 + i * 150, y: 160 }, { x: 260 + i * 150, y: 470 }, k.ms(1000), { s: 0.9, depth: TOP, fade: true })); return 1600;
   },
@@ -191,7 +191,8 @@ export class UltStage {
   constructor(sc) { this.sc = sc; this.n = 0; this.dim = null; this.asked = new Set(); this.stats = { runs: 0, lite: 0 }; }
   /** 이번에 나온 동물(키메라는 부위 동물) 그림만 받아 둠 */
   queue(units) {
-    const sc = this.sc; let any = false;
+    const sc = this.sc, need = new Set((units ?? []).flatMap((u) => (u?.kind === 'chimera' ? u.parts ?? [] : [u?.speciesId]))); let any = false;
+    if (!this.n && sc.state?.phase === 'regroup') for (const id of [...this.asked]) if (!need.has(id)) { this.asked.delete(id); sc.textures.exists(fxKey('ult_' + id)) && sc.textures.remove(fxKey('ult_' + id)); }   // 빠진 동물 그림은 치움(휴대폰 그림 기억 아끼기)
     for (const u of units ?? []) for (const id of u?.kind === 'chimera' ? u.parts ?? [] : [u?.speciesId]) if (id && ACTS[id] && !this.asked.has(id)) { this.asked.add(id); if (!sc.textures.exists(fxKey('ult_' + id))) { queueFxSheet(sc, 'ult_' + id); any = true; } }
     if (any && !sc.load.isLoading()) sc.load.start();
   }
@@ -207,7 +208,7 @@ export class UltStage {
   start(v, u, ev, kind, go) {
     const sc = this.sc; if (!this.ready(kind) || !ok(v) || !v.rig) return false;
     this.stats.runs++; this.n++; const k = new UltKit(sc, kind, v), T = 440 / this.rate, now = sc.time.now, ink = ULT_INK[kind], lite = this.n > 1 || !!sc.live || !!sc.dangerActive?.() || now - (this.fullAt ?? -9999) < 2200; if (lite) this.stats.lite++; else this.fullAt = now;   // 연달아 나오거나 보스 큰 기술·실시간 대결 중이면 어둡게·느리게 하지 않음
-    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); if (!lite) { sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); this.shade(0.64, 130); } sc.mid?.clearKind?.('guide');
+    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); if (!lite) { sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); this.shade(0.64, 130); } sc.mid?.clearKind?.('guide'); for (const c of sc.teamPlay?.calls ?? []) c.end = 0;
     v.hlUntil = Math.max(v.hlUntil ?? 0, now + T + 700); const x = v.c.x, f = feet(v);
     k.fx('rune', 0, f - v.c.y, { depth: GROUND, s: 1.16, loop: T + 420, on: v }); k.fx('aura', 0, f - v.c.y + 14, { depth: BACK - 2, oy: 1, s: 1.12, loop: T + 60, on: v, glow: true }); k.fx('ring', 0, f - v.c.y, { depth: GROUND, s: 0.9, on: v });
     const r = v.rig.inst, own = r.ultClip?.(kind); v.ultOwn = !!own; r.timeScale = own ? Math.max(0.5, Math.min(1.6, (SIGNA[kind]?.hit ?? 0.9) * 1000 / (T + HIT[kind] / this.rate))) : 1; if (own) r.play(own); else r.play?.(['buff', 'cheer', 'roar', 'skill', 'idle'].find((c) => r.anims?.[c]) ?? 'idle');
@@ -224,8 +225,11 @@ export class UltStage {
     const sc = this.sc, k = new UltKit(sc, kind, v); let done = false; k.targets = targets; k.hit = () => { if (done) return; done = true; impact(); };
     if (this.dim?.scene && this.dim.fillAlpha > 0.05) this.shade(0.46, 160); const now = sc.time.now; let dur = 1400;
     try { dur = ACTS[kind](k) ?? dur; } catch (e) { console.warn('animalUlts', kind, e); }
-    const ms = dur / this.rate; for (const q of k.aims(9)) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82); v.hlUntil = now + ms * 0.82; if (HELP.has(kind)) for (const q of k.pals) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82);
+    const ms = dur / this.rate; v.fillUntil = Math.max(v.fillUntil ?? 0, now + ms * 0.8);   // 무대가 끝날 때까지 제 동작을 이어 감(가만히 선 자세로 돌아가지 않게)
+    for (const q of k.aims(9)) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82); v.hlUntil = now + ms * 0.82; if (HELP.has(kind)) for (const q of k.pals) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82);
     sc.time.delayedCall(Math.min(1300, ms), () => k.hit()); sc.time.delayedCall(ms * 0.8, () => { this.n = Math.max(0, this.n - 1); v.ultOwn = false; if (!this.n) this.shade(0, 260); });
   }
+  /** 판을 나갈 때 */
+  drop() { for (const k of this.sc.textures.getTextureKeys()) if (k.startsWith(fxKey('ult_'))) this.sc.textures.remove(k); this.asked.clear(); }
   reset() { this.n = 0; if (this.dim?.scene) { this.sc.tweens.killTweensOf(this.dim); this.dim.setFillStyle(0x0a0614, 0); } }
 }

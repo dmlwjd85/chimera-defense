@@ -54,7 +54,7 @@ export class MidStage {
     const result = kind==='ultResult';
     // 전투 안내는 전투 자막(129)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
     const guideRow = kind === 'guide' && this.sc.state?.phase === 'fight' && this.sc.state.fronts?.ground;
-    const rows = guideRow ? [186] : result ? [205,143] : this.rows;
+    const rows = this.sc.inRally ? [246, 306] : guideRow ? [186] : result ? [205,143] : this.rows;   // 길 지휘 고르기 판(114~212)이 떠 있으면 그 아래로
     const at = !result && this.blocked() ? null : midPlace({ rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
     if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);

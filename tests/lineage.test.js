@@ -60,10 +60,12 @@ test('난이도별 보스의 두 동작과 두 필살기가 유효한 프레임�
       const inst=new DotInstance(read(skin+'.dot'));
       const normals=[],skills=[];
       for(const turn of [0,1]){
-        normals.push(trajectory(inst,attackClip(inst,strikeFor(actor,turn),!!turn)));
+        const way=c=>c.startsWith('bm_')?c:trajectory(inst,c);   // 직접 그린 장은 코드가 기울이지 않으니 장 이름으로 견줌
+        normals.push(way(attackClip(inst,strikeFor(actor,turn),!!turn)));
         const clip=bossCast(inst,id,turn);
-        assert.equal(inst.anims[clip].frames.length,25);
-        skills.push(trajectory(inst,clip));
+        // 멧돼지(2026-12-25)는 필살기도 직접 그린 장을 씀. 나머지는 걷기·공격 장을 이어 만든 25장
+        if(clip.startsWith('bm_'))assert.ok(inst.anims[clip].frames.length>=15 && inst.anims[clip].events.some(e=>e[1]==='hit'),skin+clip); else assert.equal(inst.anims[clip].frames.length,25);
+        skills.push(way(clip));
       }
       assert.notEqual(normals[0],normals[1],skin);
       assert.notEqual(skills[0],skills[1],skin);
@@ -79,6 +81,7 @@ test('난이도별 보스의 두 동작과 두 필살기가 유효한 프레임�
       assert.ok(marked(chooseCast(actor,[live[4]],turn,role,'기본기'),live[4]));
       names.add(w.name);
     }
+    // 기술 셋이 돌고 셋째는 제 바탕 기술, 멧돼지는 그 뒤에 넷째(가시덩굴 감옥)가 하나 더
     assert.equal(chooseCast(actor,live,2,role,'기본기').name,'기본기');
   }
   assert.equal(names.size,28);
@@ -106,7 +109,7 @@ test('실전 강타의 예고, 방어, 피해 대상은 전 스테이지에서 �
   }
 });
 
-test('보스 필살기는 예고와 타격을 모두 표시하고 28가지 타격 궤적이 서로 다르다',async()=>{
+test('보스 필살기는 예고와 타격을 모두 표시하고 29가지 타격 궤적이 서로 다르다',async()=>{
   const {catastrophe}=await import('../src/scenes/lineageFX.js');
   const drawings=new Set();
   for(const kit of Object.values(bossArts))for(const [name,,fx] of kit.slice(3)){
@@ -124,5 +127,5 @@ test('보스 필살기는 예고와 타격을 모두 표시하고 28가지 타�
     assert.ok(!drawings.has(result),name);
     drawings.add(result);
   }
-  assert.equal(drawings.size,28);
+  assert.equal(drawings.size,29);
 });

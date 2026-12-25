@@ -160,7 +160,7 @@ export function catastrophe(g,kind,x,y,p,r,c) {
     // The ring is shared, but the edges hint at the direction of impact.
     if(['hail','feather','meteor','crown','nova'].includes(kind)){
       for(let j=-1;j<=1;j++)spike(j*d*.8,-r*(.92+.2*cos(j+p*7)),1.57,r*.36,5);
-    }else if(['quake','pit','strata','ice','eruption','ranks','cage','vine','briar'].includes(kind)){
+    }else if(['quake','pit','strata','ice','eruption','ranks','cage','vine','briar','thorn'].includes(kind)){
       for(let j=-1;j<=1;j++)spike(j*d*.8,r*.42,-1.57,h*(j?.91:1.25),r*.08);
     }else if(['moon','mirror','rift','cross'].includes(kind)){
       for(let v of [-1,1])stroke(d*v*.85,r*.15,-d*v*.85,r*.6,2);
@@ -181,6 +181,12 @@ export function catastrophe(g,kind,x,y,p,r,c) {
         const b=sin(8*t+i)*r*.19;
         stroke(X,r*.32,X+b,Y,6);spike(X+b,Y,-1.36,h*.37,r*.095,warm);
         spike(X+b,Y+h*.27,kind==='vine'?.4:2.96,r*.28,r*.075);
+      }break;
+    case 'thorn':   // 둘레에서 가시덩굴이 안으로 휘어 듦
+      for(let i=0;i<7;i++){
+        const u=PI*(i+.5)/7+PI, X=cos(u)*r*.95, Y=r*.4+sin(u)*r*.22, bend=-X*.42*q;
+        stroke(X,Y,X+bend*.4,Y-h*.6,5);stroke(X+bend*.4,Y-h*.6,X+bend,Y-h*1.05,4);
+        spike(X+bend,Y-h*1.05,X>0?PI*.86:PI*.14,r*.3,r*.08,warm);
       }break;
     case 'tusk':case 'fang':
       for(const dir of [-1,1]){

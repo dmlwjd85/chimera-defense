@@ -8,7 +8,9 @@ import { resourceZone, resourceText } from './resourceUi.js';
 import { slimePaths, slimeRoles, originalSlime } from '../logic/slime.js';
 import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
-import { bossCast } from './animalMotion.js';
+import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
+import { queueBoarFx, boarWind, boarHit, boarHit2, boarCast, boarRunDust } from './boarFx.js';   // 멧돼지 보스 기술마다 다른 이펙트(2026-12-25)
+import { bossMoveBook } from '../logic/bossMoves.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
@@ -223,7 +225,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
     // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
     for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
-    queueBossFx(this);
+    queueBossFx(this); queueBoarFx(this);
   }
 
   create(d) {
@@ -1036,6 +1038,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.warnUi=this.warnTargets=this.warnMeter=this.warnText=null;
   }
 
+  /** 예고 필살기마다 쓰는 동작(config.gauntlet.bossMoves[보스].casts) */
+  castClip(id, fx) { return bossMoveBook(this.D, id)?.casts?.[fx ?? 'lane'] ?? 'quake'; }
   followWarning() {
     if (!this.warnUi) return;
     const s=this.state,w=s.bossWarn;
@@ -1046,11 +1050,16 @@ export default class GauntletScene extends Phaser.Scene {
     const now=perfectWindow(s);
     const g=this.warnMeter.clear();
     const vBoss=this.eViews.get(w.eid),id=vBoss?.eRef?.id;
-    if(w.fx && left<.48 && vBoss?.rig?.inst?.set && !vBoss.hitQ?.length){
-      const inst=vBoss.rig.inst,slot=Number(bossArts[id]?.[4]?.[2]===w.fx);
-      const key=bossCast(inst,id,slot);
-      if(inst.motion!==key)inst.play(key);
-      if(inst.cur)inst.cur.t=Math.max(0,.48-left);
+    const big=vBoss?.rig?.inst, drawn=drawnBoss(big);
+    if((w.fx || drawn) && big?.set && !vBoss.hitQ?.length){
+      const key=bossCast(big,id,drawn?this.castClip(id,w.fx):Number(bossArts[id]?.[4]?.[2]===w.fx)), beat=castBeat(big,key);
+      if(left<beat){
+        if(big.motion!==key){big.play(key);if(drawn){
+          boarWind(this,key.slice(3),vBoss,vBoss.facing||-1);
+          if(key==='bm_charge'){const xs=this.warnTargets.map(({uid})=>s.field.find(x=>x.uid===uid)).filter(u=>u && !u.down && marked(w,u)).map(u=>this.uViews.get(u.uid)?.c?.x).filter(Number.isFinite);const d=vBoss.facing||-1;vBoss.rush=d*Math.max(70,Math.min(330,Math.max(0,...xs.map(x=>(x-vBoss.c.x)*d))-96));}   // 그 줄 끝 친구까지 실제로 내달림
+        }}
+        if(big.cur)big.cur.t=Math.max(0,beat-left);
+      }
     }
     let available=0;
     for (const {uid,ring,marks,col} of this.warnTargets){
@@ -1515,6 +1524,8 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 앞으로 튀어나옴(lunge)·맞고 밀림(kick)·클로즈업(cu)을 시간으로 계산(트윈이 꼬여 멈춰 있지 않게). */
   /** 패싸움 무리 자리: 힘겨루기 묶음을 가운데에 다닥다닥 붙여 세우고 천천히 출렁이게. 거드는 적은 뒤쪽 위아래로 붙음. */
+  /** 직접 그린 큰 보스(멧돼지) 앞에 설 때 더 떨어지는 px: 주둥이·엄니가 발 가운데에서 110px 넘게 나와 있어, 예전 거리면 친구가 몸속에 묻힘 */
+  bulk(eid) { return drawnBoss(this.eViews.get(eid)?.rig?.inst) ? 70 : 0; }
   scrumLayout() {
     const s = this.state, out = { u: new Map(), e: new Map() };
     const groups = [...(s.clashes ?? [])].sort((a, b) => a.uid - b.uid), t = this.time.now / 1000;
@@ -1540,9 +1551,9 @@ export default class GauntletScene extends Phaser.Scene {
     const stack = new Map(); const spread = (key, p) => { const n = stack.get(key) ?? 0; stack.set(key, n + 1); return n ? { ...p, y: Math.max(LANE_B.min, Math.min(LANE_B.max, p.y + (n % 2 ? SP : -SP) * Math.ceil(n / 2))), x: p.x - 18 * n } : p; };
     for (const u of s.field) {
       if (u.down || baseU.has(u.uid)) continue;
-      if ((u.deepT ?? 0) > s.time && u.deepEid != null) { const e = s.enemies.find((x) => x.eid === u.deepEid && x.hp > 0); if (e) { out.u.set(u.uid, at(anchorE(e), -56, -10)); continue; } }
-      if (u.advance && styleOf(u) === 'bruiser') { const t0 = nearOf(s.enemies.filter((e) => e.hp > 0 && e.style !== 'bruiser'), u.seat ?? 1); if (t0) out.u.set(u.uid, spread('e' + t0.eid, at(anchorE(t0), -64, 8))); }
-      else if (u.pinnedBy != null) { const e = s.enemies.find((x) => x.eid === u.pinnedBy && x.hp > 0); if (e) out.u.set(u.uid, at(anchorE(e), -58, 34)); }
+      if ((u.deepT ?? 0) > s.time && u.deepEid != null) { const e = s.enemies.find((x) => x.eid === u.deepEid && x.hp > 0); if (e) { out.u.set(u.uid, at(anchorE(e), -56 - this.bulk(e.eid), -10)); continue; } }
+      if (u.advance && styleOf(u) === 'bruiser') { const t0 = nearOf(s.enemies.filter((e) => e.hp > 0 && e.style !== 'bruiser'), u.seat ?? 1); if (t0) out.u.set(u.uid, spread('e' + t0.eid, at(anchorE(t0), -64 - this.bulk(t0.eid), 8))); }
+      else if (u.pinnedBy != null) { const e = s.enemies.find((x) => x.eid === u.pinnedBy && x.hp > 0); if (e) out.u.set(u.uid, at(anchorE(e), -58 - this.bulk(e.eid), 34)); }
     }
     for (const e of s.enemies) {
       if (e.hp <= 0 || baseE.has(e.eid)) continue;
@@ -1579,7 +1590,7 @@ export default class GauntletScene extends Phaser.Scene {
     for (const e of s.enemies) {
       if (e.hp <= 0 || e.seat == null) continue;
       const p = scrum.e.get(e.eid) ?? fightHome('e', e), v = this.eViews.get(e.eid);
-      items.push({ side: 'e', id: e.eid, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y, s: p.s, w: wOf(v, e.boss ? 100 : 60) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
+      items.push({ side: 'e', id: e.eid, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y, s: p.s, w: (this.bulk(e.eid) ? 200 : wOf(v, e.boss ? 100 : 60)) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
     }
     followBreakthrough(items,'u');
     followBreakthrough(items,'e');
@@ -1617,8 +1628,8 @@ export default class GauntletScene extends Phaser.Scene {
     for (const c of s.clashes ?? []) {
       const a = items.find((q) => q.side === 'u' && q.id === c.uid), b = items.find((q) => q.side === 'e' && q.id === c.eid);
       if (!a || !b) continue;
-      const gap = Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + c.push * CLASH_PUSH_PX;
-      a.x = mid - gap / 2; b.x = mid + gap / 2; b.y = a.y;
+      const big = this.bulk(c.eid), gap = big ? 172 : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + c.push * CLASH_PUSH_PX;
+      a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y;
     }
     const crowdScale = 1 - Math.min(.12, Math.max(0, items.length - 8) * .024);
     for (const q of items) (q.side === 'u' ? scrum.u : scrum.e).set(q.id, { x: lineX(q.x, this.lineShift ?? 0), y: q.y, s: scaleAtY(q.y) * crowdScale });
@@ -1672,6 +1683,11 @@ export default class GauntletScene extends Phaser.Scene {
       v.arcHeight = pose.lift;
       v.drive.pose = pose;
       if (pose.done) v.drive = null;
+    }
+    if (v.rush) {   // 돌진 필살기: 그림의 달리는 장에 맞춰 나갔다가 돌아옴
+      const r = v.rig?.inst, c = r?.cur;
+      if (r?.motion !== 'bm_charge' || !c) v.rush = 0;
+      else { const b = castBeat(r, 'bm_charge'), k = c.t < b ? Math.max(0, (c.t - 0.16) / (b - 0.16)) ** 1.6 : 1 - smooth(Math.min(1, Math.max(0, (c.t - b - 0.16) / Math.max(0.1, c.dur - b - 0.16)))); ox += v.rush * k; if (k > 0.1 && c.t < b && this.time.now - (v.rushDust ?? 0) > 70) { v.rushDust = this.time.now; boarRunDust(this, v, Math.sign(v.rush)); } }
     }
     if (v.lunge) {
       v.lunge.t+=dt;
@@ -1896,7 +1912,7 @@ export default class GauntletScene extends Phaser.Scene {
           v._gen = true;
         }
         const peek = this.labelOpen('u' + u.uid);
-        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.drive || v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0));
+        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.drive || v.z > 1.01 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0) + ((v.frontUntil ?? 0) > this.time.now ? 60 : 0));
         this.applyLabel(v, peek);
       }
       if (!v._gen) { v.vx = v.vy = 0; v.bx = v.c.x; v.by = v.c.y; } v._gen = false; v.onBench = !!at.bench;   // 다른 움직임(뛰어들기·끌기·걸어 돌아감) 뒤에는 그 자리에서 이어 달림
@@ -2067,14 +2083,14 @@ export default class GauntletScene extends Phaser.Scene {
         if (e.stunLeft > 0 && !v.dive && r.flashLeft > 0) r.flashLeft = Math.max(0, r.flashLeft - dt);   // 기절로 멈춰 있어도 흰 번쩍은 끝나게
         footwork(v, v.holder, 34, this.freezeDt(v, this.realDt || 0), s.phase === 'fight' && !v.dive && !v.dying && !e.flying && !(e.stunLeft > 0));
         applyStroke(v,v.holder,this.freezeDt(v,this.realDt || 0),s.phase==='fight' && !v.dying && !(e.stunLeft>0));
-        if (s.bossWarn?.eid===e.eid && !v.dying) {
+        if (s.bossWarn?.eid===e.eid && !v.dying && !drawnBoss(r)) {
           const p=Phaser.Math.Clamp(1-(s.bossWarn.at-s.time)/gcfg(this.D).bossSkill.warn,0,1);
           const lean=Math.sin(Math.PI*p)*p;
           v.holder.angle-=v.facing*lean*16;
           v.holder.x-=v.facing*lean*17;
           v.holder.y+=lean*12;
         }
-        v.rig.view.update(e.stunLeft > 0 && e.hp > 0 && !v.dying && !v.dive ? 0 : this.freezeDt(v, dt * this.finaleK()));   // 기절한 채 쓰러지면 쓰러짐 그림은 움직여야 함
+        v.rig.view.update(e.stunLeft > 0 && e.hp > 0 && !v.dying && !v.dive && !(r.motion === 'bm_stagger' && !r.finished) ? 0 : this.freezeDt(v, dt * this.finaleK()));   // 기절한 채 쓰러지면 쓰러짐 그림은 움직여야 함
       }
       v.lastHp = e.hp;
       if (e.hp <= 0 && !v.dying && !((v.holdDeath ?? 0) > this.time.now)) this.enemyDeath(v, e);
@@ -2371,6 +2387,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   onEvent(ev, presented = false) {
     if (!presented && this.state.phase === 'fight') this.teamPlay.event(ev);
+    if (ev.type?.startsWith('raid')) this.boarRaid(ev);
     if (ev.type?.startsWith('raid') && this.raidFx) return this.raidFx.onEvent(ev);
     const s = this.state;
     switch (ev.type) {
@@ -2489,17 +2506,20 @@ export default class GauntletScene extends Phaser.Scene {
           if (bv && e) {
             const slot=Number(bossArts[e.id]?.[4]?.[2]===ev.fx);
             const slam=strikeFor(e,ev.fx?slot:1);
-            if(ev.fx && bv.rig?.inst?.set && !bv.hitQ?.length) {
+            const drawn=drawnBoss(bv.rig?.inst);
+            if((ev.fx || drawn) && bv.rig?.inst?.set && (drawn || !bv.hitQ?.length)) {
               const inst=bv.rig.inst;
               inst.timeScale=1;
-              inst.play(bossCast(inst,e.id,slot));
-              inst.cur.t=.48;
+              const key=bossCast(inst,e.id,drawn?this.castClip(e.id,ev.fx):slot);
+              inst.play(key);
+              inst.cur.t=castBeat(inst,key);
+              if(drawn){const at=(ev.hits??[]).map(h=>this.uViews.get(h.uid)).filter(Boolean);boarCast(this,ev.fx??'lane',bv,at.map(v=>({x:v.c.x,y:v.c.y,d:v.c.depth})),bv.facing||-1);for(const v of at)v.kick={t:0,dur:.42,px:(bv.facing||-1)*30,hop:ev.fx==='thorn'||ev.fx==='quake'?64:40};}
             } else if(!bv.hitQ?.length)this.playAny(bv,['skill','attack']);
-            if(ev.fx)for(const target of tg)this.motionFX.add('catastrophe',690,{x:target.x,y:target.y-8,fx:ev.fx,r:84,ink:slam.ink});
-            releaseStroke(bv,beginStroke(bv,slam,bv.facing || -1,0,this.speed));
-            for(const target of tg)this.motionFX.add('contact',435,{x:target.x,y:target.y-10,dir:bv.facing||-1,s:slam,heavy:true});
+            if(ev.fx && !drawn)for(const target of tg)this.motionFX.add('catastrophe',690,{x:target.x,y:target.y-8,fx:ev.fx,r:84,ink:slam.ink});
+            if(!drawn)releaseStroke(bv,beginStroke(bv,slam,bv.facing || -1,0,this.speed));
+            if(!drawn)for(const target of tg)this.motionFX.add('contact',435,{x:target.x,y:target.y-10,dir:bv.facing||-1,s:slam,heavy:true});
           }
-          const own = ev.fx || e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
+          const own = ev.fx || drawnBoss(bv?.rig?.inst) || e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
           this.cameras.main.shake(own ? 300 : 380, own ? 0.014 : 0.02); if (!own) this.cameras.main.flash(140, 255, 80, 60); sfx('slam');
           for (const h of ev.hits ?? []) { const v = this.uViews.get(h.uid); if (v) { if (!own) this.fx.impact(v.c.x, v.c.y - 10, 0xff3b3b, 1.6); if (h.shield) this.floatAt(v.c.x, v.c.y - 132, h.perfect?'기절 무효!':'🧿', h.perfect?'#ffe575':'#8fd3ff', 22); } } }
         this.fx.banner?.(`💥 ${ev.name}!`, '#ff6b5a', ''); break;
@@ -3092,10 +3112,11 @@ export default class GauntletScene extends Phaser.Scene {
   /** 맞으면 피격 동작(2026-11-27 "공격 받으면 피격 모션 추가"): 기술·막기·쓰러짐 중이거나 공격을 막 휘두르는 중(앞 55%)이면 번쩍임만 */
   hitReact(v, heavy = false) {
     const r = v?.rig?.inst; if (!r || v.dive) return;
-    r.hitFlash(heavy ? 0.07 : 0.045);   // 2026-11-27 "피격시 하얘지는 효과 짧게"
+    r.hitFlash(drawnBoss(r) ? 0.022 : heavy ? 0.07 : 0.045);   // 2026-11-27 "피격시 하얘지는 효과 짧게"
     if (v.drive && !v.drive.contact) return;
     const now = this.time.now; if (now - (v.hitAt ?? -999) < 260) return;
     const m = r.motion, cur = r.cur;
+    if (drawnBoss(r) && (!heavy || (m.startsWith('bm_') && !r.finished))) return;   // 덩치 큰 보스: 기술은 맞아도 끝까지 밀어붙이고, 웬만한 매에는 안 움찔
     if (['skill', 'ult', 'block', 'sweep', 'grab', 'fall', 'leap', 'down', 'victory'].includes(m) && !r.finished) return;
     if (ATTACK_MOTIONS.includes(m) && !r.finished && cur && cur.t / Math.max(0.01, cur.dur) < 0.55 && !heavy) return;
     // 세게 맞으면 가끔 넘어졌다 일어남(쓰러짐 장 'fall': 넘어짐 → 잠깐 누움 → 일어남)
@@ -3411,7 +3432,7 @@ export default class GauntletScene extends Phaser.Scene {
       : !ev.big && (ev.style === 'skirm' || farMelee));
     if (skirmDash) {
       v.wind = null;
-      const dx = (tv.bx ?? tv.c.x) - (tv.c.x < v.c.x ? -76 : 76) - (v.bx ?? v.c.x);
+      const dx = (tv.bx ?? tv.c.x) - (tv.c.x < v.c.x ? -1 : 1) * (76 + this.bulk(ev.eid)) - (v.bx ?? v.c.x);
       const dy = (tv.by ?? tv.c.y) + 5 - (v.by ?? v.c.y);
       if (!dashBusy(v.dash)) v.dash = pursuit(dashPlan(dx, dy, this.dashWay('u', u, v, tv)),tv,v);   // 탱커 줄 뒤의 적: 빙 돌아 뛰거나(점프하는 종은) 뛰어넘음
     }
@@ -3566,6 +3587,27 @@ export default class GauntletScene extends Phaser.Scene {
     } else this.syncHit(v, impact, hitDelay);
   }
 
+  /** 직접 그린 보스(멧돼지)의 레이드 기술 동작: 막대 시전 = 땅 긁기 → 엄니 쐐기, 돌진 = 앞줄까지 내달려 들이받고 돌아옴, 끊기면 휘청 */
+  boarRaid(ev) {
+    const v = this.eViews.get(ev.eid), r = v?.rig?.inst; if (!r || !drawnBoss(r) || v.dying || this.state.phase !== 'fight' || (v.eRef && v.eRef.hp <= 0)) return;
+    const dir = v.facing || -1, front = () => this.state.field.filter((u) => u.seat != null && u.seat < 3 && !u.down && !u.resting).map((u) => this.uViews.get(u.uid)).filter((x) => x?.c?.scene);
+    const at = (x) => ({ x: x.c.x, y: x.c.y, d: x.c.depth });
+    if (ev.type === 'raidCast') { r.timeScale = 1; r.play('bm_scrape', { loop: true }); v.fillUntil = this.time.now + ev.len * 1000 / Math.max(0.5, this.speed); boarWind(this, 'charge', v, dir, this.rigRate()); }
+    else if (ev.type === 'raidInterrupt') { v.fillUntil = 0; r.timeScale = 1; r.play('bm_stagger'); }
+    else if (ev.type === 'raidPhase') { r.timeScale = 1; r.play('bm_roar'); v.fillUntil = this.time.now + 1300; boarCast(this, 'thorn', v, [], dir); }
+    else if (ev.type === 'raidArmor') { if (!v.hitQ?.length) { r.timeScale = 1; r.play('bm_stomp'); boarHit(this, 'stomp', v, null, [], dir); } }
+    else if (ev.type === 'raidCastDone') { v.fillUntil = 0; const t = this.uViews.get(ev.uid); r.timeScale = 1; r.play('bm_gore'); r.cur.t = castBeat(r, 'bm_gore') - 0.02; if (t?.c?.scene) { boarCast(this, 'tusk', v, [at(t)], dir); t.kick = { t: 0, dur: 0.5, px: dir * 40, hop: 90 }; this.hitReact(t, true); } }
+    else if (ev.type === 'raidCharge') {
+      const line = front(), x = line.length ? Math.max(...line.map((q) => q.c.x)) + 118 : v.c.x + dir * 160, y = line.length ? line.reduce((n, q) => n + q.c.y, 0) / line.length : v.c.y; let next = 0;
+      v.bmNext = null; v.hitQ = [];
+      if (ev.seq != null) this.clar?.holds.set(ev.seq, { rows: [], opts: null, until: this.time.now + 2600, auto: true });   // 숫자는 들이받는 순간에(아래 release)
+      this.startDive(v, [{ d: 0.34, to: 'stay', enter: () => { r.timeScale = 1.4; r.play('bm_charge'); boarWind(this, 'charge', v, dir, 1.4); } },
+        { d: 0.36, to: [Math.min(v.c.x, x), y], enter: () => { r.timeScale = 1.2; r.play('run', { loop: true }); next = this.time.addEvent({ delay: 90, repeat: 5, callback: () => v.c?.scene && boarRunDust(this, v, dir) }); } },
+        { d: 0.62, to: 'stay', enter: () => { next?.remove?.(); r.timeScale = 1; r.play('bm_charge'); r.cur.t = castBeat(r, 'bm_charge') - 0.03; const hit = front(); boarCast(this, 'lane', v, hit.map(at), dir); for (const q of hit) { q.kick = { t: 0, dur: 0.42, px: dir * (ev.held ? 18 : 48), hop: ev.held ? 12 : 46 }; this.hitReact(q, true); } this.clar?.release(ev.seq); } },
+        { d: 0.6, to: 'home', enter: () => { r.timeScale = 1.3; r.play('move', { loop: true }); } }]);
+    }
+  }
+
   enemyAct(ev) {
     if (ev.style === 'support' && ev.melee && !ev.clash) ev = { ...ev, melee: false };   // 적 응원꾼도 제자리에서
     const v = this.eViews.get(ev.eid), t = this.uViews.get(ev.uid);
@@ -3573,7 +3615,9 @@ export default class GauntletScene extends Phaser.Scene {
     const turn=v.attackTurn ?? 0;
     v.attackTurn=turn+1;
     ev={...ev,strike:strikeFor(v.eRef ?? {},turn,ev)};
-    const clip=attackClip(v.rig?.inst,ev.strike,turn%2);
+    const drawn=!!ev.boss && drawnBoss(v.rig?.inst);
+    if(drawn)ev.strike={...stillStroke(ev.strike),clip:ev.bm?'bm_'+ev.bm:null,label:ev.bmName ?? ev.strike.label};
+    const clip=attackClip(v.rig?.inst,ev.strike,turn%2), bm=drawn?clip.slice(3):null;
     this.motionFX.launch(v, t, ev);
     const diving = !!v.dive, arrive = diving ? Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) : 0;
     const eFar = !!t && !!ev.melee && !ev.boss && ev.style !== 'skirm' && (v.c.x - t.c.x) - 84 > 70;   // 멀리 있으면 누구든 달려가서 침(순간이동 없음)
@@ -3601,12 +3645,19 @@ export default class GauntletScene extends Phaser.Scene {
     else if (eDash && v.rig) { if (v.rig.inst.anims.move) { v.rig.inst.play('move', { loop: true }); v.rig.inst.timeScale = 2; } this.time.delayedCall(Math.max(40, dashArr - 40), () => { if (v.rig) { v.rig.inst.timeScale = 1; v.rig.inst.play(clip); } }); }
     else v.rig?.inst.play(clip);
     const tx = t ? t.c.x : v.c.x - 200;
+    if(drawn){
+      const inst=v.rig.inst, face=toward(v.c.x,tx,-1);
+      if(v.bmHook!==inst){v.bmHook=inst;inst.on('hit2',()=>v.bmNext?.());}
+      v.bmNext=()=>{v.bmNext=null;if(v.c.scene)boarHit2(this,bm,v,ev.dodged||ev.dmg===0?null:t,face);};
+      boarWind(this,bm,v,face,this.rigRate());
+      if(ev.bmName)this.say(v.c.x,v.c.y-178,ev.bmName,ev.splash?0xff9a5a:0xf4e6be,{size:ev.splash?21:18,hold:620,force:!!ev.splash});
+    }
     if (t && !diving) { v.turned = t.c.x > v.c.x + 24; v.turnedUntil = this.time.now + 700; }   // 적도 등 뒤(오른쪽)를 칠 때만 잠깐 돌아섬
     if (diving) { /* 뛰어드는 중 */ }
     else if (eDash) { /* dashPlan 위에서 잡음 */ }
     else {
       const dir=toward(v.c.x,tx,-1);
-      const reach = dir*(ev.clash ? 18 : ev.melee ? Math.min(ev.boss ? 110 : 70, Math.max(20, Math.abs(v.c.x - tx) - 84)) : ev.style === 'support' ? 14 : 24);
+      const reach = dir*(ev.clash ? 18 : ev.melee ? Math.min(ev.boss ? 110 : 70, Math.max(drawn ? 0 : 20, Math.abs(v.c.x - tx) - (drawn ? 168 : 84))) : ev.style === 'support' ? 14 : 24);
       if (ev.boss && !ev.clash) v.wind = { t: 0, dur: this.windDur((v.rig ? this.clipHitMs(v.rig.inst) : null) ?? (ev.melee ? 140 : 120)), back: 18, reach: Math.abs(reach), dir };   // 보스: 움츠렸다 내리침(손맛 2단계)
       else { const cm = v.rig ? this.clipHitMs(v.rig.inst) : null; v.lunge = { t: 0, dur: cm != null ? Math.min(0.7, Math.max(0.2, (2 * cm / 1000) * this.rigRate())) : ev.clash ? 0.24 : ev.melee ? 0.36 : 0.22, reach }; }   // 가장 멀리 나간 순간 = 그림의 타격 장
     }
@@ -3619,6 +3670,7 @@ export default class GauntletScene extends Phaser.Scene {
     const impact = () => {
       releaseStroke(v,stroke);
       this.clar?.release(ev.seq);
+      if(drawn)boarHit(this,bm,v,ev.dodged?null:t,(ev.splash??[]).map(h=>this.uViews.get(h.uid)).filter(x=>x?.c?.scene),toward(v.c.x,tx,-1));
       if (!t) return;
       if (ev.dodged) { t.kick = { t: 0, dur: .36, px: -46, hop:41 }; this.floatAt(t.c.x, t.c.y - 96, '💨 회피!', '#9cff6b', 22); sfx('dodge'); return; }
       if(ev.dmg===0 || ev.pulled){
@@ -3636,9 +3688,12 @@ export default class GauntletScene extends Phaser.Scene {
         this.motionFX.add('blockPulse',370,{b:t,ink:0x83faff});
         sfx('shield');
       }
-      this.motionFX.connect(v, t, ev, ev.boss);
-      this.fx.hit(t.c.x, t.c.y - 10, ev.boss ? 'red' : 'white', ev.boss);
-      t.kick = { t: 0, dur: ev.boss ? .31 : .23, hop:ev.boss?24:ev.strike.hop, px: (v.c.x >= t.c.x ? -1 : 1) * (ev.boss?38:ev.strike.knock) };
+      if(!drawn)this.motionFX.connect(v, t, ev, ev.boss);
+      this.fx.hit(t.c.x, t.c.y - 10, ev.boss ? 'red' : 'white', ev.boss && !drawn);
+      if(drawn)t.frontUntil=this.time.now+700;   // 머리에 가리지 않게 맞는 친구를 잠깐 앞에
+      t.kick = { t: 0, dur: ev.boss ? .31 : .23, hop:bm==='gore'?78:bm==='stomp'?40:bm==='toss'?6:ev.boss?24:ev.strike.hop, px: (v.c.x >= t.c.x ? -1 : 1) * (bm==='toss'?4:bm==='sweep'?56:ev.boss?38:ev.strike.knock) };
+      if(bm==='gore')t.kick.dur=.46;
+      if(bm==='toss')Object.assign(t.kick,{dur:.56/this.rigRate(),px:22*Math.sign(v.c.x-t.c.x || 1),hop:58});   // 물린 채 들려 올라갔다가 내던져짐(boarHit2)
       this.hitReact(t, ev.boss);
       if (ev.back) this.backstabFx(t, v.c.x > t.c.x);
       else if (ev.eff && (ev.boss || ev.dmg >= 0.12 * (this.state.field.find((x) => x.uid === ev.uid)?.maxHp ?? 1e9))) this.react(t, ev.eff === 'strong' ? 'bad' : 'good', 'u', ev.eff === 'strong' ? '▼ 약점! 💦' : '▲ 버팀');
@@ -4139,6 +4194,17 @@ export default class GauntletScene extends Phaser.Scene {
   /** 마지막 적: 빙글빙글 돌며 하늘로 날아가 별이 되어 반짝(마무리 느린 화면에서) */
   starOut(v) {
     if (!v?.c?.scene || v.starOut) return;
+    const boar = v.rig?.inst;
+    if (drawnBoss(boar)) {   // 덩치 큰 보스는 먼저 쿵 쓰러진 다음에 날아감
+      if (v.felled === 1) return;
+      if (!v.felled) {
+        v.felled = 1; v.dying = true; this.tweens.killTweensOf(v.c); v.c.setAngle(0);
+        boar.play('down'); boar.timeScale = 1 / Math.max(0.2, this.finaleK()); const d = -(v.facing || -1);
+        this.time.delayedCall(430, () => { if (!v.c?.scene) return; for (const [i, dx] of [-70, 0, 70].entries()) boarRunDust(this, { c: { x: v.c.x + dx, y: v.c.y } }, i % 2 ? d : -d); this.cameras.main.shake(260, 0.014); sfx('slam'); vibe(40); });
+        this.time.delayedCall(980, () => { v.felled = 2; this.starOut(v); });
+        return;
+      }
+    }
     v.starOut = true; v.dying = true;
     this.tweens.killTweensOf(v.c);
     const x0 = v.c.x, y0 = v.c.y, k = this.finaleK(), sc = v.c.scaleX, sy = v.c.scaleY;

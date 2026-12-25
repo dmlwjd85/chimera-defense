@@ -197,7 +197,7 @@ function move(s,x,i,urgent=false,pursue=false) {
     const enemies=x.uid!=null?s.enemies:s.field;
     if(enemies.some(y=>y.hp>0&&!y.down&&!y.resting&&post(s,y)?.to===p.at))return false;
   }
-  const fly=canSoar(f.ground,x);
+  const fly=canSoar(f.ground,x,s.encTime);
   const quick=x.uid!=null && (f.perks.boots||f.perks.pack&&f.join);
   return beginTrip(s,x,i,(fly?315:238)*(quick?1.35:1)*laneFactor(s,x));
 }

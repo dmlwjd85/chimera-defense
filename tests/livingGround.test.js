@@ -69,6 +69,19 @@ test('습지에서 두 다리로 우회하고 비행은 직행, 좁은 굴과 �
   assert.equal(first,'bird');
   assert.equal(post(s,dog).at,2);
 });
+test('분출과 돌풍 예고 직전엔 직행하고, 예고부터 새 비행은 통로로 돌린다',()=>{
+  for(const stage of ['stage-6','stage-7']){
+    const s=scene(stage,3.4),bird=s.field[2];
+    put(s,bird,1,610);
+    assert.ok(route(s,bird,2)[0].air);
+    s.encTime=3.5;
+    assert.ok(route(s,bird,2).every(leg=>leg.token&&!leg.air));
+    assert.ok(beginTrip(s,bird,2,238));
+    walk(s,[bird]);
+    assert.ok(!post(s,bird).bridge?.air);
+    assert.ok(canSoar(groundAt(stage,12),bird,12));
+  }
+});
 test('다리 하나에 지상 한 마리, 다른 동물은 대기하고 명령 취소 후에도 안전하게 내린다',()=>{
   const s=scene('forest-2'),[a,b]=s.field;
   assert.ok(narrow(s.fronts.ground));

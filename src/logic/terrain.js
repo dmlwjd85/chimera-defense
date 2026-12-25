@@ -44,7 +44,9 @@ const SOLID=new Set(['rock','wall','grave','crystal']);
 export const airborne=x=>!!(x?.flying||x?.stats?.flyer||has(x,'eagle')||has(x,'crow'));
 export const canFly=(g,x)=>airborne(x)&&!['gust','fire'].includes(g.effect);
 export const highWall=g=>g.type==='wall'||g.type==='crystal';
-export const canSoar=(g,x)=>canFly(g,x)&&!highWall(g);
+// 열기둥과 돌풍 예고 뒤에는 새 직항을 시작하지 않는다. 이미 이륙했다면 착지를 마친다.
+export const canSoar=(g,x,t=0)=>canFly(g,x)&&!highWall(g)&&
+  !(groundWarning(g,t)&&['fire','gust'].includes(g.future.effect));
 export const narrow=g=>['water','ice','wall','rift','lava','chasm','crystal'].includes(g.type);
 export function groundAt(id,t=0,bf) {
   const [span,type,steps]=STAGES[id]??STAGES['forest-1'];
@@ -138,7 +140,7 @@ export function route(s,x,to) {
   const f=s.fronts,g=f?.ground,p=post(s,x);
   if(!g||!p||to===g.closed||to<0||to>2)return null;
   if(to===p.at)return [];
-  if(canSoar(g,x))return [{to,x:cap(p.x,255,1025),air:true}];
+  if(canSoar(g,x,s.encTime))return [{to,x:cap(p.x,255,1025),air:true}];
   const step=Math.sign(to-p.at);
   let shortest=Infinity,best=null;
   function visit(i,px,cost,legs){
@@ -222,7 +224,7 @@ function travel(s,x,p,d,arrive) {
   let leg=p.bridge??p.legs?.[0];
   if(!leg){haltTrip(s,x);return}
   if(!p.bridge){
-    if(leg.air?!canSoar(g,x):!g.gates[leg.j].includes(leg.x)||!across(g,p.at,p.x,leg.x)||!onRoad(g,leg.to,leg.x)){
+    if(leg.air?!canSoar(g,x,s.encTime):!g.gates[leg.j].includes(leg.x)||!across(g,p.at,p.x,leg.x)||!onRoad(g,leg.to,leg.x)){
       p.legs=route(s,x,p.to);leg=p.legs?.[0];
       if(!leg){haltTrip(s,x);return}
     }

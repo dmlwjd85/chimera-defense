@@ -129,6 +129,7 @@ class Boss:
     def steady(s, Ps, loop):
         """장을 차례로 보며 얼굴을 온 칸 자리에 둠: 한 칸 가까이 움직이기 전에는 앞 장 자리"""
         d = None; o = [dict(p) for p in Ps]
+        if s.face not in s.par: return o      # 목 없는 기사
         for _ in range(2 if loop else 1):
             for p in o: q = s.bones({k: v for k, v in p.items() if k != 'lock'})[s.face].raw; rd = lambda v: np.round(v * Z) / Z; d = rd(q) if d is None else np.where(np.abs(q - d) > .8 / Z, rd(q), d); p['lock'] = d.tolist()
         return o

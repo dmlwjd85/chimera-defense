@@ -340,3 +340,28 @@ def grasp(R, w=170, h=210, n=14, style='mud', pool=('#16261c', '#2c4a30', '#5c8a
             for k in range(11): a = np.pi * (k + .5) / 11; t = [.3, .65, 1][i - 4] if i <= 6 else (i - 9) / 5; x = cx + np.cos(a) * (40 + 30 * t); y = gy - np.sin(a * 2.3 + 1) ** 2 * 44 * t * (1.3 - t) - 4; f.put((np.abs(f.x - x) + np.abs(f.y - y)) < 3.6 * (1.15 - t * .7), pool[2] if k % 2 else pool[1])
         f.cut(f.y > gy + 15); fr.append(f.ink('#0c1410'))
     return fr
+def wavecut(R, w=120, h=170, n=5):
+    """날아가는 검기: 앞이 볼록한 초승달과 뒤로 흩날리는 빛줄기(되풀이)"""
+    g = np.random.default_rng(3); L = [(g.uniform(-.8, .8), g.uniform(0, 1), g.uniform(14, 44)) for _ in range(16)]; fr = []
+    for i in range(n):
+        f = Cv(w, h); cy = h / 2; v = (f.y - cy) / (h * .46); ed = w - 12 - 46 * v * v; th = 25 * np.sqrt(np.maximum(0, 1 - v * v)) ** 1.1 * (1 + .06 * np.sin(v * 9 + i * 2)); d = ed - f.x; on = (np.abs(v) < 1) & (d > 0)
+        for y, t0, ln in L: t = (t0 + i / n) % 1; y1 = cy + y * h * .46; x0 = w - 14 - 46 * y * y - 20 - t * 46; m, _ = f.line((x0, y1), (x0 - ln * (1 - t * .5), y1), 3.2 * (1 - t), .5); f.put(m, R[1] if t > .4 else R[2])
+        for lo, hi, c in ((0, 1.0, R[0]), (0, .82, R[1]), (0, .55, R[2]), (.0, .28, R[3])): f.put(on & (d < th * hi) & (th > 1), c)
+        f.put(on & (d < th * .1) & (th > 4), R[4]); fr.append(f.ink())
+    return fr
+def moonfall(R, w=120, h=120, n=9):
+    """그믐달이 차오르듯 나타났다가 번쩍임: 아래가 날인 초승달"""
+    fr = []; A = [.3, .7, 1, 1, 1, 1, 1.06, 1.1, .9]
+    for i in range(n):
+        f = Cv(w, h); s = A[i]; cx, cy = w / 2, h * .46; r = 44 * s; d = np.hypot(f.x - cx, f.y - cy); d2 = np.hypot(f.x - cx, f.y - cy + 24 * s); k = min(1, .35 + i * .16); m = (d < r) & (d2 > r * (1.02 + .12 * (1 - k))); lt = (f.y - cy) / r
+        if i in (6, 7):
+            for a in np.linspace(.15, np.pi - .15, 9): q, _ = f.line((cx + r * np.cos(a), cy + r * np.sin(a)), (cx + (r + 16) * np.cos(a), cy + (r + 16) * np.sin(a)), 4, .8); f.put(q, R[3])
+        f.put(m, R[1]); f.put(m & (d > r * .80), R[2]); f.put(m & (d > r * .90), R[3]); f.put(m & (d > r * .955) | m & (i in (6, 7)) & (d > r * .8), R[4]); f.put(m & (d2 < r * 1.08), R[0])
+        for a, b, q in ((-14, 30, 3), (10, 34, 4), (24, 24, 2.4)): f.put(m & (np.hypot(f.x - cx - a * s, f.y - cy - b * s) < q * s), R[1]); 
+        fr.append(f.ink())
+    return fr
+def sprites(ims, pad=2):
+    """이미 찍은 도트 그림(RGBA)을 이펙트 장으로"""
+    fr = []; w = max(im.width for im in ims) // ZF + pad; h = max(im.height for im in ims) // ZF + pad
+    for im in ims: f = Cv(w, h); x, y = (w * ZF - im.width) // 2, (h * ZF - im.height) // 2; f.a[y:y + im.height, x:x + im.width] = np.asarray(im); fr.append(f)
+    return fr

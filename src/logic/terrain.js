@@ -65,7 +65,7 @@ export function groundTip(g) {
   if(g.effect==='gust')return '돌풍이 불면 비행도 통로를 이용해요';
   if(g.effect==='fire')return '열기둥이 사격과 비행을 막아요';
   if(g.effect==='mist')return '가까이 가거나 비행으로 정찰해요';
-  if(SOLID.has(g.type))return '빗금은 직선 사격과 치료를 막아요 · 곡사는 통과';
+  if(SOLID.has(g.type))return '길 사이 바위는 직선 사격과 치료를 막아요 · 곡사는 통과';
   if(g.type==='lava')return '용암이 식을 때 건너고 분출 전에 빠져요';
   if(g.type==='brush')return '수풀 통로로 돌아가면 뒷줄을 노릴 수 있어요';
   return '지상은 다리로 · 비행은 직행 · 좁은 다리는 한 번에 한 마리';

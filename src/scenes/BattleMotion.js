@@ -133,9 +133,9 @@ export class BattleMotion {
     });
     if (theme==='grove') {
       // Slanted shafts of sunlight and individual turning leaves.
-      for(let i=0;i<5;i++){
+      for(let i=0;i<4;i++){
         const x=468+i*71+13*sin(t*.67+i), dx=-230+28*sin(t*.43+i);
-        g.fillStyle(0xfff4bc,.05+.033*sin(i+t)).fillTriangle(x,79,x+dx,538,x+dx+50+i*15,538);
+        g.fillStyle(0xfff4bc,.028+.018*sin(i+t)).fillTriangle(x,79,x+dx,538,x+dx+50+i*15,538);
       }
       for(let i=0;i<18;i++){
         const p=(i*.618+t*(.103+i%4*.023))%1;
@@ -146,9 +146,10 @@ export class BattleMotion {
       }
     }
     if (this.wet && theme!=='mist') {
-      for (let i=0;i<28;i++) {
-        const p=(t*1.73+i*.617)%1, x=(i*347+Math.floor(t*1.73+i*.617)*233)%1280;
-        g.lineStyle(1,color,.53*(1-p)).strokeEllipse(x,345+i*91%240,4+27*p,1+7*p,10);
+      // 빗방울 파문: 테두리 원 대신 양옆으로 벌어지는 짧은 물결 두 점(바닥이 어수선해지지 않게)
+      for (let i=0;i<12;i++) {
+        const p=(t*1.2+i*.617)%1, x=(i*347+Math.floor(t*1.2+i*.617)*233)%1280, y=345+i*91%240, r=2+8*p;
+        g.fillStyle(color,.38*(1-p)).fillRect(x-r-2,y,4,1.3).fillRect(x+r-2,y,4,1.3);
       }
       const q=t%5.4;
       if (q<.33) {
@@ -158,7 +159,7 @@ export class BattleMotion {
       }
     }
     if (power > 1) g.fillStyle(color,.032*power).fillRect(0,0,1280,602);
-    if (theme==='rift' || theme==='rupture') {
+    if (power>1 && (theme==='rift' || theme==='rupture')) {      // 우두머리가 거세질 때만
       for (let i=0;i<3;i++) {
         const r=(((t*.27+i/3)%1));
         g.lineStyle(2+i,color,.55*(1-r)).strokeEllipse(this.x,this.y,80+350*r,110+450*r,40);
@@ -167,32 +168,11 @@ export class BattleMotion {
     if (theme==='wisp' || theme==='moon') {
       for (let i=0;i<7;i++) {
         const x=111+i*164+22*sin(t+i*94), y=241+58*sin(t*.7+i);
-        g.fillStyle(color,.14).fillCircle(x,y,13,14).fillStyle(this.dust,.72).fillCircle(x,y,4,8);
+        g.fillStyle(this.dust,.5+.3*sin(t*2+i)).fillRect(x-1.3,y-1.3,2.7,2.7);
       }
     }
-    if (theme==='sand') {
-      for (let i=0;i<19;i++) {
-        const x=(t*455+i*179)%1480-160, y=307+i*13+sin(i*86+t)*15;
-        g.lineStyle(2,color,.25).lineBetween(x,y,x+116,y-9);
-      }
-    }
-    if (theme==='crystal') {
-      for(let i=0;i<12;i++){
-        const x=43+i*109, y=168+sin(i*17+t)*51, r=10+7*sin(t*3+i*27);
-        g.fillStyle(color,.45).fillTriangle(x-r*.46,y,x,y-r,x+r*.46,y);
-        g.fillStyle(this.dust,.35).fillTriangle(x-r*.46,y,x,y+r,x+r*.46,y);
-      }
-    }
-    if (hot || theme==='rift') {
-      for(let i=0;i<4;i++){
-        const x=[105,245,1015,1175][i], h=32+18*power;
-        for(let j=0;j<10;j++){
-          const X=x+j*9,Y=553+14*cos(i+j*.5);
-          g.fillStyle(color,.22+.04*power).fillTriangle(X-10,Y,X+8,Y,X+7*sin(t*4+i),Y-h*(.56+.42*cos(j*59+t*7)));
-        }
-      }
-    }
-    for(let i=0;i<22+power*7;i++){
+    // 바닥 위에 세모로 솟던 불꽃·수정은 뺌: 용암과 수정은 이제 배경 그림 안에 있다
+    for(let i=0;i<14+power*7;i++){
       const p=(i*.611+t*(.15+.046*(i%4)))%1;
       const x=30+(i*197)%1220+17*sin(p*5+i), y=theme==='ice' ? 157+400*p : 544-p*(116+i%7*43);
       g.fillStyle(i%3 ? color : warm,.75*sin(p*PI)).fillRect(x,y,2+i%3,hot ? 7 : 3);

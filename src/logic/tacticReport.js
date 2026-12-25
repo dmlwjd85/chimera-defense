@@ -34,7 +34,7 @@ export function tacticLines(r) {
   const issue=r.denied && r.denied>=r.waits?'cover':r.waits?'queue':r.misses?'boss':null;
   const advice=issue==='cover'?(r.stage==='stage-11'?
     '윗샛굴은 7초, 아랫샛굴은 14초에 열려요. 옆길로 합류해요.':
-    '궁수를 적과 같은 길로 옮기거나 원숭이로 빗금 너머를 노려요.'):
+    '궁수를 적과 같은 길로 옮기거나 원숭이로 바위 너머를 노려요.'):
     issue==='queue'?(r.stage==='stage-13'?'가운데 다리가 이어질 때 두 무리로 나눠 건너요.':'한꺼번에 모이기 전에 빈 다리로 지원을 보내요.'):
     issue==='boss'?'보스가 노리는 길에 방패를 먼저 보내요.':
     r.lost>r.won?'공격이 밀리면 앞줄을 지키고 옆길에서 지원해요.':

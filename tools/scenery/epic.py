@@ -13,6 +13,8 @@ class Epic(Scene):
         s.bg = x; s.L.a[:x.shape[0]] = (np.clip(s.bg, 0, 1) * 255).astype(np.uint8)
     def prop(s, y, o, x0, y0, fog=0., k=.75, tone=None, cast=None, root=None, on=None, brush=True, line=.30):
         """o = RGBA 빛 값, (x0, y0) = 왼쪽 위 칸, y = 앞뒤 순서. fog = 먼 안개에 섞이는 정도. cast = (옆으로, 뒤로, 진하기) 땅에 지는 그림자"""
+        cx, cy = int(x0 + o.shape[1] / 2), int(y)
+        if not s.allow and 0 <= cx < W and 0 <= cy < H and s.arena[cy, cx] > .5: return      # 싸우는 자리에는 물건을 안 놓음(다리·돌등성이만)
         a = o[..., 3]; c = o[..., :3] * (1 - fog) + s.hz * fog; x = film(c, *(tone or s.tone)); x = kuwahara(np.where(a[..., None] > .3, x, cv2.blur(x, (3, 3))), 1) if brush else x; x = fable(crisp(x, a, k), **s.fab); m = a > .46; e = m & ~(cv2.erode(np.pad(m, 1).astype(np.uint8), np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], np.uint8))[1:-1, 1:-1] > 0); x[e] = x[e] * line + np.array([.09, .05, .16], np.float32) * (1 - line) * .8; s.put_.append((y, x, a, int(round(x0)), int(round(y0)), s.cast if cast == 1 else cast, root if root is not None else o.shape[0] - 2, on))
     def tree(s, x, y, S, Lf, pal, k=1., pad=(120, 210), fog=0., cast=1, line=.30, **kw):
         w, h = int(pad[0] * 2 * k), int((pad[1] + 14) * k); o = woods.paint(S, Lf, pal, s.sun, s.sunc, s.amb, w, h, w / 2, h - 12 * k, k, **kw); s.prop(y, o, x - w / 2, y - h + 12 * k, fog, .40, cast=cast, root=int(h - 12 * k), line=line)
@@ -30,7 +32,7 @@ class Epic(Scene):
         g = s.L.a.astype(np.float32) / 255; h0 = s.bg.shape[0]; bgm = np.zeros((H, W), bool); bgm[:h0] = ~s.gm[:h0]; x = g.copy(); x[:h0][bgm[:h0]] = s.bg[bgm[:h0]]; real = bgm.copy(); sh = np.zeros((H, W), np.float32); P_ = sorted(s.put_, key=lambda t: t[0])
         for y, c, a, x0, y0, cast, root, on in P_:
             if cast: sh = np.maximum(sh, s.shadow_on(a, x0, y0, root, cast))
-        for a, x0, y0, root in getattr(s, 'gsh', []): sh = np.maximum(sh, s.shadow_on(a, x0, y0, root, (s.cast[0], s.cast[1], s.cast[2] * .9)))
+        for a, x0, y0, root in getattr(s, 'gsh', []): sh = np.maximum(sh, s.shadow_on(a, x0, y0, root, (s.cast[0], s.cast[1], s.cast[2] * .9)) * (1 - .8 * sm(cv2.GaussianBlur(s.arena, (0, 0), 5), .05, .8)))      # 성문·차원문 그림자는 싸우는 자리에서 옅어짐
         tint = np.array(s.tint, np.float32); q = (sh * s.gm * ~bgm * (1 - s.lit))[..., None]; x = x * (1 - q) + x * tint * q; s.sh = sh; its = [(y, 0, i) for i, (y, *_) in enumerate(P_)] + [(y, 1, i) for i, (y, _) in enumerate(s.items)]; occ = np.zeros((H, W), bool)
         for y, kind, i in sorted(its):
             if kind: s.L.a[:] = (x * 255 + .5).astype(np.uint8); b0 = s.L.a.copy(); s.items[i][1](); d = (b0 != s.L.a).any(-1); x[d] = s.L.a[d].astype(np.float32) / 255; real[d] = False; occ |= d; continue

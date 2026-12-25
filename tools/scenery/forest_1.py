@@ -6,6 +6,7 @@ a, z = vista(seed=5, foc=700, hy=190, cam=62, y1=200, ss=3, L=(-.70, .36, -.26),
 GR = fine(['#143528', '#1c4630', '#275a35', '#3a7238', '#54893b', '#74a343', '#97ba50', '#bcd068'], 2); DT = fine(['#4a3626', '#66492f', '#836240', '#a17f55', '#bd9c6e', '#d8bf90'], 2)
 for a_ in ((60, 214, 190, 52, .34), (905, 214, 200, 56, .34), (0, 470, 170, 110, .28), (960, 480, 180, 120, .28)): s.dark(*a_)
 s.base = v = .36 + .38 * s.pool ** .8 + .13 * s.n1 + .10 * s.n2 + .06 * s.n3 - s.shade - .18 * sm(Y, 452, 540); L.put(s.gm, pick(v, GR)); s.trails((27, 15, 16)); s.dirt(DT, .50, GR); s.grit(900, s.inside, DT, s.pv)
+s.band([fine(['#163a2a', '#1e4a30', '#2a5c36', '#3a703a', '#4f8540', '#689a48'], 2)])
 CR = [(520, 168), (570, 186), (644, 196), (722, 208), (796, 222), (862, 250), (960, 262)]; cd, cu = near_line(CR); cw = (8 + 5 * cu + 7 * s.n2 + 3 * s.n4) * 1.25; cm = s.gm & (cd < cw); L.put(s.gm & (cd < cw + 3.5 + 4 * s.n4), pick(.30 + .25 * s.n3 + .2 * s.pool, DT)); water(s, cm, fine(['#17466a', '#225f8a', '#3a83aa', '#6fb2c8', '#b8e0e4', '#f2fbf6'], 2), 61, s.pool * 2, '#d8efec')
 fr = s.gm & ~dil(s.pm, 2) & ~s.block; near = fr & dil(s.pm | cm, 13, 9); s.strokes(5200, GR, fr); s.tufts(4200, 6, fr * (.12 + .75 * s.edge + .35 * (s.n1 > .25) + .6 * near), GR, (4, 8))
 FLOW = [('#ffffff', '#f6d24a'), ('#ffe27a', '#e08a2a'), ('#9fc8ff', '#f8f0a0'), ('#ffb3c8', '#ffe27a')]
@@ -15,7 +16,7 @@ def flowers(x, y, n, sd):
         if 0 < a < W - 3 and s.far + 4 < b < H - 3: k = s.G.k[int(b)]; h = z.uniform(3, 6) * k; L.blades([[a, b, z.uniform(-1, 1), -h, 0, 1, *hx(GR[4]), *hx(GR[8])]]); i, j = int(a), int(b - h); [L.a.__setitem__((max(0, j + dy), min(W - 1, max(0, i + dx))), hx(c if dy <= 0 else mix(c, '#4a6a8a', .28))) for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))]; L.a[j, i] = hx(e)
 for i in range(60):
     x, y = q.uniform(10, W - 10), s.far + 14 + (H - s.far - 30) * q.uniform(0, 1)
-    if fr[int(y), int(x)] and (np.hypot((x - 480) / 330, (y - 325) / 80) > .8 or i % 5 == 0): flowers(x, y, 4 + i % 7, i)
+    if fr[int(y), int(x)] and s.arena[int(y), int(x)] < .4 and (np.hypot((x - 480) / 330, (y - 325) / 80) > .8 or i % 5 == 0): flowers(x, y, 4 + i % 7, i)
 # ---- 언덕 위의 성(멀리)
 s.solid3(318, 176, fairy_castle(), CASTLE_M, 90, 104, 4, .20, cast=None, pitch=.08, ss=4, line=.5)
 # ---- 나무: 구름처럼 잎을 인 고목들

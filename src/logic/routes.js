@@ -21,6 +21,13 @@ export function bend(id,i,x) {
   const q=(x-160)/120, k=Math.floor(q), t=q-k;
   return a[k]+(a[k+1]-a[k])*t*t*(3-2*t);
 }
+// 가로지르는 길은 곧은 세로줄이 아니라 비스듬히 갈라졌다 합쳐진다(그림과 걷는 모습만. 판정 자리는 x 그대로).
+// j = 골짜기(0 위 · 1 아래), t = 위쪽 길 0 → 아래쪽 길 1. 두 끝은 늘 0이라 큰길에서 자연스럽게 이어진다.
+export function lean(id,j,x,t) {
+  const n=[...id].reduce((a,c)=>a*31+c.charCodeAt(0)&65535,7), h=k=>((x*37+j*101+n*k)%97)/97;
+  const u=Math.max(0,Math.min(1,t)), side=(x<640)===(j===0)?1:-1;
+  return side*(21+11*h(3))*Math.sin(2*Math.PI*u)+(h(5)-.5)*22*Math.sin(Math.PI*u);
+}
 export function routeOffset(s,i,x) {
   if (!s.fronts) return 0;
   return bend(s.stage.id,i,x);

@@ -1,5 +1,6 @@
 // 전술판과 작은 지도에 같은 발 좌표·시야를 쓴다. 건너는 도중에도 순간이동하지 않는다.
 import { feet, permanentGate, visible } from '../logic/terrain.js';
+import { lean } from '../logic/routes.js';
 import { post } from '../logic/lineup.js';
 import { opening } from '../logic/tacticReport.js';
 
@@ -69,7 +70,7 @@ export function fieldMap(sc,open){
       const busy=queues.some(q=>q.x===x&&q.j===j);
       const closing=a.warn&&!permanentGate(a,x)&&a.future.gates[j]!==x;
       g.lineStyle(active||busy?6:4,busy?amber:active?mint:closing?0xff8065:0xad8962)
-        .lineBetween(X(x),line(j,x),X(x),line(j+1,x));
+        .strokePoints(Array.from({length:9},(_,n)=>({x:X(x+lean(a.id,j,x,n/8)),y:line(j,x)+(line(j+1,x)-line(j,x))*n/8})));
     }
     for(let i=0;i<3;i++){
       const pts=Array.from({length:31},(_,n)=>({x:X(190+30*n),y:line(i,190+30*n)}));

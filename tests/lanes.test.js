@@ -5,7 +5,9 @@ import * as G from '../src/logic/gauntlet.js';
 import {PLANS,PAIRS,DUTIES,duty,lane,post} from '../src/logic/lineup.js';
 import {defendLane,mobilize,beginFronts,laneTarget} from '../src/logic/lanes.js';
 import {terrain,BREAKS,bossTick} from '../src/logic/laneMaps.js';
-import {ROUTES,bend,crossing,pathIndex} from '../src/logic/routes.js';
+import {ROUTES,bend,crossing,pathIndex,lean} from '../src/logic/routes.js';
+import {FLOOR} from '../src/scenes/floorMeta.js';
+import {groundAt,permanentGate} from '../src/logic/terrain.js';
 
 
 const D=loadData();
@@ -182,4 +184,30 @@ test('한타 제안은 가능한 명령만 표시하며 선택하지 않아도 �
   const {i,id}=point.choices[0];
   assert.ok(G.commandLane(s,D,i,id).ok);
   assert.equal(turningPoint(s,G.styleOf),null);
+});
+
+test('가로지르는 길: 두 끝은 큰길 위, 가운데는 비스듬하고 옆 통로와 겹치지 않음', () => {
+  for (const id of Object.keys(ROUTES)) for (let k=0;k<3;k++) {
+    const all=groundAt(id,k*groundAt(id,0).span+.01);
+    for (let j=0;j<2;j++) for (const x of all.gates[j]) {
+      assert.ok(Math.abs(lean(id,j,x,0))<1e-6&&Math.abs(lean(id,j,x,1))<1e-6);
+      const side=Array.from({length:21},(_,n)=>lean(id,j,x,n/20));
+      assert.ok(Math.max(...side)-Math.min(...side)>30,id+' 곧은 세로줄이면 안 됨');
+      assert.ok(Math.max(...side.map(Math.abs))<44,id+' 너무 벌어짐');
+    }
+  }
+});
+
+test('바뀌는 바닥 조각: 단계마다 열리는 건널목·막힌 길에 그림이 모두 있음', () => {
+  for (const id of Object.keys(ROUTES)) {
+    const span=groundAt(id,0).span, m=FLOOR[id];
+    assert.ok(m,id);
+    for (let k=0;k<3;k++) {
+      const g=groundAt(id,k*span+.01);
+      assert.equal(m.kind,g.type);
+      for (let j=0;j<2;j++) for (const x of g.gates[j]) if (!permanentGate(g,x)) assert.ok(m.pieces.some(p=>p.s===k&&p.j===j&&p.g===x),`${id} ${k}단계 ${j} ${x}`);
+      if (g.closed!=null) assert.ok(m.pieces.some(p=>p.s===k&&p.c===g.closed),`${id} ${k}단계 막힌 길`);
+      if (['mist','gust'].includes(g.effect)) assert.ok(m.pieces.some(p=>p.fx===g.effect),id+' 날씨');
+    }
+  }
 });

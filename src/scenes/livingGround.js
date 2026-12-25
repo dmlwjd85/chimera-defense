@@ -1,180 +1,74 @@
-// 통로의 넓이와 발 위치를 전투 판정에서 그대로 받아 그린다. 지형이 바뀔 때만 캔버스를 갱신.
-import { feet, groundAt, ROAD, airborne, visible, onRoad, permanentGate } from '../logic/terrain.js';
+// 강·다리·바위 같은 바닥은 배경 그림 안에 함께 그려져 있다(tools/scenery/floor.py, 자리는 routes.js·terrain.js와 같은 숫자).
+// 여기서는 단계마다 열리고 닫히는 건널목·막힌 길 조각만 배경과 같은 도트로 갈아 끼운다(floorMeta.js).
+import { feet, ROAD, airborne, visible, onRoad } from '../logic/terrain.js';
+import { lean } from '../logic/routes.js';
 import { post } from '../logic/lineup.js';
-const palettes={
-  brush:['#26332b','#4d6831','#a3b65a','#d8d87c'],
-  water:['#172d44','#22668b','#47acbf','#a9ede1'],
-  bog:['#122f36','#24595c','#53a796','#93ccac'],
-  ice:['#182544','#38629e','#82d1eb','#ddffff'],
-  lava:['#361523','#b6301b','#f96b1c','#ffdd69'],
-  sand:['#4f3027','#9b633f','#c58c55','#f3c487'],
-  wall:['#141126','#463259','#815e93','#d79ada'],
-  rock:['#162033','#364862','#6c829a','#9ebcc7'],
-  grave:['#171527','#37314b','#636883','#9692ab'],
-  crystal:['#1f122d','#563071','#b6459c','#efa8de'],
-  void:['#1a1033','#421963','#8533be','#e4a5f5'],
-  chasm:['#131422','#2b344a','#666592','#b0bce4'],
-  rift:['#1d0f2a','#4d245a','#9a3275','#f597ad']
-};
-function paint(ctx,g){
-  const colors=palettes[g.type];
-  const solid=['rock','grave','wall','crystal'].includes(g.type);
-  const brush=g.type==='brush';
-  let seed=739;
-  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
-  ctx.clearRect(0,0,1280,720);
-  for(let j=0;j<2;j++){
-    // 바닥 무늬를 양쪽 길의 가장자리에서 잘라 발·그림자를 가리지 않는다.
-    ctx.save();
-    ctx.beginPath();
-    for(let x=190;x<=1090;x+=4)ctx.lineTo(x,feet(g,j,x)+ROAD);
-    for(let x=1090;x>=190;x-=4)ctx.lineTo(x,feet(g,j+1,x)-ROAD);
-    ctx.closePath();ctx.clip();
-    for(let x=190;x<1090;x+=4){
-      const top=feet(g,j,x)+ROAD,bot=feet(g,j+1,x)-ROAD;
-      const w=Math.min(1,(x-190)/86,(1090-x)/86);
-      const h=Math.max(0,(bot-top)*w-3*rand());
-      if(h<3)continue;
-      const y=(top+bot-h)/2;
-      if(solid||brush){
-        // 사선이 있는 띠는 직선 사격을 가리는 구역, 초록 잎은 수풀.
-        rect(x,y,4,h,colors[0]+'ad');
-        rect(x,y+3,4,h-6,colors[1]+'99');
-        if(solid){
-          if((x-190)%24<14){
-            rect(x,y+2,4,3,colors[3]);
-            rect(x,y+h-5,4,3,colors[3]);
-          }
-          for(let t=6+(24-(x-190)%24);t<h-6;t+=24)rect(x,y+t,4,5,colors[2]+'99');
-        }else if(rand()<.55){
-          const t=y+rand()*h;
-          rect(x,t,9,3,colors[2]+'99');rect(x+6,t-2,6,2,colors[3]+'88');
-        }
-        continue;
-      }
-      rect(x,y-2,4,h+4,colors[0]);
-      rect(x,y+2,4,h-3,colors[1]);
-      const fluid=['water','bog','ice','lava'].includes(g.type);
-      const tide=Math.sin(x*.026+j*1.7)*.12+Math.sin(x*.067)*.065;
-      rect(x,y+Math.min(9,h*.22),4,h*(.45+tide),colors[2]);
-      if(fluid&&h>14){
-        rect(x,y+h*(.36+tide),4,h*.29,g.type==='lava'?'#c83f1d99':'#18476555');
-        if(rand()<.5)rect(x,y+h*(.52+tide),6+rand()*10,2,colors[2]);
-        if(rand()<.29)rect(x,y+4+rand()*3,4+rand()*9,2,colors[3]);
-        if(rand()<.35){
-          const high=y+h-2;
-          rect(x-1,high,7,4,colors[0]);
-          rect(x,high,4,2,colors[2]);
-          if(g.type==='water'||g.type==='bog'){
-            for(let z=0;z<3;z++){
-              const t=high-3-9*rand();
-              rect(x+z*3,t,2,high-t,z%2?'#638357':'#34534c');
-              rect(x+z*3,t,2,2,'#b8bb77');
-            }
-          }
-        }
-      }
-      if(rand()<.72)rect(x,y+h-3,4,2,colors[3]);
-      if(rand()<.35)rect(x,y+2+rand()*(h-5),5+rand()*11,2,colors[3]);
-    }
-    ctx.restore();
-    for(const x of g.gates[j]){
-      const top=feet(g,j,x)+ROAD-6,bot=feet(g,j+1,x)-ROAD+6;
-      const mid=!permanentGate(g,x);
-      rect(x-25,top+3,49,bot-top+4,'#12102466');
-      if(brush||solid||g.type==='sand'){
-        rect(x-21,top-3,42,bot-top+10,colors[0]);
-        rect(x-19,top-6,38,bot-top+15,brush?'#978352':'#817269');
-        for(let t=top-3;t<bot+3;t+=8)rect(x-17+rand()*18,t,10,2,'#bcab87');
-      }else{
-        rect(x-23,top+2,46,bot-top+4,'#221725');
-        for(let y=top;y<bot;y+=8){
-          rect(x-21,y,42,7,mid?'#b06c41':'#865236');
-          rect(x-20,y,40,2,mid?'#f1bb77':'#d6a469');
-          rect(x-12+rand()*12,y+4,12,1,'#5d402d');
-          for(const dx of [-17,16])rect(x+dx,y+3,2,2,'#352332');
-        }
-      }
-      if(brush||solid)continue;
-      for(const dx of [-20,20])for(const y of [top,bot]){
-        rect(x+dx-4,y-9,8,13,'#342029');
-        rect(x+dx-3,y-9,6,4,mid?'#ffdf93':'#c2b3a0');
-      }
-    }
-  }
-  if(g.closed!=null){
-    const i=g.closed;
-    for(let x=582;x<698;x+=4){
-      const top=feet(g,i,x)-ROAD-6;
-      rect(x,top,4,2*ROAD+12,colors[0]);
-      rect(x,top+3,4,2*ROAD+6,colors[1]);
-      for(let k=0;k<3;k++)rect(x,top+rand()*44,4,3+rand()*10,colors[k+1]);
-    }
-    for(const x of [581,699]){
-      const y=feet(g,i,x);
-      rect(x-3,y-23,6,46,'#381e2b');
-      for(let k=-22;k<22;k+=10)rect(x-2,y+k,4,6,'#ff8767');
-    }
-  }
-}
+import { FLOOR } from './floorMeta.js';
+
+const CELL=4/3, FADE=.55, FLUID=['water','bog','ice','lava'];
+const ease=t=>t*t*(3-2*t);
+
 export function groundLayer(sc) {
-  // 세 단계 그림을 전장을 열 때 한 번만 그려 둔다. 교전 중에는 그림을 바꿔 끼우기만 하고,
-  // 길이 있는 자리만큼만 겹쳐 그린다(1280×720을 통째로 다시 올리면 느린 기기가 그때마다 멈칫).
-  const pages=new Map(), box={x:150,y:232,w:980,h:420}, id=sc.stage.id;
-  const page=g=>{
-    if(pages.has(g.idx))return pages.get(g.idx);
-    const key='lane-water-'+id+'-'+g.idx;
-    if(sc.textures.exists(key))sc.textures.remove(key);
-    const canvas=sc.textures.createCanvas(key,box.w,box.h),ctx=canvas.getContext();
-    ctx.setTransform(1,0,0,1,-box.x,-box.y);
-    paint(ctx,g);canvas.refresh();
-    pages.set(g.idx,key);
-    return key;
+  const id=sc.stage.id, meta=FLOOR[id], tex='floor-'+id;
+  if(!meta||!sc.textures.exists(tex))return ()=>{};
+  const sheet=sc.textures.get(tex), k=sheet.getSourceImage().width/meta.w;
+  const add=(p,n)=>{
+    const [ax,ay,w,h]=p.a, name='p'+n;
+    if(!sheet.has(name))sheet.add(name,0,ax*k,ay*k,w*k,h*k);
+    return sc.add.image(0,0,tex,name).setOrigin(0).setDisplaySize(w*CELL,h*CELL).setVisible(false);
   };
-  if(!sc.duelIn)for(let k=0,g=groundAt(id,0,sc.D.battlefield);k<3;k++)page(groundAt(id,k*g.span,sc.D.battlefield));
-  const sprite=sc.add.image(box.x,box.y,pages.get(0)??'__DEFAULT').setOrigin(0).setDepth(-11).setVisible(false);
-  sc.groundSprite=sprite;
-  const fx=sc.add.graphics().setDepth(80);
-  sc.events.once('shutdown',()=>{for(const key of pages.values())sc.textures.remove(key);pages.clear();sc.groundSprite=null;});
-  let last;
+  // 조각은 처음 한 번만 만들어 두고 보이기·옅기만 바꾼다.
+  const parts=[], clouds=[];
+  meta.pieces.forEach((p,n)=>{
+    if(p.fx){for(let i=0;i<(p.fx==='mist'?4:3);i++)clouds.push({im:add(p,n).setDepth(80),fx:p.fx,i:clouds.length,w:p.a[2]*CELL});return}
+    parts.push({p,im:add(p,n).setPosition(p.x*CELL,p.y*CELL).setDepth(p.c==null?-10.9:-11),on:0});
+  });
+  const glint=FLUID.includes(meta.kind)?Array.from({length:9},(_,i)=>sc.add.rectangle(0,0,7+i%3*4,1.6,meta.kind==='lava'?0xffc46a:0xd8f4ff).setDepth(-10.8).setVisible(false)):[];
+  sc.groundSprites=parts.map(x=>x.im);
+  if(sc.fieldBackdrop)for(const im of sc.groundSprites)im.setTint(sc.fieldBackdrop.tintTopLeft);
+  sc.events.once('shutdown',()=>{sc.groundSprites=null});
+  const hide=()=>{for(const x of [...parts,...clouds])x.im.setVisible(false);for(const g of glint)g.setVisible(false)};
+  let prev=null, start=0, was=0, shown=false;
   return ()=>{
-    const s=sc.state,g=s.fronts?.ground;
-    fx.clear();sprite.setVisible(!!g&&s.phase==='fight');
-    if(!sprite.visible)return;
-    if(last!==g){sprite.setTexture(page(g)).setOrigin(0);last=g}
-    const t=s.encTime;
-    if(g.effect==='mist'||g.effect==='gust'){
-      const fog=g.effect==='mist';
-      fx.fillStyle(fog?0xbdcede:0xffdb9b,.13);
-      for(let i=0;i<14;i++)fx.fillEllipse(154+(i*273+t*(fog?26:158))%940,320+(i*99)%228,fog?238:106,fog?51:8);
+    const s=sc.state,g=s?.fronts?.ground;
+    if(!g||s.phase!=='fight'){
+      if(shown){hide();shown=false;prev=null;for(const x of parts)x.on=0}
+      return;
     }
-    if(['water','bog','ice','lava'].includes(g.type)){
-      for(let k=0;k<28;k++){
-        const x=246+(t*36+k*97)%772,j=k%2;
-        const gap=feet(g,j+1,x)-feet(g,j,x)-ROAD*2;
-        if(gap<10||g.gates[j].some(v=>Math.abs(v-x)<36))continue;
-        const y=feet(g,j,x)+ROAD+gap*(.45+.25*Math.sin(k*3.47));
-        fx.fillStyle(g.type==='lava'?0xffe481:0xb9ecff,.28+.27*Math.sin(t*4+k)).fillRect(x,y,7+k%9,2);
+    const t=s.encTime, dt=Math.max(0,Math.min(.1,t-was));was=t;
+    if(!shown||t<start){prev=null;shown=true}
+    if(prev!==g.idx){if(prev===null)for(const x of parts)x.on=x.p.s===g.idx?1:0;prev=g.idx;start=t}
+    const next=(g.idx+1)%3;
+    // 같은 자리에 다음 단계에도 남는 조각은 깜빡이지 않는다.
+    const stays=(p,step)=>parts.some(q=>q.p.s===step&&q.p.j===p.j&&q.p.g===p.g&&q.p.c===p.c);
+    for(const x of parts){
+      const {p,im}=x, live=p.s===g.idx;
+      x.on=Math.max(0,Math.min(1,x.on+(live?dt:-dt)/FADE));
+      let a=ease(x.on);
+      if(g.warn){
+        const beat=.5+.5*Math.cos(t*(g.warn===1?5:9));
+        if(live&&!stays(p,next))a*=.45+.55*beat;          // 곧 사라짐: 옅어졌다 돌아옴
+        else if(p.s===next&&!stays(p,g.idx))a=Math.max(a,.14+.40*beat);                  // 곧 생김: 흐릿하게 비침
       }
+      if(im.visible!==a>.02)im.setVisible(a>.02);
+      if(im.alpha!==a)im.setAlpha(a);
+      if(im.visible)im.y=p.y*CELL+(p.c==null?(1-ease(x.on))*(live?7:4):0);
     }
-    if(g.warn){
-      const closing=g.future.closed;
-      const alpha=.40+.33*Math.cos(t*(g.warn===1?6:12));
-      if(closing!=null&&closing!==g.closed){
-        fx.lineStyle(50,0xff6937,alpha*.65);
-        fx.strokePoints(Array.from({length:17},(_,i)=>({x:576+i*8,y:feet(g,closing,576+i*8)})));
-      }
-      for(let j=0;j<2;j++){
-        for(const x of g.gates[j]){
-          if(permanentGate(g,x)||g.future.gates[j]===x)continue;
-          fx.lineStyle(4,0xffbc65,alpha+.24).strokeRoundedRect(x-24,feet(g,j,x)+9,48,feet(g,j+1,x)-feet(g,j,x)-18,7);
-        }
-        const x=g.future.gates[j];
-        if(x&&!g.gates[j].includes(x)){
-          for(let y=feet(g,j,x)+18;y<feet(g,j+1,x)-10;y+=11)fx.fillStyle(0xadffe5,alpha).fillRect(x-12,y,24,5);
-        }
-      }
+    for(const c of clouds){
+      const on=g.effect===c.fx, fog=c.fx==='mist', span=1240;
+      c.on=Math.max(0,Math.min(1,(c.on??0)+(on?dt:-dt)/.9));
+      if(c.im.visible!==c.on>.01)c.im.setVisible(c.on>.01);
+      if(!c.im.visible)continue;
+      c.im.setAlpha(c.on*(fog?.9:.8)).setScale(CELL/k*(fog?2.1+c.i%3*.35:1.7));
+      c.im.x=60+(c.i*331+t*(fog?17+c.i%3*5:240+c.i%3*50))%span-c.w; c.im.y=(fog?300:312)+(c.i*97)%230;
+    }
+    for(let i=0;i<glint.length;i++){
+      // 잔물결은 제자리에서 천천히 떠올랐다 사라진다(전투보다 눈에 띄지 않게).
+      const u=t/2.6+i*.37, n=Math.floor(u), f=u-n, j=(n+i)%2, x=250+(n*283+i*147)%760, o=glint[i];
+      const top=feet(g,j,x)+ROAD, gap=feet(g,j+1,x)-ROAD-top;
+      const ok=gap>22&&!g.gates[j].some(v=>Math.abs(v-x)<62)&&!(g.closed!=null&&Math.abs(x-640)<100);
+      o.setVisible(ok);
+      if(ok)o.setPosition(x,top+gap*(.42+.3*((n*7+i*3)%5)/4)).setAlpha(.34*Math.sin(Math.PI*f));
     }
   };
 }
@@ -205,7 +99,10 @@ export function groundPose(sc,v,x) {
   const inMotion=t<v.marchUntil;
   v.walking=inMotion&&!v.hop;
   const bias=p.bridge||inMotion?0:Math.max(-26,Math.min(26,v.ox||0));
-  const xx=onRoad(g,p.at,p.x+bias)?p.x+bias:p.x;
+  // 다리·샛길은 비스듬히 굽어 있으므로 걷는 모습도 그 곡선을 따라간다(판정 자리는 그대로).
+  const j=p.bridge&&!p.bridge.air?p.bridge.j:null;
+  const sway=j==null?0:lean(g.id,j,Math.round(p.bridge.x),(p.y-feet(g,j,p.x))/(feet(g,j+1,p.x)-feet(g,j,p.x)));
+  const xx=onRoad(g,p.at,p.x+bias)?p.x+bias+sway:p.x+sway;
   const y=p.bridge?p.y:feet(g,p.at,xx);
   const lift=airborne(x)?(p.bridge?.air?30:10)+Math.sin(t*6)*4:0;
   v.bx=p.x;v.by=p.y-foot;

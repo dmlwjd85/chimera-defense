@@ -1,6 +1,7 @@
 """스테이지 배경의 뼈대: 하늘·먼 풍경은 장면마다, 땅·세 갈래 길·성문·차원문·물건 겹치기는 여기서 같은 방법으로.
 성문에서 차원문까지 위·가운데·아래 세 갈래 길 — 전투의 세 줄(뒷줄·가운데·앞줄)이 이 길 위에 섬(public/data/battlefield.json ground·feetBottom)"""
 from paint import *
+from floor import Floor, arena, MODE
 PATH = [(60, 334), (150, 328), (262, 339), (384, 323), (500, 333), (620, 321), (730, 335), (850, 329), (940, 333)]
 UP = [(170, 326), (226, 282), (316, 248), (460, 236), (596, 246), (708, 274), (790, 316)]; DN = [(176, 336), (236, 380), (330, 414), (470, 428), (612, 418), (716, 386), (800, 344)]
 CASTLE = {'forest-2': [(0, 396), (285, 398), (285, 470), (268, 482), (268, 690), (262, 705), (220, 742), (110, 762), (60, 742), (0, 712)], 'forest-3': [(0, 346), (302, 344), (302, 455), (288, 472), (290, 736), (262, 740), (215, 742), (98, 782), (70, 770), (0, 752)],
@@ -21,31 +22,28 @@ PORTAL = {'forest-2': [(1464, 736), (1500, 716), (1592, 700), (1614, 676), (1614
 CASTLE['forest-1'], PORTAL['forest-1'] = [(0, 452), (146, 452), (148, 512), (186, 505), (186, 452), (249, 450), (249, 366), (262, 366), (300, 388), (322, 392), (312, 404), (322, 428), (300, 432), (264, 432), (264, 452), (318, 452), (318, 500), (304, 520), (304, 700), (316, 740), (300, 752), (240, 758), (224, 768), (156, 780), (130, 712), (62, 690), (30, 600), (0, 560)], [(1440, 758), (1500, 690), (1556, 694), (1530, 640), (1556, 626), (1584, 600), (1608, 560), (1594, 505), (1616, 500), (1602, 430), (1640, 432), (1700, 420), (1738, 356), (1790, 424), (1816, 410), (1846, 402), (1866, 388), (1872, 396), (1870, 430), (1868, 470), (1884, 500), (1842, 548), (1902, 560), (1919, 640), (1919, 850), (1840, 856), (1700, 864), (1620, 838), (1480, 772)]
 CASTLE['stage-7'], PORTAL['stage-7'] = [(0, 222), (40, 232), (46, 290), (90, 284), (180, 338), (206, 336), (208, 290), (262, 278), (330, 274), (384, 284), (384, 480), (396, 560), (470, 640), (520, 656), (450, 692), (380, 692), (330, 702), (292, 726), (232, 732), (200, 746), (150, 756), (146, 772), (64, 776), (30, 790), (0, 800)], [(1720, 226), (1778, 316), (1790, 272), (1830, 330), (1852, 296), (1866, 340), (1868, 420), (1890, 440), (1888, 520), (1919, 560), (1919, 830), (1860, 838), (1800, 800), (1740, 828), (1690, 838), (1650, 810), (1600, 770), (1560, 742), (1500, 752), (1460, 716), (1470, 640), (1500, 580), (1480, 520), (1500, 500), (1546, 482), (1580, 480), (1572, 400), (1600, 330), (1630, 342), (1660, 306), (1690, 332), (1700, 262)]
 CASTLE['stage-13'] = CASTLE['stage-12']; PORTAL['stage-13'] = PORTAL['stage-12']; K3 = np.ones((3, 3), np.uint8); dil = lambda m, w, h=None: cv2.dilate(m.astype(np.uint8), np.ones((h or w, w), np.uint8)) > 0
-class Scene:
+class Scene(Floor):
     def __init__(s, art, far=178, seed=11, wob=(3, 2)):
         s.art, s.far, s.seed = art, far, seed; s.L = Layer(key=False); s.G = G = Ground(far); s.q = np.random.default_rng(seed); t = lambda k, *a: G.tex(seed * 10 + k, *a); s.n1, s.n2, s.n3, s.n4, s.n5 = t(1, 150, 60), t(2, 34, 20), t(3, 12, 7), t(4, 6, 4, 3), t(5, 80, 26)
-        s.lx, s.ly = (X - 480) / 470, (Y - 330) / 190; s.rad = np.hypot(s.lx * .92, s.ly); s.pool = 1 - cl(s.rad); s.edge = sm(np.hypot(s.lx * .9, s.ly * .95), .45, 1.15); s.shade = np.zeros((H, W), np.float32); s.gm = Y >= far + wob[0] * np.sin(X * .05 + seed) + wob[1] * np.sin(X * .19 + 1); s.items, s.solid, s.pm, s.occ = [], [], np.zeros((H, W), bool), np.zeros((H, W), bool); s.base = None; s.block = np.zeros((H, W), bool)
+        s.arena = A = arena(); s.allow = s.calm_off = False; s.moss_ = s.peb_ = None; s.n2, s.n3, s.n4 = s.n2 * (1 - .40 * A), s.n3 * (1 - .60 * A), s.n4 * (1 - .50 * A); s.lx, s.ly = (X - 480) / 470, (Y - 330) / 190; s.rad = np.hypot(s.lx * .92, s.ly); s.pool = 1 - cl(s.rad); s.edge = sm(np.hypot(s.lx * .9, s.ly * .95), .45, 1.15); s.shade = np.zeros((H, W), np.float32); s.gm = Y >= far + wob[0] * np.sin(X * .05 + seed) + wob[1] * np.sin(X * .19 + 1); s.items, s.solid, s.pm, s.occ = [], [], np.zeros((H, W), bool), np.zeros((H, W), bool); s.base = None; s.block = np.zeros((H, W), bool)
     def dark(s, x, y, rx, ry, a=.3): s.shade = np.maximum(s.shade, a * sm(1 - np.hypot((X - x) / rx, (Y - y) / ry) + .16 * s.n2, 0, .45))
-    def trails(s, wide=(27, 15, 16), ragged=1., drop=.62):
-        """세 갈래 길 자리. e = 가장자리 0 → 가운데 1"""
-        (pd, pu), (ud, _), (dd, _) = near_line(PATH), near_line(UP), near_line(DN); G = s.G; r = ragged; wp = (wide[0] + r * (6 * np.sin(pu * 17) + 11 * s.n1 + 10 * s.n2 + 7 * s.n4)) * G.S; wu, wd = [(w + r * (9 * s.n5 + 10 * s.n2 + 7 * s.n4)) * G.S for w in wide[1:]]
-        s.e = np.maximum(np.maximum(1 - pd / np.maximum(wp, .1), 1 - ud / np.maximum(wu, .1)), 1 - dd / np.maximum(wd, .1)); s.pm = s.gm & (s.e > 0) & ~((s.n4 > .42) & (s.e < .42)) & ~((np.minimum(ud, dd) < pd) & (s.n5 < -drop)); s.pd, s.wp = pd, wp; s.inside = cv2.erode(s.pm.astype(np.uint8), K3) > 0; return s.pm
     def dirt(s, R, lo=.50, under=None, rut=True):
         """흙길 칠하기: 잔결·바큇자국·위쪽 턱의 그늘"""
         v = lo + .15 * s.n2 + .12 * s.n3 + .10 * s.n4 + .16 * s.pool - s.shade * .9 - .20 * sm(.34 - s.e, 0, .34)
-        if rut: v -= .13 * ((np.abs(s.pd - s.wp * .40) < (1.5 + 1.2 * s.n3) * s.G.S) & (s.n4 > -.2) & (s.n3 > -.1))
+        if rut: v -= .07 * ((np.abs(s.pd - s.wp * .40) < (1.5 + 1.2 * s.n3) * s.G.S) & (s.n4 > -.2) & (s.n3 > -.1))
         s.L.put(s.pm, pick(v, R)); u = s.pm & ~np.roll(s.pm, 1, 0); s.L.put(u | np.roll(u, 1, 0) & s.pm, pick(v - .26, R)); s.pv = v
         if under is not None: s.L.put(outline(s.pm) & s.gm, pick(s.base - .20, under))
     def grit(s, n, where, R, v, up=.20, dn=.24, seed=12):
         q = np.random.default_rng(seed)
         for _ in range(n):
             x, y = q.integers(4, W - 5), q.integers(s.far + 6, H - 4)
-            if where[y, x]: r = q.uniform(0, 1); c = v[y, x]; s.L.a[y, x:x + (3 if r > .8 else 2)] = lit(R, c + up); s.L.a[y + 1, x:x + (4 if r > .8 else 2)] = lit(R, c - dn)
+            if where[y, x] and q.random() > .72 * s.arena[y, x]: r = q.uniform(0, 1); c = v[y, x]; s.L.a[y, x:x + (3 if r > .8 else 2)] = lit(R, c + up); s.L.a[y + 1, x:x + (4 if r > .8 else 2)] = lit(R, c - dn)
     def strokes(s, n, R, free, seed=5, d=.085, ln=(2, 7)):
-        q = np.random.default_rng(seed); xs, ys = q.uniform(0, W, n), s.far + 3 + (H - s.far) * q.uniform(0, 1, n); at = lambda y, x: (min(H - 1, int(y)), min(W - 1, int(x))); s.L.blades([[x, y, q.uniform(*ln) * s.G.k[min(H - 1, int(y))], q.uniform(-.8, .8), 0, 1, *lit(R, s.base[at(y, x)] + e), *lit(R, s.base[at(y, x)] + e)] for x, y, e in zip(xs, ys, q.choice([-d, d], n)) if free[at(y, x)]] or [[-9, -9] + [0] * 10])
+        q = np.random.default_rng(seed); xs, ys = q.uniform(0, W, n), s.far + 3 + (H - s.far) * q.uniform(0, 1, n); at = lambda y, x: (min(H - 1, int(y)), min(W - 1, int(x))); s.L.blades([[x, y, q.uniform(*ln) * s.G.k[min(H - 1, int(y))], q.uniform(-.8, .8), 0, 1, *lit(R, s.base[at(y, x)] + e), *lit(R, s.base[at(y, x)] + e)] for x, y, e, z in zip(xs, ys, q.choice([-d, d], n), q.random(n)) if free[at(y, x)] and z > .62 * s.arena[at(y, x)]] or [[-9, -9] + [0] * 10])
     def tufts(s, n, seed, dens, R, size=(4.0, 7.5), blades=(3, 6), bright=.0, tip=(.10, .20), lean=0., L=None):
-        q = np.random.default_rng(seed); xs, ys = q.uniform(0, W, n * 6), s.far + (H - s.far) * q.uniform(0, 1, n * 6); k = q.uniform(0, 1, n * 6) < dens[np.minimum(H - 1, ys.astype(int)), np.minimum(W - 1, xs.astype(int))]; xs, ys = xs[k][:n], ys[k][:n]; out = []
+        q = np.random.default_rng(seed); xs, ys = q.uniform(0, W, n * 6), s.far + (H - s.far) * q.uniform(0, 1, n * 6); dens = dens if s.calm_off else dens * (1 - .80 * s.arena); k = q.uniform(0, 1, n * 6) < dens[np.minimum(H - 1, ys.astype(int)), np.minimum(W - 1, xs.astype(int))]; idx = np.nonzero(k)[0][:n]; xs, ys = xs[idx], ys[idx]; out = []
         for i in np.argsort(ys):
+            q = np.random.default_rng((seed, int(idx[i])))      # 포기마다 제 씨앗: 건널목 하나가 달라져도 나머지 풀은 그대로
             x, y = xs[i], ys[i]; iy, ix = min(H - 1, int(y)), min(W - 1, int(x)); k_ = s.G.k[iy]; b = s.base[iy, ix] + bright; m = q.integers(*blades); h = q.uniform(*size) * k_
             for j in range(m): a = (j - (m - 1) / 2) / max(1, m - 1) * 1.5 + q.uniform(-.2, .2); out.append([x + a * 2.2 * k_, y, a * h * .62 + lean * h, -h * q.uniform(.7, 1.05), a * 1.4, 1.25 * k_ + .3, *lit(R, b - .17), *lit(R, b + q.uniform(*tip))])
         if out: (L or s.L).blades(out)
@@ -72,7 +70,7 @@ class Scene:
         t = np.round(cl(t) * steps) / steps
         for z in s.solid: t = t * ~z
         s.L.a[:] = (s.L.a * (1 - t[..., None]) + hx(c)[None, None] * t[..., None]).astype(np.uint8)
-    def save(s): save(s.L, s.art.replace('-', '_'), s.solid[0], s.solid[1])
+    def save(s): save(s.L, s.art.replace('-', '_') + ('@' + MODE if MODE != 'base' else ''), s.solid[0], s.solid[1])
 def scells(seed, size, sv=None, jit=.42, warp=(0, 0)):
     """서 있는 벽(동굴 벽)의 돌 조각: 번호, 틈까지 거리, 조각 안 자리"""
     z = np.random.default_rng(seed); sv = sv or size; P = np.array([(x + (size / 2 if j % 2 else 0) + z.uniform(-jit, jit) * size, (y + z.uniform(-jit, jit) * sv) * size / sv) for j, y in enumerate(np.arange(-3 * sv, H + 3 * sv, sv)) for x in np.arange(-3 * size, W + 3 * size, size)], np.float32); U, V = np.ascontiguousarray(X + warp[0], np.float32), np.ascontiguousarray((Y + warp[1]) * size / sv, np.float32); i = np.zeros((H, W), np.int32); a, b = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32); LIB.voro(W, H, ptr(U), ptr(V), len(P), ptr(P), ctypes.c_float(size), ptr(i), ptr(a), ptr(b)); return i, (b - a) / 2, (U - P[i, 0]) / size, (V - P[i, 1]) / size

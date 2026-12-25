@@ -87,7 +87,7 @@ export function skinImage(scene, kind, x, y, w, h, o = {}, pad = 0) {
   im.skin = (o2) => {
     const key = skinKey(scene, kind, w, h, o2); if (key === cur) return im;
     if (cur) free(scene, cur); cur = key; hold(scene, key); im.setTexture(key);
-    const d = DOT(), p = pad * d, dw = im.frame.realWidth * d, dh = im.frame.realHeight * d; im.setDisplaySize(dw, dh); im.setOrigin(-(x - p) / dw, -(y - p) / dh); return im;
+    const d = DOT(), p = pad * d, dw = im.frame.realWidth * d, dh = im.frame.realHeight * d; im.setDisplaySize(dw, dh); im.sx0 = im.scaleX; im.sy0 = im.scaleY; im.setOrigin(-(x - p) / dw, -(y - p) / dh); return im;
   };
   im.skin(o); im.once('destroy', () => { if (cur) free(scene, cur); cur = null; });
   return im;

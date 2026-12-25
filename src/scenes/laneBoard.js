@@ -315,8 +315,8 @@ export function laneHud(sc,ys) {
       m.warn!=null?mapText(m)+'  '+Math.ceil(m.warn)+'초':
       f.message?.until>t?(f.message.whole?'':LANES[f.message.i]+'  ')+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
-    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!s.bossWarn);
-    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!s.bossWarn&&!sealed));
+    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!s.bossWarn&&!sc.stageFx?.busy);
+    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!s.bossWarn&&!sealed&&!sc.stageFx?.busy));
     if (wasAlert!==!!w) {
       wasAlert=!!w;
       note.setAlign('center').setPosition(w?461:640,w?209:139).setDepth(w?2790:1794);

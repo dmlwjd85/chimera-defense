@@ -70,7 +70,7 @@ export function showUltResult(sc,act,report){
 export function ultNumber(sc,x,y,n,kill){
   const small=reducedMotion(), color=kill?PAL.warning:gold;
   const tx=Math.max(68,Math.min(1212,x+(x>1120?-55:55)));
-  const text=sc.add.text(tx,Math.max(256,y-51),'−'+n,{
+  const text=sc.add.text(tx,Math.max(sc.inRally?304:256,y-51),'−'+n,{
     fontFamily:FONT,fontStyle:'bold',fontSize:kill?'44px':'39px',color:hex(color),stroke:'#2a1020',strokeThickness:7
   }).setOrigin(.5).setDepth(1842);
   if(!small){

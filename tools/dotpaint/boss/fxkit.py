@@ -169,6 +169,13 @@ def cells(rows_list, cmap, scale=1):
     return fr
 def turn(fr, times): return [f for f in fr for _ in range(times)]
 META = os.path.join(ROOT, 'src', 'scenes', 'bossFxMeta.js')
+class pal8:
+    """색 + 비침(8단계)을 한 팔레트(256색 이하)로 담아 작은 PNG로. 넘치면 그냥 RGBA"""
+    def __init__(s, A): s.A = A
+    def save(s, path):
+        A = s.A.copy(); q = np.round(A[..., 3] / 255 * 8).astype(int); A[..., 3] = np.where(q >= 8, 255, q * 32); A[A[..., 3] == 0] = 0; k = (A[..., 0].astype(np.int64) << 24) | (A[..., 1].astype(np.int64) << 16) | (A[..., 2].astype(np.int64) << 8) | A[..., 3]; cs, ix = np.unique(k, return_inverse=True)
+        if len(cs) > 256: Image.fromarray(A).save(path, compress_level=9); return
+        im = Image.fromarray(ix.reshape(k.shape).astype(np.uint8), 'P'); im.putpalette([int(v) for c in cs for v in (c >> 24 & 255, c >> 16 & 255, c >> 8 & 255)]); im.save(path, transparency=bytes(int(c & 255) for c in cs))
 def save(boss, sets, ms):
     """sets {이름: 장들}, ms {이름: 한 장 시간}. 한 그림에 줄마다 한 이펙트"""
     B_, meta = [], {}
@@ -183,7 +190,7 @@ def save(boss, sets, ms):
         put.append((x, y, a)); meta[k][3][i] = [int(v) for v in (x, y, w, h, b[0], b[1])]; x += w + 1; row = max(row, h)
     A = np.zeros((y + row, W, 4), np.uint8)
     for x, y, a in put: A[y:y + a.shape[0], x:x + a.shape[1]] = a
-    o = Image.fromarray(A); d = os.path.join(ROOT, 'public', 'assets', 'fx', 'bossart'); os.makedirs(d, exist_ok=True); cs = np.unique(A[A[..., 3] > 0][:, :3], axis=0); assert len(cs) < 256; k_ = (A[..., 0].astype(int) << 16) | (A[..., 1].astype(int) << 8) | A[..., 2]; key = (cs[:, 0].astype(int) << 16) | (cs[:, 1].astype(int) << 8) | cs[:, 2]; ix = np.searchsorted(key, k_).clip(0, len(cs) - 1).astype(np.uint8); ix[A[..., 3] == 0] = len(cs); im = Image.fromarray(ix, 'P'); im.putpalette(cs.astype(np.uint8).ravel().tolist() + [0, 0, 0]); im.save(os.path.join(d, boss + '.png'), transparency=len(cs)); s = open(META).read() if os.path.exists(META) else 'export default {}\n'
+    o = Image.fromarray(A); d = os.path.join(ROOT, 'public', 'assets', 'fx', 'bossart'); os.makedirs(d, exist_ok=True); pal8(A).save(os.path.join(d, boss + '.png')); s = open(META).read() if os.path.exists(META) else 'export default {}\n'
     J = json.loads(s[s.index('{'):s.rindex('}') + 1]); J[boss] = meta; body = ',\n'.join('  "%s": {\n%s\n  }' % (b, ',\n'.join('    "%s": %s' % (k, json.dumps(v, separators=(',', ':'))) for k, v in m.items())) for b, m in sorted(J.items())); open(META, 'w').write('// 보스 이펙트 그림의 칸 정보 [너비, 높이, 한 장 ms, 장마다 [x, y, 너비, 높이, 왼쪽 빈칸, 위 빈칸](그림 칸)] — 그림은 2배 잘게 찍음(너비·높이는 큰 칸). tools/dotpaint/boss/fxkit.py가 씀(손으로 고치지 않음)\nexport default {\n' + body + '\n};\n'); print(boss, o.size, {k: len(v) for k, v in sets.items()}); return o
 def pierce(R, w=210, h=84, n=7):
     """내지른 찌르기: 앞으로 뻗는 창 모양 빛과 뚫고 나간 자리의 고리"""

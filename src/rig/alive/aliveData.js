@@ -19,11 +19,11 @@ export function aliveDot(o, stage, scale = 1) {
   for (const m of ['push', 'victory']) if (c[m]) set[m] = clip(m, { loop: true });
   for (const m of ['shot', 'shot2', 'buff', 'cheer', 'sig']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });      // 역할 동작: 쏘기 · 버프 · 응원 · 시그니처 포즈
   if (c.ult) {      // 영물·키메라: 보통 동작과 화려한 동작을 번갈아(DotInstance.play가 next로 돌려 씀)
-    const t2 = at('quake'), ring = (a, b) => { a.next = b; b.next = a; }; set.ult = big('ult', 1.9);
+    const t2 = at('quake'), ring = (a, b) => { a.next = b; b.next = a; }; set.ult = big('ult', 1.9); if (c.ult2) set.ult2 = big('ult2', 1.9);      // 시그니처 필살기(키메라는 부위 동물 둘의 것)
     ring(set.attack, big('rush', 1.2)); ring(set.attack2, big('flip', 1.6)); ring(set.skill, { ...big('quake', 1.7), events: [[+t2.toFixed(3), 'cast'], [+(t2 + .01).toFixed(3), 'hit']] });
   }
   for (const n of set.idle.frames) top = Math.min(top, rects[n][5] + foot + 1);
   set.top = Math.max(0, Math.round(top));
-  o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale } }, alive: o, no, at0, mw, mh, _checked: true };
+  o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale } }, alive: o, no, at0, mw, mh, ults: o.ults ?? null, _checked: true };
   return o._dot;
 }

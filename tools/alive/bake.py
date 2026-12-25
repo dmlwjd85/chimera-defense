@@ -72,7 +72,7 @@ def bake(n):
         else: a = T['headb'](J['nose'][0])
         mz[m] = [int(round(a[0])) + 6, int(round(a[1]))]
     cols = [list(map(int, c)) for c in r.cols]; o = dict(mz=mz, id=n, w=W, h=H, foot=H - 2, u=r.u, ax=int(round((r.J['hip'][0][0] + r.J['chest'][0][0]) / 2 * .6 + W / 2 * .4)), pad=PAD(r) - 2, fx=clips.fx(n)[0], weight=clips.fx(n)[1], pal=cols, dark=[int(v) for v in r.dark], aw=AW, ah=AH, atlas=b64(at), nv=NV, vert=b64(V), flame=b64(np.array(FW, np.uint8)) if any(FW) else '', layer=b64(np.array(LY, np.uint8)), idx=b64(np.array(IX, '<u2')), rng=rng, nb=NB, head=hi, headb=r.names.index('headb'), ink=0,
-        faces=[[pos[hi, f][0] - pos[hi, 'rest'][0], pos[hi, f][1] - pos[hi, 'rest'][1]] for f in fn], nf=len(M), mat=b64(np.stack(M)), ext=b64(np.array(X, '<i2')), rect=b64(np.array(R, '<i2')), clips=C)
+        faces=[[pos[hi, f][0] - pos[hi, 'rest'][0], pos[hi, f][1] - pos[hi, 'rest'][1]] for f in fn], nf=len(M), **({'ults': clips.signa.ults(n)} if 'ult' in C and clips.signa.ults(n) else {}), mat=b64(np.stack(M)), ext=b64(np.array(X, '<i2')), rect=b64(np.array(R, '<i2')), clips=C)
     os.makedirs(OUT, exist_ok=True); json.dump(o, open(os.path.join(OUT, n + '.json'), 'w'), separators=(',', ':')); return o
 if __name__ == '__main__':
     import gzip, re

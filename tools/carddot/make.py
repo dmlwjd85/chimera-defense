@@ -3,12 +3,13 @@
 눈은 칸이 몇 개뿐이라 EYES에 손으로 찍음((x, y, 글자 그림). K 먹 · Y 금색 눈 · w 흰색)."""
 import os, sys; sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); ROOT = os.path.join(HERE, '..', '..'); import dot
-C = {'h': (0xff, 0xf6, 0xe0), 'K': (0x16, 8, 6), 'Y': (0xff, 0xc8, 0x30), 'w': (0xf5, 0xe7, 0xd6), 'o': (0xec, 0x8c, 0x28)}
+C = {'V': (0xd9, 0xa8, 0xff), 'R': (0xb0, 0x38, 0x40), 'h': (0xff, 0xf6, 0xe0), 'K': (0x16, 8, 6), 'Y': (0xff, 0xc8, 0x30), 'w': (0xf5, 0xe7, 0xd6), 'o': (0xec, 0x8c, 0x28)}
 W, H = 116, 92            # 가장 큰 칸 수(외곽선 뺀 크기)
 SW, SH = 130, 106         # 영물은 조금 더 큼(옛 영물 도트 키 105칸에 맞춤)
 WIDE = {'grasshopper': 130}      # 더듬이·뒷다리 때문에 몸이 작아지는 종은 가로를 더 줌
 KEY = {'frog': 'magenta', 'grasshopper': 'magenta', 'grasshopper_spirit': 'magenta', 'frog_spirit': 'red'}      # 원화 배경색(없으면 초록)
 TOL = {'rabbit_spirit': 60, 'bear_spirit': 60, 'frog_spirit': 110}      # 배경과 닮은 색이 있는 원화(초록 띠·쑥·금장식)
+EDGE = {'fox_spirit': 5}
 THIN = ('ant', 'grasshopper')      # 다리·더듬이가 가는 종
 POP = {'crow_spirit': .8, 'dog_spirit': .7, 'monkey': .35, 'frog': .5, 'ant': .3, 'grasshopper': .5, 'dog': .3, 'crow': .25, 'eagle': .4, 'rabbit': .4, 'rooster': .5, 'tiger': 0, 'bear': .2, 'bighorn': .3, 'bison': .15}      # 명암 넓히기(기본 .6). 원화가 이미 또렷하면 낮게
 MUST = {'rooster': ((0x1d, 0x4a, 0x40), (0x3c, 0x7a, 0x62)), 'eagle': ((0xf2, 0xb0, 0x20),),
@@ -27,6 +28,11 @@ EYES = {
     'monkey': [(70, 16, ['KKK....', '.KKKKK.', '..KYKYK', '..wYYK.']), (81, 17, ['...KK', '.KKKK', 'KYKY.', '.YYw.'])],
     'ant': [(71, 29, ['KKK....', 'KKKKK..', '.KYYKK.', '..KYYK.', '...KKK.']), (87, 30, ['.KK', 'KYK', 'YYK'])],
     # 영물
+    'tiger_spirit': [(82, 18, ['KKKKKKK', '.KYKYKK', '..KYYK.']), (96, 18, ['.KKK.', 'KYKYK', '.YYK.'])],
+    'wolf_spirit': [(73, 10, ['.KKKKK', 'KVVKVK', '.KVVK.'])],
+    'bear_spirit': [(92, 21, ['KKKK...', '.KKKKK.', '..KYKYK', '..KYYK.']), (107, 21, ['.KK', 'KKK', 'YKY', 'YYK'])],
+    'fox_spirit': [(85, 50, ['KKKK....', '.KKKKK..', '..KYKYKK', '..RYYKK.', '........']), (95, 51, ['..KK', '.KKK', 'KYKY', '.KYK'])],
+    'bighorn_spirit': [(46, 22, ['KKKKK..', '.KKKKK.', '..KYKYK', '...YYK.']), (58, 22, ['..KK', '.KKK', '.YKY', '.YYK'])],
     'crow_spirit': [(70, 33, ['.KKKK.', 'KYYKYK', '.KYYK.'])],
     'rooster_spirit': [(64, 28, ['KKKKK', '.KYYK', '.YYKK', '..YY.'])],
     'rabbit_spirit': [(45, 35, ['.KKKKK..', 'KKKKKKKK', '..KhKYK.', '..KKYYK.', '...KKK..'])],
@@ -44,7 +50,7 @@ def make(sp, mouth='closed', eyes=True):
     if p: a = dot.pop(a, al, p)
     ref = a, al
     if mouth == 'roar': r, rl = dot.cut(A('closed'), bg, thin=thin); ref = (dot.pop(r, rl, p) if p else r), rl      # 색표는 입 다문 원화 것을 같이 씀
-    pal = dot.palette(*ref, must=(*MUST.get(k, ()), C['Y'])); o = dot.dots(a, al, pal, n, keep=0 if mouth == 'spirit' else 1, thin=thin)
+    pal = dot.palette(*ref, must=(*MUST.get(k, ()), C['Y'])); o = dot.dots(a, al, pal, n, keep=0 if mouth == 'spirit' else 1, thin=thin, edge=EDGE.get(k, 0))
     for e in EYES.get(k, []) if eyes else []: dot.eye(o, pal, *e, C)
     return dot.paint(o, pal)
 if __name__ == '__main__':

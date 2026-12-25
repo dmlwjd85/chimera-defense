@@ -34,7 +34,7 @@ def palette(a, al, n=15, seed=3, must=()):
     C = np.array(C)
     for _ in range(40): d = ((m[:, None] - C[None]) ** 2).sum(-1).argmin(1); C = np.array([np.average(m[d == i], 0, w[d == i]) if (d == i).any() else C[i] for i in range(k)])
     rgb = (cv2.cvtColor(C.reshape(-1, 1, 3).astype(np.float32), cv2.COLOR_LAB2RGB).reshape(-1, 3) * 255).round().clip(0, 255); return np.vstack([[INK], rgb, *[h[None] for h in hold]]).astype(np.uint8)
-def dots(a, al, pal, H, inkw=1.1, line=2, sub=8, sharp=.6, small=3, keep=0, thin=False):
+def dots(a, al, pal, H, inkw=1.1, line=2, sub=8, sharp=.6, small=3, keep=0, thin=False, edge=0):
     """칸 높이 H인 도트 색 번호판(-1 = 비움). line = 바깥 외곽선 칸 수, keep = 색표 맨 뒤 몇 색은 손으로 찍을 때만(눈 색)"""
     h, w = al.shape; W = round(w * H / h); im = cv2.resize(a, (W * sub, H * sub), interpolation=cv2.INTER_AREA); m = cv2.resize(al, (W * sub, H * sub), interpolation=cv2.INTER_AREA)
     if sharp: im = np.clip(im + sharp * (im - cv2.GaussianBlur(im, (0, 0), sub * .7)), 0, 255)
@@ -43,6 +43,10 @@ def dots(a, al, pal, H, inkw=1.1, line=2, sub=8, sharp=.6, small=3, keep=0, thin
     for i in dk: cnt[..., i] *= inkw
     full = mb.mean(-1) >= (.34 if thin else .5)      # thin = 더듬이·곤충 다리처럼 가는 곳이 끊기지 않게
     for _ in range(0 if thin else 2): q = np.pad(full.astype(int), 1); nb = q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]; full &= nb >= 2      # 털끝 한 칸 가시 빼기
+    if edge:      # 원화의 가는 선(귀·얼굴 테두리)이 묻히는 흰 짐승용: 선이 지나는 칸을 한 단계 어두운 색으로
+        g = L[:, 0].reshape(H * sub, W * sub).astype(np.float32); k = np.ones((sub, sub), np.uint8); cl = cv2.morphologyEx(g, cv2.MORPH_CLOSE, k); bh = (cl - g).reshape(H, sub, W, sub).mean((1, 3)); base = cv2.resize(cl, (W, H), interpolation=cv2.INTER_AREA)
+        C = np.stack([cv2.resize(L[:, i].reshape(H * sub, W * sub), (W, H), interpolation=cv2.INTER_AREA) for i in (1, 2)], -1); ln = (bh > edge) & full & (base > 55) & (np.linalg.norm(C, axis=-1) < 20); tgt = np.maximum(base - 14 - bh * 2, 28); Q = P[:len(pal) - keep]
+        di = np.abs(Q[None, None, :, 0] - tgt[..., None]) + .5 * np.linalg.norm(Q[None, None, :, 1:] - C[:, :, None], axis=-1); pick = di.argmin(-1); cnt[ln] = 0; cnt[ln, pick[ln]] = 99
     lb, n = label(full, np.ones((3, 3))); c = np.bincount(lb.ravel()); c[0] = 0; full = lb == c.argmax()      # 몸에서 떨어진 조각 0개
     o = np.where(full, cnt.argmax(-1), -1); o = tidy(o, P, small); g = np.pad(full, line); pad = g.copy()
     for t in range(line): r = g.copy(); r[1:] |= g[:-1]; r[:-1] |= g[1:]; r[:, 1:] |= g[:, :-1]; r[:, :-1] |= g[:, 1:]; g = r

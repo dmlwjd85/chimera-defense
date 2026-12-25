@@ -1,3 +1,5 @@
+import { UltField } from './ultField.js';
+import { ACTS, PACK, packKey, queueUltFx, dropUltFx } from './ultActs.js';
 import { fsGap } from './fullscreenBtn.js';
 import { bossArts, shapeNames } from '../logic/bossArts.js';
 import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
@@ -49,7 +51,9 @@ export class MotionBook {
     const bounds=mask.createGeometryMask();
     sc.events.once('shutdown',()=>{bounds.destroy();mask.destroy();});
     this.ground=sc.add.graphics().setMask(bounds);
+    this.ultLow=sc.add.container(0,0).setMask(bounds);
     this.box=sc.add.container(0,0).setMask(bounds);
+    this.ultHigh=sc.add.container(0,0).setMask(bounds);
     this.ink=sc.add.graphics().setMask(bounds);
     this.name=this.text(412,176,'',25,white,0);
     this.caption=this.text(1216,176,'',19,gold,1);
@@ -60,7 +64,7 @@ export class MotionBook {
     this.tab(Math.max(0,source));
     sc.events.on('update',this.tick,this);
     sc.events.once('shutdown',()=>{
-      this.closed=true;
+      this.closed=true;dropUltFx(sc);
       sc.events.off('update',this.tick,this);
       sc.load.off('complete',this.loaded,this);
     });
@@ -119,7 +123,7 @@ export class MotionBook {
   }
 
   request() {
-    this.view=null;
+    this.view=null;this.ultNow=null;this.ultf?.clear();
     this.box.removeAll(true);
     this.ground.clear();this.ink.clear();this.controls.removeAll(true);
     const r=this.row;
@@ -137,11 +141,11 @@ export class MotionBook {
     // Serialize rapidly changing selections. Retain at most the one current
     // sheet and its small JSON descriptor in GPU memory.
     const existing=motionDot(sc,this.key,this.stage);
-    if(this.row.unlocked && existing)return this.ready(existing);
-    dropMotionSheets(sc);
+    if(this.row.unlocked && existing && this.ultKinds().every(k=>!PACK[k] || sc.textures.exists(packKey(PACK[k]))))return this.ready(existing);
+    dropMotionSheets(sc);dropUltFx(sc);
     if(!this.row.unlocked)return;
     this.loading=this.key;
-    queueMotionSheets(sc,[this.key],false);queueShots(sc);
+    queueMotionSheets(sc,[this.key],false);queueShots(sc);queueUltFx(sc,this.ultKinds());
     sc.load.once('complete',this.loaded,this);
     sc.load.start();
   }
@@ -171,6 +175,25 @@ export class MotionBook {
     this.span=width*this.scale;
     this.buttons();
     this.reset();
+  }
+  /** 시그니처 필살기를 가진 영물·키메라의 종(키메라는 두 부위를 번갈아) */
+  ultKinds() {
+    const u=this.row.actor;
+    return this.row.enemy || u.boss ? [] : u.kind==='chimera' ? u.parts ?? [] : this.stage==='spirit' ? [u.speciesId] : [];
+  }
+  /** 필살기를 이펙트까지: 전장판(ultField.js)을 과녁 앞에서 그대로 */
+  startUlt(kind) {
+    const sc=this.sc,K=1.5,ox=575,oy=446;
+    for(const c of [this.ultLow,this.ultHigh])c.setPosition(ox,oy).setScale(K);
+    const foe={c:{x:(978-ox)/K,y:-34,scene:sc}},me={c:{x:0,y:-34,scene:sc,depth:0},facing:1,rig:{inst:this.inst,view:this.view}};
+    const zone={rabbit:0,monkey:'sticky',grasshopper:'flag'}[kind];
+    this.stub??={add:sc.add,textures:sc.textures,time:sc.time};
+    Object.assign(this.stub,{eViews:new Map([[1,foe]]),uViews:new Map([[1,me]]),
+      state:{phase:'fight',enemies:[{eid:1,hp:1,pitLeft:kind==='rabbit'?9:0}],ultZones:zone?[{id:1,kind:zone,by:1,left:9}]:[]}});
+    this.ultf??=new UltField(this.stub,{low:this.ultLow,high:this.ultHigh});
+    this.ultf.clear();
+    this.ultMe=me;this.ultMap=[ox,oy,K];
+    this.ultf.start(kind,{uid:1},me,[foe],[me],false);
   }
   /** 이 캐릭터의 역할: 원거리(쏘는 동작 그림이 있을 때) · 서포터 */
   role() {
@@ -228,13 +251,17 @@ export class MotionBook {
     const name=bit?bit[0]:shoot?(strong?'shot2':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
       ult && !r.anims.ult?'skill':k;
     r.play(name,{loop:['idle','move','victory'].includes(k) && (!bit || name==='idle')});
+    const kinds=ult ? this.ultKinds() : [],kind=kinds[this.turn%Math.max(1,kinds.length)];
+    this.ultNow=kind && r.ultClip?.(kind) && this.sc.textures.exists(packKey('base')) ? kind : null;
+    if(this.ultNow)this.startUlt(kind);else this.ultf?.clear();
     this.shoot=shoot;this.bolts?.forEach(b=>b.setVisible(false));
     this.attack=k==='form'||combo||strong||k==='skill'||ult;
     const events=r.cur.clip.events ?? [];
     this.hitAt=(events.find(([,name])=>name==='hit') ?? events.find(([,name])=>name==='cast'))?.[0] ?? r.cur.dur*.48;
     this.cycle=bit?(name==='idle'?1.4:r.cur.dur+.3):['buff','cheer','sig'].includes(k)?r.cur.dur+.35:shoot?r.cur.dur+.5:this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
+    if(this.ultNow){this.hitAt=ACTS[kind].hit;this.cycle=ACTS[kind].T+.35;}
     this.landed=false;
-    this.label=this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
+    this.label=this.ultNow?(this.sc.data2.ultimates?.species?.[kind]?.name ?? '필살기'):this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
       ult && r.form?r.form.ultimate:bit?bit[1]:shoot?(strong?'강타':'원거리 공격'):k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
       ult && this.row.actor.boss ? (this.sc.data2.config.gauntlet.bossSkill.names[this.row.id] ?? '필살기') :
       [...baseFrames,...helpFrames].find(([key])=>key===k)[1];
@@ -264,7 +291,7 @@ export class MotionBook {
     this.clock+=dt;
     if(this.clock>=this.cycle){
       this.clock=0;dt=0;
-      if(this.choice==='combo' || this.choice==='idle')this.turn++;
+      if(this.choice==='combo' || this.choice==='idle' || this.choice==='ult')this.turn++;
       this.start();
     }
     const r=this.inst,s=this.strike,g=this.ground.clear(),f=this.ink.clear(),t=this.clock;
@@ -291,6 +318,11 @@ export class MotionBook {
       x-=34*Math.sin(Math.PI*step(t,0,.45));
       tilt=-15*Math.sin(Math.PI*step(t,0,.45));
     }
+    if(this.ultNow){
+      const [ox,oy,K]=this.ultMap,at=this.ultMe.dive?.path?.() ?? [0,-34];
+      this.ultMe.c.x=at[0];this.ultMe.c.y=at[1];
+      x=ox+K*at[0];y=oy-4+K*(at[1]+34);tilt=0;
+    }
     if(k!=='move')r.setFacing(1);
     const hp=this.shoot?p-.33:p;      // 투사체는 날아가 닿을 때 과녁이 밀림
     const dx=this.attack && hp>0 ? s.knock*1.45*Math.sin(Math.PI*step(hp,0,.48)):0;
@@ -298,8 +330,9 @@ export class MotionBook {
     g.fillStyle(0x081024,.41).fillEllipse(x,446,238,32);
     if(s.boss)bossAura(g,this.row.id,x,446,this.version+1,ult?stride:0,t*1000,1.13);
     if(this.attack)target(g,X,Y,this.attack && hp>=0 && hp<.105);
-    this.box.setPosition(x,y).setScale(this.scale).setAngle(tilt);
+    this.box.setPosition(x,y).setScale(this.ultNow?Math.min(this.scale,1.46):this.scale).setAngle(tilt);
     this.view.update(dt);
+    if(this.ultNow){this.ultf.tick(dt);this.bar(f,t);return;}
     if(ult && this.stage==='spirit' && ['fox','tiger'].includes(this.row.id)){
       drawMyth(f,this.row.id,x+(this.row.id==='fox'?-38:72),y-115,X,Y,(p+.21)/.44,1.13);
     }
@@ -327,6 +360,9 @@ export class MotionBook {
         f.lineStyle(5,s.ink,1-progress).strokeEllipse(X,Y,168*progress,204*progress);
       }
     }
+    this.bar(f,t);
+  }
+  bar(f,t) {
     f.fillStyle(0x060e1f,.8).fillRect(388,475,855,40);
     f.fillStyle(0x4d5362).fillRect(411,493,808,4);
     f.fillStyle(0xffcf77).fillRect(411,493,808*t/this.cycle,4);

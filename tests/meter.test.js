@@ -101,7 +101,10 @@ for (const [stage, enc, seed] of [['forest-1', 0, 3], ['forest-1', 4, 7], ['stag
 }
 
 test('미터: 보스 레이드 교전도 맞음(막기·끊기 포함)', () => {
-  const st = runTo('forest-1', D.config.gauntlet.encountersBy['forest-1'] - 1, 3, {});      // 서포터(토끼)가 있는 판
+  // 졸개 구성이 바뀌어도 되게: 보스까지 살아서 가고 서포터가 있는 첫 씨앗을 씀
+  let st = null;
+  for (let seed = 1; seed <= 30 && !st; seed++) { const g = runTo('forest-1', D.config.gauntlet.encountersBy['forest-1'] - 1, seed, {}); if (g.phase === 'fight' && g.field.some((u) => u && !u.down && u.stats.role === 'buffer')) st = g; }
+  assert.ok(st, '보스전까지 가는 판');
   assert.equal(st.phase, 'fight');
   assert.ok(st.enemies.some(e=>e.boss));
   const { m, hp0, recv, errs, act } = fight(st);

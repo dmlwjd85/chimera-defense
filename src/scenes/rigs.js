@@ -6,6 +6,7 @@ import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
+import { lookDot } from '../rig/alive/look.js';
 import { LINE } from '../rig/alive/AliveGL.js';
 import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
@@ -241,11 +242,11 @@ export function slimeDot(scene, unit) {
 }
 
 /** 적 동작 시트(PixelLab, en_<id>): 그 판에 나올 적만. 보스가 불러내는 졸병도 같이. */
-export function stageEnemyIds(stage, data) {
+export function stageEnemyIds(stage, data, tier = null) {
   const ids = new Set();
   for (const w of stage?.waves ?? []) { for (const id of Object.keys(w.mix ?? {})) ids.add(id); for (const id of w.extra ?? []) ids.add(id); }
   if (stage?.boss) ids.add(stage.boss);
-  for (const id of castIds(stage)) ids.add(id);      // 새 졸개(stages.json의 cast)
+  for (const id of castIds(stage, data, tier)) ids.add(id);      // 새 졸개(난이도마다 다름: enemyKin.js). tier를 안 주면 모든 난이도 것
   for (const id of [...ids]) { const p = data?.enemyById?.[id]?.pattern; if (p?.enemy) ids.add(p.enemy); }
   // 보스 레이드가 불러내는 졸개·장판에서 나오는 적(raid.json의 enemy·spawn)도 같이 — 안 불러오면 예전 조각 그림으로 나옴(모든 난이도)
   for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
@@ -264,7 +265,7 @@ function enemyDot(scene, enemy, parent, scale) {
   const tierMv = enemy.lookTier ? scene.cache.json.get(`dotM-en_${enemy.id}_t${enemy.lookTier}`) ?? (enemy.lookTier === 2 ? scene.cache.json.get(`dotM-en_${enemy.id}_t1`) : null) : null;
   const al = !enemy.lookTier || !enemy.boss ? scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)) : null;
   if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어 보여 줌
-    const base = aliveDot(al, 'adult'), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
+    const base = lookDot(aliveDot(al, 'adult'), enemy.look?.el), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
     if (ensureDotFrames(scene, base)) {
       const inst = new DotInstance(d, { stage: 'adult', scale, motion: 'move' }), faceId = enemy.skin ?? enemy.id; inst.setFacing(enemyFace(faceId));
       const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }); if (enemy.tint && !enemy.rankTint) view.tint = enemy.tint;

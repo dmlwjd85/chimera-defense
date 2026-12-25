@@ -8,7 +8,8 @@
 import ctypes, os, subprocess, numpy as np
 from scipy.ndimage import label
 import parts as PT; from rig import cellmode
-from parts import PAD, UP, PAL, Z, O, DK, RD, SN, F1, I1, I2
+from parts import PAD, UP, PAL, Z, O, DK, SN, F1, I1, I2
+RD = getattr(PT.ST, 'MOUTH', PT.RD)      # 입 속 색
 HERE = os.path.dirname(os.path.abspath(__file__)); SO = '/tmp/boar_skin.so'
 if not os.path.exists(SO) or os.path.getmtime(SO) < os.path.getmtime(os.path.join(HERE, 'skin.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'skin.c'), '-o', SO, '-lm'], check=True)
 LIB = ctypes.CDLL(SO); SS = 4; WB, HB = 275, 240; OX, OY = 65, 95; W, H = int(WB * Z), int(HB * Z);      # OX·OY 5의 배수라야 온 칸에 맞음

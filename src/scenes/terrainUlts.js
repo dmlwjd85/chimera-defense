@@ -177,4 +177,35 @@ export const TERRAIN = {
     },
     cancel(k, st) { for (const q of st.t ?? []) fade(k, q.m, 260); st.shade?.stop(300); },
   },
+  // 13 갈라진 심장: 떠다니던 붉은 수정 조각이 머리 위로 몰려오고, 심장의 틈을 두 손으로 마저 찢어 쏟아붓음
+  rend: {
+    home: 'stage-13',
+    warn(k, st) {
+      st.h = k.home ? { x: 643, y: 150 } : { x: k.b.x, y: k.b.y - 90 }; st.shade = k.shade(0x2a0408, 0.5, 900); st.at = 0;
+      st.t = k.party().map((v, i) => { const o = k.sprite('shard', st.h.x, st.h.y, { s: 0.2, depth: 1288, dir: i % 2 ? 1 : -1 }), m = k.sprite('pulse', v.c.x, v.c.y + 46, { s: 0.4, depth: 98.4, alpha: 0 }); m?.show(3); return { o, m, v, i, x: st.h.x, y: st.h.y }; });
+    },
+    step(k, st, left, now, warn) {
+      const u = clamp(1 - left / Math.max(0.1, warn)), e = clamp(u * 1.5), g = 1 - (1 - e) ** 3;
+      if (now > st.at) { st.at = now + 430 - 270 * u; st.beat = now; k.fx('pulse', st.h.x, st.h.y, { s: 0.5 + 0.7 * u, depth: k.home ? -8 : 1285, dir: 1 }); k.shake(120, 0.003 + 0.007 * u); if (u > 0.35) k.fx('vein', st.h.x + (Math.round(now / 97) % 5 - 2) * 70, k.home ? 262 : k.ground, { s: 0.4 + 0.4 * u, depth: 97.8, dir: 1, angle: (Math.round(now / 61) % 3 - 1) * 24 }); }
+      const b = clamp(1 - (now - (st.beat ?? 0)) / 240), jit = left < 0.45 ? 3 : 0;
+      for (const q of st.t) {
+        const c = q.v.c; if (!c?.scene || !q.o?.scene) continue;
+        q.x = lerp(st.h.x, c.x + Math.sin(now / 420 + q.i) * 8, g) + (Math.floor(now / 40) % 2 ? jit : -jit); q.y = lerp(st.h.y, c.y - 176 + Math.sin(now / 300 + q.i * 1.7) * 8, g) - 70 * Math.sin(Math.PI * g);
+        q.o.setPosition(q.x, q.y); q.o.setScale(0.45 + 0.75 * g); if (left > 0.45) q.o.show(Math.floor(now / (70 + 60 * u) + q.i) % 8); else q.o.show(0);
+        if (q.m?.scene) { const s = 0.30 + 0.05 * b; q.m.setPosition(c.x, c.y + 46).setScale(s, s * 0.42).setAlpha(0.2 + 0.7 * u); }
+      }
+    },
+    cast(k, T, st) {
+      const h = st.h, P = (st.t ?? []).filter((q) => q.v.c?.scene), mx = P.reduce((a, q) => a + q.v.c.x, 0) / Math.max(1, P.length), my = P.reduce((a, q) => a + q.v.c.y, 0) / Math.max(1, P.length);
+      k.fx('cleft', h.x, h.y, { s: 1.0, angle: 103, dir: 1, depth: k.home ? -7.4 : 1290 }); k.fx('boom', h.x, h.y + 40, { s: 1.4, depth: k.home ? -7.5 : 1285, delay: 60 }); for (let i = 0; i < 3; i++) k.fx('pulse', h.x, h.y, { s: 1.4 + i * 0.7, delay: i * 80, depth: k.home ? -7.6 : 1284, dir: 1 });
+      k.later(90, () => { k.fx('cleft', mx, my - 6, { s: 1.5, depth: 1294, dir: 1 }); k.shake(420, 0.02); k.sfx('slam'); });
+      for (const q of st.t ?? []) {
+        const c = q.v.c, d = 130 + q.i * 70; k.later(d + 700, () => { q.o?.destroy?.(); q.m?.destroy?.(); });
+        if (!c?.scene || !q.o?.scene) continue;
+        k.scene.tweens.add({ targets: q.o, x: c.x, y: c.y + 4, duration: 130, delay: d, ease: 'Quad.in', onComplete: () => { q.o?.destroy?.(); q.m?.destroy?.(); if (!c.scene) return; k.fx('hit', c.x, c.y - 4, { s: 1.0 }); k.fx('crystal', c.x, c.y + 56, { s: 0.72, oy: 162 / 180, depth: c.depth + 0.5, dir: q.i % 2 ? 1 : -1 }); k.fx('boom', c.x, c.y - 10, { s: 0.6, delay: 60 }); k.toss(q.v, 0, 80, 0.62); k.shake(220, 0.018); k.sfx('slam'); } });
+      }
+      st.shade?.stop(900, 700);
+    },
+    cancel(k, st) { for (const q of st.t ?? []) { fade(k, q.o, 260, 0, { y: '+=40' }); fade(k, q.m, 260); } st.shade?.stop(300); },
+  },
 };

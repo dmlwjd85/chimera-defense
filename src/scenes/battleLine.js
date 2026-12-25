@@ -40,15 +40,25 @@ export function lineX(x,shift) {
   return 640+shift+side*(gap+tail);
 }
 
-// When the last opposing tank falls, keep the back line within supporting
-// distance of the advancing tank. Deep strikes do not drag the army along.
-export function followBreakthrough(items,side) {
+// Follow a stable front in the nearest lane. Never follow an attacker's
+// transient sprite position (lunge, rescue, dash or recoil).
+export function followBreakthrough(items,side,shift=0) {
   const dir=side==='u'?1:-1;
   const team=items.filter(q=>q.side===side);
-  if(team.some(q=>q.clash))return;
-  const distance=Math.max(0,...team.filter(q=>q.leading).map(q=>dir*(q.x-640)));
-  const step=Math.min(171,distance*.74);
-  for(const q of team)if(!q.special)q.x+=dir*step;
+  const locked=team.filter(q=>q.clash);
+  const front=locked.length?locked:team.filter(q=>q.leading);
+  for(const q of team){
+    if(q.special)continue;
+    let nearest=null;
+    for(const f of front)if(!nearest || Math.abs(f.y-q.y)<Math.abs(nearest.y-q.y))nearest=f;
+    if(!nearest)continue;
+    // A pushing pair moves a little beyond the shared line. After a break,
+    // the whole group closes up behind its tank, even in the last lane.
+    const lead=dir*(nearest.x-640-shift)+60;
+    const step=locked.length?clamp(lead,-36,44):clamp(lead,0,260);
+    q.x=clamp(q.x+dir*step,170,1110);
+    q.y+=clamp((nearest.y-q.y)*.16,-18,18);
+  }
 }
 
 export function toward(x,target,fallback=1) {
@@ -137,4 +147,25 @@ export function drawRampart(g,site,rise,alpha,now){
     const flicker=(now/940+i*.36)%1;
     g.fillStyle(0xffffc9,alpha*(1-flicker)).fillRect(x+(i%2?6:-7),top-18*flicker,3,4);
   }
+}
+
+// Work from feet: a jump or hit flash must not switch the kind of heal.
+// Use the patient's near shoulder and leave the lane center for the attacker.
+export function besidePatient(a,b){
+  return Math.hypot(feetX(a)-feetX(b),feetY(a)-feetY(b))<=110;
+}
+export function careRoute(a,b,urgent,allies=[]){
+  if(a.dive||a.dash||b.dive||b.dash||a.uRef?.stunLeft>0)return null;
+  const dx=feetX(b)-feetX(a),dy=feetY(b)-feetY(a);
+  if(Math.hypot(dx,dy)>(urgent?290:178))return null;
+  const x=dx<0?65:-65, y=feetY(b);
+  const preferred=Math.abs(dy)>35?-Math.sign(dy):y>430?-1:1;
+  const group=[...allies].filter(v=>v!==a&&v!==b&&standing(v));
+  const crowd=offset=>group.reduce((n,v)=>n+Math.max(0,102-Math.hypot(
+    feetX(b)+x-feetX(v), (y+offset-feetY(v))*1.5
+  )),0);
+  // Pick once, before running, so moving teammates don't make the medic zigzag.
+  const near=preferred*55;
+  const swap=y-near>=283&&y-near<=524&&crowd(-near)+12<crowd(near);
+  return {dx:x,dy:swap?-near:near};
 }

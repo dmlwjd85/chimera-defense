@@ -45,8 +45,8 @@ export class UltField {
   constructor(sc, o = null) { this.sc = sc; this.o = o; this.list = []; this.pool = { low: [], high: [] }; this.used = { low: 0, high: 0 }; this.g = sc.add.graphics().setDepth(39); o?.low.add(this.g); this.pow = 0; }
   can(u, kind) { return !!(FIELD[kind] && (u.kind === 'chimera' || u.stage === 'spirit') && this.sc.textures.exists(packKey('base')) && (!PACK[kind] || this.sc.textures.exists(packKey(PACK[kind])))); }
   /** 노릴 적: 규칙이 고른 적(ultFx 사건) → 없으면 맞은 적 → 표적 → 화면의 적. 날아가 있는 적은 빼고 */
-  foes(hit, one, all) {
-    const on = (q) => ok(q) && !q.away && !((q.eRef?.awayLeft ?? 0) > 0), fx = this.sc.ultfx?.pending?.ev.fx, V = [...this.sc.eViews.values()].filter((q) => on(q) && !q.dying);
+  foes(hit, one, all, seq) {
+    const on = (q) => ok(q) && !q.away && !((q.eRef?.awayLeft ?? 0) > 0), fx = this.sc.ultfx?.pending?.get?.(seq)?.fx, V = [...this.sc.eViews.values()].filter((q) => on(q) && !q.dying);
     for (const L of [all ? V : [], (fx?.eids ?? fx?.enemies ?? []).map((i) => this.sc.eViews.get(i)).filter(on), hit.filter(on), on(one) ? [one] : [], V]) if (L.length) return L.slice(0, 6); return [];
   }
   /** 필살기 시작. after = 컷을 본 뒤(닿는 순간부터 짧게). 돌려줌 = 닿기까지 몇 ms(그림 시계 기준). own = 몸동작 그림에 닿는 때가 새겨져 있음(뱀처럼 아직 옛 도트면 아님) */

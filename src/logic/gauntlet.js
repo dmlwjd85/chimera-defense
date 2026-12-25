@@ -16,6 +16,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
 import { spellDef, spellCost } from './spells.js';
+import { beforeUlt, ultEffects } from './ultResult.js';
 import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';   // 역할별 필살기(ultimates.json)
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
@@ -1438,6 +1439,11 @@ export function clashUlt(state, uid, data, auto = false) {
   const c = clashOfU(state, uid);
   if (!c) return fail('noClash');
   if ((c.ult ?? 0) < 1) return fail('notReady');
+  // Auto casts can share a tick. Each lane needs its own impact and HP rows.
+  return inSeq(state, () => fireClashUlt(state,c,data,auto));
+}
+function fireClashUlt(state,c,data,auto) {
+  const before=beforeUlt(state);
   const u = findU(state, c.uid), e = findE(state, c.eid), g = gcfg(data), H = g.clashHold ?? {};
   c.ult = 0; c.ultAt = null;
   const kinds = clashUltKinds(u), K = u.stage === 'spirit' ? 1.25 : 1, now = state.time;
@@ -1479,8 +1485,14 @@ export function clashUlt(state, uid, data, auto = false) {
   const finish = !!fin && to >= fin.at && !c.taps?.length;
   if (finish) { c.finisher = true; c.push = 1.5; } else c.push = Math.min(0.95, to);
   dstat(state, 'clashUlt');
+  const result=ultEffects(state,before,null);
+  if(c.guardT>now)result.unshift({kind:'hold',n:1});
+  if(c.biteT>now)result.unshift({kind:'bite',n:1});
+  if(c.antT>now)result.unshift({kind:'push',n:1});
+  if(finish)result.unshift({kind:'finish',n:1});
+  if(broke)result.unshift({kind:'interrupt',n:1});
   const echo=a>0 && slimeEcho(state,data,u,clashUltName(u),[[e,mainPower]]);
-  state.events.push({ type: 'clashUlt', ...(echo && {echo}), uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
+  state.events.push({ type: 'clashUlt', ultEffects:result, ...(echo && {echo}), uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
   say(state, `${u.stats.name} ${clashUltName(u)}! → ${e.name} ${Math.round(a)}`);
   return { ok: true, finish };
 }
@@ -2094,7 +2106,7 @@ function unitAct(state, data, u, g) {
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
   const hits = [];
-  let name = null, big = false, el = null, ultAfter = null, area = null;
+  let name = null, big = false, el = null, ultAfter = null, result = null, area = null;
   const row = (e) => state.enemies.filter((x) => aliveE(x) && colOf(x.seat) === colOf(e.seat));
   if (move === 'a1') {
     hits.push([t, base]);
@@ -2139,7 +2151,9 @@ function unitAct(state, data, u, g) {
     u.lastUltBase = base;
     const pw = AU(data).on ? AU(data).pow?.[ultTier(u)] ?? 1 : 1;
     const gU = pw === 1 ? g : { ...g, ultDmg: g.ultDmg * pw, ultPow: (g.ultPow ?? 1) * pw };
+    const before = beforeUlt(state);
     const sk = teamUlt(state, data, u, t, gU);
+    result = ultEffects(state, before, sk.fx);
     name = sk.name;
     const shape = { beam: 'lane', whirl: 'all', thunder: 'chain' }[sk.fx?.kind];
     if (shape) area = attackArea(shape, sk.hits.map(([e]) => e));
@@ -2183,7 +2197,7 @@ function unitAct(state, data, u, g) {
       let fallDmg = 0;
       if (sk !== 'block') { u.stunLeft = Math.max(u.stunLeft ?? 0, g.tripStun); u.gauge = 0; hurtUnit(state, data, u, u.maxHp * g.tripHurt, eg, { cause: 'trip' }); fallDmg = Math.round(state.lastLost); }
       dstat(state, 'eGuard'); state.events.push({ type: 'eguard', eid: eg.eid, for: t.eid, uid: u.uid, dmg: Math.round(a), kind: sk, mv, fallDmg });
-      state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: eg.eid, move, name, big, el, melee, style: st, hits: [{ eid: eg.eid, dmg: Math.round(a) }] });
+      state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: eg.eid, move, name, big, el, melee, style: st, hits: [{ eid: eg.eid, dmg: Math.round(a) }], ...(result && {ultEffects:result}) });
       return;
     }
     }
@@ -2215,7 +2229,12 @@ function unitAct(state, data, u, g) {
     return {eid:e.eid,dmg:Math.round(dmg),eff:k.tag,hit:k.hit,gap:gap && e===t};
   });
   const echo=direct && slimeEcho(state,data,u,name,direct);
-  if (ultAfter) ultAfter();
+  if (ultAfter) {
+    const start=state.events.length;
+    ultAfter();
+    const launched=state.events.slice(start).filter(e=>e.type==='ultAway').length;
+    if(launched)result.unshift({kind:'launch',n:launched});
+  }
   // 사냥 신호(늑대): 맞은 적은 잠깐 모두에게 더 아프게 맞음
   { const mk = findEffect(u, 'mark'); if (mk) for (const h of dealt) { const e = findE(state, h.eid); if (e && aliveE(e) && h.dmg > 0) { if (!(e.markLeft > 0)) state.events.push({ type: 'sig', uid: u.uid, name: '사냥 신호', eids: [e.eid], kind: 'mark' }); e.markPct = Math.max(e.markPct ?? 0, mk.percent); e.markLeft = mk.dur; } } }
   // 가시 정예: 근접으로 때리면 20%를 되돌려 받음
@@ -2252,7 +2271,7 @@ function unitAct(state, data, u, g) {
   }
   const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(echo && {echo}) });
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(result && {ultEffects:result}), ...(echo && {echo}) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);

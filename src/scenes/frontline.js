@@ -54,7 +54,9 @@ export function footwork(v, body, base, dt, enabled) {
   const lift = Math.sin(Math.PI * (v.stride ?? 0)) ** 2 * v.pace;
   const kick = v.kick ? recoil(v.kick.t / v.kick.dur) : 0;
   const cast = v.lunge ? Math.sin(Math.PI * v.lunge.t / v.lunge.dur) : 0;
-  const bob = v.rig?.inst?.anims?.move?.steady ? .2 : 1;   // 한 바퀴를 이어 그린 걷기는 그림이 이미 오르내림 → 코드가 또 튀기면 박자가 어긋나 드르륵거림(2026-12-25)
+  // 그려 둔 걷기·뛰기는 그림이 이미 발을 옮긴다. 코드가 또 튀기면 보폭과 어긋나 미끄러져 보인다.
+  const drawn = !!(v.gait && v.rig?.inst?.gaitLock);
+  const bob = drawn ? 0 : v.rig?.inst?.anims?.move?.steady ? .2 : 1;   // 한 바퀴를 이어 그린 걷기는 그림이 이미 오르내림 → 코드가 또 튀기면 박자가 어긋나 드르륵거림(2026-12-25)
   body.y = base - lift * 6 * bob - kick * Math.min(12, Math.abs(v.kick?.px ?? 0) * .29) - cast * 5;
   body.angle = (v.walkDir || (v.uid ? 1 : -1)) * lift * 3 * bob + Math.sign(v.kick?.px ?? 0) * kick * 10
     + Math.sign(v.lunge?.reach ?? 0) * cast * 5;
@@ -77,8 +79,17 @@ export function followDash(v,d,dt) {
   const weight=1-Math.exp(-dt*19);
   const step=dt*470;
   d.dx+=bound((x-d.gap-(v.bx??v.c.x)-d.dx)*weight,step);
-  d.dy+=bound((y+5-(v.by??v.c.y)-d.dy)*weight,step);
+  d.dy+=bound((y+(d.flank??5)-(v.by??v.c.y)-d.dy)*weight,step);
 }
+// The second attacker comes up alongside the tank, leaving the medic's
+// shoulder free. Pick one arc at takeoff even if the front moves later.
+export function chaseFlank(y,bounds,medicDy){
+  const room=73;
+  if(y-room<bounds.min)return room;
+  if(y+room>bounds.max)return -room;
+  return medicDy>0?-room:room;
+}
+
 // The outbound jump has a wind-up and a soft landing, the return is a skip.
 // Height is subtracted from the body only, leaving the shadow under its feet.
 export function dashBounce(d,k) {

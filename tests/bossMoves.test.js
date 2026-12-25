@@ -78,6 +78,7 @@ test('지형 필살기: 보스마다 하나씩, 모두를 노리고, 예고→�
   const META = (await import('../src/scenes/bossFxMeta.js')).default, { TERRAIN } = await import('../src/scenes/terrainUlts.js');
   const chain = () => new Proxy(function () {}, { get: (_, p) => (p === 'scene' ? {} : p === 'x' || p === 'y' ? 100 : chain()), apply: () => chain() });
   for (const [id] of BOOKS) {
+    if (id === 'miniboss') continue;   // 연전 중간에 어느 판에나 나와서 제 지형이 없음
     const mine = bossArts[id].filter((a) => TERRAIN[a?.[2]]); assert.equal(mine.length, 1, id + ' 지형 필살기 하나'); const [name, shape, kind] = mine[0]; assert.equal(shape, 'all', name);
     assert.equal(D.stages.find((s) => (s.art ?? s.id) === TERRAIN[kind].home)?.boss, id, name + '은 그 보스의 스테이지 지형'); assert.ok(existsSync(new URL(`../public/assets/fx/bossart/ter_${kind}.png`, import.meta.url)), kind);
     for (const dir of [-1, 1]) for (const home of [true, false]) for (const end of ['cast', 'cancel']) {

@@ -6,7 +6,7 @@ import { showSystemGuide } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, style, hideTip } from './ui.js';
 import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos, fsOverlayPos } from '../logic/homeBtn.js';
-import { fullscreenState, canToggle } from '../logic/fullscreen.js';
+import { fullscreenState, canToggle, everywhere } from '../logic/fullscreen.js';
 import { fullscreenButton, fullscreenHelp } from './fullscreenBtn.js';
 import { saveHealth } from '../logic/meta.js';
 import { sfx, setMuted, unlockAudio } from './sfx.js';
@@ -104,10 +104,10 @@ export default class HomeOverlay extends Phaser.Scene {
     this.musicAt = pos;
   }
 
-  /** 전체화면 단추: 화면에 맞는 자리에 하나만. 앱에서는 없고, 켤 수 없는 브라우저는 처음 화면에서만 보임(누르면 방법 안내) */
+  /** 전체화면 단추: 화면에 맞는 자리에 하나만. 앱에서는 없고, 아이폰은 처음 화면에서만 보임(켤 수 없으면 누를 때 방법 안내) */
   placeFs(keys) {
     const st = fullscreenState();
-    const pos = st === 'hide' || (!canToggle(st) && !keys.includes('Title')) ? null : fsOverlayPos(keys);
+    const pos = st === 'hide' || (!everywhere(st) && !keys.includes('Title')) ? null : fsOverlayPos(keys);
     if (!pos) { this.fsBtn?.setVisible(false); return; }
     if (this.fsBtn && this.fsAt?.x === pos.x) { this.fsBtn.setVisible(true); return; }
     this.fsBtn?.destroy();

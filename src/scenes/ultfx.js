@@ -16,7 +16,7 @@ const feet = (v) => v.c.y + 34;
 export class UltFX {
   constructor(scene, cfg) {
     this.sc = scene; this.cfg = cfg ?? null;
-    this.pending = null; this.big = 0; this.walls = []; this.taunt = null; this.stats = { runs: 0, lite: 0, flights: 0 };
+    this.pending = new Map(); this.big = 0; this.walls = []; this.taunt = null; this.stats = { runs: 0, lite: 0, flights: 0 };
     this.gz = scene.add.graphics().setDepth(94);     // 땅 위(동물 뒤)
     this.gt = scene.add.graphics().setDepth(1598);   // 동물 앞
     this.healAt = new Map();
@@ -24,7 +24,7 @@ export class UltFX {
   }
 
   reset() {
-    this.pending=null;
+    this.pending.clear();
     this.walls.length=0;
     this.taunt=null;
   }
@@ -42,9 +42,11 @@ export class UltFX {
         if (!ev.fx) return;
         // Show the shield on the same combat tick its damage reduction starts.
         if(ev.fx.kind==='wall') this.startWall(ev.fx.dur ?? 4);
-        this.pending = { ev, at: this.sc.time.now };
-        // 발동 모양(r_u_*)이 안 불리는 경우(가벼운 연출 · 꺼짐)에도 규칙은 화면에 그려져야 하므로 늦어도 2.8초 뒤엔 직접 그림
-        this.sc.time.delayedCall(2800, () => { if (this.pending?.ev === ev) { this.pending = null; this.run(ev, null, true); } });
+        // Several allies may cast before the first charge animation finishes.
+        this.pending.set(ev.seq,ev);
+        this.sc.time.delayedCall(2800, () => {
+          if(this.pending.get(ev.seq)===ev)this.finish(ev.seq);
+        });
         break;
       }
       case 'ultAwayBack': this.land(ev.eid); break;
@@ -55,15 +57,26 @@ export class UltFX {
 
   /** skillfx 발동 모양에서 부름: 이 필살기의 사건을 꺼내 그림 */
   release(kind, plan, ctx) {
-    const p = this.pending;
-    if (!p || p.ev.fx?.kind !== kind) { return this.run({ fx: { kind, uid: null }, name: '' }, { plan, ctx }, false); }
-    this.pending = null;
-    return this.run(p.ev, { plan, ctx }, false);
+    const ev=this.pending.get(ctx.seq);
+    if(!ev || ev.fx?.kind!==kind){
+      if(ctx.seq==null)return this.run({fx:{kind,uid:null},name:''},{plan,ctx},false);
+      return;
+    }
+    this.pending.delete(ctx.seq);
+    return this.run(ev,{plan,ctx},false);
+  }
+
+  // Lite plans skip the release animation. Land their effect with the hit.
+  finish(seq){
+    const ev=this.pending.get(seq);
+    if(!ev)return;
+    this.pending.delete(seq);
+    this.run(ev,null,true);
   }
 
   /** 시그니처 필살기(ultField.js)가 그림을 맡을 때: 옛 그림 없이 규칙이 바꾼 것만 화면에 옮김(날려 보내기·도발·방패 벽) */
-  settle(kind) {
-    const p = this.pending; if (!p || p.ev.fx?.kind !== kind) return; this.pending = null; const fx = p.ev.fx; this.stats.runs++;
+  settle(kind, seq) {
+    const ev = this.pending.get(seq); if (!ev) return; this.pending.delete(seq); if (ev.fx?.kind !== kind) return; const fx = ev.fx; this.stats.runs++;
     const cv = this.caster({ uid: fx.uid }), x = cv?.c?.x ?? 300, d = facing(cv);
     if (kind === 'launch') { this.eviews(fx.eids).forEach((v, i) => this.sc.time.delayedCall(i * 60, () => this.flyAway(v, i, toward(x, v.c.x, d)))); for (const b of this.eviews(fx.bosses)) b.kick = { t: 0, dur: .35, px: 18 * toward(x, b.c.x, d) }; }
     else if (kind === 'taunt') { this.taunt = { uid: fx.uid, until: this.S.time + (fx.dur ?? 3) }; for (const v of this.eviews(fx.enemies)) v.kick = { t: 0, dur: .25, px: 8 * toward(x, v.c.x) }; }

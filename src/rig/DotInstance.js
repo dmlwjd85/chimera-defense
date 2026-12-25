@@ -41,6 +41,7 @@ export class DotInstance {
     this.listeners = {};
     this.facing = 1; this.timeScale = 1; this.moveVelocity = 0; this.silhouette = false;
     this.flashLeft = 0; this.flashDur = 0.12;
+    this.gaitLock = false;
     this.displayScale = opts.scale ?? 1;
     this.cur = null;
     this.setStage(opts.stage || 'adult');
@@ -74,6 +75,7 @@ export class DotInstance {
   /** play(이름, { loop, then }) — 없는 동작 이름은 대기로(멈추지 않게). 한 번짜리 동작이 끝나면 then(기본 대기)으로. */
   play(name, opts = {}) {
     if (!this.anims[name]) name = 'idle';
+    this.gaitLock = false;
     const clip = this.anims[name];
     if (clip.next) this.anims[name] = clip.next;      // 살아 있는 영물·키메라: 같은 기술도 다음번에는 다른 동작(번개 돌진·공중제비·땅울림)으로
     const loop = opts.loop ?? clip.loop ?? false;
@@ -94,7 +96,7 @@ export class DotInstance {
   update(dt) {
     const events = [];
     if (this.flashLeft > 0) this.flashLeft = Math.max(0, this.flashLeft - dt);
-    const c = this.cur, s = this.stepOf(dt), d = c.dur;
+    const c = this.cur, s = this.gaitLock ? 0 : this.stepOf(dt), d = c.dur;
     if (!c.done && s > 0) {
       let t0 = c.t, t1 = c.t + s;
       if (c.loop) {

@@ -1,9 +1,11 @@
 // 역할별 필살기(브루저=제어·딜러=화려한 딜·서포터=함정/장판/깃발)와 마법 개편 시험
+import { beforeUlt, ultEffects, ultImpact } from '../src/logic/ultResult.js';
+import { resultLabels } from '../src/scenes/ultReadout.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData, loadRaw } from './helpers.js';
 import { buildData } from '../src/logic/data.js';
-import { createGauntlet, tickGauntlet, castG, spellBlockG, startEncounter } from '../src/logic/gauntlet.js';
+import { createGauntlet, tickGauntlet, clashUlt, castG, spellBlockG, startEncounter } from '../src/logic/gauntlet.js';
 import { unitStats } from '../src/logic/stats.js';
 import { isAway } from '../src/logic/ultimates.js';
 import { spellWhy, spellCdLeft } from '../src/logic/magic.js';
@@ -176,4 +178,69 @@ test('되돌이 바람은 보스가 시전 막대를 채우는 중이면 끊기 
   assert.ok(spellWhy(st, D, 'gust'));
   castG(st, D, 'gust');
   assert.ok(e.raid.cast === null || e.raid.cast.pts >= 2, '끊기 +2');
+});
+
+test('종별 필살기 결과는 시전 중 실제 체력 장부와 같고 연타도 한 마리당 한 번만 표시한다',()=>{
+  for(const id of Object.keys(D.ultimates.species)){
+    const {st,evs}=fireUlt(id);
+    const act=evs.find(e=>e.type==='act' && e.move==='ult');
+    assert.ok(act,id);
+    const rows=st.hpLog.filter(r=>r.seq===act.seq);
+    const direct=rows.filter(r=>r.side==='e' && r.by?.id===act.uid && r.kind==='hit' && r.d<0);
+    const result=ultImpact(rows,act);
+    assert.equal(result.damage,Math.round(direct.reduce((n,r)=>n-r.d,0)),id);
+    assert.equal(result.hits.length,new Set(direct.map(r=>r.id)).size,id);
+    assert.ok(resultLabels(result).length,id);
+    if(id==='bighorn')assert.ok(result.effects.some(e=>e.kind==='shield'&&e.n>0));
+    if(id==='bison')assert.equal(result.effects.find(e=>e.kind==='launch').n,evs.filter(e=>e.type==='ultAway').length);
+  }
+});
+
+test('필살기 합계는 막힌 피해·도트·슬라임 복제를 제외하고 실제 잃은 HP만 합쳐 반올림한다',()=>{
+  const act={uid:9,name:'베기'};
+  const hit={side:'e',id:7,kind:'hit',by:{side:'u',id:9},cause:'베기',d:-10.4,blocked:3};
+  const others=[{...hit,kind:'dot'},{...hit,by:{side:'u',id:3}},{...hit,cause:'추가 공격'}];
+  const rows=[hit,{...hit,kill:true},...others];
+  const report=ultImpact(rows,act);
+  assert.equal(report.damage,21);
+  assert.equal(report.strikes,2);
+  assert.equal(report.kills,1);
+  assert.equal(report.hits.length,1);
+  assert.equal(report.hits[0].blocked,6);
+  assert.equal(report.hits[0].kill,true);
+  assert.deepEqual(report.rest,others);
+  assert.equal(hit.d,-10.4);
+  assert.deepEqual(resultLabels(report).map(([t])=>t),['총 피해 21','2연타','1명 처치']);
+});
+
+test('회복 상한·기절 면역·마력 상한을 반영하고 이미 걸린 기절은 중복 집계하지 않는다',()=>{
+  const s={field:[{hp:98},{hp:0,down:true}],enemies:[{hp:50,boss:true},{hp:50,stunLeft:2},{hp:7}],allyBuffs:[],events:[],mana:99};
+  const before=beforeUlt(s);
+  s.field[0].hp=100;
+  Object.assign(s.field[1],{hp:40,down:false});
+  s.enemies[2].stunLeft=1;
+  s.mana=100;
+  const result=Object.fromEntries(ultEffects(s,before,null).map(e=>[e.kind,e.n]));
+  assert.deepEqual(result,{heal:2,revive:1,mana:1,stunLeft:1});
+});
+
+test('힘싸움 합동기와 보스 차단은 한 시전으로 표시하고 앞선 피해를 더하지 않는다',()=>{
+  const s=createGauntlet(D,'forest-1',1,{});
+  s.charging=false;
+  const u=s.field[0],e=s.enemies[0];
+  s.clashes=[{uid:u.uid,eid:e.eid,ult:1,push:0}];
+  e.hp=e.maxHp=5000;
+  u.hp=u.maxHp*.65;
+  s.bossWarn={eid:e.eid};
+  const hp=e.hp;
+  assert.ok(clashUlt(s,u.uid,D).ok);
+  const act=s.events.find(e=>e.type==='clashUlt');
+  assert.ok(act.seq>0&&act.join.some(j=>j.kind==='chase'));
+  const report=ultImpact(s.hpLog.filter(r=>r.seq===act.seq),act);
+  assert.equal(report.damage,Math.round(hp-e.hp));
+  assert.equal(report.strikes,2);
+  assert.equal(report.hits.length,1);
+  assert.ok(resultLabels(report).some(([txt])=>txt==='보스 기술 차단'));
+  assert.ok(report.effects.some(e=>e.kind==='heal'&&e.n>0));
+  assert.ok(report.effects.some(e=>e.kind==='bite'));
 });

@@ -3,7 +3,7 @@
 import os, numpy as np, cv2
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter as gf, label, binary_dilation, binary_erosion, binary_fill_holes
-Z = 1.6      # 도트 촘촘하기(2026-12-25 "도트 크기가 너무 큰데?"): 좌표·굵기는 예전 큰 칸(1) 그대로 적고, 실제로는 한 칸을 1.6칸으로 더 잘게 찍음
+Z = float(os.environ.get('DOT_Z', 1.6))      # 도트 촘촘하기(2026-12-25 "도트 크기가 너무 큰데?"): 좌표·굵기는 예전 큰 칸(1) 그대로 적고, 실제로는 한 칸을 1.6칸으로 더 잘게 찍음
 MID = {}      # 색 단계 사이에 넣은 중간색 {중간색: (색, 색)} — 난이도 옷을 바꿀 때도 같은 중간으로
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 hexrgb = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]

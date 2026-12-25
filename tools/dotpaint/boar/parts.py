@@ -2,7 +2,7 @@
 부위마다 '입힐 그림'을 만들어 두고 puppet.py가 자세대로 다시 찍음. 바깥 외곽선은 찍을 때마다 새로 그으므로 여기서 뺌"""
 import os, sys, numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'boss'))
-from kit import Z, streak; import boar_still as ST
+import importlib; from kit import Z, streak; ST = importlib.import_module(os.environ.get('BOAR', 'boar') + '_still')      # BOAR=mini 덤불멧돼지
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt as edt, binary_dilation, binary_erosion, label
 HERE = os.path.dirname(os.path.abspath(__file__)); 
@@ -35,6 +35,10 @@ M['tail'] &= ~M['cape']; M['hn'] &= ~M['cape']; M['tail'] |= poly([(10, 69), (13
 z = VINE & poly([(60, 60), (68, 58), (90, 78), (92, 88), (118, 90), (118, 84), (128, 84), (128, 110), (118, 110), (114, 92), (112, 108), (98, 120), (76, 120), (66, 96), (66, 80), (60, 66)]) & ~M['head']
 M['drape'] = binary_dilation(z, B3) & IN & ~M['head'] & (VINE | np.isin(A, (O, DK)))
 for k in ('fn', 'ff', 'hf'): M[k] &= ~M['drape']
+if hasattr(ST, 'BUSH'):      # 덤불멧돼지: 등의 덤불은 몸에, 뒤로 늘어진 잎은 망토 뼈에
+    BU, CX_ = np.pad(ST.BUSH, PF), np.pad(ST.CAPEX, PF)
+    for k in M: M[k] &= ~BU
+    M['cape'] = (M['cape'] | CX_) & IN; RU = np.pad(ST.RUNE, PF) & IN; M['mane'] &= ~RU; M['head'] |= RU      # 이마 무늬는 얼굴에
 M['body'] = IN & ~np.any([M[k] for k in M], 0)
 # ---- 안 보이던 자리: 털결 무늬로 채움
 from types import SimpleNamespace as NS
@@ -51,12 +55,12 @@ def tex(k, more=(), level=1.3, hi=3, clean=1):
     for p in more: e |= poly(p)
     e &= ~m & (A >= 0); f = SH[fur(level)]; d = edt(~m); a = np.where(e & (d > 1.6 * Z), f, a); return m | e, a
 T = {}
-T['tail'] = tex('tail', [[(14, 73.5), (28, 74), (28, 79), (14, 78.5)]], 1.2)
+T['tail'] = tex('tail', [[(14, 73.5), (28, 74), (28, 79), (14, 78.5)]] + ([[(9, 66), (13, 66), (14.5, 73), (18, 75), (18, 79), (13, 78), (10, 74)]] if hasattr(ST, 'BUSH') else []), 1.2)
 T['hn'] = tex('hn', [[(22, 70), (44, 68), (50, 84), (48, 100), (40, 106), (22, 104), (18, 90)]], 1.6)
 T['hf'] = tex('hf', [[(62, 86), (82, 86), (82, 112), (68, 116), (62, 104)]], .7)
 T['ff'] = tex('ff', [[(98, 82), (118, 82), (120, 100), (120, 108), (101, 112), (98, 100)]], 1.4)
 T['fn'] = tex('fn', [[(50, 66), (60, 66), (68, 76), (71, 88), (71, 102), (50, 100)]], 2.2)
-T['cape'] = tex('cape', [[(40, 48), (54, 48), (54, 62), (46, 70)]], 1.2)
+T['cape'] = tex('cape', [] if hasattr(ST, 'BUSH') else [[(40, 48), (54, 48), (54, 62), (46, 70)]], 1.2)
 T['mane'] = tex('mane', [[(58, 14), (72, 16), (88, 26), (104, 38), (116, 40), (112, 56), (96, 56), (80, 44), (66, 30)]], 1.9)
 T['drape'] = tex('drape', [], 1, clean=0)
 T['body'] = tex('body', [[(20, 60), (50, 24), (72, 20), (100, 32), (111, 50), (113, 86), (114, 104), (100, 110), (74, 112), (46, 108), (34, 104), (24, 92)]], 1.0)

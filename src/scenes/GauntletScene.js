@@ -4594,7 +4594,7 @@ export default class GauntletScene extends Phaser.Scene {
     ['🛡 1열 막기', '⚔ 2열 때리기', '✚ 3열 응원하기'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, this.phone ? ['🛡 막기','⚔ 공격','✚ 응원'][c] : t, style(this.phone ? 28 : 14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
     for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.max(24, Math.round(26 * at.s)), '#fff8ee', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setScale(1, 0.6).setAlpha(0.35).setDepth(61)); }
-    if (!s.duel) this.slots.push(button(this,554,107,171,62,'전술판',()=>openBoard(this),{depth:65,variant:'jade',size:28}));
+    if (!s.duel) this.slots.push(button(this,558,107,158,60,'전술판',()=>openBoard(this),{depth:65,variant:'jade',size:28}));
     else this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
     benchN = s.bench.length;
     sg.fillStyle(PAL.s0, 0.96).fillRect(0, benchTop(), 640, 720 - benchTop()); sg.fillStyle(PAL.ink, 1).fillRect(0, benchTop() - 4, 640, 4).fillStyle(0xf0c45c, 1).fillRect(0, benchTop() - 3, 640, 1).fillStyle(0x865022, 1).fillRect(0, benchTop() - 2, 640, 1);

@@ -394,7 +394,7 @@ export function relicIcon(scene, r, x, y, size) {
     }
     scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); return scene.add.image(x, y, key).setDisplaySize(size, size);
   }
-  return scene.add.text(x, y, r.icon, { fontSize: Math.round(size * 0.8) + 'px' }).setOrigin(0.5);
+  return dotIcon(scene, r.icon.replace(/\ufe0f/g, ''), x, y, size * 0.92) ?? scene.add.text(x, y, r.icon, { fontSize: Math.round(size * 0.8) + 'px' }).setOrigin(0.5);
 }
 
 /** 도트 아이콘 한 개(글자 속 아이콘과 같은 그림). ch = 이모지 또는 개인용 문자(\ue001 전체화면 켜기 · \ue002 끄기 · \ue003 음악 켬 · \ue004 음악 끔) */

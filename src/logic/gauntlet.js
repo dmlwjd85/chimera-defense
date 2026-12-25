@@ -23,6 +23,7 @@ import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
 import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
+import { nextBossMove, splashOf } from './bossMoves.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
 import { slimePaths, readySlime, memoryBlock, pinParent, swallowProfile, slimeCfg, gradeOf, maxGens, splitShare, swallowCd, canSwallow, copyPower, growPct } from './slime.js';   // 슬라임 반전(slime.json)   // 마법 개편: 마법별 재사용 대기
@@ -1129,7 +1130,7 @@ function sub(state, data, d, g) {
     if (!e.raid && e.boss && g.bossSkill && stageTier(state) + (state.hard ? 1 : 0) >= 3 && !e.phase3 && e.hp < e.maxHp * g.bossSkill.phase3At) { e.phase3 = true; e.attack = Math.round(e.attack * g.bossSkill.phase3Atk); e.interval *= g.bossSkill.phase3Speed; if (e.slamT > 2) e.slamT = 2; state.events.push({ type: 'phase3', eid: e.eid }); say(state, `${e.name} 광폭화!`); }
     if (!e.raid && state.hard && g.bossPhase2 && e.boss && !e.phase2 && e.hp < e.maxHp / 2) { e.phase2 = true; e.attack = Math.round(e.attack * 1.4); if (e.pattern) e.pattern = { ...e.pattern, every: e.pattern.every * 0.6, count: (e.pattern.count ?? 1) + 1 }; state.events.push({ type: 'phase2', eid: e.eid }); say(state, `${e.name}: 2단계!`); }
     if (e.shieldLeft > 0) e.shieldLeft -= d;
-    if (e.raid) raidTick(state, data, e, d);
+    if (e.raid) inSeq(state, () => raidTick(state, data, e, d));   // 돌진 피해가 들이받는 순간에 보이게 번호로 묶음
     if (e.pressure) beginCounter(state,e,e.pressure);
     if (e.stunLeft > 0) { e.stunLeft -= d; continue; }
     e.gauge = Math.min(1, e.gauge + d / eInterval(e));
@@ -2243,7 +2244,28 @@ function unitAct(state, data, u, g) {
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
 }
 
+/** 보스 기본 공격(2026-12-25): 단일·범위 기술을 번갈아 씀. 맞는 규칙(막아서기·피하기·상성)은 단일 공격과 같고, 범위는 둘레 친구에게 나눠 줌 */
 function enemyAct(state, data, e, g) {
+  const mv = e.boss && !((e.charmLeft ?? 0) > 0) ? nextBossMove(data, e) : null;
+  if (!mv) return enemyActOne(state, data, e, g);
+  const n0 = state.events.length;
+  e.mvK = mv.dmg ?? 1;
+  try { enemyActOne(state, data, e, g); } finally { e.mvK = 1; }
+  const ev = state.events.slice(n0).find((x) => x?.type === 'act' && x.side === 'e' && x.eid === e.eid);
+  if (!ev) return;
+  ev.bm = mv.id; ev.bmName = mv.name;
+  const main = findU(state, ev.uid);
+  if (mv.stun && main && aliveU(main) && ev.dmg > 0 && !((main.shieldT ?? 0) > state.time)) main.stunLeft = Math.max(main.stunLeft ?? 0, mv.stun);
+  if (!mv.area) return;
+  ev.splash = [];
+  const m = mcfg(data);
+  for (const { u, k } of splashOf(mv, main, fighters(state))) {
+    hurtUnit(state, data, u, e.attack * k * elemMult(e.element, u.stats.element, m, m.eStrong, m.eWeak), e, { big: true, cause: mv.name });
+    ev.splash.push({ uid: u.uid, dmg: Math.round(state.lastLost ?? 0) });
+  }
+  dstat(state, 'bossArea');
+}
+function enemyActOne(state, data, e, g) {
   // 홀림(여우 '홀리기'): 이번 한 번은 제 편을 침(없으면 멍하니 넘김). 피해는 홀린 여우 몫
   if ((e.charmLeft ?? 0) > 0) {
     e.gauge = 0; e.charmLeft = 0;
@@ -2259,7 +2281,7 @@ function enemyAct(state, data, e, g) {
   const t = pickEnemyTarget(state, e, g);
   e.gauge = 0;
   if (!t) return;
-  let dmg = e.attack * (rule(state, 'glass') ? 1.5 : 1) * (e.suppressed ? 1 - g.supDmg / 100 : 1);
+  let dmg = e.attack * (e.mvK ?? 1) * (rule(state, 'glass') ? 1.5 : 1) * (e.suppressed ? 1 - g.supDmg / 100 : 1);
   if (e.chargeLeft > 0) dmg *= 1.6;
   if (e.elite === 'rage' && e.hp < e.maxHp / 2) dmg *= 1.6;
   { const m = mcfg(data); dmg *= elemMult(e.element, t.stats.element, m, m.eStrong, m.eWeak); }

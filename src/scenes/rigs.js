@@ -69,7 +69,7 @@ const json = (scene, key) => scene.cache.json.get(key);
 /** 공격 동작들(할퀴기·들이받기·물기·덮치기 포함). 리그의 attacks 목록을 차례로 돌려 써서 공격이 단조롭지 않게 함. */
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
-  'boss_spell_a','boss_spell_b','claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
+  'boss_spell_a','boss_spell_b','bm_gore','bm_rip','bm_toss','bm_stomp','bm_sweep','bm_charge','bm_quake','bm_roar','bm_scrape','bm_stagger','claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
 export function playAttack(inst, move = null) {
   inst.timeScale = 1;   // 쉬는 동작(fidget)·달리기에서 바꾼 빠르기를 되돌림
   const list = (inst.rig.attacks || []).filter((n) => inst.anims[n]);

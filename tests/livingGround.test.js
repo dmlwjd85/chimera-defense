@@ -1,11 +1,13 @@
 import {queueInfo} from '../src/logic/terrain.js';
-import {turningPoint} from '../src/logic/lanes.js';
+import {mapUnits} from '../src/scenes/fieldMap.js';
+import {raidHitMult} from '../src/logic/raid.js';
+import {turningPoint,sealStatus} from '../src/logic/lanes.js';
 import {tunnelHint, opening, finishTactics, tacticLines} from '../src/logic/tacticReport.js';
 import {restoreRun, snapshotRun} from '../src/logic/runSave.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadData} from './helpers.js';
-import {createGauntlet, startEncounter, tickGauntlet, commandLane, commandLeft, styleOf} from '../src/logic/gauntlet.js';
+import {createGauntlet, nextEncounter, startEncounter, tickGauntlet, commandLane, commandLeft, styleOf} from '../src/logic/gauntlet.js';
 import {post,key} from '../src/logic/lineup.js';
 import {groundAt, groundWarning, initGround, feet, route, placeOnGround, walkable,
   narrow, beginTrip, roadTick, clearLine, sight, visible, canStrike, strikeTarget, haltTrip, contact,canSoar} from '../src/logic/terrain.js';
@@ -231,32 +233,137 @@ test('좁은 굴에서 양쪽이 상대의 출발지만 쫓아 다리를 반복�
   assert.ok(met);
 });
 
-test('쌍고리에서 붐비는 다리를 알려 주고, 세 번째 대기자는 빈 통로로 한 번만 돌아간다',()=>{
-  const s=scene('stage-13',7);
-  const friends=s.field.filter(x=>!canSoar(s.fronts.ground,x));
-  assert.equal(friends.length,4);
-  for(const x of friends){
-    put(s,x,1,632);
-    assert.ok(beginTrip(s,x,0,238));
-    assert.equal(post(s,x).legs[0].x,632);
+test('쌍고리에서는 줄 서기 전부터 분산하고 가까운 다리가 더 빠르면 차례를 지킨다',()=>{
+  for(const [time,x] of [[7,632],[1,362],[1,918],[14,476],[13.6,632]]){
+    const s=scene('stage-13',time),f=s.fronts;
+    const friends=s.field.filter(u=>!canSoar(f.ground,u));
+    assert.equal(friends.length,4);
+    for(const u of friends){
+      put(s,u,1,x);
+      assert.ok(beginTrip(s,u,0,238));
+    }
+    const gates=friends.map(u=>post(s,u).legs[0].x);
+    assert.ok(new Set(gates).size>=2);
+    if(f.ground.closed===1)assert.ok(gates.every(v=>(v-640)*(x-640)>0));
+    if(time===13.6)assert.ok(!gates.includes(632),'곧 닫히는 다리로 진입하지 않는다');
+    for(let k=0;k<42;k++){
+      walk(s,friends);
+      if(!k&&time===7){
+        const [q]=queueInfo(s);
+        assert.equal(q.x,632);
+        assert.equal(q.units.length,2);
+        assert.ok(q.alt!=null&&q.alt!==q.x);
+        assert.equal(f.tactics.waits,2);
+      }
+      const occupied=new Set();
+      for(const u of friends){
+        const p=post(s,u);
+        assert.ok(walkable(f.ground,p.x,p.y));
+        if(!p.bridge)continue;
+        assert.ok(!occupied.has(p.bridge.token));
+        assert.equal(f.traffic[p.bridge.token],key(u));
+        occupied.add(p.bridge.token);
+      }
+      if(friends.every(u=>post(s,u).at===0))break;
+    }
+    assert.ok(friends.every(u=>post(s,u).at===0));
+    assert.ok(f.tactics.bypass>0);
+    assert.ok(f.tactics.seconds<1.3);
+    assert.deepEqual(queueInfo(s),[]);
+    assert.deepEqual(f.traffic,{});
   }
-  walk(s,friends);
-  const q=queueInfo(s);
-  assert.equal(q.length,1);
-  assert.equal(q[0].x,632);
-  assert.equal(q[0].units.length,2);
-  assert.ok([362,918].includes(q[0].alt));
-  assert.equal(post(s,friends[3]).legs[0].x,q[0].alt);
-  assert.equal(s.fronts.tactics.waits,3);
-  for(let i=0;i<55;i++)walk(s,friends);
+});
+
+test('출발 후 반대 방향부터 다리에 들어오면 더 빠른 우회로로 한 번만 갈아탄다',()=>{
+  const s=scene('stage-13',7),[a,b]=s.field;
+  const pa=put(s,a,1,362),pb=put(s,b,0,362);
+  beginTrip(s,a,0,238);beginTrip(s,b,1,90);
+  assert.equal(pa.legs[0].x,pb.legs[0].x);
+  walk(s,[b,a]);
+  assert.equal(pb.bridge.x,362);
+  const via=pa.legs[0].x;
+  assert.notEqual(via,362);
+  for(let t=0;t<48;t++){
+    walk(s,[b,a]);
+    if(pa.to!=null)assert.equal(pa.legs[0].x,via);
+  }
+  assert.equal(pa.at,0);
+  assert.equal(pb.at,1);
+  assert.equal(s.fronts.tactics.waits,0);
   assert.equal(s.fronts.tactics.bypass,1);
-  assert.ok(s.fronts.tactics.seconds>0);
-  assert.deepEqual(queueInfo(s),[]);
-  assert.ok(friends.every(u=>post(s,u).at===0));
-  const split=scene('stage-13',1),[a,b]=split.field;
-  for(const u of [a,b]){put(split,u,1,362);beginTrip(split,u,0,200);}
-  walk(split,[a,b]);
-  assert.equal(queueInfo(split)[0].alt,null,'끊긴 가운데 길 건너의 다리는 우회로로 표시하지 않는다');
+});
+
+test('산길 중앙 선봉 강아지는 혼자 윗길을 쫓지 않고 먼저 이동한 동료와 합류한다',()=>{
+  const start=()=>{
+    const s=createGauntlet(D,'forest-3',22,{pool:['dog','fox','rooster','monkey','bear','tiger'],prelude:true});
+    nextEncounter(s,D);
+    assert.equal(s.field[0].seat,1);
+    assert.equal(s.field[0].speciesId,'dog');
+    return s;
+  };
+  const s=start(),dog=s.field[0];
+  let left=false;
+  for(let n=0;n<120;n++){
+    tickGauntlet(s,D,.05);
+    const p=post(s,dog);
+    if(p.to==null){assert.equal(p.at,1);continue;}
+    assert.ok(s.encTime>=3.5);
+    assert.equal(p.to,2);
+    assert.ok(s.field.slice(1).some(a=>(post(s,a).to??post(s,a).at)===p.to));
+    left=true;break;
+  }
+  assert.ok(left);
+  const manual=start();
+  for(let n=0;n<30;n++)tickGauntlet(manual,D,.05);
+  assert.ok(commandLane(manual,D,0,'shift').ok);
+  for(let n=0;n<10;n++)tickGauntlet(manual,D,.05);
+  assert.equal(post(manual,manual.field[0]).to,0,'직접 지시한 전군 이동은 우선한다');
+});
+
+test('미니맵과 확대 지도에서 안개, 정찰, 쓰러짐, 장외, 실제 통로 위치를 함께 반영한다',()=>{
+  const s=scene('stage-8',1),[a,b]=s.field,[e]=s.enemies;
+  s.field=[a,b];s.enemies=[e];
+  const p=put(s,a,1,290),q=put(s,b,1,950);
+  put(s,e,1,970);q.missing=true;
+  assert.equal(mapUnits(s).length,1);
+  q.missing=false;
+  assert.equal(mapUnits(s).length,3);
+  b.down=true;
+  assert.equal(mapUnits(s).length,1);
+  p.y-=30;
+  assert.equal(mapUnits(s)[0].y,p.y);
+  e.boss=true;
+  assert.ok(mapUnits(s).some(u=>u.boss&&!u.ally));
+  e.hp=0;
+  assert.equal(mapUnits(s).length,1);
+});
+
+test('실제 두더지 잠복 중 가운데 방패와 열린 쪽 동료로 이번 잠복만 끊고 지휘 한 번을 사용한다',()=>{
+  const s=scene('stage-11');
+  s.enc=s.plan.length-1; startEncounter(s,D);
+  const e=s.enemies.find(x=>x.id==='boss_mole');
+  const before=commandLeft(s,D);
+  for(let n=0;n<120;n++)tickGauntlet(s,D,.05);
+  assert.ok(e.raid.hide>s.time);
+  assert.ok(!commandLane(s,D,0,'seal').ok);
+  for(let n=0;n<22;n++)tickGauntlet(s,D,.05);
+  const cut=sealStatus(s,styleOf);
+  assert.equal(cut.i,0,cut.reason);
+  assert.ok(!commandLane(s,D,2,'seal').ok);
+  const dog=s.field[0],timer=e.raid.pats.burrow.t;
+  dog.stunLeft=1;
+  assert.ok(!commandLane(s,D,0,'seal').ok);
+  dog.stunLeft=0;
+  assert.equal(commandLeft(s,D),before);
+  const low=raidHitMult(s,e,dog);
+  assert.ok(commandLane(s,D,0,'seal').ok);
+  assert.equal(e.raid.hide,0);
+  assert.equal(e.raid.pats.burrow.t,timer);
+  assert.ok(Math.abs(raidHitMult(s,e,dog)-low*10)<1e-9);
+  assert.ok(s.events.some(evt=>evt.type==='raidHideEnd'&&evt.eid===e.eid));
+  assert.equal(s.fronts.tactics.cuts,1);
+  assert.ok(!commandLane(s,D,0,'seal').ok);
+  assert.equal(commandLeft(s,D),before-1);
 });
 
 test('수정 병목의 반대편 샛굴 개방과 지원 지시, 실제 통과 기록',()=>{
@@ -312,4 +419,25 @@ test('쌍고리가 끊어질 때 장외로 밀려난 적의 복귀 지점도 안
   roadTick(s,.05,s.field,[ghost],()=>false,()=>{},styleOf);
   assert.equal(p.missing,false);
   assert.ok(walkable(s.fronts.ground,p.x,p.y));
+});
+
+test('두더지의 두 번째 잠복은 아랫샛굴로만 끊을 수 있고 이동 중에는 지휘를 낭비하지 않는다',()=>{
+  const s=scene('stage-11');
+  s.enc=s.plan.length-1;startEncounter(s,D);
+  s.charging=false;s.time=s.encTime=17;
+  s.fronts.ground=groundAt(s.stage.id,s.encTime,D.battlefield);
+  const boss=s.enemies.find(e=>e.id==='boss_mole');
+  boss.raid.hide=20;
+  const [guard,other]=s.field;
+  s.field=[guard,other];put(s,guard,1,600);put(s,other,0,560);
+  const before=commandLeft(s,D);
+  assert.ok(!commandLane(s,D,0,'seal').ok);
+  assert.ok(!commandLane(s,D,2,'seal').ok);
+  const p=put(s,other,2,716);p.to=1;
+  assert.ok(!commandLane(s,D,2,'seal').ok);
+  assert.equal(commandLeft(s,D),before);
+  p.to=null;
+  assert.ok(commandLane(s,D,2,'seal').ok);
+  assert.equal(boss.raid.hide,0);
+  assert.equal(commandLeft(s,D),before-1);
 });

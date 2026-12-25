@@ -1,5 +1,5 @@
 // 통로의 넓이와 발 위치를 전투 판정에서 그대로 받아 그린다. 지형이 바뀔 때만 캔버스를 갱신.
-import { feet, ROAD, airborne, visible, onRoad } from '../logic/terrain.js';
+import { feet, ROAD, airborne, visible, onRoad, permanentGate } from '../logic/terrain.js';
 import { post } from '../logic/lineup.js';
 const palettes={
   brush:['#26332b','#4d6831','#a3b65a','#d8d87c'],
@@ -23,18 +23,36 @@ function paint(ctx,g){
   let seed=739;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
-  const polygon=(points,c)=>{
-    ctx.beginPath();for(const [x,y] of points)ctx.lineTo(Math.round(x),Math.round(y));
-    ctx.closePath();ctx.fillStyle=c;ctx.fill();
-  };
   ctx.clearRect(0,0,1280,720);
   for(let j=0;j<2;j++){
+    // 바닥 무늬를 양쪽 길의 가장자리에서 잘라 발·그림자를 가리지 않는다.
+    ctx.save();
+    ctx.beginPath();
+    for(let x=190;x<=1090;x+=4)ctx.lineTo(x,feet(g,j,x)+ROAD);
+    for(let x=1090;x>=190;x-=4)ctx.lineTo(x,feet(g,j+1,x)-ROAD);
+    ctx.closePath();ctx.clip();
     for(let x=190;x<1090;x+=4){
       const top=feet(g,j,x)+ROAD,bot=feet(g,j+1,x)-ROAD;
       const w=Math.min(1,(x-190)/86,(1090-x)/86);
       const h=Math.max(0,(bot-top)*w-3*rand());
       if(h<3)continue;
       const y=(top+bot-h)/2;
+      if(solid||brush){
+        // 사선이 있는 띠는 직선 사격을 가리는 구역, 초록 잎은 수풀.
+        rect(x,y,4,h,colors[0]+'ad');
+        rect(x,y+3,4,h-6,colors[1]+'99');
+        if(solid){
+          if((x-190)%24<14){
+            rect(x,y+2,4,3,colors[3]);
+            rect(x,y+h-5,4,3,colors[3]);
+          }
+          for(let t=6+(24-(x-190)%24);t<h-6;t+=24)rect(x,y+t,4,5,colors[2]+'99');
+        }else if(rand()<.55){
+          const t=y+rand()*h;
+          rect(x,t,9,3,colors[2]+'99');rect(x+6,t-2,6,2,colors[3]+'88');
+        }
+        continue;
+      }
       rect(x,y-2,4,h+4,colors[0]);
       rect(x,y+2,4,h-3,colors[1]);
       const fluid=['water','bog','ice','lava'].includes(g.type);
@@ -59,20 +77,11 @@ function paint(ctx,g){
       }
       if(rand()<.72)rect(x,y+h-3,4,2,colors[3]);
       if(rand()<.35)rect(x,y+2+rand()*(h-5),5+rand()*11,2,colors[3]);
-      if(solid||brush){
-        const r=6+rand()*11;
-        for(let t=y+h-5;t>y-1;t-=11+4*rand()){
-          const z=x+rand()*7;
-          polygon([[z-r,t],[z-r*.7,t-r*.72],[z,t-r],[z+r,t-r*.55],[z+r,t+2],[z,t+6]],colors[0]);
-          polygon([[z-r*.8,t-1],[z-r*.6,t-r*.68],[z,t-r],[z+r*.83,t-r*.51],[z+2,t+3]],colors[1]);
-          polygon([[z-r*.7,t-r*.55],[z,t-r],[z+r*.74,t-r*.55],[z,t-r*.33]],colors[2]);
-          rect(z-3,t-r+1,5,2,colors[3]);
-        }
-      }
     }
+    ctx.restore();
     for(const x of g.gates[j]){
       const top=feet(g,j,x)+ROAD-6,bot=feet(g,j+1,x)-ROAD+6;
-      const mid=x!==362&&x!==918;
+      const mid=!permanentGate(g,x);
       rect(x-25,top+3,49,bot-top+4,'#12102466');
       if(brush||solid||g.type==='sand'){
         rect(x-21,top-3,42,bot-top+10,colors[0]);
@@ -87,6 +96,7 @@ function paint(ctx,g){
           for(const dx of [-17,16])rect(x+dx,y+3,2,2,'#352332');
         }
       }
+      if(brush||solid)continue;
       for(const dx of [-20,20])for(const y of [top,bot]){
         rect(x+dx-4,y-9,8,13,'#342029');
         rect(x+dx-3,y-9,6,4,mid?'#ffdf93':'#c2b3a0');
@@ -144,7 +154,7 @@ export function groundLayer(sc) {
       }
       for(let j=0;j<2;j++){
         for(const x of g.gates[j]){
-          if(x===362||x===918||g.future.gates[j]===x)continue;
+          if(permanentGate(g,x)||g.future.gates[j]===x)continue;
           fx.lineStyle(4,0xffbc65,alpha+.24).strokeRoundedRect(x-24,feet(g,j,x)+9,48,feet(g,j+1,x)-feet(g,j,x)-18,7);
         }
         const x=g.future.gates[j];

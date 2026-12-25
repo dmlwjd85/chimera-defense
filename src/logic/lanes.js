@@ -37,14 +37,44 @@ function teamfight(s,i,text,force=false) {
   f.report.fights++;
   announce(s,i,text);
 }
+// 실제 두더지 보스의 이번 잠복에만 유효하다. 이동·기절 중인 동물은 길목을 지킬 수 없다.
+function mole(s) {
+  return s.fronts?.ground?.id==='stage-11'&&s.enemies.find(e=>e.hp>0&&e.boss&&e.id==='boss_mole'&&e.raid);
+}
+export function sealStatus(s,style) {
+  const boss=mole(s);
+  if(!boss)return null;
+  const g=s.fronts.ground,side=opening(g);
+  if(!side)return {reason:'7초에 위, 14초에 아래 샛굴이 열려요'};
+  const stationed=(x,i)=>{
+    const p=post(s,x);
+    return x.seat!=null&&x.hp>0&&!x.resting&&!x.down&&p?.at===i&&!p.missing&&!p.bridge&&p.to==null;
+  };
+  const guards=s.field.filter(x=>stationed(x,1)&&style(x)==='bruiser');
+  const scouts=s.field.filter(x=>stationed(x,side.i));
+  if(!guards.length)return {reason:'가운데 길에 방패 역할이 필요해요'};
+  if(!scouts.length)return {reason:LANES[side.i]+'쪽 길에 동료가 필요해요'};
+  if(guards.every(x=>x.stunLeft>0)||scouts.every(x=>x.stunLeft>0))return {reason:'기절이 풀리면 샛굴을 막을 수 있어요'};
+  const left=Math.min(g.until-s.encTime,boss.raid.hide-s.time);
+  if(!(left>0))return {reason:'보스가 땅속에 숨었을 때만 봉쇄해요'};
+  return {i:side.i,boss,left,reason:side.name+' · 지금 막으면 잠복이 풀려요!'};
+}
+
 // 지휘할 수 없는 길에는 자원을 쓰지 않는다. 전군 이동은 전열부터 출발한다.
 export function mobilize(s,i,id,style) {
   if(s.fronts.map.closed===i)return [];
+  if(id==='seal'){
+    const cut=sealStatus(s,style);
+    return cut?.boss&&cut.i===i?[cut.boss]:[];
+  }
   const live=s.field.filter(u=>u.hp>0 && !u.down && !u.resting && u.seat!=null);
   const here=live.filter(x=>lane(s,x)===i);
   const send=live.filter(x=>lane(s,x)!==i && !post(s,x)?.locked && !post(s,x)?.bridge && !(x.stunLeft>0) && route(s,x,i)?.length);
   if (id==='call') {
+    const side=opening(s.fronts.ground);
     const score=x=>Math.abs(lane(s,x)-i)+
+      (side&&i===1&&lane(s,x)===side.i?-2:0)+
+      (side&&lane(s,x)===1&&style(x)==='bruiser'?3:0)+
       (s.fronts.rows[lane(s,x)].allies<=1&&s.fronts.rows[lane(s,x)].foes?3:0)-
       (has(x,'eagle')?1:0)-(style(x)==='support'||has(x,'dog')?.5:0);
     return send.sort((x,y)=>score(x)-score(y)).slice(0,1);
@@ -54,6 +84,15 @@ export function mobilize(s,i,id,style) {
 }
 export function giveOrder(s,i,id,targets) {
   const f=s.fronts;
+  if(id==='seal'){
+    const boss=targets[0];
+    boss.raid.hide=0;
+    s.events.push({type:'raidHideEnd',eid:boss.eid});
+    f.tactics.cuts++;
+    f.report.orders++;
+    announce(s,i,'샛굴 봉쇄! 잠복 해제!');
+    return;
+  }
   f.order={id,i,until:s.encTime+5,targets:targets.map(x=>x.uid),at:s.encTime};
   for (const x of targets) {
     const p=post(s,x);
@@ -188,12 +227,34 @@ function arrive(s,x,p,us,es,api) {
     f.nextSpeech=s.encTime+1.6;
   }
 }
+// 앞줄 가운데에 놓은 방패는 자동 추격·호위·한타가 서로 다른 길로 끌고 갈 수 없다.
+// 적이 들어올 때는 선봉이 길을 받는다. 산길에서 중앙이 비면 먼저 이동한 동료를 따라간다.
+function holdCenter(s,x,p,dest,ordered) {
+  const f=s.fronts;
+  if(f.lead!==x.uid||x.uid==null||p.at!==1||f.ground.closed===1||ordered)return false;
+  if(f.order?.i===1&&f.order.id==='guard')return true;
+  const foe=s.enemies.some(e=>{
+    const q=post(s,e);
+    return e.hp>0&&q&&!q.missing&&(q.to===1||q.at===1&&q.to==null);
+  });
+  if(foe)return true;
+  if(f.ground.id!=='forest-3')return false;
+  if(s.encTime<3.5)return true;
+  const friends=s.field.filter(a=>a!==x&&a.hp>0&&!a.down&&!a.resting&&post(s,a)&&!post(s,a).missing);
+  if(!friends.length)return false;
+  const joining=friends.some(a=>(post(s,a).to??lane(s,a))===dest);
+  if(joining)return false;
+  // 사거리 밖의 적이 끝까지 나오지 않는 경우에도 교착을 만들지 않는다.
+  return s.encTime<6 || friends.some(a=>s.enemies.some(e=>e.hp>0&&lane(s,e)===(post(s,a).to??lane(s,a))));
+}
 function move(s,x,i,urgent=false,pursue=false) {
   const f=s.fronts,p=post(s,x);
   if (!p || p.locked&&!pursue || p.at===i || p.to!=null || !urgent && p.free>s.encTime) return false;
   // 양쪽이 서로의 빈 원래 길을 쫓으면 다리 양끝에서 계속 엇갈린다.
   // 먼저 출발한 쪽이 건너올 때 받는 쪽은 그 길에서 기다린다.
   const ordered=x.uid!=null&&f.order?.targets.includes(x.uid);
+  if(holdCenter(s,x,p,i,ordered))return false;
+  if(!ordered&&x.uid!=null&&f.watch?.includes(x.uid)&&p.at===home(x))return false;
   const mustMove=p.at===f.ground.closed||ordered||s.teamwork?.aid?.from===x.uid&&x.uid!=null;
   if(!mustMove){
     const enemies=x.uid!=null?s.enemies:s.field;
@@ -201,7 +262,12 @@ function move(s,x,i,urgent=false,pursue=false) {
   }
   const fly=canSoar(f.ground,x,s.encTime);
   const quick=x.uid!=null && (f.perks.boots||f.perks.pack&&f.join);
-  return beginTrip(s,x,i,(fly?315:238)*(quick?1.35:1)*laneFactor(s,x));
+  const travel=beginTrip(s,x,i,(fly?315:238)*(quick?1.35:1)*laneFactor(s,x));
+  if(travel&&!ordered&&x.uid!=null&&x.uid===f.lead&&p.at===1&&f.ground.id==='forest-3'){
+    const escort=s.field.some(a=>a!==x&&a.hp>0&&!a.down&&!a.resting&&(post(s,a)?.to??lane(s,a))===i);
+    announce(s,i,x.stats.name+(escort?' 호위하러 가요!':' 적을 막으러 가요!'),x);
+  }
+  return travel;
 }
 function rotate(s,us,es,style) {
   const f=s.fronts, rows=f.rows, time=s.encTime;
@@ -231,6 +297,16 @@ function rotate(s,us,es,style) {
     if (order?.id==='press' && p.at===order.i && r.pressure<.72) continue;
     if (order?.id==='back' && p.at===order.i) continue;
     if (time<2.2 || p.free>time) continue;
+    if (f.lead===x.uid&&f.ground.id==='forest-3'&&!order) {
+      if(p.at!==1&&!r.foes&&rows[1].foes&&move(s,x,1))continue;
+      if(p.at===1&&!r.foes&&time>=3.5){
+        const friend=us.filter(a=>a!==x).sort((a,b)=>hp(a)-hp(b)).find(a=>{
+          const i=post(s,a).to??lane(s,a);
+          return i!==1&&rows[i].foes;
+        });
+        if(friend&&move(s,x,post(s,friend).to??lane(s,friend)))continue;
+      }
+    }
     const global=has(x,'eagle')||x.stats?.flyer;
     if (has(x,'rabbit')&&wounded && wounded!==x && !p.used) { move(s,x,lane(s,wounded)); continue; }
     if ((has(x,'dog')||has(x,'tiger')) && crisis.pressure<-.22 && (global||Math.abs(crisis.i-p.at)<=1)) {
@@ -295,6 +371,18 @@ export function tickFronts(s,dt,us,es,api) {
   const f=s.fronts;
   if (!f) return;
   const t=s.encTime;
+  f.lead=us.find(x=>x.seat===1&&api.styleOf(x)==='bruiser')?.uid;
+  // 첫 잠복 때 위에 배치한 동료 한 명이 길목을 지킨다. 직접 이동 지시와 치료 요청은 우선한다.
+  if(f.ground.id==='stage-11'){
+    const boss=mole(s);
+    if(boss&&t<7&&!f.watch){
+      const anchor=us.find(x=>home(x)===1&&api.styleOf(x)==='bruiser');
+      const scout=us.find(x=>home(x)===0&&api.styleOf(x)!=='support')??us.find(x=>home(x)===0);
+      f.watch=anchor&&scout?[anchor.uid,scout.uid]:[];
+    }
+    if(!boss||t>=14||t>=7&&!(boss.raid.hide>s.time))f.watch=null;
+    else if(f.watch)f.watch=f.watch.filter(id=>us.some(x=>x.uid===id)&&s.teamwork?.aid?.from!==id&&!f.order?.targets.includes(id));
+  }
   roadTick(s,dt,us,es,move,(x,p)=>arrive(s,x,p,us,es,api),api.styleOf);
   if (f.order?.until<=t) f.order=null;
   if (f.order?.id==='press' && f.rows[f.order.i].pressure>=.72) {
@@ -362,6 +450,9 @@ export function lineSummary(f) {
 export function turningPoint(s,style) {
   const f=s.fronts;
   if (!f || f.ground?.warn && f.ground.future.closed!=null || f.order || s.charging || s.encTime<2.8 || s.bossWarn || f.warning || f.map.warn!=null) return null;
+  // 첫 잠복이 끝날 때까지 일반 제안이 봉쇄 지휘를 먼저 소모하지 않게 한다.
+  const boss=mole(s);
+  if(boss&&(s.encTime<7||boss.raid.hide>s.time))return null;
   const choices=[];
   function add(i,id) {
     if (i==null || f.map.closed===i || choices.some(x=>x.i===i&&x.id===id)) return;

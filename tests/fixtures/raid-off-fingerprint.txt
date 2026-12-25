@@ -1,7 +1,7 @@
-forest-1,3,false,clear,7,0,2,9545
-forest-1,3,true,clear,7,0,1,11765
-forest-1,11,false,clear,7,0,2,9200
-forest-1,11,true,clear,7,0,1,9550
+forest-1,3,false,clear,7,0,2,9965
+forest-1,3,true,clear,7,0,1,12150
+forest-1,11,false,clear,7,0,2,8865
+forest-1,11,true,clear,7,0,1,10275
 forest-3,3,false,lose,11,11,0,43615
 forest-3,3,true,lose,9,7,0,40225
 forest-3,11,false,lose,10,10,0,34540

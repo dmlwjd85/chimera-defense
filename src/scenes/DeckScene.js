@@ -61,7 +61,7 @@ export default class DeckScene extends Phaser.Scene {
     add(this.add.text(180, 156, open ? u.baseSkillDesc : progress.slots ? '🔒 게이지를 채우고 지도에서 후보 중 한 마리를 고르세요.' : '🔒 다음 자리  '+gateText(progress.next)+' · 선택권은 보관돼요.', style(14, '#aabbcc', { wordWrap: { width: 265 }, maxLines: 2 })));
     // 수치 한 줄(출전 단계 기준, 고급 모드면 고른 빌드 반영): ❤ 체력 ⚔ 공격 ⚡ 빠르기 🛡 막기 💨 피하기
     { const lvl = levelsOf(S, D)[u.id] ?? 1, gl = cfg.gauntlet?.growLv ?? { teen: 3, adult: 6 };
-      const stg = lvl >= (gl.adult ?? 99) ? 'adult' : lvl >= (gl.teen ?? 4) ? 'teen' : 'young';
+      const stg = lvl >= (gl.adult ?? 99) ? 'adult' : 'young';   // 늘 어린 동물부터(레벨은 경험치를 더 빨리)
       const b = S.advanced ? S.builds?.[u.id] ?? null : null, p = previewStats(D, u.id, stg, b);
       { const tn = tuneOf({ kind: 'base', speciesId: u.id }, gcfg(D)); if (tn && open) add(this.add.text(180, 198, `👍 ${tn.pro}   👎 ${tn.con}`, style(14, '#ffe9a8', { wordWrap: { width: 270 }, maxLines: 1 }))); }
       add(this.add.text(50, 234, `❤${p.hp}  ⚔${p.atk}  ⚡${p.spd}/초${p.def ? `  🛡${p.def}%` : ''}${p.dodge ? `  💨${p.dodge}%` : ''}   Lv${lvl}`, style(15, '#ffffff', { stroke: '#000', strokeThickness: 3 }))); }

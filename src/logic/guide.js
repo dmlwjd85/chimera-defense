@@ -5,6 +5,7 @@ import { pairKey } from './data.js';
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx, genesOf, classOf, className, chromoOf } from './genes.js';
 import { gcfg, mealInfo } from './gauntlet.js';
+import { xpCfg } from './growth.js';
 
 /** 한 번 보면 다시 안 뜨는 안내 이름들 (저장: save.guideSeen[이름] = true) */
 export const PROMPT_KINDS = ['spirit', 'chimera', 'evolve', 'slime'];
@@ -14,7 +15,7 @@ export function guideVars(data) {
   const g = genesOf(data) ?? {}, m = g.miracle ?? {}, gc = gcfg(data);
   const meal = (stage) => mealInfo({ kind: 'base', stage, meals: 0 }, data)?.need ?? 1;
   return {
-    mealYoung: meal('young'), mealTeen: meal('teen'), adultMeals: gc.adultMeals ?? 1,
+    mealYoung: meal('young'), mealTeen: meal('teen'), adultMeals: gc.adultMeals ?? 1, xpYoung: xpCfg(data).need.young, xpTeen: xpCfg(data).need.teen, meat: xpCfg(data).meat,
     perDiff: g.perDiff, minPct: g.minPct, miracleBase: m.base, miracleMax: m.max, story: m.story, bond: m.bond,
     potion: m.potion, moon: m.moon, myth: m.myth, pity: m.pity, slimePair: m.slimePair, slimeAdult: m.slimeAdult, slimeCap: m.slimeCap,
   };
@@ -75,7 +76,7 @@ export function swapReason(a, b, data) {
 export function mealsToAdult(u, data) {
   const info = mealInfo(u, data);
   if (!info) return 0;
-  return u.stage === 'young' ? info.left + (gcfg(data).adultMeals ?? 1) : info.left;
+  return u.stage === 'young' ? info.left + Math.ceil(xpCfg(data).need.teen / xpCfg(data).meat) : info.left;
 }
 
 /** 종 하나가 키메라·영물 재료로 얼마나 준비됐는지 (need 마리 필요) → 글 한 줄 { ok, key, vars } */

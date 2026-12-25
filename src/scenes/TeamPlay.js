@@ -1,3 +1,4 @@
+import { nearSpeaker, box, overlaps, scheduleCall } from './battleMessages.js';
 import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
@@ -33,7 +34,7 @@ export class TeamPlay {
     if(!v||this.sc.stageFx?.busy)return;   // 필살기 무대가 벌어지는 동안은 말풍선을 쉼
     const label=this.sc.add.text(0,0,line,style(21,'#0c1d36',{fontStyle:'bold'}))
       .setOrigin(.5).setDepth(1462).setVisible(false);
-    this.calls.push({v,label,color,start:this.now+delay,end:this.now+delay+duration});
+    scheduleCall(this.calls,{v,label,color,start:this.now+delay,end:this.now+delay+duration});
   }
   event(ev){
     const sc=this.sc, u=id=>sc.uViews.get(id), a=u(ev.uid), b=sc.eViews.get(ev.eid);
@@ -256,29 +257,30 @@ export class TeamPlay {
     this.labels();
   }
   labels(){
-    const t=this.now, ink=this.ink, occupied=[];
+    const t=this.now, ink=this.ink, occupied=this.sc.mid?.busy()??[];
     this.calls=this.calls.filter(c=>{
       if(c.end>t&&alive(c.v))return true;
       c.label.destroy();return false;
     });
 
-    for(const l of this.sc.mid?.live??[]){
-      if(l.kind!=='ultResult')continue;
-      const {x,y,x0,x1,y0,y1}=l.rect;
-      occupied.push({x,y,w:x1-x0,h:(y1-y0)/2,plate:true});
+    // 기술 이름과 동물 대사도 HUD 및 같은 프레임의 다른 말풍선을 피한다.
+    for(const {bubble,w,h} of this.sc.shoutSlots??[]){
+      if(!bubble?.active)continue;
+      const r=box(bubble.x,bubble.y+6,w*1.35+12,h*1.35+36);
+      const visible=r.y0>=106&&!occupied.some(b=>overlaps(b,r));
+      bubble.setVisible(visible);
+      if(visible)occupied.push(r);
     }
     for(const c of this.calls){
+      c.label.setVisible(false);
       if(t<c.start)continue;
-      const v=c.v,w=c.label.width+26,x=bound(v.c.x,w/2+12,1268-w/2);
-      let y=Math.max(137,v.c.y-86*v.c.scaleY-52);
-      for(const r of occupied)if(!r.plate && Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<48)y=r.y-49;
-      y=Math.max(92,y);
-      for(const r of occupied)if(r.plate && Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<57){
-        y=r.y+54<v.c.y-57?r.y+54:r.y-57;
-      }
-      occupied.push({x,y,w,h:23});
+      const v=c.v,w=c.label.width+26;
+      const r=nearSpeaker(v.c.x,Math.max(140,v.c.y-86*v.c.scaleY-52),w+6,occupied);
+      if(!r)continue;
+      occupied.push(r);
+      const {x,y}=r;
       ink.fillStyle(0x0a1428,.97).fillRoundedRect(x-w/2-3,y-23,w+6,46,13);
-      ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,v.c.x,y+30);
+      ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,bound(v.c.x,x-17,x+17),y+30);
       c.label.setPosition(x,y).setVisible(true);
     }
     for(const [v,mark] of this.targets){
@@ -288,16 +290,11 @@ export class TeamPlay {
         icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
       }
       const color=mark.color;
-      let x=v.c.x,y=v.c.y-86*v.c.scaleY;
-      const head=y;
-      for(let j=0;j<10;j++){
-        const conflict=occupied.find(r=>Math.abs(x-r.x)<r.w/2+29&&Math.abs(y-r.y)<r.h+18);
-        if(!conflict)break;
-        if(j<2 && conflict.y-conflict.h-19>85) y=conflict.y-conflict.h-19;
-        else x=bound(conflict.x+(v.c.x>640?-1:1)*(conflict.w/2+31),40,1240);
-      }
-      x=bound(x,40,1240);y=Math.max(85,y);
-      occupied.push({x,y,w:54,h:15});
+      const head=v.c.y-86*v.c.scaleY;
+      const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);
+      if(!r){icon?.setVisible(false);continue;}
+      occupied.push(r);
+      const {x,y}=r;
       if(Math.abs(x-v.c.x)>8 || Math.abs(y-head)>8)ink.lineStyle(2,color,.7).lineBetween(x,y+12,v.c.x,head+24);
       ink.fillStyle(0x091427,.96).fillRoundedRect(x-27,y-15,54,30,14);
       ink.lineStyle(2,color).strokeRoundedRect(x-27,y-15,54,30,14);

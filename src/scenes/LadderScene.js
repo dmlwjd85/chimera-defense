@@ -147,7 +147,7 @@ export default class LadderScene extends Phaser.Scene {
     this.busy = false;
     if (!this.sys.isActive()) return;
     if (r.error) { this.toast(r.error); return; }
-    this.scene.start('Gauntlet', { duel: { code: e.deck, foe: dec, name: e.name ?? null, ladder: { id: r.id, target: e.uid } } });
+    this.scene.start('Pro', { duel: { code: e.deck, foe: dec, name: e.name ?? null, ladder: { id: r.id, target: e.uid } } });
   }
 
   toast(msg) { const t = this.add.text(640, 640, msg, style(17, '#ff8a7a', { backgroundColor: '#0d1222ee', padding: { x: 14, y: 6 } })).setOrigin(0.5).setDepth(50); this.time.delayedCall(2200, () => t.destroy()); }

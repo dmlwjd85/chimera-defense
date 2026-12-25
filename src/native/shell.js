@@ -12,7 +12,7 @@ export async function initNativeShell(game) {
   const state = () => {
     const h = home();
     const keys = game.scene.getScenes(true).map((s) => s.scene.key);
-    if (h?.scene.isPaused('Gauntlet')) keys.push('Gauntlet');
+    for (const k of ['Gauntlet', 'Pro']) if (h?.scene.isPaused(k)) keys.push(k);
     return { keys, overlayOpen: isLoginOverlayOpen(), askOpen: !!h?.ask, pauseOpen: !!h?.pauseUi, pausable: !!h?.pausable() };
   };
 
@@ -20,7 +20,7 @@ export async function initNativeShell(game) {
     const h = home();
     switch (backAction(state())) {
       case 'closeOverlay': closeLoginOverlay(); break;
-      case 'closeAsk': h.closeAsk(); if (h.scene.isPaused('Gauntlet')) h.showPause(false); break;
+      case 'closeAsk': h.closeAsk(); if (h.scene.isPaused(h.fightKey)) h.showPause(false); break;
       case 'resume': h.resumeGame(); break;
       case 'pause': h.pauseGame(); break;
       case 'home': h?.goHome(); break;

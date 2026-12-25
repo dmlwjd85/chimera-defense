@@ -1,6 +1,6 @@
 // 실시간 대결 대기실(2026-12-09 "실시간 같은 화면과 결과를 확인할 수 있는 대결"):
 // 방 만들기(4자리 번호) / 번호 넣고 들어가기 → 방장이 ▶ 시작 → 두 기기가 같은 판(왼쪽 방장 · 오른쪽 손님)을 같이 봄.
-// 라운드마다 자기 덱의 자리·작전을 고르고, 싸움은 자동. 3판 2선승.
+// 2026-12-26부터 하늘섬 한 판(scenes/pro/ProScene.js): 밴픽을 번갈아 하고, 훈수 때마다 두 기기가 답을 주고받아 같은 판을 봄.
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
@@ -25,10 +25,10 @@ export default class LiveDuelScene extends Phaser.Scene {
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     helpButton(this, 201 + fsGap(24), 36, 'duel');
     title(this, 640, 40, '📡 실시간 대결', 34);
-    this.add.text(640, 78, '방 번호로 친구와 연결해서 같은 화면으로 3판 2선승! 라운드마다 자리와 작전을 숨겨 고르고, 싸울 때는 📣 함성 한 번', style(15, '#d8d2c2')).setOrigin(0.5);
+    this.add.text(640, 78, '방 번호로 친구와 연결해서 같은 화면으로 한 판! 번갈아 선수를 뽑고, 승부처마다 서로 훈수를 둬요', style(15, '#d8d2c2')).setOrigin(0.5);
     const rec = this.S.live ?? { wins: 0, losses: 0 };
     this.add.text(640, 108, `내 실시간 전적 ${rec.wins}승 ${rec.losses}패`, style(15, '#9cff6b')).setOrigin(0.5);
-    if (d?.last) this.add.text(640, 134, d.last.why ? `${d.last.win ? '🎉' : '😣'} ${d.last.why}` : d.last.win ? `🎉 방금 대결 승리! (${d.last.score?.join(' : ') ?? ''})` : `😣 방금 대결 패배 (${d.last.score?.join(' : ') ?? ''})`, style(17, d.last.win ? '#ffd84d' : '#ff8a7a')).setOrigin(0.5);
+    if (d?.last) this.add.text(640, 134, d.last.why ? `${d.last.win ? '🎉' : '😣'} ${d.last.why}` : d.last.win ? `🎉 방금 대결 승리! 처치 ${d.last.score?.join(' : ') ?? ''}` : `😣 방금 대결 패배 처치 ${d.last.score?.join(' : ') ?? ''}`, style(17, d.last.win ? '#ffd84d' : '#ff8a7a')).setOrigin(0.5);
     // 내 덱
     const deck = myDuelDeck(this.S, this.D), comp = duelCompanion(this.S, this.D);
     this.myCode = encodeDeck(deck, this.S.duel.plan ?? 'front', this.D, comp, myDuelBench(this.S, this.D));
@@ -111,6 +111,6 @@ export default class LiveDuelScene extends Phaser.Scene {
     const st = liveSetup(room, this.D);
     if (st.error) { this.paintStart(st.error); return; }
     this.going = true; this.off?.(); this.off = null;
-    this.scene.start('Gauntlet', { duel: { code: room.guest.deck, foe: st.foe, name: room.guest?.name ?? null, live: { code: this.code, role: this.role, seed: room.seed, host: st.host, names: [room.host?.name ?? '방장', room.guest?.name ?? '손님'] } } });
+    this.scene.start('Pro', { duel: { code: room.guest.deck, foe: st.foe, name: room.guest?.name ?? null, live: { code: this.code, role: this.role, seed: room.seed, host: st.host, names: [room.host?.name ?? '방장', room.guest?.name ?? '손님'] } } });
   }
 }

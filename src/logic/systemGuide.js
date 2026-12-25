@@ -1,4 +1,5 @@
 // Read-only help. Never roll a reward, preview a random merge, or write to a save.
+import { xpCfg } from './growth.js';
 import { campaign, featured, teamLinks } from './deckChoices.js';
 import { deployed, needsFusion, wardLayers } from './fusionForge.js';
 import { originalSlime, slimeRoles, memoryBlock, swallowProfile } from './slime.js';
@@ -21,7 +22,7 @@ export const sections = [
 export const topics = {
   start: ['첫 판 길잡이', '첫 보스를 만나기 전에', [
     '처음 화면에서 시작을 누르고 세계 지도에서 첫 스테이지를 골라 출발하세요.',
-    '첫 교전이 끝나면 동물로 짝을 구하고 먹이로 두 마리를 성체까지 키워요.',
+    '첫 교전이 끝나면 동물로 짝을 구하고, 싸움과 고기로 두 마리를 성체까지 키워요.',
     '성체 둘을 겹쳐 영물이나 키메라를 만드세요. 보스전에 함께 데려가요.',
   ], '처음에는 같은 종 두 마리로 영물을 만들면 확률 걱정 없이 보스전을 준비할 수 있어요.', 'reward'],
   map: ['세계 지도와 난이도', '스테이지를 고르는 법', [
@@ -50,9 +51,9 @@ export const topics = {
     '무제한 도전은 키운 동물과 유물을 다음 스테이지로 가져가요. 층을 오를수록 적이 강해져요.',
   ], '일반 모험의 합성 공방과 덱 연계는 일일·무제한 도전에서 열리지 않아요.', 'duel'],
   duel: ['덱 대결', '친구 덱과 겨루기', [
-    '연습 상대나 친구 코드를 골라 3판 2선승으로 겨뤄요. 서버 등수와 실시간 대결도 규칙이 같아요.',
-    '작전은 🎯 노리기 > 💪 앞싸움 > 🛡 지키기 > 🎯 노리기. 싸움이 시작될 때 함께 공개하고, 이긴 쪽 피해가 커져요. 동물마다 천적도 있으니 상대 동물을 눌러 보세요.',
-    '📣 함성은 라운드마다 한 번, 밀릴 때 외칠수록 체력이 많이 차요. 라운드를 지면 후보 한 마리와 바꿀 수 있어요.',
+    '먼저 밴픽이에요. 상대 선수 하나를 금지하고, 번갈아 다섯 마리를 골라요. 탱커 · 딜러 · 서포터를 고루 넣고 천적도 살펴요. 덱 여섯에 후보 둘까지 뽑을 수 있어요.',
+    '하늘섬에서는 탱커는 막은 만큼, 딜러는 때린 만큼, 서포터는 도운 만큼 자라요. 윗길과 아랫길이 차례로 무너지면 가운데에서 한타! 적 탑과 수정을 깨면 이겨요. 벼랑 밖으로 밀려나면 떨어져요.',
+    '싸움은 선수들이 하고, 감독은 📣 훈수를 둬요. 한타 작전은 🎯 뒷줄 물기 > 💪 정면 돌파 > 🛡 받아치기 > 🎯 뒷줄 물기. 도감에서 데려온 한 마리나 합체는 한 판에 한 번만 쓸 수 있어요.',
   ], '실시간 대결 중에는 이 안내를 열 수 없어요. 시작 전에 조작법을 확인하세요.', 'command'],
 
   reward: ['정비 보상', '동물, 먹이, 유물 중 하나 고르기', [
@@ -71,8 +72,8 @@ export const topics = {
     '마음에 드는 동물 아래 영입하기를 누르세요. 작게 보기를 누르면 영입을 미루고 배치를 살필 수 있어요.',
   ], '유전자 기억 표시가 있는 후보는 핀을 쓰지 않아도 유지돼요. 다른 친구를 영입해도 기억은 끝나요.', 'memory'],
   food: ['먹이와 성장', '어린 동물을 성체로 키우기', [
-    '정비 보상에서 먹이를 누른 뒤 키울 동물을 누르세요. 동물 아래 숫자로 성장까지 남은 양을 확인해요.',
-    '어린 동물은 한 번 먹으면 성장기가 돼요. 성장기에는 먹이를 더 줘서 성체로 키워요.',
+    '싸우고 나면 제 할 일을 한 만큼 경험치를 얻어요. 막는 친구는 막은 양, 때리는 친구는 때린 양, 돕는 친구는 회복과 응원한 양이에요.',
+    '정비 보상의 고기는 경험치 팩이에요. 먹이를 누른 뒤 키울 동물을 누르세요. 발밑 막대가 다 차면 자라요.',
     '같은 종이고 성장 단계도 같은 두 마리를 끌어 겹쳐도 한 단계 자라요. 두 마리가 하나로 합쳐져요.',
   ], '성체가 되면 같은 종과는 영물로, 다른 종과는 키메라로 합성할 수 있어요.', 'spirit'],
   relic: ['유물', '덱에 맞는 유물 고르기', [
@@ -272,7 +273,7 @@ export function guideStatus(id, { s, data, save, unit, tutorial, config } = {}) 
   if (id === 'shop' && save) return '주머니 ' + (save.pouch ?? 0) + ' 금화' + (s ? '   ·   이번 판 ' + s.gold + ' 금화' : '');
   if (id === 'result' && save) return '업적 ' + (save.achievements?.length ?? 0) + '개 달성   ·   처음 화면의 업적에서 남은 목표를 확인하세요.';
   if (id === 'deck' && data?.config?.soul) return '덱은 최대 ' + data.config.soul.deckSize + '마리예요. 리더를 바꾸려면 새 동물을 고르고 리더로를 누르세요.';
-  if (id === 'food' && data?.config) return '어린 동물은 먹이 1개, 성장기는 ' + (data.config.gauntlet?.adultMeals ?? 2) + '개가 필요해요.' + (s && featured(s) ? ' 이번 특별 보상은 한 번에 성체가 돼요.' : '');
+  if (id === 'food' && data?.config) return '어린 동물은 경험치 ' + xpCfg(data).need.young + ', 성장기는 ' + xpCfg(data).need.teen + '이 필요해요. 고기 하나는 ' + xpCfg(data).meat + '이에요.' + (s && featured(s) ? ' 이번 특별 보상은 한 번에 성체가 돼요.' : '');
   if (id === 'slime' || id === 'memory') {
     if (s?.duel) return '덱 대결에서는 슬라임 진화와 유전자 기억을 사용할 수 없어요.';
     const cfg = data?.slime?.paths;

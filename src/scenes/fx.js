@@ -529,7 +529,7 @@ export class FX {
     sc.lastCutIn = now;
     this._banner?.forEach((o) => { sc.tweens.killTweensOf(o); o.destroy(); }); this._banner = null;   // 앞에 떠 있던 큰 글자 띠는 치움(겹침 방지)
     sc.mid?.clearBand?.(105, 275);
-    const c = sc.add.container(0, 0).setDepth(1900);
+    const c = this.cutBand = sc.add.container(0, 0).setDepth(1900);
     const band = sc.add.graphics();
     band.fillStyle(0x05080c, 0.82).fillPoints([{ x: -40, y: 150 }, { x: 1320, y: 110 }, { x: 1320, y: 230 }, { x: -40, y: 270 }], true);
     band.lineStyle(3, color, 1).lineBetween(-40, 150, 1320, 110).lineBetween(-40, 270, 1320, 230);
@@ -570,10 +570,10 @@ export class FX {
     if (sc.shoutSlots.some((s) => s.text === text && Math.abs(s.x - x) < 200)) return;
     let yy = y;
     while (sc.shoutSlots.some((s) => Math.abs(s.x - x) < 130 && Math.abs(s.y - yy) < 32)) { yy -= 34; if (y - yy > 34) return; }
-    sc.shoutSlots.push({ x, y: yy, until: now + 900, text });
     const c = sc.add.container(x, yy).setDepth(1750);
     const t = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: `${opts.size ?? 22}px`, fontStyle: 'bold', color: opts.ink ?? '#2a1606', stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5);
     const w = t.width + 28, h = t.height + 14;
+    sc.shoutSlots.push({x,y:yy,until:now+(opts.hold??720)+240,text,bubble:c,w,h});
     const g = sc.add.graphics();
     const pts = [];
     for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; const sp = i % 2 ? 1 : 1.16; pts.push({ x: Math.cos(a) * w / 2 * sp, y: Math.sin(a) * h / 2 * sp }); }

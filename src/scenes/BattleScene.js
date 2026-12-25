@@ -689,7 +689,7 @@ export default class BattleScene extends Phaser.Scene {
   }
 
   confirmLeave() {
-    if (this.leaveArmed) { this.state.phase = 'ended'; this.state.result = 'lose'; this.leaveArmed = false; return; }
+    if (this.leaveArmed) { this.state.quit = true; this.state.phase = 'ended'; this.state.result = 'lose'; this.leaveArmed = false; return; }
     this.leaveArmed = true; this.toast('한 번 더 누르면 이 판을 포기하고 나가요', '#ff8a80');
     this.time.delayedCall(2500, () => { this.leaveArmed = false; });
   }
@@ -1038,6 +1038,7 @@ export default class BattleScene extends Phaser.Scene {
   finish() {
     this.leaving = true;
     const s = this.state;
+    if (!s.quit) globalThis.dispatchEvent?.(new Event('bichum:finish'));
     if (s.result === 'clear') { this.fx.confetti(); this.fx.banner('스테이지 클리어!', '#7CFC9A'); sfx('clear'); } else sfx('lose');
     const report = settleRun(this.save, s, this.data2);
     const candidates = s.result === 'clear' ? carryCandidates(s, this.data2) : [];

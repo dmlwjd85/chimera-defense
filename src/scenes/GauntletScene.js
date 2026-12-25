@@ -5319,6 +5319,7 @@ export default class GauntletScene extends Phaser.Scene {
   finish() {
     this.leaving = true;
     const s = this.state;
+    if (!s.quit) globalThis.dispatchEvent?.(new Event('bichum:finish'));
     if (s.duel) { dropShout(this); dropHeat(this); }
     if (!s.endless && !s.daily && !s.duel) clearRun(this.save);   // 판이 끝나면 저장한 판은 지움
     if (this.live) { liveFinish(this); return; }

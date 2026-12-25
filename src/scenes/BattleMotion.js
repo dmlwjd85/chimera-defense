@@ -123,7 +123,7 @@ export class BattleMotion {
     this.lights.forEach((o,i) => {
       if (!i) o.setPosition(this.x,this.y).setDisplaySize(480,330).setAlpha(.1 + .17*pulse + .055*power);
       else if (theme === 'rain' && i < 5) {
-        const [x,y] = [[72,306],[231,331],[1038,377],[1253,351]][i-1];
+        const [x,y] = [[123,495],[320,496],[1037,503],[1173,548]][i-1];
         o.setPosition(x,y).setTint(0xffad52).setDisplaySize(95,125).setAlpha(.28 + .1*sin(11*t+i));
       } else {
         const fog = this.wet || theme === 'sand' || theme === 'ice';
@@ -148,7 +148,7 @@ export class BattleMotion {
     if (this.wet && theme!=='mist') {
       for (let i=0;i<28;i++) {
         const p=(t*1.73+i*.617)%1, x=(i*347+Math.floor(t*1.73+i*.617)*233)%1280;
-        g.lineStyle(1,color,.53*(1-p)).strokeEllipse(x,453+i*91%141,4+27*p,1+7*p,10);
+        g.lineStyle(1,color,.53*(1-p)).strokeEllipse(x,345+i*91%240,4+27*p,1+7*p,10);
       }
       const q=t%5.4;
       if (q<.33) {

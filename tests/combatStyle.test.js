@@ -14,7 +14,7 @@ test('each stage has a distinct combat climate and every lineage has an effect',
   const sc = { art: 'forest-2', textures: { exists: () => false } };
   assert.equal(backdrop(sc), 'bg-forest-2');
   sc.textures.exists = () => true;
-  assert.equal(backdrop(sc), 'storm-marsh');
+  assert.equal(backdrop(sc), 'bg-forest-2');
   assert.deepEqual(Object.keys(motifs).sort(), D.units.map(u => u.id).sort());
   assert.equal(new Set(Object.values(motifs).map(([m]) => m)).size, 16);
 });

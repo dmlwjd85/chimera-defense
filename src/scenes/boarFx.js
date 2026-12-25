@@ -1,23 +1,17 @@
 // 우람멧돼지(1스테이지 보스) 공격 이펙트(2026-12-25 "공격 이펙트와 스타일도 다양하게, 단일 공격과 범위공격이 다양하게").
-// 그림: tools/dotpaint/boar/fx.py → public/assets/fx/boar/*.png (가로로 늘어선 장, 오른쪽을 보는 그림). 판정·피해는 규칙(gauntlet.js)이 정하고 여기서는 장면만.
+// 그림: tools/dotpaint/boar/fx.py → public/assets/fx/bossart/boss_boar.png (오른쪽을 보는 그림). 판정·피해는 규칙(gauntlet.js)이 정하고 여기서는 장면만.
 import Phaser from 'phaser';
 import { sfx } from './sfx.js';
+import { DOT, fxKey, queueFxSheet, fxFrames } from './fxSheet.js';
 
-// 이름: [칸 너비, 높이, 장 수, 한 장 ms]
-export const BOAR_FX = { gore: [116, 148, 7, 42], rip: [150, 90, 6, 40], sweep: [208, 124, 7, 44], bite: [96, 96, 6, 46], shock: [236, 108, 9, 52], spike: [108, 120, 10, 70], thorn: [104, 128, 11, 95], roar: [120, 136, 7, 55], dust: [112, 72, 8, 60] };
-const DOT = 2;   // 이펙트 그림 1칸 = 화면 2px(보스 그림 한 칸과 비슷한 굵기)
-export function queueBoarFx(scene) {
-  for (const [k, [w, h]] of Object.entries(BOAR_FX)) if (!scene.textures.exists('boar-' + k)) scene.load.spritesheet('boar-' + k, `assets/fx/boar/${k}.png`, { frameWidth: w, frameHeight: h });
-}
+/** 멧돼지 이펙트는 다른 보스도 먼지 등을 같이 쓰므로 늘 올림 */
+export function queueBoarFx(scene) { queueFxSheet(scene, 'boss_boar'); }
 /** 이펙트 하나: 장을 차례로 넘기고 스스로 사라짐. dir -1 = 왼쪽을 봄 */
 export function boarSprite(scene, k, x, y, { dir = 1, s = 1, depth = 1300, oy = 0.5, ox = 0.5, delay = 0, up = 1, angle = 0, pace = 1, alpha = 1 } = {}) {
-  const f = BOAR_FX[k];
-  if (!f || !scene.textures.exists('boar-' + k)) return;
   const go = () => {
-    if (!scene.sys?.isActive()) return;
-    scene.textures.get('boar-' + k).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    const o = scene.add.image(x, y, 'boar-' + k, 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha);
-    let i = 0; const ev = scene.time.addEvent({ delay: f[3] * pace, loop: true, callback: () => { if (!o.scene || ++i >= f[2]) { ev.remove(); o.destroy?.(); } else o.setFrame(i); } });
+    const f = scene.sys?.isActive() && fxFrames(scene, 'boss_boar', k); if (!f) return;
+    const o = scene.add.image(x, y, fxKey('boss_boar'), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha);
+    let i = 0; const ev = scene.time.addEvent({ delay: f.ms * pace, loop: true, callback: () => { if (!o.scene || ++i >= f.n) { ev.remove(); o.destroy?.(); } else o.setFrame(k + i); } });
   };
   if (delay > 0) scene.time.delayedCall(delay, go); else go();
 }

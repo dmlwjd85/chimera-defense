@@ -1,0 +1,6 @@
+from terrain_fx import *
+C_ = ['#123a5a', '#1d5f95', '#2e83c4', '#5cbbe4', '#e6ffff']; E_ = ['#2a1a14', '#5a3a28', '#8a5e3c', '#bd8a58', '#e2ba82']; DT = ('#5a3a28', '#8a5e3c', '#c79a68')
+if __name__ == '__main__':
+    im = save('boss_mole', dict(rake=rake(210, 200, C_, 3, .20, 15), bite=fangs(110, ('#fffaf0', '#c8a890'), ['#401412', '#8e2a32', '#cc4f55', '#fff1dc']), rock=lump(E_, C_[1:], 25), quake=shock(['#5a3a28', '#bd8a58', '#e2ba82', '#fff0cc'], 250, 116, 17, S=DT, crack=C_[3], tall=34), spike=pillar(C_, 104, 140, 10, 'spike', count=5), strata=slabs(184, 150, 11, ['#3a241a', '#7a4e30', '#a8733f', '#cf9a5a', '#f0cc8c'], ['#160d0c', '#2a1a14', '#5a3a28', '#7a4e30', '#8a5e3c', '#bd8a58'], True), pit=clawpit(C_, ['#46271a', '#663723', '#85482c', '#c98350'], E_[:4]), dirt=fount(['#3a241a', '#5a3a28', '#8a5e3c', '#c79a68', '#e2ba82'], 150, 150, 9, loop=False, dens=48, rock=(E_[0], E_[3])), cone=cone(['#5a3a28', '#a8733f', '#e2ba82', '#fff0cc'], 150, 170), hit=burst(C_, 110, 6, 14), dust=puff([*DT], ink=E_[0], rise=44)),
+         dict(rake=42, bite=48, rock=62, quake=52, spike=58, strata=62, pit=64, dirt=52, cone=52, hit=40, dust=56)).convert('RGBA')
+    b = Image.new('RGBA', im.size, (120, 150, 112, 255)); b.paste(im, (0, 0), im); b.convert('RGB').save('/tmp/bs/fx.png')

@@ -5,6 +5,9 @@ import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
+import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
+import { LINE } from '../rig/alive/AliveGL.js';
+import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
 import { raidSummonIds } from '../logic/raid.js';
 import { gradeOf, slimeTier } from '../logic/slime.js';   // 슬라임 등급 몸 색(slime.json grades[].body)
@@ -20,15 +23,19 @@ export function preloadRigs(scene) {
   // 도트 그림이 있는 종: 설정 파일만 여기서 읽음(시트 그림은 manifest/art-pack에 dot-<종> 키로 들어 있음)
   scene.load.json('dotIndex', 'data/dot/index.json');
   scene.load.json('dotmIndex', 'data/dotm/index.json');
+  scene.load.json('aliveIndex', 'data/alive/index.json');
   scene.load.once('filecomplete-json-dotIndex', (k, t, idx) => {
     for (const id of idx?.species ?? []) scene.load.json('dotD-' + id, `data/dot/${id}.dot.json`);
   });
 }
 
+const BASE_KINDS = (scene) => scene._baseKinds ??= new Set((scene.cache.json.get('units')?.units ?? scene.cache.json.get('units') ?? []).map?.((u) => u.id) ?? []);
 /** 동작 도트 시트(PixelLab 동작): 폰 메모리 때문에 전투에 들어갈 때 덱에 든 종만 불러오고, 전투가 끝나면 내림. */
 export function queueMotionSheets(scene, speciesIds, withSpirits = true) {
-  const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []);
+  const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []), alive = aliveOn(scene) ? scene.cache.json.get('aliveIndex')?.ids ?? {} : {};
   for (const id of new Set(speciesIds)) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
+    // 살아 있는 도트(tools/alive)가 있는 단계는 그 자료를 불러옴. 모든 단계가 있으면 예전 시트는 안 부름
+    const st = alive[key]; if (st) { for (const n of st) if (!scene.cache.json.exists('alive-' + n)) scene.load.json('alive-' + n, `data/alive/${n}.json`); if (key.endsWith('_spirit') || !BASE_KINDS(scene).has(key) || st.length >= 3) continue; }
     if (!have.has(key)) continue;
     if (scene.cache.json.exists('dotM-' + key)) { loadSheet(scene, scene.cache.json.get('dotM-' + key)); continue; }
     scene.load.json('dotM-' + key, `data/dotm/${key}.dot.json`);
@@ -54,7 +61,9 @@ export function queueBossSkin(scene, bossId, look) {
   scene.load.start();
 }
 export function dropMotionSheets(scene) {
-  for (const key of scene.textures.getTextureKeys()) if (key.startsWith('dot-m-')) scene.textures.remove(key);
+  for (const key of scene.textures.getTextureKeys()) if (key.startsWith('dot-m-') || key.startsWith('dot-alive-')) scene.textures.remove(key);
+  for (const k of scene.cache.json.getKeys()) if (k.startsWith('alive-')) scene.cache.json.remove(k);
+  dropAlive();
 }
 
 /** 도트 그림 켜짐 여부. ?dotart=0 이면 예전 조각 리그로 비교해 볼 수 있음(저장하지 않음). */
@@ -66,6 +75,8 @@ export function dotDataFor(scene, speciesId, stage) {
   if (!dotArtOn()) return null;
   // 신화급은 따로 그린 시트(<종>_spirit)가 있으면 그걸로(팔레트 16색이 단계 묶음마다 따로라서)
   // 동작 시트가 불러와져 있으면 그걸 먼저(전투), 없으면 정지 그림 시트(덱·지도·초상화)
+  const al = scene.cache.json.get('alive-' + speciesId + (stage === 'spirit' ? '_spirit' : stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
+  if (al && aliveOn(scene)) { const d = aliveDot(al, stage); if (ensureDotFrames(scene, d)) return d; }
   const mv = scene.cache.json.get('dotM-' + speciesId + (stage === 'spirit' ? '_spirit' : ''));
   if (mv && mv.stages?.[stage] && !dotBad.has(mv.species + 'm') && scene.textures.exists(mv.sheet)) {
     if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); } else mv._checked = true; }
@@ -83,6 +94,12 @@ export function dotDataFor(scene, speciesId, stage) {
   return d;
 }
 
+/** 동작 도감용: 불러온 동작 자료(살아 있는 도트가 있으면 그걸로). key는 bear·bear_spirit·auto_… */
+export function motionDot(scene, key, stage) {
+  const al = scene.cache.json.get('alive-' + key + (stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
+  if (al && aliveOn(scene)) { const d = aliveDot(al, key.endsWith('_spirit') ? 'spirit' : stage === 'young' || stage === 'teen' ? stage : 'adult'); return ensureDotFrames(scene, d) ? d : null; }
+  const d = scene.cache.json.get('dotM-' + key); return d && scene.textures.exists(d.sheet) && !validateDot(d).length ? d : null;
+}
 const json = (scene, key) => scene.cache.json.get(key);
 
 /** 공격 동작들(할퀴기·들이받기·물기·덮치기 포함). 리그의 attacks 목록을 차례로 돌려 써서 공격이 단조롭지 않게 함. */
@@ -101,7 +118,7 @@ export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'q
   'chop', 'devour', 'feast', 'decree'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
-  'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
+  'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop', 'shot', 'shot2'];
 export function playAttack(inst, move = null) {
   inst.timeScale = 1;   // 쉬는 동작(fidget)·달리기에서 바꾼 빠르기를 되돌림
   const list = (inst.rig.attacks || []).filter((n) => inst.anims[n]);
@@ -228,6 +245,7 @@ export function stageEnemyIds(stage, data) {
   const ids = new Set();
   for (const w of stage?.waves ?? []) { for (const id of Object.keys(w.mix ?? {})) ids.add(id); for (const id of w.extra ?? []) ids.add(id); }
   if (stage?.boss) ids.add(stage.boss);
+  for (const id of castIds(stage)) ids.add(id);      // 새 졸개(stages.json의 cast)
   for (const id of [...ids]) { const p = data?.enemyById?.[id]?.pattern; if (p?.enemy) ids.add(p.enemy); }
   // 보스 레이드가 불러내는 졸개·장판에서 나오는 적(raid.json의 enemy·spawn)도 같이 — 안 불러오면 예전 조각 그림으로 나옴(모든 난이도)
   for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
@@ -244,6 +262,15 @@ function enemyDot(scene, enemy, parent, scale) {
   if (!dotArtOn()) return null;
   // 어려운 난이도 보스: 단계 그림(en_<id>_t1 하드 · _t2 하드코어·신계)이 있으면 그걸로
   const tierMv = enemy.lookTier ? scene.cache.json.get(`dotM-en_${enemy.id}_t${enemy.lookTier}`) ?? (enemy.lookTier === 2 ? scene.cache.json.get(`dotM-en_${enemy.id}_t1`) : null) : null;
+  const al = !enemy.lookTier || !enemy.boss ? scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)) : null;
+  if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어 보여 줌
+    const base = aliveDot(al, 'adult'), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
+    if (ensureDotFrames(scene, base)) {
+      const inst = new DotInstance(d, { stage: 'adult', scale, motion: 'move' }), faceId = enemy.skin ?? enemy.id; inst.setFacing(enemyFace(faceId));
+      const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }); if (enemy.tint && !enemy.rankTint) view.tint = enemy.tint;
+      return { inst, view, dot: true, ranked: !!enemy.rankTint, faceId };
+    }
+  }
   const mv = tierMv && scene.textures.exists(tierMv.sheet) ? tierMv : scene.cache.json.get('dotM-en_' + (enemy.skin ?? enemy.id));
   if (!mv || dotBad.has(mv.species + 'm') || !scene.textures.exists(mv.sheet)) return null;
   if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); return null; } mv._checked = true; }
@@ -258,6 +285,11 @@ function enemyDot(scene, enemy, parent, scale) {
   return { inst, view, dot: true, ranked: !!rk, faceId };
 }
 
+/** 살아 있는 도트의 등급 모습: 그림은 같고 외곽선 색만 다름 */
+function lineDot(scene, dot, tint) {
+  const M = dot.alive._ranks ??= {}, k = scene.cache.json.get('battlefield')?.enemyLook?.outlineMix ?? 0.3, c = [(tint >> 16) & 255, (tint >> 8) & 255, tint & 255];
+  return M[tint] ??= { ...dot, line: LINE.map((v, i) => v + (c[i] * 0.62 - v) * Math.min(1, k * 1.7)) };      // 도트가 잘아 선이 가늘어진 만큼 조금 더 섞음
+}
 /** 등급 색 시트: 외곽선(#291a1f)만 등급 색 테두리로 바꿈. 팔레트 한 색만 바꾸므로 그림·몸 색은 그대로. */
 export function rankDot(scene, mv, tint) {
   const key = `${mv.sheet}-r${tint.toString(16)}`;

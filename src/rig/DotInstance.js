@@ -73,15 +73,26 @@ export class DotInstance {
   play(name, opts = {}) {
     if (!this.anims[name]) name = 'idle';
     const clip = this.anims[name];
+    if (clip.next) this.anims[name] = clip.next;      // 살아 있는 영물·키메라: 같은 기술도 다음번에는 다른 동작(번개 돌진·공중제비·땅울림)으로
     const loop = opts.loop ?? clip.loop ?? false;
     this.cur = { name, clip, t: 0, loop, dur: clipDuration(clip), then: opts.then ?? (clip.stay ? null : 'idle'), done: false };
     return this;
   }
 
+  /** 이번 갱신에 동작 시간을 얼마나 넘길지. steady 동작(한 바퀴로 이어 그린 걷기)은 모든 장이 같은 갱신 횟수만큼 보이게 가까운 정수로 맞춤 —
+   *  전투 빠르기·걷는 빠르기가 곱해지면 한 장이 2.5칸이 되어 2칸·3칸이 섞이고 드르륵거림(2026-12-25). 살짝 흔들리는 갱신 간격에는 칸 수를 바꾸지 않음. */
+  stepOf(dt) {
+    const c = this.cur, s = dt * this.timeScale * (this.stageDef.speed || 1);
+    if (!c.clip.steady || !c.loop || !(s > 0)) return s;
+    const d = c.clip.durs[0], want = d / s;
+    if (!c.ticks || Math.abs(want - c.ticks) > .55) { c.ticks = Math.max(1, Math.round(want)); const k = Math.floor(c.t / d + 1e-6), at = Math.min(c.ticks - 1, Math.floor((c.t / d - k) * c.ticks + 1e-6)); c.t = (k + (at + .5) / c.ticks) * d; }   // 장 경계에서 반 칸 떨어뜨려 둠
+    return d / c.ticks;
+  }
+
   update(dt) {
     const events = [];
     if (this.flashLeft > 0) this.flashLeft = Math.max(0, this.flashLeft - dt);
-    const c = this.cur, s = dt * this.timeScale * (this.stageDef.speed || 1), d = c.dur;
+    const c = this.cur, s = this.stepOf(dt), d = c.dur;
     if (!c.done && s > 0) {
       let t0 = c.t, t1 = c.t + s;
       if (c.loop) {

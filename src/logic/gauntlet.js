@@ -23,6 +23,7 @@ import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
 import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
+import { castEncounters, kinOf } from './enemyKin.js';
 import { nextBossMove, splashOf } from './bossMoves.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
@@ -134,7 +135,7 @@ export const unitsIn = (state) => state.seats.map((uid) => state.field.find((u) 
 export const fighters = (state) => unitsIn(state).filter(aliveU);
 export const enemiesIn = (state) => state.eSeats.map((eid) => state.enemies.find((e) => e.eid === eid) ?? null);
 /** 싸움 모양: 브루저 = 힘겨루기, 근접 딜러·기술 = 치고 빠지기, 원거리·응원 = 뒤에서 거들기 */
-export const roleOfEnemy = (g, id, def) => g.enemyRole?.[id] ?? (def?.flying ? 'ranged' : def?.heal ? 'support' : 'bruiser');
+export const roleOfEnemy = (g, id, def) => g.enemyRole?.[id] ?? def?.role ?? g.enemyRole?.[def?.like] ?? (def?.flying ? 'ranged' : def?.heal ? 'support' : 'bruiser');
 /** 원래 싸움 모양(태세 없이) */
 /** 빌드(고급자 전용, 기본은 추천=null): 역할 모양(style)과 덤·벌. 근접 동물은 melee, 원거리는 ranged 목록에서 고름
  *  dodge = 맞붙어 있어도 피하는 확률, heal = 응원 회복 배수 */
@@ -489,7 +490,7 @@ const isBack = (u) => ['ranged', 'support'].includes(styleOf(u));
 /** 돌파 몸놀림: 'dash' 달려들기 · 'jump' 점프 · 'fly' 날아들기 (키메라는 재료 중 하나라도 해당하면) */
 export function diveMove(x, g) {
   const ids = x.eid != null ? [x.id] : x.kind === 'chimera' || x.kind === 'weak' ? x.parts ?? [] : [x.speciesId];
-  if (x.eid != null ? x.flying || g.diveFly.includes(x.id) : x.stats?.flyer || ids.every((id) => g.diveFly.includes(id))) return 'fly';
+  if (x.eid != null ? x.flying || (g.diveFly.includes(x.like ?? x.id) && x.ranged !== true) : x.stats?.flyer || ids.every((id) => g.diveFly.includes(id))) return 'fly';
   return ids.some((id) => g.diveJump.includes(id)) ? 'jump' : 'dash';
 }
 /** 막는 기술: 달려들기 → 막아서기/다리걸기, 점프·날기 → 발목잡기. 날아들기는 반은 빠져나감(null) */
@@ -500,7 +501,7 @@ function stopKind(state, mv, g) {
 }
 /** 돌파꾼인가(후열을 노림) */
 function divesU(u, g) { return (styleOf(u) === 'skirm' || styleOf(u) === 'ranged') && tacticOf(u, g) === 'hunt'; }
-const isDiverE = (e, g) => !!e.diver || g.enemyDivers.includes(e.id) || e.style === 'skirm';
+const isDiverE = (e, g) => !!e.diver || g.enemyDivers.includes(e.like ?? e.id) || e.style === 'skirm';
 function divesE(state, e, g) { return isDiverE(e, g) && (state.temper?.diveChance ?? 0.65) > 0; }
 
 /** 신화급·키메라는 태세(탱·딜·서폿)를 넘나듦 */
@@ -511,7 +512,7 @@ const findU = (state, uid) => state.field.find((u) => u.uid === uid);
 const findE = (state, eid) => state.enemies.find((e) => e.eid === eid);
 export const clashOfU = (state, uid) => (state.clashes ?? []).find((c) => c.uid === uid) ?? null;
 export const clashOfE = (state, eid) => (state.clashes ?? []).find((c) => c.eid === eid || (c.helpers ?? []).includes(eid)) ?? null;
-const isRangedEnemy = (e) => e.flying || !!e.heal || e.id === 'wisp' || e.id === 'boss_lich' || e.id === 'skeleton';
+const isRangedEnemy = (e) => e.flying || !!e.heal || e.id === 'wisp' || e.id === 'boss_lich' || e.id === 'skeleton' || e.role === 'ranged';
 
 /** Which stage waves become the encounters: spread evenly, the last one is the boss wave. */
 /** 난이도 이름: normal · hard · hardcore · god */
@@ -549,7 +550,7 @@ export function planEncounters(stage, data, rng, tier = 'normal', count = null) 
     const moon = !boss && N >= 4 && i === 1 + ((sn * 2) % Math.max(1, N - 2));
     out.push({ wave: wi + 1, ids, boss: !!boss, moon });
   }
-  return moveMiniboss(out, data);   // 미니보스 자리: raid.json common.minibossAt(없으면 그대로)
+  return castEncounters(moveMiniboss(out, data), stage, data, stage.id === 'forest-1' ? 2 : 1);   // 미니보스 자리: raid.json common.minibossAt(없으면 그대로)
 }
 
 /**
@@ -905,7 +906,7 @@ function addEnemy(state, data, id, wave, seatWant = null) {
   }
   if (e.heal) e.heal = { ...e.heal, percent: e.heal.percent * g.healMult };
   e.interval = e.interval || g.zeroInterval;
-  Object.assign(e, { skin: def.skin, tint: def.tint, seat, gauge: state.rng() * 0.3, name: def.name, ranged, style, element: enemyElement(data, state.stage, id, state.rng()), shieldLeft: 0, patternT: def.pattern?.every ?? 0, healT: def.heal?.every ?? 0, burnDps: 0, burnLeft: 0, curseLeft: 0, pos: 0 });
+  Object.assign(e, { ...(def.like && { like: def.like }), ...(def.role && { role: def.role }), skin: def.skin, tint: def.tint, seat, gauge: state.rng() * 0.3, name: def.name, ranged, style, element: enemyElement(data, state.stage, id, state.rng()), shieldLeft: 0, patternT: def.pattern?.every ?? 0, healT: def.heal?.every ?? 0, burnDps: 0, burnLeft: 0, curseLeft: 0, pos: 0 });
   // 등급(색): 스테이지 번호에 따라 푸른(1)·붉은(2)·검은(3)
   if (!def.boss && !state.lesson && !def.raw) {
     const si = Math.max(0, data.stages.findIndex((x) => x.id === state.stage.id)), ch = g.rankChance[Math.min(si, g.rankChance.length - 1)] ?? [0, 0, 0];
@@ -1054,7 +1055,7 @@ function tickTeamwork(s,g) {
       e.chase = null; continue;
     }
     if (!p.result && s.time>=p.at) {
-      const immune = rule(s,'noTaunt') || e.boss || g.phasers.includes(e.id);
+      const immune = rule(s,'noTaunt') || e.boss || g.phasers.includes(e.like ?? e.id);
       p.result = rollTaunt(s.rng, guard.stats.tauntChance ?? g.tauntChance, immune ? 1 : e.tauntImmunity ?? g.tauntImmunity);
       if (p.result==='success') {
         e.deepT=0; e.deepUid=null; e.diveMark=null;
@@ -1247,6 +1248,12 @@ function updateStances(state, data, d, g) {
     const sc = { tank: losing || freeBrute || raid ? 1 : 0.2, deal: weakFoe ? 0.9 : 0.5, support: avgHp < 0.55 ? 1 : 0.2 };
     if (u.prefStance) sc[u.prefStance] += g.stancePref;
     sc[nativeStance(u)] += g.stanceNative;
+    // 역할이 한눈에(2026-12-25 "서포터는 맨 뒤에서 · 딜러는 원거리와 근접을 구분"): 태세를 따로 골라 주지 않았으면
+    //  타고난 서포터는 늘 뒤에서 응원하고, 원거리 딜러는 막아 줄 브루저가 하나도 없을 때만 앞으로 나섬
+    if (!u.prefStance && g.stanceRole !== false) {
+      if (nativeStance(u) === 'support') sc.tank = sc.deal = -9;
+      else if (baseStyle(u) === 'ranged' && us.some((x) => x !== u && styleOf(x) === 'bruiser')) sc.tank = -9;
+    }
     const pick = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
     // 힘싸움 중인 탱 태세는 그 힘싸움이 끝날 때까지 유지(2026-11-29 "다음 웨이브로 가면 힘싸움 게이지가 없어지거나 바뀜" — 신화·키메라가 태세를 오가며 막대가 사라졌다 생김)
     //  단, 거의 지고(밀림 −0.6 아래) 체력도 30% 아래면 물러나 응원으로 바꿀 수 있음
@@ -1653,8 +1660,8 @@ function updatePins(state, g) {
   for (const e of state.enemies) if (aliveE(e) && e.pinnedBy != null) { if (uLoad.has(e.pinnedBy) && !clashOfE(state, e.eid)) uLoad.set(e.pinnedBy, uLoad.get(e.pinnedBy) + 1); else e.pinnedBy = null; }
   for (const e of state.enemies) {
     if (e.pinnedBy != null || e.chase || openingRaid(state,e)) continue;
-    if (!aliveE(e) || !(e.style === 'skirm' || g.enemyDivers.includes(e.id)) || clashOfE(state, e.eid)) { e.pinnedBy = null; continue; }
-    const slip = g.eSlippery.includes(e.id) || e.boss;
+    if (!aliveE(e) || !(e.style === 'skirm' || g.enemyDivers.includes(e.like ?? e.id)) || clashOfE(state, e.eid)) { e.pinnedBy = null; continue; }
+    const slip = g.eSlippery.includes(e.like ?? e.id) || e.boss;
     const t = slip ? null : uWalls.filter((u) => uLoad.get(u.uid) < clashCap(u)).sort((a, b) => laneDist(a.seat, e.seat) - laneDist(b.seat, e.seat))[0];
     if (t && laneDist(t.seat, e.seat) <= 1) { if (state.time - (e.pinAt ?? -99) > 3) { state.events.push({ type: 'pin', side: 'e', by: t.uid, eid: e.eid }); dstat(state, 'ePin'); } e.pinAt = state.time; e.pinnedBy = t.uid; uLoad.set(t.uid, uLoad.get(t.uid) + 1); e.diveMark = null; }
     else { if (slip && !e.slipNote && uWalls.some((u) => laneDist(u.seat, e.seat) === 0)) { e.slipNote = true; state.events.push({ type: 'slip', side: 'e', eid: e.eid }); } e.pinnedBy = null; }
@@ -2157,9 +2164,9 @@ function unitAct(state, data, u, g) {
     if (openE && state.rng() < (lg.openRun ?? 0)) { state.events.push({ type: 'openRun', side: 'u', uid: u.uid }); }
     else {
     // 위험 부담 ①: 적 잡아채는 녀석(좀비·해골 손)이 있으면 낚아채여 기절 + 붙잡힘
-    const ec = state.enemies.find((x) => aliveE(x) && g.eCatchers[x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
-    if (ec && state.rng() < g.eSnatchChance) { snatchE(state, data, ec, u, g.eCatchers[ec.id]); return; }
-    const eg = state.enemies.find((x) => aliveE(x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
+    const ec = state.enemies.find((x) => aliveE(x) && g.eCatchers[x.like ?? x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
+    if (ec && state.rng() < g.eSnatchChance) { snatchE(state, data, ec, u, g.eCatchers[ec.like ?? ec.id]); return; }
+    const eg = state.enemies.find((x) => aliveE(x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.like ?? x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
     const mv = diveMove(u, g), sk = eg ? stopKind(state, mv, g) : null;
     if (eg && sk) {
       eg.protectAt = state.time;
@@ -2219,7 +2226,7 @@ function unitAct(state, data, u, g) {
     const c = [...(state.clashes ?? [])].sort((a, b) => a.push - b.push)[0];
     const to = c ? findU(state, c.uid) : lowest(fighters(state));
     if (to && aliveU(to)) {
-      const sk = u.stance === 'support' ? (nativeStance(u) === 'support' ? 2.5 : 2) : 1;
+      const sk = u.stance === 'support' ? (nativeStance(u) === 'support' ? (g.stanceRole === false ? 2.5 : g.cheerNative ?? 1.7) : 2) : 1;
       // 응원은 여럿이 겹치면 덜 듦(1/√응원 수): 응원만 잔뜩은 약함
       const nSup = fighters(state).filter((x) => styleOf(x) === 'support').length;
       const cp = 1 + (eco(state, data, 'cheerPlus') ?? 0) / 100;   // 특성 '큰 목청'
@@ -2329,7 +2336,7 @@ function enemyActOne(state, data, e, g) {
       dstat(state, 'intercept'); say(state, `${icp.stats.name} 요격!`);
       return;
     }
-    const phase = g.phasers.includes(e.id);
+    const phase = g.phasers.includes(e.like ?? e.id);
     // 지키기 작전 브루저 + (기본) 힘싸움을 크게 이기고 있는 버티기 브루저도 가끔 손을 뻗음
     const guards = fighters(state).filter((x) => styleOf(x) === 'bruiser' && ready(x) && (tacticOf(x, g) === 'guard' || isBraceU(state, x) || ((clashOfU(state, x.uid)?.push ?? 0) > g.holdGuardPush && state.rng() < g.holdGuardChance)));   // 받침은 늘 뒤를 막음
     const taunt = !phase && !e.boss && !rule(state, 'noTaunt') && !state.teamwork && guards.find((x) =>
@@ -3471,7 +3478,7 @@ export function nextPreview(state, data) {
   // 역할 수(🛡 벽·⚔ 돌파꾼·🏹 원거리·✚ 응원)와 짐작(hint): 돌파꾼이 많으면 'dive', 벽이 많으면 'wall'. 실제 성향은 숨김(가끔 엉뚱함)
   const g = gcfg(data), roles = { bruiser: 0, skirm: 0, ranged: 0, support: 0 };
   let divers = 0;
-  for (const id of spec.ids) { const st = roleOfEnemy(g, id, data.enemyById[id]); roles[st] = (roles[st] ?? 0) + 1; if (g.enemyDivers.includes(id) || st === 'skirm') divers++; }
+  for (const id of spec.ids) { const st = roleOfEnemy(g, id, data.enemyById[id]); roles[st] = (roles[st] ?? 0) + 1; if (g.enemyDivers.includes(kinOf(data, id)) || st === 'skirm') divers++; }
   // 적 대열(2026-12-04 정찰): 칸마다 { id, role } — 노멀은 다 보임, 하드는 1열만(뒤는 '?'), 하드코어·신계는 숨김
   const lay = enemyLayout(state, data, spec);
   const cells = lay.occ.map((id, k) => (id == null ? null : state.hard && !state.tier && colOf(k) > 0 ? { id: null, role: '?' } : { id, role: rule(state, 'giants') && !data.enemyById[id]?.boss ? 'bruiser' : roleOfEnemy(g, id, data.enemyById[id]) }));

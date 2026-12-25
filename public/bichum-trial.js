@@ -1,0 +1,91 @@
+// The web edition runs inside Bichum's first-party session. No account data is exchanged.
+(() => {
+  if (location.hostname !== 'dmlwjd85.github.io') return;
+  const site = 'https://bichum.net';
+  const link = new URL('/playground/', site);
+  const game = 'chimera';
+  const play = '';
+  link.searchParams.set('game', game);
+  const root = document.documentElement;
+  root.inert = true;
+  root.style.visibility = 'hidden';
+  if (window === top) {
+    location.replace(link.href);
+    return;
+  }
+
+  // Do not start the game until this tab has received its own save.
+  const channel = crypto.randomUUID();
+  let active = false;
+  let start;
+  window.bichumReady = new Promise(resolve => { start = resolve; });
+  const send = (type, extra) => parent.postMessage({ type, game, play, channel, ...extra }, site);
+  const slots = new Map();
+  let dirty = false;
+  let timer;
+  function publish(finished = false, detail = '') {
+    if (!active || (!dirty && !finished)) return;
+    clearTimeout(timer);
+    dirty = false;
+    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail });
+  }
+  function changed() {
+    dirty = true;
+    clearTimeout(timer);
+    timer = setTimeout(publish, 160);
+  }
+  // The frame receives game fields only. Other settings, lobby identities,
+  // network session keys and backups never leave this document.
+  function mount(data) {
+    const allowed = new Set(data.keys);
+    const transient = new Map();
+    const values = key => allowed.has(key) ? slots : transient;
+    for (const [key, value] of Object.entries(data.slots)) {
+      if (allowed.has(key) && typeof value === 'string') slots.set(key, value);
+    }
+    const storage = {
+      get length() { return slots.size + transient.size; },
+      key(n) { return [...slots.keys(), ...transient.keys()][n] ?? null; },
+      getItem(key) { return values(key).get(key) ?? null; },
+      setItem(key, value) {
+        value = String(value);
+        if (values(key).get(key) === value) return;
+        values(key).set(key, value);
+        if (allowed.has(key)) changed();
+      },
+      removeItem(key) {
+        if (values(key).delete(key) && allowed.has(key)) changed();
+      },
+      clear() { transient.clear(); if (slots.size) { slots.clear(); changed(); } },
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
+    window.bichumGuest = data.guest === true;
+  }
+  addEventListener('message', event => {
+    const data = event.data;
+    if (event.source !== parent || parent !== top || event.origin !== site) return;
+    if (data?.type !== 'bichum:enter' || data.game !== game || data.play !== play || active) return;
+    if (data.channel && data.channel !== channel) return;
+    if (start) {
+      if (data.channel && Array.isArray(data.keys) && data.slots) mount(data);
+      start();
+      start = null;
+    }
+    active = true;
+    root.inert = false;
+    root.style.removeProperty('visibility');
+  });
+  addEventListener('pagehide', () => {
+    publish();
+    active = false;
+    root.inert = true;
+    root.style.visibility = 'hidden';
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) publish(); });
+  addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  addEventListener('bichum:finish', event => {
+    // Settlement may write rewards synchronously after announcing the result.
+    queueMicrotask(() => publish(true, event.detail));
+  });
+  if (parent === top) send('bichum:ready');
+})();

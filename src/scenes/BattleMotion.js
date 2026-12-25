@@ -1,4 +1,5 @@
 import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
+import { drawAlpha, drawAlphaGround } from './alphaFx.js';
 import { bossArts } from '../logic/bossArts.js';
 import { formKey, repertoire } from '../rig/repertoire.js';
 import { drawContact, bossAura } from './animalMotion.js';
@@ -77,6 +78,12 @@ export class BattleMotion {
     const dir = (a?.c?.x ?? 0) < b.c.x ? 1 : -1;
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
+    if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
+      const plan=ev.alpha, col=ev.strike?.ink ?? ink;
+      this.zoom=Math.max(this.zoom,plan.zoom);
+      this.add('alpha',plan.life,{x:x+dir*10,y:y-14,dir,ink:col,plan,seed:Math.floor(x+y)%97});
+      return;
+    }
     if((drive || heavy || ev.melee) && (b.lastStars??-1)<this.sc.time.now) {
       b.lastStars=this.sc.time.now+440;
       this.add('hitStars',365,{b,dir,ink,heavy});
@@ -236,6 +243,14 @@ export class BattleMotion {
         if (track.trail.length>7) track.trail.shift();
       }
     }
+    // 우두머리 공격: 덮치고 휘두르는 짧은 순간만 몸 잔상
+    if (sprite?.visible && time>(v.alphaFrom ?? Infinity) && time<(v.alphaUntil ?? 0) && time>(track.echo ?? 0)) {
+      track.echo=time+34;
+      const m=sprite.getWorldTransformMatrix();
+      this.add('ghost', 170, {tex:sprite.texture.key, frame:sprite.frame.name,
+        x:m.tx, y:m.ty, sx:Math.hypot(m.a,m.b), sy:Math.hypot(m.c,m.d), angle:Math.atan2(m.b,m.a),
+        ox:sprite.originX, oy:sprite.originY, flip:sprite.flipX, ink:v.alphaInk ?? ink});
+    }
     const trail=track.trail;
     while (trail.length && time-trail[0].time>126) trail.shift();
     for (let i=1;i<trail.length;i++){
@@ -385,6 +400,10 @@ export class BattleMotion {
       }
       case 'bloom':
         bloom(g,f.lineage,x,y,p,f.r,f.reverse);
+        break;
+      case 'alpha':
+        drawAlphaGround(this.ground,f,p,this.dust);
+        drawAlpha(g,f,p,this.dust);
         break;
       case 'contact':
         drawContact(g,f.s,x,y,f.dir,p,f.heavy);

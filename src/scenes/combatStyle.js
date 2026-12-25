@@ -59,11 +59,11 @@ export function partners(state, u, ev) {
 }
 
 // One existing basic attack, one delivery. Never restart a run mid-stride.
-export function huntingMove(u, ev, turn, busy) {
+export function huntingMove(u, ev) {
   if (!['a1','a2'].includes(ev.move) || !['ranged','skirm'].includes(ev.style)) return null;
   const id = (u.parts ?? [u.speciesId]).find(k => ['fox','wolf','tiger'].includes(k));
   if (!id) return null;
-  if (busy || turn % 3 === 1) return 'shot';
+  if (ev.style === 'ranged') return 'shot';      // 원거리 딜러는 제자리에서 쏘기만, 근접 딜러는 달려가서 치기만(2026-12-25)
   return id === 'wolf' ? 'bite' : 'claw';
 }
 

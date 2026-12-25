@@ -2,12 +2,13 @@
 // the original seats. Only the attack's own impact callback releases the pose.
 import { clamp, ease, mix } from './stormInk.js';
 
-export function drivePlan(dx, ms, strong, turn, speed) {
+// near = 닿는 거리(중심 사이 px, logic/spacing.js). 이미 그보다 붙어 있으면 음수 — 움츠렸다가 조금 물러선 자리에서 침(2026-12-25 겹침 줄이기)
+export function drivePlan(dx, ms, strong, turn, speed, near = 49) {
   const dir = dx < 0 ? -1 : 1;
   return {
     dir, strong, high: strong || turn % 2 === 1, elapsed: 0, contact: false,
     back: strong ? 33 : 27,
-    reach: Math.min(strong ? 42 : 32, Math.max(0, Math.abs(dx) - 49)),
+    reach: Math.min(strong ? 42 : 32, Math.max(near > 49 ? -24 : 0, Math.abs(dx) - near)),
     windup: Math.max(.06, ms / 1000), recovery: .39 / Math.sqrt(speed),
   };
 }
@@ -24,7 +25,7 @@ export function drivePose(d, dt) {
     x: d.dir * mix(-d.back * load, d.reach, go) * hold,
     y: 7 * load * (1 - go) - lift,
     lean: d.dir * mix(-13 * load, d.high ? -4 : 14, go) * hold,
-    lift, zoom: (.23 * go - .07 * load * (1 - go)) * hold, done: back >= 1,
+    lift, zoom: (.17 * go - .07 * load * (1 - go)) * hold, done: back >= 1,
   };
 }
 
@@ -53,15 +54,16 @@ export function footwork(v, body, base, dt, enabled) {
   const lift = Math.sin(Math.PI * (v.stride ?? 0)) ** 2 * v.pace;
   const kick = v.kick ? recoil(v.kick.t / v.kick.dur) : 0;
   const cast = v.lunge ? Math.sin(Math.PI * v.lunge.t / v.lunge.dur) : 0;
-  body.y = base - lift * 6 - kick * Math.min(12, Math.abs(v.kick?.px ?? 0) * .29) - cast * 5;
-  body.angle = (v.walkDir || (v.uid ? 1 : -1)) * lift * 3 + Math.sign(v.kick?.px ?? 0) * kick * 10
+  const bob = v.rig?.inst?.anims?.move?.steady ? .2 : 1;   // 한 바퀴를 이어 그린 걷기는 그림이 이미 오르내림 → 코드가 또 튀기면 박자가 어긋나 드르륵거림(2026-12-25)
+  body.y = base - lift * 6 * bob - kick * Math.min(12, Math.abs(v.kick?.px ?? 0) * .29) - cast * 5;
+  body.angle = (v.walkDir || (v.uid ? 1 : -1)) * lift * 3 * bob + Math.sign(v.kick?.px ?? 0) * kick * 10
     + Math.sign(v.lunge?.reach ?? 0) * cast * 5;
 }
 
 // Re-aim only during approach. Track the other animal's feet, with a bounded
 // contribution from its rush, so two crossing lunges can't drag each other.
-export function pursuit(d,target,actor,guard=false,coverSide=1) {
-  const gap = guard ? 52 : 76;
+export function pursuit(d,target,actor,guard=false,coverSide=1,near=76) {   // near = 표적 앞에서 멈출 거리(logic/spacing.js)
+  const gap = guard ? 52 : near;
   const dir = Math.sign(target.c.x - actor.c.x) || (actor.uid?1:-1);
   return Object.assign(d,{target,guard,coverSide,gap:guard?-coverSide*gap:dir*gap,dir,landed:false});
 }

@@ -15,11 +15,13 @@ export function queueBossKit(scene, ids) {
 export class Kit {
   constructor(scene, id, v, dir) { this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; }
   /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이 */
-  fx(k, x, y, { s = 1, depth = 1300, ox = 0.5, oy = 0.5, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1 } = {}) {
+  fx(k, x, y, { s = 1, depth = 1300, ox = 0.5, oy = 0.5, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null } = {}) {
     const { scene, id } = this;
     const go = () => {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return;
       const o = scene.add.image(x, y, key(id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha), t0 = scene.time.now;
+      if (glow) o.setBlendMode('ADD');
+      if (on) { const f = () => (o.scene && on.c?.scene ? o.setPosition(on.c.x + x, on.c.y + y) : null); f(); scene.events.on('postupdate', f); o.once('destroy', () => scene.events.off('postupdate', f)); }   // on = 따라다닐 대상(이때 x·y는 그 자리에서 떨어진 거리)
       let i = 0; const ev = scene.time.addEvent({ delay: m.ms * pace, loop: true, callback: () => { i++; if (!o.scene || (i >= m.n && scene.time.now - t0 >= loop)) { ev.remove(); o.destroy?.(); } else o.setFrame(k + (i % m.n)); } });
     };
     if (delay > 0) scene.time.delayedCall(delay, go); else go();

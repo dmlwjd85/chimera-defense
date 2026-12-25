@@ -88,6 +88,7 @@ const LEADER_STRIP_W = 30;   // 위쪽 띠 맨 앞 👑(리더 스킬) 한 칸 �
 import { bfOf, fightLaneY, laneSpread, laneBounds, labelFull, labelBar, LABEL_HOLD, sideForward, enemyLookOf, tintToward } from '../logic/battlefield.js';
 import { MidStage } from './midstage.js';
 import { SkillFX } from './skillfx.js';
+import { UltStage } from './animalUlts.js';   // 필살기 무대: 쓰는 동물을 밝힌 뒤 전장에서 벌어지는 큰 장면
 import { UltFX } from './ultfx.js';   // 역할별 필살기 화면(브루저 제어·딜러 화려한 피해·서포터 함정·장판·깃발)
 import { RaidFx, showBossCard } from './raidfx.js';   // 보스 레이드 예고(시전 막대·표식·장판)
 import { CombatClarity, summaryRows } from './clarity.js';
@@ -287,6 +288,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.motionFX = new BattleMotion(this);
     this.teamPlay = new TeamPlay(this);
     this.cinema = new SignatureCut(this);
+    this.stageFx = new UltStage(this);
     this.events.once('shutdown', () => { this.time.paused = false; });
     this.mid = new MidStage(this, this.BF, this.art);
     this.input.on('pointerdown', unlockAudio);
@@ -1391,8 +1393,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.flowK = null;
     this.ultfx.reset();
     this.motionFX.reset(); this.teamPlay.reset();
-    this.cinema.next = 0;
-    if (!this.duelIn) this.cinema.portraits.prepare(this.state.field);
+    this.cinema.next = 0; this.stageFx.reset(); this.stageFx.queue(this.state.field);
     this._foKeep = false; exitFaceoff(this);
     this.warmVoices();   // 울음 미리 받기
     this.hideRally();
@@ -2675,7 +2676,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'clashUlt': {
         const v = this.uViews.get(ev.uid), e = this.eViews.get(ev.eid), u = s.field.find((x) => x.uid === ev.uid);
         if (v && u) {
-          if (!presented && !this.dangerActive() && this.cinema.start(u, ev, ev.kinds?.[0], () => this.onEvent(ev, true))) {
+          if (!presented && this.stageFx.start(v, u, ev, ev.kinds?.[0], () => { this.onEvent(ev, true); if (v.c?.scene) this.stageFx.release(ev.kinds?.[0], v, [e].filter(Boolean), () => {}); })) {
             this.lastUltCut = this.time.now;
             return;
           }
@@ -2933,7 +2934,7 @@ export default class GauntletScene extends Phaser.Scene {
   /** 추천 행동 안내(튜토리얼을 끄기 전까지): 전투 중·정비·보상 */
   guideOn() { return !this.save?.guideOff && !(this.tut && !this.tut.learned.includes('chimera')); }   // 따라 하기 중엔 💡 안내 대신 위쪽 한 판만
   guideSay(key, text) {
-    if (!this.guideOn()) return;
+    if (!this.guideOn() || this.stageFx?.busy) return;
     this.guideAt ??= {};
     const now = this.time.now;
     const cg = this.calm();
@@ -3577,10 +3578,12 @@ export default class GauntletScene extends Phaser.Scene {
     const tv = ev.eid != null ? this.eViews.get(ev.eid) : null;
     const targets = (ev.hits ?? []).map((h) => this.eViews.get(h.eid)).filter(Boolean);
     const ultKind = ev.move === 'ult' ? (cast?.uid === ev.uid ? cast.kind : u.kind === 'chimera' ? u.parts?.[0] : u.speciesId) : null;
-    if (!presented && !this.dangerActive() && ev.move === 'ult' && this.cinema.start(u, ev, ultKind, () => this.unitAct(ev, true, cast))) {
-      this.lastUltCut = this.time.now;
+    // 필살기: 확대 화면 대신 전장에서 바로(2026-12-25 "클로즈업 말고 … 하이라이트에 이어서 어떤 일이 일어나는지 딱 보이게")
+    if (!presented && ev.move === 'ult' && this.stageFx.start(v, u, ev, ultKind, () => this.unitAct(ev, true, cast))) {
+      this.lastUltCut = this.time.now; if (ev.seq != null) this.ultfx?.quiet?.add(ev.seq);
       return;
     }
+    const staged = presented && ev.move === 'ult' && this.stageFx.ready(ultKind);
     const attackDir = toward(v.c.x,tv?.c.x,facing(v));
     const technique = tv && !v.dive && !v.sortie && huntingMove(u, ev, v.huntTurn ?? 0, dashBusy(v.dash));
     if (technique) {
@@ -3644,7 +3647,8 @@ export default class GauntletScene extends Phaser.Scene {
     const cutFx = plan && plan.banner !== false ? { ...this.skfx.theme(plan.theme), myth: plan.tier !== 'normal', ...(this.skfx.cfg.banner ?? {}) } : null;
     let fxDelay = 0;
     // 가벼운 필살기 이름은 머리 위 말 대신 가운데 하늘에 이름 띠로(2026-11-27 "가운데 공간에 필살기") — 자리가 없을 때만 예전처럼 머리 위
-    if (presented) this.fx.ring(v.c.x, v.c.y + 24, color, 1.5, 420);
+    if (staged) { /* 이름·고리는 무대가 이미 보여 줌 */ }
+    else if (presented) this.fx.ring(v.c.x, v.c.y + 24, color, 1.5, 420);
     else if (lightUlt && this.dangerActive()) this.ticker(u.stats.name+' · '+(ev.name ?? '필살기'));
     else if (lightUlt) { if (!this.mid?.ult(u.stats.name, ev.name ?? '필살기', v.c.x, 0xffd84d, u.kind === 'base' ? u.speciesId : null, u.stage, cutFx, ev.seq)) this.say(v.c.x, v.c.y - 140, `✨ ${ev.name ?? '필살기'}!`, 0xffd84d, { size: 21, hold: 750, force: true }); this.fx.ring(v.c.x, v.c.y + 24, 0xffd84d, 1.5, 520); this.fx.burst?.('star', v.c.x, v.c.y - 50, 8, 0xffe066); if (!plan) this.cameras.main.flash(90, 255, 230, 140); }
     else if (ev.move === 'ult' && targets.length && (sangunLand = this.sangunCut(u, v, ev))) { plan = null; /* 산군 전용 v6 연출이 대신함 */ }
@@ -3778,7 +3782,8 @@ export default class GauntletScene extends Phaser.Scene {
       { const ms = Math.max(blow?.freeze ?? 0, feel >= 1 || big || drive ? 90 : ev.strike?.k==='slam' ? 78 : 55); if (ev.melee || big) this.freeze(v, ms); for (const h of ev.hits ?? []) this.freeze(this.eViews.get(h.eid), ms); }
       if ((ev.hits ?? []).some((h) => this.eViews.has(h.eid))) this.combo();
     };
-    if (plan && plan.move !== 'el') {
+    if (staged) this.stageFx.release(ultKind, v, targets, impact);
+    else if (plan && plan.move !== 'el') {
       // 기 모으기 → 발동 → 타격(맞는 순간에 원래 피해 숫자·맞는 동작). 투사체 대신 속성 모양이 날아감
       const go = () => { if (v.c.scene) this.skfx.play(plan, fxCtx(), impact); else impact(); };
       if (fxDelay) this.time.delayedCall(fxDelay, go); else go();
@@ -4501,6 +4506,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대
     const s = this.state, D = this.D;
     this.clearUi();
+    this.stageFx?.queue([...s.field, ...s.bench]);   // 나온 동물의 필살기 그림을 미리 받음
     this.forgeOpen=false;
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {

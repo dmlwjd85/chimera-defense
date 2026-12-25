@@ -16,6 +16,7 @@ const feet = (v) => v.c.y + 34;
 export class UltFX {
   constructor(scene, cfg) {
     this.sc = scene; this.cfg = cfg ?? null;
+    this.quiet = new Set();   // 무대(animalUlts)가 큰 장면을 맡은 필살기: 여기서는 규칙이 도는 표시(도발·벽·날아감)만
     this.pending = new Map(); this.big = 0; this.walls = []; this.taunt = null; this.stats = { runs: 0, lite: 0, flights: 0 };
     this.gz = scene.add.graphics().setDepth(94);     // 땅 위(동물 뒤)
     this.gt = scene.add.graphics().setDepth(1598);   // 동물 앞
@@ -87,6 +88,12 @@ export class UltFX {
   run(ev, extra, late) {
     const fx = ev.fx; if (!fx) return;
     this.stats.runs++;
+    if (this.quiet.delete(ev.seq)) {
+      const s = this.S, dir = this.caster({ uid: fx.uid }), at0 = dir ? dir.c.x : 300;
+      if (fx.kind === 'taunt') this.taunt = { uid: fx.uid, until: s.time + (fx.dur ?? 3) };
+      if (fx.kind === 'launch') this.eviews(fx.eids).forEach((v, i) => this.sc.time.delayedCall(i * 70, () => this.flyAway(v, i, toward(at0, v.c.x, 1))));
+      return;
+    }
     const big = this.beginBig();
     const cv = this.caster({ uid: fx.uid });
     const plan = extra?.plan ?? null;

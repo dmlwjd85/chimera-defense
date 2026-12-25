@@ -21,21 +21,25 @@ def rune(R, w=168, h=66, n=14, star=5):
             t0, t1 = -q * 1.5 + m * 2 * np.pi / star, -q * 1.5 + (m + 2) * 2 * np.pi / star; p0, p1 = np.array([math.cos(t0), math.sin(t0)]) * .68, np.array([math.cos(t1), math.sin(t1)]) * .68; d = p1 - p0; u = cl(((X - p0[0]) * d[0] + (Y - p0[1]) * d[1]) / (d @ d)); f.put(np.hypot(X - p0[0] - u * d[0], Y - p0[1] - u * d[1]) < .026, R[2])
         f.put(r < .15, R[2]); f.put(r < .09, R[4]); fr.append(f)
     return fr
-def aura(R, w=112, h=190, n=8, seed=3):
-    """아래에서 솟는 빛기둥(되풀이): 가운데가 밝고 가장자리는 줄기로 흩어짐"""
-    z = np.random.default_rng(seed); L = [(z.uniform(-1, 1), z.uniform(0, 1), z.uniform(.22, .6), z.uniform(1.2, 3.4), z.integers(1, 4)) for _ in range(30)]; fr = []
+def aura(R, w=116, h=200, n=10, seed=3):
+    """아래에서 솟는 빛기둥(되풀이): 겹겹이 맑은 빛 + 솟구치는 가는 줄기와 빛 조각(뒤가 비쳐 보임)"""
+    z = np.random.default_rng(seed); L = [(z.uniform(-1, 1), z.uniform(0, 1), z.uniform(.16, .5), z.uniform(.5, 1.7), z.integers(1, 3)) for _ in range(26)]; M = [(z.uniform(-.95, .95), z.uniform(0, 1), z.uniform(1.6, 4), z.integers(1, 3)) for _ in range(22)]; fr = []
     for i in range(n):
-        f = Cv(w, h); u = 1 - f.y / h; X = (f.x - w / 2) / (w / 2); base = np.abs(X) < .80 - .22 * u; e = np.abs(X) / (.80 - .22 * u + 1e-6); N = np.roll(noise(h, w, 10), i * (h * ZF // n), 0); m = base & (N + (1 - u) * .8 - e * .25 > .62); f.put(m, R[1]); f.a[m, 3] = 92; m = base & (N + (1 - u) * .72 - e * .5 > .82); f.put(m, R[2]); f.a[m, 3] = 118
+        f = Cv(w, h); u = 1 - f.y / h; X = (f.x - w / 2) / (w / 2); ph = i / n * 2 * np.pi; wob = .04 * np.sin(u * 9 - ph) + .025 * np.sin(u * 17 - ph * 2); e = np.abs(X) / (.90 - .24 * u + wob)
+        for lim, top, c, al in ((1, 1.0, R[2], 64), (.80, .92, R[2], 96), (.60, .82, R[2], 128), (.40, .72, R[3], 128), (.22, .60, R[4], 160)): m = e < lim * cl(1 - (u / top) ** 2.6) ** .6; f.put(m, c); f.a[m, 3] = al
         for x, p, l, t, s in L:
-            y0 = ((p + i / n * s) % 1.3) - .15; xx = x * (.80 - .2 * y0); on = (np.abs(X - xx) * w / 2 < t * .5) & (u > y0) & (u < y0 + l * .5) & (u < .98); f.put(on, R[3] if t > 2.2 else R[2]); f.put((np.abs(X - xx) * w / 2 < t * .22) & (u > y0 + .04) & (u < y0 + l * .42) & (u < .98), R[4])
-        f.a[..., 3] = (f.a[..., 3] * cl((1 - u) * 3.2)).astype(np.uint8); fr.append(f)
+            y0 = ((p + i / n * s) % 1.2) - .1; xx = x * (.84 - .28 * y0); on = (np.abs(X - xx) * w / 2 < t) & (u > y0) & (u < y0 + l * .5) & (u < .99); f.put(on, R[4] if t < 1 else R[3]); f.a[on, 3] = (235 * cl((1 - u) * 2.4))[on]
+        for x, p, s, v in M: y0 = (p + i / n * v) % 1; k = s * (1 - y0) ** .5; d = np.abs(f.x - w / 2 - x * w / 2 * (.9 - .25 * y0)) + np.abs(f.y - h * (1 - y0)); f.put(d < k, R[3]); f.put(d < k * .55, R[4])
+        bt = (h - f.y) < 13 * (1 - np.sqrt(cl(1 - cl(X * X * 1.25)))); f.a[bt, 3] = 0; fr.append(f)
     return fr
 def dome(R, w=132, h=112, n=12):
-    """보호막: 벌집 무늬 반구가 차오르고 반짝 한 바퀴 돎"""
+    """보호막: 육각 무늬가 비치는 맑은 구슬이 차오르고 빛이 한 바퀴 돎(속의 동물이 보임)"""
     fr = []
     for i in range(n):
-        f = Cv(w, h); X, Y = (f.x - w / 2) / (w / 2 - 2), (f.y - h + 6) / (h - 9); r = np.hypot(X, Y); g = cl((i + 1) / 4); up = -Y < g * 1.05; m = (r < 1) & (Y < .05) & up; Z = np.sqrt(cl(1 - r * r)); lo, la = np.arctan2(X, Z + 1e-6), np.arcsin(cl(-Y)); p, q = lo * 5.2, la * 5.2; q2 = np.floor(q); hx_ = np.abs(((p + (q2 % 2) * .5) % 1) - .5) > .44; hy = np.abs((q % 1) - .5) > .43; life = 1 if i < n - 4 else (n - i) / 5
-        f.put(m, R[1]); f.a[m, 3] = int(60 * life); g_ = m & (hx_ | hy); f.put(g_, R[2]); f.a[g_, 3] = int(150 * life); e = m & (r > .955); f.put(e, R[3]); f.a[e, 3] = int(255 * life); e = m & (r > .92) & (r <= .955); f.put(e, R[2]); f.a[e, 3] = int(210 * life); s = m & (np.abs(X + Y * .5 + 1.3 - i * .26) < .1); f.put(s, R[4]); f.a[s, 3] = int(190 * life); s = m & (np.abs(-Y - g) < .035) & (g < 1); f.put(s, R[4]); fr.append(f)
+        f = Cv(w, h); X, Y = (f.x - w / 2) / (w / 2 - 2), (f.y - h + 10) / (h - 13); r = np.hypot(X, Y * (1 if True else 1)); g = cl((i + 1) / 4); m = (r < 1) & (Y < .07) & (-Y < g * 1.05); Z = np.sqrt(cl(1 - r * r)) + .25; px, py = X / Z * 2.1, Y / Z * 2.1; q, rr = px * .9, py - px * .0
+        hx = np.stack([np.abs(((px * math.cos(a) + py * math.sin(a)) * 1.0 + 100) % 1 - .5) for a in (0, np.pi / 3, 2 * np.pi / 3)]); sx, sy = 1.0, math.sqrt(3); ax, ay = (px + 50) % sx - sx / 2, (py + 50 * sy) % sy - sy / 2; bx, by = (px + 50 + sx / 2) % sx - sx / 2, (py + 50 * sy + sy / 2) % sy - sy / 2; sel = ax ** 2 + ay ** 2 < bx ** 2 + by ** 2; gx, gy = np.abs(np.where(sel, ax, bx)), np.abs(np.where(sel, ay, by)); hexd = np.maximum(gx, gx * .5 + gy * math.sqrt(3) / 2); line = m & (hexd > .455) & (r < .96); life = 1 if i < n - 4 else (n - i) / 5
+        f.put(m, R[2]); f.a[m, 3] = (np.floor(cl(r * r * 1.25 - .15) * 5) / 5 * 104 * life + 14)[m]; f.put(line, R[3]); f.a[line, 3] = (70 + 120 * r * r)[line] * life
+        e = m & (r > .955); f.put(e, R[4]); f.a[e, 3] = int(255 * life); e = m & (r > .905) & (r <= .955); f.put(e, R[2]); f.a[e, 3] = int(210 * life); s = m & (np.abs(X * .9 + Y * .45 + 1.35 - i * .27) < .07) & (r < .9); f.put(s, R[4]); f.a[s, 3] = int(170 * life); s = m & (((X + .46) / .17) ** 2 + ((Y + .66) / .09) ** 2 < 1); f.put(s, R[4]); f.a[s, 3] = int(220 * life); s = m & (np.abs(-Y - g) < .03) & (g < 1); f.put(s, R[4]); fr.append(f)
     return fr
 def heal(R, w=104, h=128, n=13, seed=4, mark='cross'):
     z = np.random.default_rng(seed); Q = [(z.uniform(.12, .88), z.uniform(0, .5), z.uniform(3.4, 6.4)) for _ in range(9)]; fr = []
@@ -58,6 +62,47 @@ def whirl(R, w=190, h=236, n=10, seed=2, twist=3):
         for k in range(14): a = (k * .618 + i / n * (1 + k % 2)) % 1; x = w / 2 + math.cos(k * 2.4 + i * .63) * (w * .47) * (.3 + .7 * a); y = h - 10 - (h - 22) * a; d = np.abs(f.x - x) + np.abs(f.y - y); f.put(d < 3.2, R[2]); f.put(d < 1.6, R[4])
         fr.append(f.ink(R[0]))
     return fr
+def pnoise(h, w, s):
+    """위아래가 이어지는 얼룩(불길이 끊김 없이 되풀이되게)"""
+    H = max(2, round(h / s)); a = rg.random((H, w // s + 3)); y = np.arange(h * ZF) / (h * ZF) * H; x = np.arange(w * ZF) / s / ZF; i, j = y.astype(int), x.astype(int); u, v = (y - i)[:, None], (x - j)[None]; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v); g = lambda p, q: a[p % H][:, q]; return (g(i, j) * (1 - v) + g(i, j + 1) * v) * (1 - u) + (g(i + 1, j) * (1 - v) + g(i + 1, j + 1) * v) * u
+def blaze(R, w=200, h=230, n=12):
+    """활활 타오르는 불길(되풀이): 혓바닥처럼 갈라져 솟고 위로 불씨가 날림"""
+    A, B = pnoise(h, w, 30), pnoise(h, w, 13); fr = []; z = np.random.default_rng(5); S = [(z.uniform(-.7, .7), z.uniform(0, 1), z.uniform(2, 4.6), z.uniform(-1, 1)) for _ in range(16)]
+    for i in range(n):
+        f = Cv(w, h); q = i / n; u = cl(1 - (f.y - 4) / (h - 12)); X = (f.x - w / 2 - 10 * u * np.sin(u * 6 - q * 2 * np.pi)) / (w / 2 - 4) / np.minimum(1, .58 + 2.2 * u); N = .62 * np.roll(A, -int(round(q * h * ZF)), 0) + .38 * np.roll(B, -int(round(q * h * ZF)) * 2 % (h * ZF), 0)
+        I = 1.18 * (1 - np.abs(X) ** 1.7 * (1 + 1.5 * u)) - 1.05 * u ** 1.15 - 2.2 * cl(u - .84) + (N - .5) * 1.9 * (.30 + .85 * u); base = f.y < h - 5 - 16 * X * X; I = np.where(base, I, -1)
+        for lim, c in ((.02, R[0]), (.12, R[1]), (.38, R[2]), (.68, R[3]), (1.02, R[4])): f.put(I > lim, c)
+        for x, p, s, d in S: a = (p + q) % 1; k = s * (1 - a) ** .6; m = np.abs(f.x - w / 2 - x * w / 2 - d * 16 * a) + np.abs(f.y - (h * .62) * (1 - a) - 4) ; f.put(m < k, R[2]); f.put(m < k * .5, R[4])
+        fr.append(f)
+    return fr
+def crown(R, w=380, h=210, n=13, K=17, tall=92, seed=7):
+    """물 왕관: 둥글게 이어진 물벽이 뾰족뾰족 솟고, 끝마다 물방울이 맺혀 튀어 나감(앞벽·뒷벽 따로, 왼쪽 위에서 빛)"""
+    z = np.random.default_rng(seed); C = [(k * 2 * np.pi / K + z.uniform(-.09, .09), z.uniform(.62, 1.12), z.uniform(4.6, 7.4), z.uniform(.12, .4)) for k in range(K)]; fr = []; A_ = np.linspace(0, 2 * np.pi, 1441); pk = np.zeros_like(A_)
+    for a, s, wd, d in C: dd = np.abs((A_ - a + np.pi) % (2 * np.pi) - np.pi); pk = np.maximum(pk, s * (.30 + .70 * np.exp(-(dd / .075) ** 1.25)) * (dd < .34)); pk = np.maximum(pk, .34 + .05 * np.sin(A_ * 9))
+    for i in range(n):
+        f = Cv(w, h); t = (i + .7) / n; e = 1 - (1 - t) ** 2.2; cx, cy, fl = w / 2, h * .70, .34; Rr = 24 + (w / 2 - 52) * e; g = np.sin(np.pi * cl(t * 1.10)) ** .75 * tall; r = np.hypot(f.x - cx, (f.y - cy) / fl); T = 13 * (1 - t) + 2
+        for lo, hi, c in ((-1, 1, R[1]), (-.55, .8, R[2]), (-.1, .45, R[3])): f.put((r > Rr + T * lo) & (r < Rr + T * hi), c)
+        f.put(np.abs(r - Rr * .62) < T * .3, R[2]); f.put(np.abs(r - Rr * .34) < T * .22, R[1])
+        def wall(front):
+            fr_ = 1 + .16 * cl((cy + Rr * fl - f.y) / (tall + 1)) * t; X = (f.x - cx) / Rr / fr_; on = np.abs(X) < 1; a = np.arccos(cl(X, -1, 1)); a = a if front else 2 * np.pi - a; yb = cy + Rr * fl * np.sin(a); H_ = np.interp(a, A_, pk) * g; v = (yb - f.y) / (H_ + .01); m = on & (v > -.03) & (v < 1) & (H_ > 2); rib = np.sin(a * 41 + np.sin(a * 7) * 2)
+            f.put(m, R[1]); 
+            if front: f.put(m & (v > .16 + .12 * rib), R[2]); f.put(m & (rib > .72) & (v > .22) & (v < .9), R[3]); f.put(m & (v > 1 - 3.4 / (H_ + .01)), R[3])
+            else: f.put(m & (v < .34), R[0]); f.put(m & (v > .62 + .1 * rib), R[2]); f.put(m & (v > 1 - 2.6 / (H_ + .01)), R[3])
+            for a, s, wd, dl in C:
+                if (np.sin(a) >= 0) != front or g * s < 7: continue
+                x, y = cx + Rr * np.cos(a) * (1 + .16 * t * s), cy + Rr * fl * np.sin(a) - g * s; k = wd * min(1, g / 40)
+                for q, c in ((1, R[1]), (.76, R[2])): f.put(np.hypot(f.x - x, f.y - y) < k * q, c)
+                f.put(np.hypot(f.x - x + k * .28, f.y - y + k * .28) < k * .4, R[3]); f.put(np.hypot(f.x - x + k * .34, f.y - y + k * .34) < k * .2, R[4]); q = cl((t - dl) / (1 - dl)); dr = wd * .66 * (1 - q)
+                if 0 < q < 1 and dr > .9: dx, dy = x + np.cos(a) * 40 * q, y - 8 - 34 * np.sin(np.pi * min(1, q * 1.1)) * s; d = np.hypot((f.x - dx) * 1.15, f.y - dy); f.put(d < dr, R[1]); f.put(d < dr * .72, R[2]); f.put(np.hypot(f.x - dx + dr * .25, f.y - dy + dr * .25) < dr * .32, R[4])
+        wall(False); wall(True); fr.append(f.ink(R[0]))
+    return fr
+def peel(S=92):
+    """바나나 껍질 덫: 네 갈래로 벌어진 노란 껍질 + 갈색 꼭지"""
+    s = Ico(S); 
+    for P_ in (['S', (30, 22), (18, 26), (6, 42), (3, 52), (14, 47), (26, 38), (33, 30)], ['S', (34, 22), (46, 26), (58, 42), (61, 52), (50, 47), (38, 38), (31, 30)]): s.fill(s.path(P_), 'gold', 7, .66, .9, 0, .25)
+    for P_ in (['S', (29, 24), (22, 36), (17, 54), (20, 61), (28, 54), (33, 40), (34, 28)], ['S', (32, 24), (32, 38), (37, 56), (44, 61), (47, 53), (42, 38), (37, 25)]): s.fill(s.path(P_), 'gold', 7, .76, .9, 0, .3, sh=1)
+    for a in (((27, 32), (22, 50)), ((36, 34), (42, 53)), ((14, 42), (24, 32)), ((50, 42), (40, 32))): s.tone(s.path(list(a), False, 1.3), -.16)
+    s.fill(s.path(['S', (28, 26), (29, 14), (27, 8), (36, 7), (35, 14), (37, 26)]), 'gold', 5, .68, .9, 0, .2, sh=1); s.fill(s.path([(27, 9), (28, 4), (35, 3.6), (36.4, 8.4)]), 'wood', 3, .5, .8); return s
 def beam(R, w=560, h=104, n=11):
     """꿰뚫는 광선: 가늘게 겨누고 → 굵게 터졌다가 → 가늘어지며 꺼짐. 왼쪽에서 오른쪽으로"""
     TH = [2, 4, 34, 46, 50, 48, 44, 36, 22, 10, 4]; fr = []; N = noise(h, w, 9)
@@ -84,7 +129,7 @@ def firework(cols, w=170, h=170, n=13, seed=3):
     z = np.random.default_rng(seed); L = [(a, z.uniform(.62, 1), cols[k % len(cols)]) for k, a in enumerate(np.linspace(0, 2 * np.pi, 30, endpoint=False))]; fr = []
     for i in range(n):
         f = Cv(w, h); t = i / (n - 1); e = 1 - (1 - t) ** 2.6
-        if t < .25: d = np.hypot(f.x - w / 2, f.y - h / 2); f.put(d < 20 * (1 - t * 3), '#fff6c8'); f.put(d < 12 * (1 - t * 3), '#ffffff')
+        if t < .25: d = np.hypot(f.x - w / 2, f.y - h / 2); aa = np.arctan2(f.y - h / 2, f.x - w / 2); st = .30 + .70 * np.abs(np.cos(aa * 4 + t * 3)) ** 5; f.put(d < 30 * (1 - t * 3) * st, '#ffd86a'); f.put(d < 21 * (1 - t * 3) * st, '#ffffff')
         for a, s, c in L:
             r1 = (w / 2 - 10) * s * e; r0 = r1 * (.45 + .5 * t); g = 16 * t * t; th = 4.4 * (1 - t) ** .6 + .6; p = lambda r: (w / 2 + math.cos(a) * r, h / 2 + math.sin(a) * r + g); m, _ = f.line(p(r0), p(r1), .5, th); f.put(m, c); d = np.hypot(f.x - p(r1)[0], f.y - p(r1)[1]); f.put(d < th * .55, '#fffbe0')
         fr.append(f.ink())
@@ -135,21 +180,21 @@ def base(k): R = P[k]; return dict(rune=rune(R), aura=aura(R), hit=burst(R, 120,
 def build(k):
     R = P[k]; A, M = base(k); ad = lambda ms, **q: (A.update(q), M.update({n: ms for n in q})); one = lambda s: sprites([pil(s)]); DUST = ('#4a3426', '#8a6a48', '#c8a474'); FP = ('#8a5a3c', '#dcb57e', '#fff5da')
     if k == 'bear': ad(46, wave=cone(R, 190, 230, 9, 4, 58, 3.4, 11), quake=shock(R, 330, 140, 19, n=10, tall=44), crack=fissure(R, 360, 70, 11)); ad(60, paw=one(paw()), dome=dome(P['bighorn'])); ad(56, dust=puff(['#8a6a48', '#c8a474', '#ecd2a0'], 170, 104, 9, rise=44))
-    if k == 'bison': ad(44, quake=shock(R, 300, 130, 17, n=10, tall=46), burst=boom(R, 170, 160, 10, smoke=DUST), crack=fissure(R, 420, 76, 11)); ad(54, dust=puff(['#8a6a48', '#c8a474', '#ecd2a0'], 190, 118, 9, rise=50), trail=jet(['#5a3c24', '#9a744a', '#d0aa78', '#f0d8ac', '#fff6dc'], 210, 110, 12, smoke=('#4a3426', '#7a5a3e')))
-    if k == 'dog': ad(50, bite=fangs(170, FP, R[:4], big=(1, 2)), blast=boom(R, 150, 150, 10), flame=whirl(R, 120, 150, 10)); ad(56, heal=heal(P['rooster']), dome=dome(R))
+    if k == 'bison': ad(44, quake=shock(R, 300, 130, 17, n=10, tall=46), burst=boom(R, 170, 160, 10, smoke=DUST), crack=fissure(R, 420, 76, 11)); ad(54, dust=puff(['#8a6a48', '#c8a474', '#ecd2a0'], 190, 118, 9, rise=50))
+    if k == 'dog': ad(50, bite=fangs(170, FP, R[:4], big=(1, 2)), blast=boom(R, 150, 150, 10), flame=blaze(R, 124, 156, 12)); ad(56, heal=heal(P["rooster"]), dome=dome(R))
     if k == 'ant': ad(50, spear=pillar(R, 130, 190, 11, 'spike', count=5), quake=shock(R, 260, 112, 15, n=9, tall=30), crack=fissure(R, 420, 70, 11)); ad(56, dust=puff(['#7a5030', '#b88850', '#e8c48a'], 140, 86, 8))
-    if k == 'frog': ad(46, splash=shock(R, 380, 190, 23, ('#1c68c0', '#46b4f0', '#c8f6ff'), 11, 78), wave=wavecut(R, 130, 200), geyser=fount(R, 150, 200, 12, rock=('#1c68c0', '#a8ecff'), dens=60)); ad(58, heal=heal(R, mark='drop'), bubble=bubbles(R, 150, 130, 12))
+    if k == 'frog': ad(46, splash=crown(R), geyser=fount(R, 150, 200, 12, rock=('#1c68c0', '#a8ecff'), dens=60)); ad(58, heal=heal(R, mark='drop'))
     if k == 'tiger': ad(46, claw=crescent(330, 300, 40, 150, 224, 140, DOWNCUT, 22, R, twin=(-.34, -.17, 0, .17), clods=14, clod=(R[1], R[3])), bolt=bolt(R, 100, 250, 7), wave=cone(R, 190, 230, 9, 4, 58, 3.4, 11), blast=boom(R, 150, 150, 9, smoke=('#2a1450', '#4c2a86', '#7a4ab8')))
-    if k == 'fox': ad(54, flame=whirl(R), orb=meteor(R, ('#083848', '#128894', '#3ce0c8', '#d8fff8'), 96, 46, 4, 12), blast=boom(R, 140, 140, 10, smoke=('#062834', '#0e5a68', '#1a8a94')))
+    if k == 'fox': ad(54, flame=blaze(R), orb=meteor(R, ('#083848', '#128894', '#3ce0c8', '#d8fff8'), 96, 46, 4, 12))
     if k == 'snake': ad(56, eye=sprites([pil(eye(230, .3 + .7 * abs(math.cos(i * math.pi / 6)))) for i in range(6)]), ray=beam(R, 420, 70), stone=pillar(['#2e2a34', '#5c5662', '#928c94', '#c8c4c4', '#f2f0ec'], 120, 130, 11, 'spike', count=4), mist=puff(['#1f8a5c', '#5ae48c', '#ccffc4'], 170, 96, 9)); ad(60, crackle=burst(['#2e2a34', '#5c5662', '#a8a2a8', '#e2dedc', '#ffffff'], 130, 7, 12))
-    if k == 'rabbit': ad(60, moon=one(moon()), pestle=one(pestle()), mortar=one(mortar())); ad(46, quake=shock(R, 300, 130, 15, ('#6c6ad0', '#b8b4ff', '#f0e8ff'), 10, 40), star=firework(['#fff3b0', '#ffd86a', '#d8d0ff', '#ffffff'], 160, 160), dust=puff(['#b8b4ff', '#e6e0ff', '#ffffff'], 170, 100, 9)); ad(58, heal=heal(R, mark='star'))
+    if k == 'rabbit': ad(60, moon=one(moon()), pestle=one(pestle())); ad(46, quake=crown(R, 300, 150, 11, 15, 46), star=firework(['#fff3b0', '#ffd86a', '#d8d0ff', '#ffffff'], 160, 160), dust=puff(['#b8b4ff', '#e6e0ff', '#ffffff'], 170, 100, 9)); ad(58, heal=heal(R, mark='star'))
     if k == 'rooster': ad(60, sun=one(sun())); ad(52, column=aura(R, 170, 260, 8, 9), wave=wavecut(R, 150, 260)); ad(58, heal=heal(R), feather=spin_feather(R))
-    if k == 'crow': ad(48, beam=beam(R), blast=boom(R, 150, 150, 10, smoke=('#1a0a18', '#3c1830', '#6a3048')), wave=wavecut(R, 110, 170)); ad(60, eye=one(sun(170)), feather=spin_feather(['#120a18', '#241630', '#46325c', '#8a6aa8', '#e8d0ff']))
+    if k == 'crow': ad(48, beam=beam(R), blast=boom(R, 150, 150, 10, smoke=('#1a0a18', '#3c1830', '#6a3048'))); ad(60, eye=one(sun(170)), feather=spin_feather(['#120a18', '#241630', '#46325c', '#8a6aa8', '#e8d0ff']))
     if k == 'wolf': ad(42, slash=crescent(260, 210, 56, 104, 168, 90, SIDE, 26, R), down=crescent(240, 250, 48, 124, 156, 114, DOWNCUT, 28, R, clods=10, clod=(R[1], R[3])), blast=boom(R, 170, 170, 10, smoke=('#141c48', '#28408a', '#4a6ac8')), wave=cone(R, 170, 210, 9, 4, 54, 2.6, 9)); ad(60, moon=one(moon(200)))
-    if k == 'eagle': ad(44, bolt=bolt(R, 120, 300, 8), blast=boom(R, 150, 150, 9, smoke=('#141a4c', '#2a48a0', '#4a78d8')), quake=shock(R, 240, 104, 13, ('#4484f0', '#92dcff', '#ffffff'), 9, 34), gust=gust(R, 260, 160, 9)); ad(60, feather=spin_feather(['#2a1a1c', '#5a3a30', '#9a6a48', '#e8c898', '#fff8e8']))
+    if k == 'eagle': ad(44, bolt=bolt(R, 120, 300, 8), blast=boom(R, 150, 150, 9, smoke=('#141a4c', '#2a48a0', '#4a78d8')), quake=rings(R, 230, 9, 3, .36), gust=gust(R, 260, 160, 9)); ad(60, feather=spin_feather(['#2a1a1c', '#5a3a30', '#9a6a48', '#e8c898', '#fff8e8']))
     if k == 'bighorn': ad(60, shield=one(ramshield())); ad(48, quake=shock(R, 260, 112, 15, n=10, tall=34), wave=wavecut(R, 140, 230), shine=flash(R, 260, 70, 8, -24)); ad(60, dome=dome(R)); ad(56, dust=puff(['#8a6a48', '#c8a474', '#ecd2a0'], 150, 92, 8))
     if k == 'grasshopper': C_ = ['#ff7ab0', '#ffd23a', '#6ae06a', '#5ab8ff', '#c88aff']; ad(80, flag=sprites([pil(flag(210, i * math.pi / 4)) for i in range(8)])); ad(56, song=song(C_, R), fire=firework(C_), fire2=firework(['#ffee8c', '#ffb03a', '#ffffff'], 140, 140, 12, 8)); ad(58, heal=heal(R, mark='star')); ad(48, quake=shock(R, 220, 96, 11, n=9, tall=26))
-    if k == 'monkey': ad(60, staff=sprites([staff()])); ad(46, quake=shock(R, 420, 150, 23, n=10, tall=50), crack=fissure(R, 520, 84, 11), blast=boom(R, 170, 160, 10, smoke=DUST), smoke=puff(['#c8b8d8', '#ece4f4', '#ffffff'], 140, 96, 8)); ad(62, goo=bubbles(['#5a2408', '#c0661a', '#fcb434', '#ffe890', '#ffffff'], 170, 110, 12))
+    if k == 'monkey': ad(60, staff=sprites([staff()])); ad(46, quake=shock(R, 420, 150, 23, n=10, tall=50), crack=fissure(R, 520, 84, 11), blast=boom(R, 170, 160, 10, smoke=DUST), smoke=puff(['#c8b8d8', '#ece4f4', '#ffffff'], 140, 96, 8)); ad(60, peel=one(peel()))
     im = save('ult_' + k, A, M); return im.size
 def spin_feather(R, n=8):
     s = Ico(46); m = s.fill(s.path(['S', (56, 4), (60, 22), (46, 42), (22, 54), (12, 48), (18, 26), (36, 8)]), 'bone', 8, .5, .9); s.tone(s.path([(54, 8), (10, 60)], False, 2.4) & m, .3); s.fill(s.path([(20, 48), (6, 62)], False, 3), 'bone', 1.4, .7, .5); a = s.out(); L_ = a[..., :3] @ np.array([.35, .45, .2]); q = a[..., 3] > 0; C = np.array([H(c) for c in R], np.uint8); a[q, :3] = C[np.digitize(L_, (60, 120, 180, 225))][q]; return sprites(spin(Image.fromarray(a), n))

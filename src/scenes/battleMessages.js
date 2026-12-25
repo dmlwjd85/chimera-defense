@@ -49,6 +49,16 @@ export function reserveHud(sc) {
   return busy;
 }
 
+// 한 동물은 다음 대사를 시작할 때 앞 대사를 끝낸다. 예약된 응답의 시작 시각은 그대로 둔다.
+export function scheduleCall(calls,next) {
+  for(const c of calls){
+    if(c.v!==next.v)continue;
+    if(c.start<=next.start)c.end=Math.min(c.end,next.start);
+    else next.end=Math.min(next.end,c.start);
+  }
+  calls.push(next);
+}
+
 // 동물과 연결이 끊기지 않는 가까운 자리만 사용한다. 빈자리가 없으면 다음 프레임에 다시 본다.
 export function nearSpeaker(x,y,width,busy,badge=false) {
   const h=badge?34:54;

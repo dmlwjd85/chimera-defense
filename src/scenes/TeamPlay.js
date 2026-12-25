@@ -1,4 +1,4 @@
-import { nearSpeaker, box, overlaps } from './battleMessages.js';
+import { nearSpeaker, box, overlaps, scheduleCall } from './battleMessages.js';
 import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
@@ -34,7 +34,7 @@ export class TeamPlay {
     if(!v)return;
     const label=this.sc.add.text(0,0,line,style(21,'#0c1d36',{fontStyle:'bold'}))
       .setOrigin(.5).setDepth(1462).setVisible(false);
-    this.calls.push({v,label,color,start:this.now+delay,end:this.now+delay+duration});
+    scheduleCall(this.calls,{v,label,color,start:this.now+delay,end:this.now+delay+duration});
   }
   event(ev){
     const sc=this.sc, u=id=>sc.uViews.get(id), a=u(ev.uid), b=sc.eViews.get(ev.eid);

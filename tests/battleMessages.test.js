@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { box, overlaps, reserveHud, urgent, enqueue, layoutPanels, nearSpeaker } from '../src/scenes/battleMessages.js';
+import { box, overlaps, reserveHud, urgent, enqueue, layoutPanels, nearSpeaker, scheduleCall } from '../src/scenes/battleMessages.js';
 
 function label(x=640,y=139,displayWidth=380,displayHeight=42) {
   return {x,y,displayWidth,displayHeight,active:true,visible:true,alpha:1,setVisible(on){this.visible=on;}};
@@ -96,4 +96,19 @@ test('대기열은 3개 이내로 유지하고 재시도해도 최초 만료 시
   enqueue(wait,{kind:'quip',expire:2800},1601);
   enqueue(wait,item,1601);
   assert.deepEqual(wait.map(e=>e.kind),['quip']);
+});
+
+test('같은 동물은 한 번에 한마디만 하고 다른 동물의 대답과 예약 시각을 유지한다',()=>{
+  const calls=[], dog={},fox={};
+  const say=(v,line,start)=>scheduleCall(calls,{v,line,start,end:start+1});
+  const at=t=>calls.filter(c=>c.start<=t&&t<c.end).map(c=>c.line);
+  say(dog,'지켜줄게!',0);
+  say(dog,'지켜줄게!',0);
+  say(fox,'도와줘!',0);
+  say(dog,'고마워!',.7);
+  say(dog,'나를 봐!',.3);
+  assert.deepEqual(at(.1),['지켜줄게!','도와줘!']);
+  assert.deepEqual(at(.3),['도와줘!','나를 봐!']);
+  assert.deepEqual(at(.7),['도와줘!','고마워!']);
+  assert.deepEqual(at(1.7),[]);
 });

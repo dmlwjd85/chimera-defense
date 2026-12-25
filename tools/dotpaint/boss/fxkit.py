@@ -4,9 +4,10 @@ import os, json, re, numpy as np
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 H = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)); INK = '#291a1f'; cl = lambda x, a=0, b=1: np.clip(x, a, b); rg = np.random.default_rng(7)
-def noise(h, w, s): a = rg.random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h, 0:w] / s; i, j = y.astype(int), x.astype(int); u, v = y - i, x - j; return (a[i, j] * (1 - v) + a[i, j + 1] * v) * (1 - u) + (a[i + 1, j] * (1 - v) + a[i + 1, j + 1] * v) * u
+ZF = 2      # 이펙트 도트 촘촘하기: 길이·굵기는 큰 칸(1) 그대로, 실제로는 가로세로 2배 잘게 찍음
+def noise(h, w, s): a = rg.random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h * ZF, 0:w * ZF] / s / ZF; i, j = y.astype(int), x.astype(int); u, v = y - i, x - j; return (a[i, j] * (1 - v) + a[i, j + 1] * v) * (1 - u) + (a[i + 1, j] * (1 - v) + a[i + 1, j + 1] * v) * u
 class Cv:
-    def __init__(s, w, h): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w] + .5
+    def __init__(s, w, h): s.w, s.h = w, h; s.a = np.zeros((h * ZF, w * ZF, 4), np.uint8); s.y, s.x = (np.mgrid[0:h * ZF, 0:w * ZF] + .5) / ZF
     def put(s, m, c): s.a[m, :3] = H(c); s.a[m, 3] = 255
     def cut(s, m): s.a[m] = 0
     def ink(s, c=INK):
@@ -14,7 +15,7 @@ class Cv:
     def line(s, a, b, w0, w1): d = np.subtract(b, a); u = np.clip(((s.x - a[0]) * d[0] + (s.y - a[1]) * d[1]) / (d @ d + 1e-9), 0, 1); return np.hypot(s.x - a[0] - u * d[0], s.y - a[1] - u * d[1]) <= (w0 + (w1 - w0) * u) / 2, u
     def poly(s, pts):
         from PIL import ImageDraw
-        im = Image.new('L', (s.w * 6, s.h * 6)); ImageDraw.Draw(im).polygon([(x * 6, y * 6) for x, y in pts], fill=255); return np.asarray(im.resize((s.w, s.h), Image.BOX)) > 110
+        im = Image.new('L', (s.w * 6, s.h * 6)); ImageDraw.Draw(im).polygon([(x * 6, y * 6) for x, y in pts], fill=255); return np.asarray(im.resize((s.w * ZF, s.h * ZF), Image.BOX)) > 110
 def crescent(w, h, cx, cy, rx, ry, spans, th, R, rot=0, twin=(0,), clods=0, clod=('#5e3f2c', '#c09a63')):
     """초승달 참격. spans = 장마다 (꼬리 각, 머리 각, 남은 정도). twin = 나란한 줄들의 반지름 치우침"""
     N = noise(h, w, 5); fr = []; c0 = [(rg.uniform(.25, .95), rg.uniform(-1, 1), rg.uniform(2, 4.5)) for _ in range(clods)]; bands = [(-.35, 1, R[0]), (-.3, .72, R[1]), (-.22, .45, R[2]), (-.12, .3, R[3])] + ([(-.02, .2, R[4])] if len(R) > 4 else [])
@@ -122,7 +123,7 @@ def pillar(R, w=96, h=132, n=9, style='spike', core=None, seed=1, count=3):
         for x, k, wk, ln in sorted(V, key=lambda q: -abs(q[0])):
             L = (h - 24) * k * G; e = 1 - ((f.x - cx) / (w * .40)) ** 2; v = (cy - 2 + 7 * np.sqrt(np.maximum(0, e)) - 3 * abs(x) / (w * .3) - f.y) / (L + .01)
             if style == 'flame':
-                X = f.x - cx - x - ln * v - 5 * np.sin(v * 6 + i * 1.3 + x); wd = w * .17 * wk * (1 - cl(v) ** 1.6) * (1.05 + .25 * np.sin(v * 11 - i * 2 + x)); q = N[(np.arange(h)[:, None] + i * 9) % (2 * h), np.arange(w)[None]]; m = (v > 0) & (v < 1) & (np.abs(X) < wd) & (q > cl(v - .55) * 1.6)
+                X = f.x - cx - x - ln * v - 5 * np.sin(v * 6 + i * 1.3 + x); wd = w * .17 * wk * (1 - cl(v) ** 1.6) * (1.05 + .25 * np.sin(v * 11 - i * 2 + x)); q = N[(np.arange(h * ZF)[:, None] + i * 9 * ZF) % (2 * h * ZF), np.arange(w * ZF)[None]]; m = (v > 0) & (v < 1) & (np.abs(X) < wd) & (q > cl(v - .55) * 1.6)
                 f.put(m, R[1]); f.put(m & (np.abs(X) < wd * .68), R[2]); f.put(m & (np.abs(X) < wd * .36) & (v < .8), R[-1])
             elif style == 'claw':
                 X = f.x - cx - x - (1 if x <= 0 else -1) * 16 * v ** 2; wd = w * .11 * wk * (1 - cl(v)) ** .6; m = (v > 0) & (v < 1) & (np.abs(X) < wd); f.put(m, R[1]); f.put(m & (X < wd * .2), R[2]); f.put(m & (X < -wd * .35), R[-1])
@@ -140,7 +141,7 @@ def puff(R, w=112, h=72, n=8, ink=None, rise=34, seed=5):
     """먼지·안개·연기 뭉치"""
     g = np.random.default_rng(seed); B = [(g.uniform(-1, 1), g.uniform(.2, 1), g.uniform(5, 10)) for _ in range(15)]; fr = []
     for i in range(n):
-        t = (i + .5) / n; f = Cv(w, h); m0 = np.zeros((h, w), bool); L = np.zeros((h, w)); k = w / 112
+        t = (i + .5) / n; f = Cv(w, h); m0 = np.zeros(f.x.shape, bool); L = np.zeros(f.x.shape); k = w / 112
         for bx, by, br in B: x = w / 2 + bx * (12 + 44 * t ** .55) * k; y = h - 8 - by * rise * t ** .6; r = br * k * (.55 + 1.1 * t ** .5) * (1 - cl((t - .55) / .45) * .85); d = np.hypot(f.x - x, f.y - y); m0 |= d < r; L = np.maximum(L, (d < r) * (1 - (np.hypot(f.x - x + r * .3, f.y - y + r * .4)) / (r * 1.5)))
         N = noise(h, w, 5); m0 &= N > (t - .5) * 1.25; f.put(m0, R[0]); f.put(m0 & (L > .30), R[1]); f.put(m0 & (L > .58), R[2]); fr.append(f.ink(ink or INK))
     return fr
@@ -163,20 +164,27 @@ def cells(rows_list, cmap, scale=1):
         h, w = len(rows), max(map(len, rows)); f = Cv(w * scale + 2, h * scale + 2)
         for j, r in enumerate(rows):
             for i, ch in enumerate(r):
-                if ch in cmap: f.a[1 + j * scale:1 + (j + 1) * scale, 1 + i * scale:1 + (i + 1) * scale] = (*H(cmap[ch]), 255)
+                if ch in cmap: f.a[(1 + j * scale) * ZF:(1 + (j + 1) * scale) * ZF, (1 + i * scale) * ZF:(1 + (i + 1) * scale) * ZF] = (*H(cmap[ch]), 255)
         fr.append(f)
     return fr
 def turn(fr, times): return [f for f in fr for _ in range(times)]
 META = os.path.join(ROOT, 'src', 'scenes', 'bossFxMeta.js')
 def save(boss, sets, ms):
     """sets {이름: 장들}, ms {이름: 한 장 시간}. 한 그림에 줄마다 한 이펙트"""
-    y, W, meta, rows = 0, 0, {}, []
+    B_, meta = [], {}
     for k, fr in sets.items():
-        w, h = fr[0].w, fr[0].h; per = max(1, min(len(fr), 2040 // w)); nr = -(-len(fr) // per); im = Image.new('RGBA', (w * per, h * nr))
-        for i, f in enumerate(fr): im.paste(Image.fromarray(f.a), (i % per * w, i // per * h))
-        meta[k] = [0, y, w, h, len(fr), per, ms.get(k, 50)]; rows.append((im, y)); y += h * nr; W = max(W, w * per)
-    o = Image.new('RGBA', (W, y)); [o.paste(im, (0, yy)) for im, yy in rows]; d = os.path.join(ROOT, 'public', 'assets', 'fx', 'bossart'); os.makedirs(d, exist_ok=True); o.quantize(48, method=Image.Quantize.FASTOCTREE).save(os.path.join(d, boss + '.png')); s = open(META).read() if os.path.exists(META) else 'export default {}\n'
-    J = json.loads(s[s.index('{'):s.rindex('}') + 1]); J[boss] = meta; open(META, 'w').write('// 보스 이펙트 그림의 칸 정보 [x, y, 너비, 높이, 장 수, 한 줄 장 수, 한 장 ms] — tools/dotpaint/boss/fxkit.py가 씀(손으로 고치지 않음)\nexport default ' + json.dumps(J, separators=(', ', ': ')).replace('}, "', '},\n  "').replace('{"boss', '{\n  "boss', 1) + ';\n'); print(boss, o.size, {k: len(v) for k, v in sets.items()}); return o
+        meta[k] = [fr[0].w, fr[0].h, ms.get(k, 50), []]
+        for i, f in enumerate(fr):      # 빈 둘레를 잘라 담음
+            ys, xs = np.nonzero(f.a[..., 3]); b = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1) if len(xs) else (0, 0, 1, 1); B_.append((k, i, b, f.a[b[1]:b[3], b[0]:b[2]])); meta[k][3].append(None)
+    W, x, y, row = 2048, 0, 0, 0; put = []
+    for k, i, b, a in sorted(B_, key=lambda q: -q[3].shape[0]):
+        h, w = a.shape[:2]
+        if x + w > W: x, y, row = 0, y + row + 1, 0
+        put.append((x, y, a)); meta[k][3][i] = [int(v) for v in (x, y, w, h, b[0], b[1])]; x += w + 1; row = max(row, h)
+    A = np.zeros((y + row, W, 4), np.uint8)
+    for x, y, a in put: A[y:y + a.shape[0], x:x + a.shape[1]] = a
+    o = Image.fromarray(A); d = os.path.join(ROOT, 'public', 'assets', 'fx', 'bossart'); os.makedirs(d, exist_ok=True); cs = np.unique(A[A[..., 3] > 0][:, :3], axis=0); assert len(cs) < 256; k_ = (A[..., 0].astype(int) << 16) | (A[..., 1].astype(int) << 8) | A[..., 2]; key = (cs[:, 0].astype(int) << 16) | (cs[:, 1].astype(int) << 8) | cs[:, 2]; ix = np.searchsorted(key, k_).clip(0, len(cs) - 1).astype(np.uint8); ix[A[..., 3] == 0] = len(cs); im = Image.fromarray(ix, 'P'); im.putpalette(cs.astype(np.uint8).ravel().tolist() + [0, 0, 0]); im.save(os.path.join(d, boss + '.png'), transparency=len(cs)); s = open(META).read() if os.path.exists(META) else 'export default {}\n'
+    J = json.loads(s[s.index('{'):s.rindex('}') + 1]); J[boss] = meta; body = ',\n'.join('  "%s": {\n%s\n  }' % (b, ',\n'.join('    "%s": %s' % (k, json.dumps(v, separators=(',', ':'))) for k, v in m.items())) for b, m in sorted(J.items())); open(META, 'w').write('// 보스 이펙트 그림의 칸 정보 [너비, 높이, 한 장 ms, 장마다 [x, y, 너비, 높이, 왼쪽 빈칸, 위 빈칸](그림 칸)] — 그림은 2배 잘게 찍음(너비·높이는 큰 칸). tools/dotpaint/boss/fxkit.py가 씀(손으로 고치지 않음)\nexport default {\n' + body + '\n};\n'); print(boss, o.size, {k: len(v) for k, v in sets.items()}); return o
 def pierce(R, w=210, h=84, n=7):
     """내지른 찌르기: 앞으로 뻗는 창 모양 빛과 뚫고 나간 자리의 고리"""
     fr = []; cy = h / 2

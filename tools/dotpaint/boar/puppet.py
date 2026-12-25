@@ -7,12 +7,13 @@
   tail cape      [마디마다 각도]        mane 갈기 세우기      drape 덩굴 흔들림     ear 귀 눕히기   zoom 몸 전체 크기"""
 import ctypes, os, subprocess, numpy as np
 from scipy.ndimage import label
-import parts as PT
-from parts import PAD, UP, PAL, O, DK, RD, SN, F1, I1, I2
+import parts as PT; from rig import cellmode
+from parts import PAD, UP, PAL, Z, O, DK, RD, SN, F1, I1, I2
 HERE = os.path.dirname(os.path.abspath(__file__)); SO = '/tmp/boar_skin.so'
 if not os.path.exists(SO) or os.path.getmtime(SO) < os.path.getmtime(os.path.join(HERE, 'skin.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'skin.c'), '-o', SO, '-lm'], check=True)
-LIB = ctypes.CDLL(SO); SS = 4; W, H = 270, 236; OX, OY = 62, 92; F = 430.; CX, CY = 67., 112.
-RGB = PT.C.astype(np.uint8)
+LIB = ctypes.CDLL(SO); SS = 4; WB, HB = 275, 240; OX, OY = 65, 95; W, H = int(WB * Z), int(HB * Z);      # OX·OY 5의 배수라야 온 칸에 맞음
+F = 430.; CX, CY = 67., 112.
+RGB = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in PAL], np.uint8)
 def R(pitch=0, yaw=0, nod=0):
     """화면 좌표(x 오른쪽, y 아래, z 보는 쪽). pitch + = 앞을 듦, yaw + = 앞이 보는 쪽으로, nod + = 고개 숙임"""
     p, w, n = np.radians([-pitch, yaw, nod]); c, s = np.cos, np.sin
@@ -63,7 +64,7 @@ class Layer:
     def __init__(s, k, depth, bulge, tex=None):
         s.k = k; m, _ = PT.T[tex or k]; s.tex = tex or k; from scipy.ndimage import distance_transform_edt as edt
         d = edt(m); st = 3; ys, xs = np.nonzero(m); x0, x1, y0, y1 = xs.min() - 3, xs.max() + 4, ys.min() - 3, ys.max() + 4; gx, gy = np.arange(x0, x1 + st, st), np.arange(y0, y1 + st, st); X, Y = np.meshgrid(gx, gy); n = len(gx); X = np.clip(X, 0, m.shape[1] - 1); Y = np.clip(Y, 0, m.shape[0] - 1)
-        dd = np.minimum(d[Y, X], 12) / 12; z = depth + bulge * np.sqrt(1 - (1 - dd) ** 2); s.uv = np.stack([X.ravel() - PAD, Y.ravel() - PAD], 1).astype(np.float32); s.q0 = np.c_[s.uv, z.ravel()].astype(float); s.q = lift(s.q0)
+        dd = np.minimum(d[Y, X] / Z, 12) / 12; z = depth + bulge * np.sqrt(1 - (1 - dd) ** 2); s.uv = np.stack([X.ravel() / Z - PAD, Y.ravel() / Z - PAD], 1).astype(np.float32); s.q0 = np.c_[s.uv, z.ravel()].astype(float); s.q = lift(s.q0)
         i = np.arange((len(gy) - 1) * n).reshape(-1, n)[:, :-1].ravel(); s.tri = np.concatenate([np.stack([i, i + 1, i + n], 1), np.stack([i + 1, i + n + 1, i + n], 1)]).astype(np.int32)
 LAY = [Layer('tail', -16, 3), Layer('hf', -16, 5), Layer('ff', 0, 7), Layer('body', -8, 14), Layer('hn', 2, 7), Layer('cape', 6, 3), Layer('mane', 6, 7), Layer('fn', 12, 8), Layer('drape', 20, 2), Layer('earf', 8, 3), Layer('mouth', 18, 0, 'jaw'), Layer('jaw', 20, 4), Layer('head', 18, 14), Layer('earn', 18, 4)]
 IDX = {l.k: i for i, l in enumerate(LAY)}
@@ -81,7 +82,7 @@ def pose(l, b, P):
         S_, K_, F_, _ = LEG[k]; d = (F_ - S_)[:2]; d /= np.hypot(*d); s = (q[:, :2] - K_[:2]) @ d; o = mixrot(b[k + '1'], b[k + '2'], sm(s, -7, 7), q); f = (F_ - K_)[:2] @ d; m = s > 7; o[m] = mixrot(b[k + '2'], b[k + '3'], sm(s[m], f - 8, f - 1), q[m]); par = b['chest' if k[0] == 'f' else 'pelvis']; t = (S_ - K_)[:2] @ d; w = sm(-s, -t - 4, -t + 14)[:, None]; return o * (1 - w * .6) + par.at(q) * w * .6
     return b[k].at(q)
 def screen(o, P):
-    z = 1 + P.get('zoom', 0) * 1.0; s = F / (F - np.clip(o[:, 2], -200, 200)) * z; x = CX + (o[:, 0] - CX) * s; y = CY + (o[:, 1] - CY) * s; return np.stack([(x + OX) * SS, (y + OY) * SS, o[:, 2]], 1).astype(np.float32)
+    z = 1 + P.get('zoom', 0) * 1.0; s = F / (F - np.clip(o[:, 2], -200, 200)) * z; x = CX + (o[:, 0] - CX) * s; y = CY + (o[:, 1] - CY) * s; return np.stack([(x + OX) * SS * Z, (y + OY) * SS * Z, o[:, 2]], 1).astype(np.float32)
 S0 = None
 def hires(P):
     b = bones(P); w, h = W * SS, H * SS; col = np.full(w * h, -1, np.int16); grp = np.full(w * h, -1, np.int16); eye = P.get('eye', 0) > .5; jaw = P.get('jaw', 0) > 3; ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p)
@@ -100,18 +101,17 @@ def hires(P):
         if l.k == 'jaw' and not jaw: continue
         t = l.tex
         if l.k == 'head': t = ('headupx' if eye else 'headup') if jaw else ('headx' if eye else 'head')
-        v = screen(pose(l, b, P), P); zb = np.full(w * h, -1e9, np.float32); ub = np.zeros(w * h, np.float32); vb = np.zeros(w * h, np.float32); mk = PT.MSK[t]; LIB.skin(len(l.tri), ptr(l.tri), ptr(v), ptr(l.uv), w, h, ptr(mk), mk.shape[1], mk.shape[0], ctypes.c_float(UP), ctypes.c_float(PAD), ptr(zb), ptr(ub), ptr(vb))
-        m = zb > -1e8; tx = PT.TEX[t]; c = tx[np.clip(((vb[m] + PAD) * UP).astype(int), 0, tx.shape[0] - 1), np.clip(((ub[m] + PAD) * UP).astype(int), 0, tx.shape[1] - 1)]; col[m] = c; grp[m] = i
+        v = screen(pose(l, b, P), P); zb = np.full(w * h, -1e9, np.float32); ub = np.zeros(w * h, np.float32); vb = np.zeros(w * h, np.float32); mk = PT.MSK[t]; LIB.skin(len(l.tri), ptr(l.tri), ptr(v), ptr(l.uv), w, h, ptr(mk), mk.shape[1], mk.shape[0], ctypes.c_float(UP * Z), ctypes.c_float(PAD), ptr(zb), ptr(ub), ptr(vb))
+        m = zb > -1e8; tx = PT.TEX[t]; c = tx[np.clip(((vb[m] + PAD) * UP * Z).astype(int), 0, tx.shape[0] - 1), np.clip(((ub[m] + PAD) * UP * Z).astype(int), 0, tx.shape[1] - 1)]; col[m] = c; grp[m] = i
     return col.reshape(h, w), grp.reshape(h, w)
 THIN = [IDX['drape'], IDX['tail'], IDX['cape']]; last = None
 def draw(P, prev=None, hold=1.):
     """도트 한 장(색 번호, 빈칸 -1). prev = 앞 장 — 두 색이 비슷하게 섞인 칸은 앞 장 색을 두어 자글거리지 않게"""
     global last
-    col, grp = hires(P); cut = lambda a: a.reshape(H, SS, W, SS).transpose(0, 2, 1, 3).reshape(H, W, SS * SS); c, g = cut(col), cut(grp); cov = (c >= 0).sum(-1); gg = np.stack([(g == i).sum(-1) for i in range(len(LAY))], -1); top = gg.argmax(-1); need = np.where(np.isin(top, THIN), 6, 8); ins = cov >= need
+    col, grp = hires(P); cov, top, best, mx, cp = cellmode(col, grp, prev, len(PAL), len(LAY), SS); need = np.where(np.isin(top, THIN), 6, 8); ins = cov >= need
     if prev is not None: ins = cov >= np.where(prev >= 0, need - 3 * (1 - hold), need + 3 * (1 - hold))
-    cnt = np.stack([(c == i).sum(-1) for i in range(16)], -1); best = cnt.argmax(-1)
-    if prev is not None: q = np.clip(prev, 0, 15); a = np.take_along_axis(cnt, q[..., None], -1)[..., 0]; best = np.where(ins & (prev >= 0) & (a >= hold * cnt.max(-1)) & (a > 0), prev, best)
-    bright = cnt[..., I2] + cnt[..., I1] ; out = np.where(ins, best, -1); last = out.copy(); top[~ins] = -1
+    if prev is not None: best = np.where(ins & (prev >= 0) & (cp >= hold * mx) & (cp > 0), prev, best)
+    out = np.where(ins, best, -1); last = out.copy(); top[~ins] = -1
     for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):      # 겹침 선: 뒤에 있는 칸에 먹선
         q = np.roll(top, (dy, dx), (0, 1)); f = ins & (q > top) & (top >= 0); f &= ~np.isin(q * 100 + top, [IDX[a] * 100 + IDX[b_] for a, b_ in KEEP]); out[f & ~np.isin(out, (O, DK))] = O
     lb, n = label(ins, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 0; ins &= cn[lb] >= 14; out[~ins] = -1
@@ -122,9 +122,9 @@ def steady(Ps, loop):
     """장을 차례로 보며 머리를 온 칸 자리에 둠: 한 칸 가까이 움직이기 전에는 앞 장 자리"""
     d = None; o = [dict(p) for p in Ps]
     for _ in range(2 if loop else 1):
-        for p in o: q = bones({k: v for k, v in p.items() if k != 'lock'})['head'].raw[:2]; d = np.round(q) if d is None else np.where(np.abs(q - d) > .8, np.round(q), d); p['lock'] = d.tolist()
+        for p in o: q = bones({k: v for k, v in p.items() if k != 'lock'})['head'].raw[:2]; rd = lambda v: np.round(v * Z) / Z; d = rd(q) if d is None else np.where(np.abs(q - d) > .8 / Z, rd(q), d); p['lock'] = d.tolist()
     return o
 if __name__ == '__main__':
     import sys, time; from PIL import Image
-    t = time.time(); a = draw({}); print('초', round(time.time() - t, 2)); r = PT.A[PAD:-PAD, PAD:-PAD]; h, w = r.shape; b = a[OY:OY + h, OX:OX + w]; print('윤곽 겹침', round(((b >= 0) & (r >= 0)).sum() / ((b >= 0) | (r >= 0)).sum(), 4), '같은 색', round((b == r)[(r >= 0)].mean(), 4))
-    d = np.zeros((*r.shape, 3), np.uint8); d[:] = (150, 180, 150); d[(b != r)] = (255, 0, 0); s = 5; ims = [Image.fromarray(x).convert('RGB').resize((w * s, h * s), 0) for x in (image(a)[OY:OY + h, OX:OX + w, :3] + (image(a)[OY:OY + h, OX:OX + w, 3:] == 0).astype(np.uint8) * np.array([150, 180, 150], np.uint8), d)]; o = Image.new('RGB', (w * s * 2, h * s)); [o.paste(x, (i * w * s, 0)) for i, x in enumerate(ims)]; o.save('/tmp/boar/rest.png')
+    t = time.time(); a = draw({}); print('초', round(time.time() - t, 2)); r = PT.A[PT.PF:-PT.PF, PT.PF:-PT.PF]; h, w = r.shape; oy, ox = int(OY * Z), int(OX * Z); b = a[oy:oy + h, ox:ox + w]; print('윤곽 겹침', round(((b >= 0) & (r >= 0)).sum() / ((b >= 0) | (r >= 0)).sum(), 4), '같은 색', round((b == r)[(r >= 0)].mean(), 4))
+    d = np.zeros((*r.shape, 3), np.uint8); d[:] = (150, 180, 150); d[(b != r)] = (255, 0, 0); s = 3; ims = [Image.fromarray(x).convert('RGB').resize((w * s, h * s), 0) for x in (image(a)[oy:oy + h, ox:ox + w, :3] + (image(a)[oy:oy + h, ox:ox + w, 3:] == 0).astype(np.uint8) * np.array([150, 180, 150], np.uint8), d)]; o = Image.new('RGB', (w * s * 2, h * s)); [o.paste(x, (i * w * s, 0)) for i, x in enumerate(ims)]; o.save('/tmp/boar/rest.png')

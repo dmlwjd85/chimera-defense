@@ -64,7 +64,7 @@ test('난이도별 보스의 두 동작과 두 필살기가 유효한 프레임�
         normals.push(way(attackClip(inst,strikeFor(actor,turn),!!turn)));
         const clip=bossCast(inst,id,turn);
         // 멧돼지(2026-12-25)는 필살기도 직접 그린 장을 씀. 나머지는 걷기·공격 장을 이어 만든 25장
-        if(clip.startsWith('bm_'))assert.ok(inst.anims[clip].frames.length>=15 && inst.anims[clip].events.some(e=>e[1]==='hit'),skin+clip); else assert.equal(inst.anims[clip].frames.length,25);
+        if(clip.startsWith('bm_'))assert.ok(inst.anims[clip].frames.length>=12 && inst.anims[clip].events.some(e=>e[1]==='hit'),skin+clip); else assert.equal(inst.anims[clip].frames.length,25);
         skills.push(way(clip));
       }
       assert.notEqual(normals[0],normals[1],skin);

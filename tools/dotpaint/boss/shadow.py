@@ -1,8 +1,8 @@
 """숲의 그림자 — 부위·뼈·동작. 발 없는 망령: 떠다니며 긴 손톱으로 할퀴고, 땅속으로 스며들었다 솟구침. 연기는 늘 일렁임"""
 import sys; from kit import *; import shadow_still as S; from rig import *; from anim import *
-g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max()); own = g.own.copy(); q = (K >= 0) & (own < 0); own = np.where(q, near(own, own >= 0), own); m = lambda n: own == N.index(n)
+g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max() / Z); own = g.own.copy(); q = (K >= 0) & (own < 0); own = np.where(q, near(own, own >= 0), own); m = lambda n: own == N.index(n)
 DK = [S.D0, S.D1, S.D2, S.D3]
-B = Boss(K, S.PAL, (320, 300), (96, 118), (60, 100), GROUND, dict(
+B = Boss(K, S.PAL, (320, 300), (95, 120), (60, 100), GROUND, dict(
     pelvis=(None, (60, 116, 0)), chest=('pelvis', (59, 90, 4)), head=('chest', (66, 66, 14)), bk=('chest', (34, 74, -8)), t1=('pelvis', (60, 124, 0)), t2=('t1', (60, 137, 0))),
     dict(armN=('chest', (34, 72, 16), (22, 93, 18), (31, 107, 20), 1), armF=('chest', (80, 93, 6), (91, 92, 6), (100, 101, 8), 1)),
     thin=('antN', 'antF', 'back', 'tail'), keep=[('torso', 'back'), ('torso', 'tail'), ('tail', 'back'), ('antN', 'head'), ('antF', 'head')], lines=(S.O, S.D0))

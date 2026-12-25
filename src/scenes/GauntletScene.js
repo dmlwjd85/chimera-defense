@@ -54,7 +54,7 @@ import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(�
 import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurrent, endGlobeSpinSession } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, myDuelBench, duelCompanion, DUEL } from '../logic/duel.js';
 import { duelPanel, duelPlanButtons, planHintLine, planReveal, shoutUi, shoutTick, shoutFx, dropShout, heatFx, dropHeat, redraw as duelRedraw } from './duelUi.js';
-import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
+import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, queueBossSkin, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine, animalSfxSpecies, BASE_ANIMAL_IDS } from './sfx.js';
 import { bgmFight } from './bgm.js';
@@ -516,7 +516,7 @@ export default class GauntletScene extends Phaser.Scene {
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D,
       rigs: { unitRig, queue: (ids) => { queueMotionSheets(this, ids); this.load.start(); } },   // 시험용: 그림 검수(키메라·슬라임 도트)
       jump: (n) => { const st = this.state; st.enc = n; st.prelude = false; this.clearUi?.(); this.tutShow?.(''); this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear(); startEncounter(st, this.D); this.startFightView(); } };   // 시험용: n번째 교전으로
-    this.drawHud();
+    this.drawHud(); this.dressBoss();
     // 스테이지 1 튜토리얼: 처음 한 번, 하나씩 따라 하며 진행
     this.tut = this.stageId === 'forest-1' && !this.save.tutorialDone && !hard && !this.special ? { fights: 0, regroups: 0, wait: null, learned: [] } : null;
     this.state.tutorial = !!this.tut;
@@ -524,6 +524,9 @@ export default class GauntletScene extends Phaser.Scene {
     this.state.events.length = 0;
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow(this.phone ? '출발을 눌러요!' : '따라 해 봐요! ▶ 출발', 1170, this.phone ? 650 : 690, this.phone ? '친구들이 알아서 싸워요' : '처음 판은 하나씩 배워요'); });
   }
+
+  /** 하드·하드코어: 이 판 보스의 난이도 옷을 받아 둠(보스는 마지막 교전에 나오므로 그 전에 다 받음) */
+  dressBoss() { const s = this.state; queueBossSkin(this, this.D.stageById[this.stageId]?.boss, s?.tier ? 2 : s?.hard ? 1 : 0); }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {
@@ -533,7 +536,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.state = st;
     this.runKept = true;
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
-    this.drawHud();
+    this.drawHud(); this.dressBoss();
     this.tut = null;
     if (this.state) this.state.tutorial = false;
     st.events.length = 0;
@@ -546,7 +549,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.bindCheer();
     this.state = state;
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
-    this.drawHud();
+    this.drawHud(); this.dressBoss();
     this.tut = null;
     if (this.state) this.state.tutorial = false;
     state.events.length = 0;

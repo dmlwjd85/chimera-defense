@@ -4,6 +4,7 @@
 export const DOT_PX = 2;                 // 기본 배율: 도트 1칸 = 화면 2×2px (1280×720 기준, 2026-11-25 3->2: 곰·적과 키를 맞춤)
 export const OUTLINE = '#291a1f';        // 모든 캐릭터 공통 1도트 외곽선 색
 export const MAX_COLORS = 16;            // 한 종에 쓸 수 있는 불투명 색 수 상한
+export const FINE_COLORS = 64;           // 원화를 잘게 옮긴 보스(d.fine): 색 단계 사이 중간색까지
 // 외곽선 없이 투명과 바로 닿아도 되는 색(타격 빛·발톱 궤적의 흰색·노랑)
 export const FX_COLORS = ['#ffffff', '#ffe15a'];
 
@@ -26,7 +27,8 @@ export function validateDot(d) {
   if (Number.isInteger(d.foot) && Number.isInteger(d.frameH) && d.foot >= d.frameH) errs.push('foot must be inside the frame');
   if (!Array.isArray(d.palette) || !d.palette.length) errs.push('palette missing');
   else {
-    if (d.palette.length > MAX_COLORS) errs.push(`palette has ${d.palette.length} colors (max ${MAX_COLORS})`);
+    const top = d.fine ? FINE_COLORS : MAX_COLORS;
+    if (d.palette.length > top) errs.push(`palette has ${d.palette.length} colors (max ${top})`);
     for (const c of d.palette) if (!HEX.test(c)) errs.push(`palette color ${c} must be #rrggbb lowercase`);
     if (!d.palette.includes(OUTLINE)) errs.push(`palette must include outline ${OUTLINE}`);
   }
@@ -111,7 +113,7 @@ export function checkFrame(img, x0, y0, spec) {
   if (!solid) errors.push('empty frame');
   if (semi) errors.push(`${semi} semi-transparent pixels`);
   if (offPal.size) errors.push(`colors outside palette: ${[...offPal].join(' ')}`);
-  if (used.size > MAX_COLORS) errors.push(`${used.size} colors (max ${MAX_COLORS})`);
+  if (used.size > (spec.maxColors ?? MAX_COLORS)) errors.push(`${used.size} colors (max ${spec.maxColors ?? MAX_COLORS})`);
   if (below) errors.push(`${below} pixels below the foot line y=${foot}`);
   if (spec.standing && solid && !onFoot) errors.push(`standing frame does not touch the foot line y=${foot}`);
   if (broken) errors.push(`${broken} fill pixels touch transparency (outline broken)`);

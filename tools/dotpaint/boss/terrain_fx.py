@@ -67,10 +67,10 @@ def splash(R, w=110, h=100, n=8, seed=3):
 SAND = ['#7a4a26', '#a86a32', '#cf9445', '#eabf6e', '#fbe6ae']
 def twister(w=150, h=200, n=8, R=SAND, junk=True):
     """돌개바람: 겹겹이 도는 모래 기둥, 뼈와 돌이 휩쓸려 돎(되풀이)"""
-    g = np.random.default_rng(8); fr = []; A_ = noise(h, 128, 6); k_ = np.arange(64) / 64; N = A_[:, 64:] * (1 - k_) + A_[:, :64] * k_; O_ = [(g.uniform(.12, .92), g.uniform(0, 1), k % 3) for k in range(11)]
+    g = np.random.default_rng(8); fr = []; A_ = noise(h, 128, 6); k_ = np.arange(64 * ZF) / 64 / ZF; N = A_[:, 64 * ZF:] * (1 - k_) + A_[:, :64 * ZF] * k_; O_ = [(g.uniform(.12, .92), g.uniform(0, 1), k % 3) for k in range(11)]
     for i in range(n):
         f = Cv(w, h); p = i / n; v = (h - 14 - f.y) / (h - 26); xc = w / 2 + 9 * np.sin(v * 5.2 - 2 * np.pi * p) * (.3 + v); W = 9 + 52 * cl(v) ** 1.25 + 3 * np.sin(v * 21 - 4 * np.pi * p); u = (f.x - xc) / W; on = (np.abs(u) < 1) & (v > -.02) & (v < 1); th = np.arcsin(cl(u, -1, 1)) / np.pi + .5
-        q = N[np.clip(f.y.astype(int), 0, h - 1), ((th * 32 - p * 64) % 64).astype(int)]; s = np.sin(v * 40 + th * 5 - 2 * np.pi * p * 2) * .5 + (q - .5) * 2.2 - .5 * u * u + .25 * (-u)
+        q = N[np.clip((f.y * ZF).astype(int), 0, h * ZF - 1), (((th * 32 - p * 64) % 64) * ZF).astype(int)]; s = np.sin(v * 40 + th * 5 - 2 * np.pi * p * 2) * .5 + (q - .5) * 2.2 - .5 * u * u + .25 * (-u)
         def junk_(front):
             for hh, ph, k in O_:
                 a = 2 * np.pi * (ph + p); z = np.sin(a)
@@ -90,13 +90,62 @@ def gulp(s=96, n=9):
     for i in range(n):
         f = Cv(s, H_); r = np.hypot(f.x - s / 2, f.y - H_ / 2); a = np.arctan2(f.y - H_ / 2, f.x - s / 2)
         if i >= 3: k = 1.24 + .07 * np.sin(a * 11 - i * 1.7) + .06 * np.sin(a * 7 + i * 1.3); f.put(r < 19 * k, '#4a2496'); f.put(r < 19 * (k * .5 + .58), '#8a4cf0'); f.put(r < 19.5, '#0c0716')
-        if i < 6: b = A_[min(i, 5)].a; y0 = (H_ - b.shape[0]) // 2; x0 = (s - b.shape[1]) // 2; m = b[..., 3] > 0; f.a[y0:y0 + b.shape[0], x0:x0 + b.shape[1]][m] = b[m]
+        if i < 6: b = A_[min(i, 5)].a; y0 = (f.a.shape[0] - b.shape[0]) // 2; x0 = (f.a.shape[1] - b.shape[1]) // 2; m = b[..., 3] > 0; f.a[y0:y0 + b.shape[0], x0:x0 + b.shape[1]][m] = b[m]
         fr.append(f)
+    return fr
+ICE = ['#16365f', '#3a7fc4', '#7cc4f2', '#c3ecff', '#ffffff']; WATER = ('#0f2f57', '#1d5c9a', '#3f8fd0', '#86c6ee', '#cdeeff', '#ffffff')
+def crack(w=260, h=104, n=9, R=ICE):
+    """얼음판이 갈라지는 금: 한가운데서 사방으로 뻗음(납작하게)"""
+    g = np.random.default_rng(12); L = []
+    for k in range(13):
+        a = k * 2 * np.pi / 13 + g.uniform(-.16, .16); P = [(0., 0.)]; r = 0
+        for j in range(9): r += g.uniform(9, 17); q = a + g.uniform(-.26, .26); P.append((r * np.cos(q), r * np.sin(q)))
+        L.append((P, 1)); j = int(g.integers(2, 6)); b = a + g.choice([-1, 1]) * g.uniform(.5, .9); L.append(([P[j], (P[j][0] + 20 * np.cos(b), P[j][1] + 20 * np.sin(b)), (P[j][0] + 38 * np.cos(b + .2), P[j][1] + 38 * np.sin(b + .2))], .6))
+    fr = []
+    for i in range(n):
+        f = Cv(w, h); t = (i + 1) / n; T = lambda p: (w / 2 + p[0], h / 2 + p[1] * .37)
+        for dy, c, k in ((1.2, R[0], 1.7), (0, R[1], 1.0), (-.9, R[4], .55)):
+            for P, wd in L:
+                m = max(1, int(np.ceil((len(P) - 1) * min(1, t * 1.15 * (1 if wd == 1 else .9)))))
+                for j, (p, q) in enumerate(zip(P[:m], P[1:m + 1])): a, b = T(p), T(q); f.put(f.line((a[0], a[1] + dy), (b[0], b[1] + dy), max(.7, 3.2 * k * wd * (1 - j / 11) * (.6 + .6 * t)), max(.7, 3 * k * wd * (1 - (j + 1) / 11) * (.6 + .6 * t)))[0], c)
+        if t > .5:
+            for r, wd in ((34, 1), (66, .7)): e = np.hypot(f.x - w / 2, (f.y - h / 2) / .37) + 5 * np.sin(np.arctan2(f.y - h / 2, f.x - w / 2) * 7); f.put(np.abs(e - r * t) < 1.6, R[3])
+        fr.append(f)
+    return fr
+def slabs(w=150, h=150, n=11, R=ICE):
+    """갈라진 얼음판이 벌떡 일어섰다 물속으로 잠김"""
+    up = [.25, .75, 1.1, 1.02, 1, 1, .92, .7, .42, .2, .06]; fr = []; cy = h - 16; PL = [(-26, 58, 40, -62, .9), (28, 66, 38, 58, 1), (0, 84, 46, -8, 1.05), (-44, 36, 26, -74, .8), (48, 38, 26, 72, .8)]; g = np.random.default_rng(4)
+    for i in range(n):
+        f = Cv(w, h); u = up[i]; f.put(dsc(f, w / 2, cy, w * .44 * min(1, u + .35), 11), WATER[0]); f.put(dsc(f, w / 2, cy - 1, w * .40 * min(1, u + .35), 8), WATER[1])
+        for x, L, wd, tilt, k in sorted(PL, key=lambda q: -abs(q[0]) + (30 if q[3] == -8 else 0)):
+            a = np.radians(tilt * (.25 + .55 * min(1, u))); L_ = L * u * k; ax, ay = np.sin(a), -np.cos(a); nx, ny = np.cos(a), np.sin(a) * .5; b = (w / 2 + x * (.6 + .3 * min(1, u)), cy + 3 - abs(x) * .04); Pt = lambda s, v: (b[0] + ax * L_ * s + nx * wd / 2 * v, b[1] + ay * L_ * s + ny * wd / 2 * v); jag = [(1, -1), (.93, -.55), (1.06, -.2), (.95, .25), (1.09, .6), (.98, 1)]; top = [Pt(s, v) for s, v in jag]; face = [Pt(0, -1), *top, Pt(0, 1)]; th = 7 if tilt > 0 else -7
+            f.put(f.poly([(px + th, py + 2) for px, py in face]), R[0]); f.put(f.poly([(px + th * .85, py + 1.5) for px, py in face]), R[1]); m = f.poly(face); f.put(m, R[2]); f.put(m & f.poly([Pt(0, -1), Pt(1.1, -1), Pt(1.1, -.1), Pt(0, .35)]), R[3])
+            for s0, v0, s1, v1 in ((.2, -.7, .8, -.2), (.35, .1, .95, .55), (.1, .3, .5, .8)): f.put(m & f.line(Pt(s0, v0), Pt(s1, v1), 1.8, 1.2)[0], R[4])
+            [f.put(f.line(p, q, 2, 2)[0], R[4]) for p, q in zip(top, top[1:])]
+        for k in range(12): a = np.pi * k / 11; x, y = w / 2 + w * .43 * min(1, u + .3) * np.cos(a), cy + 1 + 7 * np.sin(a); r = 5 + 2.5 * np.sin(k * 2.4 + i); f.put(dsc(f, x, y, r, r * .7), WATER[3]); f.put(dsc(f, x - 1, y - 1.4, r * .62, r * .42), WATER[5])
+        f.cut(f.y > cy + 13); fr.append(f.ink(R[0]))
+    return fr
+VT = ['#2a1250', '#7a3ae0', '#c79bff', '#ffffff']; ST = ['#23282c', '#3f484c', '#647074', '#8e9a98', '#4f6a3a']
+def tomb(w=80, h=104, n=12, seed=3):
+    """폭풍의 묘지: 이끼 낀 묘비가 땅을 밀고 올라와 글자가 보랏빛으로 타오르다 쩍 갈라져 가라앉음"""
+    up = [.2, .55, .9, 1.04, 1, 1, 1, 1, .98, .7, .35, .1]; g = np.random.default_rng(seed); N = noise(h, w, 5); fr = []; gy = h - 12
+    for i in range(n):
+        f = Cv(w, h); u = up[i]; H_ = 74 * u; top = gy - H_; cx = w / 2; tl = .05 * np.sin(i * 2.2) * (i < 3); X = f.x - cx - tl * (gy - f.y); Y = f.y - top; W_ = 24
+        f.put(dsc(f, cx, gy, 33 * min(1, u + .3), 7.5), '#1b1714'); arch = lambda dx, r: (np.abs(X - dx) < r) & (Y > r * .92) | (np.hypot(X - dx, (Y - r * .92) / .92) < r); on = f.y < gy + 2
+        f.put(arch(6, W_) & on, ST[0]); f.put(arch(4.5, W_) & on, ST[1]); m = arch(0, W_) & on; f.put(m, ST[2]); f.put(m & (N > .62), ST[1]); f.put(m & (X + .4 * Y < -9) & (N > .3), ST[3]); f.put(arch(0, W_) & ~arch(0, W_ - 2.2) & on & (X < 6), ST[3]); f.put(m & ~arch(0, W_ - 6) & arch(0, W_ - 4.6), ST[1])
+        f.put(m & (N + (Y - 50) / 60 > 1.0), ST[4]); f.put(m & (Y < 9) & (N > .48), ST[4])
+        lit = 2 <= i <= 9; c1, c2 = (VT[2], VT[1]) if lit else (ST[0], ST[0])
+        for p, q in (((0, 14), (0, 38)), ((-8, 21), (8, 21)), ((-10, 48), (10, 48)), ((-10, 55), (6, 55))): a = (np.abs(X - (p[0] + q[0]) / 2) < abs(q[0] - p[0]) / 2 + 1.5) & (Y > min(p[1], q[1]) - 1.5) & (Y < max(p[1], q[1]) + 1.5); b = (np.abs(X - (p[0] + q[0]) / 2) < abs(q[0] - p[0]) / 2 + .6) & (Y > min(p[1], q[1]) - .6) & (Y < max(p[1], q[1]) + .6); f.put(a & m, c2); f.put(b & m, c1 if not (4 <= i <= 6) else VT[3])
+        if i >= 6: z = np.abs(X - 5 * np.sin(Y * .16) - 2) < .6 + (i - 6) * .5; f.put(z & m, '#120c18')
+        for k in range(12): a = np.pi * k / 11; x, y = cx + 33 * min(1, u + .3) * np.cos(a), gy + 1 + 6 * np.sin(a); r = 3.4 + 2.2 * ((k * 7) % 3) / 2; q = (np.abs(f.x - x) * .8 + np.abs(f.y - y)) < r; f.put(q, '#4a3a2c'); f.put(q & (f.y < y - .5), '#6e5840')
+        f.cut(f.y > gy + 10); fr.append(f.ink('#14100e'))
     return fr
 SETS = {
     'treefall': lambda: (dict(tree=tree([-2, 2, -3, 4, 12, 26, 46, 68, 86, 90]), leaves=leaves(), dust=puff(['#a08a66', '#c9b58a', '#efe2ba'], ink='#7a6446')), dict(tree=60, leaves=62, dust=60)),
     'flood': lambda: (dict(wave=wave(), splash=splash(('#12302e', '#1f4f48', '#357a66', '#64a987', '#b4dcb4', '#f4fbe6'))), dict(wave=80, splash=58)),
     'maw': lambda: (dict(gulp=gulp()), dict(gulp=90)),
+    'lakebreak': lambda: (dict(crack=crack(), slab=slabs(), splash=splash(WATER)), dict(crack=60, slab=66, splash=58)),
+    'thunder': lambda: (dict(tomb=tomb(), bolt=bolt(VT, 96, 260, 6) + bolt(VT, 96, 260, 6, 5)[1:], hit=burst(VT, 120, 6, 14), ring=shock(VT, 200, 92, 0, crack=VT[1])), dict(tomb=70, bolt=46, hit=42, ring=50)),
     'sandstorm': lambda: (dict(twister=twister(), sand=puff(SAND[1:4], ink=SAND[0], rise=46, w=130, h=84)), dict(twister=60, sand=58)),
 }
 if __name__ == '__main__':

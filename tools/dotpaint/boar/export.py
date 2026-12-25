@@ -7,7 +7,8 @@ import numpy as np
 from PIL import Image
 import moves as M, puppet as Q
 from variants import V
-ROOT = os.path.join(Q.HERE, '..', '..', '..', 'public'); SOLE = Q.OY + 136; AX = Q.OX + 67      # 발밑선(가장 앞에 디딘 발굽의 바닥)과 기준 x
+from kit import MID; from anim import mixhex, save_sheet, pack
+ROOT = os.path.join(Q.HERE, '..', '..', '..', 'public'); Z = Q.Z; SOLE = int(Q.OY * Z) + int(np.nonzero((Q.PT.A >= 0).any(1))[0].max()) - Q.PT.PF; AX = round((Q.OX + 67) * Z)      # 발밑선(가장 앞에 디딘 발굽의 바닥)과 기준 x
 KEY = {n: 'bm_' + n for n in ('gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'quake', 'roar', 'stagger')}      # 보스 기술 동작은 bm_ 를 붙임
 def clip(n):
     fr, h = M.frames(n); loop = n in M.LOOP; Ps = Q.steady([p for p, _ in fr], loop); prev = None; o = []
@@ -16,8 +17,8 @@ def clip(n):
             for _ in range(6):
                 a = Q.draw(P, prev, .62 if loop else .8); low = np.nonzero((a >= 0).any(1))[0].max() - SOLE
                 if low <= 0: break
-                P = {**P, 'y': P.get('y', 0) + low * .8}      # 배나 턱이 땅에 잠기면 그만큼 들고 다시 찍음
-                if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - round(low * .8)]
+                up = round(low * .8) / Z or .5 / Z; P = {**P, 'y': P.get('y', 0) + up}      # 배나 턱이 땅에 잠기면 그만큼 들고 다시 찍음
+                if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - up]
             prev = Q.last
             if turn or not loop: o.append(a)
     assert all((a[:, 0] < 0).all() and (a[:, -1] < 0).all() and (a[0] < 0).all() for a in o), n + ' 칸 밖으로 잘림'
@@ -36,19 +37,16 @@ def main():
         if h: t = np.r_[0, np.cumsum(du)]; sec = M.CLIPS[n][3]; c['hold'] = {'frame': h[0], 'sec': sec}; c['events'] = [[round(float(t[h[0]]) + .002, 4), 'hit']] + ([[round(float(t[h[1]]) + sec + .002, 4), 'hit2']] if len(h) > 1 else []); c['drawn'] = True
         sets[KEY.get(n, n)] = c
     g, st, ch = sets['bm_gore'], sets['bm_stomp'], sets['bm_charge']; sets['attack'] = g; sets['skill'] = {**st, 'events': [[st['events'][0][0] - .002, 'cast'], *st['events']]}; sets['bm_scrape'] = {'frames': ch['frames'][1:7], 'durs': ch['durs'][1:7], 'loop': True}      # 막대 시전 동안 앞발로 땅 긁기
-    W, x, y, row = 2048, 0, 0, 0
-    for k in sorted(cells, key=lambda k: -cells[k].shape[0]):      # 높이 순으로 줄지어 담기
-        h, w = cells[k].shape
-        if x + w > W: x, y, row = 0, y + row + 1, 0
-        rects[k][:2] = [x, y]; x += w + 1; row = max(row, h)
-    H = y + row; sh = np.full((H, W), 255, np.uint8)
+    W, H = pack(cells, rects); sh = np.full((H, W), 255, np.uint8)
     for k, a in cells.items(): X, Y = rects[k][:2]; z = sh[Y:Y + a.shape[0], X:X + a.shape[1]]; z[a >= 0] = a[a >= 0]
     top = -min(r[5] for k, r in rects.items() if '_idle_' in k); fh = -min(r[5] for r in rects.values()) + 8; l, rr = -min(r[4] for r in rects.values()) + 4, max(r[4] + r[2] for r in rects.values()) + 4; sets['top'] = int(fh - 3 - top)
     for t in ('', '_t1', '_t2'):
-        pal = [V[t[1:]].get(c, c) if t else c for c in Q.PAL]; im = Image.fromarray(sh, 'P'); im.putpalette(sum([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in pal], []) + [0] * (768 - 48)); s = sp + t; im.save(os.path.join(ROOT, 'assets', 'dotm', s + '.png'), transparency=255)
+        v_ = V[t[1:]] if t else {}; vc = lambda c: v_[c] if c in v_ else mixhex(vc(MID[c][0]), vc(MID[c][1])) if c in MID else c; pal = [vc(c) for c in Q.PAL]; s = sp + t; f_ = os.path.join(ROOT, 'assets', 'dotm', s + '.png')
+        if t: os.path.exists(f_) and os.remove(f_)      # 난이도 옷은 그림이 같아 색판만 적어 둠(src/rig/plte.js)
+        else: save_sheet(sh, pal, f_)
         ren = lambda k: k.replace(sp + '_', s + '_', 1); S2 = {n: ({**c, 'frames': [ren(f) for f in c['frames']]} if isinstance(c, dict) else c) for n, c in sets.items()}
-        d = dict(note='우람멧돼지 새 도트(도감 카드 원화를 보고 직접 찍음, 2026-12-25). 그림 1칸 = 화면 1px. 만든 도구 tools/dotpaint/boar', species=s, sheet='dot-m-' + s, file=f'assets/dotm/{s}.png', frameW=int(l + rr), frameH=int(fh), foot=int(fh - 3), cols=1, anchorX=int(l), palette=pal, rects={ren(k): r for k, r in rects.items()}, frames=[ren(k) for k in rects],
-                 standing=[ren(k) for k in rects if '_idle_' in k], attacks=['attack', 'skill'], sets={'adult': S2}, stages={'adult': {'set': 'adult', 'scale': .55}})
-        json.dump(d, open(os.path.join(ROOT, 'data', 'dotm', s + '.dot.json'), 'w'), ensure_ascii=False, indent=1)
+        d = dict(note='우람멧돼지 새 도트(도감 카드 원화를 보고 직접 찍음, 2026-12-25). 그림 1칸 = 화면 1px. 만든 도구 tools/dotpaint/boar', species=s, sheet='dot-m-' + s, file=f'assets/dotm/{sp}.png', **({'plte': pal} if t else {}), fine=Z, frameW=int(l + rr), frameH=int(fh), foot=int(fh - 3), cols=1, anchorX=int(l), palette=list(dict.fromkeys(pal)), rects={ren(k): r for k, r in rects.items()}, frames=[ren(k) for k in rects],
+                 standing=[ren(k) for k in rects if '_idle_' in k], attacks=['attack', 'skill'], sets={'adult': S2}, stages={'adult': {'set': 'adult', 'scale': round(.55 / Z, 5)}})
+        json.dump(d, open(os.path.join(ROOT, 'data', 'dotm', s + '.dot.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('장', len(cells), '시트', W, H, '칸', d['frameW'], d['frameH'], {n: len(res[n][1]) for n in names})
 if __name__ == '__main__': main()

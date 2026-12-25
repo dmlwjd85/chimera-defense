@@ -3,6 +3,8 @@
 import os, numpy as np, cv2
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter as gf, label, binary_dilation, binary_erosion, binary_fill_holes
+Z = 1.6      # 도트 촘촘하기(2026-12-25 "도트 크기가 너무 큰데?"): 좌표·굵기는 예전 큰 칸(1) 그대로 적고, 실제로는 한 칸을 1.6칸으로 더 잘게 찍음
+MID = {}      # 색 단계 사이에 넣은 중간색 {중간색: (색, 색)} — 난이도 옷을 바꿀 때도 같은 중간으로
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
 hexrgb = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
 def spline(pts, n=10, closed=False):
@@ -29,21 +31,33 @@ class Art:
 class Grid:
     """도트 판. cell = 원화 몇 px가 도트 한 칸인지"""
     def __init__(s, art, mask, cell, pal, pad=4):
-        s.a = art; s.st = cell * art.K; s.SS = 6; ys, xs = np.nonzero(mask); s.x0 = xs.min() - pad * s.st; s.y0 = ys.min() - pad * s.st; s.w = int(np.ceil((xs.max() - xs.min()) / s.st)) + 2 * pad; s.h = int(np.ceil((ys.max() - ys.min()) / s.st)) + 2 * pad
+        s.a = art; s.s1 = cell * art.K; s.st = s.s1 / Z; s.SS = 6; ys, xs = np.nonzero(mask); s.x0 = xs.min() - pad * s.s1; s.y0 = ys.min() - pad * s.s1; s.w = int(np.ceil((xs.max() - xs.min()) / s.st + 2 * pad * Z)); s.h = int(np.ceil((ys.max() - ys.min()) / s.st + 2 * pad * Z))
         gx = s.x0 + (np.arange(s.w * s.SS) + .5) * s.st / s.SS; gy = s.y0 + (np.arange(s.h * s.SS) + .5) * s.st / s.SS; s.MX, s.MY = np.meshgrid(gx.astype(np.float32), gy.astype(np.float32)); s.pal = pal; s.k = np.full((s.h, s.w), -1); s.own = np.full((s.h, s.w), -1)
-        s.RGB = np.array([hexrgb(c) for c in pal], np.uint8); s.X, s.Y = np.meshgrid(np.arange(s.w) + .5, np.arange(s.h) + .5)
+        s.X, s.Y = np.meshgrid((np.arange(s.w) + .5) / Z, (np.arange(s.h) + .5) / Z)
+    RGB = property(lambda s: np.array([hexrgb(c) for c in s.pal], np.uint8))
+    def mid(s, i, j):
+        """두 색 사이의 중간색 번호(없으면 색판에 더함)"""
+        if i == j: return i
+        a, b = s.pal[i], s.pal[j]; c = '#%02x%02x%02x' % tuple((x + y + 1) // 2 for x, y in zip(hexrgb(a), hexrgb(b)))
+        if c not in s.pal: s.pal.append(c); MID[c] = (a, b)
+        return s.pal.index(c)
+    def rich(s, ramp, cut):
+        """색 단계 사이마다 중간색을 하나씩: 원화의 부드러운 명암을 살림"""
+        r, q = [ramp[0]], []
+        for i, t in enumerate(cut): d = .24 * min(([t - cut[i - 1]] if i else []) + ([cut[i + 1] - t] if i + 1 < len(cut) else []) or [t * .5]); r += [s.mid(ramp[i], ramp[i + 1]), ramp[i + 1]]; q += [t - d, t + d]
+        return r, q
     def cells(s, f, i=cv2.INTER_LINEAR): return cv2.remap(f.astype(np.float32), s.MX, s.MY, i, borderValue=0).reshape(s.h, s.SS, s.w, s.SS).transpose(0, 2, 1, 3).reshape(s.h, s.w, s.SS ** 2)
     def cov(s, m): return s.cells(m.astype(np.float32)).mean(-1)
-    def at(s, pts): return (s.a.pt(pts) - [s.x0, s.y0]) / s.st      # 본 그림 칸 → 도트 칸(소수)
+    def at(s, pts): return (s.a.pt(pts) - [s.x0, s.y0]) / s.s1      # 본 그림 칸 → 도트 칸(소수)
     def pcov(s, pts, smooth=False):
-        S = 8; p = s.at(pts); p = spline(p, 8, True) if smooth else p; im = np.zeros((s.h * S, s.w * S), np.uint8); cv2.fillPoly(im, [np.round(p * S).astype(np.int32)], 1); return im.reshape(s.h, S, s.w, S).mean((1, 3))
+        S = 8; p = s.at(pts); p = spline(p, 8, True) if smooth else p; im = np.zeros((s.h * S, s.w * S), np.uint8); cv2.fillPoly(im, [np.round(p * S * Z).astype(np.int32)], 1); return im.reshape(s.h, S, s.w, S).mean((1, 3))
     def paint(s, m, mats, own, lines=.42, sharp=1.1, bil=9, th=.5):
         """m = 원화 자리. mats = [(색 갈래를 고르는 함수(rgb)->bool, [어두운 색 … 밝은 색], [경계 밝기…])]. 갈래는 칸 안에서 가장 많은 것"""
         a = s.a; C = a.C; L = C @ np.array([.35, .45, .2], np.float32); Lb = cv2.bilateralFilter(L, 7, 14, 4); cv = s.cov(m); ins = cv >= th; w = s.cells(m.astype(np.float32)); r, g, b = C[..., 0], C[..., 1], C[..., 2]; left = m.copy(); V = []
         for f, ramp, cut in mats: q = f(r, g, b, L) & left; left &= ~q; V.append(s.cells(q.astype(np.float32)))
         Vs = np.stack([v.sum(-1) for v in V], -1); best = Vs.argmax(-1); out = np.full((s.h, s.w), -1)
         for i, (f, ramp, cut) in enumerate(mats):
-            v = V[i]; n = v.sum(-1); mean = (s.cells(np.where(m, Lb, 0)) * v).sum(-1) / np.maximum(n, 1e-3); have = (n > .5) & ins; wt = gf(have.astype(float), 2.2); low = gf(np.where(have, mean, 0), 2.2) / np.maximum(wt, 1e-3); t = mean + sharp * (mean - low); o = np.array(ramp)[np.digitize(t, cut)]; z = ins & (best == i) & (n > .5); out[z] = o[z]
+            ramp, cut = s.rich(ramp, cut); v = V[i]; n = v.sum(-1); mean = (s.cells(np.where(m, Lb, 0)) * v).sum(-1) / np.maximum(n, 1e-3); have = (n > .5) & ins; wt = gf(have.astype(float), 2.2 * Z); low = gf(np.where(have, mean, 0), 2.2 * Z) / np.maximum(wt, 1e-3); t = mean + sharp * (mean - low); o = np.array(ramp)[np.digitize(t, cut)]; z = ins & (best == i) & (n > .5); out[z] = o[z]
         out[ins & (out < 0)] = 0; s.k[ins] = out[ins]; s.own[ins] = own; return ins
     def darkline(s, m, lim, frac=.5, col=0):
         """원화의 먹선: 칸의 frac 넘게 어두우면 먹색"""
@@ -61,7 +75,7 @@ class Grid:
         for i in range(m):
             a, b = ln[i], ln[i + 1]; d = b - a; u = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1]) / (d @ d + 1e-9), 0, 1); px, py = X - a[0] - u * d[0], Y - a[1] - u * d[1]; q = np.hypot(px, py); z = q < best; best[z] = q[z]; ny[z] = (px * .5 + py * .87)[z]; uu[z] = (i + u[z]) / m
         wd = (w0 + (w1 - w0) * uu) / 2; k = (best <= wd) & on
-        if line is not None: e = (best <= wd + 1) & ~k & on & (ny > 0); s.k[e] = line
+        if line is not None: e = (best <= wd + 1.2 / Z) & ~k & on & (ny > 0); s.k[e] = line
         s.k[k] = np.select([ny < -.34 * wd, ny < .34 * wd], [cols[0], cols[1]], cols[2])[k]; return k
     def seam(s, front, col=0, over=None):
         """앞에 있는 부위 둘레 한 칸을 뒤 부위 위에 먹선으로"""
@@ -82,8 +96,12 @@ class Grid:
     def put(s, x, y, rows, CH):
         for j, r in enumerate(rows):
             for i, ch in enumerate(r):
-                if ch != '_': s.k[y + j, x + i] = -1 if ch == '.' else CH.index(ch)
+                if ch != '_': s.k[(s.Y >= y + j) & (s.Y < y + j + 1) & (s.X >= x + i) & (s.X < x + i + 1)] = -1 if ch == '.' else CH.index(ch)
     def image(s, k=None): k = s.k if k is None else k; im = np.zeros((*k.shape, 4), np.uint8); q = k >= 0; im[q, :3] = s.RGB[k[q]]; im[q, 3] = 255; return Image.fromarray(im)
+def streak(g, seed=1, wide=9., flow=None, rough=.55):
+    """결 무늬(-1~1): flow = 결을 가로지르는 자리(칸마다 값). 연기·물·털처럼 흐르는 것에"""
+    r = np.random.default_rng(seed); n = gf(r.normal(size=g.k.shape), (6 * Z, 2.2 * Z)); n /= np.abs(n).max(); f = gf(r.normal(size=g.k.shape), (3.5 * Z, .55 * Z)); f /= np.abs(f).max(); t = g.X if flow is None else flow
+    return np.clip(np.sin(t * 2 * np.pi / wide + 3 * n) * (1 - rough) + f * rough * 1.6 + n * .3, -1, 1)
 def view(im, s, bg=(92, 140, 88), grid=0):
     b = Image.new('RGBA', im.size, (*bg, 255)); b.paste(im, (0, 0), im); b = b.resize((im.width * s, im.height * s), 0)
     if grid:

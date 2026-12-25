@@ -1,6 +1,7 @@
 """동작 만드는 손: 자세 몇 개(시각, 자세)를 부드럽게 잇기 · 늦게 따라오는 것(망토·귀·날개) · 발 놀림 · 시트로 묶기"""
 import json, os, sys, numpy as np
 from scipy.ndimage import label
+from kit import Z, MID, hexrgb
 from scipy.interpolate import PchipInterpolator
 TAU = 2 * np.pi; sin, cos, pi = np.sin, np.cos, np.pi
 ONE = {'x', 'y', 'z', 'pitch', 'yaw', 'roll', 'sq', 'zoom', 'jaw', 'wv', 'wa', 'sink'}; RAW = {'face', 'hide', 'order', 'lock'}
@@ -54,25 +55,43 @@ class Set:
         if hit: h = [int(np.abs(t0 - x).argmin()) for x in hit]; at = at.copy(); at[h] = hit
         return [(f(float(t)), float(d)) for t, d in zip(at, du)], h
     def clip(s, n):
-        B = s.b; fr, h = s.frames(n); loop = n in s.loops; Ps = B.steady([p for p, _ in fr], loop); prev = None; o = []; sole = B.OY + int(B.ground)
+        B = s.b; fr, h = s.frames(n); loop = n in s.loops; Ps = B.steady([p for p, _ in fr], loop); prev = None; o = []; sole = B.sole
         for turn in range(2 if loop else 1):
             for P in Ps:
                 for _ in range(6):
                     a = B.draw(P, prev, .62 if loop else .8); low = np.nonzero((a >= 0).any(1))[0].max() - sole
                     if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; lb, nl = label(a >= 0, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 99; a[cn[lb] < 14] = -1; break      # 땅속으로 가라앉음: 땅 아래는 자름
                     if low <= 0: break
-                    P = {**P, 'y': P.get('y', 0) + low * .8}
-                    if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - round(low * .8)]
+                    up = round(low * .8) / Z or .5 / Z; P = {**P, 'y': P.get('y', 0) + up}
+                    if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - up]
                 prev = B.last
                 if turn or not loop: o.append(a)
         bad = [i for i, a in enumerate(o) if (a[:, 0] >= 0).any() or (a[:, -1] >= 0).any() or (a[0] >= 0).any()]
         return n, o, [d for _, d in fr], h, bad
 KEYNAME = lambda n: n if n in ('idle', 'move', 'run', 'push', 'hit', 'down') else 'bm_' + n
-def export(sets, sp, ax, variants, note, main, skill, channel=None, scale=.55, public=None):
+def pack(cells, rects):
+    """그림들을 키 순서로 줄지어 한 장에. 폰이 받는 한계(4096) 안에서 가장 작은 너비를 고름"""
+    best = None
+    for W in (2048, 3072, 3584, 4096):
+        x = y = row = 0; pos = {}
+        for k in sorted(cells, key=lambda k: -cells[k].shape[0]):
+            h, w = cells[k].shape
+            if x + w > W: x, y, row = 0, y + row + 1, 0
+            pos[k] = (x, y); x += w + 1; row = max(row, h)
+        H = y + row
+        if H <= 4096 and (best is None or W * H < best[0]): best = (W * H, W, H, pos)
+    assert best, f'시트가 4096을 넘음({H}): 장 수를 줄일 것'; _, W, H, pos = best
+    for k, (x, y) in pos.items(): rects[k][:2] = [int(x), int(y)]
+    return W, H
+def save_sheet(sh, pal, f):
+    from PIL import Image
+    n = len(pal); a = np.where(sh == 255, n, sh).astype(np.uint8); im = Image.fromarray(a, 'P'); im.putpalette(sum([hexrgb(c) for c in pal], []) + [0, 0, 0]); im.save(f, transparency=n, optimize=True, bits=8)
+mixhex = lambda a, b: '#%02x%02x%02x' % tuple((x + y + 1) // 2 for x, y in zip(hexrgb(a), hexrgb(b)))
+def export(sets, sp, ax, variants, note, main, skill, channel=None, scale=round(.55 / Z, 5), public=None):
     """모든 동작 → public/assets/dotm/<sp>{,_t1,_t2}.png + data. main = attack으로도 쓸 기술, skill = 큰 기술, channel = (기술, 첫 장, 끝 장) 막대 시전 되풀이"""
     from multiprocessing import Pool
     from PIL import Image
-    public = public or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public'); B = sets.b; names = [*sets.loops, *sets.clips]; sole = B.OY + int(B.ground); AX = B.OX + ax
+    public = public or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public'); B = sets.b; names = [*sets.loops, *sets.clips]; sole = B.sole; AX = B.ox + ax * Z
     global _S; _S = sets
     with Pool(2) as p: res = {r[0]: r for r in p.map(_go, sorted(names, key=lambda n: -len(sets.frames(n)[0])), 1)}
     for n in names:
@@ -80,7 +99,7 @@ def export(sets, sp, ax, variants, note, main, skill, channel=None, scale=.55, p
     cells, rects, S = {}, {}, {'top': None}
     for n in names:
         _, fr, du, h, _ = res[n]; ids = []
-        for i, a in enumerate(fr): ys, xs = np.nonzero(a >= 0); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; k = f'{sp}_adult_{n}_{i:02d}'; cells[k] = a[y0:y1, x0:x1]; rects[k] = [0, 0, int(x1 - x0), int(y1 - y0), int(x0 - AX), int(y0 - sole - 1)]; ids.append(k)
+        for i, a in enumerate(fr): ys, xs = np.nonzero(a >= 0); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; k = f'{sp}_adult_{n}_{i:02d}'; cells[k] = a[y0:y1, x0:x1]; rects[k] = [0, 0, int(x1 - x0), int(y1 - y0), int(round(x0 - AX)), int(y0 - sole - 1)]; ids.append(k)
         c = {'frames': ids, 'durs': [round(float(d), 4) for d in du]}
         if n in sets.loops: c['loop'] = True
         if n == 'down': c['stay'] = True
@@ -88,17 +107,15 @@ def export(sets, sp, ax, variants, note, main, skill, channel=None, scale=.55, p
         S[KEYNAME(n)] = c
     g, st = S['bm_' + main], S['bm_' + skill]; S['attack'] = g; S['skill'] = {**st, 'events': [[round(st['events'][0][0] - .002, 4), 'cast'], *st['events']]}
     if channel: c = S['bm_' + channel[0]]; S['bm_channel'] = {'frames': c['frames'][channel[1]:channel[2]], 'durs': c['durs'][channel[1]:channel[2]], 'loop': True}
-    W, x, y, row = 2048, 0, 0, 0
-    for k in sorted(cells, key=lambda k: -cells[k].shape[0]):
-        h, w = cells[k].shape
-        if x + w > W: x, y, row = 0, y + row + 1, 0
-        rects[k][:2] = [x, y]; x += w + 1; row = max(row, h)
-    H = y + row; sh = np.full((H, W), 255, np.uint8)
+    W, H = pack(cells, rects); sh = np.full((H, W), 255, np.uint8)
     for k, a in cells.items(): X, Y = rects[k][:2]; z = sh[Y:Y + a.shape[0], X:X + a.shape[1]]; z[a >= 0] = a[a >= 0]
     top = -min(r[5] for k, r in rects.items() if '_idle_' in k); fh = -min(r[5] for r in rects.values()) + 8; l, rr = -min(r[4] for r in rects.values()) + 4, max(r[4] + r[2] for r in rects.values()) + 4; S['top'] = int(fh - 3 - top)
     for t in ('', '_t1', '_t2'):
-        pal = [variants[t[1:]].get(c, c) if t else c for c in B.pal]; im = Image.fromarray(sh, 'P'); im.putpalette(sum([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in pal], []) + [0] * (768 - 3 * len(pal))); s = sp + t; im.save(os.path.join(public, 'assets', 'dotm', s + '.png'), transparency=255); ren = lambda k: k.replace(sp + '_', s + '_', 1); S2 = {n: ({**c, 'frames': [ren(f) for f in c['frames']]} if isinstance(c, dict) else c) for n, c in S.items()}
-        d = dict(note=note, species=s, sheet='dot-m-' + s, file=f'assets/dotm/{s}.png', frameW=int(l + rr), frameH=int(fh), foot=int(fh - 3), cols=1, anchorX=int(l), palette=pal, rects={ren(k): r for k, r in rects.items()}, frames=[ren(k) for k in rects], standing=[ren(k) for k in rects if '_idle_' in k], attacks=['attack', 'skill'], sets={'adult': S2}, stages={'adult': {'set': 'adult', 'scale': scale}})
+        v_ = variants[t[1:]] if t else {}; vc = lambda c: v_[c] if c in v_ else mixhex(vc(MID[c][0]), vc(MID[c][1])) if c in MID else c; pal = [vc(c) for c in B.pal]; s = sp + t; f_ = os.path.join(public, 'assets', 'dotm', s + '.png')
+        if t: os.path.exists(f_) and os.remove(f_)      # 난이도 옷은 그림이 같아 색판만 적어 둠(src/rig/plte.js)
+        else: save_sheet(sh, pal, f_)
+        ren = lambda k: k.replace(sp + '_', s + '_', 1); S2 = {n: ({**c, 'frames': [ren(f) for f in c['frames']]} if isinstance(c, dict) else c) for n, c in S.items()}
+        d = dict(note=note, species=s, sheet='dot-m-' + s, file=f'assets/dotm/{sp}.png', **({'plte': pal} if t else {}), frameW=int(l + rr), frameH=int(fh), foot=int(fh - 3), cols=1, anchorX=int(l), palette=list(dict.fromkeys(pal)), fine=Z, rects={ren(k): r for k, r in rects.items()}, frames=[ren(k) for k in rects], standing=[ren(k) for k in rects if '_idle_' in k], attacks=['attack', 'skill'], sets={'adult': S2}, stages={'adult': {'set': 'adult', 'scale': scale}})
         json.dump(d, open(os.path.join(public, 'data', 'dotm', s + '.dot.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('장', len(cells), '시트', W, H, '칸', d['frameW'], d['frameH'], {n: len(res[n][1]) for n in names})
 def _go(n): return _S.clip(n)
@@ -108,7 +125,7 @@ def poses(sets, names, f, cols=8, sc=1.5, crop=None):
     ims = []
     for n in names:
         _, o, du, h, bad = sets.clip(n); N = len(o); pick = sorted({max(0, h[0] - 3), h[0] - 1, h[0], min(N - 1, h[0] + 3)} | ({h[1]} if len(h) > 1 else set())) if h else [0, N // 3, 2 * N // 3, N - 1]
-        for i in pick: im = Image.fromarray(sets.b.image(o[i])); b = Image.new('RGBA', im.size, (92, 140, 88, 255)); b.paste(im, (0, 0), im); b = b.crop(crop) if crop else b; b = b.resize((int(b.width * sc), int(b.height * sc)), 0 if sc >= 1 else Image.LANCZOS); ImageDraw.Draw(b).text((3, 2), f'{n} {i}' + (' HIT' if h and i in h else '') + (' !!' if bad else ''), fill=(255, 255, 0)); ims.append(b)
+        for i in pick: im = Image.fromarray(sets.b.image(o[i])); b = Image.new('RGBA', im.size, (92, 140, 88, 255)); b.paste(im, (0, 0), im); b = b.crop([int(v * Z) for v in crop]) if crop else b; b = b.resize((int(b.width * sc), int(b.height * sc)), 0 if sc >= 1 else Image.LANCZOS); ImageDraw.Draw(b).text((3, 2), f'{n} {i}' + (' HIT' if h and i in h else '') + (' !!' if bad else ''), fill=(255, 255, 0)); ims.append(b)
     w, h = ims[0].size; o = Image.new('RGB', (w * cols, h * ((len(ims) + cols - 1) // cols)))
     for i, m in enumerate(ims): o.paste(m, (i % cols * w, i // cols * h))
     o.save(f); print(f, o.size)
@@ -118,7 +135,7 @@ def sheet(sets, names, f, cols=8, sc=2, crop=None):
     rows = []
     for n in names:
         _, o, du, h, bad = sets.clip(n); ims = []
-        for i, a in enumerate(o): im = Image.fromarray(sets.b.image(a)); b = Image.new('RGBA', im.size, (92, 140, 88, 255)); b.paste(im, (0, 0), im); b = b.crop(crop) if crop else b; b = b.resize((int(b.width * sc), int(b.height * sc)), 0 if sc >= 1 else Image.LANCZOS); ImageDraw.Draw(b).text((3, 2), f'{n} {i}' + (' HIT' if h and i in h else '') + (' !!' if i in bad else ''), fill=(255, 255, 0)); ims.append(b)
+        for i, a in enumerate(o): im = Image.fromarray(sets.b.image(a)); b = Image.new('RGBA', im.size, (92, 140, 88, 255)); b.paste(im, (0, 0), im); b = b.crop([int(v * Z) for v in crop]) if crop else b; b = b.resize((int(b.width * sc), int(b.height * sc)), 0 if sc >= 1 else Image.LANCZOS); ImageDraw.Draw(b).text((3, 2), f'{n} {i}' + (' HIT' if h and i in h else '') + (' !!' if i in bad else ''), fill=(255, 255, 0)); ims.append(b)
         rows += [ims[i:i + cols] for i in range(0, len(ims), cols)]
     w, h = rows[0][0].size; o = Image.new('RGB', (w * cols, h * len(rows)))
     for j, r in enumerate(rows):
@@ -133,8 +150,33 @@ def run_cli(sets, k, sid, name, ax, var, src, main, skill, channel, crop=None, c
     from PIL import Image
     from kit import view
     a = sys.argv[1:]; B = sets.b
-    if not a: r = B.rest(k); print('윤곽 겹침', r[0], '같은 색', r[1]); h, w = k.shape; im = np.asarray(view(Image.fromarray(B.image(r[2][B.OY:B.OY + h, B.OX:B.OX + w])), 5)).copy(); im2 = im.copy(); im2[np.repeat(np.repeat(B.diff, 5, 0), 5, 1)] = (255, 0, 0); Image.fromarray(np.hstack([im, im2])).save('/tmp/bs/rest.png')
+    if not a: r = B.rest(k); print('윤곽 겹침', r[0], '같은 색', r[1]); h, w = k.shape; im = np.asarray(view(Image.fromarray(B.image(r[2][B.oy:B.oy + h, B.ox:B.ox + w])), 3)).copy(); im2 = im.copy(); im2[np.repeat(np.repeat(B.diff, 3, 0), 3, 1)] = (255, 0, 0); Image.fromarray(np.hstack([im, im2])).save('/tmp/bs/rest.png')
     elif a[0] == 'export': export(sets, 'en_' + sid, ax, var, f'{name} 새 도트({src}를 보고 직접 찍음, 2026-12-25). 만든 도구 tools/dotpaint/boss', main, skill, channel)
     elif a[0] == 'poses': poses(sets, a[2:] or [*sets.clips], a[1], cols, 1.0, crop)
     elif a[0] == 'parts': B.parts(a[1])
     elif a[0] == 'sheet': sheet(sets, a[2:], a[1], cols, .9, crop)
+def hurts(up, limp, tip=(), brace=None, sink=True):
+    """맞음·비틀거림·쓰러짐(발 없이 떠다니는 보스). up = 팔이 튀어 오른 자세, limp = 늘어진 자세, brace = 버티는 자세"""
+    k = lambda d, s: {n: ([x * s for x in v] if not np.isscalar(v) else v * s) for n, v in d.items()}; brace = brace or k(limp, .5)
+    fl = keys([(0, mix(C(x=-5, pitch=7, head=[6, -6], jaw=3), k(up, .4))), (.05, mix(C(x=-14, y=4, pitch=14, yaw=-12, chest=[5], head=[12, -8], jaw=7, sq=-6), up)), (.13, mix(C(x=-14, pitch=2, yaw=-4, sq=6), k(up, .2))), (.22, C(x=-6, y=2)), (.3, {})])
+    st = keys([(0, C(x=-6, y=4, pitch=9)), (.09, mix(C(x=-20, y=10, pitch=22, yaw=-12, chest=[8], head=[14, -8], jaw=8, sq=-9), up)), (.20, mix(C(x=-26, y=5, pitch=16, yaw=-6, head=[10], jaw=5), k(up, .7))), (.32, mix(C(x=-24, y=-1, pitch=-10, chest=[-8], head=[-14], jaw=2, sq=12), brace))] + [(.44 + .13 * i, mix(C(x=-23 + 2 * i, y=-1, yaw=(9, -9, 5)[i], pitch=-8, chest=[-6], head=[-12, (10, -10, 5)[i]], jaw=2, sq=10), brace)) for i in range(3)] + [(.82, C(x=-7, y=4, yaw=0, sq=-3, pitch=0, head=[0])), (.92, {})])
+    s = (lambda a: dict(sink=a)) if sink else (lambda a: {})
+    dn = keys([(0, C(x=-5, y=4, pitch=8)), (.10, mix(C(x=-14, y=12, pitch=20, chest=[8], head=[16], jaw=9, sq=-12, zoom=.04), up)), (.24, mix(C(x=-16, y=12, pitch=18, chest=[8], head=[18], jaw=8, sq=-12), up)), (.38, mix(C(x=-12, y=1, pitch=0, head=[2], jaw=4, sq=12), s(16), brace)), (.54, mix(C(x=-10, sq=22, pitch=-4, head=[-8], jaw=2), s(48), limp)), (.70, mix(C(x=-10, sq=26, pitch=-6, head=[-14], jaw=3), s(66), limp)), (.88, mix(C(x=-10, sq=28, pitch=-7, head=[-17], jaw=1), s(72), limp)), (.98, mix(C(x=-10, sq=28, pitch=-7, head=[-17], jaw=1), s(72), limp))])
+    return fl, st, dn
+def flow(f, sp=9., wa=1.2):
+    """기술 동안에도 연기·불꽃이 흐름(wv·wa)"""
+    def h(t): o = f(t); o['wv'] = o.get('wv', 0) + sp * t; o.setdefault('wa', wa); return o
+    return h
+def ripple(B, k, cx, cy, sx, sy, ay=1., amp=2.4):
+    """연기 일렁임: 가운데에서 멀수록 크게(B.warp에 넣음)"""
+    def f(o, u, b, P):
+        a = P.get('wa', 1); w = P.get('wv', 0); d = np.clip(np.hypot((u[:, 0] - cx) / sx, (u[:, 1] - cy) / sy) - .35, 0, 1.2); o = o.copy(); o[:, 0] += a * d * amp * np.sin(u[:, 1] * .17 - w + k); o[:, 1] += ay * a * d * amp * .9 * np.sin(u[:, 0] * .15 - w + k * 1.7); return o
+    return f
+def jawdrop(y0, y1, x0, half, soft, head='head'):
+    """아래턱이 늘어나며 벌어짐"""
+    def f(o, u, b, P):
+        j = P.get('jaw', 0)
+        if abs(j) < .2: return o
+        w = np.clip((u[:, 1] - y0) / (y1 - y0), 0, 1); w = w * w * (3 - 2 * w); e = np.clip((half - np.abs(u[:, 0] - x0)) / soft, 0, 1); return o + (w * e * j)[:, None] * (b[head].r @ np.array([-.12, 1, 0.]))
+    return f
+CL = [3, 3, 4, 4, 3, 2, 2, 4, 4, 4, 4, 4, 4, 4, 4]      # 흔한 기술 박자(60분의 몇 초)

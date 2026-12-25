@@ -66,7 +66,7 @@ test('보스 이펙트: 기술마다 장면이 있고, 장면이 쓰는 그림�
   for (const [id, b] of BOOKS) {
     if (id === 'boss_boar') continue;
     assert.ok(META[id] && existsSync(new URL(`../public/assets/fx/bossart/${id}.png`, import.meta.url)), id);
-    const used = new Set(), any = { x: 400, y: 300 }, k = { b: { x: 700, y: 300, depth: 400 }, dir: -1, ground: 338, scene: {}, fx: (n) => used.add(n), fly: (n, f, t, ms, o) => { used.add(n); o?.hit?.(); }, ghost: (a, b, c, d, ms, o) => o?.hit?.(), dust() {}, shake() {}, sfx() {}, toss() {}, tint() {}, later: (ms, fn) => fn() }, T = [{ x: 300, y: 300, d: 400 }, { x: 350, y: 380, d: 480 }], who = { c: any };
+    const used = new Set(), any = { x: 400, y: 300 }, k = { b: { x: 700, y: 300, depth: 400 }, dir: -1, ground: 338, scene: {}, fx: (n) => used.add(n), fly: (n, f, t, ms, o) => { used.add(n); o?.hit?.(); }, ghost: (a, b, c, d, ms, o) => o?.hit?.(), shade: () => ({ stop() {} }), streaks: () => ({ stop() {} }), on: () => k, dust() {}, shake() {}, sfx() {}, toss() {}, tint() {}, later: (ms, fn) => fn() }, T = [{ x: 300, y: 300, d: 400 }, { x: 350, y: 380, d: 480 }], who = { c: any };
     for (const m of Object.keys(b.moves)) { assert.ok(ACTS[id].hit[m], `${id} ${m} 장면`); ACTS[id].hit[m](k, any, who, [who]); ACTS[id].hit2?.[m]?.(k, any, who); ACTS[id].wind?.[m]?.(k, 1); }
     for (const c of Object.keys(b.casts)) { if (TERRAIN[c]) continue; assert.ok(ACTS[id].cast[c], `${id} ${c} 필살기 장면`); ACTS[id].cast[c](k, T); }
     for (const f of Object.values(ACTS[id].raid ?? {})) f(k, T);
@@ -100,6 +100,7 @@ test('세 난이도 옷 모두 모든 동작이 있고, 타격 장과 그림 칸
     for (const id of Object.keys(book.moves)) { const a = inst.anims['bm_' + id], sum = a.durs.reduce((x, y) => x + y, 0), at = a.events.find((x) => x[1] === 'hit')?.[0]; assert.ok(at > 0.15 && at < sum - 0.15, id + ' 준비와 여운이 있음'); }
     for (const id of ['rip', 'toss']) assert.ok(inst.anims['bm_' + id].events.some((x) => x[1] === 'hit2'), id + ' 두 번째 타격');
   }
-  for (const k of ['gore', 'rip', 'sweep', 'bite', 'shock', 'spike', 'thorn', 'roar', 'dust']) assert.ok(existsSync(new URL(`../public/assets/fx/boar/${k}.png`, import.meta.url)), k);
+  const META = JSON.parse(readFileSync(new URL('../src/scenes/bossFxMeta.js', import.meta.url), 'utf8').replace(/^[^{]*/, '').replace(/;\s*$/, ''));
+  for (const k of ['gore', 'rip', 'sweep', 'bite', 'shock', 'spike', 'thorn', 'roar', 'dust']) assert.ok(META.boss_boar[k]?.[3].length >= 5, k);
   assert.ok(loadRaw().config.gauntlet.bossMoves.boss_boar);
 });

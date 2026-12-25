@@ -22,13 +22,13 @@ ORDER = list(M); g = Grid(a, np.any(list(M.values()), 0), CELL, PAL); fur = lamb
 for i, k in enumerate(ORDER): g.paint(M[k], [(lambda r, g_, b, L: L >= 0, [O, A1, A2, A3, A4], [13, 22, 36, 60])] if k[:3] == 'ant' else fur([10.5, 16, 24, 38]) if k == 'head' else fur([7, 10.5, 15.5, 27]) if k[:3] == 'arm' else fur([10, 16, 26, 60]), i, sharp=1.3)
 own = lambda *k: np.isin(g.own, [ORDER.index(x) for x in k])
 # ---- 이어 그린 아래쪽: 연기 결이 말려 올라가는 꼬리, 갈고리 손톱
-low = (g.Y > (g.at([(0, 1555)])[0][1])); z = own('tail') ; g.k[z & low] = D1
+low = (g.Y > (g.at([(0, 1555)])[0][1])); z = own('tail'); r_, c_ = g.rich([D0, D1, D2, D3], [-.45, .12, .62]); y_ = (g.Y - g.at([(0, 1540)])[0][1]).clip(0); mx = g.at([(940, 0)])[0][0]; sv = streak(g, 3, 8.5, (g.X - mx) / (1 + .012 * y_) + 1.8 * np.sin(y_ * .16), .6); g.k[z & low] = np.array(r_)[np.digitize(sv, c_)][z & low]
 for pts, w0, w1, c in (([(700, 1560), (760, 1700), (820, 1800), (780, 1890), (690, 1900)], 7, 2.5, D2), ([(860, 1500), (900, 1680), (960, 1820), (1060, 1900), (1190, 1900)], 8, 2.5, D2), ([(1040, 1560), (1060, 1700), (1130, 1800), (1240, 1850), (1330, 1830)], 7, 2, D2), ([(940, 1620), (930, 1760), (880, 1870), (780, 1930)], 5, 2, D3), ([(1180, 1560), (1160, 1680), (1190, 1790)], 5, 2, D3), ([(770, 1600), (850, 1740), (850, 1850)], 3, 1.5, D0), ([(1000, 1640), (1010, 1780), (1100, 1880)], 3, 1.5, D0), ([(1120, 1600), (1110, 1720), (1180, 1830)], 3, 1.5, D0)): g.rib(pts, w0, w1, (min(c + 1, D4), c, c), z & low)
 z = own('armN') & low; g.k[z] = D2
 for c in ([(1160, 1500), (1140, 1600), (1165, 1740)], [(1300, 1520), (1312, 1620), (1322, 1770)], [(1450, 1500), (1450, 1640), (1452, 1780)]): g.rib(c, 6, 1.6, (D4, D3, D1), own('armN'), None)
 g.tidy(1)
 # ---- 겹침 선과 둘레의 보랏빛 테(어두운 판에서도 윤곽이 보이게)
-for k, ov in (('head', None), ('antF', ('head', 'back', 'torso')), ('armN', None), ('armF', None), ('torso', ('back', 'tail'))): g.seam(own(k), D0, own(*ov) if ov else None)
+for k, ov in (('head', None), ('antF', ('head', 'back', 'torso')), ('armN', None), ('armF', None), ('torso', ('back',))): g.seam(own(k), D0, own(*ov) if ov else None)
 g.outline(O); i_ = g.k >= 0; p = np.pad(i_, 1); edge = i_ & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]); inner = i_ & ~edge & binary_dilation(edge)
 nx = np.gradient(gf(i_.astype(float), 1.5)); lit = inner & ~own('antF', 'antN') & (nx[0] + .55 * np.abs(nx[1]) > -.02); rim = lit & (np.hypot(*nx) > .12); g.k[rim] = np.where((nx[0] > .02), G1, G0)[rim]
 for k in ('head', 'armN', 'armF'):      # 앞 부위 윗가장자리에도 은은한 빛

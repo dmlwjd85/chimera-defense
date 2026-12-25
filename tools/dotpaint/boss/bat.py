@@ -1,15 +1,16 @@
 """박쥐왕 — 부위·뼈·동작. 욕심 많고 뚱뚱한 왕: 온몸의 무게로 덮치고, 날개로 몰아치고, 찢어지는 소리를 지름"""
 import sys; from kit import *; import bat_still as S; from rig import *; from anim import *
-g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max())
+g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max() / Z)
+box = lambda x0, y0, x1, y1: (g.X >= x0) & (g.X < x1) & (g.Y >= y0) & (g.Y < y1); GOLD = (S.G1, S.G2, g.mid(S.G1, S.G2), S.IV)
 own = g.own.copy(); q = (K >= 0) & (own < 0); own = np.where(q, near(own, own >= 0), own)
 for n, x0, y0, x1, y1 in (('armN', 55, 69, 74, 84), ('armF', 134, 80, 154, 93), ('legN', 60, 122, 83, 134), ('legF', 117, 121, 134, 134)):      # 발톱은 손발 부위로
-    z = np.zeros_like(q); z[y0:y1, x0:x1] = True; z &= np.isin(K, (S.IV, S.CL)); z = binary_dilation(z) & (K >= 0); own[z] = N.index(n)
-z = np.zeros_like(q); z[63:77, 100:115] = True; own[z & (K >= 0) & ((g.X - 107.5) ** 2 + (g.Y - 70) ** 2 < 49)] = N.index('collar')
-for x0, y0, x1, y1 in ((87, 61, 96, 69), (113, 62, 119, 68)): z = np.zeros_like(q); z[y0:y1, x0:x1] = True; own[z & np.isin(K, (S.G1, S.G2, S.IV))] = N.index('collar')
-z = np.zeros_like(q); z[0:26, 86:115] = True; own[z & np.isin(K, (S.G1, S.G2))] = N.index('crown')
+    z = box(x0, y0, x1, y1); z &= np.isin(K, (S.IV, S.CL)); z = binary_dilation(z, iterations=2) & (K >= 0); own[z] = N.index(n)
+z = box(100, 63, 115, 77); own[z & (K >= 0) & ((g.X - 107.5) ** 2 + (g.Y - 70) ** 2 < 49)] = N.index('collar')
+for x0, y0, x1, y1 in ((87, 61, 96, 69), (113, 62, 119, 68)): z = box(x0, y0, x1, y1); own[z & np.isin(K, GOLD)] = N.index('collar')
+z = box(86, 0, 115, 26); own[z & np.isin(K, GOLD[:3])] = N.index('crown')
 m = lambda n: own == N.index(n)
 P4 = [S.P1, S.P2, S.P3, S.P4]
-B = Boss(K, S.PAL, (330, 290), (72, 112), (100, 90), GROUND, dict(
+B = Boss(K, S.PAL, (330, 290), (70, 110), (100, 90), GROUND, dict(
     pelvis=(None, (100, 108, 0)), chest=('pelvis', (100, 84, 4)), head=('chest', (103, 62, 16)), earN=('head', (84, 30, 12)), earF=('head', (118, 28, 6)), crown=('head', (102, 25, 16)),
     wn0=('chest', (63, 46, -12)), wn1=('wn0', (56, 21, -14)), wf0=('chest', (130, 45, -16)), wf1=('wf0', (139, 22, -18)),
     cl0=('chest', (52, 60, -6)), cl1=('cl0', (38, 82, -8)), cl2=('cl1', (28, 102, -8)), cr0=('chest', (133, 78, -14)), cr1=('cr0', (148, 94, -14)), cm=('pelvis', (95, 112, -10))),

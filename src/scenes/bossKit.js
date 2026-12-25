@@ -1,23 +1,15 @@
 // 보스마다 다른 공격 장면(2026-12-25 "다른 보스들도 진행"). 판정·피해는 규칙(gauntlet.js)이 정하고 여기서는 그림만.
 // 그림: tools/dotpaint/boss/<보스>_fx.py → public/assets/fx/bossart/<보스>.png(보스마다 한 장), 칸 정보 bossFxMeta.js. 장면은 bossActs.js
-import Phaser from 'phaser';
 import { sfx } from './sfx.js';
-import META from './bossFxMeta.js';
+import { DOT, fxKey as key, queueFxSheet, fxFrames as frames } from './fxSheet.js';
 import { ACTS } from './bossActs.js';
 import { TERRAIN } from './terrainUlts.js';
 import { bossArts } from '../logic/bossArts.js';
 import { boarWind, boarHit, boarHit2, boarCast, boarRunDust, boarSprite } from './boarFx.js';
 
-const DOT = 2, key = (id) => 'bossart-' + id;   // 이펙트 그림 1칸 = 화면 2px
 export function queueBossKit(scene, ids) {
   const all = [...ids, ...ids.flatMap((id) => (bossArts[id] ?? []).filter((a) => TERRAIN[a?.[2]]).map((a) => 'ter_' + a[2]))];
-  for (const id of all) if (META[id] && !scene.textures.exists(key(id))) scene.load.image(key(id), `assets/fx/bossart/${id}.png`);
-}
-function frames(scene, id, k) {
-  const m = META[id]?.[k]; if (!m || !scene.textures.exists(key(id))) return null;
-  const tex = scene.textures.get(key(id));
-  if (!tex.has(k + 0)) { tex.setFilter(Phaser.Textures.FilterMode.NEAREST); for (let i = 0; i < m[4]; i++) tex.add(k + i, 0, m[0] + (i % m[5]) * m[2], m[1] + Math.floor(i / m[5]) * m[3], m[2], m[3]); }
-  return m;
+  for (const id of all) queueFxSheet(scene, id);
 }
 /** 장면을 짜는 손. dir 1 = 보스가 오른쪽을 봄. x·y는 화면 자리 */
 export class Kit {
@@ -28,7 +20,7 @@ export class Kit {
     const go = () => {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return;
       const o = scene.add.image(x, y, key(id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha), t0 = scene.time.now;
-      let i = 0; const ev = scene.time.addEvent({ delay: m[6] * pace, loop: true, callback: () => { i++; if (!o.scene || (i >= m[4] && scene.time.now - t0 >= loop)) { ev.remove(); o.destroy?.(); } else o.setFrame(k + (i % m[4])); } });
+      let i = 0; const ev = scene.time.addEvent({ delay: m.ms * pace, loop: true, callback: () => { i++; if (!o.scene || (i >= m.n && scene.time.now - t0 >= loop)) { ev.remove(); o.destroy?.(); } else o.setFrame(k + (i % m.n)); } });
     };
     if (delay > 0) scene.time.delayedCall(delay, go); else go();
   }
@@ -39,7 +31,7 @@ export class Kit {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) { hit?.(); return; }
       const o = scene.add.image(from.x, from.y, key(id), k + 0).setScale(DOT * s).setDepth(depth).setFlipX(!aim && to.x < from.x), q = { u: 0 }, t0 = scene.time.now;
       if (aim) o.setRotation(Math.atan2(to.y - from.y, to.x - from.x));
-      scene.tweens.add({ targets: q, u: 1, duration: ms, ease: arc ? 'Linear' : 'Quad.in', onUpdate: () => { if (!o.scene) return; const u = q.u; o.setPosition(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - arc * 4 * u * (1 - u) + wave * Math.sin(u * 14 + delay)).setFrame(k + (Math.floor((scene.time.now - t0) / m[6]) % m[4])); if (spin) o.setAngle(spin * (scene.time.now - t0) / 1000); if (fade && u > 0.7) o.setAlpha((1 - u) / 0.3); }, onComplete: () => { o.destroy(); hit?.(); } });
+      scene.tweens.add({ targets: q, u: 1, duration: ms, ease: arc ? 'Linear' : 'Quad.in', onUpdate: () => { if (!o.scene) return; const u = q.u; o.setPosition(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - arc * 4 * u * (1 - u) + wave * Math.sin(u * 14 + delay)).setFrame(k + (Math.floor((scene.time.now - t0) / m.ms) % m.n)); if (spin) o.setAngle(spin * (scene.time.now - t0) / 1000); if (fade && u > 0.7) o.setAlpha((1 - u) / 0.3); }, onComplete: () => { o.destroy(); hit?.(); } });
     });
   }
   /** 보스와 똑같은 그림자 하나가 그 자리에서 달려듦(지금 그림 장을 한 색으로) */
@@ -57,7 +49,7 @@ export class Kit {
   sprite(k, x, y, { s = 1, depth = 1290, ox = 0.5, oy = 0.5, dir = this.dir, alpha = 1 } = {}) {
     const m = frames(this.scene, this.id, k); if (!m) return null;
     const o = this.scene.add.image(x, y, key(this.id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha);
-    o.show = (i) => o.scene && o.setFrame(k + Math.max(0, Math.min(m[4] - 1, i))); return o;
+    o.show = (i) => o.scene && o.setFrame(k + Math.max(0, Math.min(m.n - 1, i))); return o;
   }
   /** 싸우는 우리 친구들(보이는 것) */
   party() { return this.scene.state.field.filter((u) => u.seat != null && !u.down && !u.resting).map((u) => this.scene.uViews.get(u.uid)).filter((v) => v?.c?.scene); }

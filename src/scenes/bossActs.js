@@ -93,5 +93,60 @@ export const ACTS = {
       raidPhase: (k) => { k.tint(0x2a0a4a, 0.4, 900); k.fx('quake', k.b.x, k.ground + 4, { s: 1.3, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('spine', k.b.x + s * 52, k.ground + 8, { s: 0.6 + Math.abs(s) * 0.12, oy: 0.9, delay: Math.abs(s) * 80, depth: 99 }); k.shake(560, 0.012); },
     },
   },
+
+  // ---------- 5스테이지 서리 망령: 지팡이 내려치기·얼음 손톱·얼음창(단일), 빙륜 회전·눈보라 숨결(범위), 서리 기둥과 유빙
+  boss_frost: {
+    wind: {
+      spin: (k, r) => { for (const d of [-60, 60]) k.fx('snow', k.b.x + d, k.ground + 8, { s: 0.7, oy: 1, delay: 160 / r, depth: 99 }); },
+      breath: (k, r) => { for (let i = 0; i < 3; i++) k.fx('snow', k.b.x + k.dir * (150 - i * 26), k.b.y - 60 + i * 16, { s: 0.5, delay: (90 + i * 80) / r, alpha: 0.8 }); },
+      plant: (k, r) => k.fx('snow', k.b.x + k.dir * 40, k.ground + 8, { s: 0.8, oy: 1, delay: 300 / r, depth: 99 }),
+    },
+    hit: {
+      smash: (k, q, t) => { k.fx('smash', k.b.x + k.dir * 104, k.b.y - 20, { s: 1.15 }); k.fx('spike', q.x + k.dir * 6, q.y + 48, { s: 0.75, oy: 0.9, delay: 30, depth: (t?.c.depth ?? 500) - 0.5 }); k.fx('snow', q.x, q.y + 50, { s: 0.7, oy: 1 }); k.toss(t, 26, 40, 0.42); k.shake(220, 0.012); k.sfx('slam'); },
+      iceclaw: (k, q, t) => { k.fx('claw', q.x - k.dir * 8, q.y - 16, { s: 1.15 }); k.fx('hit', q.x, q.y - 8, { s: 0.7, delay: 50 }); k.toss(t, 42, 20, 0.38); k.shake(160, 0.009); },
+      lance: (k, q, t) => { const y0 = k.b.y - 26, x0 = k.b.x + k.dir * 120; k.fx('pierce', x0 - k.dir * 20, y0, { s: 0.9, ox: 0.05 }); k.fly('spear', { x: x0, y: y0 }, { x: q.x, y: q.y - 8 }, 110, { s: 1.15, aim: true, hit: () => { k.fx('hit', q.x, q.y - 8, { s: 1.1 }); k.fx('block', q.x, q.y + 46, { s: 0.8, oy: 0.9, depth: (t?.c?.depth ?? 500) + 0.5 }); k.toss(t, 40, 14, 0.4); k.shake(170, 0.010); } }); },
+      spin: (k, q, t, ex) => { k.fx('wheel', k.b.x, k.b.y + 20, { s: 1.45, depth: k.b.depth + 0.6 }); k.fx('quake', k.b.x, k.ground + 6, { s: 1.05, oy: 0.685, depth: 98.5, delay: 70 }); for (const p of [t, ...ex].filter(Boolean)) { k.fx('snow', p.c.x, p.c.y + 48, { s: 0.55, oy: 1, delay: 60 }); k.toss(p, 52, 30, 0.46); } k.shake(240, 0.012); },
+      breath: (k, q, t, ex) => { const x = k.b.x + k.dir * 84, y = k.b.y - 34; for (let i = 0; i < 3; i++) k.fx('cone', x, y + 8 * i, { s: 1.35 + i * 0.2, ox: 0.04, delay: i * 110 }); k.fx('gust', x, y + 16, { s: 1.5, ox: 0.04, delay: 40 }); k.fx('gust', x, y + 40, { s: 1.4, ox: 0.04, delay: 170, up: -1 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('snow', p.c.x, p.c.y + 46, { s: 0.75, oy: 1, delay: 120 + i * 50 }); k.fx('block', p.c.x, p.c.y + 46, { s: 0.55, oy: 0.9, delay: 160 + i * 50, depth: p.c.depth + 0.5 }); k.toss(p, 34, 10, 0.5); }); k.shake(420, 0.007); },
+    },
+    cast: {
+      lane: (k, T) => { for (let i = 0; i < 4; i++) k.fx('gust', k.b.x + k.dir * (70 + i * 80), k.b.y - 30 + (i % 2) * 34, { s: 1.5, ox: 0.04, delay: i * 80, up: i % 2 ? -1 : 1 }); T.forEach((t, i) => { k.fx('spike', t.x, t.y + 48, { s: 1.1, oy: 0.9, delay: 90 + i * 80, depth: t.d - 0.5 }); k.fx('snow', t.x, t.y + 50, { s: 0.8, oy: 1, delay: 130 + i * 80 }); }); k.shake(520, 0.012); },
+      ice: (k, T) => { const m = mid(T); for (let i = 0; i < 6; i++) k.fx('spike', k.b.x + k.dir * (80 + i * 70), k.b.y + (m.y - k.b.y) * Math.min(1, i / 3) + 48, { s: 0.6 + (i % 2) * 0.18, oy: 0.9, delay: i * 45, depth: 99 + m.y, dir: i % 2 ? 1 : -1 }); T.forEach((t, i) => { k.fx('spike', t.x, t.y + 48, { s: 1.25, oy: 0.9, delay: 140 + i * 70, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 10, { s: 1, delay: 200 + i * 70 }); }); k.shake(440, 0.015); },
+      hail: (k, T) => { T.forEach((t, i) => { for (let j = 0; j < 3; j++) k.fly('chunk', { x: t.x - k.dir * (120 - j * 40), y: -80 - j * 40 }, { x: t.x + (j - 1) * 30, y: t.y + 10 + (j % 2) * 14 }, 300, { s: 1.15 - j * 0.18, delay: i * 70 + j * 110, spin: 240, depth: 1300, hit: () => { k.fx('hit', t.x + (j - 1) * 30, t.y + 6, { s: 0.9 }); k.fx('snow', t.x + (j - 1) * 30, t.y + 46, { s: 0.75, oy: 1 }); k.shake(110, 0.010); } }); }); },
+    },
+    raid: {
+      raidMark: (k, T) => T.forEach((t) => k.fx('snow', t.x, t.y + 46, { s: 0.7, oy: 1 })),
+      raidMarkHit: (k, T) => T.forEach((t) => { k.fx('block', t.x, t.y + 48, { s: 1.1, oy: 0.9, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 8, { s: 0.9, delay: 60 }); }),
+      raidBlizzard: (k) => { const s = k.streaks(0xffffff, 70, { ang: k.dir < 0 ? 2.7 : 0.45, len: 34, a: 0.6, v: 760 }), h = k.shade(0xbfe0ff, 0.28, 600); s.stop(3600); h.stop(900, 2400); },
+      raidPhase: (k) => { k.tint(0x1b4a86, 0.42, 900); k.fx('quake', k.b.x, k.ground + 6, { s: 1.4, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('spike', k.b.x + s * 62, k.ground + 10, { s: 0.55 + Math.abs(s) * 0.14, oy: 0.9, delay: Math.abs(s) * 80, depth: 99 }); k.shake(560, 0.012); },
+    },
+  },
+
+  // ---------- 6스테이지 까막 사제: 지팡이 후리기·저주 깃털·영혼 갈고리(단일), 까마귀 돌풍·무덤 불길(범위), 깃 비와 해골
+  boss_lich: {
+    wind: {
+      toll: (k, r) => { for (const d of [-40, 40]) k.fx('smoke', k.b.x + d, k.ground + 8, { s: 0.7, oy: 1, delay: 220 / r, depth: 99 }); },
+      squall: (k, r) => { for (let i = 0; i < 4; i++) k.fly('crow', { x: k.b.x - k.dir * (60 + i * 30), y: k.b.y - 90 - (i % 2) * 30 }, { x: k.b.x - k.dir * (10 - i * 16), y: k.b.y - 70 + i * 14 }, 300 / r, { s: 0.8, delay: i * 40 }); },
+    },
+    hit: {
+      flog: (k, q, t) => { k.fx('flog', k.b.x + k.dir * 104, k.b.y - 14, { s: 1.12 }); k.fx('hit', q.x, q.y - 8, { s: 0.9, delay: 40 }); k.fx('flame', q.x, q.y + 46, { s: 0.6, oy: 0.9, delay: 60, depth: (t?.c?.depth ?? 500) + 0.5 }); k.toss(t, 46, 22, 0.4); k.shake(200, 0.011); },
+      feather: (k, q, t) => { for (let j = 0; j < 5; j++) k.fly('quill', { x: k.b.x + k.dir * 90, y: k.b.y - 60 + j * 13 }, { x: q.x + (j - 2) * 7, y: q.y - 30 + j * 11 }, 110 + j * 14, { s: 1.05, aim: true, delay: j * 34, hit: () => { if (j === 0) { k.toss(t, 34, 14, 0.4); k.shake(140, 0.008); } k.fx('hit', q.x + (j - 2) * 9, q.y - 26 + j * 10, { s: 0.5 }); } }); },
+      hook: (k, q, t) => { k.fx('pierce', k.b.x + k.dir * 70, k.b.y - 2, { s: 1.0, ox: 0.05 }); k.fx('hit', q.x, q.y - 8, { s: 0.7, delay: 40 }); if (t) k.toss(t, 6, 18, 0.3); k.shake(110, 0.006); },
+      squall: (k, q, t, ex) => { k.fx('gust', k.b.x + k.dir * 40, k.b.y - 20, { s: 1.7, ox: 0.04 }); k.fx('gust', k.b.x + k.dir * 60, k.b.y + 18, { s: 1.4, ox: 0.04, delay: 90, up: -1 }); const P = [t, ...ex].filter(Boolean); for (let j = 0; j < 9; j++) { const p = P[j % Math.max(1, P.length)]?.c ?? q; k.fly('crow', { x: k.b.x + k.dir * 40, y: k.b.y - 80 + (j * 31) % 90 }, { x: p.x + k.dir * 60, y: p.y - 40 + (j * 23) % 60 }, 300 + (j * 37) % 120, { s: 1.05, delay: j * 38, wave: 8, hit: j < P.length ? () => { k.fx('claw', p.x, p.y - 14, { s: 0.7 }); } : null }); } P.forEach((p, i) => k.later(180 + i * 60, () => k.toss(p, 50, 26, 0.5))); k.shake(420, 0.007); },
+      toll: (k, q, t, ex) => { k.fx('ring', k.b.x, k.ground + 6, { s: 1.2, oy: 0.685, depth: 98.5 }); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.3; k.fx('flame', k.b.x + Math.cos(a) * 128, k.ground + 12 + Math.sin(a) * 40, { s: 0.55, oy: 0.9, delay: 60 + i * 26, depth: 100 + k.b.y + Math.sin(a) * 40 }); } [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('flame', p.c.x, p.c.y + 48, { s: 0.95, oy: 0.9, delay: 40 + i * 50, depth: p.c.depth + 0.5 }); k.toss(p, 26, 54, 0.5); }); k.shake(320, 0.016); k.sfx('slam'); },
+    },
+    hit2: { hook: (k, q, t) => { k.fx('claw', q.x, q.y - 14, { s: 1, dir: -k.dir }); k.fx('smoke', q.x, q.y + 46, { s: 0.6, oy: 1 }); k.toss(t, -62, 40, 0.42); k.shake(200, 0.011); } },
+    cast: {
+      lane: (k, T) => { T.forEach((t, i) => { for (let j = 0; j < 7; j++) k.fly('quill', { x: t.x - k.dir * (150 - j * 12), y: -60 - j * 22 }, { x: t.x - 34 + j * 11, y: t.y + 20 - (j % 3) * 16 }, 240 + j * 12, { s: 1.15, aim: true, delay: i * 70 + j * 36, hit: j % 2 ? null : () => k.fx('hit', t.x - 34 + j * 11, t.y + 8, { s: 0.55 }) }); k.fx('smoke', t.x, t.y + 48, { s: 0.7, oy: 1, delay: 220 + i * 70 }); }); k.later(180, () => k.shake(460, 0.011)); },
+      feather: (k, T) => { T.forEach((t, i) => { for (let j = 0; j < 6; j++) { const a = j * Math.PI / 3; k.fly('quill', { x: t.x + Math.cos(a) * 170, y: t.y - 20 + Math.sin(a) * 110 }, { x: t.x + Math.cos(a) * 14, y: t.y - 14 + Math.sin(a) * 10 }, 190, { s: 1.15, aim: true, delay: i * 80 + 60 }); } k.fx('ring', t.x, t.y + 40, { s: 0.75, oy: 0.685, delay: 240 + i * 80, depth: t.d - 0.5 }); k.fx('hit', t.x, t.y - 12, { s: 1.15, delay: 250 + i * 80 }); }); k.later(240, () => k.shake(360, 0.013)); },
+      skull: (k, T) => { k.tint(0x06180c, 0.5, 900); T.forEach((t, i) => { k.fx('skull', t.x, t.y - 26, { s: 1.35, delay: i * 110 }); k.fx('hit', t.x, t.y - 4, { s: 1.2, delay: 370 + i * 110 }); k.fx('flame', t.x, t.y + 48, { s: 0.85, oy: 0.9, delay: 400 + i * 110, depth: t.d - 0.5 }); }); k.later(370, () => { k.shake(400, 0.017); k.sfx('slam'); }); },
+    },
+    raid: {
+      raidSummon: (k) => { for (const s of [-1, 1]) { k.fx('flame', k.b.x + s * 90, k.ground + 10, { s: 0.7, oy: 0.9, depth: 99 }); k.fx('smoke', k.b.x + s * 90, k.ground + 12, { s: 0.7, oy: 1 }); } },
+      raidMark: (k, T) => T.forEach((t) => k.fx('smoke', t.x, t.y + 46, { s: 0.7, oy: 1 })),
+      raidMarkHit: (k, T) => T.forEach((t) => k.fx('skull', t.x, t.y - 24, { s: 1.1 })),
+      raidCastDone: (k, T) => { T.forEach((t) => k.fx('flame', t.x, t.y + 48, { s: 1, oy: 0.9, depth: t.d + 0.5 })); k.shake(300, 0.010); },
+      raidPhase: (k) => { k.tint(0x0a3a18, 0.42, 900); k.fx('ring', k.b.x, k.ground + 6, { s: 1.5, oy: 0.685, depth: 98.5 }); for (let j = 0; j < 10; j++) { const a = j * Math.PI / 5; k.fly('crow', { x: k.b.x, y: k.b.y - 30 }, { x: k.b.x + Math.cos(a) * 420, y: k.b.y - 60 + Math.sin(a) * 240 }, 700, { s: 1.05, delay: j * 24, fade: true }); } k.shake(560, 0.012); },
+    },
+  },
 };
 export { mid };

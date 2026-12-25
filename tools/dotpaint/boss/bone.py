@@ -1,9 +1,9 @@
 """해골 장군 — 부위·뼈·동작. 뼈 대검을 휘두르는 무장: 온몸을 실어 가르고, 찌르고, 땅에 꽂아 뼈 가시를 세움. 큰 칼은 손목(sw)에서 따로 돎"""
 from kit import *; import bone_still as S; from rig import *; from anim import *
-g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max()); own = g.own.copy(); q = (K >= 0) & (own < 0); own = np.where(q, near(own, own >= 0), own); m = lambda *n: np.isin(own, [N.index(x) for x in n])
+g = S.g; K = g.k.copy(); N = S.ORDER; GROUND = int(np.nonzero((K >= 0).any(1))[0].max() / Z); own = g.own.copy(); q = (K >= 0) & (own < 0); own = np.where(q, near(own, own >= 0), own); m = lambda *n: np.isin(own, [N.index(x) for x in n])
 J = lambda x, y, z=0: (*np.round(g.at([(x, y)])[0], 2), z); D = lambda P: [tuple(v) for v in g.at(P)]; AR = [S.O, S.K1, S.K2, S.K3]; RD = [S.R0, S.R1, S.R2]
 JAW = [(900, 540), (922, 548), (950, 583), (990, 600), (1030, 601), (1064, 590), (1075, 620), (1020, 665), (960, 660), (890, 600)]; jw = g.pcov(JAW) >= .5; jw &= m('head')
-B = Boss(K, S.PAL, (420, 310), (100, 122), J(860, 860)[:2], GROUND, dict(
+B = Boss(K, S.PAL, (420, 310), (100, 120), J(860, 860)[:2], GROUND, dict(
     pelvis=(None, J(880, 900)), chest=('pelvis', J(890, 830, 4)), head=('chest', J(930, 620, 14)), jw=('head', J(910, 540, 18)), pN=('chest', J(730, 560, 14)), c0=('chest', J(600, 690, -6)), c1=('c0', J(430, 820, -8)), c2=('c1', J(270, 960, -8)), d1=('pelvis', J(680, 880, -8)), d2=('d1', J(560, 1120, -10)), t1=('pelvis', J(935, 940, 8)), t2=('t1', J(970, 1120, 8)), hN=('pelvis', J(770, 890, 10)), hF=('pelvis', J(1000, 890, 2)), sy=('armN3', J(578, 1000, 20)), sw=('sy', J(578, 1000, 20))),
     dict(armN=('chest', J(645, 600, 14), J(525, 775, 18), J(570, 985, 20)), armF=('chest', J(1090, 610, -4), J(1170, 790, -4), J(1285, 930, -2)), legN=('pelvis', J(810, 1000, 8), J(825, 1215, 10), J(800, 1420, 10)), legF=('pelvis', J(1050, 990, -4), J(1165, 1165, -4), J(1120, 1370, -4))),
     thin=('capeO', 'capeI', 'sword', 'horns', 'tab'), keep=[('capeO', 'capeI'), ('horns', 'head'), ('jaw', 'head'), ('padN', 'torso')], lines=(S.O, S.K1))
@@ -21,7 +21,7 @@ B.layer('horns', m('hornF'), ['head'], 6, 3)
 skull = m('head', 'crown') & ~jw
 def mouth(a): return a
 B.layer('head', skull, ['head'], 14, 12, [jw | (g.pcov([(905, 560), (1062, 575), (1050, 610), (930, 610)]) >= .5)], [S.O], clean=False)
-B.layer('jaw', jw, ['jw'], 16, 8, [D([(890, 520), (960, 520), (960, 600), (900, 600)])], [S.T1, S.T2, S.B1], clean=False)
+B.layer('jaw', jw, ['jw'], 16, 8, clean=False)
 B.layer('hornN', m('hornN'), ['head'], 18, 4)
 B.layer('sword', m('sword'), ['sw'], 20, 2, [D(S.sw([(-84, -13), (90, -13), (90, 13), (-84, 13)])), D(S.sw([(60, -40), (96, -40), (96, 40), (60, 40)]))], [S.K1, S.K2, S.K3], clean=False)
 B.layer('armN', m('armN'), ['chest', 'armN1', 'armN2', 'armN3'], 18, 8, [D([(560, 520), (740, 520), (740, 680), (600, 720)]), D([(520, 900), (620, 900), (610, 1010), (545, 1010)])], AR, r=(8, 5, 4))

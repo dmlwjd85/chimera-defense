@@ -1,20 +1,12 @@
-"""우람멧돼지 공격 이펙트 도트(기술마다 다름). 칸마다 색을 정해 찍음(흐림·반투명 없음) → public/assets/fx/boar/<이름>.png (가로로 늘어선 장)
+"""우람멧돼지 공격 이펙트 도트(기술마다 다름). 칸마다 색을 정해 찍음(흐림·반투명 없음), 2배 잘게 → public/assets/fx/bossart/boss_boar.png
   python3 tools/dotpaint/boar/fx.py"""
-import os, json, numpy as np
-from PIL import Image
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public', 'assets', 'fx', 'boar'); os.makedirs(OUT, exist_ok=True)
-H = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)); INK, P0, P1, P2, IV, WH = '#291a1f', '#4e2f8f', '#8a48e0', '#c79bff', '#f4e6be', '#ffffff'
+import os, sys, numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'boss'))
+from fxkit import Cv, noise, cl, H, save as pack
+INK, P0, P1, P2, IV, WH = '#291a1f', '#4e2f8f', '#8a48e0', '#c79bff', '#f4e6be', '#ffffff'
 E0, E1, E2, E3 = '#3a2620', '#5e3f2c', '#8c6240', '#c09a63'; V0, V1, V2, VT = '#2c3316', '#4d5a24', '#7f8f37', '#c4cf62'; R0, R1 = '#6b1424', '#f0242f'
-rg = np.random.default_rng(12)
-def noise(h, w, s): a = rg.random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h, 0:w] / s; i, j = y.astype(int), x.astype(int); u, v = y - i, x - j; return (a[i, j] * (1 - v) + a[i, j + 1] * v) * (1 - u) + (a[i + 1, j] * (1 - v) + a[i + 1, j + 1] * v) * u
-class Cv:
-    def __init__(s, w, h): s.w, s.h = w, h; s.a = np.zeros((h, w, 4), np.uint8); s.y, s.x = np.mgrid[0:h, 0:w] + .5
-    def put(s, m, c): s.a[m, :3] = H(c); s.a[m, 3] = 255
-    def ink(s, c=INK):
-        k = s.a[..., 3] > 0; p = np.pad(k, 1); e = ~k & (p[:-2, 1:-1] | p[2:, 1:-1] | p[1:-1, :-2] | p[1:-1, 2:]); s.put(e, c); return s
-    def line(s, a, b, w0, w1): d = np.subtract(b, a); u = np.clip(((s.x - a[0]) * d[0] + (s.y - a[1]) * d[1]) / (d @ d + 1e-9), 0, 1); return np.hypot(s.x - a[0] - u * d[0], s.y - a[1] - u * d[1]) <= (w0 + (w1 - w0) * u) / 2, u
-def save(n, fr): im = Image.fromarray(np.concatenate([f.a for f in fr], 1)); im.save(os.path.join(OUT, n + '.png'), optimize=True); META[n] = [fr[0].w, fr[0].h, len(fr)]
-META = {}; cl = lambda x, a=0, b=1: np.clip(x, a, b)
+rg = np.random.default_rng(12); SETS = {}
+def save(n, fr): SETS[n] = fr
 def crescent(w, h, cx, cy, rx, ry, spans, th, rot=0, twin=0, clods=0):
     """초승달 참격: 뿌리는 가늘고 가운데가 두꺼운 칼자국이 쓸고 지나감. spans = 장마다 (꼬리 각, 머리 각, 남은 정도)"""
     N = noise(h, w, 5); fr = []; c0 = [(rg.uniform(.25, .95), rg.uniform(-1, 1), rg.uniform(2, 4.5)) for _ in range(clods)]
@@ -111,15 +103,9 @@ save('roar', roar())
 def dust():
     n = 8; fr = []; B = [(rg.uniform(-1, 1), rg.uniform(.2, 1), rg.uniform(5, 10)) for _ in range(15)]
     for i in range(n):
-        t = (i + .5) / n; f = Cv(112, 72); m0 = np.zeros((72, 112), bool); L = np.zeros((72, 112))
+        t = (i + .5) / n; f = Cv(112, 72); m0 = np.zeros(f.x.shape, bool); L = np.zeros(f.x.shape)
         for bx, by, br in B: x = 56 + bx * (12 + 44 * t ** .55); y = 64 - by * 34 * t ** .6; r = br * (.55 + 1.1 * t ** .5) * (1 - cl((t - .55) / .45) * .85); d = np.hypot(f.x - x, f.y - y); m0 |= d < r; L = np.maximum(L, (d < r) * (1 - (np.hypot(f.x - x + r * .3, f.y - y + r * .4)) / (r * 1.5)))
         N = noise(72, 112, 5); m0 &= N > (t - .5) * 1.25; f.put(m0, '#a08a66'); f.put(m0 & (L > .30), '#c9b58a'); f.put(m0 & (L > .58), '#efe2ba'); fr.append(f.ink('#7a6446'))
     return fr
 save('dust', dust())
-json.dump(META, open(os.path.join(OUT, 'meta.json'), 'w'))
-if __name__ == '__main__':
-    import sys
-    if len(sys.argv) > 1:
-        ks = list(META); rows = [Image.open(os.path.join(OUT, k + '.png')) for k in ks]; W = max(r.width for r in rows); o = Image.new('RGBA', (W, sum(r.height for r in rows)), (120, 150, 112, 255)); y = 0
-        for r in rows: o.paste(r, (0, y), r); y += r.height
-        o.convert('RGB').save(sys.argv[1]); print(o.size, META)
+pack('boss_boar', SETS, dict(gore=42, rip=40, sweep=44, bite=46, shock=52, spike=70, thorn=95, roar=55, dust=60))

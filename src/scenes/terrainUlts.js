@@ -59,4 +59,30 @@ export const TERRAIN = {
     },
     cancel(k, st) { for (const q of st.t ?? []) fade(k, q.o, 260); st.wind?.stop(300); st.shade?.stop(300); },
   },
+  // 5 얼어붙은 호수: 발밑 얼음판에 금이 번지다 와장창, 얼음판이 벌떡 일어섬
+  lakebreak: {
+    home: 'stage-5',
+    warn(k, st) { const a = span(k); Object.assign(st, a); const w = Math.max(320, a.x1 - a.x0 + 220); st.o = k.sprite('crack', (a.x0 + a.x1) / 2, a.y + 40, { s: w / 520, depth: 97.5 }); st.p = k.sprite('crack', k.b.x + k.dir * 60, k.ground + 4, { s: 0.7, depth: 97.4 }); st.o?.show(0); st.shade = k.shade(0x16365f, 0.26, 700); },
+    step(k, st, left, now, warn) { const u = clamp(1 - left / Math.max(0.1, warn)); st.p?.show(Math.floor(u * 2.2 * 9)); const i = Math.floor(u * 9); st.o?.show(i); if (i > (st.i ?? 0)) { st.i = i; k.shake(90, 0.003 + i * 0.0006); } },
+    cast(k, T, st) {
+      for (const o of [st.o, st.p]) fade(k, o, 500, 700);
+      T.forEach((t, i) => { const d = i * 55; k.fx('slab', t.x, t.y + 52, { s: 1.0, oy: 0.9, delay: d, depth: t.d - 0.5, dir: i % 2 ? 1 : -1 }); k.fx('splash', t.x, t.y + 52, { s: 1.2, oy: 0.9, delay: d + 40, depth: t.d + 0.5 }); k.later(Math.max(1, d), () => k.toss(t.v, 8, 78, 0.62)); });
+      for (let i = 0; i < 4; i++) k.fx('slab', lerp(st.x0 - 70, st.x1 + 90, i / 3), st.y1 + 74, { s: 0.6, oy: 0.9, delay: 60 + i * 60, depth: 1280, dir: i % 2 ? 1 : -1 });
+      k.shake(560, 0.020); st.shade?.stop(700);
+    },
+    cancel(k, st) { fade(k, st.o, 300); fade(k, st.p, 300); st.shade?.stop(300); },
+  },
+  // 6 폭풍의 묘지: 친구들 뒤로 묘비가 솟고, 묘비마다 벼락이 내리꽂힘
+  thunder: {
+    home: 'stage-6',
+    warn(k, st) { st.t = k.party().map((v, i) => { const o = k.sprite('tomb', v.c.x + 34 * (i % 2 ? 1 : -1), v.c.y + 34, { oy: 92 / 104, s: 1.0, depth: v.c.depth - 0.6 }); o?.show(0); return { o, v, i }; }); st.shade = k.shade(0x0a0618, 0.6, 1000); st.rain = k.streaks(0xb8a8e0, 40, { ang: k.dir < 0 ? 1.9 : 1.24, len: 46, a: 0.35, v: 1100 }); },
+    step(k, st, left, now) { const lit = left < 0.9 ? 2 + (Math.floor(now / 90) % 3) : 3; for (const q of st.t) q.o?.show(now - (st.t0 ??= now) < 330 ? Math.floor((now - st.t0) / 110) : left < 0.9 ? 3 + (lit % 3) : 3); if (left < 1.4 && now > (st.next ?? 0)) { st.next = now + 420; k.tint(0xc79bff, 0.22, 120); } },
+    cast(k, T, st) {
+      k.tint(0xe8dcff, 0.5, 160);
+      T.forEach((t, i) => { const d = i * 80; k.fx('bolt', t.x, t.y + 52, { s: 1.35, oy: 250 / 260, delay: d, depth: t.d + 0.6 }); k.fx('hit', t.x, t.y + 6, { s: 1.15, delay: d + 40 }); k.fx('ring', t.x, t.y + 42, { s: 0.7, oy: 0.685, delay: d + 30, depth: t.d - 0.7 }); k.later(Math.max(1, d), () => k.toss(t.v, 6, 58, 0.52)); });
+      for (const q of st.t ?? []) { let i = 5; const ev = k.scene.time.addEvent({ delay: 95, loop: true, callback: () => { if (!q.o?.scene || ++i > 11) { ev.remove(); q.o?.destroy?.(); } else q.o.show(i); } }); }
+      k.shake(560, 0.018); k.later(260, () => k.tint(0xc79bff, 0.3, 140)); st.shade?.stop(800); st.rain?.stop(900);
+    },
+    cancel(k, st) { for (const q of st.t ?? []) fade(k, q.o, 300, 0, { y: '+=30' }); st.shade?.stop(300); st.rain?.stop(300); },
+  },
 };

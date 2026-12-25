@@ -3,6 +3,7 @@ import { RigInstance } from '../rig/RigInstance.js';
 import { RigView } from '../rig/RigView.js';
 import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
+import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
 import { raidSummonIds } from '../logic/raid.js';
@@ -29,10 +30,28 @@ export function queueMotionSheets(scene, speciesIds, withSpirits = true) {
   const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []);
   for (const id of new Set(speciesIds)) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
     if (!have.has(key)) continue;
-    if (scene.cache.json.exists('dotM-' + key)) { const d = scene.cache.json.get('dotM-' + key); if (!scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); continue; }
+    if (scene.cache.json.exists('dotM-' + key)) { loadSheet(scene, scene.cache.json.get('dotM-' + key)); continue; }
     scene.load.json('dotM-' + key, `data/dotm/${key}.dot.json`);
-    scene.load.once('filecomplete-json-dotM-' + key, (k, t, d) => { if (d?.sheet && !scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); });
+    scene.load.once('filecomplete-json-dotM-' + key, (k, t, d) => loadSheet(scene, d));
   }
+}
+/** 시트 그림 하나. 색판만 다른 난이도 옷(d.plte)은 같은 PNG를 받아 색판을 갈아 끼움 */
+function loadSheet(scene, d) {
+  if (!d?.sheet || scene.textures.exists(d.sheet)) return;
+  if (!d.plte) { scene.load.image(d.sheet, d.file); return; }
+  const bin = 'plte-' + d.sheet;
+  scene.load.once('filecomplete-binary-' + bin, (k, t, buf) => {
+    scene.cache.binary.remove(bin); const png = repaletted(buf, d.plte); if (!png || scene.textures.exists(d.sheet)) return;
+    const url = URL.createObjectURL(new Blob([png], { type: 'image/png' })); scene.load.once('filecomplete-image-' + d.sheet, () => URL.revokeObjectURL(url)); scene.load.image(d.sheet, url);
+  });
+  scene.load.binary(bin, d.file);
+}
+/** 어려운 난이도: 그 판 보스의 난이도 옷을 받고, 다 받으면 보통 옷은 내림(보스 그림이 커서 하나만 올려 둠) */
+export function queueBossSkin(scene, bossId, look) {
+  const key = `en_${bossId}_t${look}`, base = 'dot-m-en_' + bossId; if (!look || !bossId) return;
+  queueMotionSheets(scene, [key], false);
+  scene.load.once('complete', () => { const d = scene.cache.json.get('dotM-' + key); if (d && scene.textures.exists(d.sheet) && scene.textures.exists(base) && !scene.state?.enemies?.some((e) => e.id === bossId && !e.lookTier)) scene.textures.remove(base); });
+  scene.load.start();
 }
 export function dropMotionSheets(scene) {
   for (const key of scene.textures.getTextureKeys()) if (key.startsWith('dot-m-')) scene.textures.remove(key);
@@ -71,7 +90,9 @@ const json = (scene, key) => scene.cache.json.get(key);
 export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'quake', 'roar', 'scrape', 'stagger', 'channel',
   'claw', 'bite', 'gust', 'belly', 'dive', 'screech', 'eclipse', 'swarm',
   'swipe', 'grab', 'antler', 'reap', 'spikes', 'clone', 'sink', 'howl',
-  'cleave', 'thrust', 'rise', 'whirl', 'cage', 'rally', 'sever'].map((k) => 'bm_' + k);
+  'cleave', 'thrust', 'rise', 'whirl', 'cage', 'rally', 'sever',
+  'smash', 'iceclaw', 'lance', 'spin', 'breath', 'raise', 'plant',
+  'flog', 'feather', 'hook', 'squall', 'toll', 'call'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
   'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];
@@ -206,8 +227,6 @@ export function stageEnemyIds(stage, data) {
   for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
   // 새 보스는 아직 전용 그림이 없어 기존 그림(skin)에 색만 입힘 → 그 그림 시트도 불러옴
   for (const id of [...ids]) { const sk = data?.enemyById?.[id]?.skin; if (sk) ids.add(sk); }
-  // 보스 단계 그림(하드·하드코어)도 같이(시트 둘뿐)
-  if (stage?.boss) { ids.add(stage.boss + '_t1'); ids.add(stage.boss + '_t2'); }
   return [...ids].map((id) => 'en_' + id);
 }
 

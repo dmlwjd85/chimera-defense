@@ -31,11 +31,12 @@ export function skipCombatLesson(scene) {
 
 function availableTarget(scene, id) {
   const { state: s, D, tut: t } = scene;
+  // 입장 연출도 전투 시계에 맞춰 끝난다. 그동안 성공한 입력은 그대로 인정한다.
+  if (scene.opening || s.charging) return;
   if (id === 'spell') {
     if (scene.time.now < t.spellAt) return;
     return scene.spellBtns?.find(b => (!t.wait || b.id === t.lessonTarget) && b.btn.zone.visible && !spellBlockG(s, D, b.id));
   }
-  if (s.charging) return;
   if (id === 'cmd') {
     if (s.encTime <= 1.2) return;
     for (const e of s.enemies) {

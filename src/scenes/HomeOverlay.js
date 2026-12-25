@@ -4,7 +4,7 @@
 //   앱이 가려졌다 돌아오면 저절로 멈춘 채로 기다림. 멈춘 동안에는 아무것도 누를 수 없어 난이도에 영향 없음.
 import { showSystemGuide } from './systemGuideUi.js';
 import Phaser from 'phaser';
-import { button, style, hideTip } from './ui.js';
+import { button, panel, style, hideTip } from './ui.js';
 import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos, fsOverlayPos } from '../logic/homeBtn.js';
 import { fullscreenState, canToggle, everywhere } from '../logic/fullscreen.js';
 import { fullscreenButton, fullscreenHelp } from './fullscreenBtn.js';
@@ -57,7 +57,7 @@ export default class HomeOverlay extends Phaser.Scene {
     if (this.pauseUi) return;
     const objs = [];
     objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.62).setInteractive().setDepth(20));
-    const p = this.add.graphics().setDepth(21); p.fillStyle(0x1c2a3a, 1).fillRoundedRect(430, 160, 420, 410, 16).lineStyle(3, 0xd4b06a, 1).strokeRoundedRect(430, 160, 420, 410, 16); objs.push(p);
+    const p = panel(this, 430, 160, 420, 410, { depth: 21, alpha: 1 }); objs.push(p);
     objs.push(this.add.text(640, 206, '⏸ 잠시 멈춤', style(28, '#ffe6b0')).setOrigin(0.5).setDepth(22));
     objs.push(this.add.text(640, 242, auto ? '자리를 비운 동안 멈춰 뒀어요' : '전투가 그대로 멈춰 있어요', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
     const go = button(this, 640, 300, 300, 58, '▶ 계속하기', () => this.resumeGame(), { depth: 23, size: 22, fill: 0x2a5a2a, stroke: 0xb8f0a0 });
@@ -150,7 +150,7 @@ export default class HomeOverlay extends Phaser.Scene {
     // 연전 중: 한 번 물어봄
     const objs = [];
     objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.7).setInteractive().setDepth(20));
-    const p = this.add.graphics().setDepth(21); p.fillStyle(0x1c2a3a, 1).fillRoundedRect(390, 250, 500, 210, 16).lineStyle(3, 0xd4b06a, 1).strokeRoundedRect(390, 250, 500, 210, 16); objs.push(p);
+    const p = panel(this, 390, 250, 500, 210, { depth: 21, alpha: 1 }); objs.push(p);
     objs.push(this.add.text(640, 300, '🏠 처음 화면으로 갈까요?', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(22));
     objs.push(this.add.text(640, 342, g.state.duel ? '이번 대결은 진 것으로 쳐요.' : '이번 판은 여기서 끝나요. 찾은 동물·도감은 남아요.', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
     const yes = button(this, 540, 410, 170, 48, '🏠 나가기', () => { this.closeAsk(); if (this.scene.isPaused('Gauntlet')) this.scene.resume('Gauntlet'); this.leave(g); }, { depth: 23, size: 18, fill: 0x8a3a14 });

@@ -2,6 +2,8 @@
 // 화면 파일이 어떤 크기·색을 적어도 여기서 글자 단계표(14px 이상)·토큰 글자 색·테두리 두께로 맞춰진다.
 // 예외가 꼭 필요하면 스타일에 { raw: true } (그림 같은 장식 글자만. UI 글자에는 쓰지 않는다)
 import { FONT_BODY, FONT_TITLE, snapSize, textColor, strokeColor, strokeWidth } from './tokens.js';
+import { installDotText } from './dotText.js';
+import { installPixelShapes } from './pixelShapes.js';
 
 const OLD_FAMILY = /noto sans kr|malgun|sans-serif|courier|arial|helvetica|^\s*$/i;
 const pxOf = (v) => (typeof v === 'number' ? v : parseFloat(String(v ?? '')));
@@ -31,6 +33,8 @@ export function installTextTheme(Phaser) {
   const TS = Phaser.GameObjects.TextStyle.prototype;
   if (TS.__themed) return;
   TS.__themed = true;
+  installDotText(Phaser);   // 글자 속 이모지 → 도트 아이콘
+  installPixelShapes(Phaser);   // 둥근 네모 → 도트 네모
   const setStyle = TS.setStyle;
   TS.setStyle = function (style, updateText, setDefaults) { return setStyle.call(this, themeStyle(style, !!setDefaults), updateText, setDefaults); };
   const setFontSize = TS.setFontSize;

@@ -3,7 +3,7 @@ import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { speciesImage, button, title, style, panel } from './ui.js';
+import { speciesImage, button, title, style, panel, cardImage } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { rosterProgress, gateText, rosterPool, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { deckOf, soulGaps, soulSig } from '../logic/soul.js';
@@ -52,7 +52,7 @@ export default class DeckScene extends Phaser.Scene {
 
     // ---- left: the selected animal ----
     const g = add(this.add.graphics());
-    g.fillStyle(PAL.shade, 0.92).fillRoundedRect(30, 76, 430, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(30, 76, 430, 572, 16);
+    add(panel(this, 30, 76, 430, 572)); g.setDepth(0.5);
     const u = D.unitById[this.sel], sig = soulSig(D, u.id), isSoul = S.soulPet === u.id, open = unlocked.includes(u.id);
     const lv = S.favor?.[u.id] ?? 0;
     { const im0 = speciesImage(this, u.id, 'adult', 110, 150, 120); if (im0) { const im = add(im0); if (!open) im.setTint(PAL.shade).setAlpha(0.5); } }
@@ -99,7 +99,7 @@ export default class DeckScene extends Phaser.Scene {
     this.btns.push(fb, sb);
 
     // ---- right: roster grid ----
-    g.fillStyle(PAL.shade, 0.92).fillRoundedRect(476, 76, 774, 572, 16).lineStyle(BORDER.outline, PAL.rim, 0.8).strokeRoundedRect(476, 76, 774, 572, 16);
+    add(panel(this, 476, 76, 774, 572));
     const plusN = S.soulPet ? leaderSkill(D, S.soulPet, S.favor?.[S.soulPet] ?? 0)?.eco?.fieldPlus ?? 0 : 0;   // 호랑이 리더: 처음부터 한 마리 더
     add(this.add.text(496, 88, `덱 ${deck.length}/${sc.deckSize}${(this.D?.config?.gauntlet?.startUnits ?? 6) < sc.deckSize ? `  (처음엔 앞 ${this.D.config.gauntlet.startUnits + plusN}마리만 출전${plusN ? ' 👑+' + plusN : ''}, 나머지는 보상으로 합류)` : ''}${S.legend ? `   ⭐ 데려가는 친구: ${S.legend.name} (한 칸, 어른으로 출전)` : ''}`, style(14, '#ffe2b8')));
     if (S.legend) this.btns.push(button(this, 1180, 96, 110, 26, '⭐ 두고 가기', () => { S.legend = null; this.save(); this.paint(); }, { size: 12, fill: 0x4a3d14 }));
@@ -108,8 +108,7 @@ export default class DeckScene extends Phaser.Scene {
     order.forEach((id, i) => {
       const a = D.unitById[id]; if (!a) return;
       const cx = 496 + (i % GN) * GP, cy = 116 + Math.floor(i / GN) * 138, has = unlocked.includes(id), inDeck = deck.includes(id), soul = S.soulPet === id;
-      g.fillStyle(inDeck ? 0x1d3346 : PAL.s0, 1).fillRoundedRect(cx, cy, GW, 128, 10);
-      g.lineStyle(this.sel === id ? 4 : 2, soul ? PAL.gold : this.sel === id ? 0xffffff : inDeck ? PAL.info : 0x3b4b5e, 1).strokeRoundedRect(cx, cy, GW, 128, 10);
+      add(cardImage(this, cx, cy, GW, 128, { sel: this.sel === id, sunk: !inDeck, on: inDeck || this.sel === id, ...(this.sel === id ? {} : soul ? { rim: PAL.gold } : inDeck ? { rim: PAL.info } : {}) }));
       { const im0 = speciesImage(this, id, 'adult', cx + GW / 2, cy + 46, 72); if (im0) { const im = add(im0); if (!has) im.setTint(PAL.shade).setAlpha(0.45); else if (!inDeck) im.setAlpha(0.55); } }
       add(this.add.text(cx + GW / 2, cy + 92, has ? `${soul ? '👑 ' : ''}${a.name}` : '🔒 '+(progress.slots?'해금 게이지':gateText(progress.next)), style(14, soul ? '#ffd84d' : has ? '#ffffff' : '#8899aa')).setOrigin(0.5));
       add(this.add.text(cx + GW / 2, cy + 112, has ? `${ROLE[a.role].split(' ')[0]}${E[a.element]?.icon ?? ''} ${leaderDef(D, id)?.name ?? soulSig(D, id).name}` : '', style(11, '#aabbcc')).setOrigin(0.5));

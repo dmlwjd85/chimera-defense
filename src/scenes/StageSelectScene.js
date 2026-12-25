@@ -5,7 +5,7 @@ import { helpButton, showSystemGuide } from './systemGuideUi.js';
 import { resourceZone } from './resourceUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
+import { cardImage, button, title, style, panel, showTip, hideTip , speciesImage } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { stageUnlocked, starsOf, totalStars, nextUnlock, gateText, unlockedAnimals, unlockGauge, writeSave } from '../logic/meta.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
@@ -54,8 +54,8 @@ export default class StageSelectScene extends Phaser.Scene {
     const { pending, progress } = unlockGauge(save,data);
     track.forEach((u, i) => {
       const x = 420 + i * 62, got = unlockedAnimals(save, data).includes(u.id), unit = data.unitById[u.id];
-      this.add.circle(x, 40, 23, got ? 0x24384a : PAL.s0).setStrokeStyle(BORDER.outline, got ? PAL.gold : nx?.id === u.id ? PAL.success : 0x3b4b5e);
-      const im0 = speciesImage(this, u.id, 'young', x, 40, 40); if (im0) { if (!got) im0.setTint(PAL.shade).setAlpha(0.55); }
+      cardImage(this, x - 25, 15, 50, 50, { sunk: !got, sel: got, on: got || nx?.id === u.id, ...(nx?.id === u.id && !got ? { rim: PAL.success } : {}) });
+      const im0 = speciesImage(this, u.id, 'young', x, 40, 40); if (im0) { if (!got) im0.setTintFill(PAL.s3).setAlpha(0.9); }
       if (!im0) this.add.text(x, 40, got ? unit.name[0] : '?', style(18)).setOrigin(0.5);
       this.add.text(x, 73, got ? '합류' : '🔒', style(11, got ? '#58d68d' : nx?.id === u.id ? '#9cff6b' : '#8899aa')).setOrigin(0.5);
       const z = this.add.zone(x, 44, 56, 66).setInteractive({useHandCursor:true});
@@ -106,14 +106,14 @@ export default class StageSelectScene extends Phaser.Scene {
     this.detail = this.add.container(0, 0).setDepth(2);
     this.pickOnPage();
 
-    button(this, 120, 672, 160, phoneLayout() ? 64 : 46, '← 처음', () => this.scene.start('Title'));
+    button(this, 118, 672, 156, phoneLayout() ? 64 : 48, '← 처음', () => this.scene.start('Title'));
     { const attn = dailyChallengeAttention(save, data, Date.now(), this.clearedCount());
-      button(this, 880, 672, 170, phoneLayout() ? 64 : 46, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
+      button(this, 896, 672, 208, phoneLayout() ? 64 : 48, attn ? '🏆 도전 ❗' : '🏆 도전', () => this.showChallenges(), { size: 16, variant: 'secondary', tip: '무제한 도전 · 일일 도전 · 덱 대결' }); }
     button(this, 201, 74, 140, 28, save.guideOff ? '💡 자동 팁 꺼짐' : '💡 자동 팁 켜짐', () => { save.guideOff = !save.guideOff; writeSave(this.registry.get('storage'), save); this.scene.restart({ page: this.page }); }, { size: 12, fill: save.guideOff ? PAL.s1 : 0x3a5a2a, tip: '전투·보상 때 추천 행동 안내' });
     const sp = data.unitById[save.soulPet];
-    button(this, 340, 672, 210, phoneLayout() ? 64 : 46, '◆ 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
-    button(this, 600, 672, 300, phoneLayout() ? 64 : 46, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
-    { const tv = talentsView(save, data); button(this, 1120, 672, 250, phoneLayout() ? 64 : 46, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
+    button(this, 312, 672, 208, phoneLayout() ? 64 : 48, '🛒 통합 상점', () => this.scene.start('SoulStore', { back: 'StageSelect' }), { size: 18, variant: 'secondary' });
+    button(this, 604, 672, 352, phoneLayout() ? 64 : 48, sp ? `🐾 덱 · 👑${sp.name}` : '🐾 덱', () => this.scene.start('Deck', { stageId: this.picked ?? null }), { variant: 'secondary', size: 16, tip: '주인공 한 마리와 약점을 메울 동료 고르기' });
+    { const tv = talentsView(save, data); button(this, 1125, 672, 226, phoneLayout() ? 64 : 48, tv === VIEW.DONE ? doneLabel('✨ 강화') : `✨ 강화 💎${save.shards ?? 0}`, () => this.scene.start('Talent', { back: 'StageSelect' }), { ...(tv === VIEW.DONE ? DONE_BTN : { fill: 0x3a2466, stroke: PAL.magic }), size: 17, tip: '유물 조각으로 특성 찍기' }); }
     if (d?.challenges) this.showChallenges();
   }
 
@@ -152,10 +152,10 @@ export default class StageSelectScene extends Phaser.Scene {
         }
       } else {
         this.add.text(x + 124, y + 10, name, style(15, open ? '#ffe2b8' : '#8a8f96', { wordWrap: { width: W - 132 } }));
-        this.add.text(x + 124, y + 48, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
+        this.add.text(x + 124, y + 36, `${clim?.icon ?? ''} ${clim?.name ?? ''}`, style(13, open ? '#cfe8ff' : '#667788'));
         if (c.st) {
           const rec = save.stages[c.st.id], n = starsOf(rec);
-          this.add.text(x + 124, y + 66, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
+          this.add.text(x + 124, y + 58, stars(n), style(20, n ? '#ffd84d' : '#55606c', { stroke: '#000', strokeThickness: 3 }));
           this.add.text(x + 12, y + 86, open ? `보스 ${data.enemyById[c.st.boss]?.name ?? '-'}` : '앞 스테이지를 깨면 열림', style(12, open ? '#ffb4a8' : '#667788'));
         } else {
           this.add.text(x + 124, y + 68, `보스 ${c.road.boss}`, style(12, '#8a6f6f'));

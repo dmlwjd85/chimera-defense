@@ -1,7 +1,7 @@
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
-import { button, tab, title, style, panel } from './ui.js';
+import { cardImage, button, tab, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { achList, checkAchievements, journeyGoal, goalGuide } from '../logic/achievements.js';
 import { writeSave } from '../logic/meta.js';
@@ -50,9 +50,8 @@ export default class AchieveScene extends Phaser.Scene {
       .map((a, i) => ({ a, i })).sort((x, y) => (x.a.done - y.a.done) || (x.a.done ? x.i - y.i : (y.a.value / y.a.target - x.a.value / x.a.target) || x.i - y.i)).map((x) => x.a);
     list.forEach((a, i) => {
       const x = 60 + (i % 2) * 590, y = 234 + Math.floor(i / 2) * 101;
+      cardImage(this, x, y, 570, 91, { sel: !!a.done, ...(!a.done && a.id === goal?.id ? { rim: 0x64dbc1 } : {}) });
       const g = this.add.graphics();
-      g.fillStyle(a.done ? 0x3b3420 : 0x1e2530, 0.95).fillRoundedRect(x, y, 570, 91, 10);
-      g.lineStyle(2, a.done ? 0xd4b06a : a.id === goal?.id ? 0x64dbc1 : 0x3a4656, 1).strokeRoundedRect(x, y, 570, 91, 10);
       this.add.text(x + 34, y + 41, a.icon ?? '🏆', style(30)).setOrigin(0.5).setAlpha(a.done ? 1 : 0.55);
       this.add.text(x + 66, y + 10, (a.id === goal?.id ? '◆ ' : '') + a.name, style(20, a.done ? '#ffd84d' : '#ffffff', { stroke: '#000', strokeThickness: 3 }));
       this.add.text(x + 66, y + 41, a.desc, style(16, a.done ? '#e8d9b0' : '#aab6c4', { wordWrap: { width: 363 } }));

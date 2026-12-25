@@ -4,7 +4,7 @@ import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
-import { button, title, style, panel, speciesImage, unitToken } from './ui.js';
+import { button, title, style, panel, cardImage, speciesImage, unitToken } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
 import { myDuelDeck, myDuelBench, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
@@ -50,7 +50,7 @@ export default class DuelScene extends Phaser.Scene {
     const close = () => { objs.forEach((o) => o.destroy()); };
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(60).setInteractive()).on('pointerup', close);
     const cols = 6, rows = Math.ceil(comps.length / cols), h = Math.min(560, 120 + rows * 116);
-    add(this.add.rectangle(640, 360, 1060, h, 0x1a1530, 0.98).setStrokeStyle(3, PAL.gold).setDepth(61).setInteractive());
+    add(panel(this, 110, 360 - h / 2, 1060, h, { depth: 61, alpha: 1 })); add(this.add.zone(640, 360, 1060, h).setDepth(61).setInteractive());
     const top = 360 - h / 2;
     add(this.add.text(640, top + 26, '📖 도감에서 데려갈 한 마리', style(22, '#ffe6b0')).setOrigin(0.5).setDepth(62));
     comps.slice(0, cols * 4).forEach((c, i) => {
@@ -73,7 +73,7 @@ export default class DuelScene extends Phaser.Scene {
     const objs = [], add = (o) => { objs.push(o); return o; }, close = () => objs.forEach((o) => o.destroy());
     const cols = 5, rows = Math.ceil(list.length / cols), h = 150 + rows * 128;
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(60).setInteractive()).on('pointerup', close);
-    add(this.add.rectangle(640, 360, 900, h, 0x1a1530, 0.98).setStrokeStyle(3, PAL.gold).setDepth(61).setInteractive());
+    add(panel(this, 190, 360 - h / 2, 900, h, { depth: 61, alpha: 1 })); add(this.add.zone(640, 360, 900, h).setDepth(61).setInteractive());
     const top = 360 - h / 2;
     add(this.add.text(640, top + 32, '🔁 라운드를 지면 바꿔 넣을 후보', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(62));
     list.forEach((id, i) => {
@@ -97,7 +97,7 @@ export default class DuelScene extends Phaser.Scene {
     const add = (o) => { this.layer.push(o); return o; };
     const { D, S } = this;
     // ---- 왼쪽: 내 대표 덱 ----
-    add(panel(this, 40, 100, 590, 552));
+    add(panel(this, 40, 100, 590, 552, { vine: 'leaf' }));
     add(this.add.text(64, 116, '🐾 내 대표 덱 · 모두 기본 성체', style(20, '#ffe6b0')));
     const deck = myDuelDeck(S, D);
     deck.forEach((u, i) => {
@@ -107,7 +107,7 @@ export default class DuelScene extends Phaser.Scene {
     });
     // ---- 후보 둘(2026-12-25): 라운드를 지면 한 마리와 바꿈 ----
     const bench = myDuelBench(S, D);
-    add(this.add.rectangle(544, 242, 132, 222, 0x24303f, 0.9).setStrokeStyle(BORDER.outline, 0x58b0ff));
+    add(cardImage(this, 478, 131, 132, 222, { rim: 0x58b0ff }));
     add(this.add.text(544, 142, '🔁 후보', style(16, '#8fd3ff')).setOrigin(0.5));
     for (let i = 0; i < BENCH_MAX; i++) {
       const id = bench[i], y = 192 + i * 98;
@@ -117,7 +117,7 @@ export default class DuelScene extends Phaser.Scene {
     }
     // ---- 동행 칸(2026-11-29): 해금한 신화급·키메라 한 마리. 덱 6마리와 따로 한 칸 ----
     const comps = myCompanions(S, D), comp = duelCompanion(S, D);
-    add(this.add.rectangle(335, 410, 550, 92, 0x2a2140, 0.85).setStrokeStyle(BORDER.outline, comp ? PAL.gold : 0x6a5a8a));
+    add(cardImage(this, 60, 364, 550, 92, comp ? { rim: PAL.gold } : {}));
     add(this.add.text(72, 370, '🤝 데려가기 한 마리 (도감에서 고르기)', style(15, '#ffd84d')));
     if (comp) {
       const inst = companionInst(D, comp);
@@ -133,7 +133,7 @@ export default class DuelScene extends Phaser.Scene {
     add(this.add.text(335, 566, code, style(30, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
     add(button(this, 335, 622, 200, 38, '📋 코드 복사', async () => { try { await navigator.clipboard.writeText(code); this.toast('복사했어요! 친구에게 알려 주세요'); } catch { this.toast('복사가 안 되면 칠판에 적어 주세요'); } sfx('click'); }, { size: 15, fill: 0x2e5a3a }));
     // ---- 오른쪽: 친구 덱과 싸우기 ----
-    add(panel(this, 650, 100, 590, 552));
+    add(panel(this, 650, 100, 590, 552, { vine: 'leaf' }));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
     if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
     add(button(this, 945, 196, 300, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));

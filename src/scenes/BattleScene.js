@@ -23,6 +23,7 @@ import { button, panel, style, unitToken, silhouette, hex, COLORS, chip, showTip
 import { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, xToTile, benchSlotX, benchSlotPos, LANE_Y, LANE_SCALE, laneAt, DOCK_Y, SIDE_L, SIDE_R, SIDE_TOP } from './layout.js';
 import { drawSidebars, Roster, Altar } from './sidebars.js';
 import { gatePos, gateDepth } from '../logic/muster.js';
+import { pickGait, gaitPlan, noteTravel, lockClip, clearGait, bodyPxOf } from '../logic/gait.js';
 export { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, xToTile, benchSlotX };
 export const ZONE_COLORS = { village: 0x9c8a6b, field: 0x7fb069, forest: 0x3d6b45, plains: 0xc2b280, mountain: 0x8d8d8d, wetland: 0x4f7c6b };
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
@@ -1125,7 +1126,10 @@ export default class BattleScene extends Phaser.Scene {
     if (this.state.result === 'clear') { if (m !== 'victory') r.inst.play('victory', { loop: true }); }
     else if (u.down) { if (m !== 'down') r.inst.play('down'); }
     else if (v.wasDown) { r.inst.play('respawn'); this.fx.respawn(v.container.x, v.container.y); sfx('respawn'); }
-    else if (onField && (u.moving || v.walking)) { if (m !== mv) r.inst.play(mv, { loop: true }); r.inst.moveVelocity = (u.moving ? Math.sign(u.targetPos - u.pos) : v.walkDir) * 180; }
+    else if (onField && (u.moving || v.walking)) {
+      if (v.gait) lockClip(r.inst, v.gait, v.gaitDist || 0, v.gaitStride, v.gaitCycle);
+      else { if (m !== mv) r.inst.play(mv, { loop: true }); r.inst.moveVelocity = (u.moving ? Math.sign(u.targetPos - u.pos) : v.walkDir) * 180; }
+    }
     else if (!busy && onField && this.airborne(u)) { if (m !== mv) r.inst.play(mv, { loop: true }); }
     else if (!busy && m !== 'idle') r.inst.play('idle', { loop: true });
     if (!u.moving && !v.walking) r.inst.moveVelocity = 0;
@@ -1167,11 +1171,19 @@ export default class BattleScene extends Phaser.Scene {
           // 막 출전한 동물은 성문 앞에서 걸어 들어감(준비 시간), 웨이브가 끝나면 성문까지 걸어서 돌아감
           if (v.curX == null) { v.curX = u.inGate && s.phase === 'prep' ? x + 150 : x; v.curY = y; }
           const k = 1 - Math.exp(-5 * (this.realDt || 0.016) * (this.paused ? 0 : this.speed));
-          const dx = x - v.curX, cap = (u.inGate ? 240 : 600) * (this.realDt || 0.016) * (this.paused ? 0 : this.speed);
+          const dx = x - v.curX, dt0 = (this.realDt || 0.016) * (this.paused ? 0 : this.speed);
+          const dist = Math.hypot(dx, y - v.curY);
+          const gait = v.rig ? pickGait(v.rig.inst.anims, { dist, speed: u.inGate ? 160 : 220, run: !u.inGate && dist > 90 }) : null;
+          const plan = gait ? gaitPlan(gait, v.rig.inst.anims[gait], bodyPxOf({ rig: v.rig, c: v.container }), u.inGate ? 150 : 210) : null;
+          const cap = (plan ? plan.speed : (u.inGate ? 240 : 600)) * dt0;
+          const ox = v.curX, oy = v.curY;
           v.curX = Math.abs(dx) > cap ? v.curX + Math.sign(dx) * cap : v.curX + dx * k;
-          v.curY += (y - v.curY) * k;
+          const dy = y - v.curY;
+          v.curY += plan ? Math.sign(dy) * Math.min(Math.abs(dy), cap) : dy * k;
           v.walking = Math.abs(x - v.curX) > 6 || Math.abs(y - v.curY) > 5;
           v.walkDir = Math.sign(dx);
+          if (v.walking && plan) noteTravel(v, Math.hypot(v.curX - ox, v.curY - oy), plan);
+          else if (!v.walking) clearGait(v);
           let lx = 0;
           if (v.lungeT != null) { v.lungeT += this.realDt || 0.016; const k = v.lungeT / 0.3; lx = k < 0.35 ? -10 * (k / 0.35) * v.lungeDir : k < 1 ? (-10 + 40 * Math.sin(((k - 0.35) / 0.65) * Math.PI)) * v.lungeDir * (k < 0.55 ? 1 : 1) : 0; if (k >= 1) v.lungeT = null; }
           if (v.shakeT > 0) { v.shakeT -= this.realDt || 0.016; lx += Math.sin(this.time.now / 18) * 4 * Math.max(0, v.shakeT / 0.18); }
@@ -1303,7 +1315,19 @@ export default class BattleScene extends Phaser.Scene {
         const r = v.rig.inst, m = r.motion;
         const still = e.blockedBy !== null || e.holdLeft > 0 || e.stunLeft > 0;
         if (this.enemyHits?.has(e.eid)) r.play('attack');
-        else if (!(m === 'attack' && !r.finished) && !(m === 'hit' && !r.finished)) { if (still && m !== 'idle') r.play('idle', { loop: true }); else if (!still && m !== 'move') r.play('move', { loop: true }); }
+        else if (!(m === 'attack' && !r.finished) && !(m === 'hit' && !r.finished)) {
+          if (still && m !== 'idle') { clearGait(v); r.play('idle', { loop: true }); }
+          else if (!still) {
+            const gait = pickGait(r.anims, { run: true, dist: 180, speed: 200 });
+            const moved = Math.hypot(xk - (v.gaitX ?? xk), y - (v.gaitY ?? y));
+            v.gaitX = xk; v.gaitY = y;
+            if (gait && moved > 0.2) {
+              const plan = gaitPlan(gait, r.anims[gait], bodyPxOf({ rig: v.rig, c: v.holder }), Math.max(80, moved / Math.max(0.001, this.frameDt || 0.016)));
+              noteTravel(v, moved, plan);
+              lockClip(r, gait, v.gaitDist || 0, v.gaitStride, v.gaitCycle);
+            } else if (m !== 'move') r.play('move', { loop: true });
+          }
+        }
         if (hp < v.lastHp - 0.01) { if (!v.rig.dot || this.time.now - (v.flashAt ?? -9999) > 240) { r.hitFlash(v.rig.dot ? 0.06 : 0.14); v.flashAt = this.time.now; } if (!(m === 'attack' && !r.finished)) r.play('hit'); }
         v.lastHp = hp;
         r.setFacing(enemyFaceRig(v.rig, v.rig.faceId ?? e.skin ?? e.id, e.confuseLeft > 0));   // 도트 적은 그림 방향표대로(모두 왼쪽)

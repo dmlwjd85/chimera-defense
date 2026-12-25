@@ -29,6 +29,7 @@ import { needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { draftCards, deckBook, forgeBook, draftRole } from './DeckPreview.js';
 import { arrivalStage, campaign, featured, relicLink, teamLinks, bossPlan } from '../logic/deckChoices.js';
 import { drivePlan, drivePose, recoil, footwork, pursuit, followDash, dashBounce, arrivalMs, walkTo } from './frontline.js';
+import { pickGait, gaitPlan, advanceGait, noteTravel, lockClip, clearGait, plantTick, reducedMotion, bodyPxOf } from '../logic/gait.js';
 import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
@@ -1485,6 +1486,10 @@ export default class GauntletScene extends Phaser.Scene {
     v.c.x=v.walkDir>0 ? Math.max(v.c.x,x) : Math.min(v.c.x,x);
     v.c.y=S.y+(ty-S.y)*e;
     v.walking=alpha>0 && e<.999;
+    const moved = Math.hypot(v.c.x - (v.gaitX ?? v.c.x), v.c.y - (v.gaitY ?? v.c.y));
+    v.gaitX = v.c.x; v.gaitY = v.c.y;
+    if (v.walking) this.markGait(v, moved, Math.hypot(tx - S.x, ty - S.y), true);
+    else clearGait(v);
     return true;
   }
 
@@ -1649,13 +1654,45 @@ export default class GauntletScene extends Phaser.Scene {
     for (const q of items) (q.side === 'u' ? scrum.u : scrum.e).set(q.id, { x: lineX(q.x, (this.lineShift ?? 0) * (q.rear ? .35 : 1)), y: q.y, s: scaleAtY(q.y) * crowdScale });
   }
 
-  /** 설 자리(hx, hy)로 옮김: 순간이동 없이 달려서(초당 RUN_MAX px까지). 반환 = 이번 프레임에 옮긴 거리 */
+  /** 설 자리(hx, hy)로 옮김: 걷기·뛰기 그림의 보폭만큼만 자리를 옮김. 반환 = 이번 프레임에 옮긴 거리 */
   runBase(v, hx, hy, rate) {
     const dt = this.realDt || 0.016;
     if (v.bx == null) { v.bx = v.c.x; v.by = v.c.y; }
     if (this.state.phase === 'fight' && v.teamRun) rate = 10;
     const cap = RUN_MAX * Math.min(1.22, Math.sqrt(this.speed || 1));
-    return walkTo(v, hx, hy, Math.min(.05, dt), rate, cap);
+    const dist = Math.hypot(hx - v.bx, hy - v.by);
+    const fight = this.state.phase === 'fight';
+    const want = Math.min(cap, Math.max(HOME_WALK, dist * Math.max(2.2, rate)));
+    const run = fight && (rate >= 8 || dist >= 148 || !!this.state.charging || !!v.teamRun);
+    const plan = this.planGait(v, dist, want, run);
+    if (!plan) return walkTo(v, hx, hy, Math.min(.05, dt), rate, cap);
+    const fromX = v.bx;
+    const moved = advanceGait(v, hx, hy, Math.min(.05, dt), plan.speed);
+    if (moved > 0.35) v.walkDir = v.bx < fromX ? -1 : 1;
+    noteTravel(v, moved, plan);
+    return moved;
+  }
+
+  planGait(v, dist, wantSpeed, run) {
+    const anims = v.rig?.inst?.anims;
+    const gait = pickGait(anims, { dist, speed: wantSpeed, run });
+    if (!gait) return null;
+    return gaitPlan(gait, anims[gait], bodyPxOf(v), wantSpeed);
+  }
+
+  markGait(v, moved, dist, run) {
+    const plan = this.planGait(v, dist, Math.max(HOME_WALK, (moved / Math.max(0.001, this.realDt || 0.016))), run);
+    if (plan) noteTravel(v, moved, plan);
+  }
+
+  applyGait(v, busy) {
+    const r = v.rig?.inst;
+    if (!r) return false;
+    const going = !busy && v.gait && (v.walking || v.dash || v.sortie || v.homeWalk || v.dive);
+    if (!going) { clearGait(v); return false; }
+    lockClip(r, v.gait, v.gaitDist || 0, v.gaitStride, v.gaitCycle);
+    if (plantTick(v) && !reducedMotion()) this.fx?.burst?.('puff', v.c.x + (v.walkDir || 1) * -6, v.c.y + 30, 1, 0xcbb994);
+    return true;
   }
 
   /** 상대 탱커(가로막는 줄) 그림들 */
@@ -1754,6 +1791,10 @@ export default class GauntletScene extends Phaser.Scene {
         const hop=dashBounce(v.dash,k);
         v.arcHeight = off.lift + hop;
         oy-=hop;
+        { const moved = v.dashX == null ? 0 : Math.hypot(off.ox - v.dashX, off.oy - v.dashY);
+          v.dashX = off.ox; v.dashY = off.oy;
+          if (moved > 0.35) this.markGait(v, moved, Math.hypot(v.dash.dx, v.dash.dy), true);
+        }
         if(k>=v.dash.arrive&&!v.dash.landed){
           v.dash.landed=true;
           v.landing=.15;
@@ -1769,7 +1810,7 @@ export default class GauntletScene extends Phaser.Scene {
           v.dashBack = off.back;
         }
       }
-    } else v.dashBack = false;
+    } else { v.dashBack = false; v.dashX = v.dashY = null; }
     if(v.landing>0) {
       v.landing=Math.max(0,v.landing-dt);
       oy+=6*Math.sin(Math.PI*v.landing/.15);
@@ -1925,8 +1966,15 @@ export default class GauntletScene extends Phaser.Scene {
       else if (!v.dragging && v.homeWalk && !fight && !at.bench) {
         // 교전이 끝나면 제자리로 천천히 걸어서 돌아감(2026-11-27) — 미끄러지듯 휙 돌아가지 않게
         const dx = home.x - v.c.x, dy = home.y - v.c.y, d = Math.hypot(dx, dy), st = HOME_WALK * (this.realDt || 0.016);
-        if (d <= st + 1) { v.c.x = home.x; v.c.y = home.y; v.homeWalk = false; v.walking = false; }
-        else { v.c.x += (dx / d) * st; v.c.y += (dy / d) * st; v.walking = true; v.walkDir = dx < 0 ? -1 : 1; }
+        if (d <= st + 1) { v.c.x = home.x; v.c.y = home.y; v.homeWalk = false; v.walking = false; clearGait(v); }
+        else {
+          v.bx = v.c.x; v.by = v.c.y;
+          const plan = this.planGait(v, d, HOME_WALK, false);
+          const step = plan ? advanceGait(v, home.x, home.y, this.realDt || 0.016, plan.speed) : Math.min(d, st);
+          if (!plan) { v.c.x += (dx / d) * step; v.c.y += (dy / d) * step; }
+          else { v.c.x = v.bx; v.c.y = v.by; noteTravel(v, step, plan); }
+          v.walking = true; v.walkDir = dx < 0 ? -1 : 1;
+        }
         v.c.setScale(at.s * v.z).setDepth(100 + v.c.y);
         this.applyLabel(v, this.labelOpen('u' + u.uid));
       }
@@ -1941,13 +1989,16 @@ export default class GauntletScene extends Phaser.Scene {
           v.c.setPosition(pos.x,pos.y);
           v.walking=ex.t<ex.dur;
           v.walkDir=X<ex.x?-1:1;
-          if (!v.walking) v.exchange=null;
+          { const moved = Math.hypot(pos.x - (ex.px ?? ex.x), pos.y - (ex.py ?? ex.y)); ex.px = pos.x; ex.py = pos.y;
+            if (v.walking) this.markGait(v, moved, Math.hypot(X - ex.x, Y - ex.y), false); }
+          if (!v.walking) { v.exchange=null; clearGait(v); }
         } else if (!(fight && this.stepSortie(v, tx, ty))) {
           // 순간이동 없음(2026-12-12): 설 자리는 달려서 옮기고(v.bx·v.by), 내딛기·밀림 같은 몸짓만 그 위에 더함
           const mvd = this.runBase(v, home.x, home.y, s.charging ? 4 : cl ? 10 : 4.5);
           v.c.x = Math.max(70, Math.min(1210, v.bx + v.ox));
           v.c.y = at.bench && !fight ? v.by : Math.max(190, Math.min(fight ? LANE_B.max + (v.dash ? 56 : 0) : 570, v.by + v.oy));
           v.walking = !(v.drive || v.lunge || v.kick || v.cu || v.dash || v.hop) && mvd > WALK_PX * (this.realDt || 0.016);   // 자리 고르기로 살짝 미끄러지는 건 걷기 아님
+          if (!v.walking && !v.dash) clearGait(v);
           v._gen = true;
         }
         const peek = this.labelOpen('u' + u.uid);
@@ -2025,15 +2076,17 @@ export default class GauntletScene extends Phaser.Scene {
         const busy = [...ATTACK_MOTIONS, 'buff', 'cheer', 'sig', 'skill', 'ult', 'hit', 'stagger', 'block', 'sweep', 'grab', 'fall', 'leap', 'jab', 'dodge'].includes(m) && !r.finished && !v.sumo || idling(v, m, r);
         if (s.result === 'clear') { if (m !== 'victory' && r.anims.victory) r.play('victory', { loop: true }); }
         else if (u.down) { if (m !== 'down') r.play('down'); }
-        else if (v.dive) { /* 돌파 시간표가 동작을 정함 */ }
+        else if (v.dive) { this.applyGait(v, false); }
         else if (v.drive && !v.drive.contact) { /* 타격 장까지 밀기 자세로 되돌리지 않음 */ }
         else if (cl && s.phase === 'fight' && !busy && !v.dash && !v.sortie && !s.charging && !((u.stunLeft ?? 0) > 0)) this.sumoPose(v, cl.push >= 0);   // 힘싸움: 스모처럼 밀기·버티기
         else if (((v.fillUntil ?? 0) > this.time.now || v.hop) && !busy) { /* 쉬지 않는 동작(fidget)·승리 점프가 잠깐 정함 */ }
-        else if (!busy && (v.walking || v.dash) && r.anims.move) {   // 교전 중 이동은 달려감(달리기 그림이 있는 동물은 그 그림으로)
-          const run = r.anims.run && s.phase === 'fight' && (v.dash || (v.pace ?? 0) > (m === 'run' ? .35 : .6)), want = run ? 'run' : 'move';
-          if (m !== want) r.play(want, { loop: true }); r.timeScale = run ? RUN_RATE : s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : v.homeWalk ? 0.9 : 1;
+        else if ((v.walking || v.dash || v.sortie || v.homeWalk) && (v.gait || r.anims.move) && !(['attack', 'attack2', 'skill', 'ult', 'hit', 'down', 'fall'].includes(m) && !r.finished)) {   // 걷기·뛰기 그림의 진행만큼만 자리를 옮김
+          if (!this.applyGait(v, false)) {
+            const run = r.anims.run && s.phase === 'fight' && (v.dash || (v.pace ?? 0) > (m === 'run' ? .35 : .6)), want = run ? 'run' : 'move';
+            if (m !== want) r.play(want, { loop: true }); r.timeScale = run ? RUN_RATE : s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : v.homeWalk ? 0.9 : 1;
+          }
         }
-        else if (!busy && !v.walking && !v.dash && m !== 'idle') { r.play('idle', { loop: true }); r.timeScale = 1; }
+        else if (!busy && !v.walking && !v.dash && m !== 'idle') { clearGait(v); r.play('idle', { loop: true }); r.timeScale = 1; }
         if (s.phase !== 'fight' && !s.result && !u.down && !u.resting && !busy && !v.walking && !v.dash) this.restBit(v, dt);
         if (s.phase === 'fight' && !s.result && !u.down && !v.dive && !v.walking && !v.dash && !((u.stunLeft ?? 0) > 0) && !busy && !cl) this.fidget(v, 'u', dt, cl);
         // 피해는 규칙에서 먼저 깎이고 주먹은 조금 뒤에 닿음 → 맞는 동작은 닿을 때(hitReact). 공격 아닌 피해(지형·독·옆구리)는 0.26초 뒤 대신 움찔
@@ -2093,6 +2146,7 @@ export default class GauntletScene extends Phaser.Scene {
           v.c.x = Math.max(70, Math.min(1210, v.bx + v.ox));
           v.c.y = v.by + v.oy;
           v.walking = !(v.lunge || v.kick || v.cu) && mvd > WALK_PX * (this.realDt || 0.016);
+          if (!v.walking && !v.dash) clearGait(v);
           v._gen = true;
         }
       }
@@ -2114,8 +2168,13 @@ export default class GauntletScene extends Phaser.Scene {
         const eb = ([...ATTACK_MOTIONS, 'hit', 'stagger', 'skill', 'block', 'sweep', 'grab', 'fall', 'leap', 'down', 'jab', 'dodge'].includes(m) && !r.finished && !v.sumo) || idling(v, m, r) || !!v.dive;
         const eSumo = !!cl && cl.eid === e.eid && s.phase === 'fight' && !eb && e.hp > 0 && !v.dash && !v.sortie && !s.charging && !((e.stunLeft ?? 0) > 0);
         if (eSumo) this.sumoPose(v, cl.push < 0);
+        if (v.dive) this.applyGait(v, false);
         const efill = (v.fillUntil ?? 0) > this.time.now;
-        if (!eb && !efill && !eSumo && e.hp > 0) { const want = (v.walking || v.dash) && r.anims.move ? 'move' : 'idle'; if (m !== want) r.play(want, { loop: true }); r.timeScale = want === 'move' && s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : 1; }
+        if (!eb && !efill && !eSumo && e.hp > 0) {
+          if ((v.walking || v.dash || v.sortie) && (v.gait || r.anims.move)) {
+            if (!this.applyGait(v, false)) { const want = 'move'; if (m !== want) r.play(want, { loop: true }); r.timeScale = s.phase === 'fight' ? .72 + .86 * (v.pace ?? 0) : 1; }
+          } else if (m !== 'idle') { clearGait(v); r.play('idle', { loop: true }); r.timeScale = 1; }
+        }
         if (!eb && s.phase === 'fight' && !s.result && e.hp > 0 && !v.walking && !v.dash && !v.dying && !((e.stunLeft ?? 0) > 0) && !eSumo) this.fidget(v, 'e', dt, cl);
         if (e.hp < v.lastHp - 0.5 && e.hp > 0) v.pendHit ??= this.time.now;
         if (v.pendHit != null && this.time.now - v.pendHit > 260 && !((v.blowAt ?? 0) > this.time.now)) { if ((v.hitAt ?? -999) < v.pendHit && e.hp > 0) this.hitReact(v); v.pendHit = null; }
@@ -3816,6 +3875,8 @@ export default class GauntletScene extends Phaser.Scene {
   /** 달려가기: 달리기 그림이 있으면 그것으로, 없으면 걷기 그림을 빠르게 */
   runAnim(v, rate = 2) {
     const r = v?.rig?.inst; if (!r) return;
+    const gait = pickGait(r.anims, { run: true, dist: 200, speed: 240 });
+    if (gait) { r.play(gait, { loop: true }); r.timeScale = 0; r.gaitLock = true; v.gait = gait; return; }
     r.play(r.anims.run ? 'run' : r.anims.move ? 'move' : 'idle', { loop: true }); r.timeScale = r.anims.run ? RUN_RATE : rate;
   }
 
@@ -3848,6 +3909,11 @@ export default class GauntletScene extends Phaser.Scene {
     const k = g.ease === 'lin' ? p : e;
     const lift = !g.arc ? 0 : g.mode === 'rise' ? Math.sin(p * Math.PI / 2) * g.arc : Math.sin(p * Math.PI) * g.arc;
     v.c.x = g.sx + (to[0] - g.sx) * k; v.c.y = g.sy + (to[1] - g.sy) * k - lift + (g.bow ? Math.sin(p * Math.PI) * g.bow : 0);   // bow: 옆으로 빙 돌아가는 길
+    { const moved = Math.hypot(v.c.x - (v.gaitX ?? v.c.x), v.c.y - (v.gaitY ?? v.c.y));
+      v.gaitX = v.c.x; v.gaitY = v.c.y;
+      if (!g.arc && moved > 0.35) this.markGait(v, moved, Math.hypot(to[0] - g.sx, to[1] - g.sy), true);
+      else if (g.arc) clearGait(v);
+    }
     return true;
   }
 

@@ -1,3 +1,5 @@
+import {post} from '../src/logic/lineup.js';
+import {feet} from '../src/logic/terrain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
@@ -148,7 +150,22 @@ test('포식형은 보스 제외, 일반 슬라임도 포식 후 회복하고 �
   assert.equal(canSwallow(profile,{hp:1,maxHp:100,miniboss:true}),false);
   assert.ok(swallowProfile(D,{...u,slimeTier:1}).cd<D.slime.grades[1].swallow.cd);
   start(s);for(const e of s.enemies)e.hp=1;
-  u.gauge=10;const before=u.hp=u.maxHp/2;
+  // 먼 거리에서는 게이지가 가득 차도 포식할 수 없다.
+  for(const foe of s.enemies){
+    const p=post(s,foe);
+    p.x=960;p.y=feet(s.fronts.ground,p.at,p.x);
+  }
+  u.gauge=1;
+  tickGauntlet(s,D,.05);
+  assert.ok(!s.events.some(x=>x.type==='slimeSwallow'));
+  assert.equal(u.gauge,1);
+  // 포식은 근접 행동이다. 원래 출발 칸이 먼 경우에도 접촉한 순간을 재현한다.
+  start(s);for(const e of s.enemies)e.hp=1;
+  u.gauge=1;
+  const prey=s.enemies[0],at=post(s,prey);
+  const x=at.x-62;
+  Object.assign(post(s,u),{at:at.at,x,y:feet(s.fronts.ground,at.at,x)});
+  const before=u.hp=u.maxHp/2;
   tickGauntlet(s,D,.05);
   assert.ok(s.events.some(x=>x.type==='slimeSwallow' && x.uid===u.uid));
   assert.ok(u.hp>before);assert.ok(u.swallowAt>s.time);

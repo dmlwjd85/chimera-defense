@@ -2,6 +2,8 @@
 import { home, key, post, lane, has, LANES, ORDERS } from './lineup.js';
 import { terrain, fieldTick, laneFactor, bossTick } from './laneMaps.js';
 import { crossing } from './routes.js';
+import { initGround, placeOnGround, roadTick, beginTrip, haltTrip, route, canSoar, contact } from './terrain.js';
+import { supportEvent, opening } from './tacticReport.js';
 import { eco } from './relics.js';
 
 const cap = (x,n=1) => Math.max(-n,Math.min(n,x));
@@ -19,6 +21,8 @@ export function beginFronts(s,D) {
     posts:{}, perks, map:terrain(s), next:0, nextSpeech:0, ready:0, order:null, join:null,
     report:{won:0,lost:0,rotations:0,fights:0,blocks:0,misses:0,orders:0}
   };
+  initGround(s,D);
+  for(const x of [...s.field,...s.enemies])placeOnGround(s,x);
 }
 function announce(s,i,text,u=null) {
   const f=s.fronts;
@@ -35,9 +39,10 @@ function teamfight(s,i,text,force=false) {
 }
 // 지휘할 수 없는 길에는 자원을 쓰지 않는다. 전군 이동은 전열부터 출발한다.
 export function mobilize(s,i,id,style) {
+  if(s.fronts.map.closed===i)return [];
   const live=s.field.filter(u=>u.hp>0 && !u.down && !u.resting && u.seat!=null);
   const here=live.filter(x=>lane(s,x)===i);
-  const send=live.filter(x=>lane(s,x)!==i && !post(s,x)?.locked && !(x.stunLeft>0));
+  const send=live.filter(x=>lane(s,x)!==i && !post(s,x)?.locked && !post(s,x)?.bridge && !(x.stunLeft>0) && route(s,x,i)?.length);
   if (id==='call') {
     const score=x=>Math.abs(lane(s,x)-i)+
       (s.fronts.rows[lane(s,x)].allies<=1&&s.fronts.rows[lane(s,x)].foes?3:0)-
@@ -52,7 +57,7 @@ export function giveOrder(s,i,id,targets) {
   f.order={id,i,until:s.encTime+5,targets:targets.map(x=>x.uid),at:s.encTime};
   for (const x of targets) {
     const p=post(s,x);
-    if (p && p.to!=null && (id==='guard'||id==='back'||id==='press'||p.to!==i)) p.to=null;
+    if (p && p.to!=null && (id==='guard'||id==='back'||id==='press'||p.to!==i)) haltTrip(s,x);
   }
   f.report.orders++;
   if (id==='shift') teamfight(s,i,'전원 집결!',true);
@@ -164,6 +169,7 @@ function arrive(s,x,p,us,es,api) {
   const rescue=has(x,'dog')||f.perks.oath;
   if (rescue&&friends.some(u=>u!==x)) {
     const ally=friends.find(u=>u!==x);
+    if(!(ally.shieldT>=s.time+1.4)) supportEvent(f,x,ally,'cover');
     ally.shieldT=Math.max(ally.shieldT||0,s.time+1.4);
     if (!has(x,'dog')) f.perks.oath=false;
   }
@@ -182,17 +188,20 @@ function arrive(s,x,p,us,es,api) {
     f.nextSpeech=s.encTime+1.6;
   }
 }
-function move(s,x,i,urgent=false) {
+function move(s,x,i,urgent=false,pursue=false) {
   const f=s.fronts,p=post(s,x);
-  if (!p || p.locked || p.at===i || p.to!=null || !urgent && p.free>s.encTime) return false;
-  const fly=has(x,'eagle')||x.flying||x.stats?.flyer;
-  const far=Math.abs(i-p.at)>1;
-  const spacing=fly?1:crossing(s,p.at,i);
+  if (!p || p.locked&&!pursue || p.at===i || p.to!=null || !urgent && p.free>s.encTime) return false;
+  // 양쪽이 서로의 빈 원래 길을 쫓으면 다리 양끝에서 계속 엇갈린다.
+  // 먼저 출발한 쪽이 건너올 때 받는 쪽은 그 길에서 기다린다.
+  const ordered=x.uid!=null&&f.order?.targets.includes(x.uid);
+  const mustMove=p.at===f.ground.closed||ordered||s.teamwork?.aid?.from===x.uid&&x.uid!=null;
+  if(!mustMove){
+    const enemies=x.uid!=null?s.enemies:s.field;
+    if(enemies.some(y=>y.hp>0&&!y.down&&!y.resting&&post(s,y)?.to===p.at))return false;
+  }
+  const fly=canSoar(f.ground,x,s.encTime);
   const quick=x.uid!=null && (f.perks.boots||f.perks.pack&&f.join);
-  p.to=i;
-  p.start=s.encTime;
-  p.end=p.start+(far&&!fly?1.55:fly?.65:.95)*(quick?.7:1)*spacing/laneFactor(s,x);
-  return true;
+  return beginTrip(s,x,i,(fly?315:238)*(quick?1.35:1)*laneFactor(s,x));
 }
 function rotate(s,us,es,style) {
   const f=s.fronts, rows=f.rows, time=s.encTime;
@@ -207,7 +216,7 @@ function rotate(s,us,es,style) {
   const wounded=us.filter(x=>hp(x)<.65).sort((a,b)=>hp(a)-hp(b))[0];
   for (const x of us) {
     const p=post(s,x),r=rows[p.at], tank=style(x)==='bruiser';
-    if (p.locked || p.to!=null) continue;
+    if (p.locked || p.to!=null || s.teamwork?.aid?.from===x.uid) continue;
     const order=f.order;
     if (order?.id==='guard'&&p.at===order.i) continue;
     if (es.some(e=>e.raid?.shield?.mode==='lanes') && !order) {
@@ -227,7 +236,7 @@ function rotate(s,us,es,style) {
     if ((has(x,'dog')||has(x,'tiger')) && crisis.pressure<-.22 && (global||Math.abs(crisis.i-p.at)<=1)) {
       if (move(s,x,crisis.i)) continue;
     }
-    if (f.map.closed===p.at && !f.perks.feather) { move(s,x,p.at===1?0:1); continue; }
+    if (f.map.closed===p.at) { move(s,x,p.at===1?0:1); continue; }
     const pack=has(x,'fox')&&has(x,'wolf');
     if (f.join && f.join.i===r.i) continue;
     if (f.join && (f.perks.pack||flank(x)||!r.foes||style(x)==='support'||f.trap) && !(tank&&r.foes&&r.allies===1)) {
@@ -249,7 +258,7 @@ function rotate(s,us,es,style) {
   }
   for (const e of es) {
     const p=post(s,e), r=rows[p.at];
-    if (p.locked || e.boss || r.allies || r.pressure>-.7) continue;
+    if (p.locked || e.chase || e.boss || r.allies || r.pressure>-.7) continue;
     const target=rows.filter(t=>t.allies).sort((a,b)=>Math.abs(a.i-r.i)-Math.abs(b.i-r.i)||a.allies-b.allies)[0];
     if (target) { p.raid=true; move(s,e,target.i); }
   }
@@ -262,7 +271,7 @@ function passives(s,us,es) {
       p.song=true;
       for (const x of us) if (Math.abs(lane(s,x)-p.at)<=1) x.gauge=Math.min(1,x.gauge+.12);
     }
-    const victim=es.find(e=>lane(s,e)===p.at && !e.boss);
+    const victim=es.find(e=>contact(s,u,e,200) && !e.boss);
     if (has(u,'snake') && victim && !p.trap) {
       p.trap=true;
       victim.slowLeft=Math.max(victim.slowLeft||0,2);
@@ -286,6 +295,7 @@ export function tickFronts(s,dt,us,es,api) {
   const f=s.fronts;
   if (!f) return;
   const t=s.encTime;
+  roadTick(s,dt,us,es,move,(x,p)=>arrive(s,x,p,us,es,api),api.styleOf);
   if (f.order?.until<=t) f.order=null;
   if (f.order?.id==='press' && f.rows[f.order.i].pressure>=.72) {
     const goal=f.rows.filter(r=>r.i!==f.order.i&&r.foes).sort((a,b)=>a.pressure-b.pressure)[0];
@@ -304,8 +314,7 @@ export function tickFronts(s,dt,us,es,api) {
       if (p.raidUntil<=t && p.to==null) p.raid=false;
       const c=s.clashes.find(a=>x.uid!=null?a.uid===x.uid:a.eid===x.eid||a.helpers.includes(x.eid));
       p.locked=!!c||!!x.diveMark||x.pinnedBy!=null||x.stunLeft>0;
-      if (c && us.some(u=>u.uid===c.uid)) { p.at=c.lane; p.to=null; }
-      else if (p.to!=null && t>=p.end && !p.locked) arrive(s,x,p,us,es,api);
+      if (c && !p.bridge) haltTrip(s,x);
     }
     fronts(s,us,es,api.styleOf,step);
     fieldTick(s,us,es,api,move,announce);
@@ -352,10 +361,10 @@ export function lineSummary(f) {
 // 한타 선택지는 현재 실행할 수 있는 두 가지 지시만 보여 준다. 지나치면 원래 역할 AI가 계속 싸운다.
 export function turningPoint(s,style) {
   const f=s.fronts;
-  if (!f || f.order || s.charging || s.encTime<2.8 || s.bossWarn || f.warning || f.map.warn!=null) return null;
+  if (!f || f.ground?.warn && f.ground.future.closed!=null || f.order || s.charging || s.encTime<2.8 || s.bossWarn || f.warning || f.map.warn!=null) return null;
   const choices=[];
   function add(i,id) {
-    if (i==null || f.map.closed===i && !f.perks.feather || choices.some(x=>x.i===i&&x.id===id)) return;
+    if (i==null || f.map.closed===i || choices.some(x=>x.i===i&&x.id===id)) return;
     const group=mobilize(s,i,id,style);
     if (!group.length) return;
     const verb={press:'돌파',guard:'사수',call:'지원',shift:'집결',back:'후퇴'}[id];
@@ -365,6 +374,19 @@ export function turningPoint(s,style) {
   const weak=f.rows.filter(r=>r.foes && (r.pressure<-.32 || r.foes>r.allies && r.pressure<-.1)).sort((a,b)=>a.pressure-b.pressure)[0];
   const strong=busy.sort((a,b)=>b.pressure-a.pressure)[0];
   let title;
+  const side=opening(f.ground);
+  // 샛굴이 열릴 때까지 일반 제안을 아껴 둔다. 밀리는 길과 보스 반격은 우선한다.
+  if (f.ground.id==='stage-11'&&!f.counter&&!weak) {
+    if(!side||f.ground.warn)return null;
+    const middle=busy.find(r=>r.i===1);
+    const outer=busy.find(r=>r.i===side.i);
+    if(middle||outer){
+      const to=middle&&f.rows[side.i].allies?1:side.i;
+      add(to,'call');add(middle?1:side.i,'guard');
+      if(choices.length===2)return {title:side.name+' 개방!',choices,sidePhase:f.ground.n};
+      choices.length=0;
+    }
+  }
   if (f.counter) {
     title='보스가 휘청여요!';
     add(f.counter.i,'shift'); add(f.counter.i,'press'); add(f.counter.i,'guard');

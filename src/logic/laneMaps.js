@@ -17,7 +17,7 @@ const maps={
 };
 export function terrain(s) {
   const [kind,name,tip]=maps[s.stage?.id]??['plain','평지','가까운 길에서 싸워요'];
-  const i=kind==='rift'?1:kind==='brush'||kind==='peak'?0:(s.enc??0)%3;
+  const i=kind==='rift'?1:['brush','peak','lava'].includes(kind)?0:(s.enc??0)%3;
   return {kind,name,tip,i,next:6};
 }
 export function laneFactor(s,x) {
@@ -59,23 +59,20 @@ export function fieldTick(s,us,es,api,move,announce) {
     }
     return;
   }
-  if (!['lava','gate','pulse','rift'].includes(m.kind)) return;
-  m.warn=m.next-t<=2?m.next-t:null;
-  if (m.closed!=null && t>=m.open) m.closed=null;
-  if (t<m.next) return;
-  m.next=t+7; m.warn=null;
-  if (m.kind==='lava') { m.closed=m.i; m.open=t+3; }
-  if (m.kind==='pulse') m.i=(m.i+1)%3;
-  if (m.kind==='rift') m.split=!m.split;
+  if (!['gate','pulse','rift'].includes(m.kind)) return;
+  const g=f.ground;
+  if (m.epoch===g.n) return;
+  m.epoch=g.n;
+  if (m.kind==='pulse') m.i=g.idx;
+  if (m.kind==='rift') m.split=g.closed===1;
+  if (!g.n && !m.split) return;
   let n=0;
   for (const x of [...us,...es]) {
     const i=lane(s,x);
     if (x.boss || (x.uid!=null&&f.perks.feather)) continue;
     if (m.kind==='gate'&&i!==1) move(s,x,2-i,true);
     if (m.kind==='rift') move(s,x,m.split?(n++%2)*2:1,true);
-    if (m.kind==='lava'&&i===m.i) move(s,x,i===1?0:1,true);
   }
-  announce(s,m.i,m.kind==='rift'?(m.split?'갈라져요!':'모여요!'):m.name+' 발동!');
 }
 
 // 보스의 기존 필살기와 동시 피해를 피하기 위해 돌파는 전선·행동 게이지에만 영향을 준다.

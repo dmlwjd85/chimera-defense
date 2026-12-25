@@ -1,3 +1,8 @@
+import { pathIndex, routeOffset } from '../logic/routes.js';
+import { routeGround } from './routeGround.js';
+import { laneHud, openBoard, laneAdvice } from './laneBoard.js';
+import { lane as activeLane, post } from '../logic/lineup.js';
+import { lineSummary } from '../logic/lanes.js';
 import { fsGap } from './fullscreenBtn.js';
 import { storyOf } from '../logic/stageStory.js';
 import { phoneLayout } from '../logic/reading.js';
@@ -152,8 +157,14 @@ const rangeOf = (side, o) => {
   const st = styleOf(o), r = Math.max(1, Math.min(4, o.stats?.range ?? 1));
   return st === 'support' ? 5 : st === 'bruiser' ? 1 : r;
 };
-const fightHome = (side, o) => {
-  const seat = o.seat ?? 1, c = Math.floor(seat / 3), l = seat % 3, y = FIGHT_LANE_Y[l];
+const fightHome = (side, o, state) => {
+  const seat = o.seat ?? 1, c = Math.floor(seat / 3), l = state ? activeLane(state,o) : seat % 3;
+  let y=FIGHT_LANE_Y[l];
+  const p=state&&post(state,o);
+  if (p?.to!=null) {
+    const t=Math.min(1,Math.max(0,(state.encTime-p.start)/(p.end-p.start)));
+    y+=(FIGHT_LANE_Y[p.to]-y)*t*t*(3-2*t);
+  }
   const rg = rangeOf(side, o), dist = RANGE_GAP[rg] + c * RANGE_COL * (rg === 5 ? .5 : rg > 2 ? .6 : 1);
   return { x: (side === 'u' ? 640 - dist : 640 + dist) + sideForward(FORM_BF, side, l) * (rg === 5 ? 0 : rg > 2 ? .5 : 1), y, s: scaleAtY(y) };
 };
@@ -297,7 +308,7 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
   drawStage() {
     const key = backdrop(this);
-    const putBg = () => { const bg = this.fieldBackdrop = this.add.image(640, 360, key).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
+    const putBg = () => { const bg = this.fieldBackdrop = this.add.image(640, 360, routeGround(this,key)).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
     if (this.textures.exists(key)) putBg();
     else if (hasLazyArt(key)) {   // 미리 올린 배경과 다른 판이면(드묾) 지금 불러와 깔기
       queueArt(this, [key]);
@@ -471,11 +482,20 @@ export default class GauntletScene extends Phaser.Scene {
     // 판이 바뀌면(장면 종료) 입력 처리기가 지워짐: 지금 장면에 이 처리기가 붙어 있을 때만 건너뜀(2026-12-04, 예전엔 cheerBound가 안 꺼져 둘째 판부터 응원·표적 찍기가 안 먹음)
     if (this.cheerFn && this.input.listeners('pointerdown').includes(this.cheerFn)) return;
     this.cheerBound = true;
-    this.input.on('pointerdown', this.cheerFn = (p) => {
+    // 빈 땅을 오래 누를 때만 길 지휘. 동물·힘싸움·필살기와 같은 터치는 공유하지 않는다.
+    this.input.on('pointerdown', this.cheerFn = (p,objects) => {
       const s = this.state;
       if (s?.phase !== 'fight' || this.live) return;   // 실시간 대결: 싸우는 동안 판에 손대지 않음(두 기기 같게)
       // 좌표는 화면이 아니라 장면 기준(worldX·worldY): 폰·큰 화면은 K배로 그려서 화면 좌표와 다름(2026-11-28 고침 — 폰에서 응원이 엉뚱한 데 눌리던 문제)
       const px = p.worldX, py = p.worldY;
+      if (s.fronts && !objects?.length && px>155 && px<1115 && py>200 && py<574 && !this.barAt(px,py)) {
+        const occupied=[...this.uViews.values(),...this.eViews.values()].some(v=>v.c?.visible && Math.hypot(v.c.x-px,v.c.y-32-py)<83);
+        const start=p.downTime;
+        if (!occupied) this.time.delayedCall(470,()=>{
+          if (p.isDown && p.downTime===start && p.getDistance()<22 && this.state===s && s.phase==='fight')
+            openBoard(this,pathIndex(s,FIGHT_LANE_Y,px,py-this.BF.foot));
+        });
+      }
       // 지휘(표적 찍기): 누른 곳에서 가장 가까운 적. 맞붙은 적은 응원이 먼저라, 🎯 단추를 누른 뒤에만 찍힘
       if (py < 600 && !s.duel) {
         let best = null, bd = 1e9;
@@ -580,7 +600,7 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state;
     if (s?.phase !== 'fight') return;
     if (s.duel) { this.toast('덱 대결에서는 표적을 못 써요'); return; }
-    if (commandLeft(s, this.D) <= 0) { this.toast(`표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요`); return; }
+    if (commandLeft(s, this.D) <= 0) { this.toast(s.fronts ? '표적과 길 지휘를 다 썼어요' : `표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요`); return; }
     this.cmdArmed = this.tut?.wait === 'cmd' || !this.cmdArmed; sfx('click');
     if (this.cmdArmed) this.toast('참여 가능 수를 보고 표적을 고르세요', '#ffdf83');
   }
@@ -591,12 +611,12 @@ export default class GauntletScene extends Phaser.Scene {
     if (!this.cmdArmed && clashOfE(s, eid)) return;   // 맞붙은 적을 누르면 응원이 먼저(표적 단추를 누른 뒤엔 찍힘)
     const r = commandFocus(s, this.D, eid);
     if (r.ok) { this.cmdArmed = false; this.tutAt('command'); }
-    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적은 교전마다 두 번이에요' : '찍을 수 없어요'); if (r.reason !== 'cd' && this.tut?.wait !== 'cmd') this.cmdArmed = false; }
+    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적과 길 지휘를 다 썼어요' : '찍을 수 없어요'); if (r.reason !== 'cd' && this.tut?.wait !== 'cmd') this.cmdArmed = false; }
   }
 
   /** 찍는 순간: 과녁이 내려앉고, 우리 동물들에게서 표적으로 빛줄기 */
   dangerActive() {
-    return this.state.bossWarn || this.state.enemies.some(e=>e.hp>0 && e.raid?.cast);
+    return this.state.fronts?.warning || this.state.bossWarn || this.state.enemies.some(e=>e.hp>0 && e.raid?.cast);
   }
 
   commandFx(ev) {
@@ -737,7 +757,7 @@ export default class GauntletScene extends Phaser.Scene {
         s.mana = Math.max(s.mana ?? 0, D.config.spells?.max ?? 100);
         t.spellAt = this.time.now + 1800;
       }
-      if (t.fights === 4) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('👀 이번엔 지켜봐요', null, null, '힘싸움은 자동 · 번개가 차면 필살기를 눌러요'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
+      if (t.fights === 4) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('길 지휘를 눌러 봐요', null, null, '밀리는 길에 지원을 요청할 수 있어요'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
       return;
     }
     if (ev === 'cheer') return finishCombatAction(this, 'cheer');
@@ -872,6 +892,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.meterHud?.destroy(); this.meterHud = new MeterHud(this, 1803, livePref);
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
+    this.updateLanes=laneHud(this,FIGHT_LANE_Y);
     this.cmdBtn = button(this, BAR.cmd, BAR.y, 160, BAR.h, '🎯 표적', () => this.armCommand(), { depth: 1802, size: TYPE.body, variant: 'primary', tip: '공격 가능한 친구 수를 보고 적을 찍어요' });
     this.cmdBtn.zone.on('pointerdown', () => { if (this.state?.phase === 'fight' && commandLeft(this.state, this.D) <= 0) this.armCommand(); });   // 흐려진(못 쓰는) 단추를 눌러도 이유를 알려 줌
     this.cmdG = this.add.graphics().setDepth(1490);
@@ -981,7 +1002,7 @@ export default class GauntletScene extends Phaser.Scene {
     { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
       this.timeBar.setFillStyle(warn ? 0xff5a4a : mid ? PAL.gold : PAL.info, blink ? 0.55 : 1);
       this.timeText.setVisible(fight).setText((this.phone ? '' : '⏱ ')+`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`).setColor(warn ? '#ff8a7a' : mid ? '#ffe066' : '#ffffff').setScale(warn && blink ? 1.12 : 1); }
-    this.logText.setVisible(!this.phone && fight && !this.calm() && !this.meterHud?.open && this.save?.meterLive !== false).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
+    this.logText.setVisible(!s.fronts && !this.phone && fight && !this.calm() && !this.meterHud?.open && this.save?.meterLive !== false).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
     this.meterHud?.setVisible(fight);
     this.liveMeter?.setVisible(fight && (this.save?.meterLive ?? !this.phone));
     const max = this.D.config.spells?.max ?? 100;
@@ -1006,6 +1027,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
     }
     this.speedBtn.setVisible(fight);
+    this.updateLanes?.();
     if (this.cmdBtn) {
       const left = commandLeft(s, this.D), show = fight && !!g.command?.on;
       this.cmdBtn.setVisible(show && !s.duel);   // 덱 대결: 표적 자리에 📣 함성 단추(duelUi.js)
@@ -1529,7 +1551,7 @@ export default class GauntletScene extends Phaser.Scene {
     const SP = rows ? Math.min(LANE_SPREAD, 18) : LANE_SPREAD;
     groups.forEach((c, i) => {
       // 힘싸움은 그 라인 가운데에서(같은 라인에 둘이면 위아래로 벌림). 대열 공통 이동에 각 줄의 밀고 당김을 더함
-      const u = s.field.find((x) => x.uid === c.uid), lane = (u?.seat ?? 1) % 3, k = perLane[lane]++;
+      const u = s.field.find((x) => x.uid === c.uid), lane = c.lane ?? (u?.seat ?? 1) % 3, k = perLane[lane]++;
       const y = FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0) + Math.sin(t * 0.9 + i * 2.1) * 3;
       const x = 640 + c.push * CLASH_PUSH_PX;
       const jig = (q) => Math.sin(t * 7 + q) * 3.5;
@@ -1539,21 +1561,21 @@ export default class GauntletScene extends Phaser.Scene {
     });
     // 전진(상대 후열로 밀고 들어감)·붙잡힘(탱커 곁)·깊숙이: 기준점은 힘싸움 자리나 원래 칸(서로의 움직이는 위치를 따라가면 끝없이 밀려남)
     const baseU = new Map(out.u), baseE = new Map(out.e);
-    const anchorU = (u) => baseU.get(u.uid) ?? fightHome('u', u);
-    const anchorE = (e) => baseE.get(e.eid) ?? fightHome('e', e);
+    const anchorU = (u) => baseU.get(u.uid) ?? fightHome('u', u, s);
+    const anchorE = (e) => baseE.get(e.eid) ?? fightHome('e', e, s);
     const at = (a, dx, dy) => { const y = Math.max(LANE_B.min, Math.min(LANE_B.max, a.y + dy)); return { x: a.x + dx, y, s: scaleAtY(y) }; };
-    const nearOf = (list, seat) => [...list].sort((a, b) => Math.abs((a.seat % 3) - (seat % 3)) - Math.abs((b.seat % 3) - (seat % 3)))[0];
+    const nearOf = (list, x) => [...list].sort((a, b) => Math.abs(activeLane(s,a)-activeLane(s,x))-Math.abs(activeLane(s,b)-activeLane(s,x)))[0];
     const stack = new Map(); const spread = (key, p) => { const n = stack.get(key) ?? 0; stack.set(key, n + 1); return n ? { ...p, y: Math.max(LANE_B.min, Math.min(LANE_B.max, p.y + (n % 2 ? SP : -SP) * Math.ceil(n / 2))), x: p.x - 18 * n } : p; };
     for (const u of s.field) {
       if (u.down || baseU.has(u.uid)) continue;
       if ((u.deepT ?? 0) > s.time && u.deepEid != null && styleOf(u) !== 'ranged') { const e = s.enemies.find((x) => x.eid === u.deepEid && x.hp > 0); if (e) { out.u.set(u.uid, at(anchorE(e), -56 - this.bulk(e.eid), -10)); continue; } }
-      if (u.advance && styleOf(u) === 'bruiser') { const t0 = nearOf(s.enemies.filter((e) => e.hp > 0 && e.style !== 'bruiser'), u.seat ?? 1); if (t0) out.u.set(u.uid, spread('e' + t0.eid, at(anchorE(t0), -64 - this.bulk(t0.eid), 8))); }
+      if (u.advance && styleOf(u) === 'bruiser') { const t0 = nearOf(s.enemies.filter((e) => e.hp > 0 && e.style !== 'bruiser'), u); if (t0) out.u.set(u.uid, spread('e' + t0.eid, at(anchorE(t0), -64 - this.bulk(t0.eid), 8))); }
       else if (u.pinnedBy != null) { const e = s.enemies.find((x) => x.eid === u.pinnedBy && x.hp > 0); if (e) out.u.set(u.uid, at(anchorE(e), -58 - this.bulk(e.eid), 34)); }
     }
     for (const e of s.enemies) {
       if (e.hp <= 0 || baseE.has(e.eid)) continue;
       if ((e.deepT ?? 0) > s.time && e.deepUid != null) { const u = s.field.find((x) => x.uid === e.deepUid && !x.down); if (u) { out.e.set(e.eid, at(anchorU(u), 56, -10)); continue; } }
-      if (e.advance && e.style === 'bruiser') { const t0 = nearOf(s.field.filter((u) => !u.down && (u.suppressed || styleOf(u) !== 'bruiser')), e.seat ?? 1); if (t0) out.e.set(e.eid, spread('u' + t0.uid, at(anchorU(t0), 64, 8))); }
+      if (e.advance && e.style === 'bruiser') { const t0 = nearOf(s.field.filter((u) => !u.down && (u.suppressed || styleOf(u) !== 'bruiser')), e); if (t0) out.e.set(e.eid, spread('u' + t0.uid, at(anchorU(t0), 64, 8))); }
       else if (e.pinnedBy != null) { const u = s.field.find((x) => x.uid === e.pinnedBy && !x.down); if (u) out.e.set(e.eid, at(anchorU(u), 58, 34)); }
     }
     return out;
@@ -1579,12 +1601,12 @@ export default class GauntletScene extends Phaser.Scene {
     };
     for (const u of s.field) {
       if (u.down || u.resting || u.seat == null) continue;
-      const p = scrum.u.get(u.uid) ?? fightHome('u', u), v = this.uViews.get(u.uid);
+      const p = scrum.u.get(u.uid) ?? fightHome('u', u, s), v = this.uViews.get(u.uid);
       items.push({ side: 'u', id: u.uid, special:scrum.u.has(u.uid), leading:u.advance && styleOf(u)==='bruiser' && !(u.deepT>s.time), x: p.x, y: p.y, s: p.s, w: wOf(v, { young: 46, teen: 56, adult: 68, spirit: 76 }[u.stage] ?? 66) * (p.s ?? 1), clash: !!clashOfU(s, u.uid) });
     }
     for (const e of s.enemies) {
       if (e.hp <= 0 || e.seat == null) continue;
-      const p = scrum.e.get(e.eid) ?? fightHome('e', e), v = this.eViews.get(e.eid);
+      const p = scrum.e.get(e.eid) ?? fightHome('e', e, s), v = this.eViews.get(e.eid);
       items.push({ side: 'e', id: e.eid, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y, s: p.s, w: (this.bulk(e.eid) ? 60 + this.bulk(e.eid) * 2 : wOf(v, e.boss ? 100 : 60)) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
     }
     // Resolve spacing in projected coordinates, so compression near a gate
@@ -1593,6 +1615,19 @@ export default class GauntletScene extends Phaser.Scene {
     for (const q of items) q.x = lineX(q.x, shift);
     followBreakthrough(items,'u',shift);
     followBreakthrough(items,'e',shift);
+    if (s.fronts) for (const q of items) {
+      const p=s.fronts.posts[q.side+q.id];
+      if (!p) continue;
+      const t=p.to==null?0:Math.min(1,Math.max(0,(s.encTime-p.start)/(p.end-p.start)));
+      const r=s.fronts.rows[p.at];
+      const next=s.fronts.rows[p.to]??r;
+      const back=q.side==='u'&&!q.clash&&s.fronts.order?.i===p.at&&s.fronts.order.id==='back';
+      q.x+=r.shift+(next.shift-r.shift)*t-(back?78:0);
+      if (!q.special && p.raid && p.used) q.x+=q.side==='u'?64:-64;
+      const i=q.special&&!q.clash?[0,1,2].sort((a,b)=>Math.abs(FIGHT_LANE_Y[a]-q.y)-Math.abs(FIGHT_LANE_Y[b]-q.y))[0]:p.at;
+      const dy=routeOffset(s,i,q.x);
+      q.y+=p.to!=null&&!q.special?dy+(routeOffset(s,p.to,q.x)-dy)*t:dy;
+    }
     const MY = 44;
     const rows = gcfg(this.D).calm?.on && gcfg(this.D).calm.lanes !== false;
     for (const q of items) q.y0 = q.y;
@@ -1627,7 +1662,7 @@ export default class GauntletScene extends Phaser.Scene {
     for (const c of s.clashes ?? []) {
       const a = items.find((q) => q.side === 'u' && q.id === c.uid), b = items.find((q) => q.side === 'e' && q.id === c.eid);
       if (!a || !b) continue;
-      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift + c.push * CLASH_PUSH_PX;
+      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
       a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y;
     }
     const crowdScale = 1 - Math.min(.12, Math.max(0, items.length - 8) * .024);
@@ -1929,7 +1964,7 @@ export default class GauntletScene extends Phaser.Scene {
         const size = fight && u.kind === 'base' && !u.copy ? (u.stage === 'young' ? 1.32 : u.stage === 'teen' ? 1.13 : 1) : 1;
         v.tok.setScale((fight ? .8 : 1) * size * (1 + (v.drive?.pose?.zoom ?? 0)));
       }
-      let home = fight ? fightHome('u', u) : at;
+      let home = fight ? fightHome('u', u, s) : at;
       const cl = fight ? clashOfU(s, u.uid) : null;
       if (fight && !u.down && scrum.u.has(u.uid)) home = scrum.u.get(u.uid);
       if (fight && !u.down) {
@@ -2110,7 +2145,7 @@ export default class GauntletScene extends Phaser.Scene {
       let v = this.eViews.get(e.eid);
       if (!v) { v = this.makeEnemyView(e); this.eViews.set(e.eid, v); }
       v.eRef = e;
-      let at = s.phase === 'fight' ? fightHome('e', e) : seatXY('e', e.seat ?? 1);
+      let at = s.phase === 'fight' ? fightHome('e', e, s) : seatXY('e', e.seat ?? 1);
       const cl = clashOfE(s, e.eid);
       if (s.phase === 'fight' && e.hp > 0 && scrum.e.has(e.eid)) at = scrum.e.get(e.eid);
       this.stepOffsets(v, this.freezeDt(v, this.realDt || 0.016));
@@ -2469,6 +2504,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   onEvent(ev, presented = false) {
+    if (ev.type==='lanePlay' && ev.uid!=null) this.teamPlay.speak(this.uViews.get(ev.uid),ev.text,0x78efcf,0,.92);
     if (!presented && this.state.phase === 'fight') this.teamPlay.event(ev);
     if (ev.type?.startsWith('raid')) this.boarRaid(ev);
     if (ev.type?.startsWith('raid') && this.raidFx) return this.raidFx.onEvent(ev);
@@ -4089,7 +4125,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 승리 포즈는 다들 제자리에 돌아온 뒤 위아래 점프(sync의 winHop)
       this.winPose = true;
       if (ev.boss) { this.fx.confetti(); this.fx.banner('스테이지 클리어!', '#7CFC9A'); }
-      else this.fx.banner('승리!', '#ffd84d', '전열 정비');
+      else this.fx.banner('승리!', '#ffd84d', lineSummary(this.state.fronts)||'전열 정비');
     });
   }
 
@@ -4488,7 +4524,8 @@ export default class GauntletScene extends Phaser.Scene {
     ['🛡 1열 막기', '⚔ 2열 때리기', '✚ 3열 응원하기'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, this.phone ? ['🛡 막기','⚔ 공격','✚ 응원'][c] : t, style(this.phone ? 28 : 14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
     for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.max(24, Math.round(26 * at.s)), '#fff8ee', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setScale(1, 0.6).setAlpha(0.35).setDepth(61)); }
-    this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
+    if (!s.duel) this.slots.push(button(this,554,107,171,62,'전술판',()=>openBoard(this),{depth:65,variant:'jade',size:28}));
+    else this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
     benchN = s.bench.length;
     sg.fillStyle(0x0d1222, 0.92).fillRect(0, benchTop(), 640, 720 - benchTop());
     for (let i = 0; i < s.bench.length; i++) { const b = BENCH(i), h = b.box / 2; sg.lineStyle(BORDER.outline, PAL.info, 0.6).strokeRoundedRect(b.x - h, b.y - h, b.box, b.box, 12); }
@@ -4518,8 +4555,8 @@ export default class GauntletScene extends Phaser.Scene {
       this.addUi(button(this,1036,120,176,62,'작전 보기',()=>readDetails(this,'출전 준비',details),{depth:2002,variant:'jade'}));
       if (this.tut) {
         const line = (y,msg,color) => this.addUi(this.add.text(960,y,msg,style(32,color)).setOrigin(.5).setDepth(2002));
-        line(220,'앞에서 막고, 뒤에서 도와요',TXT.main);
-        line(282,'이기면 새 친구를 만나요!',TXT.success);
+        line(220,'전술판에서 세 길을 살펴봐요',TXT.main);
+        line(282,'앞에서 막고, 옆길에서 도와요!',TXT.success);
         line(367,'보스와 싸우려면',TXT.gold);
         line(414,'영물이나 키메라가 필요해요',TXT.gold);
       }
@@ -4554,7 +4591,7 @@ export default class GauntletScene extends Phaser.Scene {
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
           const special = featured(s);
-          const lines = [special ? '친구 뽑기 · 다 자란 친구를 데려와요.' : '친구 뽑기 · 새 친구 한 마리를 데려와요.',
+          const lines = [lineSummary(s.fronts),laneAdvice(s,D),special ? '친구 뽑기 · 다 자란 친구를 데려와요.' : '친구 뽑기 · 새 친구 한 마리를 데려와요.',
             special ? '먹이 주기 · 바로 어른이 돼요.' : '먹이 주기 · 어린 친구는 한 번, 성장기 친구는 두 번 먹으면 자라요.',
             '유물 보기 · 이번 판이 끝날 때까지 우리 팀이 강해져요.'+(special?' 유전자 물약도 받아요.':''),
             '금화로 다친 친구들을 한꺼번에 치료할 수 있어요.', trainHintText(s,D),

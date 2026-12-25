@@ -1,3 +1,4 @@
+import {lane as activeLane} from './lineup.js';
 // 보스 레이드 패턴(2026-11-28 선생님 "좋아 진행하자", 설계안 /design/보스_패턴_상성_설계안.md).
 // 데이터: public/data/raid.json. 그 파일이 비었거나 보스가 없으면 이 파일의 모든 함수는 아무것도 하지 않음
 // (지금 게임과 똑같이 돌아감 — 시험 tests/raid.test.js가 확인). 글자는 text.json raid.* 에서 화면이 찾아 씀.
@@ -203,7 +204,7 @@ function pickTarget(state, e, how) {
   if (how === 'back') return back.length ? back[Math.floor(state.rng() * back.length)] : live[Math.floor(state.rng() * live.length)];
   return live[Math.floor(state.rng() * live.length)];
 }
-const busiestLane = (state) => { const live = API.fighters(state); const by = [0, 1, 2].map((l) => live.filter((u) => API.laneOf(u.seat) === l).length); return by.indexOf(Math.max(...by)); };
+const busiestLane = (state) => { const live = API.fighters(state); const by = [0, 1, 2].map((l) => live.filter((u) => activeLane(state,u) === l).length); return by.indexOf(Math.max(...by)); };
 
 function fire(state, data, e, p) {
   const g = API.gcfg(data), W = (p.warn ?? C(data).warn?.normal ?? 2.2) * (p.warnX ?? 1) * warnMult(state, data);
@@ -300,9 +301,9 @@ function finishCast(state, data, e) {
     case 'armor': fire(state, data, e, { ...p, kind: 'armor', effect: f }); ev({}); break;
     case 'knock': {
       const lane = busiestLane(state);
-      const t = live.filter((u) => API.laneOf(u.seat) === lane).sort((a, b) => a.seat - b.seat)[0] ?? live[0];
+      const t = live.filter((u) => activeLane(state,u) === lane).sort((a, b) => a.seat - b.seat)[0] ?? live[0];
       if (t) {
-        const cover = live.some((u) => u !== t && API.laneOf(u.seat) === lane && API.styleOf(u) === 'bruiser');
+        const cover = live.some((u) => u !== t && activeLane(state,u) === lane && API.styleOf(u) === 'bruiser');
         const shield = (t.shieldT ?? 0) > state.time;
         API.hurtUnit(state, data, t, dmgOf(e, p, f.dmg ?? 1.6) * (cover ? 0.5 : 1) * (shield ? 0.4 : 1), e);
         if (aliveU(t) && !shield) t.stunLeft = Math.max(t.stunLeft ?? 0, f.stun ?? 1.5);
@@ -356,7 +357,7 @@ function resolveMark(state, data, m) {
   // 🛡 지키기 작전 브루저가 대신 맞으러 나섬(뒷줄 동물이 노려졌을 때)
   let guard = null;
   if (!shield && API.styleOf(u) !== 'bruiser' && !f.noGuard) {
-    guard = API.fighters(state).find((x) => x !== u && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard' && Math.abs(API.laneOf(x.seat) - API.laneOf(u.seat)) <= 1);
+    guard = API.fighters(state).find((x) => x !== u && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard' && Math.abs(activeLane(state,x) - activeLane(state,u)) <= 1);
   }
   const hitU = guard ?? u;
   const k = (shield ? 0.4 : 1) * (guard ? 0.6 : 1) * (learned(state, e, p.id) ? 0.8 : 1) * (f.bruiserHalf && API.styleOf(hitU) === 'bruiser' ? 0.5 : 1);
@@ -394,7 +395,7 @@ function worldTick(state, data, e, d) {
   for (const z of state.raidZones) {
     z.acc += d;
     if (z.acc < 0.5 || !z.pct) continue;
-    for (const u of API.fighters(state).filter((x) => API.laneOf(x.seat) === z.lane)) API.hurtUnit(state, data, u, u.maxHp * z.pct * z.acc / 100, e);
+    for (const u of API.fighters(state).filter((x) => activeLane(state,x) === z.lane)) API.hurtUnit(state, data, u, u.maxHp * z.pct * z.acc / 100, e);
     z.acc = 0;
   }
   state.raidPoisonT = (state.raidPoisonT ?? 0) + d;
@@ -409,7 +410,7 @@ function worldTick(state, data, e, d) {
     if (sec) u.raidHp = u.hp;
     // 눈보라·서리: 행동 게이지가 덜 참(불 동물이 있는 라인은 괜찮음)
     const bz = state.raidBlizzard && state.time < state.raidBlizzard.until ? state.raidBlizzard : null;
-    const safe = bz && API.fighters(state).some((x) => API.laneOf(x.seat) === API.laneOf(u.seat) && x.stats?.element === bz.safe);
+    const safe = bz && API.fighters(state).some((x) => activeLane(state,x) === activeLane(state,u) && x.stats?.element === bz.safe);
     const slow = (bz && !safe ? bz.slow : 0) + ((u.raidSlow ?? 0) > state.time ? 0.3 : 0);
     if (slow > 0 && !(u.stunLeft > 0)) u.gauge = Math.max(0, (u.gauge ?? 0) - slow * d / Math.max(0.3, API.uInterval(state, u)));
   }
@@ -428,7 +429,7 @@ export function raidHitMult(state, e, src) {
   if (r.shield) {
     k *= 0.3;
     if (src?.uid != null) {
-      r.shield.hit.add(src.uid); r.shield.lanes.add(API.laneOf(src.seat));
+      r.shield.hit.add(src.uid); r.shield.lanes.add(activeLane(state,src));
       const n = r.shield.mode === 'lanes' ? r.shield.lanes.size : r.shield.hit.size;
       if (n >= r.shield.need) { r.shield = null; state.events.push({ type: 'raidShieldBreak', eid: e.eid, boss: e.id }); }
     }

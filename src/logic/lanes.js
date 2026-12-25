@@ -1,0 +1,346 @@
+// 한 교전만 유지되는 전선. 전투 시계로 이동·합류·복귀를 결정하고 렌더러는 결과만 보간한다.
+import { home, key, post, lane, has, LANES, ORDERS } from './lineup.js';
+import { terrain, fieldTick, laneFactor, bossTick } from './laneMaps.js';
+import { crossing } from './routes.js';
+import { eco } from './relics.js';
+
+const cap = (x,n=1) => Math.max(-n,Math.min(n,x));
+const hp = x=>x.hp/x.maxHp;
+const flank = x=>['fox','wolf','eagle','monkey','crow'].some(id=>has(x,id));
+const rowOf = (s,x)=>s.fronts?.rows[lane(s,x)];
+const sides = [0,1,2];
+
+export function beginFronts(s,D) {
+  if (s.duel || !s.teamwork) { s.fronts=null; return; }
+  const perks={};
+  for (const k of ['boots','snare','oath','feather','pack','bastion']) perks[k]=!!eco(s,D,'lane_'+k);
+  s.fronts={
+    rows:sides.map(i=>({i,pressure:0,shift:0,allies:0,foes:0,break:0,lock:0})),
+    posts:{}, perks, map:terrain(s), next:0, nextSpeech:0, ready:0, order:null, join:null,
+    report:{won:0,lost:0,rotations:0,fights:0,blocks:0,misses:0,orders:0}
+  };
+}
+function announce(s,i,text,u=null) {
+  const f=s.fronts;
+  f.message={i,text,until:s.encTime+1.8};
+  s.events.push({type:'lanePlay',i,text,uid:u?.uid});
+}
+function teamfight(s,i,text,force=false) {
+  const f=s.fronts;
+  if (!force && (f.join || f.ready>s.encTime)) return;
+  f.join={i,until:s.encTime+4};
+  f.ready=s.encTime+7;
+  f.report.fights++;
+  announce(s,i,text);
+}
+// 지휘할 수 없는 길에는 자원을 쓰지 않는다. 전군 이동은 전열부터 출발한다.
+export function mobilize(s,i,id,style) {
+  const live=s.field.filter(u=>u.hp>0 && !u.down && !u.resting && u.seat!=null);
+  const here=live.filter(x=>lane(s,x)===i);
+  const send=live.filter(x=>lane(s,x)!==i && !post(s,x)?.locked && !(x.stunLeft>0));
+  if (id==='call') {
+    const score=x=>Math.abs(lane(s,x)-i)+
+      (s.fronts.rows[lane(s,x)].allies<=1&&s.fronts.rows[lane(s,x)].foes?3:0)-
+      (has(x,'eagle')?1:0)-(style(x)==='support'||has(x,'dog')?.5:0);
+    return send.sort((x,y)=>score(x)-score(y)).slice(0,1);
+  }
+  if (id==='shift') return send;
+  return here;
+}
+export function giveOrder(s,i,id,targets) {
+  const f=s.fronts;
+  f.order={id,i,until:s.encTime+5,targets:targets.map(x=>x.uid),at:s.encTime};
+  for (const x of targets) {
+    const p=post(s,x);
+    if (p && p.to!=null && (id==='guard'||id==='back'||id==='press'||p.to!==i)) p.to=null;
+  }
+  f.report.orders++;
+  if (id==='shift') teamfight(s,i,'전원 집결!',true);
+  else if (id==='call') announce(s,i,'도와줘!');
+  else announce(s,i,ORDERS[id][0]);
+  if (id==='back') {
+    f.rows[i].pressure=Math.max(-.8,f.rows[i].pressure-.22);
+    for (const x of s.field) if (lane(s,x)===i && post(s,x)) post(s,x).dodge=true;
+  }
+}
+const ordered = (f,i)=>f.order?.i===i ? f.order.id : null;
+export function defendLane(s,x,amount) {
+  const f=s.fronts;
+  if (!f) return amount;
+  const p=post(s,x), order=ordered(f,lane(s,x));
+  if (p?.dodge && order==='back') { p.dodge=false; return .4*amount; }
+  if (order==='guard') return .8*amount;
+  return amount;
+}
+export function laneSpeed(s,x) {
+  if (!s.fronts) return 1;
+  const moving=post(s,x)?.to!=null;
+  return laneFactor(s,x) * (moving?.78:1);
+}
+function force(s,x,style) {
+  const st=x.uid!=null?style(x):x.style;
+  const k=st==='bruiser'?1.35:st==='support'?.65:1;
+  return k*(x.boss?1.7:1)*(.48+.52*hp(x))*(x.stunLeft>0?.4:post(s,x)?.to!=null?.45:1);
+}
+export function linePush(s,c,dp) {
+  const f=s.fronts;
+  if (!f) return dp;
+  const row=f.rows[c.lane], order=ordered(f,c.lane);
+  const slide=f.map.kind==='ice' && c.lane===f.map.i ? 1.3 : 1;
+  const k=order==='press'&&dp>0?1.35:order==='guard'&&dp<0?.45:1;
+  return dp*slide*k + row.pressure*.035*Math.abs(dp);
+}
+function fronts(s,us,es,style,dt) {
+  const f=s.fronts;
+  for (const r of f.rows) {
+    const i=r.i, a=us.filter(x=>lane(s,x)===i), b=es.filter(x=>lane(s,x)===i);
+    r.allies=a.length; r.foes=b.length;
+    const total=xs=>xs.reduce((v,x)=>v+force(s,x,style),0);
+    let ours=total(a), theirs=total(b);
+    const order=ordered(f,i);
+    if (s.form?.u==='eo'&&i===1 && s.encTime<6) ours*=1.18;
+    if (s.form?.u==='wing'&&i!==1&&a.length>=2) ours*=1.3;
+    if (a.some(x=>has(x,'bison'))) ours+=.28;
+    if (r.pressure<0 && a.some(x=>has(x,'bear'))) ours+=.5;
+    if (a.length>1 && a.some(x=>has(x,'ant'))) ours+=.32;
+    if (us.some(x=>has(x,'ant')&&has(x,'bear')&&Math.abs(lane(s,x)-i)===1)) ours+=.42;
+    if (order==='press'&&a.length) ours+=1;
+    if (order==='back') ours*=.55;
+    const c=s.clashes.find(c=>c.lane===i);
+    let diff=cap((ours-theirs)/Math.max(ours+theirs,1)+(c?.push??0)*.4);
+    if (diff<0) {
+      if (a.some(x=>style(x)==='bruiser') && crossing(s,i,i===1?0:1)<.8) diff*=.77;
+      if (order==='guard') diff*=.2;
+      if (s.form?.u==='bang'&&us.some(x=>Math.abs(lane(s,x)-i)===1)) diff*=.68;
+      if (i===1 && s.form?.u==='hak' && s.encTime<4) diff*=1.3;
+    }
+    const k=f.map.kind==='ice'&&f.map.i===i?1.35:1;
+    const decay=ours+theirs===0?.55:Math.abs(diff)<.12?.22:.055;
+    r.pressure=cap(r.pressure+(diff*.39*k-r.pressure*decay)*dt);
+    if (b.length&&!a.length && f.perks.snare) {
+      f.perks.snare=false;
+      b[0].stunLeft=Math.max(b[0].stunLeft||0,b[0].boss?.6:1.8);
+      r.pressure=0;
+      announce(s,i,'덫 발동!');
+    }
+    if (r.pressure>-.7 && r.pressure<.7) r.break=0;
+    if (Math.abs(r.pressure)<.82 || r.break || r.lock>s.encTime) continue;
+    r.lock=s.encTime+5;
+    r.break=Math.sign(r.pressure);
+    if (r.break>0) {
+      f.report.won++;
+      const target=f.rows.filter(t=>t.i!==i && es.some(x=>lane(s,x)===t.i))
+        .sort((a,b)=>Math.abs(i-a.i)-Math.abs(i-b.i)||a.pressure-b.pressure)[0];
+      if (target) teamfight(s,target.i,LANES[i]+' 돌파! 협공');
+    } else {
+      f.report.lost++;
+      if (i===1 && f.perks.bastion) {
+        f.perks.bastion=false;
+        for (const u of us) u.shieldT=Math.max(u.shieldT||0,s.time+2);
+        r.pressure=-.3;
+        announce(s,i,'최후의 보루!');
+      } else if (us.length>1) teamfight(s,i,'길이 뚫려요!');
+    }
+  }
+}
+
+// 도착한 순간에만 합류 기술을 발동. 새 명령으로 이동을 반복해도 교전당 한 번만 가능하다.
+function arrive(s,x,p,us,es,api) {
+  const f=s.fronts;
+  p.at=p.to; p.to=null; p.free=s.encTime+2.8;
+  if (p.raid) p.raidUntil=s.encTime+3.5;
+  if (x.uid==null) return;
+  f.report.rotations++;
+  if (f.order?.id==='call' && f.order.i===p.at && f.rows[p.at].foes) teamfight(s,p.at,'지원 도착!',true);
+  if (p.used) return;
+  p.used=true;
+  const friends=us.filter(u=>lane(s,u)===p.at).sort((a,b)=>hp(a)-hp(b));
+  const enemies=es.filter(e=>lane(s,e)===p.at).sort((a,b)=>b.seat-a.seat);
+  const target=enemies[0];
+  const rescue=has(x,'dog')||f.perks.oath;
+  if (rescue&&friends.some(u=>u!==x)) {
+    const ally=friends.find(u=>u!==x);
+    ally.shieldT=Math.max(ally.shieldT||0,s.time+1.4);
+    if (!has(x,'dog')) f.perks.oath=false;
+  }
+  if (target && (has(x,'tiger')||has(x,'monkey'))) target.gauge=Math.max(0,target.gauge-.45);
+  if (has(x,'bighorn')||has(x,'bison')) {
+    f.rows[p.at].pressure=cap(f.rows[p.at].pressure+.3);
+    for (const c of s.clashes) if (c.lane===p.at) c.push=Math.min(.95,c.push+.14);
+  }
+  if (has(x,'rabbit')) for (const u of friends.slice(0,has(x,'rooster')?9:1)) {
+    const amt=api.healA(s,u,.045*u.maxHp,x,'순회 치료');
+    if (amt) api.aid(s,'heal',x,u,{amt});
+  }
+  if (has(x,'grasshopper')) for (const u of friends) u.gauge=Math.min(1,u.gauge+.22);
+  if (s.encTime>f.nextSpeech) {
+    announce(s,p.at,rescue?'지켜 줄게!':has(x,'rabbit')?'치료할게!':flank(x)?'뒤를 칠게!':'같이 가자!',x);
+    f.nextSpeech=s.encTime+1.6;
+  }
+}
+function move(s,x,i,urgent=false) {
+  const f=s.fronts,p=post(s,x);
+  if (!p || p.locked || p.at===i || p.to!=null || !urgent && p.free>s.encTime) return false;
+  const fly=has(x,'eagle')||x.flying||x.stats?.flyer;
+  const far=Math.abs(i-p.at)>1;
+  const spacing=fly?1:crossing(s,p.at,i);
+  const quick=x.uid!=null && (f.perks.boots||f.perks.pack&&f.join);
+  p.to=i;
+  p.start=s.encTime;
+  p.end=p.start+(far&&!fly?1.55:fly?.65:.95)*(quick?.7:1)*spacing/laneFactor(s,x);
+  return true;
+}
+function rotate(s,us,es,style) {
+  const f=s.fronts, rows=f.rows, time=s.encTime;
+  const full=rows.filter(r=>r.foes);
+  if (!full.length) return;
+  const crisis=rows.filter(r=>r.foes>0).sort((a,b)=>a.pressure-b.pressure)[0];
+  if (s.form?.u==='hak' && !f.trap && rows[1].foes && time>=2.5) {
+    f.trap=true; teamfight(s,1,'양쪽에서 포위!');
+  }
+  // 맞붙은 전열은 유지하고, 비어 버린 길에는 한 명만 먼저 보낸다.
+  const backup=new Set(us.map(u=>post(s,u).to).filter(i=>i!=null));
+  const wounded=us.filter(x=>hp(x)<.65).sort((a,b)=>hp(a)-hp(b))[0];
+  for (const x of us) {
+    const p=post(s,x),r=rows[p.at], tank=style(x)==='bruiser';
+    if (p.locked || p.to!=null) continue;
+    const order=f.order;
+    if (order?.id==='guard'&&p.at===order.i) continue;
+    if (es.some(e=>e.raid?.shield?.mode==='lanes') && !order) {
+      move(s,x,home(x),true);
+      continue;
+    }
+    if (order?.id==='call' || order?.id==='shift') {
+      const wait=order.id==='call'||tank?0:style(x)==='support'?.5:.25;
+      if (order.targets.includes(x.uid)&&time>=order.at+wait) move(s,x,order.i,true);
+      continue;
+    }
+    if (order?.id==='press' && p.at===order.i && r.pressure<.72) continue;
+    if (order?.id==='back' && p.at===order.i) continue;
+    if (time<2.2 || p.free>time) continue;
+    const global=has(x,'eagle')||x.stats?.flyer;
+    if (has(x,'rabbit')&&wounded && wounded!==x && !p.used) { move(s,x,lane(s,wounded)); continue; }
+    if ((has(x,'dog')||has(x,'tiger')) && crisis.pressure<-.22 && (global||Math.abs(crisis.i-p.at)<=1)) {
+      if (move(s,x,crisis.i)) continue;
+    }
+    if (f.map.closed===p.at && !f.perks.feather) { move(s,x,p.at===1?0:1); continue; }
+    const pack=has(x,'fox')&&has(x,'wolf');
+    if (f.join && f.join.i===r.i) continue;
+    if (f.join && (f.perks.pack||flank(x)||!r.foes||style(x)==='support'||f.trap) && !(tank&&r.foes&&r.allies===1)) {
+      if (move(s,x,f.join.i)) continue;
+    }
+    if (tank&&r.foes) continue;
+    if (crisis.allies===0 && crisis.pressure<-.35 && !backup.has(crisis.i) && r.allies>=2 && !flank(x)) {
+      if (move(s,x,crisis.i)) { backup.add(crisis.i); continue; }
+    }
+    const wide=flank(x)&&crossing(s,p.at,p.at===1?0:1)>=.95;
+    const free=!r.foes && (time>=3.45||r.pressure>.48||flank(x)&&time>=(wide?2.2:2.7));
+    if (free || (flank(x)&&r.allies>1 && r.pressure>.32)) {
+      const goal=full.filter(t=>t.i!==r.i).sort((a,b)=>Math.abs(a.i-r.i)-Math.abs(b.i-r.i)||a.pressure-b.pressure)[0];
+      if (goal && move(s,x,goal.i)) {
+        p.raid=flank(x)||r.pressure>.7;
+        if (pack && p.raid) teamfight(s,goal.i,'협공 사냥!');
+      }
+    }
+  }
+  for (const e of es) {
+    const p=post(s,e), r=rows[p.at];
+    if (p.locked || e.boss || r.allies || r.pressure>-.7) continue;
+    const target=rows.filter(t=>t.allies).sort((a,b)=>Math.abs(a.i-r.i)-Math.abs(b.i-r.i)||a.allies-b.allies)[0];
+    if (target) { p.raid=true; move(s,e,target.i); }
+  }
+}
+
+function passives(s,us,es) {
+  for (const u of us) {
+    const p=post(s,u), r=rowOf(s,u);
+    if (has(u,'rooster') && !p.song && s.encTime>2) {
+      p.song=true;
+      for (const x of us) if (Math.abs(lane(s,x)-p.at)<=1) x.gauge=Math.min(1,x.gauge+.12);
+    }
+    const victim=es.find(e=>lane(s,e)===p.at && !e.boss);
+    if (has(u,'snake') && victim && !p.trap) {
+      p.trap=true;
+      victim.slowLeft=Math.max(victim.slowLeft||0,2);
+      victim.slowPct=Math.max(victim.slowPct||0,20);
+    }
+    if (has(u,'frog') && !p.hook && !r.foes && s.encTime>=1.8) {
+      const t=es.find(e=>!e.boss && Math.abs(lane(s,e)-p.at)===1 && !post(s,e).locked);
+      if (t&&move(s,t,p.at)) {
+        p.hook=true;
+        if (has(u,'snake')) {
+          t.poisonLeft=Math.max(t.poisonLeft||0,2);
+          t.poisonDps=Math.max(t.poisonDps||0,t.maxHp*.018);
+          t.poisonBy=u.uid;
+        }
+        announce(s,p.at,'이리 와!',u);
+      }
+    }
+  }
+}
+export function tickFronts(s,dt,us,es,api) {
+  const f=s.fronts;
+  if (!f) return;
+  const t=s.encTime;
+  if (f.order?.until<=t) f.order=null;
+  if (f.order?.id==='press' && f.rows[f.order.i].pressure>=.72) {
+    const goal=f.rows.filter(r=>r.i!==f.order.i&&r.foes).sort((a,b)=>a.pressure-b.pressure)[0];
+    if (goal) {
+      for (const x of us) if (f.order.targets.includes(x.uid)&&move(s,x,goal.i,true)) post(s,x).raid=true;
+      teamfight(s,goal.i,'돌파! 뒤를 쳐!',true);
+      f.order=null;
+    }
+  }
+  if (f.join?.until<=t) f.join=null;
+  if (f.next<=t) {
+    const step=f.last==null?dt:t-f.last;
+    f.last=t; f.next=t+.2;
+    for (const x of [...us,...es]) {
+      const p=f.posts[key(x)]??={at:home(x),to:null,free:0};
+      if (p.raidUntil<=t && p.to==null) p.raid=false;
+      const c=s.clashes.find(a=>x.uid!=null?a.uid===x.uid:a.eid===x.eid||a.helpers.includes(x.eid));
+      p.locked=!!c||!!x.diveMark||x.pinnedBy!=null||x.stunLeft>0;
+      if (c && us.some(u=>u.uid===c.uid)) { p.at=c.lane; p.to=null; }
+      else if (p.to!=null && t>=p.end && !p.locked) arrive(s,x,p,us,es,api);
+    }
+    fronts(s,us,es,api.styleOf,step);
+    fieldTick(s,us,es,api,move,announce);
+    bossTick(s,us,es,api,teamfight,announce);
+    passives(s,us,es);
+    rotate(s,us,es,api.styleOf);
+  }
+  for (const r of f.rows) {
+    const goal=r.pressure*110;
+    r.shift+=cap((goal-r.shift)*3,65)*dt;
+  }
+}
+export function laneTarget(s,x,list,style) {
+  const f=s.fronts,p=post(s,x);
+  if (!p || p.locked || p.to!=null) return null;
+  const ally=x.uid!=null;
+  const pool=list.filter(t=>!ally||!t.flying||x.stats.canHitFlying||x.stats.range>1);
+  const local=pool.filter(t=>lane(s,t)===p.at);
+  if (!local.length) return null;
+  const rear=t=>['support','ranged'].includes(ally?t.style:style(t));
+  const weak=xs=>xs.sort((a,b)=>hp(a)-hp(b))[0];
+  if (ally && f.counter?.i===p.at && local.some(e=>e.boss)) return local.find(e=>e.boss);
+  if (p.raid || ally && flank(x) && f.join?.i===p.at) {
+    return weak(local.filter(rear))??weak(local);
+  }
+  if (ally && has(x,'crow') && pool.some(t=>hp(t)<.28)) return weak(pool);
+  if (ally && f.map.kind==='peak' && p.at===f.map.i && x.stats.range>1) return weak(pool);
+  if (ally && x.stats.range<=1 && pool.some(t=>t.style==='bruiser')) return weak(local.filter(t=>!rear(t)));
+  if (ally && style(x)==='ranged') return weak(local.filter(t=>t.flying))??weak(local);
+  if (!ally && (x.style==='skirm' || !x.advance && !p.raid)) return null;
+  return weak(local);
+}
+export function lanePatient(s,u,us) {
+  if (!s.fronts) return null;
+  return us.filter(x=>hp(x)<.95 && (has(u,'rabbit')||lane(s,x)===lane(s,u)))
+    .sort((a,b)=>hp(a)-hp(b))[0];
+}
+export function lineSummary(f) {
+  if (!f) return '';
+  const a=f.report;
+  return '돌파 '+a.won+'  ·  밀림 '+a.lost+'  ·  합류 '+a.rotations+'  ·  한타 '+a.fights+(a.blocks+a.misses?'  ·  차단 '+a.blocks:'');
+}

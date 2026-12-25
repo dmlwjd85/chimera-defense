@@ -36,10 +36,13 @@ def fangs(s, tooth, R, big=(1,), n=3):
     """위아래 이빨이 맞물림"""
     fr = []
     for i, (g, life) in enumerate(((34, 1), (20, 1), (3, 1), (0, 1), (2, .8), (6, .45))):
-        f = Cv(s, s); cy = s / 2; k_ = s / 96
+        f = Cv(s, int(s * 1.42)); cy = int(s * 1.42) / 2; k_ = s / 96
+        W_ = 40 * k_; u = (f.x - s / 2) / W_; lf = life ** .5
         for sg in (-1, 1):
-            for j in range(-n, n + 1):
-                L = (24 if abs(j) in big else 14 if abs(j) != n else 9) * (life ** .5) * k_; x = s / 2 + j * 11.5 * k_ * 3 / n; b = cy + sg * (g * k_ + L * .75) + sg * abs(j) ** 1.6 * 1.3 * k_; tip = b - sg * L; v = (f.y - b) / (tip - b); wd = 6.2 * k_ * (1 - cl(v)) ** .75; m = (v > -.18) & (v < 1) & (np.abs(f.x - x - (v * 3 * (1 if j <= 0 else -1))) < wd); f.put(m, tooth[0]); f.put(m & (f.x > x + 1.4), tooth[1]); f.put(m & (v < .06), R[1])
+            gy = lambda q: cy + sg * (g + 25 * lf - 13 * q * q) * k_      # 잇몸 줄: 가운데가 깊은 활
+            for j in sorted(range(-n, n + 1), key=lambda j: -abs(j)):
+                q = j / n * .84; x = s / 2 + q * W_; L = (27 if abs(j) in big else 17 if abs(j) != n else 11) * lf * k_; b = gy(q) + sg * 2 * k_; v = (f.y - b) / (-sg * L); wd = (7.4 if abs(j) in big else 5.6) * 3 / n * k_ * np.sqrt(np.maximum(0, 1 - cl(v) ** 1.5)); X = f.x - x + q * 7 * k_ * cl(v) ** 2; m = (v > -.1) & (v < 1) & (np.abs(X) < wd); f.put(m, tooth[0]); f.put(m & (X > wd * .25), tooth[1]); f.put(m & (X < -wd * .35) & (v > .2) & (v < .75), R[-1])
+            d = (f.y - gy(u)) * sg; m = (np.abs(u) < 1) & (d > -1.5 * k_) & (d < 9 * k_ * lf * np.sqrt(np.maximum(0, 1 - u ** 4))); f.put(m, R[1]); f.put(m & (d > 4 * k_ * lf * (1 - u ** 2)), R[0])
         if i in (2, 3):
             for k in range(10): a = k * np.pi / 5 + .3; r0, r1 = (10, 26) if i == 2 else (26, 40); m, _ = f.line((s / 2 + r0 * np.cos(a), cy + r0 * np.sin(a) * .7), (s / 2 + r1 * np.cos(a), cy + r1 * np.sin(a) * .7), 4, 1); f.put(m, R[-1] if k % 2 else R[2])
         fr.append(f.ink())
@@ -117,7 +120,7 @@ def pillar(R, w=96, h=132, n=9, style='spike', core=None, seed=1, count=3):
     for i in range(n):
         f = Cv(w, h); G = up[i]; m = (((f.x - cx) / (w * .40 * min(1, G + .2))) ** 2 + ((f.y - cy) / 7.5) ** 2) < 1; f.put(m, INK); f.put(m & (((f.x - cx) / (w * .32 * min(1, G + .2))) ** 2 + ((f.y - cy) / 5) ** 2 < 1), R[0])
         for x, k, wk, ln in sorted(V, key=lambda q: -abs(q[0])):
-            L = (h - 24) * k * G; v = (cy + 3 - f.y) / (L + .01)
+            L = (h - 24) * k * G; e = 1 - ((f.x - cx) / (w * .40)) ** 2; v = (cy - 2 + 7 * np.sqrt(np.maximum(0, e)) - 3 * abs(x) / (w * .3) - f.y) / (L + .01)
             if style == 'flame':
                 X = f.x - cx - x - ln * v - 5 * np.sin(v * 6 + i * 1.3 + x); wd = w * .17 * wk * (1 - cl(v) ** 1.6) * (1.05 + .25 * np.sin(v * 11 - i * 2 + x)); q = N[(np.arange(h)[:, None] + i * 9) % (2 * h), np.arange(w)[None]]; m = (v > 0) & (v < 1) & (np.abs(X) < wd) & (q > cl(v - .55) * 1.6)
                 f.put(m, R[1]); f.put(m & (np.abs(X) < wd * .68), R[2]); f.put(m & (np.abs(X) < wd * .36) & (v < .8), R[-1])
@@ -127,6 +130,8 @@ def pillar(R, w=96, h=132, n=9, style='spike', core=None, seed=1, count=3):
                 X = f.x - cx - x - ln * v; wd = w * .075 * wk * (1 - .45 * cl(v)) + 2.6 * wk * np.exp(-((v - .06) / .07) ** 2); m = (v > 0) & (v < .86) & (np.abs(X) < wd); m |= (v >= .84) & (v < 1) & (np.abs(X) < w * .062 * wk * (1 - (v - .84) / .16)); f.put(m, R[1]); f.put(m & (X < wd * .25), R[2]); f.put(m & (X < -wd * .3), R[-1])
             else:
                 st = np.floor(v * 3.2 + .17 * abs(x) % 1); X = f.x - cx - x - ln * v; wd = w * .13 * wk * (1 - cl(v)) ** .85; m = (v > 0) & (v < 1) & (np.abs(X) < wd); f.put(m, R[1]); f.put(m & (X < wd * .1), R[2]); f.put(m & (X < -wd * .45), R[-1]); f.put(m & (np.abs(X - wd * .1) < .7) & (v < .8), core or R[0])
+        if i:
+            for k in range(9): a = np.pi * (k + .5) / 9; px, py = cx + w * .37 * min(1, G + .25) * np.cos(a), cy + 1 + 6 * np.sin(a); s = (2.6 + 2.4 * ((k * 7) % 3) / 2) * min(1, G + .35); m = (np.abs(f.x - px) * .8 + np.abs(f.y - py)) < s; f.put(m, R[1]); f.put(m & (f.x + f.y < px + py - s * .3), R[2])
         if 0 < i < 6:
             for k in range(8): a = k * .8 + .3; t = i / 6; px, py = cx + (8 + w * .42 * t) * np.cos(a), cy - 4 - h * .5 * t * abs(np.sin(a * 1.7)) + h * .45 * t * t; s = 3.4 * (1 - t * .6); f.put((np.abs(f.x - px) + np.abs(f.y - py)) < s, R[2])
         fr.append(f.ink())

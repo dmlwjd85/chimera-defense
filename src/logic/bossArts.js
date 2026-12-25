@@ -5,7 +5,7 @@ export const bossArts={
   miniboss:['kp','가시 박치기','덤불찍기',['덩굴 올무','edges','vine'],['가시 둥지','middle','briar']],
   boss_boar:['cj','엄니 돌진','대지 쪼개기',['엄니 쐐기','front','tusk'],['산사태','rear','quake'],['가시덩굴 감옥','scatter','thorn']],
   boss_bat:['sn','음파 급강하','밤송곳니',['반향 사냥','ends','wave'],['핏빛 월식','weak','eclipse'],['박쥐 떼 습격','scatter','swarm']],
-  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade']],
+  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade'],['달 삼키기','strong','maw']],
   boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage']],
   boss_frost:['os','눈보라 활공','빙륜 회전',['서리 관통','column','ice'],['유빙 붕괴','edges','hail']],
   boss_lich:['wu','저주 깃털','영혼 갈고리',['침묵의 깃','support','feather'],['사령의 저울','balance','skull']],

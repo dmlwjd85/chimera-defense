@@ -1,7 +1,7 @@
 """보스 공용 뼈대(멧돼지 puppet.py를 어느 몸에나 쓰게 고침). 자세 하나 → 온몸을 처음부터 다시 찍은 도트 한 장. 뼈 길이는 늘 같음, 선 자세 = 시안 그대로.
 보스 파일(<보스>.py)이 정하는 것: 시안(색 번호 판) · 부위 · 뼈 · 자세. 자세 값(생략 = 선 자세), 길이는 그림 칸, 각도는 도:
   x y z  몸을 옮김(y 위 +)   pitch yaw roll  온몸(+ = 앞을 듦 · 보는 쪽으로 돎 · 숙임)   sq  납작(+)·길쭉(−)   zoom  크기   jaw  입
-  <뼈>   [끄덕(앞 듦 +), 도리, 숙임]   <뼈>_t [앞, 위] 뼈를 옮김   <다리·팔 이름>  [앞, 위, 끝 숙임] 발·손을 선 자리에서 옮긴 양(무릎·팔꿈치는 저절로)
+  <뼈>   [끄덕(앞 듦 +), 도리, 숙임]   <뼈>_t [앞, 위] 뼈를 옮김   <다리·팔 이름>  [앞, 위, 끝 숙임] 발·손을 선 자리에서 옮긴 양(무릎·팔꿈치는 저절로)   <팔>_s  어깨를 앞으로 내밂
   face   얼굴 이름(시안 말고 다른 표정을 쓸 때)"""
 import ctypes, os, subprocess, numpy as np
 from scipy.ndimage import label, distance_transform_edt as edt, binary_erosion
@@ -65,7 +65,7 @@ class Boss:
         g = lambda k, d=0: P.get(k, d); l3 = lambda k: (list(np.ravel(g(k, [0, 0, 0]))) + [0, 0, 0])[:3]; b = {}
         for n, p in s.par.items():
             r = R(*l3(n)); o = l3(n + '_t'); o = V(o[0], -o[1], o[2])
-            if p is None: b[n] = Bone(s.J[n], s.J[n] + V(g('x'), -g('y'), g('z')) + o, R(g('pitch'), g('yaw'), g('roll')) @ r)
+            if p is None: b[n] = Bone(s.J[n], s.J[n] + V(g('x'), g('sink') - g('y'), g('z')) + o, R(g('pitch'), g('yaw'), g('roll')) @ r)
             else: b[n] = Bone(s.J[n], b[p].at(s.J[n]) + b[p].r @ o, b[p].r @ r)
             if n == s.face:      # 얼굴: 조금 도는 것은 안 돌린 것으로, 자리는 온 칸으로(자글거리지 않게)
                 q = b[n].r; a_ = np.degrees(np.arccos(np.clip((np.trace(q / np.cbrt(np.linalg.det(q))) - 1) / 2, -1, 1))); s.small = a_ < 3.2
@@ -73,7 +73,7 @@ class Boss:
                 b[n].raw = (b[n].p - s.J[n])[:2].copy()
                 if 'lock' in P: b[n].p = s.J[n] + V(*P['lock'], 0 if s.small else (b[n].p - s.J[n])[2])
         for n, (p, S_, K_, E_, side) in s.limbs.items():
-            f = l3(n); a = b[p].at(S_); toe = np.radians(max(0, f[2])); t = E_ + V(f[0], -f[1] - 6 * np.sin(toe), 0); l1, l2 = np.hypot(*(K_ - S_)[:2]), np.hypot(*(E_ - K_)[:2]); kn, en = ik(a, t, l1, l2, side); kn[2] = a[2] + K_[2] - S_[2]; en[2] = a[2] + E_[2] - S_[2]; w = R(0, g('yaw') * .35, 0)
+            f = l3(n); q_ = l3(n + '_s'); a = b[p].at(S_ + V(q_[0], -q_[1], q_[2])); toe = np.radians(max(0, f[2])); t = E_ + V(f[0], -f[1] - 6 * np.sin(toe), 0); l1, l2 = np.hypot(*(K_ - S_)[:2]), np.hypot(*(E_ - K_)[:2]); kn, en = ik(a, t, l1, l2, side); kn[2] = a[2] + K_[2] - S_[2]; en[2] = a[2] + E_[2] - S_[2]; w = R(0, g('yaw') * .35, 0)
             b[n + '1'] = Bone(S_, a, R(-(ang(kn - a) - ang(K_ - S_)), 0, 0) @ w); b[n + '2'] = Bone(K_, kn, R(-(ang(en - kn) - ang(E_ - K_)), 0, 0) @ w); b[n + '3'] = Bone(E_, en, R(-f[2], 0, 0) @ w)
         return b
     def pose(s, l, b, P):
@@ -109,7 +109,7 @@ class Boss:
         tr = np.where(ins, rank[top], -1); tt = np.where(ins, top, -1)
         for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
             q, qt = np.roll(tr, (dy, dx), (0, 1)), np.roll(tt, (dy, dx), (0, 1)); f = ins & (q > tr) & (tr >= 0) & (qt >= 0); f &= ~keep[np.clip(qt, 0, n - 1), np.clip(tt, 0, n - 1)]; out[f & ~np.isin(out, s.lines)] = O
-        lb, k = label(ins, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 0; ins &= cn[lb] >= 14; out[~ins] = -1
+        ins[[0, -1]] = False; ins[:, [0, -1]] = False; lb, k = label(ins, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 0; ins &= cn[lb] >= 14; out[~ins] = -1
         e = ~ins & (np.roll(ins, 1, 0) | np.roll(ins, -1, 0) | np.roll(ins, 1, 1) | np.roll(ins, -1, 1)); out[e] = O; return out
     def image(s, o): im = np.zeros((*o.shape, 4), np.uint8); k = o >= 0; im[k, :3] = s.RGB[o[k]]; im[k, 3] = 255; return im
     def steady(s, Ps, loop):

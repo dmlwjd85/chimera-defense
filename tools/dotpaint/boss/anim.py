@@ -2,7 +2,7 @@
 import json, os, sys, numpy as np
 from scipy.interpolate import PchipInterpolator
 TAU = 2 * np.pi; sin, cos, pi = np.sin, np.cos, np.pi
-ONE = {'x', 'y', 'z', 'pitch', 'yaw', 'roll', 'sq', 'zoom', 'jaw'}; RAW = {'face', 'hide', 'order', 'lock'}
+ONE = {'x', 'y', 'z', 'pitch', 'yaw', 'roll', 'sq', 'zoom', 'jaw', 'wv', 'wa', 'sink'}; RAW = {'face', 'hide', 'order', 'lock'}
 def keys(K):
     """K = [(시각, 자세)…]. 한 번이라도 나온 값은 이어서 움직이고, 처음·끝에 없으면 0에서 시작·끝. face·order·hide는 그 시각부터 그대로"""
     ch, st = {}, {}
@@ -37,7 +37,7 @@ def foot(ph, duty, fwd, back, lift, curl):
     k = (ph - duty) / (1 - duty); e = k - sin(TAU * k) / TAU * .8; return [-back + (fwd + back) * e, lift * sin(pi * k ** .85) ** 1.1, 24 + (curl - 24) * min(1, k / .3) if k < .3 else curl * (1 - (k - .3) / .7)]
 def shake(K, t0, t1, dt, base, amp):
     """t0~t1 동안 온몸을 떪(포효·울부짖음)"""
-    for i, t in enumerate(np.arange(t0, t1, dt)):
+    for i, t in enumerate(np.arange(t0, t1 - 1e-6, dt)):
         s = 1 if i % 2 else -1; d = {k: (v if k in RAW else (np.ravel(v).astype(float).tolist() if k not in ONE else float(v))) for k, v in base.items()}
         for k, v in amp.items():
             b = d.get(k, 0 if k in ONE else [0, 0, 0]); d[k] = b + s * v if k in ONE else [x + s * y for x, y in zip((list(b) + [0, 0, 0])[:3], (list(v) + [0, 0, 0])[:3])]
@@ -58,7 +58,8 @@ class Set:
             for P in Ps:
                 for _ in range(6):
                     a = B.draw(P, prev, .62 if loop else .8); low = np.nonzero((a >= 0).any(1))[0].max() - sole
-                    if low <= 0 or P.get('sink'): break
+                    if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; break      # 땅속으로 가라앉음: 땅 아래는 자름
+                    if low <= 0: break
                     P = {**P, 'y': P.get('y', 0) + low * .8}
                     if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - round(low * .8)]
                 prev = B.last
@@ -100,6 +101,16 @@ def export(sets, sp, ax, variants, note, main, skill, channel=None, scale=.55, p
         json.dump(d, open(os.path.join(public, 'data', 'dotm', s + '.dot.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('장', len(cells), '시트', W, H, '칸', d['frameW'], d['frameH'], {n: len(res[n][1]) for n in names})
 def _go(n): return _S.clip(n)
+def poses(sets, names, f, cols=8, sc=1.5, crop=None):
+    """미리보기(짧게): 기술마다 준비·닿음·여운 장만"""
+    from PIL import Image, ImageDraw
+    ims = []
+    for n in names:
+        _, o, du, h, bad = sets.clip(n); N = len(o); pick = sorted({max(0, h[0] - 3), h[0] - 1, h[0], min(N - 1, h[0] + 3)} | ({h[1]} if len(h) > 1 else set())) if h else [0, N // 3, 2 * N // 3, N - 1]
+        for i in pick: im = Image.fromarray(sets.b.image(o[i])); b = Image.new('RGBA', im.size, (92, 140, 88, 255)); b.paste(im, (0, 0), im); b = b.crop(crop) if crop else b; b = b.resize((int(b.width * sc), int(b.height * sc)), 0 if sc >= 1 else Image.LANCZOS); ImageDraw.Draw(b).text((3, 2), f'{n} {i}' + (' HIT' if h and i in h else '') + (' !!' if bad else ''), fill=(255, 255, 0)); ims.append(b)
+    w, h = ims[0].size; o = Image.new('RGB', (w * cols, h * ((len(ims) + cols - 1) // cols)))
+    for i, m in enumerate(ims): o.paste(m, (i % cols * w, i // cols * h))
+    o.save(f); print(f, o.size)
 def sheet(sets, names, f, cols=8, sc=2, crop=None):
     """미리보기: 한 동작을 펼쳐 봄"""
     from PIL import Image, ImageDraw

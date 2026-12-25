@@ -1,0 +1,13 @@
+"""시안 영상: 보스 하나의 모든 동작을 배경 위에서 차례로(이펙트 없이). python3 reel.py <보스> <배경> <나온 파일> [t1]"""
+import sys, os, json, subprocess; from PIL import Image, ImageDraw, ImageFont
+R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'public'); b, bg, out = sys.argv[1:4]; sk = sys.argv[4] if len(sys.argv) > 4 else ''
+d = json.load(open(f'{R}/data/dotm/en_{b}{sk}.dot.json')); sh = Image.open(f'{R}/assets/dotm/en_{b}{sk}.png').convert('RGBA'); S = d['sets']['adult']; C = json.load(open(f'{R}/data/config.json'))['gauntlet']['bossMoves'][b]; F = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'; f1, f2 = ImageFont.truetype(F, 34), ImageFont.truetype(F, 24)
+L = [('기본', '대기', 'idle', 1), ('기본', '걷기', 'move', 2), ('기본', '달리기', 'run', 2)] + [('범위' if m.get('area') else '단일', m['name'], 'bm_' + k, 1) for k, m in C['moves'].items()] + [('필살기', n, 'bm_' + k, 1) for n, k in json.loads(sys.argv[5]).items()] + [('기본', '비틀거림', 'bm_stagger', 1), ('기본', '쓰러짐', 'down', 1)] if len(sys.argv) > 5 else []
+W, H = 960, 640; G = Image.open(bg).convert('RGB'); k = max(W / G.width, H / G.height); G = G.resize((int(G.width * k) + 1, int(G.height * k) + 1)).crop((0, 0, W, H)); G = G.point(lambda v: int(v * .8)); col = {'단일': (255, 216, 77), '범위': (255, 138, 76), '필살기': (208, 150, 255), '기본': (190, 200, 215)}
+p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', '30', '-i', '-', '-c:v', 'libx264', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE); X, Y, sc, n = W // 2 + 60, H - 90, 2.4, 0
+for kind, name, c, rep in L:
+    a = S[c]; seq = [(f, du + (a['hold']['sec'] if a.get('hold') and a['hold']['frame'] == i else 0)) for _ in range(rep) for i, (f, du) in enumerate(zip(a['frames'], a['durs']))]; seq[-1] = (seq[-1][0], seq[-1][1] + .22); t = 0; T = sum(x[1] for x in seq); i, e = 0, seq[0][1]
+    while t < T:
+        while t >= e and i < len(seq) - 1: i += 1; e += seq[i][1]
+        x, y, w, h, l, u = d['rects'][seq[i][0]]; m = sh.crop((x, y, x + w, y + h)).transpose(0).resize((int(w * sc), int(h * sc)), 0); im = G.copy(); dr = ImageDraw.Draw(im, 'RGBA'); dr.ellipse((X - 120, Y - 14, X + 120, Y + 16), fill=(0, 0, 0, 90)); im.paste(m, (int(X - (l + w) * sc), int(Y + u * sc)), m); dr.rectangle((0, H - 62, W, H), fill=(18, 12, 28, 215)); tw = dr.textlength(kind, font=f2) + 24; dr.rounded_rectangle((20, H - 50, 20 + tw, H - 12), 10, fill=col[kind]); dr.text((32, H - 31), kind, font=f2, fill=(26, 14, 30), anchor='lm'); dr.text((36 + tw, H - 31), name, font=f1, fill=(255, 255, 255), anchor='lm'); p.stdin.write(im.tobytes()); t += 1 / 30; n += 1
+p.stdin.close(); p.wait(); print(out, round(n / 30, 1), '초')

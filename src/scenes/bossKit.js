@@ -39,6 +39,15 @@ export class Kit {
       scene.tweens.add({ targets: q, u: 1, duration: ms, ease: arc ? 'Linear' : 'Quad.in', onUpdate: () => { if (!o.scene) return; const u = q.u; o.setPosition(from.x + (to.x - from.x) * u, from.y + (to.y - from.y) * u - arc * 4 * u * (1 - u) + wave * Math.sin(u * 14 + delay)).setFrame(k + (Math.floor((scene.time.now - t0) / m[6]) % m[4])); if (spin) o.setAngle(spin * (scene.time.now - t0) / 1000); if (fade && u > 0.7) o.setAlpha((1 - u) / 0.3); }, onComplete: () => { o.destroy(); hit?.(); } });
     });
   }
+  /** 보스와 똑같은 그림자 하나가 그 자리에서 달려듦(지금 그림 장을 한 색으로) */
+  ghost(x0, y0, x1, y1, ms, { color = 0x4a2496, alpha = 0.75, delay = 0, hit } = {}) {
+    const { scene, v } = this;
+    this.later(Math.max(1, delay), () => {
+      const s = v.rig?.view?.sprite; if (!s?.scene) return hit?.();
+      const m = s.getWorldTransformMatrix(), o = scene.add.image(x0, y0, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX), Math.abs(m.scaleY)).setFlipX(x1 < x0 ? s.flipX === (this.dir < 0) : s.flipX !== (this.dir < 0)).setTintFill(color).setAlpha(alpha).setDepth(100 + y1);
+      scene.tweens.add({ targets: o, x: x1, y: y1, duration: ms, ease: 'Quad.in', onComplete: () => { hit?.(); scene.tweens.add({ targets: o, alpha: 0, duration: 260, onComplete: () => o.destroy() }); } });
+    });
+  }
   dust(x, y, s = 0.8, delay = 0, dir = 1) { boarSprite(this.scene, 'dust', x, y + 8, { s, oy: 1, depth: 101 + y, delay, dir }); }
   shake(ms, k) { this.scene.cameras.main.shake(ms, k); }
   sfx(k) { sfx(k); }

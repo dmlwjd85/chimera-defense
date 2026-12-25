@@ -13,10 +13,13 @@ def spline(pts, n=10, closed=False):
     return np.array(o)
 class Art:
     """box = 원화에서 잘라 볼 자리(x0,y0,x1,y1), view = 그 자리를 몇 배로 보고 좌표를 적었는지. 좌표는 모두 '본 그림' 칸"""
-    def __init__(s, src, box, view, flip=True, K=4):
-        im = Image.open(os.path.join(ROOT, src)).convert('RGB').crop(box); s.K = K; s.v = view; s.w, s.h = im.width, im.height; s.flip = flip
+    def __init__(s, src, box, view, mirror=False, K=4):
+        im = Image.open(os.path.join(ROOT, src)).convert('RGB').crop(box); s.K = K; s.v = view; s.w, s.h = im.width, im.height; s.mir = mirror; im = im.transpose(0) if mirror else im
         s.C = np.asarray(im.resize((im.width * K, im.height * K), Image.LANCZOS)).astype(np.float32); s.H, s.W = s.C.shape[:2]
-    def pt(s, pts): return np.array(pts, float) / s.v * s.K
+    def pt(s, pts):
+        p = np.array(pts, float) / s.v      # mirror면 좌표는 뒤집기 전 그림에서 읽은 것
+        if s.mir: p[..., 0] = s.w - p[..., 0]
+        return p * s.K
     def poly(s, pts, smooth=False):
         q = np.zeros((s.H, s.W), np.uint8); p = s.pt(pts); p = spline(p, 8, True) if smooth else p; cv2.fillPoly(q, [np.round(p).astype(np.int32)], 1); return q > 0
     def snap(s, m, band=2.2, it=4):
@@ -31,7 +34,7 @@ class Grid:
         s.RGB = np.array([hexrgb(c) for c in pal], np.uint8); s.X, s.Y = np.meshgrid(np.arange(s.w) + .5, np.arange(s.h) + .5)
     def cells(s, f, i=cv2.INTER_LINEAR): return cv2.remap(f.astype(np.float32), s.MX, s.MY, i, borderValue=0).reshape(s.h, s.SS, s.w, s.SS).transpose(0, 2, 1, 3).reshape(s.h, s.w, s.SS ** 2)
     def cov(s, m): return s.cells(m.astype(np.float32)).mean(-1)
-    def at(s, pts): return (np.array(pts, float) / s.a.v * s.a.K - [s.x0, s.y0]) / s.st      # 본 그림 칸 → 도트 칸(소수)
+    def at(s, pts): return (s.a.pt(pts) - [s.x0, s.y0]) / s.st      # 본 그림 칸 → 도트 칸(소수)
     def pcov(s, pts, smooth=False):
         S = 8; p = s.at(pts); p = spline(p, 8, True) if smooth else p; im = np.zeros((s.h * S, s.w * S), np.uint8); cv2.fillPoly(im, [np.round(p * S).astype(np.int32)], 1); return im.reshape(s.h, S, s.w, S).mean((1, 3))
     def paint(s, m, mats, own, lines=.42, sharp=1.1, bil=9, th=.5):

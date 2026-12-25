@@ -5,6 +5,7 @@ import { ICO_ROWS, ICO_AT } from './icoMap.js';
 
 let sheet = null;
 export const setIconSheet = (img) => { sheet = img ?? null; };
+export const iconSheetOn = () => !!sheet;
 export const hasDotIcon = (ch) => ch in ICO_AT;
 const SKIP = new Set(['\uFE0F', '\uFE0E']);
 const cache = new Map();

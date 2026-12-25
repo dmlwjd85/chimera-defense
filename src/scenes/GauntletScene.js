@@ -28,7 +28,8 @@ import { contactGap, stayFor, pushShare, allowed, easeSep } from '../logic/spaci
 import { queueShots, flyShot, muzzle, shotClip, shotOf, castAid } from './shots.js';
 import { shotCount } from '../logic/shotKind.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
-import { perfectWindow, fieldMax } from '../logic/gauntlet.js';
+import { perfectWindow, fieldMax, withConfig } from '../logic/gauntlet.js';
+import { FrameWatch, writeLight } from '../logic/power.js';
 import { leaderOf, leaderSkill, leaderLine } from '../logic/leader.js';   // 리더 스킬(2026-12-17)
 import { entryProgress, runFraction } from './engagement.js';
 import { advanceLine, battleShare, lineX, followBreakthrough, facing, toward } from './battleLine.js';
@@ -234,8 +235,9 @@ function relicSimple(r) {
   return [...new Set(out)].slice(0, 3).join('\n') || r.desc;
 }
 
-/** 한 프레임에 흐를 수 있는 가장 긴 시간(초). 20프레임까지는 제 속도, 그보다 느리면 빨리 감지 않고 천천히 */
-const FRAME_CAP = 0.05;
+/** 한 프레임에 흐를 수 있는 가장 긴 시간(초). 20프레임까지는 제 속도, 그보다 느리면 빨리 감지 않고 천천히.
+ *  가벼운 화면(계속 느린 기기)은 8장면까지 제 속도: 안 그러면 전투가 느린 그림처럼 늘어져 멈춘 듯 보임 */
+const FRAME_CAP = 0.05, FRAME_CAP_LIGHT = 0.12;
 
 /** 1스테이지 따라 하기에서 배우는 것(순서대로) */
 const TUT_LESSONS = [{ id: 'cheer', icon: '💪응원' }, { id: 'globe', icon: '🌍친구' }, { id: 'spell', icon: '🔮마법' }, { id: 'food', icon: '🍖먹이' }, { id: 'cmd', icon: '🎯표적' }, { id: 'evolve', icon: '🔁진화' }, { id: 'relic', icon: '💎유물' }, { id: 'chimera', icon: '🧬키메라' }];
@@ -340,7 +342,9 @@ export default class GauntletScene extends Phaser.Scene {
       for (const y of FIGHT_LANE_Y) { g.lineStyle(BORDER.outline, 0xffffff, 0.06).lineBetween(160, y + 34, 1120, y + 34); }
       for (const [side, c] of [['u', PAL.rim], ['e', 0xb388ff]]) for (const x of FIGHT_COL_X[side]) { g.lineStyle(BORDER.outline, c, 0.14); for (const y of FIGHT_LANE_Y) g.strokeEllipse(x, y + 34, 80, 20); }
     }
-    this.stageShade = g;
+    // 바닥만 어둡게 하던 온 화면 덮개는 배경 그림의 물들이기로 대신함(온 화면을 한 겹 덜 칠함, 2026-12-26). 바닥 표시를 켠 때만 예전 덮개
+    if (this.BF.floorMarks || !this.renderer.gl) this.stageShade = g;      // 캔버스 방식은 물들이기를 못 함
+    else { g.destroy(); this.stageShade = { setAlpha: (a) => { const v = Math.round(255 * (1 - 0.26 * a)), c = (v << 16) | (v << 8) | v; for (const o of [this.fieldBackdrop, this.groundSprite]) if (o?.scene && o.tintTopLeft !== c) o.setTint(c); } }; this.stageShade.setAlpha(1); }
     if (key === 'storm-marsh') {
       this.portalAt = { x: 1160, y: 356, w: 111, h: 200 };
       this.portalSwirl = null;
@@ -353,8 +357,14 @@ export default class GauntletScene extends Phaser.Scene {
     v.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, 0, 0, VA, VA).fillRect(0, 720 - VW, 1280, VW);
     v.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, VA, 0, VA, 0).fillRect(0, 0, VW, 720);
     v.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, 0, VA, 0, VA).fillRect(1280 - VW, 0, VW, 720);
-    try { ambient(this, st, this.portalAt); } catch { /* */ }
-    try { weather(this, this.D.config.climates?.[st.climate]); } catch { /* */ }
+    // 가벼운 화면(src/logic/power.js): 구름·나뭇잎·비·가장자리 그늘 같은 꾸밈만 뺌
+    const from = this.children.length;
+    if (!window.__light) {
+      try { ambient(this, st, this.portalAt); } catch { /* */ }
+      try { weather(this, this.D.config.climates?.[st.climate]); } catch { /* */ }
+    }
+    this.deco = [v, ...this.children.list.slice(from)]; if (window.__light) v.setVisible(false);
+    this.watch = window.__light ? null : new FrameWatch();
     this.dim = this.add.rectangle(640, 360, 1280, 720, PAL.shade, 1).setAlpha(0).setDepth(900);
   }
 
@@ -1067,8 +1077,8 @@ export default class GauntletScene extends Phaser.Scene {
   drawFlow() {
     const s = this.state, g = this.flowG; if (!g) return;
     this.flowTitle.setVisible(s.phase === 'fight');
-    g.clear(); this.flowL.setText(''); this.flowR.setText('');
-    if (s.phase !== 'fight') return;
+    g.clear();
+    if (s.phase !== 'fight') { this.flowL.setText(''); this.flowR.setText(''); return; }      // 싸우는 동안에는 비웠다 다시 쓰지 않음(장마다 글자를 네 번 새로 그리던 것)
     const k = battleShare(s);
     this.flowK = (this.flowK ?? k) + (k - (this.flowK ?? k)) * 0.08;
     const x0 = HUD2.flowX, w = HUD2.flowW, y = HUD2.flowY;
@@ -1918,7 +1928,16 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- frame ----------
   update(time, delta) {
     if (!this.state) return;
-    const real = Math.min(delta / 1000, FRAME_CAP);   // 끊긴 프레임은 그만큼 흘려보냄(몰아서 따라잡지 않음)
+    if (this.state.phase === 'fight' && this.watch?.push(delta) === 'light') this.goLight();
+    withConfig(this.D, () => this.frame(time, delta));
+  }
+  /** 전투가 계속 느린 기기: 꾸밈을 빼고, 다음에 켤 때는 선명도도 낮춤. 규칙과 속도는 그대로 */
+  goLight() {
+    window.__light = true; this.watch = null; try { writeLight(window.localStorage, true); } catch { /* */ }
+    for (const o of this.deco ?? []) if (o?.scene) { this.tweens.killTweensOf(o); o.stop?.(); o.setActive(false).setVisible(false); }
+  }
+  frame(time, delta) {
+    const real = Math.min(delta / 1000, window.__light ? FRAME_CAP_LIGHT : FRAME_CAP);   // 끊긴 프레임은 그만큼 흘려보냄(몰아서 따라잡지 않음)
     this.realDt = real;
     if (this.cinema.tick(real)) return;
     this.rewardGlobe?.update(real); this.bigGlobe?.update(real);

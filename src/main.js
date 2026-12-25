@@ -23,6 +23,9 @@ import { FONT } from './text.js';
 import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
 import { isNativeApp } from './logic/nativeApp.js';
+import { gpuName, softwareGpu, sharpness, readLight, writeLight } from './logic/power.js';
+
+const safeStore = () => { try { return window.localStorage; } catch { return null; } };
 import { initNativeShell } from './native/shell.js';
 
 // 선명도: 화면이 1280x720보다 크게 보이면 내부 해상도를 2배로 그리고 카메라를 2배 확대한다(?k=1로 끔).
@@ -30,7 +33,11 @@ const qk = new URLSearchParams(location.search).get('k');
 const fit = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * (window.devicePixelRatio || 1);
 // 폰(손가락 입력)은 메모리와 발열을 생각해 1.5배까지만.
 const touch = window.matchMedia?.('(pointer: coarse)').matches;
-const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : fit > 1.15 ? (touch ? 1.5 : 2) : 1;
+// 힘이 약한 기기(src/logic/power.js): 지난번 전투가 느렸거나 메모리가 적으면 선명도 1, 그래픽 칩을 흉내만 내면 캔버스 방식
+const asked = new URLSearchParams(location.search).get('light'); if (asked != null) writeLight(safeStore(), asked === '1');
+const light = window.__light = readLight(safeStore());
+const software = window.__gpu = gpuName();
+const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory });
 window.__K = K;
 if (K > 1) {
   const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
@@ -42,7 +49,7 @@ installTextTheme(Phaser);
 window.__fontsReady = loadFonts();
 
 const config = {
-  type: Phaser.AUTO,
+  type: softwareGpu(software) && new URLSearchParams(location.search).get('gl') !== '1' ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game',
   width: 1280 * K,
   height: 720 * K,

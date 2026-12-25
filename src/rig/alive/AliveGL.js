@@ -2,6 +2,7 @@
 // 세 단계: ① 3배 크기로 부위를 차례로 그림(색 번호·부위·원화 자리) ② 칸마다 표를 세어 한 색으로 ③ 맞닿은 부위 뒤를 어둡게, 바깥에 외곽선.
 // 자료는 tools/alive/bake.py가 만든 public/data/alive/<종>.json
 export const SS = 3;                 // 한 칸을 몇 화소로 나누어 셀지
+export const MAX_BONES = 40;         // 모든 종이 같은 코드를 쓰게 뼈 자리를 넉넉히(예전에는 뼈 수마다 코드를 따로 만들어 전투가 시작될 때 열 벌 가까이 번역하느라 느린 기기가 멈췄음, 2026-12-26)
 export const CELL_W = 480, CELL_H = 480;   // 한 장의 가장 큰 크기(칸)
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 
@@ -48,9 +49,17 @@ void main(){ vec2 q = floor(gl_FragCoord.xy - at) + .5; vec4 z = g(q); vec4 a[4]
 /** 외곽선 색(#291a1f). 적 등급은 여기에 등급 색을 살짝 섞어 씀 */
 export const LINE = [0x29, 0x1a, 0x1f];
 export class AliveGL {
-  constructor(gl) { this.gl = gl; this.progs = {}; this.data = new Map();
+  constructor(gl) { this.gl = gl; this.data = new Map(); if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < MAX_BONES * 2 + 8) throw new Error('alive 뼈 자리가 모자람');
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    this.a = this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = this.prog(QS, VOTE); this.ink = this.prog(QS, INK); }
+    this.a = this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = this.prog(QS, VOTE); this.ink = this.prog(QS, INK); this.skin = this.prog(VS(MAX_BONES), FS); this.warm(); }
+  /** 코드를 만들어 두기만 하면 그래픽 칩은 처음 그릴 때 번역을 시작함(느린 기기에서 몇 초) → 아무것도 안 보이는 한 점을 미리 그려 로딩 중에 끝냄 */
+  warm() {
+    const gl = this.gl; gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex);
+    for (const Q of [this.vote, this.ink]) { gl.useProgram(Q.p); this.full(Q, 0, 0, 1, 1, this.b.w, this.b.h); }
+    const vb = gl.createBuffer(), P = this.skin, on = []; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(60), gl.STATIC_DRAW); gl.uniform4f(P.u.view, 0, 0, 1, 1); gl.uniform2f(P.u.aw, 1, 1);
+    for (const n of ['p', 'uv', 'bi', 'bw', 'ly', 'fw']) if (P.a[n] != null) { gl.enableVertexAttribArray(P.a[n]); gl.vertexAttribPointer(P.a[n], 1, gl.UNSIGNED_BYTE, false, 20, 0); on.push(P.a[n]); }
+    gl.drawArrays(gl.TRIANGLES, 0, 3); for (const i of on) gl.disableVertexAttribArray(i); gl.deleteBuffer(vb);
+  }
   prog(v, f) { const gl = this.gl, p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error('alive ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('alive ' + gl.getProgramInfoLog(p));
     const u = {}, a = {}; for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } for (let i = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES) - 1; i >= 0; i--) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); } return { p, u, a }; }
   tex(w, h, data, fmt) { const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, fmt, w, h, 0, fmt, gl.UNSIGNED_BYTE, data); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; }
@@ -63,7 +72,7 @@ export class AliveGL {
     const gl = this.gl, nb = Math.max(8, o.nb), v = bytes(o.vert), nv = o.nv, ly = bytes(o.layer), fw = o.flame ? bytes(o.flame) : null, V = new Uint8Array(nv * 20);
     for (let i = 0; i < nv; i++) { V.set(v.subarray(i * 16, i * 16 + 16), i * 20); V[i * 20 + 16] = ly[i]; V[i * 20 + 17] = fw ? fw[i] : 0; }
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); const ib = gl.createBuffer(), ix = bytes(o.idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
-    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: bake(), mat: new Int16Array(bytes(o.mat).buffer), ext: new Int16Array(bytes(o.ext).buffer), rect: new Int16Array(bytes(o.rect).buffer), prog: this.progs[nb] ??= this.prog(VS(nb), FS), U: new Float32Array(nb * 8) };
+    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: bake(), mat: new Int16Array(bytes(o.mat).buffer), ext: new Int16Array(bytes(o.ext).buffer), rect: new Int16Array(bytes(o.rect).buffer), prog: this.skin, U: new Float32Array(nb * 8) };
     this.data.set(o.id, d); return d;
   }
   drop(id) { const d = this.data.get(id), gl = this.gl; if (!d) return; if (d.of) { gl.deleteTexture(d.pal); this.data.delete(id); return; } for (const [k, q] of [...this.data]) if (q.of === id) this.drop(k); gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); gl.deleteTexture(d.tex); gl.deleteTexture(d.pal); this.data.delete(id); }

@@ -9,6 +9,7 @@ import { savedRegroup } from '../logic/runSave.js';
 import { buildData } from '../logic/data.js';
 import { loadSave, saveHealth } from '../logic/meta.js';
 import { preloadRigs } from './rigs.js';
+import { aliveOn } from '../rig/alive/alive.js';
 import { rotateCrumbs } from './debug.js';
 import { PFX } from './fx.js';
 import { applySfxConfig } from './sfx.js';
@@ -120,6 +121,7 @@ export default class BootScene extends Phaser.Scene {
   create() {
     // 그림은 이미 텍스처가 됐으니 수십 MB짜리 묶음 글자는 버림
     this.cache.json.remove('artpack');
+    aliveOn(this);   // 도트 찍는 그래픽 칩 코드를 로딩 중에 미리 번역(느린 기기에서 전투가 시작될 때 멈추던 것, 2026-12-26)
     const T = makeT(this.cache.json.get('text'));
     this.registry.set('T', T);
     const raw = {};

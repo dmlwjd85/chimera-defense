@@ -138,8 +138,12 @@ function opaqueBox(sc, key, frame, fw, fh) {
   const id = key + '|' + frame; if (BOX.has(id)) return BOX.get(id);
   let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
   try {
+    // 한 점씩 읽으면(getPixelAlpha) 점마다 캔버스를 다시 읽어 느린 기기에서 전투가 시작될 때 1초 가까이 멈춤 → 한 번에 읽어 훑음(2026-12-26)
+    const f = sc.textures.getFrame(key, frame), src = f?.source?.image; if (!src) throw new Error('no image');
+    const cv = document.createElement('canvas'); cv.width = fw; cv.height = fh; const c = cv.getContext('2d', { willReadFrequently: true });
+    c.drawImage(src, f.cutX, f.cutY, fw, fh, 0, 0, fw, fh); const px = c.getImageData(0, 0, fw, fh).data;
     for (let y = 0; y < fh; y += 2) for (let x = 0; x < fw; x += 2) {
-      if ((sc.textures.getPixelAlpha(x, y, key, frame) ?? 0) > 40) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+      if (px[(y * fw + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
     }
   } catch { x1 = -1; }
   const r = x1 < 0 ? { x: 0, y: 0, w: fw, h: fh } : { x: x0, y: y0, w: Math.min(fw - x0, x1 - x0 + 2), h: Math.min(fh - y0, y1 - y0 + 2) };

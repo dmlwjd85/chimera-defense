@@ -82,5 +82,5 @@ test('전체화면: 손을 뗄 때 켬(누르는 순간은 폰 브라우저가 �
 
 test('새 도트를 찍은 뒤 화면 자르기 네모를 되돌림(왼쪽 아래만 그려지던 문제)', () => {
   const s = read('src/rig/alive/alive.js');
-  assert.match(s, /E\.wait\.clear\(\);[^\n]*uncut\(r\);[^\n]*rebind\(\)/);
+  assert.match(s, /E\.wait\.delete\(v\);[^\n]*\n[^\n]*uncut\(r\);[^\n]*rebind\(\)/);
 });

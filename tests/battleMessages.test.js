@@ -112,3 +112,17 @@ test('같은 동물은 한 번에 한마디만 하고 다른 동물의 대답과
   assert.deepEqual(at(.7),['도와줘!','고마워!']);
   assert.deepEqual(at(1.7),[]);
 });
+
+test('필살기 무대에서는 일반 자막이 쉬고 긴급한 길 경고는 계속 표시된다',()=>{
+  const sc=scene();
+  sc.stageFx={busy:true};sc.battleTicker=label();
+  sc.state.fronts.warning={lanes:[1,2]};
+  const result=panel('ultResult'), title=panel('ultTitle12',640,220);
+  layoutPanels([result,title],reserveHud(sc),200,true);
+  assert.ok(sc.laneMessages.note.visible&&!sc.battleTicker.visible);
+  assert.ok(result.hidden&&!title.hidden);
+  sc.state.fronts.warning=null;sc.laneMessages.note.visible=false;
+  reserveHud(sc);assert.equal(sc.battleTicker.visible,false);
+  sc.stageFx.busy=false;
+  reserveHud(sc);assert.equal(sc.battleTicker.visible,true);
+});

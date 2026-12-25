@@ -31,7 +31,7 @@ export class TeamPlay {
     if(a&&b)this.targets.set(a,{b,color,until:this.now+seconds});
   }
   speak(v,line,color,delay=0,duration=.67){
-    if(!v)return;
+    if(!v||this.sc.stageFx?.busy)return;   // 필살기 무대가 벌어지는 동안은 말풍선을 쉼
     const label=this.sc.add.text(0,0,line,style(21,'#0c1d36',{fontStyle:'bold'}))
       .setOrigin(.5).setDepth(1462).setVisible(false);
     scheduleCall(this.calls,{v,label,color,start:this.now+delay,end:this.now+delay+duration});

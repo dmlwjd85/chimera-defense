@@ -53,7 +53,7 @@ export class MidStage {
     const result = kind==='ultResult';
     // 전투 안내는 전투 자막(139)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
     const guideRow = kind === 'guide' && this.sc.state?.phase === 'fight' && this.sc.state.fronts?.ground;
-    const rows = guideRow ? [186] : result ? [205,143] : this.rows;
+    const rows = this.sc.inRally ? [246,306] : guideRow ? [186] : result ? [205,143] : this.rows;
     const rank=priority(kind);
     const tail=kind==='quip'||kind==='portal'?12:0;
     const find=busy=>midPlace({rows,w,h:h+2*tail,want:rg?Math.min(want,330):want,busy,maxX:rg?652:1268});
@@ -92,7 +92,7 @@ export class MidStage {
     for(const it of waiting){
       if(it.expire>now)this.place(it.w,it.h,it.want,it.make,it.life,it.kind,it.expire);
     }
-    layoutPanels(this.live,this.hud,now,fight&&urgent(this.sc));
+    layoutPanels(this.live,this.hud,now,fight&&(urgent(this.sc)||this.sc.stageFx?.busy));
   }
 
   /** 도트 느낌 판: 진한 2px 테두리 + 색 2px 안쪽 테두리(둥글림·그림자 번짐 없음) */

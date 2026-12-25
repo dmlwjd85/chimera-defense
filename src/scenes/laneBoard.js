@@ -320,7 +320,7 @@ export function laneHud(sc,ys) {
       m.warn!=null?mapText(m)+'  '+Math.ceil(m.warn)+'초':
       f.message?.until>t?(f.message.whole?'':LANES[f.message.i]+'  ')+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
-    const visible=!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(critical||!below&&!sc.inRally&&!sealed);
+    const visible=!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(critical||!below&&!sc.inRally&&!sealed&&!sc.stageFx?.busy);
     note.setText(msg).setColor(critical?red:gold).setVisible(!!visible);
     if(visible){
       note.setPosition(below?504:665,below?255:139);

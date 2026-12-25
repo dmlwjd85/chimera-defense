@@ -43,8 +43,9 @@ export function reserveHud(sc) {
     o.setVisible(show);
     if(show)busy.push(r);
   }
-  optional(sc.toastT,!danger);
-  optional(sc.battleTicker,!danger);
+  const calm=!danger&&!sc.stageFx?.busy;
+  optional(sc.toastT,calm);
+  optional(sc.battleTicker,calm);
   if(!important&&active(lane?.note))optional(lane.note,true);
   return busy;
 }

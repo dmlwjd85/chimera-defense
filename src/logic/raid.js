@@ -1,3 +1,4 @@
+import {clearLine,contact,visible} from './terrain.js';
 import {lane as activeLane} from './lineup.js';
 // 보스 레이드 패턴(2026-11-28 선생님 "좋아 진행하자", 설계안 /design/보스_패턴_상성_설계안.md).
 // 데이터: public/data/raid.json. 그 파일이 비었거나 보스가 없으면 이 파일의 모든 함수는 아무것도 하지 않음
@@ -193,7 +194,7 @@ const learned = (state, e, pid) => !e.raid.minion && !!state.raidLearned?.[`${e.
 const dmgOf = (e, p, k) => e.attack * (k ?? 1) * (p.power ?? 1);
 
 function pickTarget(state, e, how) {
-  const live = API.fighters(state);
+  const live = API.fighters(state).filter(u=>visible(state,e,u));
   if (!live.length) return null;
   const back = live.filter(API.isBack);
   if (how === 'top') {
@@ -222,7 +223,7 @@ function fire(state, data, e, p) {
       break;
     }
     case 'charge': {
-      const front = API.fighters(state).filter((u) => API.colOf(u.seat) === 0);
+      const front = API.fighters(state).filter((u) => API.colOf(u.seat) === 0 && clearLine(state,e,u));
       const bru = front.filter((u) => API.styleOf(u) === 'bruiser').length;
       for (const u of front) API.hurtUnit(state, data, u, dmgOf(e, p, p.effect?.dmg ?? 0.8) * (bru >= 2 ? 0.5 : 1), e);
       e.chargeLeft = p.effect?.dur ?? 3;
@@ -288,9 +289,9 @@ function finishCast(state, data, e) {
   const p = c.p, f = p.effect ?? {};
   state.raidBusyUntil = state.time + 1;
   const ev = (o) => state.events.push({ type: 'raidCastDone', eid: e.eid, boss: e.id, pid: p.id, ...o });
-  const live = API.fighters(state);
+  const live = API.fighters(state).filter(u=>clearLine(state,e,u)&&visible(state,e,u));
   switch (f.type) {
-    case 'heal': for (const o of state.enemies.filter(alive)) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (f.pct ?? 15) * (p.power ?? 1) / 100); ev({ heal: true }); break;
+    case 'heal': for (const o of state.enemies.filter(o=>alive(o)&&clearLine(state,e,o))) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * (f.pct ?? 15) * (p.power ?? 1) / 100); ev({ heal: true }); break;
     case 'healPerMinion': {
       const ms = state.enemies.filter((x) => alive(x) && x.minion);
       e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (f.pct ?? 4) * ms.length * (p.power ?? 1) / 100);
@@ -353,11 +354,16 @@ function resolveMark(state, data, m) {
   let u = state.field.find((x) => x.uid === m.uid);
   if (!alive(e) || !aliveU(u)) return;
   const p = m.p, f = p.effect ?? {};
+  // 지상에서 발사하는 표식은 예고 중 엄폐하면 피한다. 저주와 하늘에서 떨어지는 기술은 별도 판정.
+  if(!['curse','leap','prison'].includes(p.id)&&!clearLine(state,e,u)){
+    if(state.fronts)state.fronts.message={i:activeLane(state,u),text:'엄폐 성공!',until:state.encTime+1.2};
+    return;
+  }
   const shield = (u.shieldT ?? 0) > state.time;
   // 🛡 지키기 작전 브루저가 대신 맞으러 나섬(뒷줄 동물이 노려졌을 때)
   let guard = null;
   if (!shield && API.styleOf(u) !== 'bruiser' && !f.noGuard) {
-    guard = API.fighters(state).find((x) => x !== u && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard' && Math.abs(activeLane(state,x) - activeLane(state,u)) <= 1);
+    guard = API.fighters(state).find((x) => x !== u && contact(state,x,u,160) && clearLine(state,e,x) && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard' && Math.abs(activeLane(state,x) - activeLane(state,u)) <= 1);
   }
   const hitU = guard ?? u;
   const k = (shield ? 0.4 : 1) * (guard ? 0.6 : 1) * (learned(state, e, p.id) ? 0.8 : 1) * (f.bruiserHalf && API.styleOf(hitU) === 'bruiser' ? 0.5 : 1);
@@ -382,8 +388,9 @@ function duelTick(state, data, e, d) {
   du.acc = 0;
   const u = state.field.find((x) => x.uid === du.uid);
   if (!aliveU(u)) { e.raid.duel = null; return; }
-  const guard = API.fighters(state).find((x) => x !== u && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard');
+  const guard = API.fighters(state).find((x) => x !== u && contact(state,x,u,160) && clearLine(state,e,x) && API.styleOf(x) === 'bruiser' && API.tacticOf(x, API.gcfg(state.dataRef)) === 'guard');
   const t = guard ?? u;
+  if(!clearLine(state,e,t))return;
   API.hurtUnit(state, data, t, e.attack * (e.raid.def.duelDmg ?? 0.5) * ((t.shieldT ?? 0) > state.time ? 0.4 : 1), e);
   state.events.push({ type: 'raidDuelHit', eid: e.eid, uid: t.uid, guard: !!guard });
 }

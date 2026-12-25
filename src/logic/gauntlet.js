@@ -1,3 +1,4 @@
+import { clearLine, contact, visible, strikeTarget, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
@@ -14,7 +15,7 @@ import { hitDamage } from './combat.js';
 import { findEffect, effectsOf } from './effects.js';
 import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
-import { lane, planSeats, ORDERS, LANES } from './lineup.js';
+import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -327,6 +328,7 @@ function forcedTarget(state, u) {
 export const reachesAir = u => !!u.stats.canHitFlying || u.stats.range > 1;
 export function focusBlock(state, u, e) {
   if (!aliveE(e) || isAway(e)) return 'away';
+  if (!visible(state,u,e)) return 'hidden';
   const fixed = forcedTarget(state, u);
   if (fixed) return fixed.eid === e.eid ? null : 'locked';
   const clash = styleOf(u) === 'bruiser' && clashOfU(state, u.uid);
@@ -362,6 +364,7 @@ export function commandBlockG(state, data, eid) {
   if (state.phase !== 'fight' || state.charging) return 'notFight';
   const e = findE(state, eid);
   if (!aliveE(e) || isAway(e)) return 'noTarget';
+  if (state.fronts && !fighters(state).some(u=>visible(state,u,e))) return 'hidden';
   if (commandLeft(state, data) <= 0) return 'noUses';
   if (state.time < (state.cmdAt ?? -99) + C.cd) return 'cd';
   return null;
@@ -375,7 +378,7 @@ export function commandLane(state,data,i,id) {
   if (!commandLeft(state,data)) return fail('noUses');
   if (state.time < (state.cmdAt??-99)+C.cd) return fail('cd');
   const targets=mobilize(state,i,id,styleOf);
-  if (!targets.length || state.fronts.map.closed===i&&!state.fronts.perks.feather) return fail('noTarget');
+  if (!targets.length) return fail('noTarget');
   state.cmdUsed=(state.cmdUsed??0)+1;
   state.cmdAt=state.time;
   giveOrder(state,i,id,targets);
@@ -501,7 +504,7 @@ function setHp(state, x, hp, kind, by, cause) {
   if (Math.abs(d) > 1e-9) hpNote(state, { side: x.eid != null ? 'e' : 'u', id: x.eid ?? x.uid, d, kind, by: refOf(by), cause });
   return d;
 }
-const healTo = (state, x, amt, by, cause, kind = 'heal') => setHp(state, x, Math.min(x.maxHp, x.hp + amt * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
+const healTo = (state, x, amt, by, cause, kind = 'heal') => kind==='heal' && !clearLine(state,by,x) ? 0 : setHp(state, x, Math.min(x.maxHp, x.hp + amt * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
 /** 도움 효과(aid 사건)로 그려지는 회복: 장부에 적되 aid 표시(화면 숫자는 #97 도움 효과가 띄움). 반환 = 찬 체력(반올림, 이전 healU와 같음) */
 const healA = (state, x, amt, by, cause) => { const d = healTo(state, x, amt, by, cause); if (d > 1e-9) state.hpLog[state.hpLog.length - 1].aid = true; return Math.round(d); };
 /** 버프·디버프를 걸었다는 기록(체력 변화 없음) */
@@ -1102,6 +1105,11 @@ function tickTeamwork(s,g) {
     const b = us.find(u=>u.uid===job.to && styleOf(u)==='bruiser');
     if (!a || !b) { team.aid=null; return; }
     if (s.time < job.at) return;
+    if(!contact(s,a,b,109)||!clearLine(s,a,b)) {
+      if(s.time-job.at<4)return;
+      team.aid=null;
+      return;
+    }
     team.aid = null;
     const amt = healA(s,b,b.maxHp*.06,a,'응급처치');
     s.events.push({type:'firstAid', uid:a.uid, to:b.uid, amt});
@@ -1249,14 +1257,15 @@ function sub(state, data, d, g) {
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
   if (state.actGap <= 0) {
     const ready = [
-      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
       ...state.enemies.filter(e => aliveE(e) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
-        && e.gauge >= 1 && !(e.stunLeft > 0)).map(e => ({ e })),
+        && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
       const r = ready[Math.floor(state.rng() * ready.length)];
       inSeq(state, () => { if (r.u) unitAct(state, data, r.u, g); else enemyAct(state, data, r.e, g); });
-      state.actGap = g.stagger;
+      // 길을 찾는 동안 다른 동물의 행동 순서를 빼앗지 않는다.
+      state.actGap = post(state,r.u??r.e)?.retry>state.encTime ? 0 : g.stagger;
     }
   }
   if (slimeCfg(data)) slimeTick(state, data, d, g);
@@ -1329,7 +1338,7 @@ function pairUp(state, g) {
   for (const e of freeE().sort((a, b) => lane(state,a) - lane(state,b))) {
     // 옆 라인까지만 막을 수 있음(lineup.reach): 두 칸 떨어진 라인이 비면 적 브루저가 그 틈으로 밀고 들어옴
     const reach = g.lineup?.reach ?? 2;
-    const cand = walls.filter((u) => room(u) > 0 && Math.abs(lane(state,u)-lane(state,e)) <= reach).sort((a, b) => Math.abs(lane(state,a)-lane(state,e)) - Math.abs(lane(state,b)-lane(state,e)) || colOf(a.seat) - colOf(b.seat))[0];
+    const cand = walls.filter((u) => room(u) > 0 && contact(state,u,e,200) && Math.abs(lane(state,u)-lane(state,e)) <= reach).sort((a, b) => Math.abs(lane(state,a)-lane(state,e)) - Math.abs(lane(state,b)-lane(state,e)) || colOf(a.seat) - colOf(b.seat))[0];
     if (!cand) { e.advance = true; continue; }
     e.advance = false;
     const c = clashOfU(state, cand.uid);
@@ -1719,7 +1728,7 @@ function updatePins(state, g) {
     if (!aliveE(e) || !(e.style === 'skirm' || g.enemyDivers.includes(e.like ?? e.id)) || clashOfE(state, e.eid)) { e.pinnedBy = null; continue; }
     const slip = g.eSlippery.includes(e.like ?? e.id) || e.boss;
     const t = slip ? null : uWalls.filter((u) => uLoad.get(u.uid) < clashCap(u)).sort((a, b) => Math.abs(lane(state,a)-lane(state,e)) - Math.abs(lane(state,b)-lane(state,e)))[0];
-    if (t && Math.abs(lane(state,t)-lane(state,e)) <= 1) { if (state.time - (e.pinAt ?? -99) > 3) { state.events.push({ type: 'pin', side: 'e', by: t.uid, eid: e.eid }); dstat(state, 'ePin'); } e.pinAt = state.time; e.pinnedBy = t.uid; uLoad.set(t.uid, uLoad.get(t.uid) + 1); e.diveMark = null; }
+    if (t && contact(state,t,e) && Math.abs(lane(state,t)-lane(state,e)) <= 1) { if (state.time - (e.pinAt ?? -99) > 3) { state.events.push({ type: 'pin', side: 'e', by: t.uid, eid: e.eid }); dstat(state, 'ePin'); } e.pinAt = state.time; e.pinnedBy = t.uid; uLoad.set(t.uid, uLoad.get(t.uid) + 1); e.diveMark = null; }
     else { if (slip && !e.slipNote && uWalls.some((u) => Math.abs(lane(state,u)-lane(state,e)) === 0)) { e.slipNote = true; state.events.push({ type: 'slip', side: 'e', eid: e.eid }); } e.pinnedBy = null; }
   }
   // 적 탱커 → 우리 딜러
@@ -1732,7 +1741,7 @@ function updatePins(state, g) {
     if (!(st === 'skirm' || (st === 'ranged' && tacticOf(u, g) === 'hunt'))) { u.pinnedBy = null; continue; }
     const slip = canSlip(u, g, state, state.dataRef);
     const t = slip ? null : eWalls.filter((e) => eLoad.get(e.eid) < eCap(e, g)).sort((a, b) => Math.abs(lane(state,a)-lane(state,u)) - Math.abs(lane(state,b)-lane(state,u)))[0];
-    if (t && Math.abs(lane(state,t)-lane(state,u)) <= 1) { if (state.time - (u.pinAt ?? -99) > 3) { state.events.push({ type: 'pin', side: 'u', by: t.eid, uid: u.uid }); dstat(state, 'uPin'); } u.pinAt = state.time; u.pinnedBy = t.eid; eLoad.set(t.eid, eLoad.get(t.eid) + 1); u.diveMark = null; }
+    if (t && contact(state,t,u) && Math.abs(lane(state,t)-lane(state,u)) <= 1) { if (state.time - (u.pinAt ?? -99) > 3) { state.events.push({ type: 'pin', side: 'u', by: t.eid, uid: u.uid }); dstat(state, 'uPin'); } u.pinAt = state.time; u.pinnedBy = t.eid; eLoad.set(t.eid, eLoad.get(t.eid) + 1); u.diveMark = null; }
     else { if (slip && divesU(u, g) && !u.slipNote && eWalls.some((e) => Math.abs(lane(state,e)-lane(state,u)) === 0)) { u.slipNote = true; state.events.push({ type: 'slip', side: 'u', uid: u.uid }); dstat(state, 'uSlip'); } u.pinnedBy = null; }
   }
 }
@@ -2123,9 +2132,10 @@ function isBackstab(state, atk, atkTarget, tgt, tgtTarget, melee) {
 
 function unitAct(state, data, u, g) {
   const cfg = data.config;
-  const t = pickUnitTarget(state, u);
-  u.gauge = 0;
+  const wanted=pickUnitTarget(state,u);
+  const t=strikeTarget(state,u,wanted,state.enemies.filter(e=>aliveE(e)&&!isAway(e)),u.diveMark?.eid===wanted?.eid||state.cmd?.eid===wanted?.eid);
   if (!t) return;
+  u.gauge = 0;
   if (u.kind === 'weak' && slimeSwallow(state, data, u, t)) return;   // 꿀꺽: 약해진 적을 통째로 삼킴(보스 빼고)
   strikeWard(state,u);
   const move = pickMoveG(state, u, t, cfg);
@@ -2225,9 +2235,9 @@ function unitAct(state, data, u, g) {
     if (openE && state.rng() < (lg.openRun ?? 0)) { state.events.push({ type: 'openRun', side: 'u', uid: u.uid }); }
     else {
     // 위험 부담 ①: 적 잡아채는 녀석(좀비·해골 손)이 있으면 낚아채여 기절 + 붙잡힘
-    const ec = state.enemies.find((x) => aliveE(x) && g.eCatchers[x.like ?? x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
+    const ec = state.enemies.find((x) => aliveE(x) && clearLine(state,x,u) && g.eCatchers[x.like ?? x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
     if (ec && state.rng() < g.eSnatchChance) { snatchE(state, data, ec, u, g.eCatchers[ec.like ?? ec.id]); return; }
-    const eg = state.enemies.find((x) => aliveE(x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.like ?? x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
+    const eg = state.enemies.find((x) => aliveE(x) && contact(state,x,t,162) && clearLine(state,u,x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.like ?? x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
     const mv = diveMove(u, g), sk = eg ? stopKind(state, mv, g) : null;
     if (eg && sk) {
       eg.protectAt = state.time;
@@ -2262,7 +2272,7 @@ function unitAct(state, data, u, g) {
   if (colOf(u.seat) === 1 && aliveE(t) && (t.stunLeft ?? 0) > 0) { const sharp = (u.hits ?? hitsOf(u, data)).some((h) => h === 'claw' || h === 'fang' || h === 'sting'); for (const h of hits) if (h[0] === t) h[1] *= sharp ? (g.lineGimmick?.gapSharp ?? 1.3) : (g.lineGimmick?.gap ?? 1.15); gap = true; dstat(state, 'gapHit'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
   const direct = move==='ult' && u.kind==='chimera' ? [] : null;
-  const dealt = hits.filter(([, a]) => a > 0).map(([e, a]) => {
+  const dealt = hits.filter(([e, a]) => a > 0 && (move==='ult'||clearLine(state,u,e,lob(u)))).map(([e, a]) => {
     const k=matchK(state,data,u,e), power=a*k.mult*aw;
     const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
     if(dmg>0)direct?.push([e,power]);
@@ -2292,7 +2302,7 @@ function unitAct(state, data, u, g) {
     const patient=lanePatient(state,u,fighters(state));
     const c = patient ? clashOfU(state,patient.uid) : [...(state.clashes ?? [])].sort((a, b) => a.push - b.push)[0];
     const to = patient ?? (c ? findU(state, c.uid) : lowest(fighters(state)));
-    if (to && aliveU(to)) {
+    if (to && aliveU(to) && clearLine(state,u,to)) {
       const sk = u.stance === 'support' ? (nativeStance(u) === 'support' ? (g.stanceRole === false ? 2.5 : g.cheerNative ?? 1.7) : 2) : 1;
       // 응원은 여럿이 겹치면 덜 듦(1/√응원 수): 응원만 잔뜩은 약함
       const nSup = fighters(state).filter((x) => styleOf(x) === 'support').length;
@@ -2320,11 +2330,14 @@ function unitAct(state, data, u, g) {
 
 /** 보스 기본 공격(2026-12-25): 단일·범위 기술을 번갈아 씀. 맞는 규칙(막아서기·피하기·상성)은 단일 공격과 같고, 범위는 둘레 친구에게 나눠 줌 */
 function enemyAct(state, data, e, g) {
-  const mv = e.boss && !((e.charmLeft ?? 0) > 0) ? nextBossMove(data, e) : null;
-  if (!mv) return enemyActOne(state, data, e, g);
+  if (e.charmLeft>0) return enemyActOne(state,data,e,g);
+  const target=strikeTarget(state,e,pickEnemyTarget(state,e,g),fighters(state),!!(e.chase?.result||e.diveMark?.uid));
+  if (!target) return;
+  const mv = e.boss ? nextBossMove(data, e) : null;
+  if (!mv) return enemyActOne(state, data, e, g, target);
   const n0 = state.events.length;
   e.mvK = mv.dmg ?? 1;
-  try { enemyActOne(state, data, e, g); } finally { e.mvK = 1; }
+  try { enemyActOne(state, data, e, g, target); } finally { e.mvK = 1; }
   const ev = state.events.slice(n0).find((x) => x?.type === 'act' && x.side === 'e' && x.eid === e.eid);
   if (!ev) return;
   ev.bm = mv.id; ev.bmName = mv.name;
@@ -2334,16 +2347,17 @@ function enemyAct(state, data, e, g) {
   ev.splash = [];
   const m = mcfg(data);
   for (const { u, k } of splashOf(mv, main, fighters(state), u=>lane(state,u))) {
+    if(mv.area!=='all'&&!clearLine(state,e,u)) continue;
     hurtUnit(state, data, u, e.attack * k * elemMult(e.element, u.stats.element, m, m.eStrong, m.eWeak), e, { big: true, cause: mv.name });
     ev.splash.push({ uid: u.uid, dmg: Math.round(state.lastLost ?? 0) });
   }
   dstat(state, 'bossArea');
 }
-function enemyActOne(state, data, e, g) {
+function enemyActOne(state, data, e, g, t) {
   // 홀림(여우 '홀리기'): 이번 한 번은 제 편을 침(없으면 멍하니 넘김). 피해는 홀린 여우 몫
   if ((e.charmLeft ?? 0) > 0) {
     e.gauge = 0; e.charmLeft = 0;
-    const by = findU(state, e.charmBy), others = state.enemies.filter((x) => aliveE(x) && x !== e);
+    const by = findU(state, e.charmBy), others = state.enemies.filter((x) => aliveE(x) && x !== e && clearLine(state,e,x));
     if (others.length && by) {
       const v = others[Math.floor(state.rng() * others.length)];
       const a = hurtEnemy(state, data, v, effDamage(by) * (g.charmDmg ?? 1.6), null, false, { big: true, cause: '홀리기', credit: by });
@@ -2352,7 +2366,6 @@ function enemyActOne(state, data, e, g) {
     return;
   }
   const chasing = e.chase?.result;
-  const t = pickEnemyTarget(state, e, g);
   e.gauge = 0;
   if (!t) return;
   let dmg = e.attack * (e.mvK ?? 1) * (rule(state, 'glass') ? 1.5 : 1) * (e.suppressed ? 1 - g.supDmg / 100 : 1);
@@ -2389,10 +2402,10 @@ function enemyActOne(state, data, e, g) {
   const freeRun = openU && state.rng() < (g.lineup?.openRun ?? 0);
   if (freeRun) state.events.push({ type: 'openRun', side: 'e', eid: e.eid });
   if (!chasing && dove && isBack(t) && !freeRun) {
-    const ready = (x) => aliveU(x) && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && x !== t;
+    const ready = (x) => aliveU(x) && contact(state,x,t,162) && clearLine(state,e,x) && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && x !== t;
     // 잡아채기(먼저): 덫 마법이 깔려 있거나, 개구리 혀·원숭이 꼬리·개미 떼가 준비돼 있으면
     if (marked && (state.snareT ?? 0) > state.time) { const c0 = fighters(state).find((x) => x !== t) ?? t; snatchU(state, data, c0, e, 'snare'); return; }
-    const cat = marked && fighters(state).find((x) => (x.kind === 'chimera' ? x.parts ?? [] : [x.speciesId]).some((id) => g.catchers[id]) && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
+    const cat = marked && fighters(state).find((x) => clearLine(state,x,e) && (x.kind === 'chimera' ? x.parts ?? [] : [x.speciesId]).some((id) => g.catchers[id]) && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
     if (cat && state.rng() < g.snatchChance) { const id = (cat.kind === 'chimera' ? cat.parts : [cat.speciesId]).find((x) => g.catchers[x]); snatchU(state, data, cat, e, g.catchers[id]); return; }
     const icp = (marked || state.rng() < 0.35) && fighters(state).find((x) => styleOf(x) === 'skirm' && tacticOf(x, g) === 'intercept' && ready(x) && state.rng() < g.interceptChance * (1 + (eco(state, data, 'intercept') ?? 0) / 100));
     if (icp) {
@@ -2437,7 +2450,7 @@ function enemyActOne(state, data, e, g) {
   if (e.style === 'support') {
     const c = [...(state.clashes ?? [])].sort((x, y) => y.push - x.push)[0];
     const to = c ? findE(state, c.eid) : lowest(state.enemies.filter(aliveE));
-    if (to && aliveE(to)) {
+    if (to && aliveE(to) && clearLine(state,e,to)) {
       healTo(state, to, to.maxHp * g.cheerHeal / 100, e, 'echeer');
       if (c) c.push = Math.max(-0.95, c.push - g.cheerPush);
       cheer = to.eid;

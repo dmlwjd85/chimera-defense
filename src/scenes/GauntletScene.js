@@ -1,3 +1,5 @@
+import {lob} from '../logic/terrain.js';
+import { groundPose, groundLayer } from './livingGround.js';
 import { pathIndex, routeOffset } from '../logic/routes.js';
 import { routeGround } from './routeGround.js';
 import { laneHud, openBoard, laneAdvice, rallyChoice } from './laneBoard.js';
@@ -897,6 +899,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
     this.updateLanes=laneHud(this,FIGHT_LANE_Y);
+    if(!this.duelIn)this.updateGround=groundLayer(this);
     this.chooseRally=rallyChoice(this);
     this.cmdBtn = button(this, BAR.cmd, BAR.y, 160, BAR.h, '🎯 표적', () => this.armCommand(), { depth: 1802, size: TYPE.body, variant: 'primary', tip: '공격 가능한 친구 수를 보고 적을 찍어요' });
     this.cmdBtn.zone.on('pointerdown', () => { if (this.state?.phase === 'fight' && commandLeft(this.state, this.D) <= 0) this.armCommand(); });   // 흐려진(못 쓰는) 단추를 눌러도 이유를 알려 줌
@@ -1032,6 +1035,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
     }
     this.speedBtn.setVisible(fight);
+    this.updateGround?.();
     this.updateLanes?.();
     if (this.cmdBtn) {
       const left = commandLeft(s, this.D), show = fight && !!g.command?.on;
@@ -1188,6 +1192,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!it) { this.tickOn = false; return; }
     this.tickOn = true;
     const t = this.add.text(532, 129, it[0], style(22, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
+    this.battleTicker=t;
     this.tweens.add({ targets: t, scale: Math.min(1,480/t.width), alpha: 1, duration: 160, ease: 'Back.out' });
     this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, y: 112, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
   }
@@ -2057,6 +2062,7 @@ export default class GauntletScene extends Phaser.Scene {
         v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.drive || v.z > 1.01 || this.time.now < (v.alphaUntil ?? 0) + 260 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0) + ((v.frontUntil ?? 0) > this.time.now ? 60 : 0));
         this.applyLabel(v, peek);
       }
+      groundPose(this,v,u);
       if (!v._gen) { v.vx = v.vy = 0; v.bx = v.c.x; v.by = v.c.y; } v._gen = false; v.onBench = !!at.bench;   // 다른 움직임(뛰어들기·끌기·걸어 돌아감) 뒤에는 그 자리에서 이어 달림
       if (!(s.phase === 'fight' && clashOfU(s, u.uid)) && (v.lean || v.c.angle) && !this.tweens.isTweening(v.c)) { v.lean = 0; v.c.setAngle(0); }   // 힘싸움이 끝나면 기울기를 꼭 되돌림
       { // 체력바 = 실제 체력(맞는 순간이 아직 안 온 변화는 빼고) + 잔상·회복·보호막 줄(#96) · 회복 순간 환해짐(#97)
@@ -2202,6 +2208,7 @@ export default class GauntletScene extends Phaser.Scene {
           v._gen = true;
         }
       }
+      groundPose(this,v,e);
       if (!v._gen) { v.vx = v.vy = 0; v.bx = v.c.x; v.by = v.c.y; } v._gen = false;
       const peekE = this.labelOpen('e' + e.eid);
       v.c.setScale((s.phase === 'fight' && !e.boss ? .84 : 1) * at.s * v.z * (v.look?.scale ?? 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
@@ -3822,7 +3829,7 @@ export default class GauntletScene extends Phaser.Scene {
     } else if (launched) {
       // 쏘는 그림의 타격 장(발사 순간)에 소리와 함께 투사체가 떠남 → 날아가 맞는 순간 impact
       const shoot = () => { releaseStroke(v,stroke); if (!v.c.scene || !tv.c.scene) { impact(); return; } sfx('shoot'); const atk = animalSfxSpecies(u); if (atk) sfx('voice_' + atk + '_attack'); const row = shotOf(u), strong = ev.move !== 'a1';
-        if (flyShot(this, row, muzzle(v, far, toward(v.c.x, tv.c.x, attackDir)), [tv.c.x, tv.c.y - 22], { big: strong, n: shotCount(row, ev.move === 'a2'), onHit: impact, size: ev.move === 'ult' ? 1.5 : 1 })) return;
+        if (flyShot(this, row, muzzle(v, far, toward(v.c.x, tv.c.x, attackDir)), [tv.c.x, tv.c.y - 22], { big: strong, lob: lob(u), n: shotCount(row, ev.move === 'a2'), onHit: impact, size: ev.move === 'ult' ? 1.5 : 1 })) return;
         this.fx.projectile(u.speciesId, v.c.x + toward(v.c.x,tv.c.x,attackDir)*20, v.c.y - 20, tv.c.x, tv.c.y - 10, ev.move === 'ult', impact); };
       if (clipMs != null) this.syncHit(v, shoot, Math.round(clipMs)); else shoot();
     } else this.syncHit(v, impact, hitDelay);

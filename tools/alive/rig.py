@@ -135,13 +135,18 @@ class Rig:
             own = (s.L == i) & m & (~new if new is not None else True) | ((new & m) if new is not None and i == he else np.zeros_like(m)); ids = [j for j, n in enumerate(s.names) if s.B[n][4] == l]; inside = s.C[ids].min(0) < (.92 if l != 'body' else .95); ext = D.grow(own, 1)
             if l in s.FAR or l in s.EXT: ext |= inside & (s.L >= 0)
             if l == 'body': ext |= inside & (s.L >= 0)
+            if l in ('body', 'tail'): z = int((9 if l == 'body' else 13) * s.u); pad = np.pad(own, z); ext |= ~D.grow(~D.grow(pad, z), z)[z:-z, z:-z] & (s.L >= 0)      # 앞에 온 다리가 가로질러 끊어 놓은 몸통은 다리 뒤로 이어 둠
             if l == 'tail' and 'fan' in s.J: ext |= (inside | (np.hypot(*(np.stack([cx - 0, cy - 0]) - s.J['fan'][0][:, None, None])) < 24 * s.u)) & (s.L >= 0)
+            if l == 'tail' and 'fan' not in s.J: ext |= (np.hypot(*(np.stack([cx, cy]) - s.J['tail'][0][:, None, None])) < s.J['r'].get('root', [9])[0] * s.u) & (s.L >= 0)      # 꼬리 뿌리는 몸 뒤로 더 이어 둠(흔들 때 틈이 안 보이게)
             if l == 'head': ext = D.grow(own, 2) & (s.L >= 0) | own
             ext &= m | own; ext |= own
+            lb, k = label(ext, np.ones((3, 3))); hit = np.zeros(k + 1, bool); hit[np.unique(lb[own])] = True; hit[0] = False; ext &= hit[lb]      # 이어진 곳만(멀리 떨어진 조각이 떠다니지 않게)
             lit = own & s.lit[np.maximum(b, 0)]; near = distance_transform_edt(~(lit if lit.sum() > own.sum() * .7 else own), return_distances=False, return_indices=True); iy, ix = np.mgrid[0:s.H, 0:s.W]; g = np.where(ext, b[tuple(near)], -1)
             for z in (2, 1.6, 2.6):      # 가려져 있던 곳: 경계 너머를 거울처럼 비춰 결까지 이어 채움
                 my, mx = (np.clip(np.round(a + (e - a) * z).astype(int), 0, h - 1) for a, e, h in ((iy, near[0], s.H), (ix, near[1], s.W))); q = ext & ~own & own[my, mx] & ((np.hypot(my - near[0], mx - near[1]) < 26 * s.u) if z == 2 else ~fill9); g[q] = b[my, mx][q]; fill9 = q if z == 2 else fill9 | q
             g[own] = b[own]
+            if l in s.EXT and max(s.J['r'].get(l, [99])) <= 5:      # 더듬이처럼 한 칸 굵기인 것: 돌리면 끊기므로 한 칸 두껍게
+                for dy, dx in ((0, 1), (1, 0)): add = D.shift(own, dy, dx, False) & (s.L < 0) & (g < 0); g[add] = D.shift(b, dy, dx, -1)[add]
             T[l] = (np.ascontiguousarray(D.big(g.astype(np.int8), s.S)), np.ascontiguousarray((g >= 0).astype(np.uint8)), g)
         s.src[name] = T
     def solve(s, q):

@@ -6,17 +6,18 @@ export const CELL_W = 480, CELL_H = 480;   // 한 장의 가장 큰 크기(칸)
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 
 const VS = (nb) => `attribute vec2 p; attribute vec2 uv; attribute vec4 bi; attribute vec4 bw; attribute float ly; attribute float fw;
-uniform vec4 B[${nb * 2}]; uniform vec4 view; uniform vec4 head; uniform vec4 fuv; uniform vec4 fx; uniform vec2 aw; varying vec2 vu; varying vec2 vp; varying float vl;
+uniform vec4 B[${nb * 2}]; uniform vec4 view; uniform vec4 head; uniform vec4 fuv; uniform vec4 fx; uniform vec2 aw; varying vec2 vu; varying vec2 vp; varying float vl; varying float vd;
 vec2 bone(float i, vec2 q){ vec4 a = B[int(i) * 2], b = B[int(i) * 2 + 1]; return vec2(dot(a.xy, q), dot(b.xy, q)) + vec2(a.z, b.z); }
 void main(){
   vec2 q = bone(bi.x, p) * bw.x + bone(bi.y, p) * bw.y + bone(bi.z, p) * bw.z + bone(bi.w, p) * bw.w; vec2 t = uv;
+  vd = fx.x >= 0. ? (q.y - fx.x) / fx.w : 0.;
   if (fx.x >= 0.) { float g = fx.x - 6. * fx.w; if (q.y > g) { float e = exp(2. * (q.y - g) / (13. * fx.w)); q.y = g + 7. * fx.w * (e - 1.) / (e + 1.); } }
   if (fw > 0.) { float w = fw / 190.; vec2 r = p / fx.w; q += vec2(3.2 * sin(fx.y - r.y * .18 + p.x * .03), 2.2 * sin(fx.y * 2. + r.x * .32)) * w * fx.w * (1. + .6 * fx.z); }
   if (abs(ly - fuv.z) < .5) { t += fuv.xy; q += head.xy; }
   vu = t / aw; vp = p; vl = ly; vec2 c = (q - view.xy) / view.zw * 2. - 1.; gl_Position = vec4(c, 0., 1.);
 }`;
-const FS = `precision highp float; varying vec2 vu; varying vec2 vp; varying float vl; uniform sampler2D tex;
-void main(){ float k = texture2D(tex, vu).r; if (k > .9) discard; gl_FragColor = vec4(k, (vl + 1.) / 255., floor(vp.x * .5) / 255., floor(vp.y * .5) / 255.); }`;
+const FS = `precision highp float; varying vec2 vu; varying vec2 vp; varying float vl; varying float vd; uniform sampler2D tex;
+void main(){ float k = texture2D(tex, vu).r; if (k > .9 || vd > 6.) discard; gl_FragColor = vec4(k, (vl + 1.) / 255., floor(vp.x * .5) / 255., floor(vp.y * .5) / 255.); }`;
 const QS = `attribute vec2 p; uniform vec4 o; void main(){ gl_Position = vec4(p * o.xy + o.zw, 0., 1.); }`;
 // ② 표 세기: 아홉 점 가운데 가장 많은 색(가운데와 네 귀를 후보로)
 const VOTE = `precision highp float; uniform sampler2D tex; uniform vec2 sz; uniform vec2 at;
@@ -28,7 +29,7 @@ void main(){ vec2 b = floor(gl_FragCoord.xy - at) * ${SS}.; float f = 0.; int q 
   c[3] = texture2D(tex, (b + vec2(.5, 1.5)) / sz); c[4] = texture2D(tex, (b + vec2(1.5, 1.5)) / sz); c[5] = texture2D(tex, (b + vec2(2.5, 1.5)) / sz);
   c[6] = texture2D(tex, (b + vec2(.5, 2.5)) / sz); c[7] = texture2D(tex, (b + vec2(1.5, 2.5)) / sz); c[8] = texture2D(tex, (b + vec2(2.5, 2.5)) / sz);
   for (int i = 0; i < 9; i++) f += c[i].g > 0. ? 1. : 0.;
-  if (f < 4.5) { gl_FragColor = vec4(0.); return; }
+  if (f < 3.5) { gl_FragColor = vec4(0.); return; }
   // 몸에서 떨어진 부스러기(지름 여섯 칸 아래) 버리기: 둘레 두 바퀴에 아무것도 없으면 빈 칸으로
   float w = 0.; for (int i = 0; i < 16; i++) { float a = float(i) * .3927; vec2 o = vec2(cos(a), sin(a)); w += texture2D(tex, (b + 1.5 + floor(o * ${6 * SS}. + .5)) / sz).g; }
   if (w < .001) { gl_FragColor = vec4(0.); return; }

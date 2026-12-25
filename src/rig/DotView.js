@@ -3,9 +3,11 @@ import { SoulArt } from './soulArt.js';
 // 도트 1칸이 화면에서 늘 정수 픽셀이 되게 배율을 맞추고(NEAREST 필터), 번짐 없이 또렷하게 그림.
 import Phaser from 'phaser';
 import { DOT_PX } from './dotData.js';
+import { AlivePad, aliveStill } from './alive/alive.js';
 
 /** 시트 그림에 칸(프레임) 이름을 한 번만 등록하고, 가장 가까운 점 복사(NEAREST)로 확대되게 함. */
 export function ensureDotFrames(scene, dot) {
+  if (dot.alive) return aliveStill(scene, dot);
   const tex = scene.textures.get(dot.sheet);
   if (!tex || tex.key === '__MISSING') return false;
   if (!tex._dotReady) {
@@ -26,8 +28,9 @@ export class DotView {
     this.container = opts.parent ?? scene.add.container(0, 0);
     this.px = opts.px ?? DOT_PX;
     const d = this.dot, ax = d.anchorX ?? d.frameW / 2;
-    this.sprite = scene.add.image(0, 0, d.sheet, d.frames[0]).setOrigin(ax / d.frameW, (d.foot + 1) / d.frameH);
-    { const r = d.rects?.[d.frames[0]]; if (r) this.sprite.setOrigin(-r[4] / r[2], -r[5] / r[3]); }
+    if (d.alive) { this.pad = new AlivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key); }      // 살아 있는 도트: 제 그림판을 가짐
+    else this.sprite = scene.add.image(0, 0, d.sheet, d.frames[0]).setOrigin(ax / d.frameW, (d.foot + 1) / d.frameH);
+    if (!this.pad) { const r = d.rects?.[d.frames[0]]; if (r) this.sprite.setOrigin(-r[4] / r[2], -r[5] / r[3]); }
     this.container.add(this.sprite);
     this.objs = { body: this.sprite };   // RigView와 같은 이름(전투 코드가 objs를 훑는 곳 대비)
     this.sync();
@@ -52,7 +55,8 @@ export class DotView {
 
   sync() {
     const p = this.inst.getPose(), o = this.sprite;
-    if (o.frame.name !== p.frame || this._face !== p.facing) {
+    if (this.pad) { if (this.frameName !== p.frame || this._face !== p.facing) { this.pad.show(p.frame); this.frameName = p.frame; this._face = p.facing; o.setOrigin(...this.pad.origin(p.frame, p.facing)); } }
+    else if (o.frame.name !== p.frame || this._face !== p.facing) {
       if (o.frame.name !== p.frame) o.setFrame(p.frame);
       this._face = p.facing;
       // 잘라 묶은 장: 기준점이 칸 가운데가 아니라서, 좌우를 뒤집을 때 기준점도 거울처럼 옮김
@@ -62,7 +66,7 @@ export class DotView {
     const { local } = this.dotScale();
     // Fox-fire is emissive and independent of the original 16-colour sprite.
     // Positions use the same nine tail angles as the hand-drawn fan.
-    if (this.dot.species==='fox_spirit') this.foxFire(p,local);
+    if (this.dot.species==='fox_spirit' && !this.pad) this.foxFire(p,local);
     o.setScale(local).setFlipX(p.facing < 0).setAlpha(p.alpha);
     o.setPosition(p.dx * local * p.facing, p.dy * local).setRotation((p.rotation||0)*p.facing);
     if(this.flames)this.flames.setPosition(o.x,o.y).setRotation(o.rotation);
@@ -96,5 +100,5 @@ export class DotView {
     }
   }
   update(dt) { const ev = this.inst.update(dt); this.sync(); return ev; }
-  destroy() { this.flames?.destroy(); if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
+  destroy() { this.flames?.destroy(); this.pad?.destroy(); if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
 }

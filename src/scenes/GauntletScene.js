@@ -1654,7 +1654,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 지금 화면에서 그림이 차지하는 왼쪽·오른쪽 끝(비켜선 몫은 뺀 자리) */
   spanOf(v) {
-    const o = v.rig?.view?.sprite, r = o?.scene ? v.rig.inst.dot?.rects?.[o.frame.name] : null; if (!r) return null;
+    const o = v.rig?.view?.sprite, r = o?.scene ? v.rig.inst.dot?.rects?.[v.rig.view.frameName ?? o.frame.name] : null; if (!r) return null;
     const m = o.getWorldTransformMatrix(), k = Math.hypot(m.a, m.b), x = m.tx - (v.sep ?? 0), a = (o.flipX ? -(r[4] + r[2]) : r[4]) * k;
     return [x + a, x + a + r[2] * k];
   }

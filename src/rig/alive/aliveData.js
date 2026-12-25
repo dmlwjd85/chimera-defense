@@ -1,0 +1,24 @@
+// 구운 자료(public/data/alive/<종>.json)를 예전 도트 설정(dot.json)과 같은 모양으로. Phaser 없는 순수 코드(시험 tests/alive.test.js)
+export const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
+/** 구운 자료(json) → dot.json과 같은 모양. alive 칸에 원래 자료를 달아 둠 */
+export function aliveDot(o, stage, scale = 1) {
+  if (o._dot) return o._dot;
+  const R = new Int16Array(bytes(o.rect).buffer), frames = [], rects = {}, at0 = {}, no = {}, pad = o.pad ?? 4; let mw = 1, mh = 1, top = o.h;
+  const ax = o.ax ?? Math.round(o.w / 2), foot = o.foot;
+  for (let k = 0; k < o.nf; k++) { const n = `${o.id}#${k}`, [x, y, w, h] = R.subarray(k * 4, k * 4 + 4); frames.push(n); no[n] = k; at0[n] = [x - ax, y - foot - 1]; rects[n] = [0, 0, w - 2 * pad, h - 2 * pad, x + pad - ax, y + pad - foot - 1]; mw = Math.max(mw, w); mh = Math.max(mh, h); }      // rects = 그림이 있는 곳(전투의 거리 재기용), at0 = 찍는 네모
+  const set = {}, c = o.clips, fr = (m) => frames.slice(c[m].f, c[m].f + c[m].n);
+  const at = (m) => c[m].d.slice(0, c[m].hit).reduce((a, b) => a + b, 0);
+  const clip = (m, ex = {}) => c[m] && { frames: fr(m), durs: [...c[m].d], ...(c[m].hold ? { hold: { frame: c[m].hit, sec: c[m].hold } } : {}), ...ex };
+  const big = (m, power) => clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']], alpha: { fx: o.fx ?? 'bite', power, weight: o.weight ?? 1 } });
+  Object.assign(set, { idle: clip('idle', { loop: true }), move: clip('walk', { loop: true, steady: true }), run: clip('run', { loop: true, steady: true }), attack: big('a1', 1), attack2: big('a2', 1.45), hit: clip('hit'), stagger: clip('stagger'), down: clip('down', { stay: true }) });
+  const t = at('el'); set.skill = { ...big('el', 1.45), events: [[+t.toFixed(3), 'cast'], [+(t + .01).toFixed(3), 'hit']] };
+  if (c.fall) set.fall = clip('fall');
+  if (c.ult) {      // 영물·키메라: 보통 동작과 화려한 동작을 번갈아(DotInstance.play가 next로 돌려 씀)
+    const t2 = at('quake'), ring = (a, b) => { a.next = b; b.next = a; }; set.ult = big('ult', 1.9);
+    ring(set.attack, big('rush', 1.2)); ring(set.attack2, big('flip', 1.6)); ring(set.skill, { ...big('quake', 1.7), events: [[+t2.toFixed(3), 'cast'], [+(t2 + .01).toFixed(3), 'hit']] });
+  }
+  for (const n of set.idle.frames) top = Math.min(top, rects[n][5] + foot + 1);
+  set.top = Math.max(0, Math.round(top));
+  o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale } }, alive: o, no, at0, mw, mh, _checked: true };
+  return o._dot;
+}

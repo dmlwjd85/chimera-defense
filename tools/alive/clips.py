@@ -21,9 +21,12 @@ def rig(n):
     """촘촘한 도트(art-src/card_art/fine) + 관절"""
     import rig as R
     r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n], faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
+def fx(n):
+    """때리는 순간의 이펙트(src/scenes/alphaFx.js)와 덩치"""
+    J = specs.SPEC[n]; k = 'claw' if n in SWIPE else 'horn' if n in BUTT else 'peck' if 'teeth beak' in J else 'slam' if J.startswith('biped') or '| hop' in J else 'kick' if n in ('rabbit', 'grasshopper') else 'bite'; return k, 1.1 if n.endswith('_spirit') else 1.0 if n.startswith('auto_') or n in ('bear', 'bison', 'tiger', 'bighorn') else .9
 def lib(n):
     """동작 이름 → (자세 함수, 장마다 초, 닿는 때, 멈칫), 한 바퀴 도는 동작"""
-    J = specs.SPEC[n]; two = J.startswith('biped'); m = biped if two else tiger_moves if n in SWIPE else moves; L = dict(m.LOOP); C = {**m.CLIPS, 'down': extra.FALL}
+    J = specs.SPEC[n]; two = J.startswith('biped'); m = biped if two else tiger_moves if n in SWIPE else moves; L = dict(m.LOOP); C = {**m.CLIPS, 'down': extra.FALL, 'fall': extra.TRIP}
     if '| hop' in J: L.update(hop.LOOP)
     if n.endswith('_spirit') or n.startswith('auto_') or n in ('bear_tiger', 'phoenix', 'jackalope', 'cheese_thief', 'thunderbird', 'wolf_in_sheep', 'bullfrog'): C.update({k: ((biped.witharm(k, v[0]),) + tuple(v[1:]) if two else v) for k, v in extra.CLIPS.items()})
     return L, C
@@ -33,11 +36,11 @@ def frames(n, name):
     for i, (q, d) in enumerate(fr):
         q = dict(q); tt = i / len(fr) if loop else t + d * .35; q['ph'] = TAU * tt if loop else TAU * 1.5 * tt; q['blaze'] = 1.2 if name in ('ult', 'quake', 'flip') else 0
         if wings:
-            e = .02; y = lambda s: f(s).get('y', 0); vy = (y(tt + e) - y(tt - e)) / (2 * e * (D if loop else 1)); down = name == 'down'; amp = (0 if down and t > .2 else 26 if air else 5) * (1.25 if name in ('run', 'walk') else 1); ph = q['ph'] * (2 if name == 'idle' and air and 0 else 1)
+            e = .02; y = lambda s: f(s).get('y', 0); vy = (y(tt + e) - y(tt - e)) / (2 * e * (D if loop else 1)); down = name == 'down' or (name == 'fall' and t < .62); amp = (0 if down and t > .2 else 26 if air else 5) * (1.25 if name in ('run', 'walk') else 1); ph = q['ph'] * (2 if name == 'idle' and air and 0 else 1)
             q['wing'] = float(np.clip(amp * np.sin(ph) - .085 * np.clip(vy, -500, 500), -52, 46)) + (38 if down and t > .2 else 0); q['wing2'] = float(np.clip(amp * np.sin(ph - .9) - .06 * np.clip(vy, -500, 500), -50, 46)) + (30 if down and t > .2 else 0)
             if air and not (down and t > .2): q['y'] = q.get('y', 0) * (.75 if not loop else 1) + (5 if loop else 3) * np.sin(ph - 1.5 + np.pi) + (6 if not down else 0)
         if butt and name in ('a1', 'a2', 'flip', 'rush', 'quake'): z = float(np.clip(q.get('zoom', 0) / .1, 0, 1)); hd = list(q.get('head', [0, 0, 0])) + [0, 0]; q['head'] = [hd[0] - 26 * z, hd[1], hd[2]]; q['jaw'] = q.get('jaw', 0) * .3
         if 'sway' not in q: q['sway'] = 2.5 * np.sin(q['ph'] - .8)
         o.append((q, d)); t += d
     return o, h, (0 if loop else C[name][3])
-ALLCLIPS = ('idle', 'walk', 'run', 'a1', 'a2', 'el', 'hit', 'stagger', 'down', 'flip', 'rush', 'quake', 'ult')
+ALLCLIPS = ('idle', 'walk', 'run', 'a1', 'a2', 'el', 'hit', 'stagger', 'down', 'fall', 'flip', 'rush', 'quake', 'ult')

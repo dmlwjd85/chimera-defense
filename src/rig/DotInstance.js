@@ -73,6 +73,7 @@ export class DotInstance {
   play(name, opts = {}) {
     if (!this.anims[name]) name = 'idle';
     const clip = this.anims[name];
+    if (clip.next) this.anims[name] = clip.next;      // 살아 있는 영물·키메라: 같은 기술도 다음번에는 다른 동작(번개 돌진·공중제비·땅울림)으로
     const loop = opts.loop ?? clip.loop ?? false;
     this.cur = { name, clip, t: 0, loop, dur: clipDuration(clip), then: opts.then ?? (clip.stay ? null : 'idle'), done: false };
     return this;

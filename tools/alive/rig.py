@@ -101,6 +101,12 @@ class Rig:
             if k[0] == '=':
                 from matplotlib.path import Path
                 q = Path(s.J[k]).contains_points(np.stack([cx.ravel(), cy.ravel()], -1)).reshape(H, W) & m; L[q] = s.layers.index(k[1:].split('.')[0] if k[1:].split('.')[0] in s.layers else k[1:].rstrip('0123456789'))
+        for i in range(len(s.layers)):      # 부위에서 떨어져 나온 작은 조각은 맞닿은 부위로(움직일 때 부스러기가 떠다니지 않게)
+            lb, k = label(L == i, np.ones((3, 3))); c = np.bincount(lb.ravel()); c[0] = 0
+            for z in range(1, k + 1):
+                if c[z] >= 20 * s.u ** 2 or c[z] == c.max(): continue
+                q = lb == z; nb = L[D.grow(q, 2) & ~q]; nb = nb[(nb >= 0) & (nb != i)]
+                if len(nb): L[q] = np.bincount(nb).argmax()
         s.L = L; s.V = np.stack([xx, yy], -1)
         # 꼭짓점마다 뼈 무게(겹마다 따로): 관절 근처에서만 부드럽게 섞음
         CV = np.stack([dist(xx, yy, B[n])[0] for n in names]); s.wt = {}

@@ -2,11 +2,12 @@
 // budget. The marks are chosen once and travel with their owners.
 export const bossArts={
   // Footwork, paired attack names, then two casts (name, targeting, visual).
+  // The third is the terrain cast: the stage itself strikes everyone (src/scenes/terrainUlts.js).
   miniboss:['kp','가시 박치기','덤불찍기',['덩굴 올무','edges','vine'],['가시 둥지','middle','briar']],
-  boss_boar:['cj','엄니 돌진','대지 쪼개기',['엄니 쐐기','front','tusk'],['산사태','rear','quake'],['가시덩굴 감옥','scatter','thorn']],
-  boss_bat:['sn','음파 급강하','밤송곳니',['반향 사냥','ends','wave'],['핏빛 월식','weak','eclipse'],['박쥐 떼 습격','scatter','swarm']],
-  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade'],['달 삼키기','strong','maw']],
-  boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage'],['장군의 일섬','middle','sever']],
+  boss_boar:['cj','엄니 돌진','대지 쪼개기',['엄니 쐐기','front','tusk'],['산사태','rear','quake'],['거목 쓰러뜨리기','all','treefall'],['가시덩굴 감옥','scatter','thorn']],
+  boss_bat:['sn','음파 급강하','밤송곳니',['반향 사냥','ends','wave'],['핏빛 월식','weak','eclipse'],['늪물 해일','all','flood'],['박쥐 떼 습격','scatter','swarm']],
+  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade'],['달 삼키기','all','maw']],
+  boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage'],['모래 폭풍','all','sandstorm'],['장군의 일섬','middle','sever']],
   boss_frost:['os','눈보라 활공','빙륜 회전',['서리 관통','column','ice'],['유빙 붕괴','edges','hail']],
   boss_lich:['wu','저주 깃털','영혼 갈고리',['침묵의 깃','support','feather'],['사령의 저울','balance','skull']],
   boss_lava:['jb','화산 찍기','불길 밀기',['용암 단층','middle','eruption'],['화산탄 낙하','scatter','meteor']],
@@ -32,7 +33,7 @@ export function marked(w,u) {
   return !!w && (w.uids ? w.uids.includes(u.uid) : lane(u)===w.lane);
 }
 export function chooseCast(enemy,live,turn,styleOf,baseName) {
-  // Two casts, then the lane rush of old. A third cast (boar) follows it.
+  // Two casts, then the lane rush of old, then the terrain cast and any others.
   const def=bossArts[enemy.id], beat=turn%Math.max(3,(def?.length ?? 5)-2), art=beat===2?null:def?.[beat>2?beat+2:beat+3];
   const rows=[...live].sort((a,b)=>a.seat-b.seat);
   const counts=[0,1,2].map(l=>rows.filter(u=>lane(u)===l).length);

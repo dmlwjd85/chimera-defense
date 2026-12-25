@@ -1,5 +1,6 @@
 """동작 만드는 손: 자세 몇 개(시각, 자세)를 부드럽게 잇기 · 늦게 따라오는 것(망토·귀·날개) · 발 놀림 · 시트로 묶기"""
 import json, os, sys, numpy as np
+from scipy.ndimage import label
 from scipy.interpolate import PchipInterpolator
 TAU = 2 * np.pi; sin, cos, pi = np.sin, np.cos, np.pi
 ONE = {'x', 'y', 'z', 'pitch', 'yaw', 'roll', 'sq', 'zoom', 'jaw', 'wv', 'wa', 'sink'}; RAW = {'face', 'hide', 'order', 'lock'}
@@ -58,7 +59,7 @@ class Set:
             for P in Ps:
                 for _ in range(6):
                     a = B.draw(P, prev, .62 if loop else .8); low = np.nonzero((a >= 0).any(1))[0].max() - sole
-                    if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; break      # 땅속으로 가라앉음: 땅 아래는 자름
+                    if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; lb, nl = label(a >= 0, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 99; a[cn[lb] < 14] = -1; break      # 땅속으로 가라앉음: 땅 아래는 자름
                     if low <= 0: break
                     P = {**P, 'y': P.get('y', 0) + low * .8}
                     if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - round(low * .8)]

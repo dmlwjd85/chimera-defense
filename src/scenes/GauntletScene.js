@@ -10,7 +10,7 @@ import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
 import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
-import { queueBossKit, kitWind, kitHit, kitHit2, kitCast, kitRaid, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
+import { queueBossKit, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
@@ -2502,7 +2502,7 @@ export default class GauntletScene extends Phaser.Scene {
         this.ticker(ev.side === 'u' ? '💥 적 브루저가 우리 뒷줄을 무너뜨림! (우리 피해 −10%)' : '💥 우리 브루저가 적 뒷줄을 무너뜨림! (적 피해 −10%)', ev.side === 'u' ? '#ff6b5a' : '#ffd84d');
         this.cameras.main.shake(260, 0.012); sfx('slam'); break;
       }
-      case 'bossWarn': this.bossWarnFx(ev); if (this.time.now > (this.bossVoCd ?? 0)) { if (this.bossVo(ev.eid, 'ult')) this.bossVoCd = this.time.now + 25000; } break;   // 필살기 외침: 25초에 한 번
+      case 'bossWarn': this.bossWarnFx(ev); { const bv = this.eViews.get(ev.eid); if (bv && drawnBoss(bv.rig?.inst)) kitWarn(this, ev, bv, bv.facing || -1); } if (this.time.now > (this.bossVoCd ?? 0)) { if (this.bossVo(ev.eid, 'ult')) this.bossVoCd = this.time.now + 25000; } break;   // 필살기 외침: 25초에 한 번
       case 'bossSlam': {
         if (!ev.fx) areaFx(this, { shape: 'lane', ids: ev.hits.map(h => h.uid) }, this.uViews);
         this.clearWarning();
@@ -2518,7 +2518,7 @@ export default class GauntletScene extends Phaser.Scene {
               const key=bossCast(inst,e.id,drawn?this.castClip(e.id,ev.fx):slot);
               inst.play(key);
               inst.cur.t=castBeat(inst,key);
-              if(drawn){const at=(ev.hits??[]).map(h=>this.uViews.get(h.uid)).filter(Boolean);kitCast(this,ev.fx??'lane',bv,at.map(v=>({x:v.c.x,y:v.c.y,d:v.c.depth})),bv.facing||-1);for(const v of at)v.kick={t:0,dur:.42,px:(bv.facing||-1)*30,hop:ev.fx==='thorn'||ev.fx==='quake'?64:40};}
+              if(drawn){const at=(ev.hits??[]).map(h=>this.uViews.get(h.uid)).filter(Boolean);kitCast(this,ev.fx??'lane',bv,at.map(v=>({x:v.c.x,y:v.c.y,d:v.c.depth,v})),bv.facing||-1);for(const v of at)if(v.tossAt!==this.time.now&&!isTerrain(ev.fx))v.kick={t:0,dur:.42,px:(bv.facing||-1)*30,hop:ev.fx==='thorn'||ev.fx==='quake'?64:40};}
             } else if(!bv.hitQ?.length)this.playAny(bv,['skill','attack']);
             if(ev.fx && !drawn)for(const target of tg)this.motionFX.add('catastrophe',690,{x:target.x,y:target.y-8,fx:ev.fx,r:84,ink:slam.ink});
             if(!drawn)releaseStroke(bv,beginStroke(bv,slam,bv.facing || -1,0,this.speed));
@@ -2527,7 +2527,7 @@ export default class GauntletScene extends Phaser.Scene {
           const own = ev.fx || drawnBoss(bv?.rig?.inst) || e && bv && bossSlamFx(this, e.id, { x: bv.c.x, y: bv.c.y }, tg);   // 보스마다 다른 장면(그림이 없으면 예전 붉은 폭발)
           this.cameras.main.shake(own ? 300 : 380, own ? 0.014 : 0.02); if (!own) this.cameras.main.flash(140, 255, 80, 60); sfx('slam');
           for (const h of ev.hits ?? []) { const v = this.uViews.get(h.uid); if (v) { if (!own) this.fx.impact(v.c.x, v.c.y - 10, 0xff3b3b, 1.6); if (h.shield) this.floatAt(v.c.x, v.c.y - 132, h.perfect?'기절 무효!':'🧿', h.perfect?'#ffe575':'#8fd3ff', 22); } } }
-        this.fx.banner?.(`💥 ${ev.name}!`, '#ff6b5a', ''); break;
+        this.fx.banner?.(`💥 ${ev.name}!`, '#ff6b5a', isTerrain(ev.fx) ? '지형 필살기' : ''); break;
       }
       case 'phase3': { this.fx.banner(`${this.D.enemyById[s.enemies.find((x) => x.eid === ev.eid)?.id]?.name ?? '보스'} 광폭화!`, '#ff3b3b', '빨라지고 세졌어요! 필살기도 더 자주 써요'); this.cameras.main.shake(400, 0.015); sfx('stampede'); break; }
       case 'hazard': {

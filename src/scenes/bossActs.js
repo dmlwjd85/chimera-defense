@@ -54,7 +54,6 @@ export const ACTS = {
       lane: (k, T) => { const m = mid(T); for (let i = 0; i < 6; i++) k.fx('spike', k.b.x + k.dir * (90 + i * 74), k.b.y + (m.y - k.b.y) * Math.min(1, i / 3) + 46, { s: 0.7 + i * 0.05, oy: 0.9, delay: i * 55, depth: 99 + m.y, dir: i % 2 ? 1 : -1 }); T.forEach((t, i) => { k.fx('spike', t.x, t.y + 46, { s: 1.1, oy: 0.9, delay: 120 + i * 70, depth: t.d - 0.5 }); k.fx('smoke', t.x, t.y + 48, { s: 0.6, oy: 1, delay: 150 + i * 70 }); }); k.shake(480, 0.014); },
       mirror: (k, T) => { T.forEach((t, i) => { const s = i % 2 ? -1 : 1; k.ghost(k.b.x, k.b.y + 40, t.x - k.dir * 70 * s, t.y + 40, 230, { delay: i * 70, hit: () => { k.fx('swipe', t.x, t.y - 16, { s: 0.95, dir: k.dir * s }); k.fx('smoke', t.x, t.y + 42, { s: 0.7, oy: 1 }); } }); }); k.shake(460, 0.011); },
       shade: (k, T) => { k.tint(0x0a0414, 0.55, 900); T.forEach((t, i) => { k.fx('hand', t.x, t.y + 46, { s: 1.15, oy: 0.9, delay: i * 80, depth: t.d + 0.5 }); k.fx('smoke', t.x, t.y + 50, { s: 0.65, oy: 1, delay: 40 + i * 80 }); }); k.shake(440, 0.012); },
-      maw: (k, T) => { k.tint(0x0a0414, 0.5, 900); T.forEach((t, i) => { k.fx('maw', t.x, t.y - 16, { s: 1.25, delay: i * 90 }); k.fx('hit', t.x, t.y - 16, { s: 1.3, delay: 190 + i * 90 }); }); k.later(160, () => k.shake(420, 0.018)); },
     },
     raid: {
       raidShield: (k) => { for (const s of [-1, 1]) k.ghost(k.b.x, k.b.y + 40, k.b.x + s * 90, k.b.y + 40 + s * 14, 260, { alpha: 0.5 }); },

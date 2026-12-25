@@ -1596,7 +1596,7 @@
           "stomp": { "name": "앞발 내려찍기", "area": "near", "dmg": 0.7, "side": 0.55, "cap": 0.35 },
           "sweep": { "name": "엄니 휩쓸기", "area": "front", "dmg": 0.65, "side": 0.6, "cap": 0.4 }
         },
-        "casts": { "lane": "charge", "tusk": "gore", "quake": "quake", "thorn": "roar" }
+        "casts": { "treefall": "gore", "lane": "charge", "tusk": "gore", "quake": "quake", "thorn": "roar" }
       },
       "boss_bat": {
         "bulk": 46, "dash": true,
@@ -1609,7 +1609,7 @@
           "gust": { "name": "날개 돌풍", "area": "front", "far": true, "dmg": 0.65, "side": 0.6, "cap": 0.4 },
           "belly": { "name": "배치기 쿵", "area": "near", "dmg": 0.7, "side": 0.55, "cap": 0.35 }
         },
-        "casts": { "lane": "screech", "wave": "screech", "eclipse": "eclipse", "swarm": "swarm" },
+        "casts": { "lane": "screech", "wave": "screech", "eclipse": "eclipse", "flood": "gust", "swarm": "swarm" },
         "raid": { "raidSummon": "swarm", "raidPhase": "screech", "raidCastDone": "bite", "raidHide": "eclipse" }
       },
       "boss_shadow": {
@@ -1637,7 +1637,7 @@
           "whirl": { "name": "회오리 칼춤", "area": "near", "dmg": 0.65, "side": 0.6, "cap": 0.4 },
           "quake": { "name": "철퇴찍기", "area": "front", "dmg": 0.7, "side": 0.55, "cap": 0.35 }
         },
-        "casts": { "lane": "quake", "ranks": "rally", "cage": "cage", "sever": "sever" },
+        "casts": { "lane": "quake", "ranks": "rally", "cage": "cage", "sandstorm": "whirl", "sever": "sever" },
         "raid": { "raidSummon": "rally", "raidRally": "rally", "raidCastDone": "cage", "raidPhase": "rally" }
       }
     },

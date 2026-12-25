@@ -4,11 +4,14 @@ import Phaser from 'phaser';
 import { sfx } from './sfx.js';
 import META from './bossFxMeta.js';
 import { ACTS } from './bossActs.js';
+import { TERRAIN } from './terrainUlts.js';
+import { bossArts } from '../logic/bossArts.js';
 import { boarWind, boarHit, boarHit2, boarCast, boarRunDust, boarSprite } from './boarFx.js';
 
 const DOT = 2, key = (id) => 'bossart-' + id;   // 이펙트 그림 1칸 = 화면 2px
 export function queueBossKit(scene, ids) {
-  for (const id of ids) if (META[id] && !scene.textures.exists(key(id))) scene.load.image(key(id), `assets/fx/bossart/${id}.png`);
+  const all = [...ids, ...ids.flatMap((id) => (bossArts[id] ?? []).filter((a) => TERRAIN[a?.[2]]).map((a) => 'ter_' + a[2]))];
+  for (const id of all) if (META[id] && !scene.textures.exists(key(id))) scene.load.image(key(id), `assets/fx/bossart/${id}.png`);
 }
 function frames(scene, id, k) {
   const m = META[id]?.[k]; if (!m || !scene.textures.exists(key(id))) return null;
@@ -48,6 +51,29 @@ export class Kit {
       scene.tweens.add({ targets: o, x: x1, y: y1, duration: ms, ease: 'Quad.in', onComplete: () => { hit?.(); scene.tweens.add({ targets: o, alpha: 0, duration: 260, onComplete: () => o.destroy() }); } });
     });
   }
+  /** 다른 그림 묶음을 쓰는 같은 손 */
+  on(id) { return new Kit(this.scene, id, this.v, this.dir); }
+  /** 스스로 움직이지 않는 그림(지형 필살기: 나무·파도…). o.show(i) = i번째 장 */
+  sprite(k, x, y, { s = 1, depth = 1290, ox = 0.5, oy = 0.5, dir = this.dir, alpha = 1 } = {}) {
+    const m = frames(this.scene, this.id, k); if (!m) return null;
+    const o = this.scene.add.image(x, y, key(this.id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha);
+    o.show = (i) => o.scene && o.setFrame(k + Math.max(0, Math.min(m[4] - 1, i))); return o;
+  }
+  /** 싸우는 우리 친구들(보이는 것) */
+  party() { return this.scene.state.field.filter((u) => u.seat != null && !u.down && !u.resting).map((u) => this.scene.uViews.get(u.uid)).filter((v) => v?.c?.scene); }
+  /** 배경만 물들임(캐릭터 뒤). stop(걸리는 ms, 기다릴 ms) */
+  shade(color, a, ms) { const { scene } = this, o = scene.add.rectangle(640, 360, 4000, 3000, color, 0).setDepth(-8); scene.tweens.add({ targets: o, fillAlpha: a, duration: ms }); return { stop: (t = 400, wait = 0) => o.scene && scene.tweens.add({ targets: o, fillAlpha: 0, duration: t, delay: wait, onComplete: () => o.destroy() }) }; }
+  /** 빗줄기·바람결: ang 가는 쪽, len 길이, v 빠르기(px/초) */
+  streaks(color, n, { ang = 1.4, len = 40, a = 0.4, v = 900 } = {}) {
+    const { scene } = this, g = scene.add.graphics().setDepth(1280), P = Array.from({ length: n }, (_, i) => [(i * 397) % 1500 - 100, (i * 211) % 780 - 30, 0.6 + ((i * 53) % 40) / 50]); let k = 0, end = 0, stop = 0;
+    const cx = Math.cos(ang), cy = Math.sin(ang), wrap = (q, lo, w) => ((q - lo) % w + w) % w + lo;
+    const tick = (_, dt) => {
+      if (!g.scene) return; k = stop ? Math.max(0, k - dt / stop) : Math.min(1, k + dt / 500); g.clear(); if (stop && !k) return done();
+      g.lineStyle(2, color, a * k); for (const p of P) { p[0] = wrap(p[0] + cx * v * p[2] * dt / 1000, -120, 1520); p[1] = wrap(p[1] + cy * v * p[2] * dt / 1000, -60, 840); g.lineBetween(p[0], p[1], p[0] - cx * len * p[2], p[1] - cy * len * p[2]); }
+    };
+    const done = () => { if (end++) return; scene.events.off('update', tick); g.destroy(); };
+    scene.events.on('update', tick); scene.events.once('shutdown', done); return { stop: (ms = 400) => { stop = ms; } };
+  }
   dust(x, y, s = 0.8, delay = 0, dir = 1) { boarSprite(this.scene, 'dust', x, y + 8, { s, oy: 1, depth: 101 + y, delay, dir }); }
   shake(ms, k) { this.scene.cameras.main.shake(ms, k); }
   sfx(k) { sfx(k); }
@@ -72,7 +98,19 @@ export function kitHit(scene, move, v, t, extra, dir) {
 /** 두 번째 타격 */
 export function kitHit2(scene, move, v, t, dir) { if (boar(v)) return boarHit2(scene, move, v, t, dir); const q = t?.c?.scene ? t.c : { x: v.c.x + dir * 130, y: v.c.y }; ACTS[v.eRef?.id]?.hit2?.[move]?.(kit(scene, v, dir), q, t); }
 /** 예고 필살기가 터질 때. targets = [{x, y, d}] */
-export function kitCast(scene, fx, v, targets, dir) { if (boar(v)) return boarCast(scene, fx, v, targets, dir); ACTS[v.eRef?.id]?.cast?.[fx]?.(kit(scene, v, dir), targets); }
+export function kitCast(scene, fx, v, targets, dir) {
+  if (TERRAIN[fx]) { const w = scene.terrainWarn?.kind === fx ? scene.terrainWarn : null, k = w?.k ?? terrainKit(scene, fx, v, dir), st = w?.st ?? {}; if (!w) TERRAIN[fx].warn(k, st, 0); else w.off(); scene.terrainWarn = null; TERRAIN[fx].cast(k, targets, st); return; }
+  if (boar(v)) return boarCast(scene, fx, v, targets, dir); ACTS[v.eRef?.id]?.cast?.[fx]?.(kit(scene, v, dir), targets); }
+const terrainKit = (scene, fx, v, dir) => { const k = new Kit(scene, 'ter_' + fx, v, dir), S = scene.stage; k.home = (S?.art ?? S?.id) === TERRAIN[fx].home; return k; };
+export const isTerrain = (fx) => !!TERRAIN[fx];
+/** 지형 필살기 예고: 남은 시간에 맞춰 나무가 기울고 파도가 다가옴. 끊기면 거둠 */
+export function kitWarn(scene, ev, v, dir) {
+  const T = TERRAIN[ev.fx]; scene.terrainWarn?.off(); scene.terrainWarn = null; if (!T || !v?.c?.scene) return;
+  const k = terrainKit(scene, ev.fx, v, dir), st = {}; let miss = 0, gone = false;
+  const off = () => { if (gone) return; gone = true; scene.events.off('update', tick); };
+  const tick = () => { const w = scene.state?.bossWarn; if (w?.fx === ev.fx) { miss = 0; T.step?.(k, st, Math.max(0, w.at - scene.state.time), scene.time.now, ev.warn); } else if (++miss > 6) { off(); scene.terrainWarn = null; T.cancel?.(k, st); } };
+  scene.terrainWarn = { kind: ev.fx, k, st, off }; T.warn(k, st, ev.warn); scene.events.on('update', tick); scene.events.once('shutdown', off);
+}
 /** 레이드 패턴 장면(부르기·표식·방패·숨기…). 있으면 그림을 냄 */
 export function kitRaid(scene, type, v, targets, dir) { if (boar(v)) return; ACTS[v.eRef?.id]?.raid?.[type]?.(kit(scene, v, dir), targets); }
 export { boarRunDust };

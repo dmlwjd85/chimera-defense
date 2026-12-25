@@ -93,11 +93,35 @@ def star(c, t):
     a0 = TAU * t / 5; Q = lambda r, k: [((r if i % 2 == 0 else r * k) * cos(a0 + i * TAU / 10), (r if i % 2 == 0 else r * k) * sin(a0 + i * TAU / 10)) for i in range(10)]; poly(c, 'e0932a', Q(26, .5)); poly(c, 'ffd84d', Q(22.5, .5)); poly(c, 'fff6bd', Q(14, .55))
 def cheese(c, t):
     poly(c, 'd99a26', [(-24, 8), (26, 2), (26, 16), (-24, 18)]); poly(c, 'ffcf4a', [(-24, 8), (26, 2), (14, -18), (-6, -16)]); poly(c, 'ffe894', [(-19, 4), (6, 1), (8, -14), (-5, -13)]); oval(c, 'c27f1c', 10, -6, 4.4, 3.6); oval(c, 'c27f1c', -8, 0, 3.4, 2.6); oval(c, 'b06f16', 4, 11, 4, 3)
+# ── 졸개들이 쏘는 것(2026-12-25)
+def cone(c, t):      # 솔방울: 비늘을 뒤에서부터 겹겹이
+    c.rotate(.06 * sin(TAU * t)); fill(c, '5a3520', [(24, 0), (17, -13), (0, -18), (-17, -14), (-24, 0), (-17, 14), (0, 18), (17, 13)]); line(c, '5a3520', 4.4, (-22, 0), (-33, -3)); fill(c, '4f9a3a', [(-26, -2), (-36, -15), (-30, -4), (-41, -1), (-30, 2)])
+    for i, x in enumerate((19, 9, -2, -13)):
+        h = (8, 14.5, 17, 14)[i]; m = (2, 3, 3, 3)[i]
+        for j in range(m): y = -h + (2 * h) * (j + .5) / m; r = h / m * 1.15; fill(c, '8a5830', [(x + 6, y), (x + 1, y - r), (x - 6, y - r * .8), (x - 8, y), (x - 6, y + r * .8), (x + 1, y + r)]); fill(c, 'c48a4c', [(x + 5, y - 1), (x + 1, y - r * .75), (x - 4, y - r * .5), (x - 1, y - .5)]); oval(c, 'f0c987', x + 2.4, y - r * .3, 1.7, 1.3)
+def needle(c, t):      # 가시 세 가닥
+    for j, (x, y) in enumerate(((2, -13), (12, 1), (-2, 14))): w = 1.2 * sin(TAU * (t + j / 3)); poly(c, '3f7a38', [(x + 30, y + w * .3), (x - 14, y - 5), (x - 22, y - 1 + w), (x - 14, y + 5)]); poly(c, '9fdc6a', [(x + 27, y - .4), (x - 12, y - 3.6), (x - 18, y - 1), (x - 6, y - .6)]); poly(c, 'fff6d0', [(x + 31, y), (x + 17, y - 1.8), (x + 17, y + 1.8)]); line(c, 'bfe59a', 1.6, (x - 27 - 4 * ((t + j * .4) % 1), y), (x - 34 - 6 * ((t + j * .4) % 1), y))
+def potion(c, t):      # 부글거리는 독병
+    s = 2.4 * sin(TAU * t); oval(c, '3b2a57', 0, 5, 19.5, 17.5); oval(c, 'b9e8e0', 0, 5, 18, 16); fill(c, '4f9a2e', [(-17, 4 + s * .6), (-6, 1 - s * .4), (6, 3 + s * .4), (17, 1 - s * .6), (14, 14), (5, 20), (-5, 20), (-14, 14)]); fill(c, '9be34a', [(-14, 6 + s * .6), (-4, 4 - s * .4), (8, 6 + s * .4), (4, 13), (-8, 14)])
+    poly(c, 'b9e8e0', [(-6, -10), (6, -10), (5, -21), (-5, -21)]); poly(c, 'f3fffb', [(-3.6, -9), (-.6, -9), (-1, -20), (-3.4, -20)]); poly(c, '8a5830', [(-7, -20), (7, -20), (5.6, -28), (-5.6, -28)]); poly(c, 'c48a4c', [(-5, -21), (1, -21), (0, -27), (-4.4, -27)]); oval(c, 'f3fffb', -10, -1, 3.4, 5.6, .5); oval(c, 'e9ffc0', 5, 10 - 5 * (t % 1), 2.4, 2.4); oval(c, 'e9ffc0', -5, 13 - 6 * ((t + .5) % 1), 1.8, 1.8)
+def hexorb(c, t):      # 마법 구슬: 둘레를 도는 별 둘
+    a = TAU * t; oval(c, '4b2a86', 4, 0, 21, 20); oval(c, '7f4fd0', 4, 0, 18.5, 17.5); oval(c, 'c79bff', 0, -3, 12, 11); oval(c, 'fdf4ff', -3, -6, 5.4, 4.4)
+    for j in range(3): b = a + j * TAU / 3; fill(c, 'c79bff', [(4 + 16 * cos(b), 15 * sin(b)), (4 + 12 * cos(b + .5), 11 * sin(b + .5)), (4 + 7 * cos(b + .9), 7 * sin(b + .9)), (4 + 13 * cos(b + .35), 13 * sin(b + .35))])
+    for j in range(2): b = a + j * math.pi; x, y = 4 + 29 * cos(b), 21 * sin(b); poly(c, 'ffe27a', [(x + 6, y), (x + 1.6, y + 1.6), (x, y + 6), (x - 1.6, y + 1.6), (x - 6, y), (x - 1.6, y - 1.6), (x, y - 6), (x + 1.6, y - 1.6)])
+    for j in range(3): q = (t + j / 3) % 1; oval(c, '7f4fd0', -22 - 18 * q, (-9, 3, 12)[j], 4 * (1 - q) + .5, 3.6 * (1 - q) + .5)
+def pollen(c, t):      # 홀림 꽃가루: 분홍 꽃 한 송이와 반짝이
+    c.save(); c.rotate(TAU * t / 5)
+    for k, col, r in ((1, 'a63f8f', 11.5), (.86, 'f08ad0', 9.6)):
+        for i in range(5): a = i * TAU / 5; oval(c, col, 13 * cos(a), 13 * sin(a), r, 8.4 * k, a)
+    for i in range(5): a = i * TAU / 5; oval(c, 'ffd0ee', 14 * cos(a) - 1, 14 * sin(a) - 1, 5, 3.2, a)
+    c.restore(); oval(c, 'e0932a', 0, 0, 7.4, 7.4); oval(c, 'ffe27a', -1, -1, 5.6, 5.6)
+    for j, (x, y) in enumerate(((-28, -12), (-34, 6), (-25, 19), (29, -15))): q = (t + j * .29) % 1; r = 4.6 * (1 - q) + 1; x -= 8 * q; poly(c, 'ffd0ee', [(x + r, y), (x, y + r), (x - r, y), (x, y - r)])
 GOLD, GREEN = ['b86c12', 'ffc832', 'fff3b0'], ['2f8a34', '7fdc55', 'e9ffc0']
 ROWS = {'foxfire': flame(['1c8a94', '35cdbd', 'a6fbe0', 'f8fffb']), 'violet': flame(['7a3fb8', 'c46bea', 'ffb6e6', 'fffaf2']), 'sunfire': flame(['b5531a', 'f5a323', 'ffe37a', 'fffdf0']), 'fire': flame(['b3261e', 'f0641e', 'ffc23c', 'fff8d8']), 'dusk': flame(['3a2f78', '6f5bd0', 'b8a8ff', 'fbf8ff']),
         'crow': feather('1f2238', '3a4166', '7684b8', '2a2e4c', '8d93ab'), 'eagle': feather('6a3d1e', '9c6431', 'd9a35c', 'f6efe0', '4a2a18'), 'bolt': bolt(['c98a12', 'ffd93b', 'fffbe0']), 'peach': (peach, ['e8674a', 'f58d68', 'ffb98c', 'ffe0bd', 'b84436', '4f9a3a', '9ed35c', '6a3d22']), 'carrot': (carrot, ['d9641e', 'f58a2c', 'ffc067', 'b04c14', '3f8f3a', '8fd05a']),
         'moon': (moon, ['d9a93a', 'ffd968', 'fff3b8', 'fffbe6', 'e6bb55']), 'note': note(GOLD), 'duet': note(GREEN, True), 'song': arcs(GOLD), 'chirp': arcs(GREEN), 'slash': wave(['c7781a', 'ffcf45', 'fff8d2']), 'gale': wave(['2f8f7a', '7be0b8', 'effff5']), 'leaf': (leaf, ['2f7a34', '56b14a', 'a4e06a', '1f5228']),
-        'water': (drop, ['1f6fb8', '3fb0ea', 'a6ebff', 'f4feff']), 'rock': (rock, ['5f5348', '8f8070', 'bdb09a', '463c35']), 'star': (star, ['e0932a', 'ffd84d', 'fff6bd']), 'cheese': (cheese, ['d99a26', 'ffcf4a', 'ffe894', 'c27f1c', 'b06f16'])}
+        'water': (drop, ['1f6fb8', '3fb0ea', 'a6ebff', 'f4feff']), 'rock': (rock, ['5f5348', '8f8070', 'bdb09a', '463c35']), 'star': (star, ['e0932a', 'ffd84d', 'fff6bd']), 'cheese': (cheese, ['d99a26', 'ffcf4a', 'ffe894', 'c27f1c', 'b06f16']),
+        'cone': (cone, ['5a3520', '8a5830', 'c48a4c', 'f0c987', '4f9a3a']), 'needle': (needle, ['3f7a38', '9fdc6a', 'fff6d0', 'bfe59a']), 'potion': (potion, ['3b2a57', 'b9e8e0', '4f9a2e', '9be34a', 'f3fffb', '8a5830', 'c48a4c', 'e9ffc0']), 'hex': (hexorb, ['4b2a86', '7f4fd0', 'c79bff', 'fdf4ff', 'ffe27a']), 'pollen': (pollen, ['a63f8f', 'f08ad0', 'ffd0ee', 'e0932a', 'ffe27a']), 'sonic': arcs(['5a3a9a', 'a77bea', 'f3e6ff'])}
 if __name__ == '__main__':
     A = np.concatenate([np.concatenate([cell(d, P, k) for k in range(N)], 1) for d, P in ROWS.values()]); Image.fromarray(A).save(os.path.join(R, 'public/assets/fx/shots.png')); print(A.shape)
     open(os.path.join(R, 'src/scenes/shotRows.js'), 'w').write(f"// tools/alive/proj.py가 만든 투사체 그림의 줄 차례(가로 {N}장, 한 칸 {W}×{H})\nexport const SHOT_ROWS = {json.dumps(list(ROWS))}, SHOT_N = {N}, SHOT_W = {W}, SHOT_H = {H};\n".replace('"', "'"))

@@ -21,6 +21,8 @@ const baseFrames=[
 ];
 /** 서포터는 버프·응원·시그니처 포즈를, 원거리는 쏘는 공격을 보여 줌(2026-12-25) */
 const helpFrames=[['idle','대기'],['move','이동'],['combo','원거리'],['strong','강타'],['buff','버프'],['ult','필살기'],['cheer','응원'],['sig','시그니처']];
+/** 대기 단추: 숨쉬기 사이에 몸짓을 하나씩(2026-12-25 "기본 모션들 풍부하게") */
+const idleBits=[['idle','대기'],['look','두리번'],['itch','몸 털기'],['taunt','으름장'],['jab','툭 치기'],['block','막기'],['dodge','피하기'],['leap','깡충'],['sweep','다리 걸기'],['grab','덥석']];
 const step=(t,start,end)=>ease((t-start)/(end-start));
 
 export class MotionBook {
@@ -221,17 +223,18 @@ export class MotionBook {
     this.sig=signature(u);
     this.spell=u.boss && (k==='skill'||ult) ? bossArts[u.id][ult?4:3] : null;
     const shoot=this.far && (combo || strong || k==='form');
-    const name=shoot?(strong?'shot2':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
+    const bit=k==='idle' && r.anims.look ? idleBits[this.turn%idleBits.length] : null;
+    const name=bit?bit[0]:shoot?(strong?'shot2':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
       ult && !r.anims.ult?'skill':k;
-    r.play(name,{loop:['idle','move','victory'].includes(k)});
+    r.play(name,{loop:['idle','move','victory'].includes(k) && (!bit || name==='idle')});
     this.shoot=shoot;this.bolts?.forEach(b=>b.setVisible(false));
     this.attack=k==='form'||combo||strong||k==='skill'||ult;
     const events=r.cur.clip.events ?? [];
     this.hitAt=(events.find(([,name])=>name==='hit') ?? events.find(([,name])=>name==='cast'))?.[0] ?? r.cur.dur*.48;
-    this.cycle=['buff','cheer','sig'].includes(k)?r.cur.dur+.35:shoot?r.cur.dur+.5:this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
+    this.cycle=bit?(name==='idle'?1.4:r.cur.dur+.3):['buff','cheer','sig'].includes(k)?r.cur.dur+.35:shoot?r.cur.dur+.5:this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
     this.landed=false;
     this.label=this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
-      ult && r.form?r.form.ultimate:shoot?(strong?'강타':'원거리 공격'):k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
+      ult && r.form?r.form.ultimate:bit?bit[1]:shoot?(strong?'강타':'원거리 공격'):k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
       ult && this.row.actor.boss ? (this.sc.data2.config.gauntlet.bossSkill.names[this.row.id] ?? '필살기') :
       [...baseFrames,...helpFrames].find(([key])=>key===k)[1];
     this.caption.setText(this.versions.length?'':this.label);
@@ -248,7 +251,7 @@ export class MotionBook {
     for(let i=0;i<n;i++){
       const b=this.bolts[i]??=sc.add.image(0,0,SHOT_KEY,0).setMask(this.box.mask ?? null),q=(p-i*.08)/.34,[a,c]=this.from;
       b.setVisible(q>=0 && q<1);if(!b.visible)continue;
-      const off=i?(i%2?-22:22):0,y=c+(Y-c)*q+off,spin=['peach','rock','star','cheese','moon'].includes(row);
+      const off=i?(i%2?-22:22):0,y=c+(Y-c)*q+off,spin=['peach','rock','star','cheese','moon','cone','potion','pollen'].includes(row);
       b.setFrame(k*SHOT_N+Math.floor(this.clock*22)%SHOT_N).setPosition(a+(X-40-a)*q,y).setScale(strong?1.5:1.15).setRotation(spin?q*6:Math.atan2(Y-c,X-a));
     }
   }
@@ -260,7 +263,7 @@ export class MotionBook {
     this.clock+=dt;
     if(this.clock>=this.cycle){
       this.clock=0;dt=0;
-      if(this.choice==='combo')this.turn++;
+      if(this.choice==='combo' || this.choice==='idle')this.turn++;
       this.start();
     }
     const r=this.inst,s=this.strike,g=this.ground.clear(),f=this.ink.clear(),t=this.clock;

@@ -1,7 +1,7 @@
 """관절을 찍어 둔 도트 한 장 → 부위·이음매 무게 → 자세마다 몸 전체를 다시 찍기.
 네발(quad) 자세 값은 tools/sculpt/quad.py와 같음(늑대 동작을 그대로 씀). 뼈 길이는 늘 같고, 그림을 자르거나 두 장을 섞지 않음."""
-import ctypes, os, sys, numpy as np
-from scipy.ndimage import distance_transform_edt, label
+import ctypes, os, sys, numpy as np, cv2
+from scipy.ndimage import binary_opening, distance_transform_edt, label
 import dotimg as D
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _lib():
@@ -109,6 +109,13 @@ class Rig:
                 if c[z] >= 20 * s.u ** 2 or c[z] == c.max(): continue
                 q = lb == z; nb = L[D.grow(q, 2) & ~q]; nb = nb[(nb >= 0) & (nb != i)]
                 if len(nb): L[q] = np.bincount(nb).argmax()
+        if 'body' in s.layers and s.J["kind"] != "biped":      # 다리 옆에 몸통으로 남은 좁은 띠(다리의 가장자리)는 그 다리로: 다리가 움직일 때 배 밑에 뾰족하게 남지 않게
+            i = s.layers.index('body'); r = int(round(3 * s.u)); yy2, xx2 = np.mgrid[-r:r + 1, -r:r + 1]; bod = L == i; thin = bod & ~binary_opening(np.pad(bod, r + 1), xx2 ** 2 + yy2 ** 2 <= r * r)[r + 1:-r - 1, r + 1:-r - 1]; lb, k = label(thin)
+            for z in range(1, k + 1):
+                q = lb == z; nb = L[D.grow(q, 1) & ~q]; nb = nb[nb >= 0]; legs = [(int((nb == j).sum()), j) for j, l in enumerate(s.layers) if l in s.LIMB]
+                if not legs or max(legs)[0] < 4: continue
+                j = max(legs)[1]; root = B[[n for n in names if B[n][4] == s.layers[j]][0]][0]; c = np.argwhere(q).mean(0)
+                if c[0] > root[1] + 4 * s.u: L[q] = j
         s.L = L; s.V = np.stack([xx, yy], -1)
         # 꼭짓점마다 뼈 무게(겹마다 따로): 관절 근처에서만 부드럽게 섞음
         CV = np.stack([dist(xx, yy, B[n])[0] for n in names]); s.wt = {}
@@ -122,7 +129,7 @@ class Rig:
                 q = np.exp(-k * (CV[par] - CV[par].min(0))); q /= q.sum(0); own_sum = w.sum(0); w /= own_sum; w *= (1 - g)
                 for i, z in zip(par, q): w[i] += g * z
             elif l == 'head':      # 목과 머리 사이
-                a = B['headb'][0]; d = B['headb'][1] - a; d = d / np.hypot(*d); u = s.J['neck'][0]; d2 = a - u; d2 = d2 / np.hypot(*d2); d = d + d2; d /= np.hypot(*d); t = (xx - a[0]) * d[0] + (yy - a[1]) * d[1]; g = 1 - smooth((t + 9 * s.u) / 11 / s.u); w /= w.sum(0); w *= 1 - g; w[names.index('neckb')] += g
+                a = B['headb'][0]; d = B['headb'][1] - a; d = d / np.hypot(*d); u = s.J['neck'][0]; d2 = a - u; d2 = d2 / np.hypot(*d2); d = d + d2; d /= np.hypot(*d); t = (xx - a[0]) * d[0] + (yy - a[1]) * d[1]; g = 1 - smooth((t + 9 * s.u) / 11 / s.u); g = g * (1 - smooth((CV[names.index('neckb')] - 1.15) / .55)); w /= w.sum(0); w *= 1 - g; w[names.index('neckb')] += g
             else:      # 몸통: 다리 뿌리 둘레는 그 다리의 윗마디를 조금 따라감
                 w /= w.sum(0)
             s.wt[l] = w / w.sum(0)
@@ -136,7 +143,10 @@ class Rig:
         for i, l in enumerate(s.layers):
             own = (s.L == i) & m & (~new if new is not None else True) | ((new & m) if new is not None and i == he else np.zeros_like(m)); ids = [j for j, n in enumerate(s.names) if s.B[n][4] == l]; inside = s.C[ids].min(0) < (.92 if l != 'body' else .95); ext = D.grow(own, 1)
             if l in s.FAR or l in s.EXT: ext |= inside & (s.L >= 0)
-            if l == 'body': ext |= inside & (s.L >= 0)
+            if l == 'body':      # 다리 뒤로 이어 채우되, 보이는 몸통을 감싼 테두리 안에서만(앞발가락 모양이 배 밑에 비치지 않게)
+                pts = np.argwhere(own)[:, ::-1].astype(np.int32); hull = np.zeros(own.shape, np.uint8)
+                if len(pts) > 3: cv2.fillConvexPoly(hull, cv2.convexHull(pts), 1)
+                ext |= inside & (s.L >= 0) & (D.grow(hull > 0, int(2 * s.u)) if len(pts) > 3 else True)
             if l in ('body', 'tail'): z = int((9 if l == 'body' else 13) * s.u); pad = np.pad(own, z); ext |= ~D.grow(~D.grow(pad, z), z)[z:-z, z:-z] & (s.L >= 0)      # 앞에 온 다리가 가로질러 끊어 놓은 몸통은 다리 뒤로 이어 둠
             if l == 'tail' and 'fan' in s.J: ext |= (inside | (np.hypot(*(np.stack([cx - 0, cy - 0]) - s.J['fan'][0][:, None, None])) < 24 * s.u)) & (s.L >= 0)
             if l == 'tail' and 'fan' not in s.J: ext |= (np.hypot(*(np.stack([cx, cy]) - s.J['tail'][0][:, None, None])) < s.J['r'].get('root', [9])[0] * s.u) & (s.L >= 0)      # 꼬리 뿌리는 몸 뒤로 더 이어 둠(흔들 때 틈이 안 보이게)

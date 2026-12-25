@@ -6,12 +6,18 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); imp
 OUT = os.path.join(M.ROOT, 'art-src', 'card_art', 'fine'); F = 2
 COL = {**M.C, 'K': (0x1c, 0x10, 0x12), 'r': (0x8a, 0x36, 0x2a), 'p': (0xc8, 0x66, 0x50), 'b': (0x3a, 0xa0, 0xd0), 'B': (0x24, 0x60, 0xa8), 'g': (0xd8, 0x94, 0x30), 'd': (0x7a, 0x3a, 0x18)}
 RED = ((0x8c, 0x26, 0x2c), (0xe0, 0x74, 0x78), (0xf8, 0xf0, 0xe4))      # 입속·혀·이빨 색은 모두에게(입 벌리는 동작에 씀)
+# 졸개: (배경 빼는 법, 키(칸), 가는 부분 살리기). 동물 어른이 184칸
+FOE = {'normal': ('green', 164), 'fast': ('green', 160), 'bat': ('green', 128, 'thin'), 'skeleton': ('green', 186), 'tough': ('cyan', 216), 'healer': ('cyan', 170), 'zombie': ('cyan', 180), 'miniboss': ('cyan', 196),
+       'swarm': ('green', 118, 'thin'), 'flying': ('green', 150, 'thin'), 'ghost': ('green', 156), 'wisp': ('green', 150), 'burr': ('cyan', 156, 'thin'), 'pumpkin': ('cyan', 190), 'cactus': ('cyan', 184), 'toad': ('cyan', 150),
+       'snowman': ('green', 172), 'salamander': ('green', 130), 'imp': ('green', 164), 'gargoyle': ('green', 176), 'pinecone': ('green', 156), 'miner': ('green', 156), 'mud': ('green', 176), 'scorpion': ('green', 150)}
 TINT = {'wolf': (.94, .95, 1.17)}      # 새끼 원화의 털빛을 어른 쪽으로(노란 눈은 그대로)
 def source(n):
     """원화와 자름·설정"""
     A = os.path.join(M.ROOT, 'art-src', 'card_art')
     if n.endswith(('_baby', '_teen')):      # 어린·성장기: 자주 배경으로 받음. 성체 키의 56%·78%(도트 크기는 같음)
         sp, st = n.rsplit('_', 1); g = .56 if st == 'baby' else .78; thin = sp in M.THIN; a, al = dot.cut(os.path.join(A, 'young', n + '.webp'), 'magenta' if sp in ('frog', 'grasshopper') else 'mag', thin=thin); a = a * (np.array(TINT[sp]) * (1 - (a.max(2) - a.min(2) > 70)[..., None]) + (a.max(2) - a.min(2) > 70)[..., None]) if sp in TINT else a; a = np.clip(a, 0, 255).astype(np.float32); mw, mh = round(M.WIDE.get(sp, M.W) * g), round(M.H * g); p = min(.5, M.POP.get(sp, .5)); must = M.MUST.get(sp, ()); e = M.EDGE.get(sp, 0)
+    elif n.startswith('en_'):      # 졸개: foe/<이름>.webp, 키는 종류마다 다름(FOE = 칸 높이)
+        g = FOE[n[3:]]; key, tall = g[:2]; thin = 'thin' in g; a, al = dot.cut(os.path.join(A, 'foe', n[3:] + '.webp'), key, thin=thin); mw, mh = 120, tall // 2; p = .5; must = (); e = 0
     elif os.path.exists(os.path.join(A, f'{n}_closed.webp')) or n.endswith('_spirit'):
         sp = n.replace('_spirit', ''); s = n.endswith('_spirit'); thin = sp in M.THIN; a, al = dot.cut(os.path.join(A, n + ('' if s else '_closed') + '.webp'), M.KEY.get(n, 'green'), thin=thin, tol=M.TOL.get(n, 12)); mw, mh = (M.SW, M.SH) if s else (M.WIDE.get(sp, M.W), M.H); p = M.POP.get(n, .4 if s else .6); must = M.MUST.get(n, ()); e = M.EDGE.get(n, 0)
     else:

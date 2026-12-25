@@ -56,7 +56,7 @@ test('이야기 키메라 7종은 도감 카드 얼굴 동물의 울음이다', 
 
 test('자동 키메라는 더 센 쪽(look)이 기본이고, 이름에 동물이 하나만 있으면 그 동물이 얼굴이다', () => {
   // 이름에 곰이 있고 look도 곰 → 그대로 곰
-  assert.equal(D.recipeById.auto_bear_fox.name, '헛꾀곰');
+  assert.equal(D.recipeById.auto_bear_fox.name, '곰곰이');
   assert.equal(chimeraHeadSpecies(D.recipeById.auto_bear_fox, D), 'bear');
   // 이름에 동물 이름이 없음 → look
   assert.equal(chimeraHeadSpecies(D.recipeById.auto_fox_tiger, D), 'tiger'); // 호가호위
@@ -65,15 +65,10 @@ test('자동 키메라는 더 센 쪽(look)이 기본이고, 이름에 동물이
   const nameWins = {
     auto_bison_fox: 'fox',      // 쿵쿵여우, look 들소
     auto_fox_monkey: 'fox',     // 말썽여우, look 원숭이
-    auto_bear_eagle: 'bear',    // 날곰, look 독수리
-    auto_eagle_fox: 'fox',      // 하늘여우, look 독수리
-    auto_ant_fox: 'fox',        // 부지런여우, look 개미
+    auto_bear_eagle: 'bear',    // 곰중부양, look 독수리
+    auto_eagle_fox: 'fox',      // 여우비행, look 독수리
     auto_crow_dog: 'dog',       // 개까비, look 까마귀
-    auto_ant_bison: 'ant',      // 황소개미, look 들소
-    auto_eagle_wolf: 'wolf',    // 하늘늑대, look 독수리
     auto_ant_eagle: 'ant',      // 날개미, look 독수리
-    auto_ant_frog: 'ant',       // 개굴개미, look 개구리
-    auto_dog_frog: 'dog',       // 개굴멍, look 개구리
   };
   for (const [id, head] of Object.entries(nameWins)) {
     const r = D.recipeById[id];

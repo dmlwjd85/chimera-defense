@@ -4,13 +4,16 @@ const OWN = {
   rabbit: 'carrot', rabbit_spirit: 'moon', rooster: 'note', rooster_spirit: 'song', grasshopper: 'duet', grasshopper_spirit: 'chirp', frog: 'water', frog_spirit: 'water',
   phoenix: 'fire', thunderbird: 'bolt', cheese_thief: 'cheese', jackalope: 'carrot', bullfrog: 'water',
 };
+// 졸개들이 쏘는 것(2026-12-25)
+const FOE = { pinecone: 'cone', cactus: 'needle', toad: 'potion', imp: 'hex', gargoyle: 'rock', flying: 'pollen', bat: 'sonic', wisp: 'foxfire', healer: 'leaf', pumpkin: 'fire' };
 const EL = { fire: 'fire', water: 'water', wind: 'gale', earth: 'rock', thunder: 'bolt', moon: 'moon', grass: 'leaf', light: 'star' };
 export function shotOf(u) {
   const id = u?.speciesId ?? u?.id;
+  if (!u?.speciesId && FOE[u?.skin ?? id]) return FOE[u.skin ?? id];
   if (u?.stage === 'spirit' && OWN[id + '_spirit']) return OWN[id + '_spirit'];
   if (OWN[id]) return OWN[id];
   const p = (u?.parts ?? []).find((k) => OWN[k]); if (p) return OWN[p];
   return EL[u?.stats?.element ?? u?.element] ?? (u?.speciesId ? 'star' : 'dusk');
 }
 /** 한 번에 몇 발: 까마귀·독수리는 깃털 세 발, 원숭이·토끼는 두 발(강타일 때) */
-export const shotCount = (row, strong) => (!strong ? 1 : ['crow', 'eagle', 'sunfire', 'note', 'duet'].includes(row) ? 3 : ['peach', 'carrot', 'cheese'].includes(row) ? 2 : 1);
+export const shotCount = (row, strong) => (!strong ? 1 : ['crow', 'eagle', 'sunfire', 'note', 'duet', 'needle', 'pollen'].includes(row) ? 3 : ['peach', 'carrot', 'cheese', 'cone', 'potion'].includes(row) ? 2 : 1);

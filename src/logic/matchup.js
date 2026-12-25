@@ -3,6 +3,7 @@
 //  ② 먹이사슬: 사냥꾼 → 먹잇감 ×1.3, 천적 앞에서는 ×0.8 + 벌벌 떪
 //  ③ 스테이지 성격: 그 판에 많이 나오는 적·속성·저항을 덱 화면에 미리 보여 주고, 동물마다 효과 좋음/별로
 import { raidElement } from './raid.js';
+import { kinOf } from './enemyKin.js';
 
 const DEF = {
   // 2026-12-05 "때리는 유형을 주된 상성으로, 속성은 약하게": 속성은 ×1.1 / ×0.9만 남김(예전 1.6 / 0.5)
@@ -59,7 +60,7 @@ export function enemyElement(data, stage, id, rngVal = 0) {
   // 보스 레이드(raid.json)에 속성이 있으면 그 값(늦은 보스 6마리 속성은 여기서 생김. 파일이 비면 예전 그대로)
   const re = def?.boss ? raidElement(data, id) : undefined;
   if (re !== undefined) return re;
-  return m.enemyElem[id] ?? null;
+  return def?.elem ?? m.enemyElem[id] ?? null;
 }
 
 /** 동물(키메라는 두 재료)의 때리는 유형 목록 */
@@ -83,6 +84,7 @@ export function hitMult(hits, body, data) {
 /** 이 동물(키메라는 두 재료)이 이 적을 사냥하는가 / 무서워하는가. */
 export function foodChain(u, enemyId, data) {
   const m = mcfg(data);
+  enemyId = kinOf(data, enemyId);
   const ids = u.kind === 'chimera' || u.kind === 'weak' ? u.parts ?? [] : [u.speciesId];
   if (ids.some((id) => m.hunters[id]?.includes(enemyId))) return { mult: m.prey, tag: 'prey' };
   // 신화급·키메라는 천적도 두려워하지 않음(뒤집힘)
@@ -94,6 +96,7 @@ export function foodChain(u, enemyId, data) {
 export function stageEnemies(stage, data) {
   const w = {};
   for (const wave of stage.waves) for (const [id, p] of Object.entries(wave.mix)) if (data.enemyById[id]) w[id] = (w[id] ?? 0) + p;
+  for (const [id, o] of Object.entries(stage.cast ?? {})) { const all = w[id]; if (all) for (const [to, p] of Object.entries(o)) if (data.enemyById[to]) { w[to] = (w[to] ?? 0) + all * p / 100; w[id] -= all * p / 100; } }   // 새 졸개로 바뀌는 몫
   if (stage.boss) w[stage.boss] = (w[stage.boss] ?? 0) + 150;
   return w;
 }
@@ -105,7 +108,7 @@ export function stageProfile(stage, data) {
   const el = {};
   for (const [id, v] of Object.entries(w)) {
     const re = data.enemyById[id]?.boss ? raidElement(data, id) : undefined;
-    const base = re !== undefined ? re : m.enemyElem[id];
+    const base = re !== undefined ? re : data.enemyById[id]?.elem ?? m.enemyElem[id];
     const st = m.stageElem[stage.id];
     if (st && !data.enemyById[id].boss) { el[st] = (el[st] ?? 0) + v * m.stageShare; if (base) el[base] = (el[base] ?? 0) + v * (1 - m.stageShare); }
     else if (base) el[base] = (el[base] ?? 0) + v;

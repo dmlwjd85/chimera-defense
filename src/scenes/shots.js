@@ -13,6 +13,7 @@ const FLY = {
   crow: ['aim', .06, 0x7a86c8, 'leaf'], eagle: ['aim', .06, 0xf0d2a0, 'leaf'], bolt: ['aim', 0, 0xfff07a, 'spark'], peach: ['spin', .3, 0xffa77a, 'puff'], carrot: ['aim', .16, 0xffa040, 'leaf'], moon: ['slow', .26, 0xfff0b0, 'star'],
   note: ['wob', .16, 0xffe066, 'note'], duet: ['wob', .16, 0x9cff6b, 'note'], song: ['aim', 0, 0xffe066, 'note'], chirp: ['aim', 0, 0x9cff6b, 'note'], slash: ['aim', 0, 0xffe9a0, 'spark'], gale: ['aim', 0, 0xa8ffe0, 'leaf'],
   leaf: ['aim', .12, 0x9cff6b, 'leaf'], water: ['aim', .12, 0x8fdcff, 'bubble'], rock: ['spin', .28, 0xd9c49a, 'puff'], star: ['spin', .14, 0xfff0a0, 'star'], cheese: ['spin', .28, 0xffdf7a, 'puff'],
+  cone: ['spin', .3, 0xd9a35c, 'leaf'], needle: ['aim', .04, 0x9cff6b, 'leaf'], potion: ['spin', .34, 0x9be34a, 'bubble'], hex: ['wob', .12, 0xc79bff, 'star'], pollen: ['spin', .16, 0xf08ad0, 'star'], sonic: ['aim', 0, 0xa77bea, 'puff'],
 };
 /** 쏘는 그림에서 투사체가 떠나는 곳(화면 좌표). 자료가 없으면 몸 앞쪽 */
 export function muzzle(v, clip, dir = 1) {

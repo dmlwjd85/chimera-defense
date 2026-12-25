@@ -12,7 +12,7 @@ const readJson = (p) => JSON.parse(readFileSync(pub(p), 'utf8'));
 test('모든 적: 동작 시트·초상화 파일이 있고, 장 이름과 칸이 그림 안에 맞음', () => {
   const enemies = readJson('data/enemies.json');
   const manifest = readJson('assets/manifest.json').images;
-  const index = new Set(readJson('data/dotm/index.json').species);
+  const index = new Set(readJson('data/dotm/index.json').species), alive = new Set(Object.keys(readJson('data/alive/index.json').ids));
   assert.ok(enemies.length > 0);
   const missing = [];
   for (const e of enemies) {
@@ -20,6 +20,7 @@ test('모든 적: 동작 시트·초상화 파일이 있고, 장 이름과 칸�
     const portraitKey = 'enemy-' + e.id;
     if (!manifest[portraitKey]) missing.push(`${e.id}: 도감 초상화 키가 목록에 없음`);
     else if (!existsSync(pub(manifest[portraitKey]))) missing.push(`${e.id}: 초상화 파일 없음 (${manifest[portraitKey]})`);
+    if (alive.has(sheetKey)) { if (!existsSync(pub(`data/alive/${sheetKey}.json`))) missing.push(`${e.id}: 살아 있는 도트 자료 없음`); if (e.like) continue; }      // 새 졸개는 예전 시트가 없음
     if (!index.has(sheetKey)) missing.push(`${e.id}: 동작 시트가 색인에 없음 (${sheetKey})`);
     else {
       const d = readJson(`data/dotm/${sheetKey}.dot.json`);

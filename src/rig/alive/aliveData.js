@@ -13,6 +13,10 @@ export function aliveDot(o, stage, scale = 1) {
   Object.assign(set, { idle: clip('idle', { loop: true }), move: clip('walk', { loop: true, steady: true }), run: clip('run', { loop: true, steady: true }), attack: big('a1', 1), attack2: big('a2', 1.45), hit: clip('hit'), stagger: clip('stagger'), down: clip('down', { stay: true }) });
   const t = at('el'); set.skill = { ...big('el', 1.45), events: [[+t.toFixed(3), 'cast'], [+(t + .01).toFixed(3), 'hit']] };
   if (c.fall) set.fall = clip('fall');
+  // 기본 동작 더하기(tools/alive/base.py): 툭 치기 · 막기 · 깡충 · 피하기 · 다리 걸기 · 붙잡기 · 두리번 · 몸 털기 · 으름장 · 밀기 · 신남
+  for (const m of ['block', 'leap', 'dodge', 'look', 'itch', 'taunt']) if (c[m]) set[m] = clip(m);
+  for (const m of ['jab', 'sweep', 'grab']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });
+  for (const m of ['push', 'victory']) if (c[m]) set[m] = clip(m, { loop: true });
   for (const m of ['shot', 'shot2', 'buff', 'cheer', 'sig']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });      // 역할 동작: 쏘기 · 버프 · 응원 · 시그니처 포즈
   if (c.ult) {      // 영물·키메라: 보통 동작과 화려한 동작을 번갈아(DotInstance.play가 next로 돌려 씀)
     const t2 = at('quake'), ring = (a, b) => { a.next = b; b.next = a; }; set.ult = big('ult', 1.9);

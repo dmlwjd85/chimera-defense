@@ -5,6 +5,8 @@ import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
+import { LINE } from '../rig/alive/AliveGL.js';
+import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
 import { raidSummonIds } from '../logic/raid.js';
 import { gradeOf, slimeTier } from '../logic/slime.js';   // 슬라임 등급 몸 색(slime.json grades[].body)
@@ -211,6 +213,7 @@ export function stageEnemyIds(stage, data) {
   const ids = new Set();
   for (const w of stage?.waves ?? []) { for (const id of Object.keys(w.mix ?? {})) ids.add(id); for (const id of w.extra ?? []) ids.add(id); }
   if (stage?.boss) ids.add(stage.boss);
+  for (const id of castIds(stage)) ids.add(id);      // 새 졸개(stages.json의 cast)
   for (const id of [...ids]) { const p = data?.enemyById?.[id]?.pattern; if (p?.enemy) ids.add(p.enemy); }
   // 보스 레이드가 불러내는 졸개·장판에서 나오는 적(raid.json의 enemy·spawn)도 같이 — 안 불러오면 예전 조각 그림으로 나옴(모든 난이도)
   for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
@@ -229,6 +232,15 @@ function enemyDot(scene, enemy, parent, scale) {
   if (!dotArtOn()) return null;
   // 어려운 난이도 보스: 단계 그림(en_<id>_t1 하드 · _t2 하드코어·신계)이 있으면 그걸로
   const tierMv = enemy.lookTier ? scene.cache.json.get(`dotM-en_${enemy.id}_t${enemy.lookTier}`) ?? (enemy.lookTier === 2 ? scene.cache.json.get(`dotM-en_${enemy.id}_t1`) : null) : null;
+  const al = !enemy.lookTier || !enemy.boss ? scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)) : null;
+  if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어 보여 줌
+    const base = aliveDot(al, 'adult'), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
+    if (ensureDotFrames(scene, base)) {
+      const inst = new DotInstance(d, { stage: 'adult', scale, motion: 'move' }), faceId = enemy.skin ?? enemy.id; inst.setFacing(enemyFace(faceId));
+      const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }); if (enemy.tint && !enemy.rankTint) view.tint = enemy.tint;
+      return { inst, view, dot: true, ranked: !!enemy.rankTint, faceId };
+    }
+  }
   const mv = tierMv && scene.textures.exists(tierMv.sheet) ? tierMv : scene.cache.json.get('dotM-en_' + (enemy.skin ?? enemy.id));
   if (!mv || dotBad.has(mv.species + 'm') || !scene.textures.exists(mv.sheet)) return null;
   if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); return null; } mv._checked = true; }
@@ -243,6 +255,11 @@ function enemyDot(scene, enemy, parent, scale) {
   return { inst, view, dot: true, ranked: !!rk, faceId };
 }
 
+/** 살아 있는 도트의 등급 모습: 그림은 같고 외곽선 색만 다름 */
+function lineDot(scene, dot, tint) {
+  const M = dot.alive._ranks ??= {}, k = scene.cache.json.get('battlefield')?.enemyLook?.outlineMix ?? 0.3, c = [(tint >> 16) & 255, (tint >> 8) & 255, tint & 255];
+  return M[tint] ??= { ...dot, line: LINE.map((v, i) => v + (c[i] * 0.62 - v) * Math.min(1, k * 1.7)) };      // 도트가 잘아 선이 가늘어진 만큼 조금 더 섞음
+}
 /** 등급 색 시트: 외곽선(#291a1f)만 등급 색 테두리로 바꿈. 팔레트 한 색만 바꾸므로 그림·몸 색은 그대로. */
 export function rankDot(scene, mv, tint) {
   const key = `${mv.sheet}-r${tint.toString(16)}`;

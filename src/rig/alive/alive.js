@@ -33,7 +33,7 @@ export class AlivePad {
   }
   /** 보여 줄 장을 고름: 다음 화면을 그리기 직전에 찍고, 칸(frame)은 그 장의 크기로 */
   show(name) { const k = this.dot.no[name], r = this.dot.rects[name], p = this.dot.alive.pad ?? 0; if (k == null || k === this.k) return; this.k = k; this.fr.setSize(r[2], r[3], p, p); this.e.wait.add(this); }
-  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0); }
+  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0, this.dot.line); }
   /** 잔상·흰 그림자가 같은 그림판을 잠깐 더 쓸 수 있어 조금 뒤에 치움 */
   destroy() { const sc = this.scene, kill = () => { if (!this.rt) return; this.e.wait.delete(this); const t = sc.sys?.textures; if (t?.exists(this.key)) t.remove(this.key); const rt = this.rt; this.rt = null; try { rt.destroy(); } catch { /* 이미 치워짐 */ } }; if (this.gone) return; this.gone = true; if (sc.sys?.isActive?.() && sc.time) { sc.time.delayedCall(2500, kill); sc.events.once('shutdown', kill); } else kill(); }
 }

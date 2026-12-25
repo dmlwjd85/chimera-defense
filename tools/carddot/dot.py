@@ -7,11 +7,11 @@ INK = (0x29, 0x1a, 0x1f)
 def cut(path, key='green', flip=False, thin=False, tol=12):
     """배경 빼기: 배경색이 이긴 만큼을 투명으로 보고, 가장자리에 물든 배경색을 걷음. tol = 이만큼까지는 그림의 색(초록 띠처럼 배경과 닮은 색이 있을 때 크게)"""
     a = np.asarray(Image.open(path).convert('RGB')).astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    over = {'green': g - np.maximum(r, b), 'red': r - np.maximum(g, b), 'magenta': np.minimum(r, b) - g, 'mag': np.minimum(r, b) - g}[key]
+    over = {'green': g - np.maximum(r, b), 'red': r - np.maximum(g, b), 'magenta': np.minimum(r, b) - g, 'mag': np.minimum(r, b) - g, 'cyan': np.minimum(g, b) - r}[key]
     al = np.clip(1 - (over - tol) / 90, 0, 1); al[over < tol] = 1; near = binary_dilation(al < .5, iterations=max(2, round(a.shape[0] / 120))); m = over > tol if tol > 12 else np.where(near, over > 0, over > 25)      # 몸 안쪽의 보라·풀빛 그늘은 그대로 둠
     if key == 'green': a[..., 1] = np.where(m, np.minimum(g, np.maximum(r, b)), g)
     elif key == 'red': a[..., 0] = np.where(m, np.minimum(r, np.maximum(g, b)), r)
-    elif key == 'mag':      # 자주 배경의 회색·갈색·흰 짐승: 물든 칸은 가장 가까운 멀쩡한 털색으로 메움
+    elif key in ('mag', 'cyan'):      # (하늘빛 배경은 풀빛과 보랏빛이 함께 있는 졸개용) 자주 배경의 회색·갈색·흰 짐승: 물든 칸은 가장 가까운 멀쩡한 털색으로 메움
         dd = distance_transform_edt(al >= .5); iy, ix = distance_transform_edt((dd < 8) | (al < 1), return_distances=False, return_indices=True); bad = near & ((over > 3) | ((dd < 8) & (a.max(2) > 110) & (over - over[iy, ix] > 10)))
         iy, ix = distance_transform_edt(bad | (al < 1), return_distances=False, return_indices=True); a = np.where(bad[..., None], a[iy, ix], a)
     else: a[..., 0] = np.where(m, np.minimum(r, g * .95), r); a[..., 2] = np.where(m, np.minimum(b, g * .6), b)      # 자주 배경은 초록 짐승용 → 물든 곳을 짙은 풀색으로

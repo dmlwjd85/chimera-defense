@@ -8,6 +8,7 @@ const D = loadData();
 function scene(fights = 2, spells = ['meteor']) {
   const state = createGauntlet(D, 'forest-1', 5, { spells });
   state.mana = 100;
+  state.charging = false;
   return {
     D, state, time: { now: 0 }, tut: { fights, spellAt: 1800, wait: null, learned: [] },
     spellBtns: spells.map((id,i) => ({ id, x: 900+i*80, y: 670, btn: { zone: { visible: true } } })),
@@ -131,4 +132,20 @@ test('실제 힘싸움 막대와 남은 응원 시간이 있어야 안내가 멈
   tickCombatLesson(sc);
   assert.equal(sc.lessonHold,false);
   assert.deepEqual(sc.tut.learned,[]);
+});
+
+test('느린 기기에서 안내 시각이 먼저 와도 입장 연출과 돌격이 끝나기 전에는 멈추지 않는다', () => {
+  const sc = scene();
+  sc.time.now = 2000;
+  sc.opening = { progress: 0.4 };
+  tickCombatLesson(sc);
+  assert.equal(sc.lessonHold, false);
+  sc.opening = null;
+  sc.state.charging = true;
+  tickCombatLesson(sc);
+  assert.equal(sc.lessonHold, false);
+  sc.state.charging = false;
+  tickCombatLesson(sc);
+  assert.equal(sc.tut.wait, 'spell');
+  assert.ok(sc.lessonHold);
 });

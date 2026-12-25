@@ -1,6 +1,6 @@
 // 시그니처 필살기의 전장판(2026-12-25): 컷 없이 바로 나갈 때(자주 쓰는 필살기)와 컷이 끝난 뒤 전장에서 보여 주는 부분.
 // 무대판(ultActs.js)과 같은 그림·같은 시계를 쓰고 크기만 줄임. 규칙(구멍·장판·날려 보내기)은 logic/ultimates.js, 상태 그림은 ultfx.js
-import { ACTS, PACK, packKey, fxCell } from './ultActs.js';
+import { ACTS, PACK, DOT, packKey, fxCell } from './ultActs.js';
 import { ease, clamp, mix } from './stormInk.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
@@ -18,7 +18,7 @@ const PATH = {
   wolf: (s, a, c, d) => { const G = [a, [c[0] + d * 120, c[1] - 40], [c[0] - d * 110, c[1] - 74], [c[0] + d * 110, c[1] + 26], [c[0] - d * 120, c[1] + 18], [c[0] + d * 104, c[1]]], q = (s - .36) / .12, i = clamp(floor(q) / 4) * 4; if (s < .36) return a; if (s >= .96) { const h = E(s, 1.55, 1.92); return [mix(G[5][0], a[0], h), mix(G[5][1], a[1], h)]; } const p = ease(q - i); return [mix(G[i][0], G[i + 1][0], p), mix(G[i][1], G[i + 1][1], p)]; },
   eagle: (s, a) => [a[0], a[1] - 46 * E(s, .3, .7) * (1 - E(s, 1.6, 1.95))],
 };
-const Z = .42;      // 전장 크기(무대의 0.42배)
+const Z = .42 * DOT;      // 전장 크기(무대의 0.42배)
 
 // F = 도구, s = 초, m = { x, y 발밑, d 방향, h 머리 높이 }, f = 적들 [{ x, y }], c = 적 한가운데, p = 우리 편
 const FIELD = {
@@ -41,7 +41,8 @@ const FIELD = {
 };
 
 export class UltField {
-  constructor(sc) { this.sc = sc; this.list = []; this.pool = []; this.n = 0; this.g = sc.add.graphics().setDepth(39); this.top = sc.add.graphics().setDepth(1690); this.pow = 0; }
+  /** o.low·o.high = 이펙트를 담을 통(동작 도감처럼 전장이 아닌 곳: 소리·흔들림 없이 통 안의 자리로 그림) */
+  constructor(sc, o = null) { this.sc = sc; this.o = o; this.list = []; this.pool = { low: [], high: [] }; this.used = { low: 0, high: 0 }; this.g = sc.add.graphics().setDepth(39); o?.low.add(this.g); this.pow = 0; }
   can(u, kind) { return !!(FIELD[kind] && (u.kind === 'chimera' || u.stage === 'spirit') && this.sc.textures.exists(packKey('base')) && (!PACK[kind] || this.sc.textures.exists(packKey(PACK[kind])))); }
   /** 노릴 적: 규칙이 고른 적(ultFx 사건) → 없으면 맞은 적 → 표적 → 화면의 적. 날아가 있는 적은 빼고 */
   foes(hit, one, all) {
@@ -58,17 +59,17 @@ export class UltField {
     if (P) v.dive = { segs: [], i: 0, t: 0, path: () => (q.over || q.s > act.T - .1 ? null : q.path(q.s)) };
     this.list = this.list.filter((o) => o.v !== v || (o.over = true, false)); this.list.push(q); this.own = !!own; return (act.hit - s0) * 1000;
   }
-  clear() { this.list.length = 0; this.tick(0); }
+  clear() { this.list.length = 0; this.used.low = this.used.high = 0; this.age?.clear(); this.g.clear(); for (const L of ['low', 'high']) for (const im of this.pool[L]) im.setVisible(false); }
   tick(dt) {
-    this.n = 0; this.g.clear(); this.top.clear(); this.pow = 0;
+    this.used.low = this.used.high = 0; this.g.clear(); this.pow = 0;
     if (this.sc.state?.phase === 'fight') this.marks(this.sc.state, dt);
     for (const q of this.list) {
       const cur = q.r?.cur; q.s = q.clip && cur && (cur.name ?? cur.clip?.name) === q.clip ? max(q.s, cur.t) : q.s + dt; const was = q.last; q.last = q.s; if (!ok(q.v) || q.s >= q.T || this.sc.state?.phase !== 'fight') { q.over = true; continue; } const v = q.v, s = q.s; this.q = q; this.was = was;
       const at = (w) => ({ x: w.c.x, y: w.c.y + FOOT, v: w }), f = q.foes.filter((w) => ok(w) && !w.away).map(at), p = q.pals.filter(ok).map(at), c = f.length ? { x: f.reduce((a, e) => a + e.x, 0) / f.length, y: f.reduce((a, e) => a + e.y, 0) / f.length } : { x: q.c[0], y: q.c[1] + FOOT };
       FIELD[q.kind](this, s, { x: v.c.x, y: v.c.y + FOOT, hx: q.home[0], hy: q.home[1] + FOOT, d: q.d, path: q.path }, f, c, p, v);
     }
-    this.list = this.list.filter((q) => !q.over); for (let i = this.n; i < this.pool.length; i++) this.pool[i].setVisible(false);
-    if (this.pow > .2) this.sc.cameras.main.shake(50, this.pow * .0009, true);
+    this.list = this.list.filter((q) => !q.over); for (const L of ['low', 'high']) this.pool[L].forEach((im, i) => { if (i >= this.used[L]) im.setVisible(false); });
+    if (this.pow > .2 && !this.o) this.sc.cameras.main.shake(50, this.pow * .0009, true);
   }
   /** 그 필살기가 아직 닿기 전인가(구멍·장판·깃발은 닿는 순간부터 보임) */
   before(...kinds) { return this.list.some((q) => !q.over && kinds.includes(q.kind) && q.s < ACTS[q.kind].hit); }
@@ -85,18 +86,18 @@ export class UltField {
     }
     for (const k of this.age.keys()) if (!seen.has(k)) this.age.delete(k);
   }
-  image() { let im = this.pool[this.n++]; if (!im) { im = this.sc.add.image(0, 0, '__DEFAULT'); this.pool.push(im); } return im.setVisible(true); }
+  image(L) { const k = this.o && L === 'low' ? 'low' : 'high', P = this.pool[k]; let im = P[this.used[k]++]; if (!im) { im = this.sc.add.image(0, 0, '__DEFAULT'); P.push(im); this.o?.[k].add(im); } return im.setVisible(true); }
   fx(name, age, x, y, o = {}) {
-    if (o.a === 0 || o.s === 0) return; const c = fxCell(this.sc.textures, name, age); if (!c) return; const k = Z * (o.s ?? 1), im = this.image();
+    if (o.a === 0 || o.s === 0) return; const c = fxCell(this.sc.textures, name, age); if (!c) return; const k = Z * (o.s ?? 1), im = this.image(o.L);
     im.setTexture(c.key, c.id).setOrigin(o.f ? 1 - c.ox : c.ox, c.oy).setFlipX(!!o.f).setScale(o.sx != null && o.s == null ? o.sx * Z : k * (o.sx ?? 1), o.sy != null && o.s == null ? o.sy * Z : k * (o.sy ?? 1)).setRotation(o.r ?? 0).setAlpha(o.a ?? 1).setDepth(o.L === 'low' ? 41 : o.L === 'mid' ? o.d : 1602); if (o.tint != null) im.setTint(o.tint); else im.clearTint();
     if (o.up != null) { const h = c.h * clamp(o.up); im.setCrop(0, 0, c.w, h).setPosition(x, y + (c.h - h) * im.scaleY); } else im.setCrop().setPosition(x, y);
   }
   /** 그 캐릭터와 똑같이 움직이는 분신·잔상 */
   echo(v, dx, dy, a, tint, i, fill = false) {
-    const sp = v.rig?.view?.sprite; if (!sp || a <= 0) return; const im = this.image(), k = v.c.scaleX, b = v.rig.view.container ?? v.c, w = b.getWorldTransformMatrix?.(), sx = w ? w.a : k; void i;
-    im.setTexture(sp.texture.key, sp.frame.name).setCrop().setOrigin(sp.originX, sp.originY).setFlipX(sp.flipX !== sx < 0).setScale(sp.scaleX * abs1(sx), sp.scaleY * abs1(sx)).setRotation(sp.rotation).setAlpha(a).setPosition((w ? w.tx : v.c.x) + sp.x * abs1(sx) + dx, (w ? w.ty : v.c.y) + sp.y * abs1(sx) + dy).setDepth((v.c.depth ?? v.c.y) + dy * .9 - 1); if (tint == null) im.clearTint(); else if (fill) im.setTintFill(tint); else im.setTint(tint);
+    const sp = v.rig?.view?.sprite; if (!sp || a <= 0) return; const im = this.image('low'), b = v.rig.view.container ?? v.c, w = b.getWorldTransformMatrix(), R = this.o?.low, q = R ? R.scaleX : 1, sx = w.a / q; void i;
+    im.setTexture(sp.texture.key, sp.frame.name).setCrop().setOrigin(sp.originX, sp.originY).setFlipX(sp.flipX !== sx < 0).setScale(sp.scaleX * abs1(sx), sp.scaleY * abs1(sx)).setRotation(sp.rotation).setAlpha(a).setPosition((w.tx - (R?.x ?? 0)) / q + sp.x * abs1(sx) + dx, (w.ty - (R?.y ?? 0)) / q + sp.y * abs1(sx) + dy).setDepth((v.c.depth ?? v.c.y) + dy * .9 - 1); if (tint == null) im.clearTint(); else if (fill) im.setTintFill(tint); else im.setTint(tint);
   }
-  at(t, fn) { const q = this.q; if (q.s >= t && !q.done.has(t) ) { q.done.add(t); if (this.was <= t + .06) fn(); } }
+  at(t, fn) { const q = this.q; if (q.s >= t && !q.done.has(t) ) { q.done.add(t); if (this.was <= t + .06 && !this.o) fn(); } }
   shake(t, pow, len = .3) { const p = (this.q.s - t) / len; if (p >= 0 && p < 1) this.pow = max(this.pow, pow * (1 - p)); }
   dark(a) { if (a > 0) this.g.fillStyle(0x060a1e, a).fillRect(-20, 56, 1320, 548); }
   glare(t) { const p = (this.q.s - t) / .1; if (p >= 0 && p < 1) this.g.fillStyle(0xe8f6ff, .5 * (1 - p)).fillRect(-20, 56, 1320, 548); }

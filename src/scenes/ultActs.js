@@ -18,6 +18,7 @@ export const packKey = (g) => 'ultfx-' + g;
 /** 이 종들의 필살기 이펙트를 불러올 차례에 넣음 / 판이 끝나면 치움 */
 export function queueUltFx(sc, ids) { const L = [...new Set(ids.map((k) => PACK[k]).filter(Boolean))]; for (const g of L.length ? ['base', ...L] : []) if (!sc.textures.exists(packKey(g))) sc.load.image(packKey(g), `assets/fx/ult/${g}.webp`); }
 export function dropUltFx(sc) { for (const k of sc.textures.getTextureKeys()) if (k.startsWith('ultfx-')) sc.textures.remove(k); }
+export const DOT = 2;      // 이펙트 그림 한 점 = 무대에서 두 칸(캐릭터 도트와 같은 굵기)
 const STAY = new Set(['hole', 'goo']);      // 다 벌어진 뒤 그대로 남는 것
 const FX = {};      // 이름 → { key, ms, loop, at }
 for (const [g, M] of Object.entries(ULT_FX)) for (const [n, m] of Object.entries(M)) (FX[n] ??= []).push({ g, key: packKey(g), ...m });
@@ -48,7 +49,7 @@ class Stage {
     const c = fxCell(this.sc.textures, name, age); if (!c || o.a === 0) return false;
     const L = o.L ?? 'high', P = this.pool[L]; let im = P[this.used[L]++];
     if (!im) { im = this.sc.add.image(0, 0, c.key, c.id); (L === 'mid' ? this.actors : this[L]).add(im); P.push(im); }
-    const k = o.s ?? 1; im.setVisible(true).setTexture(c.key, c.id).setOrigin(o.f ? 1 - c.ox : c.ox, c.oy).setFlipX(!!o.f).setScale(k * (o.sx ?? 1), k * (o.sy ?? 1)).setRotation(o.r ?? 0).setAlpha(o.a ?? 1).setBlendMode(o.add ? 1 : 0);
+    const k = (o.s ?? 1) * DOT; im.setVisible(true).setTexture(c.key, c.id).setOrigin(o.f ? 1 - c.ox : c.ox, c.oy).setFlipX(!!o.f).setScale(k * (o.sx ?? 1), k * (o.sy ?? 1)).setRotation(o.r ?? 0).setAlpha(o.a ?? 1).setBlendMode(o.add ? 1 : 0);
     if (o.tint != null) im.setTint(o.tint); else im.clearTint();
     if (o.up != null) { const h = c.h * clamp(o.up); im.setCrop(0, 0, c.w, h); im.setPosition(x, y + (c.h - h) * k * (o.sy ?? 1)); } else { im.setCrop(); im.setPosition(x, y); }
     im.zz = o.d ?? 0; return true;

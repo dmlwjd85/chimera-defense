@@ -4,7 +4,7 @@ import os, json, re, numpy as np
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 H = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)); INK = '#291a1f'; cl = lambda x, a=0, b=1: np.clip(x, a, b); rg = np.random.default_rng(7)
-ZF = 2      # 이펙트 도트 촘촘하기: 길이·굵기는 큰 칸(1) 그대로, 실제로는 가로세로 2배 잘게 찍음
+ZF = 1      # 이펙트 도트 촘촘하기. 1 = 캐릭터 도트와 같은 굵기(화면에서 두 배로 키워 씀, ultActs.js의 DOT). 2로 하면 그림판 메모리가 네 배
 def noise(h, w, s): a = rg.random((h // s + 3, w // s + 3)); y, x = np.mgrid[0:h * ZF, 0:w * ZF] / s / ZF; i, j = y.astype(int), x.astype(int); u, v = y - i, x - j; return (a[i, j] * (1 - v) + a[i, j + 1] * v) * (1 - u) + (a[i + 1, j] * (1 - v) + a[i + 1, j + 1] * v) * u
 class Cv:
     def __init__(s, w, h): s.w, s.h = w, h; s.a = np.zeros((h * ZF, w * ZF, 4), np.uint8); s.y, s.x = (np.mgrid[0:h * ZF, 0:w * ZF] + .5) / ZF
@@ -149,7 +149,7 @@ def flash(R, w=330, h=70, n=8, tilt=-7):
         f = Cv(w, h); X = (f.x - w / 2) * np.cos(q) + (f.y - h / 2) * np.sin(q); Y = -(f.x - w / 2) * np.sin(q) + (f.y - h / 2) * np.cos(q); L = w * .49 * min(1, .35 + i * .45); u = X / L; T = [7, 11, 9, 6, 4, 2.6, 1.6, .9][i % 8]; gap = max(0, i - 4) * 1.5
         for k, c in ((1, R[1]), (.66, R[2]), (.34, R[-1])): f.put((np.abs(u) < 1) & (np.abs(np.abs(Y) - gap) < T * k * np.sqrt(np.maximum(0, 1 - np.abs(u) ** 1.6))), c)
         for k in range(10): x = ((k * 61 % 100) / 50 - 1) * L * .9; s = 1 if k % 2 else -1; d = 4 + i * 2.6 * (.5 + (k * 29 % 10) / 10); m = (np.abs(X - x) * .35 + np.abs(Y - s * d)) < 2.6 * (1 - i / n); f.put(m & (i > 0), R[2])
-        fr.append(f.ink())
+        fr.append(f.ink(R[0]) if i < 4 else f)      # 가늘어진 뒤에는 바깥선 없이(점선처럼 보이지 않게)
     return fr
 def boom(R, w=150, h=150, n=10, smoke=('#2a2024', '#453a3c', '#6b5c58'), seed=4, flat=1.0, up=26):
     """불덩이 폭발: 뭉게뭉게 부풀며 하얀 속 → 노랑 → 주황 → 검은 연기로 식음. R = 어두운 색 … 흰 색(5개)"""

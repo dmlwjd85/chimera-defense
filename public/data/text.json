@@ -183,7 +183,7 @@
   "raid.pat.boss_gate.banish": "추방의 문",
   "raid.hint.boss_gate.banish": "가장 센 동물을 잠시 쫓아내요. 끊어요",
   "raid.pat.boss_mole.burrow": "땅굴 파기",
-  "raid.hint.boss_mole.burrow": "땅속에 숨으면 원거리·나는 동물만 제대로 때려요",
+  "raid.hint.boss_mole.burrow": "잠복 중엔 원거리·비행으로 공격하거나 샛굴을 봉쇄해요",
   "raid.pat.boss_mole.leap": "땅 뚫고 솟기",
   "raid.hint.boss_mole.leap": "표식 자리로 솟구쳐요. 브루저는 반만 아파요",
   "raid.pat.boss_mole.cavein": "천장 무너뜨리기",

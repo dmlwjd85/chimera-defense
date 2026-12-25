@@ -35,6 +35,7 @@ export class MidStage {
     for (const b of this.sc.clashBars ?? []) out.push({ x0: b.x - (b.hw ?? 80), x1: b.x + (b.hw ?? 80), y0: b.y - (b.hh ?? 34), y1: b.y + (b.hh ?? 14) });
     // 보스 시전 막대 판도 피해서(2026-11-28 "안가리게")
     for (const r of this.sc.raidFx?.castRects ?? []) out.push({ x0: r.x - 6, x1: r.x + r.w + 6, y0: r.y - 6, y1: r.y + r.h + 6 });
+    if(this.sc.minimapRect)out.push(this.sc.minimapRect);
     // 왼쪽 위 실시간 딜 미터 판도 피해서
     { const r = this.sc.liveMeter?.shown ? this.sc.liveMeter.rect : null; if (r) out.push({ x0: r.x - 6, x1: r.x + r.w + 6, y0: r.y - 6, y1: r.y + r.h + 6 }); }
     return out;
@@ -43,6 +44,7 @@ export class MidStage {
   /** 필살기 컷(화면 전체 띠)이나 배너가 떠 있는 동안은 기다림 */
   blocked() {
     const now = this.sc.time.now;
+    if(this.sc.state?.bossWarn)return true;
     return now - (this.sc.lastCutIn ?? -9999) < 1250 || !!this.sc.fx?._banner;
   }
 
@@ -54,7 +56,7 @@ export class MidStage {
     const result = kind==='ultResult';
     // 전투 안내는 전투 자막(129)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
     const guideRow = kind === 'guide' && this.sc.state?.phase === 'fight' && this.sc.state.fronts?.ground;
-    const rows = guideRow ? [186] : result ? [205,143] : this.rows;
+    const rows = this.sc.inRally ? [246, 306] : guideRow ? [186] : result ? [205,143] : this.rows;   // 길 지휘 고르기 판(114~212)이 떠 있으면 그 아래로
     const at = !result && this.blocked() ? null : midPlace({ rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
     if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);
@@ -70,6 +72,13 @@ export class MidStage {
   update() {
     const now = this.sc.time.now;
     this.live = this.live.filter((l) => l.until > now);
+    // 이미 떠 있던 도움말도 보스 방어 안내·미니맵을 덮지 않게 처리한다.
+    const map=this.sc.minimapRect;
+    for(const {rect:r,kind,objs} of this.live){
+      const overMap=map&&r.x0<map.x1&&r.x1>map.x0&&r.y0<map.y1&&r.y1>map.y0;
+      const hide=overMap||kind==='guide'&&(this.sc.state?.bossWarn||this.sc.inRally);
+      for(const o of objs)if(o.active)o.setVisible(!hide);
+    }
     if (!this.wait.length) return;
     const w = this.wait; this.wait = [];
     for (const it of w) if (it.expire > now) this.place(it.w, it.h, it.want, it.make, it.life, it.kind);

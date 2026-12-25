@@ -40,6 +40,9 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export const feet=(g,i,x)=>g.ys[i]+bend(g.id,i,x);
 export const ROAD=22;
 const SIDE=[362,918];
+// 중앙이 끊겨도 각 둑에서 두 곳 중 하나를 선택할 수 있다. 가운데 임시 다리와 겹치지 않게 둔다.
+const RIFT_BANKS=[362,548,732,918];
+export const permanentGate=(g,x)=>(g.type==='rift'?RIFT_BANKS:SIDE).includes(x);
 const GAP=58;
 const SOLID=new Set(['rock','wall','grave','crystal']);
 export const airborne=x=>!!(x?.flying||x?.stats?.flyer||has(x,'eagle')||has(x,'crow'));
@@ -54,14 +57,15 @@ export function groundAt(id,t=0,bf) {
   const n=Math.floor((t+1e-7)/span), idx=n%steps.length;
   const [title,a,b,closed=null,effect=null]=steps[idx], next=steps[(idx+1)%steps.length];
   return {id,type,idx,n,span,until:(n+1)*span,title,closed,effect,ys:laneFeet(bf,id),
-    gates:[a,b].map(v=>v?[SIDE[0],v,SIDE[1]]:[...SIDE]),
+    gates:[a,b].map(v=>type==='rift'?(v?[...RIFT_BANKS,v].sort((l,r)=>l-r):[...RIFT_BANKS]):
+      v?[SIDE[0],v,SIDE[1]]:[...SIDE]),
     future:{title:next[0],gates:next.slice(1,3),closed:next[3]??null,effect:next[4]??null}};
 }
 export function groundTip(g) {
   if(g.effect==='gust')return '돌풍이 불면 비행도 통로를 이용해요';
   if(g.effect==='fire')return '열기둥이 사격과 비행을 막아요';
   if(g.effect==='mist')return '가까이 가거나 비행으로 정찰해요';
-  if(SOLID.has(g.type))return '벽 뒤는 직선 사격과 치료가 막혀요 · 곡사는 통과';
+  if(SOLID.has(g.type))return '빗금은 직선 사격과 치료를 막아요 · 곡사는 통과';
   if(g.type==='lava')return '용암이 식을 때 건너고 분출 전에 빠져요';
   if(g.type==='brush')return '수풀 통로로 돌아가면 뒷줄을 노릴 수 있어요';
   return '지상은 다리로 · 비행은 직행 · 좁은 다리는 한 번에 한 마리';
@@ -106,7 +110,7 @@ export function visible(s,source,target) {
   const friends=source.uid!=null?s.field:s.enemies;
   return friends.some(x=>{
     const p=post(s,x);
-    return x.hp>0&&!x.down&&!x.resting&&p&&distance(p,b)<(canFly(g,x)?390:190);
+    return x.hp>0&&!x.down&&!x.resting&&p&&!p.missing&&distance(p,b)<(canFly(g,x)?390:190);
   });
 }
 export function clearLine(s,source,target,arc=false) {
@@ -136,18 +140,41 @@ export function placeOnGround(s,x) {
   p.y=feet(g,p.at,p.x);
   return p;
 }
+// 다리가 비는 시각을 추정한다. 이미 건너는 동물과 나보다 먼저 입구에 닿을 동물을
+// 양쪽에서 모두 세되, 아직 다리에 진입하지 않은 동물이 통행권을 선점하지는 않는다.
+function crossingDelay(f,p,token,gx,climb,eta){
+  const g=f.ground;
+  let free=0;
+  const ahead=[];
+  for(const q of Object.values(f.posts)){
+    if(q===p||q.missing||q.to==null)continue;
+    const rate=q.rate||238;
+    if(q.bridge?.token===token){
+      free=Math.abs(feet(g,q.bridge.to,gx)-q.y)/rate;
+    }else if(!q.bridge&&q.legs?.[0]?.token===token){
+      const at=Math.abs(gx-q.x)/rate;
+      if(at<=eta+.04)ahead.push({at,span:climb/rate});
+    }
+  }
+  for(const q of ahead.sort((a,b)=>a.at-b.at))free=Math.max(free,q.at)+q.span;
+  return Math.max(0,free-eta);
+}
+
 // 길을 한 개 또는 두 개 건널 때 가능한 통로 조합을 모두 비교. 수직 통로 대기와
 // 곧 잠기는 여울까지 반영한다. 길마다 성문 가까운 두 통로는 항상 남는다.
-export function route(s,x,to,alternate=false) {
+export function route(s,x,to,alternate=false,rate=post(s,x)?.rate||238) {
   const f=s.fronts,g=f?.ground,p=post(s,x);
   if(!g||!p||to===g.closed||to<0||to>2)return null;
   if(to===p.at)return [];
   if(canSoar(g,x,s.encTime))return [{to,x:cap(p.x,255,1025),air:true}];
   const step=Math.sign(to-p.at);
-  let shortest=Infinity,best=null;
-  function visit(i,px,cost,legs){
+  const rift=g.type==='rift';
+  let shortest=Infinity,best=null,direct=Infinity,preferred=null;
+  function visit(i,px,cost,legs,bare=0){
     if(i===to){
-      const total=cost+Math.abs(px-(640-dir(x)*80+f.rows[i].shift))*.42;
+      const exit=Math.abs(px-(640-dir(x)*80+f.rows[i].shift))*(rift?.15:.42);
+      const total=cost+exit;
+      if(rift&&bare+exit<direct){direct=bare+exit;preferred=legs;}
       if(total<shortest){best=legs;shortest=total}
       return;
     }
@@ -155,21 +182,24 @@ export function route(s,x,to,alternate=false) {
     for(const gx of g.gates[j]){
       if(!across(g,i,px,gx)||!onRoad(g,i+step,gx))continue;
       const token=spanKey(j,gx),queue=f.traffic[token];
-      if(alternate&&(queue || (!legs.length&&token===p.legs?.[0]?.token) ||
-        (!SIDE.includes(gx)&&g.future.gates[j]!==gx&&
-        (s.encTime+(cost+Math.abs(px-gx)+150)/(p.rate||238) >= g.until))))continue;
-      const climb=feet(g,j+1,gx)-feet(g,j,gx);
-      const risk=!SIDE.includes(gx)&&groundWarning(g,s.encTime)&&g.future.gates[j]!==gx?530:0;
-      let wait=queue&&queue!==key(x)?165:0;
-      // 쌍고리에서는 다리 위 한 마리뿐 아니라 먼저 줄 선 양 팀도 반영한다.
-      if(g.type==='rift'&&!alternate)for(const other of Object.values(f.posts)){
-        if(other!==p&&other.waiting&&!other.missing&&other.legs?.[0]?.token===token)wait+=125;
-      }
-      const score=cost+Math.abs(gx-px)+climb+wait+risk;
-      if(score<shortest)visit(i+step,gx,score,[...legs,{to:i+step,x:gx,token,j}]);
+      const climb=feet(g,j+1,gx)-feet(g,j,gx), run=Math.abs(gx-px);
+      const closing=!permanentGate(g,gx)&&g.future.gates[j]!==gx;
+      if(alternate&&(queue||(!legs.length&&token===p.legs?.[0]?.token)||
+        (closing&&s.encTime+(cost+run+climb)/rate>=g.until)))continue;
+      const delay=rift?crossingDelay(f,p,token,gx,climb,(cost+run)/rate)*rate:
+        queue&&queue!==key(x)?165:0;
+      if(rift&&alternate&&delay>0)continue;
+      if(rift&&closing&&s.encTime+(cost+run+climb+delay)/rate>=g.until-.05)continue;
+      const risk=closing&&groundWarning(g,s.encTime)?530:0;
+      const base=run+climb+risk;
+      const score=cost+base+delay;
+      if(rift||score<shortest)visit(i+step,gx,score,[...legs,{to:i+step,x:gx,token,j}],bare+base);
     }
   }
   visit(p.at,p.x,0,[]);
+  if(rift&&best&&!alternate&&preferred) {
+    for(let k=0;k<best.length;k++)if(best[k].token!==preferred[k].token)best[k].divert=true;
+  }
   return best;
 }
 // 현재 다리와 이미 점유된 다리를 제외하고, 목적지까지 안전하게 연결되는 길만 보여 준다.
@@ -193,9 +223,9 @@ export function queueInfo(s) {
 export function beginTrip(s,x,to,rate) {
   const p=post(s,x);
   if(p.bridge||p.at===to)return false;
-  const legs=route(s,x,to);
+  const legs=route(s,x,to,false,rate);
   if(!legs?.length)return false;
-  p.rerouted=false; p.waiting=false;
+  p.waiting=false;
   p.to=to;p.legs=legs;p.start=s.encTime;p.rate=rate;
   p.end=p.start+legs.length*.8;
   if(!legs[0].air)s.fronts.report.detours++;
@@ -267,6 +297,15 @@ function travel(s,x,p,d,arrive,dt) {
       if(!leg){haltTrip(s,x);return}
     }
     if(!leg.air){
+      // 출발 뒤에 막힌 경우도 입구에서 기다리기 전에 다시 본다. 같은 구간에서 방향 전환은 한 번뿐이다.
+      if(g.type==='rift'&&!leg.rechecked&&f.traffic[leg.token]){
+        const alt=route(s,x,p.to);
+        if(alt?.length&&alt[0].token!==leg.token){
+          alt[0].rechecked=true;
+          alt[0].divert=true;
+          p.legs=alt;p.waiting=false;leg=alt[0];
+        }
+      }
       const dx=Math.abs(leg.x-p.x);
       march(g,p,leg.x,d);
       if(dx>=d)return;
@@ -279,16 +318,6 @@ function travel(s,x,p,d,arrive,dt) {
           }
           p.waiting=true;
           if(x.uid!=null)f.tactics.seconds+=Math.min(dt,d/(p.rate||238));
-          if(g.type==='rift'&&!p.rerouted){
-            const others=Object.values(f.posts).filter(q=>q!==p&&q.waiting&&!q.missing&&q.legs?.[0]?.token===leg.token);
-            // 앞에 한 마리 이상 기다릴 때만 짧은 빈 다리로 갈아탄다. 한 번 움직이면 다시 바꾸지 않는다.
-            if(others.length){
-              const path=route(s,x,p.to,true);
-              if(path?.length&&Math.abs(path[0].x-p.x)<110+125*others.length){
-                p.legs=path;p.rerouted=true;p.waiting=false;
-              }
-            }
-          }
           return;
         }
         f.traffic[leg.token]=key(x);
@@ -301,7 +330,7 @@ function travel(s,x,p,d,arrive,dt) {
   if(Math.abs(p.y-target)>.01)return;
   if(x.uid!=null){
     if(g.type==='wall'&&!SIDE.includes(leg.x))f.tactics.tunnel++;
-    if(p.rerouted&&!leg.air){f.tactics.bypass++;p.rerouted=false;}
+    if(leg.divert)f.tactics.bypass++;
   }
   release(f,p);
   p.legs.shift();

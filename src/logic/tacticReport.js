@@ -2,7 +2,7 @@
 import { LANES } from './lineup.js';
 
 export function newTactics() {
-  return { waits:0, seconds:0, denied:0, bypass:0, tunnel:0, aid:0, cover:0 };
+  return { waits:0, seconds:0, denied:0, bypass:0, cuts:0, tunnel:0, aid:0, cover:0 };
 }
 
 export function supportEvent(f, who, ally, kind) {
@@ -34,13 +34,14 @@ export function tacticLines(r) {
   const issue=r.denied && r.denied>=r.waits?'cover':r.waits?'queue':r.misses?'boss':null;
   const advice=issue==='cover'?(r.stage==='stage-11'?
     '윗샛굴은 7초, 아랫샛굴은 14초에 열려요. 옆길로 합류해요.':
-    '궁수를 적과 같은 길로 옮기거나 원숭이로 벽 너머를 노려요.'):
+    '궁수를 적과 같은 길로 옮기거나 원숭이로 빗금 너머를 노려요.'):
     issue==='queue'?(r.stage==='stage-13'?'가운데 다리가 이어질 때 두 무리로 나눠 건너요.':'한꺼번에 모이기 전에 빈 다리로 지원을 보내요.'):
     issue==='boss'?'보스가 노리는 길에 방패를 먼저 보내요.':
     r.lost>r.won?'공격이 밀리면 앞줄을 지키고 옆길에서 지원해요.':
     r.aid||r.cover?'치료와 보호가 닿도록 앞줄 가까이에 친구를 둬요.':
     '앞줄이 적을 붙잡으면 옆길로 돌아서 공격해요.';
   const facts=[
+    r.cuts && '샛굴 봉쇄로 보스 잠복 해제 '+r.cuts+'번',
     r.waits && '다리 대기 '+r.waits+'번 · 아군 합계 '+wait,
     r.denied && '엄폐물에 막힌 아군 사격 기회 '+r.denied+'번',
     r.bypass && '덜 붐비는 다리로 우회 완료 '+r.bypass+'번',
@@ -66,6 +67,7 @@ export function opening(g) {
 }
 
 export function tacticHeadline(r) {
+  if(r.cuts)return '샛굴 봉쇄 '+r.cuts+'번';
   if(r.waits)return '다리 대기 '+r.waits+'번';
   if(r.denied)return '사격 막힘 '+r.denied+'번';
   if(r.tunnel)return '샛굴 통과 '+r.tunnel+'번';

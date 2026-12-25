@@ -23,6 +23,8 @@ export function shapeOf(occ) {
   const front = [0, 1, 2].filter(has);
   if (front.length === 3) return 'bang';
   if (front.length === 2 && has(0) && has(2)) return 'hak';
+  // 편익진은 한 날개를 두 겹 세우고 반대 길을 완전히 비운다. 상성은 중립.
+  if (front.length === 2 && has(1) && [0,2].some(y=>has(y)&&has(y+3)&&![2-y,5-y,8-y].some(has))) return 'wing';
   if (front.length === 1 && has(1)) return 'eo';
   return null;   // 한쪽 날개만·가운데+한쪽 등은 흩어짐(비김)
 }

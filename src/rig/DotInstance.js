@@ -52,6 +52,8 @@ export class DotInstance {
   on(name, fn) { (this.listeners[name] ||= []).push(fn); return this; }
   setFacing(f) { this.facing = f < 0 ? -1 : 1; }
   setSkin() {}
+  /** 그 종의 시그니처 필살기 동작 이름(키메라는 부위 동물마다 다름). 없으면 'ult' */
+  ultClip(kind) { const n = this.dot.ults?.[kind]; return n && this.set?.[n] ? n : this.set?.ult ? 'ult' : null; }
   hitFlash(dur = 0.12) { this.flashDur = dur; this.flashLeft = dur; }
   get flash() { return this.flashDur > 0 ? this.flashLeft / this.flashDur : 0; }
   get motion() { return this.cur?.name; }

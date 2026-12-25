@@ -22,4 +22,4 @@ def pack():
     js = "// 글자(이모지) → 도트 아이콘 자리. tools/uidot/export.py가 만듦(손으로 고치지 않음)\nexport const ICO_ROWS = %s;   // [칸 수, 시작 y, 한 줄에 몇 개]\nexport const ICO_AT = %s;\n" % (json.dumps(rows), json.dumps(at, ensure_ascii=False)); open(os.path.join(ROOT, 'src/scenes/icoMap.js'), 'w').write(js)
 def one(f, name, S): s = Ico(S); f(s); Image.fromarray(s.out()).save(os.path.join(ROOT, f'public/assets/ui/{name}.png'), optimize=True)
 if __name__ == '__main__':
-    pack(); one(D['🍖'], 'icon-meat', 84); one(D['relic'], 'icon-gem', 84); one(D['coins'], 'icon-coin', 84)
+    pack(); one(D['coins'], 'icon-coin', 84)   # 먹이·유물 큰 그림(icon-meat·icon-gem)은 heroes.py

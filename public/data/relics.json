@@ -12,6 +12,13 @@
   "epic": 10
  },
  "relics": [
+    {"id": "lane_boots", "icon": "👢", "name": "바람의 장화", "rarity": "common", "gauntlet": true, "desc": "다른 길에 합류하는 시간 30% 단축", "eco": {"lane_boots": true}},
+    {"id": "lane_banner", "icon": "🚩", "name": "사령관의 깃발", "rarity": "rare", "gauntlet": true, "desc": "교전마다 표적·길 지휘 횟수 +1", "eco": {"cmdPlus": 1}},
+    {"id": "lane_snare", "icon": "🪤", "name": "사냥꾼의 덫", "rarity": "common", "gauntlet": true, "desc": "교전마다 처음 빈 길을 파고든 적을 잠시 기절", "eco": {"lane_snare": true}},
+    {"id": "lane_oath", "icon": "🛡", "name": "수호자의 맹세", "rarity": "rare", "gauntlet": true, "desc": "첫 지원 합류 때 다친 동료 한 명에게 보호막", "eco": {"lane_oath": true}},
+    {"id": "lane_feather", "icon": "🪶", "name": "천마의 깃털", "rarity": "epic", "gauntlet": true, "desc": "길의 방해 효과와 지형 재해 무시", "eco": {"lane_feather": true}},
+    {"id": "lane_pack", "icon": "🐾", "name": "무리의 본능", "rarity": "rare", "gauntlet": true, "desc": "한타에 더 많은 동료가 빠르게 합류", "eco": {"lane_pack": true}},
+    {"id": "lane_bastion", "icon": "🏰", "name": "최후의 보루", "rarity": "epic", "gauntlet": true, "desc": "가운데가 처음 뚫리면 모두에게 2초 보호막", "eco": {"lane_bastion": true}},
     {"id": "raid_bell", "icon": "🔔", "name": "끊기 방울", "rarity": "rare", "gauntlet": true, "raid": true, "desc": "보스의 보라 시전 막대를 끊는 데 필요한 점수 -1", "eco": {"raidInterrupt": 1}},
     {"id": "raid_feather", "icon": "🪶", "name": "깃털 부적", "rarity": "common", "gauntlet": true, "raid": true, "desc": "보스 표식·시전 예고가 더 길게 보임", "eco": {"raidWarn": 1}},
     {"id": "raid_salt", "icon": "🧂", "name": "소금 주머니", "rarity": "common", "gauntlet": true, "raid": true, "desc": "보스 보호막을 깨는 데 필요한 동물 수 -1", "eco": {"raidShieldNeed": 1}},

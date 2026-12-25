@@ -6,11 +6,13 @@
 import { Kit } from './bossKit.js';
 import { fxKey, queueFxSheet } from './fxSheet.js';
 import { skinImage } from './uiSkin.js';
+import { ACTS as SIGNA } from './ultActs.js';   // 영물·키메라 몸동작(tools/alive/signa.py)의 닿는 때
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 
 const DIM = 968, GROUND = 985, BACK = 1468, FRONT = 1560, TOP = 1592;   // 밝힌 동물은 1486~1487(hlUntil)
 export const ULT_INK = { bear: 0xf4a832, bison: 0xd6964a, dog: 0xfd8a2c, ant: 0xf08c28, frog: 0x46b4f0, tiger: 0xffd034, fox: 0x3ce0c8, snake: 0x5ae48c, rabbit: 0xb8b4ff, rooster: 0xffc43c, crow: 0xff9c2e, wolf: 0x98ccff, eagle: 0x92dcff, bighorn: 0xf2bc3c, grasshopper: 0xa6ee5e, monkey: 0xfcb434 };
+const HIT = { bear: 570, bison: 620, dog: 370, ant: 400, frog: 440, tiger: 350, fox: 700, snake: 540, rabbit: 490, rooster: 480, crow: 640, wolf: 400, eagle: 400, bighorn: 800, grasshopper: 700, monkey: 960 };   // 무대가 벌어진 뒤 닿기까지(ms)
 const HELP = new Set(['bear', 'dog', 'frog', 'rabbit', 'rooster', 'bighorn', 'grasshopper']);      // 우리 편도 함께 밝히는 기술
 const ok = (v) => !!v?.c?.scene;
 const feet = (v) => v.c.y + 34 * (v.c.scaleY || 1);
@@ -76,7 +78,7 @@ const ACTS = {
   },
   // 들소: 들소 떼가 전장을 왼쪽에서 오른쪽까지 휩쓸고 지나감
   bison(k) {
-    const T = k.aims(6), m = k.mid(T), r = k.v.rig?.inst; r?.play?.(r.anims?.run ? 'run' : r.anims?.move ? 'move' : 'attack', { loop: true });
+    const T = k.aims(6), m = k.mid(T), r = k.v.ultOwn ? null : k.v.rig?.inst; r?.play?.(r.anims?.run ? 'run' : r.anims?.move ? 'move' : 'attack', { loop: true });
     const L = [[-40, -96, 1.15, 0], [10, 0, 1.5, 60], [-60, 92, 1.3, 130], [-170, -40, 1.1, 190], [-190, 56, 1.2, 240]], done = new Set(); let hit = false;
     L.forEach(([dx, dy, f, wait], i) => k.after(wait, () => {
       const y = Math.max(300, Math.min(560, m.y + dy)), o = k.spirit(-140 + dx, y, { f, alpha: 1, depth: FRONT - 40 + Math.round(dy / 10), w: 3 }); if (!o) return; let n = 0;
@@ -96,7 +98,7 @@ const ACTS = {
   },
   // 개미: 개미 떼가 땅을 덮으며 달려가고, 적 발밑마다 창이 솟구침
   ant(k) {
-    const T = k.aims(6), m = k.mid(T), r = k.v.rig?.inst; r?.play?.(r.anims?.run ? 'run' : 'move', { loop: true });
+    const T = k.aims(6), m = k.mid(T), r = k.v.ultOwn ? null : k.v.rig?.inst; r?.play?.(r.anims?.run ? 'run' : 'move', { loop: true });
     for (let i = 0; i < 18; i++) k.after(i * 26, () => { const y = m.y - 74 + ((i * 53) % 150), o = k.mirror(k.x - 40 - (i % 4) * 26, y, { f: 0.46 + (i % 3) * 0.1, tint: i % 2 ? 0xffb060 : 0xff8a50, depth: FRONT - 60 + y / 20 }); if (o) k.tw(o, { x: m.x + 210 + (i % 5) * 24, duration: 560 + (i % 4) * 50, onComplete: () => k.gone(o, 160) }); });
     k.after(240, () => { k.floor('crack', m.x, m.y + 6, { s: 1.2 }); k.shake(k.ms(420), 0.006); });
     [...T].sort((a, b) => a.c.x - b.c.x).forEach((q, i) => k.after(400 + i * 85, () => { if (!ok(q)) return; k.front('spear', q.c.x, feet(q) + 12, { oy: 1, s: 1.05 }); k.floor('quake', q.c.x, feet(q), { s: 0.72, oy: 0.62 }); k.front('dust', q.c.x, feet(q) + 8, { oy: 1, s: 0.8 }); k.blow(q, 4, 46, 0.5); k.shake(k.ms(120), 0.009); if (!i) { k.hit(); k.sfx('slam'); } }));
@@ -204,11 +206,11 @@ export class UltStage {
   /** ① 밝히기. 끝나면 go(). 그림이 아직 없으면 false */
   start(v, u, ev, kind, go) {
     const sc = this.sc; if (!this.ready(kind) || !ok(v) || !v.rig) return false;
-    this.stats.runs++; this.n++; const k = new UltKit(sc, kind, v), T = 440 / this.rate, now = sc.time.now, ink = ULT_INK[kind], lite = this.n > 1; if (lite) this.stats.lite++;
-    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); if (!lite) this.shade(0.64, 130); sc.mid?.clearKind?.('guide');
+    this.stats.runs++; this.n++; const k = new UltKit(sc, kind, v), T = 440 / this.rate, now = sc.time.now, ink = ULT_INK[kind], lite = this.n > 1 || !!sc.live || !!sc.dangerActive?.() || now - (this.fullAt ?? -9999) < 2200; if (lite) this.stats.lite++; else this.fullAt = now;   // 연달아 나오거나 보스 큰 기술·실시간 대결 중이면 어둡게·느리게 하지 않음
+    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); if (!lite) { sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); this.shade(0.64, 130); } sc.mid?.clearKind?.('guide');
     v.hlUntil = Math.max(v.hlUntil ?? 0, now + T + 700); const x = v.c.x, f = feet(v);
     k.fx('rune', 0, f - v.c.y, { depth: GROUND, s: 1.16, loop: T + 420, on: v }); k.fx('aura', 0, f - v.c.y + 14, { depth: BACK - 2, oy: 1, s: 1.12, loop: T + 60, on: v, glow: true }); k.fx('ring', 0, f - v.c.y, { depth: GROUND, s: 0.9, on: v });
-    const r = v.rig.inst; r.timeScale = 1; r.play?.(['buff', 'cheer', 'roar', 'skill', 'idle'].find((c) => r.anims?.[c]) ?? 'idle');
+    const r = v.rig.inst, own = r.ultClip?.(kind); v.ultOwn = !!own; r.timeScale = own ? Math.max(0.5, Math.min(1.6, (SIGNA[kind]?.hit ?? 0.9) * 1000 / (T + HIT[kind] / this.rate))) : 1; if (own) r.play(own); else r.play?.(['buff', 'cheer', 'roar', 'skill', 'idle'].find((c) => r.anims?.[c]) ?? 'idle');
     for (const [d, s] of [[0, 1.42], [150, 1.7]]) k.after(d, () => { const g = k.mirror(x, f, { f: 1, fill: ink, alpha: 0.75, depth: BACK }); if (g) { g.setPosition(v.rig.view.sprite.getWorldTransformMatrix().tx, v.rig.view.sprite.getWorldTransformMatrix().ty); g.grow = 1; sc.tweens.add({ targets: g, grow: s, alpha: 0, duration: 300 / this.rate, ease: 'Cubic.out', onComplete: () => g.destroy() }); } });
     // 어디에 벌어지는지: 맞을 적(붉은 조준 고리)·받을 친구(초록 고리)
     const mark = (q, col) => { const g = feet(q), w = 128, h = 40, o = skinImage(sc, 'pad', q.c.x - w / 2, g - h / 2, w, h, { rim: col }).setDepth(GROUND + 1).setAlpha(0); const p = { u: 0 }; sc.tweens.add({ targets: p, u: 1, duration: T * 0.8, ease: 'Cubic.out', onUpdate: () => { if (!o.scene) return; const s = 1.9 - 0.9 * p.u; o.setScale(s * o.sx0, s * o.sy0).setPosition(q.c.x * (1 - s), g * (1 - s)).setAlpha(Math.min(1, p.u * 1.6)); }, onComplete: () => k.gone(o, 200, 260) }); };
@@ -220,10 +222,10 @@ export class UltStage {
   /** ② 벌어지기. impact = 맞는 순간(피해 숫자·상태·타격 반응) */
   release(kind, v, targets, impact) {
     const sc = this.sc, k = new UltKit(sc, kind, v); let done = false; k.targets = targets; k.hit = () => { if (done) return; done = true; impact(); };
-    this.shade(0.46, 160); const now = sc.time.now; let dur = 1400;
+    if (this.dim?.scene && this.dim.fillAlpha > 0.05) this.shade(0.46, 160); const now = sc.time.now; let dur = 1400;
     try { dur = ACTS[kind](k) ?? dur; } catch (e) { console.warn('animalUlts', kind, e); }
     const ms = dur / this.rate; for (const q of k.aims(9)) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82); v.hlUntil = now + ms * 0.82; if (HELP.has(kind)) for (const q of k.pals) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82);
-    sc.time.delayedCall(Math.min(1300, ms), () => k.hit()); sc.time.delayedCall(ms * 0.8, () => { this.n = Math.max(0, this.n - 1); if (!this.n) this.shade(0, 260); });
+    sc.time.delayedCall(Math.min(1300, ms), () => k.hit()); sc.time.delayedCall(ms * 0.8, () => { this.n = Math.max(0, this.n - 1); v.ultOwn = false; if (!this.n) this.shade(0, 260); });
   }
   reset() { this.n = 0; if (this.dim?.scene) { this.sc.tweens.killTweensOf(this.dim); this.dim.setFillStyle(0x0a0614, 0); } }
 }

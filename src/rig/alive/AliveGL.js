@@ -58,14 +58,15 @@ export class AliveGL {
   /** 종 자료 올리기(한 번). o = bake.py의 json */
   add(o) {
     if (this.data.has(o.id)) return this.data.get(o.id);
-    const gl = this.gl, nb = Math.max(8, o.nb), v = bytes(o.vert), nv = o.nv, ly = bytes(o.layer), fw = o.flame ? bytes(o.flame) : null, V = new Uint8Array(nv * 20), pal = new Uint8Array(64 * 4);
+    const bake = () => { const pal = new Uint8Array(64 * 4); o.pal.forEach((c, i) => { pal.set([...c, 255], i * 4); pal.set([...o.pal[o.dark[i]], 255], (32 + i) * 4); }); return this.tex(32, 2, pal, this.gl.RGBA); };
+    if (o.from) { const d = { ...this.add(o.from), id: o.id, o, pal: bake(), of: o.from.id }; this.data.set(o.id, d); return d; }      // 변종(look.js): 색판만 새로, 나머지는 원래 졸개 것을 같이 씀
+    const gl = this.gl, nb = Math.max(8, o.nb), v = bytes(o.vert), nv = o.nv, ly = bytes(o.layer), fw = o.flame ? bytes(o.flame) : null, V = new Uint8Array(nv * 20);
     for (let i = 0; i < nv; i++) { V.set(v.subarray(i * 16, i * 16 + 16), i * 20); V[i * 20 + 16] = ly[i]; V[i * 20 + 17] = fw ? fw[i] : 0; }
-    o.pal.forEach((c, i) => { pal.set([...c, 255], i * 4); pal.set([...o.pal[o.dark[i]], 255], (32 + i) * 4); });
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); const ib = gl.createBuffer(), ix = bytes(o.idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
-    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: this.tex(32, 2, pal, gl.RGBA), mat: new Int16Array(bytes(o.mat).buffer), ext: new Int16Array(bytes(o.ext).buffer), rect: new Int16Array(bytes(o.rect).buffer), prog: this.progs[nb] ??= this.prog(VS(nb), FS), U: new Float32Array(nb * 8) };
+    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: bake(), mat: new Int16Array(bytes(o.mat).buffer), ext: new Int16Array(bytes(o.ext).buffer), rect: new Int16Array(bytes(o.rect).buffer), prog: this.progs[nb] ??= this.prog(VS(nb), FS), U: new Float32Array(nb * 8) };
     this.data.set(o.id, d); return d;
   }
-  drop(id) { const d = this.data.get(id), gl = this.gl; if (!d) return; gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); gl.deleteTexture(d.tex); gl.deleteTexture(d.pal); this.data.delete(id); }
+  drop(id) { const d = this.data.get(id), gl = this.gl; if (!d) return; if (d.of) { gl.deleteTexture(d.pal); this.data.delete(id); return; } for (const [k, q] of [...this.data]) if (q.of === id) this.drop(k); gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); gl.deleteTexture(d.tex); gl.deleteTexture(d.pal); this.data.delete(id); }
   full(P, ox, oy, w, h, W, H) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(P.a.p); gl.vertexAttribPointer(P.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniform4f(P.u.o, 2 * w / W, 2 * h / H, 2 * ox / W - 1, 2 * oy / H - 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(P.a.p); }
   /** 종 d의 k번째 자세를 out(target)의 (ox, oy) 자리에 그림. 그린 네모 [x, y, w, h](원화 칸 기준) 돌려줌 */
   draw(d, k, out, ox, oy, line = LINE) {

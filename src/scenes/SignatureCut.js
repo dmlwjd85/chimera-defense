@@ -6,6 +6,7 @@ import { openingPair, faceBeat } from './engagement.js';
 import { PortraitBank, opening, reveal } from './PortraitCut.js';
 import { unitRig, enemyRig, enemyFaceRig } from './rigs.js';
 import { titleStyle, style } from './ui.js';
+import { openAct } from './ultActs.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import { signature, partners, backdrop } from './combatStyle.js';
@@ -263,6 +264,16 @@ export class SignatureCut {
       const glow = sc.textures.exists('fx-flare') ? sc.add.image(0,0,'fx-flare').setBlendMode('ADD') : null;
       if(glow)root.add(glow);
       root.add(ink);
+      // 영물·키메라: 종마다 다른 시그니처 무대(ultActs.js). 이펙트 그림을 못 받았으면 예전 연출
+      const act=crew.length || growing ? null : openAct(sc,root,(parent,unit,enemy,size)=>actor(sc,parent,unit,enemy,size),{
+        kind:sig.id,unit:u,target,bgKey:bg?bgKey:null,
+        foes:s.enemies.filter(e=>e.hp>0 && !(e.awayLeft>0)),pals:s.field.filter(x=>x.uid!==u.uid && x.seat!=null && !x.resting && x.kind!=='weak')});
+      if(act){
+        back.destroy();stage.destroy();glow?.destroy();bg?.destroy();root.bringToTop(ink);
+        this.openShot({root,curtain,ink,act,u,ev,clash,key,sig});
+        this.shot.finish=finish;
+        return true;
+      }
       const foe=actor(sc,stage,target,true,target.boss?281:216), hero=actor(sc,stage,u,false,213);
       if(!foe || !hero){root.destroy();return false;}
       const mates=crew.map(o=>({...o, actor:actor(sc,stage,o.unit,false,170)})).filter(o=>o.actor);
@@ -290,13 +301,65 @@ export class SignatureCut {
       this.shot=null;root.destroy();console.warn('signature fallback',e);return false;
     }
   }
+  /** 시그니처 무대: 초상화 한 컷 → 종마다 다른 한 편 */
+  openShot({root,curtain,ink,act,u,ev,clash,key,sig}) {
+    const sc=this.sc;
+    const title=sc.add.text(640,83,ev.name || '필살 일격',titleStyle(47,'#fff4d3',{stroke:'#110716',strokeThickness:8})).setOrigin(.5);
+    const tag=sc.add.text(640,33,u.kind==='chimera'?'키메라 필살기':clash?'힘싸움 필살기':'영물 필살기',style(20,'#ffda86')).setOrigin(.5);
+    const caption=sc.add.text(640,659,u.stats.name,style(28,'#fff2d7',{stroke:'#050913',strokeThickness:4})).setOrigin(.5);
+    root.add([title,tag,caption]);
+    const art=opening(sc,root,this.portraits,u,[],ink);
+    const intro=art?.86:.16, rate=Math.sqrt(sc.speed || 1);
+    const shot=this.shot={root,ink,act,title,tag,caption,art,intro,rate,s:-intro,hold:0,held:false,sig,finish:null,started:sc.time.now,clock:0,duration:(intro+act.T+act.stop[1])/rate};
+    curtain.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
+    curtain.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();shot.skip=true;});
+    root.add(sc.add.text(1238,668,'건너뛰기  〉',style(18,'#d4cfe2')).setOrigin(1,.5));
+    this.next=sc.time.now+shot.duration*1000+3850;
+    this.seen.set(key,this.next+4900);
+    sfx('hold');
+    this.paintAct(shot,0);
+    sc.time.paused=true;
+    return true;
+  }
+  paintAct(q,dt) {
+    const f=q.ink,{act,art}=q;
+    if(q.hold>0)q.hold-=dt;      // 닿는 순간 멈칫
+    else{
+      const was=q.s;
+      q.s+=dt*q.rate;
+      if(!q.held && act.stop[1] && was<act.stop[0]+.02 && q.s>=act.stop[0]+.02){q.held=true;q.s=act.stop[0]+.02;q.hold=act.stop[1];}
+    }
+    const s=q.s, p=clamp((s+q.intro)/q.intro);
+    f.clear();
+    act.paint(s,s<0?dt*q.rate:0);
+    if(art)reveal(art,f,p);
+    q.root.setAlpha(1-ease((s-act.T+.13)/.13));
+    f.fillStyle(steel,.97).fillRect(0,0,1280,125).fillRect(0,608,1280,112);
+    for(const Y of [123,608])edge(f,0,Y,1280,Y,q.sig.ink,2,.85);
+    const a=ease(p/.12);
+    q.title.setScale(Math.min(1,1100/q.title.width)*(1+.25*(1-a))).setAlpha(a);
+    for(const dir of [-1,1]){
+      const x=640+dir*(q.tag.width/2+22);
+      f.fillStyle(warm,a).fillTriangle(x,27,x,39,x+dir*8,33);
+      edge(f,x+dir*12,33,x+dir*126,33,q.sig.ink,2,a*.8);
+    }
+  }
   tick(dt) {
     const q=this.shot;
     if(!q)return false;
+    if(q.act){
+      if(!q.skip && q.s<q.act.T){
+        try{this.paintAct(q,dt);return true;}catch(e){console.warn('signature act',e);}
+      }
+      return this.close(q);
+    }
     q.clock+=dt;
     if(!q.skip && q.clock<q.duration){
       try {this.paint(q,dt);return true;} catch(e){console.warn('signature fallback',e);}
     }
+    return this.close(q);
+  }
+  close(q) {
     this.shot=null;
     q.root.destroy();
     this.sc.time.paused=false;

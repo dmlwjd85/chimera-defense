@@ -4,6 +4,7 @@ import { resourceText } from './resourceUi.js';
 import { MotionBook } from './MotionBook.js';
 import { PAL, BORDER } from './tokens.js';
 import Phaser from 'phaser';
+import { debutOf } from '../logic/enemyKin.js';
 import { makePagedView } from './pagedView.js';
 import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
@@ -490,6 +491,7 @@ export default class CodexScene extends Phaser.Scene {
       else if (this.textures.exists('enemy-' + e.id)) { const im = this.add.image(c.x + 30, c.y + 40, 'enemy-' + e.id).setDisplaySize(e.boss ? 58 : 46, e.boss ? 58 : 46).setFlipX(enemyPortraitFlip(e.id)); if (!seen) im.setTint(PAL.shade).setAlpha(0.4); }
       else this.add.rectangle(c.x + 30, c.y + 40, e.boss ? 44 : 30, e.boss ? 44 : 30, Phaser.Display.Color.HexStringToColor(e.color).color).setAlpha(seen ? 1 : 0.15);
       this.add.text(c.x + 65, c.y + 8, seen ? e.name : '???', style(17));
+      if (!seen && !e.boss) { const t = debutOf(D, e.id); if (t !== 'normal') this.add.text(c.x + 65, c.y + 36, `${{ hard: '하드', hardcore: '하드코어', god: '신계' }[t]}부터 만나요`, style(13, '#d7bde2')); }
       if (seen) {
         this.add.text(c.x + 65, c.y + 32, e.desc, style(11, '#aabbcc', { wordWrap: { width: 215 } }));
         this.add.text(c.x + 65, c.y + 66, `"${e.codex}"`, style(11, '#dddddd', { wordWrap: { width: 215 } }));

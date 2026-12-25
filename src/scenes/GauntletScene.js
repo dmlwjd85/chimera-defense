@@ -24,6 +24,7 @@ import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
 import { areaFx } from './areaFx.js';
+import { finishCombatAction, skipCombatLesson, tickCombatLesson } from './tutorialCombat.js';
 import { clearSkippedLesson } from '../logic/tutorialReward.js';
 // 연전 화면(2026-11-26): 다키스트 던전 + 유니콘 오버로드 느낌.
 // 교전 = 양쪽 앞줄·뒷줄이 마주 서서 실시간 자동 전투. 행동 게이지(파란 줄)가 차면 한 마리씩 앞으로 튀어나와 침.
@@ -554,7 +555,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s?.phase !== 'fight') return;
     if (s.duel) { this.toast('덱 대결에서는 표적을 못 써요'); return; }
     if (commandLeft(s, this.D) <= 0) { this.toast(`표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요`); return; }
-    this.cmdArmed = !this.cmdArmed; sfx('click');
+    this.cmdArmed = this.tut?.wait === 'cmd' || !this.cmdArmed; sfx('click');
     if (this.cmdArmed) this.toast('참여 가능 수를 보고 표적을 고르세요', '#ffdf83');
   }
 
@@ -563,8 +564,8 @@ export default class GauntletScene extends Phaser.Scene {
     if (s?.phase !== 'fight' || s.duel || s.charging) return;
     if (!this.cmdArmed && clashOfE(s, eid)) return;   // 맞붙은 적을 누르면 응원이 먼저(표적 단추를 누른 뒤엔 찍힘)
     const r = commandFocus(s, this.D, eid);
-    if (r.ok) this.cmdArmed = false;
-    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적은 교전마다 두 번이에요' : '찍을 수 없어요'); if (r.reason !== 'cd') this.cmdArmed = false; }
+    if (r.ok) { this.cmdArmed = false; this.tutAt('command'); }
+    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적은 교전마다 두 번이에요' : '찍을 수 없어요'); if (r.reason !== 'cd' && this.tut?.wait !== 'cmd') this.cmdArmed = false; }
   }
 
   /** 찍는 순간: 과녁이 내려앉고, 우리 동물들에게서 표적으로 빛줄기 */
@@ -645,13 +646,20 @@ export default class GauntletScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(2799);
     g.fillStyle(0x0d1530, this.phone ? 1 : .96).fillRoundedRect(x,y,W,H,16).lineStyle(BORDER.outline,PAL.gold,.9).strokeRoundedRect(x,y,W,H,16);
     this.tutObjs.push(g);
+    const canSkip = this.lessonHold && ['cheer', 'spell', 'cmd'].includes(this.tut?.wait);
+    const labelX = canSkip ? cx - 68 : cx;
+    const labelW = W - (canSkip ? 204 : 32);
+    if (canSkip) {
+      this.tutObjs.push(button(this, x + W - 88, y + (tt ? 40 : H/2), 158, 62, '건너뛰기',
+        () => skipCombatLesson(this), { depth: 2803, variant: 'secondary', size: this.phone ? 28 : 21 }));
+    }
     const top = sub ? (tt ? 28 : 20) : H/2;
-    const t = this.add.text(cx,y+top,text,style(this.phone ? 36 : 27,TXT.main,{ stroke:'#000',strokeThickness:3 })).setOrigin(.5).setDepth(2800);
+    const t = this.add.text(labelX,y+top,text,style(this.phone ? 36 : 27,TXT.main,{ stroke:'#000',strokeThickness:3 })).setOrigin(.5).setDepth(2800);
     this.tutObjs.push(t);
-    if (this.phone) fitLine(t,W-32);
+    if (this.phone || canSkip) fitLine(t,labelW);
     if (sub) {
-      const info = this.add.text(cx,y+(this.phone ? 57 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
-      this.tutObjs.push(this.phone ? fitLine(info,W-30) : info);
+      const info = this.add.text(labelX,y+(this.phone ? 57 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
+      this.tutObjs.push(this.phone || canSkip ? fitLine(info,labelW) : info);
     }
     if (tt) {
       const row = TUT_LESSONS.filter(L => L.id !== 'cheer' || this.holdOn).map((L) => `${tt.learned.includes(L.id) ? '✔' : tt.now === L.id ? '▶' : '·'}${L.icon}`).join('  ');
@@ -697,30 +705,18 @@ export default class GauntletScene extends Phaser.Scene {
     if (ev === 'fightStart' || ev === 'next') {
       // 배치나 합성을 생략해도 이전 정비 안내가 다음 교전을 막지 않게 한다.
       t.wait = null; t.now = null; this.lessonHold = false;
-      t.fights += 1;
+      t.fights += 1; t.skipped = false;
       this.tutShow('');
       if (t.fights === 2 && this.spellBtns?.length) {   // 🔮 마법: 마력을 채워 주고 단추를 가리킴
         s.mana = Math.max(s.mana ?? 0, D.config.spells?.max ?? 100);
-        this.time.delayedCall(1800, () => { if (t.wait || this.tut !== t || t.fights !== 2 || s.phase !== 'fight') return; this.lessonHold = true; const b = this.spellBtns[0]; ask('spell', '🔮 마법을 눌러요', b.x, b.y - 20, '위기 땐 마법! 마력은 싸우면 다시 차요'); });
+        t.spellAt = this.time.now + 1800;
       }
       if (t.fights === 4) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('👀 이번엔 지켜봐요', null, null, '힘싸움은 자동 · 번개가 차면 필살기를 눌러요'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
       return;
     }
-    if (ev === 'tick' && t.fights === 3 && !t.wait && !t.learned.includes('cmd') && !s.charging && (s.encTime ?? 0) > 1.2) {   // 🎯 표적: 돌격이 끝나면 적 하나를 가리킴
-      const e = s.enemies.find((x) => x.hp > 0 && !x.boss && this.eViews.get(x.eid)); const v = e && this.eViews.get(e.eid);
-      if (!v) return;
-      this.lessonHold = true; this.cmdArmed = true;
-      return ask('cmd', '🎯 적을 톡!', v.c.x, v.c.y - 60, '공격 가능한 친구들이 집중해요 · 교전마다 2번');
-    }
-    if (ev === 'clash' && this.holdOn && t.fights === 1 && !t.learned.includes('cheer') && !t.wait) {   // 💪 응원: 첫 힘싸움에서 멈추고 막대를 가리킴
-      const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) };
-      this.lessonHold = true;
-      ask('cheer', '💪 발밑 단추나 막대를 꾹 누르고 있기!', P.cx, P.y0 + 10, this.sys.game.device.input.touch ? '막대를 꾹 눌러 우리 편을 밀어 줘요' : '스페이스바로 우리 편을 밀어 줘요');
-      return;
-    }
-    if (ev === 'cheer' && t.wait === 'cheer') return this.tutLearn('cheer', '영차! 👍  ⚡ 줄이 차면 필살기도 톡');
-    if (ev === 'cast' && t.wait === 'spell') return this.tutLearn('spell', '마법 성공! ✨');
-    if (ev === 'command' && t.wait === 'cmd') return this.tutLearn('cmd', '🎯 가능한 친구들이 집중해요!');
+    if (ev === 'cheer') return finishCombatAction(this, 'cheer');
+    if (ev === 'cast') return finishCombatAction(this, 'spell');
+    if (ev === 'command') return finishCombatAction(this, 'cmd');
     if (ev === 'regroup') {
       if (t.lastRegroup === s.enc) return;   // 같은 정비에서 화면만 다시 그림
       t.lastRegroup = s.enc; t.regroups += 1;
@@ -1758,16 +1754,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (o.progress>=1 || !fightNow) this.opening=null;
     }
     if (fightNow) this.meterRead();   // 장부 새 줄(사건 처리·마무리 연출보다 먼저 → 마지막 일격까지 들어감)
-    // 튜토리얼 힘싸움(2026-12-12 버그: 문에서 뛰어나오는 중(sortie)에 '힘싸움'을 알리고 멈추면 막대·단추가 안 그려져 못 넘어감)
-    //  → 실제로 누를 막대가 그려진 뒤에만 알림. 그래도 누를 곳이 2초 넘게 없으면 이 단계는 건너뜀(갇히지 않게)
-    if (this.tut && this.state.phase === 'fight') {
-      this.tutAt('tick');
-      if ((this.clashBars ?? []).length) this.tutAt('clash');
-      if (this.tut?.wait === 'cheer') {
-        if ((this.clashBars ?? []).length) this.cheerNoBarAt = null;
-        else if ((this.cheerNoBarAt ??= this.time.now) && this.time.now - this.cheerNoBarAt > 2000) { this.cheerNoBarAt = null; this.tutLearn('cheer', '힘싸움은 다음에 또 와요 · 막대나 발밑 💪를 꾹!'); }
-      }
-    }
+    if (this.tut && fightNow) tickCombatLesson(this);
     this.drain();
     if (this.cinema.shot) return;
     if (fightNow && this.state.phase !== 'fight') this.meterEnd();
@@ -2675,7 +2662,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'timeUp': this.fx.banner('시간 끝!', '#ffd84d', `남은 체력 ${Math.round(ev.ally * 100)}% : ${Math.round(ev.enemy * 100)}%`); break;
       case 'encWin': this.mid?.clearKind?.('guide'); this.onWin(ev); break;
       case 'encLose': this.mid?.clearKind?.('guide'); this.onLose(ev); break;
-      case 'command': this.commandFx(ev); this.tutAt('command'); break;
+      case 'command': this.commandFx(ev); break;
       case 'slimeSplit': onSplit(this, ev); break;
       case 'slimeSwallow': onSwallow(this, ev); break;
       case 'slimeCopy': onCopy(this, ev); break;

@@ -4,7 +4,7 @@
 | --- | --- |
 | 앱 이름 | 키메라 디펜스 |
 | Google Play 및 결제에 사용할 패키지명 | `com.jjaem.chimeradefense` |
-| 버전 | 1.0.3 (5) |
+| 버전 | 1.0.4 (6) |
 | 형식 | Android App Bundle (.aab), 업로드 키 서명 전 |
 | 지원 환경 | Android 8.0 이상, 최신 Android System WebView 권장 |
 | 대상 SDK | 36 |

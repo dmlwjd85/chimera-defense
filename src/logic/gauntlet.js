@@ -349,14 +349,21 @@ export function commandPreview(state, e) {
   return { members, count, label:(e.flying ? '공중 ' : '집중 ') + count + '/' + members.length };
 }
 
-export function commandFocus(state, data, eid) {
+export function commandBlockG(state, data, eid) {
   const C = gcfg(data).command;
-  if (!C?.on || state.duel) return fail('off');
-  if (state.phase !== 'fight' || state.charging) return fail('notFight');
+  if (!C?.on || state.duel) return 'off';
+  if (state.phase !== 'fight' || state.charging) return 'notFight';
   const e = findE(state, eid);
-  if (!aliveE(e) || isAway(e)) return fail('noTarget');
-  if (commandLeft(state, data) <= 0) return fail('noUses');
-  if (state.time < (state.cmdAt ?? -99) + C.cd) return fail('cd');
+  if (!aliveE(e) || isAway(e)) return 'noTarget';
+  if (commandLeft(state, data) <= 0) return 'noUses';
+  if (state.time < (state.cmdAt ?? -99) + C.cd) return 'cd';
+  return null;
+}
+
+export function commandFocus(state, data, eid) {
+  const why = commandBlockG(state, data, eid);
+  if (why) return fail(why);
+  const C = gcfg(data).command, e = findE(state, eid);
   state.cmdUsed = (state.cmdUsed ?? 0) + 1; state.cmdAt = state.time;
   state.cmd = { eid, until: state.time + C.dur };
   dstat(state, 'command');

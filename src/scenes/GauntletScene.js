@@ -30,6 +30,8 @@ import { draftCards, deckBook, forgeBook, draftRole } from './DeckPreview.js';
 import { arrivalStage, campaign, featured, relicLink, teamLinks, bossPlan } from '../logic/deckChoices.js';
 import { drivePlan, drivePose, recoil, footwork, pursuit, chaseFlank, followDash, dashBounce, arrivalMs, walkTo } from './frontline.js';
 import { pickGait, gaitPlan, advanceGait, noteTravel, lockClip, clearGait, plantTick, reducedMotion, bodyPxOf } from '../logic/gait.js';
+import { unitSizeFix } from './unitSize.js';
+import { GAUNTLET_UNIT_SCALE } from '../logic/bodySize.js';
 import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
@@ -164,7 +166,7 @@ const BENCH = (i, n = benchN) => {
   return { x: 96 + (i % cols) * dx, y: i < cols ? 612 : 678, s: 0.5, box: 62 };
 };
 const benchTop = (n = benchN) => (n <= BENCH_ONE ? 604 : 572);
-const UNIT_SCALE = 0.374;   // 2026-12-25 시안 확인 뒤 동물·키메라 표시를 10% 키움(예전 0.34)
+const UNIT_SCALE = GAUNTLET_UNIT_SCALE;   // 2026-12-25 시안 확인 뒤 동물·키메라 표시를 10% 키움(예전 0.34)
 /** 이만큼(px/초)보다 빨리 움직일 때만 걷기 동작(2026-11-27 "가만히 걷고 있지마": 자리 고르기로 조금씩 밀리는 걸 걷기로 보이던 문제) */
 const WALK_PX = 19;
 /** 치고 빠지기 시간표는 logic/dashMotion.js (거리에 따라 닿는 시간, 출발은 부드럽게) */
@@ -1180,38 +1182,9 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   // ---------- views ----------
-  /** 크기 점검: 날개를 편 새(까마귀·독수리)는 그림 칸이 커서 실제보다 커 보임 → 단계 기준 키에 맞춰 줄임 */
-  /** 크기 맞춤: 종마다 그림 칸의 실제 키가 달라 어떤 동물(까마귀·원숭이 등)은 너무 커 보임.
-   *  같은 단계 기준 키(아기 47 · 성장기 63 · 성체 78)에 맞추고, 새는 조금 더 작게. 신화급·키메라는 그대로 */
+  /** 크기 맞춤: 종 덩치 + 성장 단계. 영물·키메라는 성체보다 조금 큰 같은 체급. 숫자는 logic/bodySize.js · config.bodySize */
   sizeFix(u) {
-    // 2026-11-27 덩치 맞춤: 키만 보던 걸 몸 넓이(가만히 선 그림 너비×높이의 제곱근)로 바꿈 — 옆으로 긴 성체 개미·메뚜기가 커 보이던 문제.
-    // 목표는 화면 px(원근 1배 기준). 호랑이 성체 120을 1로 두고 종별 실제 덩치 느낌 + 단계(어린 0.62·성장기 0.8)
-    const B = gcfg(this.D).bodySize ?? {};
-    const area = (d, setName, sc) => {
-      const set = d?.sets?.[setName];
-      if (!set) return 0;
-      d._area ??= {};
-      if (d._area[setName] == null) {
-        const fr = (set.idle?.frames ?? []).slice(1).map((f) => d.rects?.[f]).filter(Boolean);
-        const sq = fr.map((r) => Math.sqrt(r[2] * r[3])).sort((x, y) => x - y);
-        d._area[setName] = sq.length ? sq[sq.length >> 1] : (d.foot + 1 - (set.top ?? 0));
-      }
-      return d._area[setName] * 2 * (UNIT_SCALE / 0.22) * sc;   // 배율 1일 때 화면 px
-    };
-    const fit = (target, a) => (a > 0 ? Math.max(0.3, Math.min(1.8, target / a)) : 1);
-    if (u.kind === 'chimera' || u.kind === 'weak') {
-      const d = u.kind === 'weak' ? this.cache.json.get('dotM-slime') : dotDataFor(this, u.speciesId, 'adult');
-      const st = d?.stages?.adult;
-      if (!st || !d.chimera) return 1;
-      return fit(u.kind === 'weak' ? (B.slime ?? 72) : (B.chimera ?? 128), area(d, st.set, st.scale ?? 0.5));
-    }
-    if (u.kind !== 'base') return 1;
-    const d = dotDataFor(this, u.speciesId, u.stage);   // 리그가 실제로 쓰는 시트와 같은 것
-    const st = d?.stages?.[u.stage];
-    if (!st) return 1;
-    // 신화급(사람 모양): 종과 상관없이 성체 호랑이보다 조금 큰 한 크기
-    const target = u.stage === 'spirit' ? (B.spirit ?? 132) * (this.BF.spiritK ?? 1) : (B.adult?.[u.speciesId] ?? B.adult?.tiger ?? 120) * (B.stage?.[u.stage] ?? 1);
-    return fit(Math.max(B.min ?? 36, target), area(d, st.set, st.scale ?? 0.5));
+    return unitSizeFix(this, u, UNIT_SCALE);
   }
 
   makeUnitView(u) {
@@ -1223,9 +1196,11 @@ export default class GauntletScene extends Phaser.Scene {
     if (rig && !rig.dot && dotOn()) dotify(this, sub);
     const tok = rig ? sub : unitToken(this, u, this.D);
     const top = rig?.dot ? Math.max(-150, Math.min(-60, 30 + Math.round(rig.view.topY()))) : -70;
-    const shadow = this.add.ellipse(0, 34, 70, 16, 0x000000, 0.35).setVisible(!!this.BF.unitShadows);   // 발밑 반투명 타원: 기본 끔(2026-11-27)
-    const ring = this.add.ellipse(0, 34, 86, 22).setStrokeStyle(3, COLORS.gold, 0).setFillStyle(0, 0);
-    const aura = canStance(u) ? this.add.ellipse(0, 34, 96, 26, 0xffffff, 0.0).setStrokeStyle(3, 0xffffff, 0) : null;
+    const bodyH = rig?.dot ? Math.abs(rig.view.topY()) : 80;
+    const rk = Math.max(0.58, Math.min(1.22, bodyH / 96));   // 발밑 원·고리를 몸 키에 맞춰 어린이는 작게, 영물·키메라는 조금 넓게
+    const shadow = this.add.ellipse(0, 34, 70 * rk, 16 * rk, 0x000000, 0.35).setVisible(!!this.BF.unitShadows);   // 발밑 반투명 타원: 기본 끔(2026-11-27)
+    const ring = this.add.ellipse(0, 34, 86 * rk, 22 * rk).setStrokeStyle(3, COLORS.gold, 0).setFillStyle(0, 0);
+    const aura = canStance(u) ? this.add.ellipse(0, 34, 96 * rk, 26 * rk, 0xffffff, 0.0).setStrokeStyle(3, 0xffffff, 0) : null;
     const pref = canStance(u) ? this.add.text(0, 82, '', style(11, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5) : null;
     // 주인공 왕관: 머리 끝에 얹음(예전엔 머리 위 46px에 떠서 윗칸 동물 몸을 가렸음, 2026-11-29). 위치·크기는 battlefield.json crown
     const CR = this.BF.crown ?? {}, headY = rig?.dot ? 30 + Math.round(rig.view.topY()) : top;
@@ -1254,14 +1229,14 @@ export default class GauntletScene extends Phaser.Scene {
       rainbow = this.add.graphics();
       const cols = [PAL.danger, PAL.warning, PAL.gold, PAL.success, 0x5ab0ff, PAL.magic];
       cols.forEach((col, i) => { rainbow.lineStyle(BORDER.outline, col, 0.9); rainbow.beginPath(); rainbow.arc(0, 0, 46, (i / 6) * Math.PI * 2, ((i + 1) / 6) * Math.PI * 2); rainbow.strokePath(); });
-      rainbow.setPosition(0, 34).setScale(1, 0.3);
+      rainbow.setPosition(0, 34).setScale(rk, 0.3 * rk);
       this.tweens.add({ targets: rainbow, alpha: { from: 1, to: 0.45 }, yoyo: true, duration: 700, repeat: -1 });
     }
     // 신화급·키메라 등급: 발밑 등급 색 고리(별빛 이상은 반짝임, 은하수는 빙글 도는 별가루). 키메라는 조금 더 넓고 앞쪽에 ◆ 배지로 구별
     let gring = null;
     const gd = u.stats?.grade ? gradeDef(this.D, u.stats.grade) : null;
     if (gd) {
-      const gc = hex(gd.color), chim = u.kind === 'chimera', ew = chim ? 96 : 88, eh = chim ? 28 : 26;
+      const gc = hex(gd.color), chim = u.kind === 'chimera', ew = (chim ? 96 : 88) * rk, eh = (chim ? 28 : 26) * rk;
       gring = this.add.graphics();
       gring.fillStyle(gc, gd.g >= 4 ? 0.3 : 0.2).fillEllipse(0, 0, ew, eh);   // 자리 고리와 헷갈리지 않게 안을 등급 색으로 은은히
       gring.lineStyle(gd.g >= 4 ? 4 : 3, gc, 0.95).strokeEllipse(0, 0, ew, eh);

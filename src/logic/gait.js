@@ -23,8 +23,8 @@ export function cycleOf(clip) {
 
 /** 한 사이클(보통 두 걸음)이 화면에서 나아가는 거리. 몸이 클수록 보폭도 크다. */
 export function strideOf(gait, bodyPx) {
-  const h = Math.max(36, bodyPx || 90);
-  return gait === GAIT_RUN ? Math.max(62, h * 0.84) : Math.max(34, h * 0.48);
+  const h = Math.max(24, bodyPx || 90);
+  return gait === GAIT_RUN ? Math.max(28, h * 0.84) : Math.max(16, h * 0.48);
 }
 
 export function bodyPxOf(v) {
@@ -36,7 +36,7 @@ export function bodyPxOf(v) {
   } else if (view?.topY) h = Math.abs(view.topY());
   const cs = v?.c?.scaleY ?? 1;
   const ts = v?.tok?.scaleY ?? v?.sub?.scaleY ?? v?.holder?.scaleY ?? 1;
-  return Math.max(48, h * cs * ts);
+  return Math.max(24, h * cs * ts);
 }
 
 /** 짧은 거리는 걷기, 멀거나 빠른 이동은 뛰기. 뛰기 그림이 없으면 걷기로 달린다. */

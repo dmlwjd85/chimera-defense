@@ -17,7 +17,7 @@ void main(){
   vu = t / aw; vp = p; vl = ly; vec2 c = (q - view.xy) / view.zw * 2. - 1.; gl_Position = vec4(c, 0., 1.);
 }`;
 const FS = `precision highp float; varying vec2 vu; varying vec2 vp; varying float vl; varying float vd; uniform sampler2D tex;
-void main(){ float k = texture2D(tex, vu).r; if (k > .9 || vd > 6.) discard; gl_FragColor = vec4(k, (vl + 1.) / 255., floor(vp.x * .5) / 255., floor(vp.y * .5) / 255.); }`;
+void main(){ float k = texture2D(tex, vu).r; if (k > .9 || vd > 1.2) discard; gl_FragColor = vec4(k, (vl + 1.) / 255., floor(vp.x * .5) / 255., floor(vp.y * .5) / 255.); }`;
 const QS = `attribute vec2 p; uniform vec4 o; void main(){ gl_Position = vec4(p * o.xy + o.zw, 0., 1.); }`;
 // ② 표 세기: 아홉 점 가운데 가장 많은 색(가운데와 네 귀를 후보로)
 const VOTE = `precision highp float; uniform sampler2D tex; uniform vec2 sz; uniform vec2 at;

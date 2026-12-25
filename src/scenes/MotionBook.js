@@ -9,13 +9,18 @@ import { signature } from './combatStyle.js';
 import { motif } from './SignatureCut.js';
 import { bossCast, attackClip, attackPose, strikeFor, drawContact, drawMyth, bossAura } from './animalMotion.js';
 import { clamp, ease, edge } from './stormInk.js';
+import { queueShots, muzzle, shotOf, SHOT_KEY } from './shots.js';
+import { shotCount } from '../logic/shotKind.js';
+import { SHOT_ROWS, SHOT_N } from './shotRows.js';
 
 const gold='#ffdb8c', white='#fff3d8', grey='#acb9cd';
 const PAGE=7;
-const frames=[
+const baseFrames=[
   ['idle','대기'],['move','이동'],['combo','연속 공격'],['strong','강타'],
   ['skill','기술'],['ult','필살기'],['hit','피격'],['victory','승리'],
 ];
+/** 서포터는 버프·응원·시그니처 포즈를, 원거리는 쏘는 공격을 보여 줌(2026-12-25) */
+const helpFrames=[['idle','대기'],['move','이동'],['combo','원거리'],['strong','강타'],['buff','버프'],['ult','필살기'],['cheer','응원'],['sig','시그니처']];
 const step=(t,start,end)=>ease((t-start)/(end-start));
 
 export class MotionBook {
@@ -133,7 +138,7 @@ export class MotionBook {
     dropMotionSheets(sc);
     if(!this.row.unlocked)return;
     this.loading=this.key;
-    queueMotionSheets(sc,[this.key],false);
+    queueMotionSheets(sc,[this.key],false);queueShots(sc);
     sc.load.once('complete',this.loaded,this);
     sc.load.start();
   }
@@ -164,10 +169,19 @@ export class MotionBook {
     this.buttons();
     this.reset();
   }
+  /** 이 캐릭터의 역할: 원거리(쏘는 동작 그림이 있을 때) · 서포터 */
+  role() {
+    const D=this.sc.data2,u=this.row.actor,q=D.recipeById?.[u.speciesId ?? u.id] ?? D.unitById?.[u.speciesId ?? u.id],set=this.inst?.set;
+    const far=!!set?.shot && !!q && u.speciesId!=='frog' && (q.range>1 || q.role==='buffer');
+    this.far=far;this.help=far && q.role==='buffer' && !!set.sig;
+  }
   buttons() {
     const c=this.controls;
     c.removeAll(true);
-    const n=this.row.enemy ? 2 : 3;
+    this.role();
+    const frames=this.help?helpFrames:baseFrames;
+    if(!frames.some(([key])=>key===this.choice) && this.choice!=='form')this.choice='combo';
+    const n=this.far ? 0 : this.row.enemy ? 2 : 3;
     for(let i=0;i<n;i++) {
       const form=strikeFor(this.row.actor,i);
       const w=340/n;
@@ -206,21 +220,37 @@ export class MotionBook {
     this.strike=strikeFor(u,strong?1:this.turn);
     this.sig=signature(u);
     this.spell=u.boss && (k==='skill'||ult) ? bossArts[u.id][ult?4:3] : null;
-    const name=this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
+    const shoot=this.far && (combo || strong || k==='form');
+    const name=shoot?(strong?'shot2':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
       ult && !r.anims.ult?'skill':k;
     r.play(name,{loop:['idle','move','victory'].includes(k)});
+    this.shoot=shoot;this.bolts?.forEach(b=>b.setVisible(false));
     this.attack=k==='form'||combo||strong||k==='skill'||ult;
     const events=r.cur.clip.events ?? [];
     this.hitAt=(events.find(([,name])=>name==='hit') ?? events.find(([,name])=>name==='cast'))?.[0] ?? r.cur.dur*.48;
-    this.cycle=this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
+    this.cycle=['buff','cheer','sig'].includes(k)?r.cur.dur+.35:shoot?r.cur.dur+.5:this.attack?Math.max(r.cur.dur+.16,this.hitAt+(ult?.93:.55)):k==='hit'?1.15:3;
     this.landed=false;
     this.label=this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
-      ult && r.form?r.form.ultimate:k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
+      ult && r.form?r.form.ultimate:shoot?(strong?'강타':'원거리 공격'):k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
       ult && this.row.actor.boss ? (this.sc.data2.config.gauntlet.bossSkill.names[this.row.id] ?? '필살기') :
-      frames.find(([key])=>key===k)[1];
+      [...baseFrames,...helpFrames].find(([key])=>key===k)[1];
     this.caption.setText(this.versions.length?'':this.label);
     this.name.setText(this.row.label+(this.versions.length?'    ·    '+this.label:''));
     this.name.setScale(Math.min(1,(this.versions.length?440:536)/this.name.width));
+  }
+  /** 투사체: 쏘는 순간 손·입·무기 끝에서 떠나 과녁까지 */
+  fly(p,X,Y) {
+    const sc=this.sc;if(!sc.textures.exists(SHOT_KEY))return;
+    const strong=this.choice==='strong',row=shotOf(this.row.actor),k=SHOT_ROWS.indexOf(row),n=shotCount(row,strong);
+    if(p<0){this.from=null;return;}
+    this.from??=muzzle({rig:{inst:this.inst,view:this.view},c:this.box},this.inst.cur?.name);
+    this.bolts??=[];
+    for(let i=0;i<n;i++){
+      const b=this.bolts[i]??=sc.add.image(0,0,SHOT_KEY,0).setMask(this.box.mask ?? null),q=(p-i*.08)/.34,[a,c]=this.from;
+      b.setVisible(q>=0 && q<1);if(!b.visible)continue;
+      const off=i?(i%2?-22:22):0,y=c+(Y-c)*q+off,spin=['peach','rock','star','cheese','moon'].includes(row);
+      b.setFrame(k*SHOT_N+Math.floor(this.clock*22)%SHOT_N).setPosition(a+(X-40-a)*q,y).setScale(strong?1.5:1.15).setRotation(spin?q*6:Math.atan2(Y-c,X-a));
+    }
   }
   tick(_time,ms) {
     if(!this.view || this.paused)return;
@@ -243,7 +273,8 @@ export class MotionBook {
     const ranged=(ult || k==='skill') && !['boss_boar','miniboss'].includes(this.row.id);
     const stride=step(t,0,this.hitAt)*(1-step(p,.08,this.cycle-this.hitAt));
     let x=815,y=442,tilt=0;
-    if(this.attack){
+    if(this.shoot)x=575;
+    else if(this.attack){
       const reach=312-Math.min(145,this.span*.43);
       x=658+stride*(ranged?23:reach)+pose.x*1.65;
       y+=pose.y*1.35;tilt=pose.tilt;
@@ -257,11 +288,12 @@ export class MotionBook {
       tilt=-15*Math.sin(Math.PI*step(t,0,.45));
     }
     if(k!=='move')r.setFacing(1);
-    const dx=this.attack && p>0 ? s.knock*1.45*Math.sin(Math.PI*step(p,0,.48)):0;
-    const X=978+dx,Y=360-(p>0 ? s.hop*Math.sin(Math.PI*step(p,0,.36)):0);
+    const hp=this.shoot?p-.33:p;      // 투사체는 날아가 닿을 때 과녁이 밀림
+    const dx=this.attack && hp>0 ? s.knock*1.45*Math.sin(Math.PI*step(hp,0,.48)):0;
+    const X=978+dx,Y=360-(hp>0 ? s.hop*Math.sin(Math.PI*step(hp,0,.36)):0);
     g.fillStyle(0x081024,.41).fillEllipse(x,446,238,32);
     if(s.boss)bossAura(g,this.row.id,x,446,this.version+1,ult?stride:0,t*1000,1.13);
-    if(this.attack)target(g,X,Y,this.attack && p>=0 && p<.105);
+    if(this.attack)target(g,X,Y,this.attack && hp>=0 && hp<.105);
     this.box.setPosition(x,y).setScale(this.scale).setAngle(tilt);
     this.view.update(dt);
     if(ult && this.stage==='spirit' && ['fox','tiger'].includes(this.row.id)){
@@ -276,7 +308,8 @@ export class MotionBook {
     } else if(this.row.actor.boss && this.attack && p>=0){
       catastrophe(f,bossArts[this.row.id][3+s.turn%2][2],X,Y,p/.48,60,s.ink);
     }
-    if(this.attack && p>=0 && p<.48 && !this.spell)drawContact(f,s,X,Y,1,p/.48,k!=='combo');
+    if(this.shoot)this.fly(p,X,Y);
+    else if(this.attack && p>=0 && p<.48 && !this.spell)drawContact(f,s,X,Y,1,p/.48,k!=='combo');
     if(ranged && !this.spell && !(ult && r.form) && p>=0 && p<.8){
       const progress=p/.8;
       if(!this.row.enemy){

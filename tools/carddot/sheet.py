@@ -3,7 +3,7 @@
 import os, sys; import numpy as np; from PIL import Image; from scipy.ndimage import label, binary_dilation
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 def split(path, key, ids):
-    im = Image.open(path).convert('RGB'); a = np.asarray(im).astype(int); r, g, b = a[..., 0], a[..., 1], a[..., 2]; fg = (g - np.maximum(r, b) if key == 'green' else np.minimum(r, b) - g) < 60; lb, n = label(fg, np.ones((3, 3))); H, W = fg.shape; bg = np.array([0, 255, 0] if key == 'green' else [255, 0, 255]); c = np.bincount(lb.ravel()); c[0] = 0; big = [i for i in np.argsort(-c) if c[i] > .004 * H * W]; out = os.path.join(ROOT, 'art-src', 'card_art', 'chimera'); os.makedirs(out, exist_ok=True); used = {}
+    im = Image.open(path).convert('RGB'); a = np.asarray(im).astype(int); r, g, b = a[..., 0], a[..., 1], a[..., 2]; fg = (g - np.maximum(r, b) if key == 'green' else np.minimum(r, b) - g) < 60; lb, n = label(fg, np.ones((3, 3))); H, W = fg.shape; bg = np.array([0, 255, 0] if key == 'green' else [255, 0, 255]); c = np.bincount(lb.ravel()); c[0] = 0; big = [i for i in np.argsort(-c) if c[i] > .004 * H * W]; out = os.path.join(ROOT, 'art-src', 'card_art', 'young' if ids[0].endswith(('_baby', '_teen')) else 'chimera'); os.makedirs(out, exist_ok=True); used = {}
     for i in big:
         ys, xs = np.nonzero(lb == i); q = (ys.mean() > H / 2) * 2 + (xs.mean() > W / 2)
         if q in used: continue      # 한 칸에서 가장 큰 덩어리가 그 키메라(물표 별 따위는 버림)

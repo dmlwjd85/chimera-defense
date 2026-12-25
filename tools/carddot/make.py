@@ -7,7 +7,7 @@ C = {'V': (0xd9, 0xa8, 0xff), 'R': (0xb0, 0x38, 0x40), 'h': (0xff, 0xf6, 0xe0), 
 W, H = 116, 92            # 가장 큰 칸 수(외곽선 뺀 크기)
 SW, SH = 130, 106         # 영물은 조금 더 큼(옛 영물 도트 키 105칸에 맞춤)
 WIDE = {'grasshopper': 130}      # 더듬이·뒷다리 때문에 몸이 작아지는 종은 가로를 더 줌
-KEY = {'frog': 'magenta', 'grasshopper': 'magenta', 'grasshopper_spirit': 'magenta', 'frog_spirit': 'red'}      # 원화 배경색(없으면 초록)
+KEY = {'bighorn': 'mag', 'bighorn_spirit': 'mag', 'frog': 'magenta', 'grasshopper': 'magenta', 'grasshopper_spirit': 'magenta', 'frog_spirit': 'red'}      # 원화 배경색(없으면 초록)
 TOL = {'rabbit_spirit': 60, 'bear_spirit': 60, 'frog_spirit': 110}      # 배경과 닮은 색이 있는 원화(초록 띠·쑥·금장식)
 EDGE = {'fox_spirit': 5}
 THIN = ('ant', 'grasshopper')      # 다리·더듬이가 가는 종
@@ -142,9 +142,9 @@ CPOP, CTOL, CEDGE = {'auto_bighorn_crow': .8, 'auto_crow_wolf': .15}, {}, {}
 CMUST = {c: ((0x8c, 0x2e, 0x2e), (0xe0, 0x78, 0x78)) for c in ('auto_crow_tiger', 'auto_eagle_tiger', 'bear_tiger', 'auto_bison_wolf', 'auto_ant_bear', 'auto_bear_eagle', 'auto_eagle_wolf', 'auto_monkey_rooster', 'auto_ant_tiger', 'auto_bighorn_tiger', 'auto_crow_dog', 'auto_dog_wolf', 'auto_monkey_tiger')}      # 입 속과 혀는 붉게
 CUT = {      # 카드 그림에 꼬리가 둘이거나 다리가 하나 더 있는 것: 남는 쪽을 걷어 냄(칸 좌표 다각형)
     'auto_bighorn_fox': '60,64 88,64 88,107 57,107 57,97 60,90', 'auto_bison_crow': '8,73 19,73 21,78 21,94 8,94', 'auto_bison_dog': '0,46 15,47 19,52 18,60 14,69 0,69',
-    'auto_rabbit_tiger': '20,40 44,40 44,53 36,55 24,57 21,52', 'auto_rooster_wolf': '0,78 16,77 24,80 23,88 23,99 0,99', 'auto_bison_monkey': '80,86 92,80 100,77 111,76 111,105 78,105'}
+    'auto_rabbit_tiger': '20,40 44,40 44,53 36,55 24,57 21,52', 'auto_bison_monkey': '80,86 92,80 100,77 111,76 111,105 78,105'}
 CSOFT = ('auto_crow_wolf',)      # 가장 밝은 색이 몸에 흰 줄로 남는 것: 그 색을 한 단계 어두운 색으로(눈은 그 뒤에 찍음)
-CFLIP = ('auto_rooster_wolf', 'auto_monkey_rooster', 'auto_rabbit_rooster', 'auto_fox_rooster', 'auto_fox_rabbit', 'auto_dog_rabbit', 'auto_dog_rooster', 'auto_dog_tiger', 'auto_dog_fox', 'auto_bison_monkey', 'auto_bison_rabbit', 'auto_bison_rooster', 'auto_bison_tiger', 'auto_bison_dog', 'auto_bear_rooster', 'auto_bighorn_bison', 'auto_crow_tiger', 'auto_ant_dog', 'auto_ant_eagle', 'auto_ant_rooster', 'auto_ant_tiger', 'auto_ant_wolf', 'auto_ant_frog', 'auto_ant_grasshopper', 'auto_bear_grasshopper', 'auto_bighorn_frog', 'auto_crow_frog', 'auto_dog_grasshopper', 'auto_eagle_grasshopper', 'auto_grasshopper_monkey', 'auto_frog_tiger')      # 카드에서 왼쪽을 보는 키메라(아군은 오른쪽을 봄)
+CFLIP = ('auto_crow_tiger', 'auto_rabbit_rooster', 'auto_fox_rooster', 'auto_fox_rabbit', 'auto_dog_rabbit', 'auto_dog_rooster', 'auto_dog_tiger', 'auto_bison_monkey', 'auto_bison_rabbit', 'auto_bison_rooster', 'auto_bison_tiger', 'auto_bison_dog', 'auto_bear_rooster', 'auto_bighorn_bison', 'auto_ant_dog', 'auto_ant_eagle', 'auto_ant_rooster', 'auto_ant_tiger', 'auto_ant_wolf', 'auto_ant_frog', 'auto_ant_grasshopper', 'auto_bighorn_frog', 'auto_dog_grasshopper', 'auto_eagle_grasshopper', 'auto_grasshopper_monkey', 'auto_frog_tiger')      # 카드에서 왼쪽을 보는 키메라(아군은 오른쪽을 봄)
 CTHIN = lambda c: 'ant_' in c.replace('auto_', '') or 'grasshopper' in c      # 더듬이·곤충 다리
 def chimera(cid, key='green'):
     h = os.path.join(ROOT, 'art-src', 'card_art', 'hand', cid + '.png')

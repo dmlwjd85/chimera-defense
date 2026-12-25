@@ -7,23 +7,24 @@ import tiger_moves, moves
 TAU = 2 * np.pi
 SWIPE = set('tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
 BUTT = set('bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
+for _S in (SWIPE, BUTT): _S |= {f'{q}_{w}' for q in list(_S) if '_' not in q for w in ('baby', 'teen')}      # 어린·성장기도 어른처럼 싸움
 def faces(n):
-    """표정 그림을 만들어 둠(art-src/card_art/fine/face). 원화나 눈·입 자리가 바뀌면 지우고 다시"""
+    """표정 그림을 만들어 둠(art-src/card_art/fine/face). 원화가 바뀌면 저절로 다시. 눈·입 자리만 바꿨으면 지우고 다시"""
     import fine
     d = os.path.join(fine.OUT, 'face'); os.makedirs(d, exist_ok=True); f = fine.FACES.get(n)
     if not f: return {}
     L = [(j, 0) for j in (1, 2, 3) if f.get('mouth') is not None] + [(j, 1) for j in ((0, 1, 2) if f.get('mouth') is not None else (0,)) if f.get('eyes')]
-    o = {('z' if z else '') + str(j): os.path.join(d, f'{n}_{"z" if z else ""}{j}.png') for j, z in L}; miss = [q for q, k in zip(L, o) if not os.path.exists(o[k])]
+    o = {('z' if z else '') + str(j): os.path.join(d, f'{n}_{"z" if z else ""}{j}.png') for j, z in L}; T = os.path.getmtime(os.path.join(fine.OUT, n + '.png')); miss = [q for q, k in zip(L, o) if not os.path.exists(o[k]) or os.path.getmtime(o[k]) < T]      # 새 원화보다 오래된 표정은 다시
     if miss:
         for (j, z), im in zip(miss, fine.faces(n, miss)): im.save(o[('z' if z else '') + str(j)])
     return o
 def rig(n):
     """촘촘한 도트(art-src/card_art/fine) + 관절"""
     import rig as R
-    r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n], faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
+    r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n] + (' | r gait .52 | r dip .35' if n.endswith('_baby') else ' | r gait .8' if n.endswith('_teen') else ''), faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
 def fx(n):
     """때리는 순간의 이펙트(src/scenes/alphaFx.js)와 덩치"""
-    J = specs.SPEC[n]; k = 'claw' if n in SWIPE else 'horn' if n in BUTT else 'peck' if 'teeth beak' in J else 'slam' if J.startswith('biped') or '| hop' in J else 'kick' if n in ('rabbit', 'grasshopper') else 'bite'; return k, 1.1 if n.endswith('_spirit') else 1.0 if n.startswith('auto_') or n in ('bear', 'bison', 'tiger', 'bighorn') else .9
+    J = specs.SPEC[n]; k = 'claw' if n in SWIPE else 'horn' if n in BUTT else 'peck' if 'teeth beak' in J else 'slam' if J.startswith('biped') or '| hop' in J else 'kick' if n.split('_')[0] in ('rabbit', 'grasshopper') else 'bite'; return k, 1.1 if n.endswith('_spirit') else 1.0 if n.startswith('auto_') or n in ('bear', 'bison', 'tiger', 'bighorn') else .9
 TOSS = {'monkey', 'rabbit', 'rabbit_baby', 'rabbit_teen', 'monkey_baby', 'monkey_teen'}      # 앞발로 던지는 종
 SING = {'rooster_spirit', 'grasshopper_spirit', 'auto_crow_grasshopper'}      # 날개가 있어도 입(노래)으로 쏨
 FAR, HELP = ('fox', 'crow', 'eagle', 'monkey'), ('rabbit', 'rooster', 'grasshopper')

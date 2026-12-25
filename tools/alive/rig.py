@@ -56,7 +56,7 @@ def MID(q, l):
 class Rig:
     LIMB = ('fn', 'ff', 'hn', 'hf', 'mn', 'mf'); FAR = ('ff', 'hf', 'mf'); EXT = ('wn', 'wf', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6')
     def __init__(s, path, spec, faces=None, k=1):
-        s.o, s.cols = D.load(path); s.b = D.strip(s.o); s.J = J = parse(spec) if k == 1 else scale(parse(spec), k); s.H, s.W = s.b.shape; s.u = J['r'].get('unit', [1])[0]; s.S = 8 if s.u < 1.5 else 4      # unit: 칸이 몇 배 촘촘한지(1 = 세로 110칸 안팎)
+        s.o, s.cols = D.load(path); s.b = D.strip(s.o); s.J = J = parse(spec) if k == 1 else scale(parse(spec), k); s.H, s.W = s.b.shape; s.u = J['r'].get('unit', [1])[0]; s.k = s.u * J['r'].get('gait', [1])[0]; s.S = 8 if s.u < 1.5 else 4      # unit: 칸이 몇 배 촘촘한지(1 = 세로 110칸 안팎)
         V = {}
         for q, im in (faces or {}).items():      # 표정 그림(입 1~3, 눈 감음 z0~z2): 같은 색표로 읽어 둠
             v, vc = D.load(im); ix = []
@@ -116,7 +116,7 @@ class Rig:
             if l == 'tail' and 'fan' in s.J:      # 부채 꼬리: 뿌리 둘레는 엉덩이를 따라감
                 c0 = s.J['fan'][0]; g = 1 - smooth((np.hypot(xx - c0[0], yy - c0[1]) - 8 * s.u) / 26 / s.u); w /= w.sum(0); w *= 1 - g; w[names.index('pelvis')] += g
             elif l in s.LIMB or l == 'tail' or l in s.EXT:      # 뿌리 관절에서는 몸통 무게로 이어짐
-                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; g = 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); par = [names.index(n) for n in (('headb',) if l in s.onhead else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
+                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; g = 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); g = g * np.clip(w[own[0]] / w[own].sum(0) * 1.2, 0, 1) if l in s.LIMB else g; par = [names.index(n) for n in (('headb',) if l in s.onhead else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
                 q = np.exp(-k * (CV[par] - CV[par].min(0))); q /= q.sum(0); own_sum = w.sum(0); w /= own_sum; w *= (1 - g)
                 for i, z in zip(par, q): w[i] += g * z
             elif l == 'head':      # 목과 머리 사이
@@ -151,7 +151,7 @@ class Rig:
         s.src[name] = T
     def solve(s, q):
         """자세 → 뼈마다 변환"""
-        J = s.J; k = s.u; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('loose') or g('lie') else yv * dip; mv = np.array([g('x'), -yv]) * k
+        J = s.J; k = s.k; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('loose') or g('lie') else yv * dip; mv = np.array([g('x'), -yv]) * k
         v0 = ch - hip; al = np.degrees(np.arctan2(-v0[1], max(1e-6, v0[0]))); up = float(np.clip((al - 22) / 50, 0, 1)); biped = J['kind'] == 'biped'; air = 'air' in J      # up: 0 = 네발로 엎드림, 1 = 등을 세움(두 발·앉은 자세)
         pit, b = g('pitch') * (1 - .66 * up), g('bend') * (1 - .3 * up); root = R.then(hip, pit, move=mv); T['pelvis'] = root.then(hip, b * .5); lo = T['pelvis'].then(s.mid, -b * .5); T['chestb'] = lo.then((s.mid + ch) / 2, -b * .5, 1 + .012 * g('sq')); n, h = (list(g('neck', [0])) + [0, 0])[:3], (list(g('head', [0])) + [0, 0])[:3]
         n[0] -= max(0, min(80, np.degrees(np.arctan2(ch[1] - hd[1], hd[0] - ch[0]))) - 14) * .95 * g('rest') if g('fall') else 0; T['neckb'] = T['chestb'].then(nk if 'neckp' not in J else J['neckp'][0], n[0] * .8); T['headb'] = T['neckb'].then(hd, h[0] * .8 + h[2] * .35)
@@ -164,7 +164,7 @@ class Rig:
                 for i in '123': T[l + i] = pv
                 continue
             if biped and l[0] == 'f':      # 팔: 쉬는 자세에서 어깨 둘레로 흔들고(as), 겨눌 곳(an·af)으로 뻗음
-                ar = par.then(q4[0], g('as') * (1 if l == 'fn' else -1)); tg = (list(g('a' + l[1], [0])) + [0] * 4)[:4]; sh = par(q4[0]); l1, l2, l3 = (np.hypot(*(q4[i + 1] - q4[i])) for i in range(3)); w9 = float(np.clip(tg[0], 0, 1)); c0 = ar(q4[2]); r0, r1 = c0 - sh, np.array([tg[1], -tg[2]]) * (l1 + l2) * 1.02; a0, a1 = np.arctan2(r0[1], r0[0]), np.arctan2(r1[1], r1[0]); da = (a1 - a0 + np.pi) % (2 * np.pi) - np.pi; aa, rr = a0 + da * w9, np.hypot(*r0) * (1 - w9) + np.hypot(*r1) * w9
+                ar = par.then(q4[0], g('as') * (1 if l == 'fn' else -1)); tg = (list(g('a' + l[1], [0])) + [0] * 4)[:4]; sh = par(q4[0]); l1, l2, l3 = (np.hypot(*(q4[i + 1] - q4[i])) for i in range(3)); w9 = float(np.clip(tg[0], 0, 1)); c0 = ar(q4[2]); r0, r1 = c0 - sh, np.array([tg[1], -tg[2]]) * (l1 + l2) * 1.02; a0, a1 = np.arctan2(r0[1], r0[0]), np.arctan2(r1[1], r1[0]); da = (a1 - a0 + np.pi) % (2 * np.pi) - np.pi; aa, rr = a0 + da * w9, np.hypot(*r0) * (1 - w9) + np.hypot(*r1) * w9; e0 = np.hypot(*(q4[2] - q4[0])); th = np.arccos(np.clip((l1 * l1 + l2 * l2 - e0 * e0) / (2 * l1 * l2), -1, 1)) + np.radians(s.J['r'].get('unfold', [62])[0]); rr = min(rr, np.sqrt(l1 * l1 + l2 * l2 - 2 * l1 * l2 * np.cos(min(np.pi, th))))      # 접혀 있던 팔은 그린 것보다 62도까지만 더 폄(다 펴면 팔꿈치 안쪽 그림이 찢어짐)
                 u, v = q4[2] - q4[0], q4[1] - q4[0]; side = np.sign(u[0] * v[1] - u[1] * v[0]) or 1; kn, wr = ik(sh, sh + rr * np.array([np.cos(aa), np.sin(aa)]), l1, l2, side); T[l + '1'] = bone(q4[0], q4[1], sh, kn); T[l + '2'] = X2 = bone(q4[1], q4[2], kn, wr); T[l + '3'] = X2; continue
             f = g(l, None); given = f is not None; f = (list(f or MID(q, l)) + [0] * 4)[:4]; top = par(q4[0]); toe = q4[3] + np.array([f[0], -f[1]]) * k
             if air: toe = par(q4[3]) + (np.array([f[0] - g('x'), -(f[1] - max(0, g('y')))]) * k * g('reach', .55) * (abs(f[0]) + abs(f[1]) > .5) if given else 0)      # 나는 동물: 다리가 몸에 매달려 다님
@@ -197,7 +197,7 @@ class Rig:
         S = s.S; T = s.solve(q); tex = tex or s.face(q); ph = q.get('ph', 0)
         A = np.stack([T[n].A for n in s.names]); t = np.stack([T[n].t for n in s.names]); ow, oh = gw * S, gh * S; out = np.full((oh, ow), -1, np.int8); la = np.full((oh, ow), 0, np.int8); u, v = np.zeros((oh, ow), np.int16), np.zeros((oh, ow), np.int16)
         if q.get('rest') and q.get('belly', 0) > .5:      # 배를 깔고 쓰러짐: 몸통이 땅에 닿을 만큼 내린 뒤 다리를 다시 풂
-            lo = max(float((np.einsum('nyx,na,yxa->yx', s.wt[l], A[:, 1], s.V) + np.einsum('nyx,n->yx', s.wt[l], t[:, 1]))[s.edge[l]].max()) for l in ('body',)); q = {**q, 'y': q.get('y', 0) - (s.H - 2 + s.J['r'].get('sink', [3])[0] * s.u - q.get('up', 0) * s.u - lo) / s.u * q['rest'], 'rest': 0, 'lie': 1}; T = s.solve(q); A = np.stack([T[n].A for n in s.names]); t = np.stack([T[n].t for n in s.names])
+            lo = max(float((np.einsum('nyx,na,yxa->yx', s.wt[l], A[:, 1], s.V) + np.einsum('nyx,n->yx', s.wt[l], t[:, 1]))[s.edge[l]].max()) for l in ('body',)); q = {**q, 'y': q.get('y', 0) - (s.H - 2 + s.J['r'].get('sink', [3])[0] * s.u - q.get('up', 0) * s.u - lo) / s.k * q['rest'], 'rest': 0, 'lie': 1}; T = s.solve(q); A = np.stack([T[n].A for n in s.names]); t = np.stack([T[n].t for n in s.names])
         gy = None
         if q.get('rest') and q.get('belly', 0) <= .5:      # 등·옆구리로 누움: 몸통 뼈 굵기로 땅에 얹고, 땅 밑으로 나가는 털은 바닥에 눌려 납작해짐
             lo = max(T[n](s.B[n][j])[1] + s.B[n][2 + j] * (.72 if n != 'headb' else .8) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t = t.copy(); t[:, 1] += (s.H - 2 - q.get('up', 0) * s.u - lo) * q['rest']; gy = s.H - 2 if q['rest'] > .8 else None

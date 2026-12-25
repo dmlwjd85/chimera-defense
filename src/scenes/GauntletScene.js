@@ -3644,6 +3644,7 @@ export default class GauntletScene extends Phaser.Scene {
     ev={...ev,strike:strikeFor(v.eRef ?? {},turn,ev)};
     const clip=attackClip(v.rig?.inst,ev.strike,turn%2);
     this.motionFX.launch(v, t, ev);
+    if (ev.style === 'support' && ev.cheer != null) castAid(this, v, 'cheer', PAL.magic, null, v.eRef);      // 덱 대결의 상대 서포터도 쏜 뒤에 응원
     const diving = !!v.dive, arrive = diving ? Math.round((v.dive.segs[0]?.d ?? 0.4) * 1000) : 0;
     const eGap = t && ev.melee ? this.gapOf(v, t, clip) : 84;
     const eFar = !!t && !!ev.melee && !ev.boss && ev.style !== 'skirm' && (v.c.x - t.c.x) - eGap > 70;   // 멀리 있으면 누구든 달려가서 침(순간이동 없음)

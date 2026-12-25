@@ -9,10 +9,12 @@ RED = ((0x8c, 0x26, 0x2c), (0xe0, 0x74, 0x78), (0xf8, 0xf0, 0xe4))      # 입속
 def source(n):
     """원화와 자름·설정"""
     A = os.path.join(M.ROOT, 'art-src', 'card_art')
-    if os.path.exists(os.path.join(A, f'{n}_closed.webp')) or n.endswith('_spirit'):
+    if n.endswith(('_baby', '_teen')):      # 어린·성장기: 자주 배경으로 받음. 성체 키의 56%·78%(도트 크기는 같음)
+        sp, st = n.rsplit('_', 1); g = .56 if st == 'baby' else .78; thin = sp in M.THIN; a, al = dot.cut(os.path.join(A, 'young', n + '.webp'), 'magenta' if sp in ('frog', 'grasshopper') else 'mag', thin=thin); mw, mh = round(M.WIDE.get(sp, M.W) * g), round(M.H * g); p = min(.5, M.POP.get(sp, .5)); must = M.MUST.get(sp, ()); e = M.EDGE.get(sp, 0)
+    elif os.path.exists(os.path.join(A, f'{n}_closed.webp')) or n.endswith('_spirit'):
         sp = n.replace('_spirit', ''); s = n.endswith('_spirit'); thin = sp in M.THIN; a, al = dot.cut(os.path.join(A, n + ('' if s else '_closed') + '.webp'), M.KEY.get(n, 'green'), thin=thin, tol=M.TOL.get(n, 12)); mw, mh = (M.SW, M.SH) if s else (M.WIDE.get(sp, M.W), M.H); p = M.POP.get(n, .4 if s else .6); must = M.MUST.get(n, ()); e = M.EDGE.get(n, 0)
     else:
-        thin = M.CTHIN(n); key = 'magenta' if n in MAG else 'green'; a, al = dot.cut(os.path.join(A, 'chimera', n + '.webp'), key, flip=n in M.CFLIP, thin=thin, tol=M.CTOL.get(n, 12)); mw, mh = M.CW, M.CH; p = M.CPOP.get(n, .4); must = M.CMUST.get(n, ()); e = M.CEDGE.get(n, 0)
+        thin = M.CTHIN(n); key = 'mag' if n in MAG2 else 'magenta' if n in MAG else 'green'; a, al = dot.cut(os.path.join(A, 'chimera', n + '.webp'), key, flip=n in M.CFLIP, thin=thin, tol=M.CTOL.get(n, 12)); mw, mh = M.CW, M.CH; p = M.CPOP.get(n, .4); must = M.CMUST.get(n, ()); e = M.CEDGE.get(n, 0)
     h, w = al.shape; k = mh if w * mh / h <= mw else round(mw * h / w)
     if n in M.CUT: al = al.astype(np.float32).copy(); cv2.fillPoly(al, [np.array([[(float(v) - 2) * h / k for v in q.split(',')] for q in M.CUT[n].split()]).round().astype(np.int32)], 0.)
     return a, al, k, p, must, e, thin
@@ -63,7 +65,7 @@ def draw(n, eyes=True):
     a, al, k, pal, e, thin = base(n); o = soft(n, dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6), pal)
     for x, y, rows in EYE2.get(n, []) if eyes else []: dot.eye(o, pal, x, y, rows, COL)
     return dot.paint(o, pal)
-MAG, EYE2, PAL, FACES = set(), {}, {}, {}
+MAG, MAG2, EYE2, PAL, FACES = set(), set(), {}, {}, {}
 SPECK = ('auto_bighorn_crow', 'auto_bear_crow', 'auto_bison_crow', 'auto_crow_dog', 'auto_crow_rabbit', 'auto_crow_frog', 'auto_ant_crow', 'auto_crow_rooster', 'auto_crow_grasshopper', 'crow')
 from fine_eyes import *      # 손으로 찍은 눈·코
 sys.path.insert(0, os.path.join(HERE, '..', 'alive')); import specs

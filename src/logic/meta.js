@@ -532,7 +532,7 @@ export function settleRun(save, state, data) {
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
   const after = wallet(save);
-  return { bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { tactics:state.tacticTotals ? {...state.tacticTotals} : null, bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

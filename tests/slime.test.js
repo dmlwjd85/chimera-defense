@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { placeOnGround, feet } from '../src/logic/terrain.js';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
 import { createGauntlet, tickGauntlet, fighters, refreshMods, commandFocus, slimeCopy, gcfg } from '../src/logic/gauntlet.js';
@@ -101,6 +102,10 @@ test('삼키기: 약해진 졸병은 꿀꺽, 보스·체력 많은 적은 안 �
   const { st, sl } = withSlime({ slimeTier: 2, king: true });
   st.charging = false;
   const e = st.enemies.find((x) => !x.boss); for (const x of st.enemies) if (!x.boss) x.hp = 1;   // 누구를 노리든 약해진 적(2026-12-05 상성 바뀌며 노리는 적이 달라짐)
+  // 왕 슬라임도 가까이 닿은 적만 삼킨다. 직접 편성한 슬라임을 먹잇감 앞에 놓는다.
+  const prey = placeOnGround(st, e);
+  const x = prey.x - 70;
+  Object.assign(placeOnGround(st, sl), { at: prey.at, x, y: feet(st.fronts.ground, prey.at, x) });
   sl.gauge = 99;
   let ate = null;
   for (let i = 0; i < 200 && !ate; i++) { tickGauntlet(st, D, 0.05); ate = st.events.find((x) => x.type === 'slimeSwallow'); }

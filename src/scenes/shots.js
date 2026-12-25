@@ -22,7 +22,7 @@ export function muzzle(v, clip, dir = 1) {
   const q = sp.getWorldTransformMatrix().transformPoint((m[0] - (d.anchorX ?? 0)) * (r.inst.facing ?? 1), m[1] - d.foot - 1); return [q.x, q.y];
 }
 /** 투사체 하나를 날림. n이 여럿이면 부채꼴로 잇따라(첫 발이 맞을 때 onHit) */
-export function flyShot(scene, row, from, to, { big = false, n = 1, onHit = null, size = 1 } = {}) {
+export function flyShot(scene, row, from, to, { big = false, n = 1, onHit = null, size = 1, lob = false } = {}) {
   const k0 = SHOT_ROWS.indexOf(row), F = FLY[row];
   if (k0 < 0 || !F || !scene.textures.exists(SHOT_KEY)) return false;
   const t = scene.textures.get(SHOT_KEY); if (!t._near) { t.setFilter(Phaser.Textures.FilterMode.NEAREST); t._near = true; }
@@ -31,7 +31,7 @@ export function flyShot(scene, row, from, to, { big = false, n = 1, onHit = null
   fx?.burst?.('flare', from[0], from[1], 1, tint); if (big) fx?.ring?.(from[0], from[1], tint, .5, 220);
   for (let i = 0; i < n; i++) scene.time.delayedCall(i * 75, () => {
     if (!scene.textures?.exists(SHOT_KEY)) { if (!i) onHit?.(); return; }
-    const off = i ? (i % 2 ? -1 : 1) * 15 * Math.ceil(i / 2) : 0, tx = to[0], ty = to[1] + off * .7, sy = from[1] + off * .5, dist = Math.hypot(tx - from[0], ty - sy), lift = Math.min(120, dist * arc);
+    const off = i ? (i % 2 ? -1 : 1) * 15 * Math.ceil(i / 2) : 0, tx = to[0], ty = to[1] + off * .7, sy = from[1] + off * .5, dist = Math.hypot(tx - from[0], ty - sy), lift = lob?Math.min(130,70+dist*.23):Math.min(120, dist * arc);
     const p = scene.add.image(from[0], sy, SHOT_KEY, k0 * SHOT_N).setDepth(1596).setScale(sc), sh = scene.add.ellipse(from[0], to[1] + 44, 26, 7, 0x000000, .24).setDepth(36), o = { k: 0 }; let px = from[0], py = sy, c = 0;
     const dress = (img, q, ang) => { img.setFlipY(false).setFlipX(false); if (mode === 'aim') { img.setRotation(ang); if (dir < 0) img.setFlipY(true); } else if (mode === 'spin') img.setRotation(q * 11 * dir); else if (mode === 'slow') img.setRotation(q * 2 * dir); else img.setRotation(Math.sin(q * 13) * .22); };
     dress(p, 0, Math.atan2(ty - sy, tx - from[0]));

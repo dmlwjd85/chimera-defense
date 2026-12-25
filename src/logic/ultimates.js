@@ -1,3 +1,5 @@
+import {clearLine} from './terrain.js';
+import {lane as activeLane} from './lineup.js';
 // 역할별 필살기(2026-11-29 선생님: "브루저 필살기는 딜이 아니라 3초 날려 보내기·방패 세우기, 딜러는 화려한 딜기술,
 // 서포터는 함정 구멍·끈끈이·회복 장판·버프 깃발"). 신화급·키메라가 게이지를 채워 쓰는 팀 필살기(gauntlet.js teamUlt)에 연결됨.
 // 이름·설명·수치는 전부 public/data/ultimates.json 한 곳. 이 파일은 규칙(순수 함수)만 — 화면은 scenes/ultfx.js 가 그림.
@@ -113,7 +115,7 @@ export function roleUlt(state, data, u, id, K) {
     }
     case 'spears': {
       const row = frontFirst(es.filter((e) => front(e)));
-      const hold = (row.length ? row : frontFirst(es).slice(0, 3));
+      const hold = (row.length ? row : frontFirst(es).slice(0, 3)).filter(e=>clearLine(state,u,e));
       for (const e of hold) stun(C, e, S.stun);
       for (const e of es) { slow(C, e, S.slow, S.slowDur); if (e.style === 'skirm' && !e.boss) { e.pinnedBy = u.uid; e.pinUntil = state.time + (S.pin ?? 4); e.diveMark = null; } }
       K.noteStatus(state, 'debuff', u, es, 'slow', S.name, S.slowDur);
@@ -190,9 +192,9 @@ export function roleUlt(state, data, u, id, K) {
     case 'beam': {
       out.done = false;
       if (!tgt) return null;
-      const row = es.filter((e) => laneOfE(e) === laneOfE(tgt));
+      const row = es.filter((e) => activeLane(state,e)===activeLane(state,tgt) && clearLine(state,u,e));
       for (const e of row) { out.hits.push([e, S.beamMult ?? 0.6]); e.burnDps = Math.max(e.burnLeft > 0 ? e.burnDps : 0, (K.base ?? 0) * (S.burnPct ?? 12) / 100); e.burnLeft = S.burn ?? 3; e.burnBy = u.uid; }
-      out.fx.eids = row.map((e) => e.eid); out.fx.lane = laneOfE(tgt); out.fx.eid = tgt.eid;
+      out.fx.eids = row.map((e) => e.eid); out.fx.lane = activeLane(state,tgt); out.fx.eid = tgt.eid;
       break;
     }
     case 'whirl': {

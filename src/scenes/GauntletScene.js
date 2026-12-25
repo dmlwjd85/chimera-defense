@@ -540,7 +540,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 하드·하드코어: 이 판 보스의 난이도 옷을 받아 둠(보스는 마지막 교전에 나오므로 그 전에 다 받음) */
-  dressBoss() { const s = this.state; queueBossSkin(this, this.D.stageById[this.stageId]?.boss, s?.tier ? 2 : s?.hard ? 1 : 0); }
+  dressBoss() { const s = this.state, look = s?.tier ? 2 : s?.hard ? 1 : 0; for (const id of [this.D.stageById[this.stageId]?.boss, s?.plan?.some((q) => q.ids?.includes('miniboss')) ? 'miniboss' : null]) queueBossSkin(this, id, look); }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {
@@ -1072,7 +1072,7 @@ export default class GauntletScene extends Phaser.Scene {
       const key=bossCast(big,id,drawn?this.castClip(id,w.fx):Number(bossArts[id]?.[4]?.[2]===w.fx)), beat=castBeat(big,key);
       if(left<beat){
         if(big.motion!==key){big.play(key);if(drawn){
-          kitWind(this,key.slice(3),vBoss,vBoss.facing||-1);
+          kitWind(this,key.slice(3),vBoss,vBoss.facing||-1,this.speed*(gcfg(this.D).viewTempo ?? 1));   // 예고 그림은 전투 시계(남은 초)에 맞춰 움직임
           if(key==='bm_charge'){const xs=this.warnTargets.map(({uid})=>s.field.find(x=>x.uid===uid)).filter(u=>u && !u.down && marked(w,u)).map(u=>this.uViews.get(u.uid)?.c?.x).filter(Number.isFinite);const d=vBoss.facing||-1;vBoss.rush=d*Math.max(70,Math.min(330,Math.max(0,...xs.map(x=>(x-vBoss.c.x)*d))-96));}   // 그 줄 끝 친구까지 실제로 내달림
         }}
         if(big.cur)big.cur.t=Math.max(0,beat-left);

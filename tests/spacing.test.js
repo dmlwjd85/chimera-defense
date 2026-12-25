@@ -31,5 +31,5 @@ test('두 번 때리는 큰 공격은 다 때린 뒤에 물러남: 표적 앞에
     const a = inst(sp), c = a.anims[clip], len = c.durs.reduce((x, y) => x + y, 0) + c.hold.sec, stay = stayFor(a, clip), p = dashPlan(200, 0, { stay });
     assert.ok(stay > 0.55 && stay < len, `${sp} ${clip} ${stay}`); assert.ok(Math.abs((p.leave - p.arrive) * p.dur - stay) < 1e-6);
   }
-  assert.ok(stayFor(inst('en_miniboss'), 'attack') < DASH_HOLD, '짧은 공격은 예전 시간 그대로'); const q = dashPlan(200, 0); assert.ok(Math.abs((q.leave - q.arrive) * q.dur - DASH_HOLD) < 1e-6);
+  assert.ok(stayFor(inst('en_fast'), 'attack') < DASH_HOLD, '짧은 공격은 예전 시간 그대로'); const q = dashPlan(200, 0); assert.ok(Math.abs((q.leave - q.arrive) * q.dur - DASH_HOLD) < 1e-6);
 });

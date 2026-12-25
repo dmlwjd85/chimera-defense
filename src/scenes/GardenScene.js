@@ -13,12 +13,13 @@ import * as G from '../logic/garden.js';
 import { sfx } from './sfx.js';
 import { queueArt } from './lazyArt.js';
 import { playBgm, BGM_TRACKS } from './bgm.js';
+import { pickGait, gaitPlan, noteTravel, lockClip, clearGait, bodyPxOf } from '../logic/gait.js';
 
 const GROUND = { x0: 80, x1: 1200, y0: 450, y1: 650 };   // 동물이 걷는 풀밭(발 기준). x1은 넓힌 땅만큼 늘어남
 const PAGE = 1280;   // 땅 한 칸 너비(2026-12-06 사용자 "화면을 확장해서 옆으로 넘길 수 있게 · 3칸 정도")
 const SKY_Y = 90;   // 꾸미기는 화면 전체(2026-12-06 "알 둥지를 나무 위에 올릴 수가 없네"): 이 높이부터 놓을 수 있음
 const persp = (y) => 0.9 + 0.14 * Math.max(0, Math.min(1, (y - GROUND.y0) / (GROUND.y1 - GROUND.y0)));   // 원근 살짝
-const BASE = 0.34;                                        // 연전과 같은 동물 배율
+const BASE = 0.374;                                       // 연전과 같은 동물 배율(2026-12-25, 예전 0.34에서 10% 키움)
 const PROP_SCALE = { pavilion: 2, peach: 2, pond: 2, lantern: 1.5, flowers: 1.5, bridge: 2, drum: 2, bell: 2, fountain: 2.4, nest: 2, feed: 2 };
 const NEW_H = { pine: 330, rock: 90, bench: 110, swing: 230, mushroom: 80, bamboo: 300, stump: 80, hay: 110, palm: 340, parasol: 230, sandcastle: 120, beachball: 56, surfboard: 170, sunbed: 90, shell: 44, float: 70, dogbed: 80, sofa: 130, ball: 44, bowl: 40, bone: 36, tower: 240, tunnel: 100, plant: 140, bookshelf: 290, armchair: 150, beanbag: 105, cushions: 90, rug: 70, lamp: 210, books: 70, desk: 140 };   // 새 소품: 화면에 보일 높이(그림 크기와 상관없이)
 // 높은 데 앉는 자리(소품 그림 안에서: 가운데 기준 가로 비율, 바닥 기준 세로 비율) — 새·원숭이
@@ -216,10 +217,15 @@ export default class GardenScene extends Phaser.Scene {
   setState(p, st, t, extra = {}) {
     Object.assign(p, { state: st, t }, extra);
     const r = p.rig.inst;
-    if (st === 'walk' || st === 'goto' || st === 'chase' || st === 'flee' || st === 'rally') r.play(r.anims.move ? 'move' : 'idle', { loop: true });
-    else if (st === 'nap') r.play(r.anims.down ? 'down' : 'idle');
-    else r.play('idle', { loop: true });
-    if (r.timeScale != null) r.timeScale = st === 'chase' || st === 'flee' || st === 'rally' ? 1.5 : 1;
+    if (st === 'walk' || st === 'goto' || st === 'chase' || st === 'flee' || st === 'rally') {
+      const run = st === 'chase' || st === 'flee' || st === 'rally';
+      const gait = pickGait(r.anims, { run, dist: run ? 200 : 40, speed: run ? 180 : 50 });
+      if (gait) { r.play(gait, { loop: true }); p.gait = gait; p.gaitDist = 0; }
+      else r.play(r.anims.move ? 'move' : 'idle', { loop: true });
+    }
+    else if (st === 'nap') { clearGait(p); r.play(r.anims.down ? 'down' : 'idle'); }
+    else { clearGait(p); r.play('idle', { loop: true }); }
+    if (r.timeScale != null && !r.gaitLock) r.timeScale = st === 'chase' || st === 'flee' || st === 'rally' ? 1.5 : 1;
   }
 
   bubble(p, text, color = '#ffffff', size = 20) {
@@ -236,13 +242,21 @@ export default class GardenScene extends Phaser.Scene {
       if (p.state === 'chase' && p.other) { tx = p.other.c.x; ty = p.other.c.y; }
       if (p.state === 'flee' && p.other) { tx = c.x + (c.x - p.other.c.x); ty = c.y + (c.y - p.other.c.y) * 0.5; }
       tx = Phaser.Math.Clamp(tx, GROUND.x0, GROUND.x1); ty = Phaser.Math.Clamp(ty, GROUND.y0, GROUND.y1);
-      const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy), v = (p.state === 'rally' ? p.rsp : sp * (p.state === 'walk' ? 1 : p.state === 'goto' ? 1.5 : 2.4)) * dt;
+      const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+      const run = p.state === 'chase' || p.state === 'flee' || p.state === 'rally';
+      const want = p.state === 'rally' ? p.rsp : sp * (p.state === 'walk' ? 1 : p.state === 'goto' ? 1.5 : 2.4);
+      const gait = pickGait(p.rig.inst.anims, { run, dist: d, speed: want });
+      const plan = gait ? gaitPlan(gait, p.rig.inst.anims[gait], bodyPxOf(p), want) : null;
+      const v = (plan ? plan.speed : want) * dt;
       if (Math.abs(dx) > 4) p.face = dx < 0 ? -1 : 1;
       if (p.state === 'goto' && d <= v) { c.setPosition(tx, ty); this.beginAct(p); }
       else if (p.state === 'goto' && p.t <= 0) this.dropPlan(p);
       else if (p.state === 'rally' && (d <= v || p.t <= 0)) { if (d <= v) c.setPosition(tx, ty); this.rallied(p); }
       else if (d <= v || p.t <= 0) { if (p.state === 'walk' && d <= v) c.setPosition(tx, ty); this.setState(p, 'idle', rnd(1.5, 4)); }
-      else c.setPosition(c.x + (dx / d) * v, c.y + (dy / d) * v);
+      else {
+        c.setPosition(c.x + (dx / d) * v, c.y + (dy / d) * v);
+        if (plan) noteTravel(p, v, plan);
+      }
     } else if (p.state === 'nap') {
       if (Math.random() < dt * 0.6) this.bubble(p, 'z', '#cfe6ff', 16);
       if (p.t <= 0) { this.setState(p, 'idle', rnd(1, 2)); this.bubble(p, '🥱', '#fff', 18); }
@@ -265,6 +279,10 @@ export default class GardenScene extends Phaser.Scene {
     const hy = p.hop > 0 ? -Math.abs(Math.sin(p.hop * Math.PI * 3)) * 14 : 0;
     p.sub.y = 30 + hy;
     p.rig.inst.setFacing(p.face);
+    const going = p.state === 'walk' || p.state === 'goto' || p.state === 'chase' || p.state === 'flee' || p.state === 'rally';
+    if (going && p.gait) {
+      lockClip(p.rig.inst, p.gait, p.gaitDist || 0, p.gaitStride, p.gaitCycle);
+    } else if (!going) clearGait(p);
     const A = p.state === 'act' ? p.act : null;
     c.setScale(A?.s ?? persp(c.y)).setDepth(PET_Z + (A?.gy ?? c.y));   // 높은 데·물속에서는 땅에 있을 때 크기·깊이 그대로
     p.shadow.setVisible(!A?.air);

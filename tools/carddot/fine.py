@@ -20,20 +20,55 @@ def base(n):
     a, al, k, p, must, e, thin = source(n)
     if p: a = dot.pop(a, al, p)
     return a, al, k, dot.palette(a, al, n=26, must=(*must, *RED, M.C['Y'], *PAL.get(n, ()))), e, thin
-def face(n, jaw=0, shut=False):
-    """표정을 바꾼 도트(그림 크기·자리는 그대로). jaw 0~3"""
-    a, al, k, pal, e, thin = base(n); h, w = al.shape; s = h / (k * F); f = FACES[n]; q = int(round(14 * s)); a = cv2.copyMakeBorder(a, 0, q, 0, 0, cv2.BORDER_REPLICATE).astype(np.float32); al = cv2.copyMakeBorder(al.astype(np.float32), 0, q, 0, 0, cv2.BORDER_CONSTANT, value=0)
-    if shut and f.get('eyes'): a, al = V.lids(a, al, s, f['eyes'])
-    if jaw and f.get('mouth') is not None: a, al = V.mouth(a, al, s, f['mouth'], f.get('depth', 9), (0, 13, 26, 40)[jaw] * f.get('gape', 1), f.get('kind', 'fang'))
-    a, al = a[:h], al[:h]; o = dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6)
-    for x, y, rows in EYE2.get(n, []) if not shut else []: dot.eye(o, pal, x, y, rows, COL)
-    return dot.paint(o, pal)
+def soft(n, o, pal):
+    """몸에 흰 실금으로 남는 반짝임(CSOFT)을 어두운 색으로. 눈 둘레는 그대로"""
+    if n in SPECK:      # 어두운 짐승의 흰 테두리 부스러기: 둘레가 어두운데 혼자 밝은 칸을 둘레 색으로
+        L = dot.lab(pal)[:, 0]; ok = np.zeros(o.shape, bool); yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]; f = FACES.get(n, {}); o = o.copy()
+        for x, y, rx, ry, t in f.get('eyes', []): ok |= (abs(xx - x) < rx + 4) & (abs(yy - y) < ry + 4)
+        for x, y in f.get('mouth') or []: ok |= (abs(xx - x) < 12) & (abs(yy - y) < 16)
+        for _ in range(3):
+            br = (o > 0) & (L[np.maximum(o, 0)] > 58); w = cv2.blur(br.astype(np.float32), (7, 7)); a = cv2.blur((o >= 0).astype(np.float32), (7, 7)); z = br & ~ok & (w < .42 * a)
+            for y, x in zip(*np.nonzero(z)):
+                q = o[max(0, y - 2):y + 3, max(0, x - 2):x + 3].ravel(); q = q[(q > 0) & (L[np.maximum(q, 0)] <= 58)]
+                if len(q): o[y, x] = np.bincount(q).argmax()
+        return o
+    if n not in M.CSOFT: return o
+    L = dot.lab(pal)[:, 0]; yy, xx = np.mgrid[0:o.shape[0], 0:o.shape[1]]; ok = np.zeros(o.shape, bool)
+    for x, y, rx, ry, t in FACES.get(n, {}).get('eyes', []): ok |= (abs(xx - x) < rx + 3) & (abs(yy - y) < ry + 3)
+    top = L.argsort()[::-1]; lim = np.sort(L[np.unique(o[o > 0])])[-4]; z = (o > 0) & (L[np.maximum(o, 0)] > lim) & ~ok; o = o.copy()
+    for _ in range(4):
+        for y, x in zip(*np.nonzero(z)):
+            q = o[max(0, y - 1):y + 2, max(0, x - 1):x + 2].ravel(); q = q[(q > 0) & (L[np.maximum(q, 0)] <= lim)]
+            if len(q): o[y, x] = np.bincount(q).argmax(); z[y, x] = False
+    return o
+def faces(n, L, U=5):
+    """표정을 바꾼 도트 여러 장(그림 크기·자리는 그대로). L = [(입 0~3, 눈 감음)…]. 얼굴 둘레만 잘라 빠르게"""
+    a, al, k, pal, e, thin = base(n); f = FACES[n]; o0 = dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o0 = soft(n, o0, pal); H, W = o0.shape[0] - 4, o0.shape[1] - 4; yy, xx = np.mgrid[0:H + 4, 0:W + 4]; E = f.get('eyes', []); M0 = np.array(f['mouth'], float) if f.get('mouth') is not None else None; d = f.get('depth', 9)
+    for x, y, rows in EYE2.get(n, []): dot.eye(o0, pal, x, y, rows, COL)
+    P = [(x - rx - 3, y - ry - 3) for x, y, rx, ry, t in E] + [(x + rx + 3, y + ry + 3) for x, y, rx, ry, t in E]
+    if M0 is not None: LL = np.hypot(*(M0[-1] - M0[0])); P += [(M0[:, 0].min() - 8, M0[:, 1].min() - 6), (M0[:, 0].max() + 8 + LL * .35, M0[:, 1].max() + d * 2.8 + LL * .75)]
+    P = np.array(P); q = 10; x0, y0 = np.maximum(0, np.floor(P.min(0) - 2 - q)).astype(int); x1 = min(W, int(P[:, 0].max() + q)); y1 = int(P[:, 1].max() + q)
+    big = cv2.resize(a.astype(np.float32), (W * U, H * U), interpolation=cv2.INTER_AREA if al.shape[0] > H * U else cv2.INTER_CUBIC); bl = np.clip(cv2.resize(al.astype(np.float32), (W * U, H * U), interpolation=cv2.INTER_AREA), 0, 1); t = max(0, y1 - H); big = cv2.copyMakeBorder(big, 0, t * U, 0, 0, cv2.BORDER_REPLICATE); bl = cv2.copyMakeBorder(bl, 0, t * U, 0, 0, cv2.BORDER_CONSTANT, value=0)
+    A, B = big[y0 * U:y1 * U, x0 * U:x1 * U], bl[y0 * U:y1 * U, x0 * U:x1 * U]; out = []
+    for jaw, shut in L:
+        a2, b2 = A.copy(), B.copy(); R = np.zeros(o0.shape, bool)
+        if shut and E:
+            a2, b2 = V.lids(a2, b2, U, [(x - x0, y - y0, rx, ry, r) for x, y, rx, ry, r in E])
+            for x, y, rx, ry, r in E: R |= ((xx - x) / (rx * 1.4 + 3)) ** 2 + ((yy - y) / (ry * 1.5 + 3)) ** 2 < 1
+        if jaw and M0 is not None: a2, b2 = V.mouth(a2, b2, U, M0 - (x0, y0), d, (0, 13, 26, 40)[jaw] * f.get('gape', 1), f.get('kind', 'fang')); R |= (xx > M0[:, 0].min() - 4) & (xx < M0[:, 0].max() + 6 + LL * .3) & (yy > M0[:, 1].min() - 3) & (yy < M0[:, 1].max() + d * 2.4 + LL * .7)
+        z = dot.dots(a2, b2, pal, y1 - y0, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o = o0.copy(); G = np.full((H + 4 + t, W + 4), -1, z.dtype); G[y0:y0 + z.shape[0], x0:x0 + z.shape[1]] = z; G = G[:H + 4]; I = np.zeros_like(R); I[y0 + 4:min(H + 4, y1), x0 + 4:x1 + (4 if x1 == W else 0)] = True; o = np.where(R & I, G, o0); out.append(dot.paint(o, pal))
+    return out
+def face(n, jaw=0, shut=False): return faces(n, [(jaw, shut)])[0]
 def draw(n, eyes=True):
-    a, al, k, pal, e, thin = base(n); o = dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6)
+    a, al, k, pal, e, thin = base(n); o = soft(n, dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6), pal)
     for x, y, rows in EYE2.get(n, []) if eyes else []: dot.eye(o, pal, x, y, rows, COL)
     return dot.paint(o, pal)
 MAG, EYE2, PAL, FACES = set(), {}, {}, {}
+SPECK = ('auto_bighorn_crow', 'auto_bear_crow', 'auto_bison_crow', 'auto_crow_dog', 'auto_crow_rabbit', 'auto_crow_frog', 'auto_ant_crow', 'auto_crow_rooster', 'auto_crow_grasshopper', 'crow')
 from fine_eyes import *      # 손으로 찍은 눈·코
+sys.path.insert(0, os.path.join(HERE, '..', 'alive')); import specs
+for _n in specs.FINE:
+    if specs.face(_n): FACES[_n] = specs.face(_n)
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in sys.argv[1:]: im = draw(n); im.save(os.path.join(OUT, n + '.png')); print(n, im.size, flush=True)

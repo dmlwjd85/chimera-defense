@@ -1,16 +1,43 @@
-"""종 → 어떤 동작 묶음을 쓰는지"""
-import os, sys, importlib
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sculpt'))
+"""종 → 어떤 동작 묶음을 쓰는지, 장마다의 자세(날갯짓·불꽃 박자 포함)"""
+import os, sys, importlib; import numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'sculpt'), os.path.join(ROOT, 'tools', 'carddot')]
 from moves import framer
-import extra
-CAT = {'tiger', 'tiger_spirit', 'auto_fox_tiger'}
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); sys.path.insert(0, os.path.join(ROOT, 'tools', 'carddot'))
+import extra, biped, hop, specs
+import tiger_moves, moves
+TAU = 2 * np.pi
+SWIPE = set('tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
+BUTT = set('bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
+def faces(n):
+    """표정 그림을 만들어 둠(art-src/card_art/fine/face). 원화나 눈·입 자리가 바뀌면 지우고 다시"""
+    import fine
+    d = os.path.join(fine.OUT, 'face'); os.makedirs(d, exist_ok=True); f = fine.FACES.get(n)
+    if not f: return {}
+    L = [(j, 0) for j in (1, 2, 3) if f.get('mouth') is not None] + [(j, 1) for j in ((0, 1, 2) if f.get('mouth') is not None else (0,)) if f.get('eyes')]
+    o = {('z' if z else '') + str(j): os.path.join(d, f'{n}_{"z" if z else ""}{j}.png') for j, z in L}; miss = [q for q, k in zip(L, o) if not os.path.exists(o[k])]
+    if miss:
+        for (j, z), im in zip(miss, fine.faces(n, miss)): im.save(o[('z' if z else '') + str(j)])
+    return o
 def rig(n):
     """촘촘한 도트(art-src/card_art/fine) + 관절"""
-    import rig as R, specs, make
-    k = 1 if n in specs.FINE else 2; E = specs.EYES.get(n) or [((x - 2) * 2 + 2, (y - 2) * 2 + 2, [''.join(c * 2 for c in r) for r in rows for _ in (0, 1)]) for x, y, rows in make.EYES.get(n, ())]
-    return R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n], E, k)
+    import rig as R
+    r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n], faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
 def lib(n):
-    m = importlib.import_module('tiger_moves' if n in CAT else 'moves'); C = {**m.CLIPS, 'down': extra.FALL}
-    if '_spirit' in n or n.startswith('auto_'): C.update(extra.CLIPS)
-    return m.LOOP, C, framer(m.LOOP, C)
+    """동작 이름 → (자세 함수, 장마다 초, 닿는 때, 멈칫), 한 바퀴 도는 동작"""
+    J = specs.SPEC[n]; two = J.startswith('biped'); m = biped if two else tiger_moves if n in SWIPE else moves; L = dict(m.LOOP); C = {**m.CLIPS, 'down': extra.FALL}
+    if '| hop' in J: L.update(hop.LOOP)
+    if n.endswith('_spirit') or n.startswith('auto_') or n in ('bear_tiger', 'phoenix', 'jackalope', 'cheese_thief', 'thunderbird', 'wolf_in_sheep', 'bullfrog'): C.update({k: ((biped.witharm(k, v[0]),) + tuple(v[1:]) if two else v) for k, v in extra.CLIPS.items()})
+    return L, C
+def frames(n, name):
+    """[(자세, 초)…], 닿는 장, 멈칫 초"""
+    L, C = lib(n); J = specs.SPEC[n]; fr, h = framer(L, C)(name); air, wings, butt = '| air' in J, '| wn ' in J, n in BUTT; loop = name in L; t = 0; o = []; f = (L[name][0] if loop else C[name][0]); D = sum(d for _, d in fr)
+    for i, (q, d) in enumerate(fr):
+        q = dict(q); tt = i / len(fr) if loop else t + d * .35; q['ph'] = TAU * tt if loop else TAU * 1.5 * tt; q['blaze'] = 1.2 if name in ('ult', 'quake', 'flip') else 0
+        if wings:
+            e = .02; y = lambda s: f(s).get('y', 0); vy = (y(tt + e) - y(tt - e)) / (2 * e * (D if loop else 1)); down = name == 'down'; amp = (0 if down and t > .2 else 26 if air else 5) * (1.25 if name in ('run', 'walk') else 1); ph = q['ph'] * (2 if name == 'idle' and air and 0 else 1)
+            q['wing'] = float(np.clip(amp * np.sin(ph) - .085 * np.clip(vy, -500, 500), -52, 46)) + (18 if down and t > .2 else 0); q['wing2'] = float(np.clip(amp * np.sin(ph - .9) - .06 * np.clip(vy, -500, 500), -50, 46)) + (24 if down and t > .2 else 0)
+            if air and not (down and t > .2): q['y'] = q.get('y', 0) * (.75 if not loop else 1) + (5 if loop else 3) * np.sin(ph - 1.5 + np.pi) + (6 if not down else 0)
+        if butt and name in ('a1', 'a2', 'flip', 'rush', 'quake'): z = float(np.clip(q.get('zoom', 0) / .1, 0, 1)); hd = list(q.get('head', [0, 0, 0])) + [0, 0]; q['head'] = [hd[0] - 26 * z, hd[1], hd[2]]; q['jaw'] = q.get('jaw', 0) * .3
+        if 'sway' not in q: q['sway'] = 2.5 * np.sin(q['ph'] - .8)
+        o.append((q, d)); t += d
+    return o, h, (0 if loop else C[name][3])
+ALLCLIPS = ('idle', 'walk', 'run', 'a1', 'a2', 'el', 'hit', 'stagger', 'down', 'flip', 'rush', 'quake', 'ult')

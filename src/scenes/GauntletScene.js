@@ -536,7 +536,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 하드·하드코어: 이 판 보스의 난이도 옷을 받아 둠(보스는 마지막 교전에 나오므로 그 전에 다 받음) */
-  dressBoss() { const s = this.state; queueBossSkin(this, this.D.stageById[this.stageId]?.boss, s?.tier ? 2 : s?.hard ? 1 : 0); }
+  dressBoss() { const s = this.state, look = s?.tier ? 2 : s?.hard ? 1 : 0; for (const id of [this.D.stageById[this.stageId]?.boss, s?.plan?.some((q) => q.ids?.includes('miniboss')) ? 'miniboss' : null]) queueBossSkin(this, id, look); }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {

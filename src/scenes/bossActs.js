@@ -2,6 +2,29 @@
 const mid = (T) => ({ x: T.reduce((a, t) => a + t.x, 0) / Math.max(1, T.length), y: T.reduce((a, t) => a + t.y, 0) / Math.max(1, T.length) });
 
 export const ACTS = {
+  // ---------- 연전 중간의 덤불멧돼지: 우람멧돼지와 같은 몸짓, 잎과 가시덩굴로 싸움
+  miniboss: {
+    wind: {
+      gore: (k, r) => k.dust(k.b.x - k.dir * 40, k.ground, 0.6, 210 / r, -1),
+      sweep: (k, r) => k.fx('puff', k.b.x - k.dir * 40, k.ground + 10, { s: 0.7, oy: 1, delay: 180 / r, dir: -k.dir }),
+      stomp: (k, r) => k.dust(k.b.x, k.ground, 0.6, 240 / r),
+      charge: (k, r) => { for (const [t, s] of [[170, 0.55], [340, 0.7], [500, 0.9]]) k.dust(k.b.x - k.dir * 6, k.ground, s, t / r, -k.dir); },
+    },
+    hit: {
+      gore: (k, q, t) => { k.fx('gore', k.b.x + k.dir * 78, k.b.y - 30, { s: 0.95 }); k.fx('hit', q.x, q.y - 8, { s: 0.7, delay: 30 }); k.toss(t, 18, 72, 0.46); k.shake(160, 0.008); },
+      rip: (k, q) => { k.fx('rip', q.x, q.y - 14, { s: 0.9, up: -1, angle: 12 }); k.shake(100, 0.006); },
+      stomp: (k, q, t, ex) => { const x = k.b.x + k.dir * 56; k.fx('quake', x, k.ground + 4, { s: 0.98, oy: 0.685, depth: 98.5 }); k.fx('puff', x - 50, k.ground + 10, { s: 0.9, oy: 1, dir: -1 }); k.fx('puff', x + 50, k.ground + 10, { s: 0.9, oy: 1, dir: 1 }); for (const p of [t, ...ex].filter(Boolean)) { k.fx('hit', p.c.x, p.c.y - 4, { s: 0.6, delay: 40 }); k.toss(p, 14, 46, 0.42); } k.shake(260, 0.013); },
+      sweep: (k, q, t, ex) => { k.fx('sweep', k.b.x + k.dir * 80, k.b.y - 2, { s: 0.92 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('puff', p.c.x, p.c.y + 42, { s: 0.65, oy: 1, delay: 40 + i * 50 }); k.toss(p, 46, 22, 0.38); }); k.shake(200, 0.010); },
+    },
+    hit2: { rip: (k, q, t) => { k.fx('rip', q.x, q.y - 20, { s: 1.0, dir: -k.dir, angle: 16 }); k.fx('hit', q.x, q.y - 10, { s: 0.7 }); k.toss(t, 38, 26, 0.34); k.shake(150, 0.009); k.sfx('slam'); } },
+    cast: {
+      lane: (k, T) => { k.fx('sweep', k.b.x + k.dir * 80, k.b.y - 6, { s: 1.0 }); T.forEach((t, i) => { k.fx('gore', t.x, t.y - 20, { s: 0.75, delay: i * 70 + 1 }); k.fx('puff', t.x, t.y + 44, { s: 0.9, oy: 1, delay: i * 70, dir: -k.dir }); k.later(i * 70 + 1, () => k.toss(t.v, 30, 60, 0.5)); }); k.shake(420, 0.014); k.sfx('slam'); },
+      vine: (k, T) => { k.fx('quake', k.b.x + k.dir * 50, k.ground + 4, { s: 0.95, oy: 0.685, depth: 98.5 }); T.forEach((t, i) => { const d = 90 + i * 80; for (let j = 1; j < 3; j++) k.fx('puff', k.b.x + (t.x - k.b.x) * j / 3, k.ground + (t.y + 44 - k.ground) * j / 3, { s: 0.55, oy: 1, delay: j * 45 + i * 40, depth: 99 }); k.fx('bramble', t.x, t.y + 58, { s: 0.82, oy: 134 / 150, delay: d, depth: t.d + 0.5, dir: i % 2 ? 1 : -1 }); k.fx('hit', t.x, t.y - 8, { s: 0.8, delay: d + 240 }); }); k.shake(480, 0.012); k.sfx('slam'); },
+      briar: (k, T) => { k.fx('puff', k.b.x, k.ground + 10, { s: 1.2, oy: 1 }); T.forEach((t, i) => { const d = i * 90; k.fx('quake', t.x, t.y + 46, { s: 0.6, oy: 0.685, delay: d + 1, depth: 98.5 }); k.fx('bramble', t.x, t.y + 60, { s: 1.0, oy: 134 / 150, delay: d + 40, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 8, { s: 0.9, delay: d + 280 }); k.fx('puff', t.x, t.y + 46, { s: 0.8, oy: 1, delay: d + 300 }); }); k.shake(560, 0.012); k.sfx('slam'); },
+    },
+    raid: { raidPhase: (k) => { k.fx('quake', k.b.x, k.ground + 4, { s: 1.1, oy: 0.685, depth: 98.5 }); k.shake(400, 0.010); } },
+  },
+
   // ---------- 2스테이지 박쥐왕: 할퀴고 물고 깔아뭉개는 단일, 바람과 배치기 범위, 소리·월식·박쥐 떼
   boss_bat: {
     wind: {

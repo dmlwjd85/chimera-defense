@@ -2690,7 +2690,7 @@ function slimeLastPiece(state, data, u, kids) {
 function slimeSwallow(state, data, u, t) {
   const sw = swallowProfile(data,u);
   if (!sw || state.time < (u.swallowAt ?? -99)) return false;
-  const e = [t, ...state.enemies.filter((x) => x !== t && colOf(x.seat) === 0)].find((x) => aliveE(x) && !isAway(x) && canSwallow(sw, x));
+  const e = [t, ...state.enemies.filter((x) => x !== t && colOf(x.seat) === 0)].find((x) => aliveE(x) && !isAway(x) && contact(state,u,x,119) && clearLine(state,u,x) && canSwallow(sw, x));
   if (!e) return false;
   u.swallowAt = state.time + swallowCd(state, data, u);
   hurtEnemy(state, data, e, e.hp * 20 + 1, u, false, { kind: 'hit', cause: 'swallow', big: true });

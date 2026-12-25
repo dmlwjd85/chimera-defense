@@ -6,8 +6,10 @@ import { resourceText } from './resourceUi.js';
 import Phaser from 'phaser';
 import { button, tab, style, speciesImage } from './ui.js';
 import { unitRig, queueMotionSheets, dropMotionSheets } from './rigs.js';
-import GauntletScene from './GauntletScene.js';
 import { buildData } from '../logic/data.js';
+import { bfOf } from '../logic/battlefield.js';
+import { unitSizeFix } from './unitSize.js';
+import { GAUNTLET_UNIT_SCALE } from '../logic/bodySize.js';
 import { writeSave, totalStars } from '../logic/meta.js';
 import * as G from '../logic/garden.js';
 import { sfx } from './sfx.js';
@@ -19,7 +21,7 @@ const GROUND = { x0: 80, x1: 1200, y0: 450, y1: 650 };   // 동물이 걷는 풀
 const PAGE = 1280;   // 땅 한 칸 너비(2026-12-06 사용자 "화면을 확장해서 옆으로 넘길 수 있게 · 3칸 정도")
 const SKY_Y = 90;   // 꾸미기는 화면 전체(2026-12-06 "알 둥지를 나무 위에 올릴 수가 없네"): 이 높이부터 놓을 수 있음
 const persp = (y) => 0.9 + 0.14 * Math.max(0, Math.min(1, (y - GROUND.y0) / (GROUND.y1 - GROUND.y0)));   // 원근 살짝
-const BASE = 0.374;                                       // 연전과 같은 동물 배율(2026-12-25, 예전 0.34에서 10% 키움)
+const BASE = GAUNTLET_UNIT_SCALE;                         // 연전과 같은 동물 배율(2026-12-25, 예전 0.34에서 10% 키움)
 const PROP_SCALE = { pavilion: 2, peach: 2, pond: 2, lantern: 1.5, flowers: 1.5, bridge: 2, drum: 2, bell: 2, fountain: 2.4, nest: 2, feed: 2 };
 const NEW_H = { pine: 330, rock: 90, bench: 110, swing: 230, mushroom: 80, bamboo: 300, stump: 80, hay: 110, palm: 340, parasol: 230, sandcastle: 120, beachball: 56, surfboard: 170, sunbed: 90, shell: 44, float: 70, dogbed: 80, sofa: 130, ball: 44, bowl: 40, bone: 36, tower: 240, tunnel: 100, plant: 140, bookshelf: 290, armchair: 150, beanbag: 105, cushions: 90, rug: 70, lamp: 210, books: 70, desk: 140 };   // 새 소품: 화면에 보일 높이(그림 크기와 상관없이)
 // 높은 데 앉는 자리(소품 그림 안에서: 가운데 기준 가로 비율, 바닥 기준 세로 비율) — 새·원숭이
@@ -53,6 +55,7 @@ export default class GardenScene extends Phaser.Scene {
     this.shop = null;
     this.events.once('shutdown', () => dropMotionSheets(this));
     this.D = buildData(this.registry.get('raw'));
+    this.BF = bfOf(this.D.battlefield);
     this.save = this.registry.get('save');
     this.g = G.gardenOf(this.save);
     this.pets = []; this.propObjs = []; this.ui = []; this.decor = false;
@@ -202,7 +205,7 @@ export default class GardenScene extends Phaser.Scene {
     const c = this.add.container(at?.x ?? rnd(GROUND.x0 + 60, GROUND.x1 - 60), at?.y ?? rnd(GROUND.y0 + 20, GROUND.y1 - 20));
     const shadow = this.add.ellipse(0, 34, 66, 14, 0x000000, 0.28);
     const sub = this.add.container(0, 30);
-    let fix = 1; try { fix = GauntletScene.prototype.sizeFix.call(this, unit); } catch { /* 크기 맞춤 없이 */ }
+    let fix = 1; try { fix = unitSizeFix(this, unit, BASE); } catch { /* 크기 맞춤 없이 */ }
     const rig = unitRig(this, unit, sub, BASE * fix);
     if (!rig) { c.destroy(); return null; }
     rig.inst.play('idle', { loop: true });

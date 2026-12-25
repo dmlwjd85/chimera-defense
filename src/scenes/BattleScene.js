@@ -24,6 +24,8 @@ import { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, 
 import { drawSidebars, Roster, Altar } from './sidebars.js';
 import { gatePos, gateDepth } from '../logic/muster.js';
 import { pickGait, gaitPlan, noteTravel, lockClip, clearGait, bodyPxOf } from '../logic/gait.js';
+import { unitSizeFix } from './unitSize.js';
+import { BATTLE_UNIT_SCALE } from '../logic/bodySize.js';
 export { PATH_Y, X0, TILE, PATH_H, BENCH_Y, BENCH_X0, BENCH_GAP, SLOT, tileToX, xToTile, benchSlotX };
 export const ZONE_COLORS = { village: 0x9c8a6b, field: 0x7fb069, forest: 0x3d6b45, plains: 0xc2b280, mountain: 0x8d8d8d, wetland: 0x4f7c6b };
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
@@ -1052,7 +1054,7 @@ export default class BattleScene extends Phaser.Scene {
   makeUnitView(unit) {
     const c = this.add.container(0, 0);
     const sub = this.add.container(0, 30);
-    const rig = unitRig(this, unit, sub, 0.242);
+    const rig = unitRig(this, unit, sub, BATTLE_UNIT_SCALE * unitSizeFix(this, unit, BATTLE_UNIT_SCALE));
     if (rig && !rig.dot && dotOn()) dotify(this, sub);   // 진짜 도트 그림에는 화면 픽셀화 효과를 겹치지 않음
     const tok = rig ? sub : unitToken(this, unit, this.data2);
     const top = rig?.dot ? Math.min(-70, 30 + Math.round(rig.view.topY()) - 8) : rig ? -70 : -38;   // 도트는 그림 키에 맞춰 체력 막대를 머리 위로
@@ -1083,7 +1085,7 @@ export default class BattleScene extends Phaser.Scene {
   /** 진화 변신: 앞 단계 모습(유령)과 흰 빛 덮개를 겹쳐 둠. 모았다가(앞 모습이 하얗게) → 한 번에 터지고(새 모습 흰 실루엣) → 색이 서서히 드러남. */
   startMorph(unit, sub, rig) {
     const prev = { spirit: 'adult', adult: 'teen', teen: 'young' }[unit.stage];
-    const ghost = prev ? unitRig(this, { ...unit, stage: prev }, sub, 0.242) : null;
+    const ghost = prev ? unitRig(this, { ...unit, stage: prev }, sub, BATTLE_UNIT_SCALE * unitSizeFix(this, { ...unit, stage: prev }, BATTLE_UNIT_SCALE)) : null;
     if (ghost && !ghost.dot) { ghost.view.destroy(); return null; }
     rig.inst.play('idle', { loop: true });
     const white = (src) => this.add.image(0, 0, src.texture.key, src.frame.name).setTintFill(0xffffff).setAlpha(0);

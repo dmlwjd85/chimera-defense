@@ -7,12 +7,15 @@ import Phaser from 'phaser';
 import { button, title, style, panel, cardImage, speciesImage, unitToken } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
-import { myDuelDeck, myDuelBench, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
+import { myDuelDeck, myDuelBench, encodeDeck, decodeDeck, PLANS, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
 import { companionInst } from '../logic/gauntlet.js';
 import { rosterPool } from '../logic/meta.js';
 import { BENCH_MAX } from '../logic/duelRules.js';
+import { PLAN } from '../logic/pro/advice.js';
 import { sfx } from './sfx.js';
 import { queueMotionSheets } from './rigs.js';
+
+const PLAN_LABEL = Object.fromEntries(PLANS.map((p) => [p, `${PLAN[p].icon} ${PLAN[p].name}`]));   // 하늘섬 한타 작전 이름
 
 export default class DuelScene extends Phaser.Scene {
   constructor() { super('Duel'); }

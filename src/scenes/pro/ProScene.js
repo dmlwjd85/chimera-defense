@@ -31,7 +31,8 @@ import { showResult } from './proResult.js';
 const SPEEDS = [1, 1.5, 2], clamp = Phaser.Math.Clamp, now = () => performance.now();
 export default class ProScene extends Phaser.Scene {
   constructor() { super('Pro'); }
-  init(d) { this.duel = d?.duel ?? null; this.S = null; this.V = []; this.draft = null; this.uiOn = false; this.uiCam = null; this.leaving = false; this.done = false; this.dead = []; this.speed = this.registry.get('proSpeed') ?? 1; this.live = d?.duel?.live ? { ...d.duel.live } : null; }
+  init(d) { this.duel = d?.duel ?? null; this.S = null; this.V = []; this.draft = null; this.uiOn = false; this.uiCam = null; this.leaving = false; this.done = false; for (const k of ['over', 'overSlow', 'recorded', 'win', 'eye', 'spotV', 'answ', 'lk', 'lkDone', 'orbV', 'orbR', 'orbM', 'room', 'sent', 'laneTw', 'dustEv', 'hud', 'slowT', 'fl']) this[k] = null;   // 장면은 다시 쓰이므로 지난 판 것을 모두 비움
+    this.dead = []; this.speed = this.registry.get('proSpeed') ?? 1; this.live = d?.duel?.live ? { ...d.duel.live } : null; }
   preload() {
     const half = globalThis.__artHalf ? 'm/' : ''; for (const k of ['sky', 'land', 'bits']) if (!this.textures.exists('pro-' + k)) this.load.image('pro-' + k, `assets/pro/${half}${k}.webp`); this.bitK = globalThis.__artHalf ? 1 : 2; queueShots(this); try { queueMotionSheets(this, ['en_wisp'], false); } catch (e) { console.warn('wisp', e); } queueFx(this, ['rabbit']);
   }

@@ -365,3 +365,53 @@ def sprites(ims, pad=2):
     fr = []; w = max(im.width for im in ims) // ZF + pad; h = max(im.height for im in ims) // ZF + pad
     for im in ims: f = Cv(w, h); x, y = (w * ZF - im.width) // 2, (h * ZF - im.height) // 2; f.a[y:y + im.height, x:x + im.width] = np.asarray(im); fr.append(f)
     return fr
+def portal(R, w=130, h=150, n=12, seed=4, rock=('#1a1220', '#3a2c48', '#6a5480')):
+    """허공에 열리는 작은 차원문: 갈라진 틈이 벌어져 소용돌이치다 닫힘"""
+    op = [.12, .45, .85, 1.08, 1, 1, 1, 1, 1, .8, .4, .1]; g = np.random.default_rng(seed); SH = [(a, g.uniform(.9, 1.25), g.uniform(6, 13)) for a in np.linspace(0, 2 * np.pi, 13, endpoint=False) + g.uniform(-.15, .15, 13)]; fr = []
+    for i in range(n):
+        f = Cv(w, h); o = op[i]; cx, cy = w / 2, h / 2; rx, ry = w * .33 * o, h * .40 * min(1, .5 + .5 * o); X, Y = (f.x - cx) / (rx + .01), (f.y - cy) / ry; r = np.hypot(X, Y); an = np.arctan2(Y, X)
+        for a, k, s in SH: x, y = cx + np.cos(a) * (rx + 3) * 1.02, cy + np.sin(a) * (ry + 3) * 1.02; s = s * min(1, .3 + o); m = f.poly([(x - s * .5 * np.sin(a), y + s * .5 * np.cos(a)), (x + np.cos(a) * s * k, y + np.sin(a) * s * k), (x + s * .5 * np.sin(a), y - s * .5 * np.cos(a))]); f.put(m, rock[1]); f.put(m & (f.y < y), rock[2])
+        e = r + .05 * np.sin(an * 9 + i * 1.5); f.put(e < 1.12, R[1]); f.put(e < 1.03, R[2]); f.put(e < .94, R[1]); sw = np.sin(an * 3 + r * 9 - i * 1.25); f.put(e < .86, R[0]); f.put((e < .86) & (sw > .15), R[1]); f.put((e < .82) & (sw > .72), R[2]); f.put(e < .22, '#0c0414'); f.put((np.abs(e - 1.06) < .035), R[3]); fr.append(f.ink('#0c0414'))
+    return fr
+def links(f, P, R, s=5.2, off=0.):
+    """줄 P를 따라 놓인 쇠사슬 고리(번갈아 정면·옆면)"""
+    P = np.array(P, float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; q = np.arange(off % (2 * s), d[-1], s * 1.55)
+    for k, u in enumerate(q):
+        x, y = np.interp(u, d, P[:, 0]), np.interp(u, d, P[:, 1]); x2, y2 = np.interp(u + 1, d, P[:, 0]), np.interp(u + 1, d, P[:, 1]); a = np.arctan2(y2 - y, x2 - x); X, Y = (f.x - x) * np.cos(a) + (f.y - y) * np.sin(a), -(f.x - x) * np.sin(a) + (f.y - y) * np.cos(a)
+        if k % 2: m = (np.abs(X) < s * .95) & (np.abs(Y) < s * .26); f.put(m, R[1]); f.put(m & (Y < 0), R[2])
+        else: e = np.hypot(X / (s * 1.05), Y / (s * .66)); m = (e < 1) & (e > .46); f.put(m, R[1]); f.put(m & (Y < -s * .1), R[2]); f.put(m & (Y > s * .38), R[0])
+def chainsweep(R, C, w=270, h=250, n=9):
+    """앞을 크게 휩쓰는 쇠사슬과 가시 철퇴. R = 쇠 색 3, C = 지나간 자리의 빛"""
+    fr = []; A = [-58, -38, -10, 20, 42, 54, 60, 64, 67]
+    for i in range(n):
+        f = Cv(w, h); a = np.radians(A[i]); L = w * .84 * [.7, .92, 1, 1, .96, .86, .7, .5, .32][i]; cx, cy = 10, h * .48; P = [(cx + L * t * np.cos(a - .55 * (1 - t) * (1 if i < 5 else .3)), cy + L * t * np.sin(a - .55 * (1 - t) * (1 if i < 5 else .3)) * .62) for t in np.linspace(0, 1, 26)]; X, Y = f.x - cx, (f.y - cy) / .62; r, an = np.hypot(X, Y), np.degrees(np.arctan2(Y, X)); a0 = A[max(0, i - 3)]; u = cl((an - a0) / (A[i] - a0 + .01)); on = (an > a0) & (an < A[i]) & (r < L * 1.02)
+        for lo, c in ((.70, C[0]), (.80, C[1]), (.90, C[2])):
+            if i < 7: f.put(on & (r > L * (1 - (1 - lo) * u ** 1.3)), c)
+        links(f, P, R); x, y = P[-1]; s = 13; [f.put(f.poly([(x + np.cos(b - .32) * s * .7, y + np.sin(b - .32) * s * .7), (x + np.cos(b) * s * 1.6, y + np.sin(b) * s * 1.6), (x + np.cos(b + .32) * s * .7, y + np.sin(b + .32) * s * .7)]), R[2] if np.sin(b) < 0 else R[1]) for b in np.arange(8) * np.pi / 4 + i * .5]; f.put(np.hypot(f.x - x, f.y - y) < s, R[0]); f.put(np.hypot(f.x - x + 2, f.y - y + 2.5) < s * .75, R[1]); f.put(np.hypot(f.x - x + 4, f.y - y + 5) < s * .34, R[2]); fr.append(f.ink())
+    return fr
+def chainshot(R, w=210, h=60, n=10):
+    """곧게 쏘아져 팽팽해졌다가 거두어지는 쇠사슬(왼쪽 끝에서 오른쪽으로, 끝에 갈고리)"""
+    fr = []; E = [.3, .72, 1, 1, 1, 1, 1, .8, .45, .15]
+    for i in range(n):
+        f = Cv(w, h); L = (w - 24) * E[i]; am = [7, 6, 3, 1.5, -1.5, 1, 0, 5, 8, 6][i]; P = [(6 + L * t, h / 2 + am * np.sin(t * 7 + i * 1.9) * np.sin(np.pi * t)) for t in np.linspace(0, 1, 40)]; links(f, P, R, 5.0, i * 4); x, y = P[-1]
+        for sg in (-1, 1): q = [(x, y), (x + 14, y + sg * 10), (x + 18, y + sg * 5), (x + 9, y + sg * 2)]; f.put(f.poly(q), R[1]); f.put(f.poly([(x, y), (x + 14, y + sg * 10), (x + 9, y + sg * 4)]), R[2])
+        f.put(np.hypot(f.x - x - 1, f.y - y) < 4.6, R[2]); fr.append(f.ink())
+    return fr
+def column(S, G, w=110, h=210, n=14, seed=7):
+    """허공에 뜬 부러진 돌기둥(앞 4장 = 떠서 흔들림), 떨어져 산산이 부서짐(뒤 10장). S = 돌 색 5, G = 글자 빛 3"""
+    g = np.random.default_rng(seed); N = noise(h, w, 5); N2 = noise(h, w, 13); fr = []; FR = [(g.uniform(-1, 1), g.uniform(.15, 1), g.uniform(5, 15), g.uniform(0, 6.3), g.uniform(.4, 1.3)) for _ in range(30)]
+    for i in range(n):
+        f = Cv(w, h); gy = h - 14
+        if i < 6:
+            sink = 0 if i < 5 else 16; tl = [-.05, 0, .05, 0, .02, .07][i]; cy = h * .47 + sink; X0 = f.x - w / 2; Y0 = f.y - cy; X, Y = X0 * np.cos(tl) + Y0 * np.sin(tl), -X0 * np.sin(tl) + Y0 * np.cos(tl); R_ = 25; top, bot = -h * .40 + 6 * np.sin(X * .33 + 1) + 5 * (N - .5) * 2, h * .40 + 7 * np.sin(X * .27) + 8 * (N - .5) * 2; m = (np.abs(X) < R_) & (Y > top) & (Y < bot); v = .50 - .42 * X / R_ + .22 * np.cos(X * np.pi / 4.6) + (N - .5) * .35 + (N2 - .5) * .3
+            for lo, c in zip((-9, .22, .42, .62, .86), S): f.put(m & (v > lo), c)
+            for y0 in (-h * .36, h * .33): b = (np.abs(X) < R_ + 7) & (np.abs(Y - y0) < 8) & (Y > top - 3) & (Y < bot + 3); f.put(b, S[2]); f.put(b & (Y < y0 - 2), S[3]); f.put(b & (X < -R_ * .4) & (Y < y0 - 2), S[4]); f.put(b & (Y > y0 + 4), S[1])
+            for a, b_, c_ in (((8, -40), (14, -10), 2), ((14, -10), (4, 18), 1.6), ((-12, 24), (-4, 52), 1.6)): q = np.radians(np.degrees(tl)); f.put(f.line((w / 2 + a[0], cy + a[1]), (w / 2 + b_[0], cy + b_[1]), c_, 1)[0] & m, S[0])
+            for y0, k in ((-26, 0), (2, 1), (30, 2)): z = ((np.abs(X) < 1.5) & (np.abs(Y - y0) < 9)) | ((np.abs(np.abs(X) - (Y - y0 + 7) * .8) < 1.6) & (Y > y0 - 8) & (Y < y0 + 1)) if k != 1 else ((np.abs(np.abs(X) + np.abs(Y - y0) - 8) < 1.7)); f.put(z & m, G[1 if (i + k) % 3 else 2])
+        t = (i - 4) / 9.
+        if i >= 5:
+            e = 1 - (1 - t) ** 2.2
+            for bx, sp, s, ph, up_ in FR: x = w / 2 + bx * (16 + 38 * e); y = gy - 4 - up_ * 74 * t * (1.25 - t) * 1.6 - (1 - t) * 26 * sp; s2 = s * (1.1 - .75 * t); a = ph + t * 5 * bx; P = [(x + np.cos(a + k * 2 * np.pi / 5) * s2 * (1 if k % 2 else .75), y + np.sin(a + k * 2 * np.pi / 5) * s2 * .85) for k in range(5)]; m = f.poly(P); f.put(m, S[1]); f.put(m & (f.y < y) & (f.x < x + 2), S[3]); f.put(m & (f.y < y) & (f.x >= x + 2), S[2])
+            for k in range(12): b = np.pi * (k + .5) / 12; x, y = w / 2 + np.cos(b) * (18 + 34 * e), gy - 3 + 5 * np.sin(b); r = (6 + 9 * np.sin(k * 2.1) ** 2) * (1 - t) ** .5 * min(1, t * 5); m = (np.hypot(f.x - x, (f.y - y + r * .4) * 1.15) < r) & (N > t * .85 - .15); f.put(m, '#7d6c8a'); f.put(m & (f.y < y - r * .45), '#b3a3bd')
+        f.cut(f.y > gy + 9); fr.append(f.ink())
+    return fr

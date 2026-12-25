@@ -114,4 +114,24 @@ export const TERRAIN = {
   grasp: hands('stage-8', 0x0c2616, 'splash'),
   // 9 황량한 묘지: 무덤 흙을 뚫고 해골 손들이 솟아 붙잡음
   graves: hands('stage-9', 0x0a0c22, 'dust'),
+  // 10 마계의 문턱: 허공에 뜬 부러진 기둥들이 친구들 머리 위로 몰려와 하나씩 떨어져 부서짐
+  pillars: {
+    home: 'stage-10',
+    warn(k, st) { Object.assign(st, span(k)); st.t = k.party().map((v, i) => { const x = v.c.x, o = k.sprite('col', x + (i % 2 ? 300 : -300), 40, { s: 0.62, depth: 1282 + i, alpha: 0, dir: i % 2 ? 1 : -1 }), m = k.sprite('ring', x, v.c.y + 42, { s: 0.42, oy: 0.685, depth: 98.4, alpha: 0.7 }); m?.show(2); return { o, m, v, i }; }); st.shade = k.shade(0x1a0a34, 0.5, 1000); },
+    step(k, st, left, now, warn) {
+      const u = clamp(1 - (left - 0.25) / Math.max(0.1, warn - 0.25)), e = 1 - (1 - u) ** 3, sh = left < 0.45 ? 3 : 0;
+      for (const q of st.t) { if (!q.v.c?.scene) continue; const s = q.i % 2 ? 1 : -1; q.o?.show(Math.floor(now / 130 + q.i) % 5); q.o?.setAlpha?.(clamp(u * 3)); q.o?.setPosition?.(q.v.c.x + s * 300 * (1 - e) + sh * Math.sin(now / 16 + q.i), 40 + (q.v.c.y - 218) * e * 0.55 + 7 * Math.sin(now / 240 + q.i * 1.7)); q.m?.setPosition?.(q.v.c.x, q.v.c.y + 42); q.m?.setAlpha?.(0.35 + 0.35 * Math.sin(now / 90)); }
+    },
+    cast(k, T, st) {
+      for (const q of st.t ?? []) {
+        const c = q.v.c, d = 1 + q.i * 95; q.m?.destroy?.(); if (!q.o?.scene) continue; if (!c?.scene) { fade(k, q.o, 300); continue; }
+        const y1 = c.y + 52 - 91 * 1.24; k.scene.tweens.add({ targets: q.o, x: c.x, y: y1, duration: 170, delay: d, ease: 'Quad.in', onComplete: () => {
+          let i = 5; q.o.show?.(i); q.o.setDepth?.(c.scene ? c.depth + 0.6 : 1290); const ev = k.scene.time.addEvent({ delay: 62, loop: true, callback: () => { if (!q.o?.scene || ++i > 13) { ev.remove(); q.o?.destroy?.(); } else q.o.show(i); } });
+          k.fx('ring', c.x, c.y + 46, { s: 0.6, oy: 0.685, depth: 98.5 }); k.fx('hit', c.x, c.y - 4, { s: 0.95 }); k.fx('dust', c.x - 30, c.y + 58, { s: 0.9, oy: 1, delay: 60, depth: 1291 }); k.toss(q.v, 10, 54, 0.54); k.shake(200, 0.016); k.sfx('slam');
+        } });
+      }
+      st.shade?.stop(900, 500);
+    },
+    cancel(k, st) { for (const q of st.t ?? []) { fade(k, q.o, 300, 0, { y: '-=60' }); fade(k, q.m, 200); } st.shade?.stop(300); },
+  },
 };

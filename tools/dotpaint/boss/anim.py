@@ -54,18 +54,33 @@ class Set:
         f, du, hit, _ = s.clips[n]; du = np.array(du) * U; t0 = np.r_[0, np.cumsum(du)[:-1]]; at = t0 + du * .4; h = None
         if hit: h = [int(np.abs(t0 - x).argmin()) for x in hit]; at = at.copy(); at[h] = hit
         return [(f(float(t)), float(d)) for t, d in zip(at, du)], h
+    def one(s, P, prev, hold):
+        """자세 하나를 찍음: 발이 땅 밑으로 나가면 올리고, sink면 땅 아래를 자름"""
+        B = s.b; sole = B.sole
+        for _ in range(6):
+            a = B.draw(P, prev, hold); low = np.nonzero((a >= 0).any(1))[0].max() - sole
+            if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; lb, nl = label(a >= 0, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 99; a[cn[lb] < 14] = -1; break      # 땅속으로 가라앉음: 땅 아래는 자름
+            if low <= 0: break
+            up = round(low * .8) / Z or .5 / Z; P = {**P, 'y': P.get('y', 0) + up}
+            if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - up]
+        return a, B.last
     def clip(s, n):
-        B = s.b; fr, h = s.frames(n); loop = n in s.loops; Ps = B.steady([p for p, _ in fr], loop); prev = None; o = []; sole = B.sole
-        for turn in range(2 if loop else 1):
-            for P in Ps:
-                for _ in range(6):
-                    a = B.draw(P, prev, .62 if loop else .8); low = np.nonzero((a >= 0).any(1))[0].max() - sole
-                    if P.get('sink', 0) > .5: a[sole + 1:] = -1; q = a[sole] >= 0; a[sole][q] = B.lines[0]; lb, nl = label(a >= 0, np.ones((3, 3))); cn = np.bincount(lb.ravel()); cn[0] = 99; a[cn[lb] < 14] = -1; break      # 땅속으로 가라앉음: 땅 아래는 자름
-                    if low <= 0: break
-                    up = round(low * .8) / Z or .5 / Z; P = {**P, 'y': P.get('y', 0) + up}
-                    if 'lock' in P: P['lock'] = [P['lock'][0], P['lock'][1] - up]
-                prev = B.last
-                if turn or not loop: o.append(a)
+        B = s.b; fr, h = s.frames(n); loop = n in s.loops; hold = .62 if loop else .8; T = getattr(B, 'twin', None); o = []; runs = [[p for p, _ in fr]]
+        if T:      # 쌍둥이: 뒤에 선 형제가 조금 늦게 같은 동작을 함. twin = dict(dx, dy, lag 초, dark 색 번호표)
+            if loop: f, k, d = s.loops[n]; runs.append([f((i / k - T.get('lag', .08) / (k * d)) % 1) for i in range(k)])
+            else: f, du, _, _ = s.clips[n]; t0 = np.r_[0, np.cumsum(np.array(du) * U)[:-1]] + np.array(du) * U * .4; runs.append([f(max(0., float(t) - T.get('lag', .08) * min(1, float(t) / .2))) for t in t0])
+        out = []
+        for Ps in runs:
+            Ps = B.steady(Ps, loop); prev = None; q = []
+            for turn in range(2 if loop else 1):
+                for P in Ps:
+                    a, prev = s.one(P, prev, hold)
+                    if turn or not loop: q.append(a)
+            out.append(q)
+        if T:
+            dx, dy = int(round(T['dx'] * Z)), int(round(T['dy'] * Z)); lut = np.array(T['dark'] + [-1])
+            for a, b in zip(*out): c = np.full_like(b, -1); hh, ww = b.shape; ys, xs = np.nonzero(b >= 0); Y_, X_ = ys + dy, xs + dx; k = (Y_ >= 0) & (Y_ < hh) & (X_ >= 0) & (X_ < ww); c[Y_[k], X_[k]] = lut[b[ys[k], xs[k]]]; o.append(np.where(a >= 0, a, c))
+        else: o = out[0]
         bad = [i for i, a in enumerate(o) if (a[:, 0] >= 0).any() or (a[:, -1] >= 0).any() or (a[0] >= 0).any()]
         return n, o, [d for _, d in fr], h, bad
 KEYNAME = lambda n: n if n in ('idle', 'move', 'run', 'push', 'hit', 'down') else 'bm_' + n

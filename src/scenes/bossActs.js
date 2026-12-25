@@ -234,5 +234,32 @@ export const ACTS = {
       raidPhase: (k) => { k.tint(0x141c54, 0.45, 900); k.fx('soul', k.b.x, k.b.y - 90, { s: 1.3 }); k.fx('ring', k.b.x, k.ground + 6, { s: 1.5, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('ghost', k.b.x + s * 74, k.ground + 12, { s: 0.55 + Math.abs(s) * 0.14, oy: 0.9, delay: Math.abs(s) * 90, depth: 99 }); k.shake(560, 0.012); },
     },
   },
+
+  // ---------- 10스테이지 마계 문지기: 성문 밀기·모서리 찍기·방패 던지기(단일), 사슬 쓸기·쌍문 내려앉기(범위), 차원문과 쇠사슬. 뒤의 형제가 반 박자 늦게 한 번 더
+  boss_gate: {
+    wind: {
+      ram: (k, r) => { k.dust(k.b.x - k.dir * 40, k.ground, 0.9, 330 / r, -1); k.dust(k.b.x - k.dir * 90, k.ground - 8, 0.7, 390 / r, -1); },
+      fling: (k, r) => k.dust(k.b.x - k.dir * 30, k.ground, 0.6, 340 / r, -1),
+    },
+    hit: {
+      ram: (k, q, t) => { k.fx('cone', k.b.x + k.dir * 118, k.b.y - 6, { s: 0.8 }); k.fx('hit', q.x, q.y - 6, { s: 1.2 }); k.fx('spark', q.x - k.dir * 14, q.y + 8, { s: 0.7, delay: 30 }); k.fx('dust', q.x, k.ground + 10, { s: 1.0, oy: 1, delay: 40 }); k.toss(t, 92, 24, 0.5); k.shake(260, 0.016); k.sfx('slam'); k.fx('hit', q.x + k.dir * 26, q.y - 16, { s: 0.75, delay: 130 }); },
+      edge: (k, q, t) => { k.fx('edge', k.b.x + k.dir * 96, k.b.y - 34, { s: 0.95 }); k.fx('spark', q.x, q.y + 22, { s: 1.15, delay: 30 }); k.fx('quake', q.x, k.ground + 6, { s: 0.5, oy: 0.685, depth: 98.5 }); k.fx('hit', q.x, q.y - 8, { s: 0.85, delay: 130 }); k.toss(t, 18, 40, 0.46); k.shake(230, 0.015); k.sfx('slam'); },
+      fling: (k, q, t) => { const a = { x: k.b.x + k.dir * 110, y: k.b.y - 26 }; k.fly('shield', a, { x: q.x, y: q.y - 10 }, 230, { s: 0.78, hit: () => { k.fx('spark', q.x, q.y - 10, { s: 1.0 }); k.fx('hit', q.x, q.y - 10, { s: 0.9 }); k.toss(t, 40, 34, 0.46); k.shake(200, 0.013); k.sfx('slam'); k.fly('shield', { x: q.x, y: q.y - 14 }, { x: k.b.x + k.dir * 96, y: k.b.y - 10 }, 380, { s: 0.78, arc: 100, delay: 20 }); } }); },
+      sweepchain: (k, q, t, ex) => { k.fx('sweep', k.b.x + k.dir * 70, k.b.y + 6, { s: 0.88, ox: 10 / 270, oy: 0.48 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('hit', p.c.x, p.c.y - 6, { s: 0.85, delay: 40 + i * 50 }); k.fx('spark', p.c.x, p.c.y + 6, { s: 0.6, delay: 60 + i * 50 }); k.later(40 + i * 50, () => k.toss(p, 58, 26, 0.48)); }); k.shake(260, 0.012); },
+      wallslam: (k, q, t, ex) => { const x = k.b.x + k.dir * 84; k.fx('quake', x, k.ground + 6, { s: 1.05, oy: 0.685, depth: 98.5 }); k.fx('dust', x - 50, k.ground + 12, { s: 1.1, oy: 1 }); k.fx('dust', x + 50, k.ground + 12, { s: 1.1, oy: 1, dir: -k.dir }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('hit', p.c.x, p.c.y - 4, { s: 0.85, delay: i * 40 }); k.toss(p, 34, 60, 0.54); }); k.shake(360, 0.020); k.sfx('slam'); k.later(120, () => { k.fx('quake', x - k.dir * 80, k.ground - 10, { s: 0.7, oy: 0.685, depth: 98.4 }); k.shake(220, 0.012); }); },
+    },
+    cast: {
+      lane: (k, T) => { const m = mid(T), a = { x: k.b.x + k.dir * 110, y: k.b.y - 26 }, x1 = a.x + k.dir * 560; k.fly('shield', a, { x: x1, y: m.y - 6 }, 420, { s: 1.15 }); k.fly('shield', { x: x1, y: m.y - 6 }, { x: k.b.x + k.dir * 96, y: k.b.y - 10 }, 420, { s: 1.0, delay: 470, arc: 60 }); T.forEach((t) => { const d = 420 * Math.sqrt(Math.min(1, Math.abs(t.x - a.x) / 560)); k.fx('spark', t.x, t.y - 8, { s: 1.0, delay: d + 1 }); k.fx('hit', t.x, t.y - 8, { s: 1.1, delay: d + 30 }); k.fx('dust', t.x, t.y + 52, { s: 0.8, oy: 1, delay: d + 40 }); }); k.shake(520, 0.012); },
+      gate: (k, T) => { k.tint(0x1c0836, 0.42, 900); T.forEach((t, i) => { k.fx('portal', t.x, t.y - 4, { s: 0.62, delay: i * 90, depth: t.d - 0.6 }); k.fx('rift', t.x, t.y + 52, { s: 0.9, oy: 0.92, delay: 260 + i * 90, depth: t.d + 0.5 }); k.fx('boom', t.x, t.y - 6, { s: 0.7, delay: 300 + i * 90 }); }); k.later(280, () => { k.shake(420, 0.016); k.sfx('slam'); }); },
+      chain: (k, T) => { k.tint(0x1c0836, 0.36, 800); T.forEach((t, i) => { for (const s of [-1, 1]) { const x = t.x + s * 196, y = t.y - 122 + (s > 0 ? 14 : 0); k.fx('portal', x, y, { s: 0.34, depth: 1290 }); k.fx('shot', x, y, { s: 0.72, ox: 6 / 210, dir: -s, angle: 31, delay: 170 + i * 60, depth: 1296 }); } k.fx('hit', t.x, t.y - 8, { s: 1.0, delay: 300 + i * 60 }); k.fx('spark', t.x, t.y - 8, { s: 0.8, delay: 330 + i * 60 }); }); k.later(300, () => { k.shake(360, 0.013); k.sfx('slam'); }); },
+    },
+    raid: {
+      raidShield: (k) => { for (const s of [-1, 1]) k.fx('portal', k.b.x + s * 120, k.b.y - 10, { s: 0.5, depth: k.b.depth - 0.5 }); k.fx('quake', k.b.x, k.ground + 6, { s: 1.0, oy: 0.685, depth: 98.5 }); },
+      raidZone: (k, T) => { const P = T.length ? T : k.party().map((v) => ({ x: v.c.x, y: v.c.y, d: v.c.depth })), m = mid(P); k.fx('portal', m.x, m.y - 40, { s: 0.8, depth: 98.8, pace: 1.6 }); k.shake(300, 0.010); },
+      raidCastDone: (k, T) => { T.forEach((t) => { k.fx('portal', t.x, t.y - 6, { s: 0.7, depth: t.d + 0.5 }); k.fx('boom', t.x, t.y - 6, { s: 0.8, delay: 320 }); }); k.shake(360, 0.015); },
+      raidShieldBreak: (k) => { k.fx('spark', k.b.x + k.dir * 60, k.b.y, { s: 1.6 }); k.fx('hit', k.b.x + k.dir * 60, k.b.y, { s: 1.3, delay: 60 }); },
+      raidPhase: (k) => { k.tint(0x3a1064, 0.45, 900); k.fx('quake', k.b.x, k.ground + 6, { s: 1.35, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('rift', k.b.x + s * 78, k.ground + 12, { s: 0.55 + Math.abs(s) * 0.12, oy: 0.92, delay: Math.abs(s) * 90, depth: 99 }); k.shake(560, 0.012); },
+    },
+  },
 };
 export { mid };

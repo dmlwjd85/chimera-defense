@@ -170,6 +170,7 @@ SETS = {
     'volcano': lambda: (dict(flow=flow(LAVA), fount=fount(LAVA, 150, 170, 12, dens=54), meteor=meteor(LAVA, w=128, h=62, r=18), boom=boom(LAVA, 170, 170, 10, seed=11), ring=shock(LAVA, 250, 112, 0, crack=LAVA[2]), smoke=puff(['#2a2024', '#4a3e3e', '#74645e'], ink='#160f12', rise=50)), dict(flow=110, fount=62, meteor=60, boom=50, ring=52, smoke=62)),
     'grasp': lambda: (dict(hand=grasp(['#121a12', '#26331e', '#435229', '#6d7c3c', '#a3ad5e']), splash=splash(('#12261a', '#24482a', '#3f7a3a', '#74b04c', '#c4e47a', '#f4fbd6')), hit=burst(['#143418', '#2f8a2a', '#7ee03c', '#d8ff8a', '#fbffe6'], 120, 6, 14)), dict(hand=70, splash=58, hit=42)),
     'graves': lambda: (dict(hand=grasp(['#2c2622', '#6c5d50', '#a89880', '#d8ccb0', '#f6f0dc'], style='bone', pool=('#1a1512', '#3a2e26', '#5e4c3c')), dust=puff(['#2c2422', '#4a3e38', '#74645a'], ink='#14100e', rise=40), hit=burst(['#2b3a80', '#6478d0', '#a8baf6', '#eaf0ff', '#ffffff'], 120, 6, 14)), dict(hand=70, dust=58, hit=42)),
+    'pillars': lambda: (dict(col=column(('#241b33', '#3f3254', '#62517c', '#8d7aa8', '#c0aed4'), ('#6a22c0', '#c86cff', '#fae8ff')), dust=puff(['#3a2f4c', '#6a5a80', '#a595b8'], ink='#1a1226', rise=46), hit=burst(['#371160', '#8a2be0', '#d27bff', '#f8e2ff', '#ffffff'], 120, 6, 14), ring=shock(['#371160', '#8a2be0', '#d27bff', '#f8e2ff'], 220, 100, 0, crack='#d27bff')), dict(col=62, dust=58, hit=42, ring=50)),
 }
 if __name__ == '__main__':
     for k in sys.argv[1:] or SETS:

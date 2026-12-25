@@ -23,6 +23,7 @@ import { lineOf, Booth } from '../../logic/pro/cast.js';
 import LAND from './landMeta.js';
 import { ProFx, queueFx, dropFx, fireFx, zoneFx } from './proFx.js';
 import META from './fxMeta.js';
+import { StageLoad } from '../stageLoad.js';
 import { ProUnit, TEAM } from './proUnit.js';
 import { ProHud, sc_ui } from './proHud.js';
 import { ProDraft } from './proDraft.js';
@@ -44,7 +45,7 @@ export default class ProScene extends Phaser.Scene {
     const decks = [mine ? mine.deck.map((u) => u.id) : myDuelDeck(save, D).map((u) => u.id), foe.deck.map((u) => u.id)], bench = [mine ? mine.bench ?? [] : myDuelBench(save, D), foe.bench ?? []];
     this.jokers = [this.jokerOf(mine ? mine.companion : duelCompanion(save, D)), this.jokerOf(foe.companion)]; this.seed = L ? L.seed : 1 + Math.floor(Math.random() * 9e8); this.prey = D.config.duel?.prey ?? {}; this.mix = (a, b) => { const r = D.recipeByPair[pairKey(a, b)]; return r ? { id: r.id, name: r.name } : null; }; this.kinds = Object.fromEntries(D.units.map((u) => [u.id, u.name]));
     for (const k of ['sky', 'land', 'bits']) this.textures.get('pro-' + k).setFilter(Phaser.Textures.FilterMode.NEAREST); this.sky = this.add.image(640, 360, 'pro-sky').setDisplaySize(1300, 731).setDepth(-50); this.sky2 = this.add.image(640, 360 + 730, 'pro-sky').setDisplaySize(1300, 731).setFlipY(true).setDepth(-51); this.stage0 = this.add.image(640, 360, 'pro-land').setDisplaySize(1280, 720).setDepth(-40); warmSfx?.(['slam', 'roar', 'howl', 'bolt', 'fire', 'magic', 'heal', 'shield', 'evolve', 'slash', 'kill', 'bigKill']);
-    this.coach = []; this.booth = new Booth(); this.fx = null; this.pfx = new ProFx(this);
+    this.coach = []; this.booth = new Booth(); this.fx = null; this.pfx = new ProFx(this); new StageLoad(this, () => !!this.S && !this.done);   // 화면 관리: 기기가 버거우면 되풀이되는 이펙트만 덜 냄
     this.draft = new ProDraft(this, { d: makeDraft([roster(decks[0], bench[0]), roster(decks[1], bench[1])], this.seed, this.prey), me: this.me, cpu: !L, send: (k, v) => this.sendDraft(k, v), gone: () => this.gone(), done: (p) => this.lineup(p) });
     if (L) { watchRoom(L.code, (r) => this.onRoom(r)).then((off) => { if (this.sys.isActive()) L.off = off; else off?.(); }); }
     if (typeof window !== 'undefined') window.__pro = this;

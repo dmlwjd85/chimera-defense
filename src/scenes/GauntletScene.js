@@ -164,7 +164,7 @@ const BENCH = (i, n = benchN) => {
   return { x: 96 + (i % cols) * dx, y: i < cols ? 612 : 678, s: 0.5, box: 62 };
 };
 const benchTop = (n = benchN) => (n <= BENCH_ONE ? 604 : 572);
-const UNIT_SCALE = 0.34;
+const UNIT_SCALE = 0.374;   // 2026-12-25 시안 확인 뒤 동물·키메라 표시를 10% 키움(예전 0.34)
 /** 이만큼(px/초)보다 빨리 움직일 때만 걷기 동작(2026-11-27 "가만히 걷고 있지마": 자리 고르기로 조금씩 밀리는 걸 걷기로 보이던 문제) */
 const WALK_PX = 19;
 /** 치고 빠지기 시간표는 logic/dashMotion.js (거리에 따라 닿는 시간, 출발은 부드럽게) */
@@ -1235,7 +1235,8 @@ export default class GauntletScene extends Phaser.Scene {
     // 정비 때 이름 아래 수치(❤ 체력 · ⚔ 공격)
     // 정비 때 머리 위에 수치(❤ 체력 · ⚔ 공격) — 아래는 이름·작전 칸에 가려서 위로
     // 정비 때 수치: 몸 앞쪽(오른쪽)에 아래로 한 줄씩(체력바·이름과 안 겹치게)
-    const stat = this.add.text(-40, -36, '', style(11, '#ffe9a8', { stroke: '#000', strokeThickness: 3, lineSpacing: 0, align: 'right' })).setOrigin(1, 0);   // 2026-12-05 겹침: 왼쪽에(원근으로 윗줄 동물이 오른쪽으로 밀려 있어 오른쪽이면 윗줄 글자와 겹침)
+    // 정비 수치: 체력 줄 바로 왼쪽. 큰 키메라 발과 옆 칸 숫자가 서로 덮지 않게 줄 옆에 붙이고 옅은 바탕을 둠
+    const stat = this.add.text(-38, 46, '', style(11, '#ffe9a8', { stroke: '#000', strokeThickness: 3, lineSpacing: 0, align: 'right', backgroundColor: '#0b1018cc', padding: { x: 3, y: 1 } })).setOrigin(1, 1);
     // 체력·행동 게이지는 발밑(다키스트 던전처럼): 위 줄 동물과 겹치지 않음
     const barBg = this.add.rectangle(0, 48, 66, 8, PAL.shade).setOrigin(0.5);
     const bar = this.add.rectangle(-33, 48, 66, 8, PAL.success).setOrigin(0, 0.5);

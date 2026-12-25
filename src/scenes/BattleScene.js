@@ -1052,7 +1052,7 @@ export default class BattleScene extends Phaser.Scene {
   makeUnitView(unit) {
     const c = this.add.container(0, 0);
     const sub = this.add.container(0, 30);
-    const rig = unitRig(this, unit, sub, 0.22);
+    const rig = unitRig(this, unit, sub, 0.242);
     if (rig && !rig.dot && dotOn()) dotify(this, sub);   // 진짜 도트 그림에는 화면 픽셀화 효과를 겹치지 않음
     const tok = rig ? sub : unitToken(this, unit, this.data2);
     const top = rig?.dot ? Math.min(-70, 30 + Math.round(rig.view.topY()) - 8) : rig ? -70 : -38;   // 도트는 그림 키에 맞춰 체력 막대를 머리 위로
@@ -1083,7 +1083,7 @@ export default class BattleScene extends Phaser.Scene {
   /** 진화 변신: 앞 단계 모습(유령)과 흰 빛 덮개를 겹쳐 둠. 모았다가(앞 모습이 하얗게) → 한 번에 터지고(새 모습 흰 실루엣) → 색이 서서히 드러남. */
   startMorph(unit, sub, rig) {
     const prev = { spirit: 'adult', adult: 'teen', teen: 'young' }[unit.stage];
-    const ghost = prev ? unitRig(this, { ...unit, stage: prev }, sub, 0.22) : null;
+    const ghost = prev ? unitRig(this, { ...unit, stage: prev }, sub, 0.242) : null;
     if (ghost && !ghost.dot) { ghost.view.destroy(); return null; }
     rig.inst.play('idle', { loop: true });
     const white = (src) => this.add.image(0, 0, src.texture.key, src.frame.name).setTintFill(0xffffff).setAlpha(0);

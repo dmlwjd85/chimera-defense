@@ -7,20 +7,23 @@ import { TERRAIN } from './terrainUlts.js';
 import { bossArts } from '../logic/bossArts.js';
 import { boarWind, boarHit, boarHit2, boarCast, boarRunDust, boarSprite } from './boarFx.js';
 
+/** 그 보스의 지형 필살기 그림 이름들 */
+export const terOf = (id) => (bossArts[id] ?? []).filter((a) => TERRAIN[a?.[2]]).map((a) => 'ter_' + a[2]);
 export function queueBossKit(scene, ids) {
-  const all = [...ids, ...ids.flatMap((id) => (bossArts[id] ?? []).filter((a) => TERRAIN[a?.[2]]).map((a) => 'ter_' + a[2]))];
+  const all = [...ids, ...ids.flatMap(terOf)];
   for (const id of all) queueFxSheet(scene, id);
 }
 /** 장면을 짜는 손. dir 1 = 보스가 오른쪽을 봄. x·y는 화면 자리 */
 export class Kit {
   constructor(scene, id, v, dir) { this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; }
-  /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이 */
-  fx(k, x, y, { s = 1, depth = 1300, ox: ax, oy: ay, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null, out = 0, tint = null } = {}) {
-    const { scene, id } = this;
+  /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이. must = 기기가 버거워도 꼭 냄(예고·보호막처럼 알아야 하는 것) */
+  fx(k, x, y, { s = 1, depth = 1300, ox: ax, oy: ay, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null, out = 0, tint = null, must = !!on } = {}) {
+    const { scene, id } = this, L = scene.stageLoad;
     const go = () => {
-      const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return; const ox = ax ?? m.ox, oy = ay ?? m.oy; let end = 0;
+      const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return; const ox = ax ?? m.ox, oy = ay ?? m.oy, name = id + '/' + k, px = m.px * (DOT * s * (m.z / m.g)) ** 2; let end = 0;
+      if (L && !L.take(name, px, must)) return;      // 화면 관리: 버거운 기기에서는 되풀이되는 것만 덜 냄
       const o = scene.add.image(x, y, key(id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s * m.z).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha), t0 = scene.time.now;
-      if (glow) o.setBlendMode('ADD'); if (tint != null) o.setTint(tint);
+      if (glow) o.setBlendMode('ADD'); if (tint != null) o.setTint(tint); L?.hold(name, px, o);
       if (on) { const f = () => (o.scene && on.c?.scene ? o.setPosition(on.c.x + x, on.c.y + y) : null); f(); scene.events.on('postupdate', f); o.once('destroy', () => scene.events.off('postupdate', f)); }   // on = 따라다닐 대상(이때 x·y는 그 자리에서 떨어진 거리)
       let i = 0; const ev = scene.time.addEvent({ delay: m.ms * pace, loop: true, callback: () => { i++; if (!o.scene) return ev.remove(); if (i >= m.n && scene.time.now - t0 >= loop) { if (!out || end > 1) { ev.remove(); return o.destroy(); } if (!end) { end = 1; scene.tweens.add({ targets: o, alpha: 0, duration: out, onComplete: () => { end = 2; } }); } } o.setFrame(k + (i % m.n)); } });   // out = 다 돌고 나서 이만큼(ms) 스러짐
     };

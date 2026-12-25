@@ -10,7 +10,7 @@ export function queueBoarFx(scene) { queueFxSheet(scene, 'boss_boar'); }
 export function boarSprite(scene, k, x, y, { dir = 1, s = 1, depth = 1300, oy = 0.5, ox = 0.5, delay = 0, up = 1, angle = 0, pace = 1, alpha = 1 } = {}) {
   const go = () => {
     const f = scene.sys?.isActive() && fxFrames(scene, 'boss_boar', k); if (!f) return;
-    const o = scene.add.image(x, y, fxKey('boss_boar'), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha);
+    const o = scene.add.image(x, y, fxKey('boss_boar'), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s * f.g).setFlip(dir < 0, up < 0).setDepth(depth).setAngle(angle * dir).setAlpha(alpha);
     let i = 0; const ev = scene.time.addEvent({ delay: f.ms * pace, loop: true, callback: () => { if (!o.scene || ++i >= f.n) { ev.remove(); o.destroy?.(); } else o.setFrame(k + i); } });
   };
   if (delay > 0) scene.time.delayedCall(delay, go); else go();

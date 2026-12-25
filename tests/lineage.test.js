@@ -109,7 +109,7 @@ test('실전 강타의 예고, 방어, 피해 대상은 전 스테이지에서 �
   }
 });
 
-test('보스 필살기는 예고와 타격을 모두 표시하고 29가지 타격 궤적이 서로 다르다',async()=>{
+test('보스 필살기는 예고와 타격을 모두 표시하고 타격 궤적이 서로 다르다',async()=>{
   const {catastrophe}=await import('../src/scenes/lineageFX.js');
   const drawings=new Set();
   for(const kit of Object.values(bossArts))for(const [name,,fx] of kit.slice(3)){
@@ -127,5 +127,5 @@ test('보스 필살기는 예고와 타격을 모두 표시하고 29가지 타�
     assert.ok(!drawings.has(result),name);
     drawings.add(result);
   }
-  assert.equal(drawings.size,29);
+  assert.equal(drawings.size,Object.values(bossArts).reduce((n,kit)=>n+kit.length-3,0));
 });

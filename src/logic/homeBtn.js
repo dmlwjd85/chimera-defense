@@ -33,7 +33,7 @@ export function canPause({ phase, result, leaving, modal } = {}) {
 }
 
 /** 왼쪽 위 음악 단추를 숨길 화면. 전투(연전·예전 전투)는 아래 칸 단추만 쓰고, 로딩·오프닝은 이야기를 가리지 않게. */
-export const MUSIC_OVERLAY_HIDE = new Set(['Boot', 'Opening', 'Gauntlet', 'Battle']);
+export const MUSIC_OVERLAY_HIDE = new Set(['Boot', 'Opening', 'Gauntlet', 'Pro', 'Battle']);
 
 /** 왼쪽 위 음악 단추를 보여줄지(HomeOverlay). 전투 중에는 숨김. */
 export function musicOverlayVisible(activeKeys) {

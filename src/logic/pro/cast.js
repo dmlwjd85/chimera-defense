@@ -29,6 +29,7 @@ export function lineOf(e, n, side, T, ctx) {
     case 'surge': return { who: B, pri: 3, text: `${iga(T[e.side])} 기세를 탔습니다. 그대로 밀고 들어가요` };
     case 'plans': return { who: B, pri: 4, text: e.adv ? `${T[e.adv > 0 ? 0 : 1]}의 작전이 상대를 읽었습니다!` : '두 팀의 작전이 팽팽합니다' };
     case 'merge': return { who: C, pri: 5, text: `합체입니다! ${iga(ctx.mix ?? '키메라')} 태어났어요!` };
+    case 'joker': return { who: C, pri: 5, text: `${T[e.side]}의 비밀 병기! ${iga(ctx.mix ?? n(e.i))} 달려 나옵니다!` };
     case 'heat': return { who: B, pri: 3, text: '이제 막판입니다. 한 번의 싸움으로 끝날 수 있어요' };
     case 'end': return { who: C, pri: 9, text: `수정이 깨졌습니다! ${T[e.win]}의 승리!` };
     default: return null;

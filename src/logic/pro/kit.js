@@ -4,11 +4,11 @@
 // lane·fight·late·gank = 밴픽 막대(1~5). hp·atk·gap(초)·range·spd·arm(덜 아픔 %)
 export const JOB = { tank: { name: '탱커', icon: '🛡', xp: '막은 만큼 커요' }, deal: { name: '딜러', icon: '⚔', xp: '때린 만큼 커요' }, aid: { name: '서포터', icon: '💚', xp: '도운 만큼 커요' } };
 export const KIT = {
-  bear: { job: 'tank', role: '이니시', hp: 2000, atk: 62, gap: 1.15, range: 52, spd: 72, arm: 22, lane: 3, fight: 5, late: 3, gank: 2,
+  bear: { job: 'tank', role: '이니시', hp: 2120, atk: 67, gap: 1.15, range: 52, spd: 72, arm: 22, lane: 3, fight: 5, late: 3, gank: 2,
     skill: { cd: 8, name: '으르렁', line: '둘레 적이 잠깐 곰만 노려요' }, ult: { name: '곰의 일갈', line: '넓은 도발과 우리 편 보호막' } },
   bison: { job: 'tank', role: '이니시', hp: 2150, atk: 74, gap: 1.2, range: 54, spd: 76, arm: 20, lane: 3, fight: 5, late: 2, gank: 4,
     skill: { cd: 9, name: '들이받기', line: '달려가 처음 부딪친 적을 밀어내요. 벼랑이면 떨어져요' }, ult: { name: '대돌진', line: '한 줄로 내달려 모두 날려요' } },
-  bighorn: { job: 'tank', role: '지킴이', hp: 2080, atk: 64, gap: 1.15, range: 52, spd: 74, arm: 24, lane: 4, fight: 4, late: 3, gank: 2,
+  bighorn: { job: 'tank', role: '지킴이', hp: 2190, atk: 68, gap: 1.15, range: 52, spd: 74, arm: 24, lane: 4, fight: 4, late: 3, gank: 2,
     skill: { cd: 8, name: '박치기', line: '우리 딜러에게 붙은 적을 튕겨 내요' }, ult: { name: '황금 방패 벽', line: '우리 편이 4초 동안 훨씬 덜 아파요' } },
   dog: { job: 'tank', role: '지킴이', hp: 1750, atk: 64, gap: 1.0, range: 50, spd: 86, arm: 18, lane: 3, fight: 3, late: 3, gank: 4,
     skill: { cd: 8, name: '지켜 줄게', line: '위험한 친구에게 달려가 보호막을 주고 적을 물어요' }, ult: { name: '세 머리 도발', line: '셋을 물어 붙잡고 약한 친구를 살려요' } },

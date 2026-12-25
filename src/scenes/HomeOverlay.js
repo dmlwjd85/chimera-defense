@@ -44,12 +44,14 @@ export default class HomeOverlay extends Phaser.Scene {
   }
 
   /** 연전 장면(멈춰 있어도 찾음)과 지금 멈출 수 있는지 */
-  gauntlet() { const g = this.scene.get('Gauntlet'); return g?.sys && (this.scene.isActive('Gauntlet') || this.scene.isPaused('Gauntlet')) ? g : null; }
-  pausable() { const g = this.gauntlet(); return !!g && !this.scene.isPaused('Gauntlet') && canPause({ phase: g.state?.phase, result: g.state?.result, leaving: g.leaving, modal: g.modalOpen }); }
+  gauntlet() { const g = this.scene.get(this.fightKey); return g?.sys && (this.scene.isActive(this.fightKey) || this.scene.isPaused(this.fightKey)) ? g : null; }
+  /** 지금 켜진 싸움 장면 이름: 연전(Gauntlet) 또는 덱 대결 한 판(Pro) */
+  get fightKey() { return this.scene.isActive('Pro') || this.scene.isPaused('Pro') ? 'Pro' : 'Gauntlet'; }
+  pausable() { const g = this.gauntlet(); return !!g && !this.scene.isPaused(this.fightKey) && canPause({ phase: g.state?.phase, result: g.state?.result, leaving: g.leaving, modal: g.modalOpen }); }
 
   pauseGame(auto = false) {
     if (this.guide || this.pauseUi || this.ask || !this.pausable()) return;
-    this.scene.pause('Gauntlet'); this.pausePending = true;   // 멈춤은 다음 프레임에 걸림 → 그때까지 창을 닫지 않게 표시
+    this.scene.pause(this.fightKey); this.pausePending = true;   // 멈춤은 다음 프레임에 걸림 → 그때까지 창을 닫지 않게 표시
     if (!auto) sfx('click');
     this.showPause(auto);
   }
@@ -74,7 +76,7 @@ export default class HomeOverlay extends Phaser.Scene {
     if (half) objs.push(fullscreenButton(this, 716, 430, 148, 46, { depth: 23, size: 17, label: true, onFail: () => this.showFsHelp('other') }));
     const home = button(this, 640, 496, 300, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
     const g = this.gauntlet();
-    if (g && !g.live) objs.push(button(this, 640, 604, 300, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
+    if (g && !g.live && g.scene.key === 'Gauntlet') objs.push(button(this, 640, 604, 300, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
     this.pauseUi = [...objs, go, snd, mus, home];
   }
 
@@ -82,12 +84,12 @@ export default class HomeOverlay extends Phaser.Scene {
   resumeGame() {
     if (!this.pauseUi) return;
     this.closePause(); sfx('click');
-    if (this.scene.isPaused('Gauntlet')) this.scene.resume('Gauntlet');
+    if (this.scene.isPaused(this.fightKey)) this.scene.resume(this.fightKey);
   }
 
   activeKeys() {
     const keys = this.scene.manager.getScenes(true).map((s) => s.scene.key).filter((k) => k !== 'HomeOverlay');
-    if (this.scene.isPaused('Gauntlet')) keys.push('Gauntlet');   // 잠시 멈춘 연전도 '켜진 화면'으로 침(🏠가 사라지지 않게 · 나갈 때 같이 꺼지게)
+    if (this.scene.isPaused(this.fightKey)) keys.push(this.fightKey);   // 잠시 멈춘 연전도 '켜진 화면'으로 침(🏠가 사라지지 않게 · 나갈 때 같이 꺼지게)
     return keys;
   }
 
@@ -134,26 +136,26 @@ export default class HomeOverlay extends Phaser.Scene {
     const pv = !this.pauseUi && !this.ask && this.pausable();
     if (this.pauseShown !== pv) { this.pauseShown = pv; this.pauseBtn.setVisible(pv); }
     // 멈춘 채로 연전이 사라졌으면(다른 길로 꺼짐) 창을 닫음
-    if (this.scene.isPaused('Gauntlet')) this.pausePending = false;
+    if (this.scene.isPaused(this.fightKey)) this.pausePending = false;
     else if (this.pauseUi && !this.pausePending) this.closePause();
     // 다른 장면이 새로 켜져도 늘 맨 위
     if (this.scene.manager.getIndex('HomeOverlay') < this.scene.manager.scenes.length - 1) this.scene.bringToTop();
   }
 
   goHome(fromPause = false) {
-    const g = this.scene.get('Gauntlet'), held = this.scene.isPaused('Gauntlet');
-    const mid = (this.scene.isActive('Gauntlet') || held) && g?.state && g.state.phase !== 'ended' && !g.leaving;
+    const g = this.scene.get(this.fightKey), held = this.scene.isPaused(this.fightKey);
+    const mid = (this.scene.isActive(this.fightKey) || held) && g?.state && g.state.phase !== 'ended' && !g.leaving;
     if (!mid) return this.leave();
     if (this.ask || this.pauseUi) return;
     // 멈춤 창에서 왔으면: '계속하기'는 멈춤 창으로 돌아감(전투는 멈춘 채)
-    const back = () => { this.closeAsk(); if (fromPause && this.scene.isPaused('Gauntlet')) this.showPause(false); };
+    const back = () => { this.closeAsk(); if (fromPause && this.scene.isPaused(this.fightKey)) this.showPause(false); };
     // 연전 중: 한 번 물어봄
     const objs = [];
     objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.7).setInteractive().setDepth(20));
     const p = panel(this, 390, 250, 500, 210, { depth: 21, alpha: 1 }); objs.push(p);
     objs.push(this.add.text(640, 300, '🏠 처음 화면으로 갈까요?', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(22));
     objs.push(this.add.text(640, 342, g.state.duel ? '이번 대결은 진 것으로 쳐요.' : '이번 판은 여기서 끝나요. 찾은 동물·도감은 남아요.', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
-    const yes = button(this, 540, 410, 170, 48, '🏠 나가기', () => { this.closeAsk(); if (this.scene.isPaused('Gauntlet')) this.scene.resume('Gauntlet'); this.leave(g); }, { depth: 23, size: 18, fill: 0x8a3a14 });
+    const yes = button(this, 540, 410, 170, 48, '🏠 나가기', () => { this.closeAsk(); if (this.scene.isPaused(this.fightKey)) this.scene.resume(this.fightKey); this.leave(g); }, { depth: 23, size: 18, fill: 0x8a3a14 });
     const no = button(this, 740, 410, 170, 48, fromPause ? '돌아가기' : '계속하기', back, { depth: 23, size: 18, fill: 0x2f4f6f });
     this.ask = [...objs, yes, no];
   }

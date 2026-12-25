@@ -19,7 +19,7 @@ export function assignLanes(ids) {
   take('bot', (k) => (k.job === 'aid' ? 9 : 0) - k.gank); take('top', (k) => k.lane * 2 + (k.job === 'tank' ? 3 : 0) + (k.range < 120 ? 2 : 0)); take('mid', (k) => k.gank + (k.role === '암살' ? 3 : 0) + k.lane * 0.3);
   take('bot', (k) => (k.job === 'deal' ? 4 : 0) + k.late + (k.range > 120 ? 2 : 0)); take('mid', () => 0); return ids.map((_, i) => out[i] ?? 'mid');
 }
-const stat = (u) => { const K = KIT[u.sp], m = (1 + T.lvUp * (u.lv - 1)) * (u.lv >= 6 ? T.spirit : 1) * (u.mix ? 1.62 : 1); return { hp: K.hp * m, atk: K.atk * m }; };
+const stat = (u) => { const K = KIT[u.sp], m = (1 + T.lvUp * (u.lv - 1)) * (u.lv >= 6 ? T.spirit : 1) * (u.mix ? u.mix.k ?? 2.1 : 1) * (u.guest ? u.guest.k : 1); return { hp: K.hp * m, atk: K.atk * m }; };
 function newUnit(i, side, sp, lane) {
   const h = HOME[side], u = { i, side, sp, lane, lv: 1, xp: 0, hp: 0, mhp: 0, atk: 0, x: h.x + dir(side) * (20 + (i % 5) * 12), y: h.y - 70 + (i % 5) * 35, f: dir(side), act: null, acd: 0.3 + (i % 5) * 0.1, scd: 3 + (i % 5) * 0.6, ult: 0, hop: 2,
     stun: 0, root: 0, slow: 0, slowT: 0, taunt: -1, tauntT: 0, sh: 0, shT: 0, shBy: -1, pow: 0, powT: 0, powBy: -1, has: 0, hasT: 0, guard: 0, guardT: 0, guardBy: -1, inv: 0, hide: 0, ten: 0, dotV: 0, dotT: 0, dotBy: -1,
@@ -35,7 +35,7 @@ export function makeMatch({ picks, seed = 1, prey = {}, jokers = [null, null] })
 }
 export const foesOf = (S, side) => S.u.filter((u) => u.side !== side && up(u));
 export const palsOf = (S, side) => S.u.filter((u) => u.side === side && up(u));
-export const power = (u) => (0.35 + 0.65 * hpr(u)) * (KIT[u.sp].job === 'aid' ? 0.95 : 1) * (1 + T.lvUp * 2 * (u.lv - 1)) * (u.lv >= 6 && u.ult >= 1 ? 1.3 : 1) * (u.mix ? 1.7 : 1);
+export const power = (u) => (0.35 + 0.65 * hpr(u)) * (KIT[u.sp].job === 'aid' ? 0.95 : 1) * (1 + T.lvUp * 2 * (u.lv - 1)) * (u.lv >= 6 && u.ult >= 1 ? 1.3 : 1) * (u.mix ? (u.mix.k ?? 2.1) + 0.08 : 1);
 export const tower = (S, side, lane) => S.tw.find((q) => q.side === side && q.lane === lane && q.hp > 0) ?? null;
 
 // ---------- 경험치 ----------
@@ -250,7 +250,7 @@ function moveTo(S, u, gx, gy, v) {
 function actStep(S, u) {
   const a = u.act, dt = T.dt; a.t += dt;
   if (a.k === 'atk') { const q = S.u[a.tg]; if (!a.done && a.t >= a.hit) { a.done = true; if (a.st) strike(S, u, a.st); else if (up(q)) { if (RANGED(u.sp)) { S.shots.push({ k: 'home', x: u.x, y: u.y, tg: q.i, v: 470, dmg: u.atk, src: u.i, side: u.side }); ev(S, 'bolt', { by: u.i, i: q.i }); } else if (D(u, q) < KIT[u.sp].range + 40) hurt(S, u, q, u.atk); } } if (a.t >= a.dur) u.act = null; return; }
-  if (a.k === 'cast') { if (a.t >= a.dur) { const def = (a.ult ? ULT : SKILL)[a.sp ?? u.sp], q = S.u[a.tg]; u.act = null; const n0 = S.zones.length; def.fire(S, u, up(q) ? q : { x: a.x, y: a.y, i: a.tg, sp: q.sp }); if (a.ult) for (let i = n0; i < S.zones.length; i++) S.zones[i].ult = 1; } return; }
+  if (a.k === 'cast') { if (a.t >= a.dur) { const def = (a.ult ? ULT : SKILL)[a.sp ?? u.sp], q = S.u[a.tg]; u.act = null; ev(S, 'fire', { i: u.i, ult: a.ult ? 1 : 0, sp: a.sp ?? u.sp, tg: a.tg, x: a.x, y: a.y }); const n0 = S.zones.length; def.fire(S, u, up(q) ? q : { x: a.x, y: a.y, i: a.tg, sp: q.sp }); if (a.ult) for (let i = n0; i < S.zones.length; i++) S.zones[i].ult = 1; } return; }
   if (a.k === 'blink') { const q = S.u[a.tg]; if (!up(q)) { u.act = null; u.inv = 0; return; } const n = Math.floor(a.t / 0.24); if (n > a.n && a.n < 5) { a.n = n; const s = n % 2 ? 1 : -1; u.x = q.x + s * 40; u.y = q.y; u.f = -s; if (!KIT[u.sp].fly) [u.x, u.y] = snap(S.phase, u.x, u.y); hurt(S, u, q, u.atk * 1.05, { sk: 2 }); ev(S, 'slash', { i: u.i, tg: q.i, n }); } if (a.t >= a.dur) { u.act = null; u.inv = 0; } return; }
   const k = Math.min(1, a.t / a.dur); u.x = a.x0 + (a.x1 - a.x0) * k; u.y = a.y0 + (a.y1 - a.y0) * k;
   if (a.k === 'dash') { const end = k >= 1; if (a.then) THEN[a.then](S, u, a, end); if ((end || a.t >= a.dur) && u.act === a) u.act = null; if (u.act === null && !KIT[u.sp].fly && !walk(S.phase, u.x, u.y)) [u.x, u.y] = snap(S.phase, u.x, u.y); return; }
@@ -266,7 +266,7 @@ function mark(S, u) {
 }
 function unitStep(S, u) {
   const dt = T.dt, K = KIT[u.sp];
-  if (u.dead > 0) { u.dead -= dt; if (u.dead <= 0) { u.dead = 0; const [x, y] = homeXY(u.side); Object.assign(u, { x, y, hp: u.mhp, act: null, stun: 0, root: 0, slowT: 0, dotT: 0, shT: 0, tauntT: 0, flee: false, inv: 0, hide: 0, seen: 0, px: null }); ev(S, 'back', { i: u.i }); } return; }
+  if (u.dead > 0) { u.dead -= dt; if (u.dead <= 0) { u.dead = 0; if (u.guest) goHome(S, u); const [x, y] = homeXY(u.side); Object.assign(u, { x, y, hp: u.mhp, act: null, stun: 0, root: 0, slowT: 0, dotT: 0, shT: 0, tauntT: 0, flee: false, inv: 0, hide: 0, seen: 0, px: null }); ev(S, 'back', { i: u.i }); } return; }
   if (u.gone > 0) { u.gone -= dt; if (u.gone <= 0) { u.gone = 0; ev(S, 'back', { i: u.i }); } return; }
   for (const k of ['acd', 'scd', 'hop', 'stun', 'root', 'slowT', 'tauntT', 'shT', 'powT', 'hasT', 'guardT', 'inv', 'hide', 'ten', 'seen', 'pT', 'dT']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt * ((k === 'acd' || k === 'scd') && u.hasT > 0 ? 1 + u.has : 1));
   if (u.lv >= 6 && u.ult < 1) { u.ult = Math.min(1, u.ult + dt / 34); if (u.ult >= 1) ev(S, 'ultReady', { i: u.i }); }
@@ -277,7 +277,7 @@ function unitStep(S, u) {
   if ((S.tick + u.i) % 5 === 0 || !u.C) u.C = think(S, u); const C = u.C, tg = u.tgt >= 0 ? S.u[u.tgt] : null;
   // 필살기 → 기술 → 기본 공격 → 걷기
   if (u.lv >= 6 && u.ult >= 1 && (S.tick + u.i) % 4 === 0) { const q = wantUlt(S, u, C); if (q) { u.act = { k: 'cast', ult: 1, tg: q.i, x: q.x, y: q.y, t: 0, dur: ULT[u.sp].wind }; u.ult = 0; u.f = q.x >= u.x ? 1 : -1; S.team[u.side].ultT = S.t; ev(S, 'cast', { i: u.i, ult: 1, tg: q.i, dur: ULT[u.sp].wind }); if (q.side !== u.side) commit(S, u.side, q.x, q.y, 7, u.i); return; } }
-  if (u.scd <= 0 && (S.tick + u.i) % 3 === 0 && C.foes.length) { const L = { ...C, foes: C.foes.filter((e) => up(e) && e.hide <= 0 && e.inv <= 0), pals: C.pals.filter(up) }, q = !C.back || K.job === 'aid' || u.sp === 'bighorn' || u.sp === 'dog' ? SKILL[u.sp].can(S, u, L) : null; if (q) { u.act = { k: 'cast', tg: q.i, x: q.x, y: q.y, t: 0, dur: SKILL[u.sp].wind }; u.scd = K.skill.cd; if (q !== u) u.f = q.x >= u.x ? 1 : -1; ev(S, 'cast', { i: u.i, ult: 0, tg: q.i, dur: SKILL[u.sp].wind }); if (C.engage && q.side !== u.side) { ev(S, 'init', { i: u.i, tg: q.i }); commit(S, u.side, q.x, q.y, 8, u.i); } return; } }
+  if (u.scd <= 0 && (S.tick + u.i) % 3 === 0 && C.foes.length) { const L = { ...C, foes: C.foes.filter((e) => up(e) && e.hide <= 0 && e.inv <= 0), pals: C.pals.filter(up) }, sk = u.mix && u.mix.turn ? u.mix.with : u.sp, q = !C.back || K.job === 'aid' || u.sp === 'bighorn' || u.sp === 'dog' ? SKILL[sk].can(S, u, L) : null; if (q) { u.act = { k: 'cast', sp: sk, tg: q.i, x: q.x, y: q.y, t: 0, dur: SKILL[sk].wind }; u.scd = K.skill.cd * (u.mix ? 0.6 : 1); if (u.mix) u.mix.turn = !u.mix.turn; if (q !== u) u.f = q.x >= u.x ? 1 : -1; ev(S, 'cast', { i: u.i, ult: 0, tg: q.i, dur: SKILL[sk].wind }); if (C.engage && q.side !== u.side) { ev(S, 'init', { i: u.i, tg: q.i }); commit(S, u.side, q.x, q.y, 8, u.i); } return; } }
   const canHit = u.acd <= 0 && u.mode !== 'flee' && u.mode !== 'rest'; if (canHit && tg && up(tg) && tg.hide <= 0 && tg.inv <= 0 && D(u, tg) <= K.range + 8 && !(C.back && K.range < 120)) { u.act = { k: 'atk', tg: tg.i, t: 0, hit: 0.2, dur: 0.38 }; u.acd = K.gap; u.f = tg.x >= u.x ? 1 : -1; ev(S, 'atk', { i: u.i, tg: tg.i }); return; }
   if (canHit && !(tg && D(u, tg) < 260)) { const m = mark(S, u); if (m) { u.act = { k: 'atk', tg: 0, st: m, t: 0, hit: 0.2, dur: 0.38 }; u.acd = K.gap; u.f = m.x >= u.x ? 1 : -1; ev(S, 'atk', { i: u.i, tg: -1, x: m.x }); return; } }
   if (u.root > 0 || u.mode === 'rest') return; moveTo(S, u, u.gx, u.gy, K.spd * 1.12 * (u.hasT > 0 ? 1 + u.has : 1) * (u.slowT > 0 ? 1 - u.slow : 1) * (u.mode === 'go' || u.mode === 'flee' ? 1.14 : 1));
@@ -345,10 +345,18 @@ export function mergeUnits(S, side, a, b, id) {
   const t = S.team[side], [u, v] = power(S.u[a]) >= power(S.u[b]) ? [S.u[a], S.u[b]] : [S.u[b], S.u[a]]; if (t.used) return false; t.used = true; t.joker = null;
   v.hp = 0; v.dead = 1e6; v.act = null; v.gonefor = u.i; u.mix = { id, with: v.sp }; const s = stat(u); u.mhp = s.hp; u.hp = Math.min(u.mhp, u.hp + v.mhp * 0.6 + u.mhp * 0.25); u.atk = s.atk; u.lv = 6; u.ult = 1; u.act = null; u.stun = 0; ev(S, 'merge', { i: u.i, with: v.i, id }); return true;
 }
+/** 동행 부르기(한 판에 한 번, 합체와 하나만): 쓰러진 친구 자리에 도감에서 데려온 영물·키메라가 바로 들어옴. 쓰러지면 원래 동물이 돌아옴 */
+export function callJoker(S, side, i) {
+  const t = S.team[side], J = t.joker, u = S.u[i]; if (!J || t.used || !u || u.side !== side || !(u.dead > 0) || u.dead > 1e5) return false; t.used = true; t.joker = null;
+  u.guest = { was: u.sp, lv: u.lv, k: 0.78 + 0.015 * (J.grade ?? 1), kind: J.kind, id: J.id }; u.sp = J.sp; u.mix = J.kind === 'chimera' ? { id: J.id, with: J.with, k: 1.12 } : null; u.lv = 6; const s = stat(u), h = HOME[side];
+  Object.assign(u, { mhp: s.hp, hp: s.hp, atk: s.atk, ult: 1, dead: 0, x: h.x + dir(side) * 30, y: h.y, act: null, stun: 0, root: 0, slowT: 0, dotT: 0, shT: 0, tauntT: 0, flee: false, inv: 1, hide: 0, seen: 0, px: null, scd: 1, has: 0.35, hasT: 6 }); ev(S, 'joker', { i: u.i, side, kind: J.kind, id: J.id }); return true;
+}
+function goHome(S, u) { u.sp = u.guest.was; u.lv = u.guest.lv; u.guest = null; u.mix = null; const s = stat(u); u.mhp = s.hp; u.atk = s.atk; ev(S, 'bye', { i: u.i }); }
+const duo = (u) => !!u.mix && !u.guest;   // 합체한 둘은 두 몫
 /** 지금 이길 확률(왼쪽). 260판을 돌려 어느 때 무엇이 승부를 가르는지 맞춘 값(다시 맞출 때 docs/game.md 「덱 대결 한 판」) */
 export function winProb(S) {
   if (S.over) return S.over.win === 0 ? 1 : 0;
-  const f = [0, 1].map((s) => { const L = S.u.filter((u) => u.side === s && !(u.dead > 1e5)), al = L.filter(up), tw = S.tw.find((w) => w.side === s && w.lane === 'mid'); return { a: al.reduce((a, u) => a + (0.35 + 0.65 * hpr(u)) * (u.mix ? 1.8 : 1), 0), n: al.length, lv: L.reduce((a, u) => a + u.lv, 0), tw: Math.max(0, tw.hp / tw.mhp), core: S.core[s].hp / S.core[s].mhp, moon: S.team[s].moon > S.t ? 1 : 0, ult: al.reduce((a, u) => a + (u.lv >= 6 ? u.ult : 0), 0) }; });
+  const f = [0, 1].map((s) => { const L = S.u.filter((u) => u.side === s && !(u.dead > 1e5)), al = L.filter(up), tw = S.tw.find((w) => w.side === s && w.lane === 'mid'); return { a: al.reduce((a, u) => a + (0.35 + 0.65 * hpr(u)) * (duo(u) ? 2.1 : u.guest ? 1.15 : 1), 0), n: al.length + (al.some(duo) ? 1 : 0), lv: L.reduce((a, u) => a + u.lv * (duo(u) ? 2 : 1), 0), tw: Math.max(0, tw.hp / tw.mhp), core: S.core[s].hp / S.core[s].mhp, moon: S.team[s].moon > S.t ? 1 : 0, ult: al.reduce((a, u) => a + (u.lv >= 6 ? u.ult : 0), 0) }; });
   const [A, B] = f, W = S.t < 45 ? [0.13, 0.03, 0.6, 0, 0, 0] : S.t < 87 ? [0.13, 0.06, 1.5, 0, 0.4, 0] : S.t < 130 ? [0.16, 0.12, 0.7, 0.3, 0.45, 0.7] : [0.3, 0.19, 0.7, 0.6, 0.4, 0.9];
   const fin = (x, y, s) => Math.max(0, x.n - y.n - 1) / 3 * ((y.tw > 0 ? 0.4 : 1.6) + (S.team[s].surge > S.t ? 0.6 : 0)), z = W[0] * (A.a - B.a) + W[1] * (A.lv - B.lv) + W[2] * (A.tw - B.tw) + W[3] * (A.core - B.core) + W[4] * (A.moon - B.moon) + W[5] * (fin(A, B, 0) - fin(B, A, 1)) + 0.08 * (A.ult - B.ult);
   return 1 / (1 + Math.exp(-z));

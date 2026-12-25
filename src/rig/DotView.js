@@ -76,7 +76,7 @@ export class DotView {
       this.soul.render(this,p,local);
     }
     // 화면을 크게 차지하는 보스는 통째로 하얘지면 그림이 사라져 보임 → 제 그림 위에 같은 장을 밝게 한 겹만 얹음(2026-12-25)
-    const lit = p.white && !p.silhouette && !!this.inst.set?.bm_gore;
+    const lit = p.white && !p.silhouette && !!this.inst.set?.bm_stagger;
     if (lit || this.glow) {
       if (!this.glow) { this.glow = this.scene.add.image(0, 0, this.dot.sheet, p.frame).setBlendMode(Phaser.BlendModes.ADD); this.container.addAt(this.glow, this.container.getIndex(o) + 1); }
       this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(0x5c4c40);

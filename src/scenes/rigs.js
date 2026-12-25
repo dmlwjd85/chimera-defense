@@ -3,6 +3,7 @@ import { RigInstance } from '../rig/RigInstance.js';
 import { RigView } from '../rig/RigView.js';
 import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
+import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
 import { LINE } from '../rig/alive/AliveGL.js';
@@ -36,10 +37,28 @@ export function queueMotionSheets(scene, speciesIds, withSpirits = true) {
     // 살아 있는 도트(tools/alive)가 있는 단계는 그 자료를 불러옴. 모든 단계가 있으면 예전 시트는 안 부름
     const st = alive[key]; if (st) { for (const n of st) if (!scene.cache.json.exists('alive-' + n)) scene.load.json('alive-' + n, `data/alive/${n}.json`); if (key.endsWith('_spirit') || !BASE_KINDS(scene).has(key) || st.length >= 3) continue; }
     if (!have.has(key)) continue;
-    if (scene.cache.json.exists('dotM-' + key)) { const d = scene.cache.json.get('dotM-' + key); if (!scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); continue; }
+    if (scene.cache.json.exists('dotM-' + key)) { loadSheet(scene, scene.cache.json.get('dotM-' + key)); continue; }
     scene.load.json('dotM-' + key, `data/dotm/${key}.dot.json`);
-    scene.load.once('filecomplete-json-dotM-' + key, (k, t, d) => { if (d?.sheet && !scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); });
+    scene.load.once('filecomplete-json-dotM-' + key, (k, t, d) => loadSheet(scene, d));
   }
+}
+/** 시트 그림 하나. 색판만 다른 난이도 옷(d.plte)은 같은 PNG를 받아 색판을 갈아 끼움 */
+function loadSheet(scene, d) {
+  if (!d?.sheet || scene.textures.exists(d.sheet)) return;
+  if (!d.plte) { scene.load.image(d.sheet, d.file); return; }
+  const bin = 'plte-' + d.sheet;
+  scene.load.once('filecomplete-binary-' + bin, (k, t, buf) => {
+    scene.cache.binary.remove(bin); const png = repaletted(buf, d.plte); if (!png || scene.textures.exists(d.sheet)) return;
+    const url = URL.createObjectURL(new Blob([png], { type: 'image/png' })); scene.load.once('filecomplete-image-' + d.sheet, () => URL.revokeObjectURL(url)); scene.load.image(d.sheet, url);
+  });
+  scene.load.binary(bin, d.file);
+}
+/** 어려운 난이도: 그 판 보스의 난이도 옷을 받고, 다 받으면 보통 옷은 내림(보스 그림이 커서 하나만 올려 둠) */
+export function queueBossSkin(scene, bossId, look) {
+  const key = `en_${bossId}_t${look}`, base = 'dot-m-en_' + bossId; if (!look || !bossId) return;
+  queueMotionSheets(scene, [key], false);
+  scene.load.once('complete', () => { const d = scene.cache.json.get('dotM-' + key); if (d && scene.textures.exists(d.sheet) && scene.textures.exists(base) && !scene.state?.enemies?.some((e) => e.id === bossId && !e.lookTier)) scene.textures.remove(base); });
+  scene.load.start();
 }
 export function dropMotionSheets(scene) {
   for (const key of scene.textures.getTextureKeys()) if (key.startsWith('dot-m-') || key.startsWith('dot-alive-')) scene.textures.remove(key);
@@ -84,9 +103,22 @@ export function motionDot(scene, key, stage) {
 const json = (scene, key) => scene.cache.json.get(key);
 
 /** 공격 동작들(할퀴기·들이받기·물기·덮치기 포함). 리그의 attacks 목록을 차례로 돌려 써서 공격이 단조롭지 않게 함. */
+// 직접 그린 보스들의 기술 동작(시트의 bm_*). 새 기술을 그리면 여기 더함 — tests/bossMoves.test.js가 빠진 이름을 잡음
+export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'quake', 'roar', 'scrape', 'stagger', 'channel',
+  'claw', 'bite', 'gust', 'belly', 'dive', 'screech', 'eclipse', 'swarm',
+  'swipe', 'grab', 'antler', 'reap', 'spikes', 'clone', 'sink', 'howl',
+  'cleave', 'thrust', 'rise', 'whirl', 'cage', 'rally', 'sever',
+  'smash', 'iceclaw', 'lance', 'spin', 'breath', 'raise', 'plant',
+  'flog', 'feather', 'hook', 'squall', 'toll', 'call',
+  'hammer', 'punch', 'upper', 'slam', 'erupt',
+  'thwack', 'scratch', 'lob', 'fog', 'boil', 'cackle',
+  'slash', 'bash', 'headtoss', 'moonwave', 'wraith', 'cross', 'dirge',
+  'ram', 'edge', 'fling', 'sweepchain', 'wallslam', 'opengate',
+  'maul', 'gnash', 'pound', 'boulder', 'dive', 'holler',
+  'chop', 'devour', 'feast', 'decree'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
-  'boss_spell_a','boss_spell_b','bm_gore','bm_rip','bm_toss','bm_stomp','bm_sweep','bm_charge','bm_quake','bm_roar','bm_scrape','bm_stagger','claw', 'butt', 'bite', 'pounce', 'peck', 'swoop', 'shot', 'shot2'];
+  'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop', 'shot', 'shot2'];
 export function playAttack(inst, move = null) {
   inst.timeScale = 1;   // 쉬는 동작(fidget)·달리기에서 바꾼 빠르기를 되돌림
   const list = (inst.rig.attacks || []).filter((n) => inst.anims[n]);
@@ -219,8 +251,6 @@ export function stageEnemyIds(stage, data) {
   for (const id of raidSummonIds(stage?.boss, data)) ids.add(id);
   // 새 보스는 아직 전용 그림이 없어 기존 그림(skin)에 색만 입힘 → 그 그림 시트도 불러옴
   for (const id of [...ids]) { const sk = data?.enemyById?.[id]?.skin; if (sk) ids.add(sk); }
-  // 보스 단계 그림(하드·하드코어)도 같이(시트 둘뿐)
-  if (stage?.boss) { ids.add(stage.boss + '_t1'); ids.add(stage.boss + '_t2'); }
   return [...ids].map((id) => 'en_' + id);
 }
 

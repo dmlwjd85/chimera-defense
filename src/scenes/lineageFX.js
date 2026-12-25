@@ -146,6 +146,7 @@ export function bloom(g,form,x,y,p,r,reverse=false) {
 
 // Boss tells and hits use the same symbol, including in the motion book.
 // p < 0 is the warning. Each hit is drawn at a marked fighter's actual feet.
+const DRAWN_KINDS=new Set(['briar','cage','chain','cross','crown','eclipse','eruption','fang','feather','gate','hail','ice','meteor','mirror','mist','moon','mushroom','nova','pit','quake','ranks','rift','shade','skull','strata','thorn','tusk','vine','wave']);
 export function catastrophe(g,kind,x,y,p,r,c) {
   if(!kind || p<=-1 || p>=1)return;
   const wind=p<0, t=clamp(p), a=wind?.26+.55*(1+p):1-ease((t-.28)/.72);
@@ -173,6 +174,11 @@ export function catastrophe(g,kind,x,y,p,r,c) {
       }
     }
     return;
+  }
+  if(!DRAWN_KINDS.has(kind)){   // 나중에 더한 필살기(직접 그린 보스의 넷째 기술)는 이름마다 다른 꽃살 무늬로
+    const h0=[...kind].reduce((n,ch)=>(n*31+ch.charCodeAt(0))%997,7), petals=5+h0%6;
+    for(let i=0;i<petals;i++){const u=tau*(i+h0/997)/petals+t*2;spike(cos(u)*d*.35,sin(u)*d*.35,u,d*(.7+(h0%5)*.08),r*.1,i%2?c:warm);}
+    ring(0,0,d*(.45+(h0%7)*.06));return;
   }
   switch(kind){
     case 'vine':case 'briar':

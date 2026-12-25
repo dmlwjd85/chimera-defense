@@ -2,19 +2,20 @@
 // budget. The marks are chosen once and travel with their owners.
 export const bossArts={
   // Footwork, paired attack names, then two casts (name, targeting, visual).
+  // The third is the terrain cast: the stage itself strikes everyone (src/scenes/terrainUlts.js).
   miniboss:['kp','가시 박치기','덤불찍기',['덩굴 올무','edges','vine'],['가시 둥지','middle','briar']],
-  boss_boar:['cj','엄니 돌진','대지 쪼개기',['엄니 쐐기','front','tusk'],['산사태','rear','quake'],['가시덩굴 감옥','scatter','thorn']],
-  boss_bat:['sn','음파 급강하','밤송곳니',['반향 사냥','ends','wave'],['핏빛 월식','weak','eclipse']],
-  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade']],
-  boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage']],
-  boss_frost:['os','눈보라 활공','빙륜 회전',['서리 관통','column','ice'],['유빙 붕괴','edges','hail']],
-  boss_lich:['wu','저주 깃털','영혼 갈고리',['침묵의 깃','support','feather'],['사령의 저울','balance','skull']],
-  boss_lava:['jb','화산 찍기','불길 밀기',['용암 단층','middle','eruption'],['화산탄 낙하','scatter','meteor']],
-  boss_witch:['dw','안개 부채','독거품',['독버섯 고리','rear','mushroom'],['늪의 숨결','near','mist']],
-  boss_knight:['qc','칠흑 베기','갑주 돌파',['그믐 결투','dealer','moon'],['십자 단죄','cross','cross']],
-  boss_gate:['bm','성문 밀기','사슬 쓸기',['차원 봉쇄','ends','gate'],['저편의 쇠사슬','pair','chain']],
-  boss_mole:['kt','땅울림','땅굴 할퀴기',['땅굴 기습','isolated','pit'],['지층 뒤집기','front','strata']],
-  overlord:['np','왕의 송곳니','왕좌 휩쓸기',['왕의 만찬','strong','fang'],['무너진 왕관','crown','crown']],
+  boss_boar:['cj','엄니 돌진','대지 쪼개기',['엄니 쐐기','front','tusk'],['산사태','rear','quake'],['거목 쓰러뜨리기','all','treefall'],['가시덩굴 감옥','scatter','thorn']],
+  boss_bat:['sn','음파 급강하','밤송곳니',['반향 사냥','ends','wave'],['핏빛 월식','weak','eclipse'],['늪물 해일','all','flood'],['박쥐 떼 습격','scatter','swarm']],
+  boss_shadow:['fp','잔영 할퀴기','그림자 이동',['그림자 복제','mirror','mirror'],['등 뒤의 밤','ranged','shade'],['달 삼키기','all','maw']],
+  boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage'],['모래 폭풍','all','sandstorm'],['장군의 일섬','middle','sever']],
+  boss_frost:['os','눈보라 활공','빙륜 회전',['서리 관통','column','ice'],['유빙 붕괴','edges','hail'],['호수 깨뜨리기','all','lakebreak']],
+  boss_lich:['wu','저주 깃털','영혼 갈고리',['침묵의 깃','support','feather'],['사령의 저울','balance','skull'],['폭풍 벼락','all','thunder']],
+  boss_lava:['jb','화산 찍기','불길 밀기',['용암 단층','middle','eruption'],['화산탄 낙하','scatter','meteor'],['화산 대분화','all','volcano']],
+  boss_witch:['dw','안개 부채','독거품',['독버섯 고리','rear','mushroom'],['늪의 숨결','near','mist'],['늪의 손아귀','all','grasp']],
+  boss_knight:['qc','칠흑 베기','갑주 돌파',['그믐 결투','dealer','moon'],['십자 단죄','cross','cross'],['무덤의 손','all','graves']],
+  boss_gate:['bm','성문 밀기','사슬 쓸기',['차원 봉쇄','ends','gate'],['저편의 쇠사슬','pair','chain'],['무너지는 기둥','all','pillars']],
+  boss_mole:['kt','땅울림','땅굴 할퀴기',['땅굴 기습','isolated','pit'],['지층 뒤집기','front','strata'],['폭주 광차','all','cart']],
+  overlord:['np','영혼 수확','왕좌 휩쓸기',['왕의 만찬','strong','fang'],['무너진 왕관','crown','crown'],['심장 박동','all','heartbeat']],
   destroyer:['uj','균열 발톱','파멸 내려찍기',['공간 절단','diagonal','rift'],['세계의 끝','all','nova']],
 };
 export const shapeNames={
@@ -32,7 +33,7 @@ export function marked(w,u) {
   return !!w && (w.uids ? w.uids.includes(u.uid) : lane(u)===w.lane);
 }
 export function chooseCast(enemy,live,turn,styleOf,baseName) {
-  // Two casts, then the lane rush of old. A third cast (boar) follows it.
+  // Two casts, then the lane rush of old, then the terrain cast and any others.
   const def=bossArts[enemy.id], beat=turn%Math.max(3,(def?.length ?? 5)-2), art=beat===2?null:def?.[beat>2?beat+2:beat+3];
   const rows=[...live].sort((a,b)=>a.seat-b.seat);
   const counts=[0,1,2].map(l=>rows.filter(u=>lane(u)===l).length);

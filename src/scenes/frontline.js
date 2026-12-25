@@ -79,8 +79,17 @@ export function followDash(v,d,dt) {
   const weight=1-Math.exp(-dt*19);
   const step=dt*470;
   d.dx+=bound((x-d.gap-(v.bx??v.c.x)-d.dx)*weight,step);
-  d.dy+=bound((y+5-(v.by??v.c.y)-d.dy)*weight,step);
+  d.dy+=bound((y+(d.flank??5)-(v.by??v.c.y)-d.dy)*weight,step);
 }
+// The second attacker comes up alongside the tank, leaving the medic's
+// shoulder free. Pick one arc at takeoff even if the front moves later.
+export function chaseFlank(y,bounds,medicDy){
+  const room=73;
+  if(y-room<bounds.min)return room;
+  if(y+room>bounds.max)return -room;
+  return medicDy>0?-room:room;
+}
+
 // The outbound jump has a wind-up and a soft landing, the return is a skip.
 // Height is subtracted from the body only, leaving the shadow under its feet.
 export function dashBounce(d,k) {

@@ -42,7 +42,7 @@ test('발을 뺐다가 공격 방향으로 전진하고 실제 타격 시점까�
   assert.ok(drivePose(low, .2).lift < 15);
 });
 
-import { pursuit, followDash, dashBounce, arrivalMs, walkTo } from '../src/scenes/frontline.js';
+import { pursuit, chaseFlank, followDash, dashBounce, arrivalMs, walkTo } from '../src/scenes/frontline.js';
 import { dashPlan } from '../src/logic/dashMotion.js';
 
 test('추격은 움직이는 표적을 따라가되 착지한 뒤에는 위치를 고정한다',()=>{
@@ -71,5 +71,20 @@ test('대형 이동은 서서히 가속하고 방향 전환에도 목표 지점�
       assert.ok(v.bx>=20 && v.by>=-30);
     }
     assert.ok(Math.hypot(v.bx-20,v.by+30)<.01);
+  }
+});
+
+test('힘싸움 추격 동물은 응급처치 반대쪽으로 돌아서며 이동하는 탱커와 겹치지 않는다',()=>{
+  const bounds={min:288,max:524};
+  for(const y of [288,410,524])for(const side of [-55,55]){
+    const flank=chaseFlank(y,bounds,side);
+    assert.ok(y+flank>=bounds.min&&y+flank<=bounds.max);
+    if(y===410)assert.ok(flank*side<0);
+    const a={uid:2,c:{x:450,y}},b={c:{x:740,y,visible:true,scene:{}}};
+    const d=pursuit({t:0,dur:1,arrive:.33,dx:228,dy:flank,flank},b,a,false,1,62);
+    b.c.x+=90;
+    for(let i=0;i<12;i++)followDash(a,d,.016);
+    assert.ok(d.dx>228);
+    assert.equal(d.dy,flank);
   }
 });

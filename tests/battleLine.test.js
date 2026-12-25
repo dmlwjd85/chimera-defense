@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { advanceLine, battleShare, lineX, followBreakthrough, facing, toward, wallSites, rampart } from '../src/scenes/battleLine.js';
+import { advanceLine, battleShare, lineX, followBreakthrough, careRoute, besidePatient, facing, toward, wallSites, rampart } from '../src/scenes/battleLine.js';
 import { pursuit, followDash } from '../src/scenes/frontline.js';
 import { dashPlan } from '../src/logic/dashMotion.js';
 
@@ -39,20 +39,47 @@ test('힘싸움은 전열에 반영하되 양측 전열의 간격과 서열은 �
     assert.ok(xs.every((x,i)=>x>120&&x<1160&&(!i||x>xs[i-1])));
   }
 });
-test('돌파 후 후열이 브루저를 따르며, 개별 침투나 고정된 힘싸움은 따라가지 않는다',()=>{
+test('전진 중인 양 진영의 후열은 선봉을 따르되 혼자 침투한 동물은 추격하지 않는다',()=>{
   for(const side of ['u','e']){
     const dir=side==='u'?1:-1;
-    const front={side,x:640+dir*150,leading:true,special:true};
-    const rear={side,x:640-dir*250};
-    const raider={side,x:640+dir*340,special:true};
-    const items=[front,rear,raider];
-    followBreakthrough(items,side);
-    assert.equal(rear.x,640-dir*139);
+    const front={side,x:640+dir*150,y:400,leading:true,special:true};
+    const rear={side,x:640-dir*250,y:400};
+    const raider={side,x:640+dir*340,y:400,special:true};
+    followBreakthrough([rear,raider],side);
+    assert.equal(rear.x,640-dir*250);
+    followBreakthrough([front,rear,raider],side);
+    assert.equal(dir*(front.x-rear.x),190);
     assert.equal(raider.x,640+dir*340);
-    front.clash=true;
-    followBreakthrough(items,side);
-    assert.equal(rear.x,640-dir*139);
   }
+});
+test('힘겨루기 중에도 전열과 원딜·치유사가 함께 밀고 들어가고 제일 가까운 줄을 따른다',()=>{
+  for(const side of ['u','e'])for(const ahead of [-200,0,200]){
+    const dir=side==='u'?1:-1, shift=ahead*dir;
+    const row=(dist,y)=>({side,x:lineX(640-dir*dist,shift),y});
+    const a={...row(35,296),clash:true,special:true};
+    const b={...row(85,500),clash:true,special:true};
+    const fox=row(160,296),medic=row(240,296),other=row(240,500);
+    const previous=medic.x;
+    followBreakthrough([a,b,fox,medic,other],side,shift);
+    assert.equal((medic.x-previous)*dir,25);
+    assert.equal((medic.x-other.x)*dir,50);
+    assert.ok((a.x-fox.x)*dir>0 && (fox.x-medic.x)*dir>0);
+    assert.ok(Math.abs(a.x-medic.x)<190);
+  }
+});
+test('치료 거리는 발로 잰다. 가까우면 옆으로 접근하고 위급하면 더 먼 곳까지 뛰며 돌진은 따라가지 않는다',()=>{
+  const a={bx:410,by:410,c:{x:90,y:80}},b={bx:574,by:420,c:{x:1000,y:120}};
+  const route=careRoute(a,b,false);
+  assert.ok(route.dx<0&&route.dy>=44);
+  assert.equal(besidePatient(a,b),false);
+  assert.ok(besidePatient({...a,bx:b.bx+route.dx,by:b.by+route.dy},b));
+  const ally={bx:b.bx+route.dx,by:b.by+route.dy,c:{visible:true}};
+  assert.equal(careRoute(a,b,true,[ally]).dy,-route.dy);
+  assert.equal(careRoute({...a,bx:350},b,false),null);
+  assert.ok(careRoute({...a,bx:350},b,true));
+  assert.equal(careRoute({...a,bx:200},b,true),null);
+  assert.equal(careRoute(a,{...b,dive:{}},true),null);
+  assert.equal(careRoute({...a,uRef:{stunLeft:1}},b,true),null);
 });
 test('양쪽에서 오는 적을 엄호할 때 아군과 공격자 사이에 서고 방패 방향은 현재 얼굴을 따른다',()=>{
   const ally={bx:500,by:435,c:{x:500,y:435,scene:{},visible:true}};

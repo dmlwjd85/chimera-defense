@@ -7,6 +7,8 @@
 //  ③ 연결: 회복 초록 · 버프 금빛 · 디버프/마법 보라 · 흡혈 빨강(대상 → 시전자) 빛줄기. 시전자는 잠깐 빛나고 작은 이름 말풍선
 //  ④ 머리 위 작은 아이콘 + 남은 초(보호막·버프·독·불·둔화·저주)
 // 값은 public/data/combatfx.json, 글자는 text.json clarity.*
+import { ultImpact } from '../logic/ultResult.js';
+import { showUltResult, ultNumber } from './ultReadout.js';
 import { FONT, makeT } from '../text.js';
 
 const num = (v, d) => (typeof v === 'string' ? parseInt(v, 16) : v ?? d);
@@ -34,10 +36,11 @@ export class CombatClarity {
   onEvent(ev) {
     if (ev?.seq == null) return;
     const H = this.cfg.hold ?? {};
-    const ms = ev.type === 'act' ? H.act ?? 3000 : H[ev.type];
+    const ms = ev.type === 'act' || ev.type === 'clashUlt' ? H.act ?? 3000 : H[ev.type];
     if (!ms) return;
     const h = this.holds.get(ev.seq) ?? { rows: [], opts: null };
     h.until = Math.max(h.until ?? 0, this.sc.time.now + ms);
+    if (ev.type==='clashUlt' || (ev.type==='act' && ev.side==='u' && ev.move==='ult')) h.ult=ev;
     if (ev.type !== 'act') h.auto = true;   // 정해진 시간 뒤 저절로(막아서기·지형 등)
     this.holds.set(ev.seq, h);
   }
@@ -47,7 +50,12 @@ export class CombatClarity {
     const h = this.holds.get(seq);
     if (!h) return;
     this.holds.delete(seq);
-    for (const r of h.rows) this.show(r, opts);
+    if(h.ult){
+      const report=ultImpact(h.rows,h.ult);
+      for(const r of report.rest)this.show(r,opts);
+      for(const r of report.hits)this.show(r,{ultimate:true});
+      showUltResult(this.sc,h.ult,report);
+    }else for (const r of h.rows) this.show(r, opts);
   }
   /** 장부에서 새 줄 읽기(이벤트 처리 뒤에 부름) */
   pull() {
@@ -89,7 +97,7 @@ export class CombatClarity {
       if (r.kind === 'dot') return this.mergeAdd(key + ':dot:' + r.cause, key, -r.d, this.C(r.cause === 'burn' ? 'dotBurn' : 'dotPoison', '#b07cff'), this.N('small', 15) + 1, this.N('dotMs', 700) + 300, (v) => `${r.cause === 'burn' ? '🔥' : '☠'}${Math.round(v)}`);
       { const W = this.cfg.causeIcons?.[r.cause]; if (W && !r.big && !r.crit && !r.kill) return this.mergeAdd(key + ':cause:' + r.cause, key, -r.d, r.side === 'u' ? this.C('hitAlly', '#ff6b5a') : this.C('hitEnemy', '#ffffff'), this.N('small', 15), 900, (v) => `${W}${Math.round(v)}`); }
       const C = this.sc.calm?.();
-      if (C && !opts?.frontline && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
+      if (C && !opts?.ultimate && !opts?.frontline && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
         const x = r.side === 'u' ? this.sc.state?.field?.find((y) => y?.uid === r.id) : this.sc.state?.enemies?.find((y) => y.eid === r.id);
         const lim = (x?.maxHp ?? 0) * (C.dmgPct ?? 0.08);
         if (-r.d < lim) { if (nb >= lim && nb >= 1) this.text(key, this.T('clarity.blocked', { n: nb }), this.C('blocked', '#8fd3ff'), this.N('blocked', 14), false, 26); return; }
@@ -97,7 +105,10 @@ export class CombatClarity {
       if (r.kind === 'dot') return this.mergeAdd(key + ':dot:' + r.cause, key, -r.d, this.C(r.cause === 'burn' ? 'dotBurn' : 'dotPoison', '#b07cff'), this.N('small', 15), this.N('dotMs', 700), (v) => String(Math.round(v)));
       const big = !!(r.big || r.crit || r.kill);
       if (n >= 1) {
-        if (opts?.frontline && !big && r.side === 'e' && !r.eff) this.text(key, String(n), '#82e9ff', this.N('normal', 19) + 5, false);
+        if (opts?.ultimate) {
+          const p=this.posOf(key);
+          if(p)ultNumber(this.sc,p[0],p[1],n,r.kill);
+        } else if (opts?.frontline && !big && r.side === 'e' && !r.eff) this.text(key, String(n), '#82e9ff', this.N('normal', 19) + 5, false);
         else if (!big && r.side === 'e' && !r.eff) this.mergeAdd(key + ':hit', key, -r.d, this.C('hitEnemy', '#ffffff'), this.N('small', 15), this.N('mergeMs', 260), (v) => String(Math.round(v)));
         else if (opts?.plan && r.side === 'e' && this.sc.skfx?.number && r.big) { const p = this.posOf(key); if (p) this.sc.skfx.number(p[0], p[1] - 96, n, opts.plan); }
         else {

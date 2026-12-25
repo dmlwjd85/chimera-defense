@@ -2,6 +2,7 @@
 import { pairKey } from './data.js';
 import { geneCtx } from './genes.js';
 import { mergeOdds } from './merge.js';
+import { XP, xpOf } from './growth.js';
 
 export const campaign = s => s.mode === 'gauntlet' && !s.duel && !s.daily && !s.endless && s.dataRef?.config?.gauntlet?.deckChoices !== false;
 export const featured = s => !!s.offer?.featured && !s.offer.taken && !s.offer.bought;
@@ -40,8 +41,9 @@ export function bossPlan(s, data) {
 
 export function mealsLeft(u, cfg) {
   if (u.kind !== 'base') return 0;
-  return u.stage === 'young' ? 1 + (cfg.adultMeals ?? 2) :
-    u.stage === 'teen' ? Math.max(0, (cfg.adultMeals ?? 2) - (u.meals ?? 0)) : 0;
+  const c = cfg.xp ?? {}, meat = c.meat ?? XP.meat, need = { ...XP.need, ...c.need }, xp = xpOf(u, { config: { gauntlet: cfg } });
+  return u.stage === 'young' ? Math.max(1, Math.ceil((need.young - xp) / meat)) + Math.ceil(need.teen / meat) :
+    u.stage === 'teen' ? Math.max(1, Math.ceil((need.teen - xp) / meat)) : 0;
 }
 
 // Show one attainable goal for every candidate, favouring a partner already

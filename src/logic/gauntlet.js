@@ -8,6 +8,7 @@ import { pressureAt, campPressure, beginCounter } from './campaignPressure.js';
 import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion } from './fusionForge.js';
 import { arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
+import { xpCfg, xpOf, xpNeed, xpGain, jobOf } from './growth.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
 import { makeEnemy } from './waves.js';
 import { recordBonds, tileDistance, computeMods, effDamage, effInterval, effBlock, emptyMods } from './mods.js';
@@ -492,13 +493,18 @@ export function hpNote(state, entry) {
   if (state.hpLog.length > HPLOG_MAX) state.hpLog.splice(0, state.hpLog.length - HPLOG_MAX);
   // 교전 요약: 우리 동물마다 때린 양·받은 양·막은 양·고친 양
   const B = (state.clBook ??= {});
-  const bk = (r) => (r && r.side === 'u' ? (B[r.id] ??= { dmg: 0, taken: 0, block: 0, heal: 0 }) : null);
-  if (entry.d < 0 && entry.side === 'e') { const b = bk(entry.by); if (b) b.dmg += -entry.d; }
+  const bk = (r) => (r && r.side === 'u' ? (B[r.id] ??= { dmg: 0, taken: 0, block: 0, heal: 0, buff: 0 }) : null);
+  if (entry.d < 0 && entry.side === 'e') { const b = bk(entry.by); if (b) { b.dmg += -entry.d;
+    for (const f of state.allyBuffs ?? []) if (f.by != null && f.by !== entry.by.id) { const k = f.stat === 'dmg' ? f.percent : f.stat === 'interval' ? -f.percent : 0; if (k > 0) helped(state, f.by, -entry.d * k / (100 + k)); } } }   // 북돋운 덕에 더 때린 몫 → 북돋운 동물의 도운 양
   if (entry.d < 0 && entry.side === 'u') { const b = bk({ side: 'u', id: entry.id }); if (b) b.taken += -entry.d; }
   if (entry.blocked > 0 && entry.side === 'u') { const b = bk(entry.shieldBy ?? { side: 'u', id: entry.id }); if (b) b.block += entry.blocked; }
   if (entry.d > 0 && entry.side === 'u' && entry.kind !== 'regen') { const b = bk(entry.by) ?? null; if (b) b.heal += entry.d; }
   return row;
 }
+/** 모두 덜 아프게 해 준 동물(보호막이 없을 때 막은 양의 임자) */
+function wardBy(state) { const b = state.allyBuffs?.find((x) => x.stat === 'taken' && x.percent < 0 && x.by != null); return b ? { side: 'u', id: b.by } : null; }
+/** 도운 양(버프·밀어주기)을 장부에 더함 — 경험치에만 씀 */
+function helped(state, uid, amt) { const b = ((state.clBook ??= {})[uid] ??= { dmg: 0, taken: 0, block: 0, heal: 0, buff: 0 }); b.buff = (b.buff ?? 0) + amt; }
 /** 체력을 바꾸고 장부에 적음(계산식은 부르는 쪽 그대로) */
 function setHp(state, x, hp, kind, by, cause) {
   const h0 = x.hp; x.hp = hp; const d = x.hp - h0;
@@ -748,7 +754,8 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
 }
 
 /** 처음 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작 */
-export function startStageOf(state, data, id) { const g = gcfg(data), lv = state.levels?.[id] ?? 1; return lv >= g.growLv.adult ? 'adult' : lv >= g.growLv.teen ? 'teen' : g.startStage; }
+/** 출전 단계: 늘 어린 동물부터(2026-12-26 "어린부터 시작해서 … 성장하는거지"). 종 레벨은 대신 경험치를 더 빨리 쌓음(xp.level). 덱 대결만 성체(growLv.adult) */
+export function startStageOf(state, data, id) { const g = gcfg(data), lv = state.levels?.[id] ?? 1; return lv >= g.growLv.adult ? 'adult' : g.startStage; }
 
 /**
  * 첫 출전 고르기(2026-12-05 선생님 "첫 웨이브에 출전할 3마리 고를 수 있게, 그래야 져도 덜 억울"):
@@ -856,7 +863,7 @@ export function startEncounter(state, data) {
   // 벽 없음: 우리 쪽에 브루저(탱 태세 포함)가 하나도 없이 시작하면 처음부터 진형 붕괴 상태(적 브루저가 그냥 밀고 들어옴)
   if (!state.hadTank.u && state.hadTank.e && !fighters(state).some(canStance)) { state.collapse.u = true; state.noWall = true; state.events.push({ type: 'collapse', side: 'u', noWall: true }); }
   // 꼬끼오(성체 수탉): 교전이 시작되면 잠깐 모두 빨라짐
-  for (const u of fighters(state)) for (const fx of effectsOf(u, 'waveStartBuff')) { state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur + g.charge }); state.events.push({ type: 'sig', uid: u.uid, name: findSkillName(u, 'waveStartBuff') ?? '꼬끼오', kind: 'buff', all: true }); }
+  for (const u of fighters(state)) for (const fx of effectsOf(u, 'waveStartBuff')) { state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur + g.charge, by: u.uid }); state.events.push({ type: 'sig', uid: u.uid, name: findSkillName(u, 'waveStartBuff') ?? '꼬끼오', kind: 'buff', all: true }); }
   recordBonds(state,refreshMods(state, data));
   state.events.push({ type: 'encStart', enc: state.enc, boss: spec.boss });
   return g;
@@ -1136,7 +1143,7 @@ function tickTeamwork(s,g) {
     const a = available(team.song.uid,'support');
     team.song = null;
     if (a) {
-      s.allyBuffs.push({stat:'dmg', percent:5, left:2.5});
+      s.allyBuffs.push({stat:'dmg', percent:5, left:2.5, by:a.uid});
       aid(s,'buff',a,us,{stat:'dmg',dur:2.5,song:true});
     }
   }
@@ -1632,7 +1639,7 @@ function teamUlt(state, data, u, t, g) {
   const RU = AU(data).on && ultTier(u) !== 'myth' ? null : roleUlt(state, data, u, id, { aliveE, fighters, healA, aid, noteStatus, setHp, lowest, refOf, target: t, base: u.lastUltBase ?? 0 });   // 역할별 새 규칙(없으면 null)
   const U = RU ? { name: RU.name, desc: RU.desc } : ULTS[id] ?? { name: '필살 일격', desc: '큰 피해' };
   const es = state.enemies.filter(aliveE), us = fighters(state);
-  const buff = (stat, percent, left) => { state.allyBuffs.push({ stat, percent, left }); noteStatus(state, 'buff', u, us, stat === 'taken' ? 'shield' : stat === 'dmg' ? 'atk' : 'haste', U.name, left, true); };
+  const buff = (stat, percent, left) => { state.allyBuffs.push({ stat, percent, left, by: u.uid }); noteStatus(state, 'buff', u, us, stat === 'taken' ? 'shield' : stat === 'dmg' ? 'atk' : 'haste', U.name, left, true); };
   // 위력 낮춤(2026-11-27 "위력을 낮춰서 여러가지 기술 자주 보게"): 수치·시간 × P(ultPow), 대신 게이지 빠르고 교전마다 여러 번
   const P = g.ultPow ?? 1, T = (x) => x * P, Pc = (x) => Math.round(x * P);
   switch (RU?.done ? '' : id) {
@@ -1662,11 +1669,11 @@ function teamUlt(state, data, u, t, g) {
 }
 
 /** 추천 보상(안내용): { kind, why } */
-/** 진화까지 남은 먹이(2026-11-27 "진화하는데 필요한 고기양을 알 수 있게"): 어린→성장기 1그릇, 성장기→성체 adultMeals그릇. 다 자랐으면 null */
+/** 진화까지 남은 경험치와 고기 수(고기 하나 = config.gauntlet.xp.meat). 다 자랐으면 null */
 export function mealInfo(u, data) {
   if (!u || u.kind !== 'base' || !NEXT[u.stage]) return null;
-  const need = u.stage === 'teen' ? (gcfg(data).adultMeals ?? 1) : 1, meals = Math.min(need, u.meals ?? 0);
-  return { meals, need, left: need - meals, next: NEXT[u.stage] };
+  const meat = xpCfg(data).meat, full = xpNeed(u, data), xp = Math.min(full, xpOf(u, data)), need = Math.ceil(full / meat), left = Math.max(1, Math.ceil((full - xp) / meat));
+  return { meals: need - left, need, left, next: NEXT[u.stage], xp, full, pct: Math.min(1, xp / full) };   // xp·full = 경험치 막대
 }
 
 /** 세 열의 이름(화면 공통): 1열 막기 · 2열 때리기 · 3열 응원하기 */
@@ -1702,8 +1709,8 @@ export function recommendReward(state, data) {
   if (!o || o.taken) return null;
   const ok = (k) => o[k] && o.dropped !== k;
   const g = gcfg(data);
-  const half = state.field.find((u) => u.kind === 'base' && u.stage === 'teen' && (u.meals ?? 0) >= 1);
-  if (half && ok('food')) return { kind: 'food', uid: half.uid, why: `${half.stats.name}이(가) 한 그릇만 더 먹으면 어른이 돼요` };
+  const half = state.field.filter((u) => u.kind === 'base' && u.stage === 'teen' && mealInfo(u, data)?.left === 1).sort((a, b) => xpOf(b, data) - xpOf(a, data))[0];
+  if (half && ok('food')) return { kind: 'food', uid: half.uid, why: `${half.stats.name}이(가) 고기 하나만 더 먹으면 어른이 돼요` };
   const lanes = new Set(fighters(state).filter((u) => styleOf(u) === 'bruiser').map((u) => laneOf(u.seat)));
   if (lanes.size < 2 && ok('globe') && (state.bench.includes(null) || state.seats.includes(null))) {
     const idx = (o.globe ?? []).findIndex((c) => baseStyle({ kind: 'base', speciesId: c.speciesId, stats: data.unitById[c.speciesId] }) === 'bruiser');
@@ -2117,7 +2124,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   const full = negBuff < 0 || shOn || amtFull !== amount ? Math.max(1, amtFull * Math.max(0.2, 1 + (taken - negBuff) / 100)) : a;
   const hp0 = u.hp, lost = Math.min(a, Math.max(0, hp0)), blocked = Math.max(0, Math.min(full, Math.max(0, hp0)) - lost);
   state.lastLost = lost;
-  hpNote(state, { side: 'u', id: u.uid, d: -lost, kind: info?.kind ?? 'hit', by: refOf(src), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, shieldBy: shOn ? u.shieldBy ?? null : null, kill: hp0 - a <= 0, raw: a });
+  hpNote(state, { side: 'u', id: u.uid, d: -lost, kind: info?.kind ?? 'hit', by: refOf(src), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, shieldBy: shOn ? u.shieldBy ?? null : wardBy(state), kill: hp0 - a <= 0, raw: a });
   u.hp -= a;
   if (a>0) u.lastHitAt=state.time;
   chargeUltG(u, data, 'hurt', (a / u.maxHp) * 100);
@@ -2197,7 +2204,7 @@ function unitAct(state, data, u, g) {
     if (a2.poison) { t.poisonDps = Math.max(t.poisonLeft > 0 ? t.poisonDps : 0, (base * a2.mult * a2.poison) / 100 / 3); t.poisonLeft = 3; t.poisonBy = u.uid; }
     if (a2.mark) { t.markPct = Math.max(t.markPct ?? 0, a2.mark.percent); t.markLeft = a2.mark.dur; }
     if (a2.slow) { t.slowPct = Math.max(t.slowLeft > 0 ? t.slowPct : 0, a2.slow.percent); t.slowLeft = a2.slow.dur; }
-    if (a2.buff) { state.allyBuffs.push({ stat: a2.buff.stat, percent: a2.buff.percent, left: a2.buff.dur }); noteStatus(state, 'buff', u, fighters(state), a2.buff.stat === 'dmg' ? 'atk' : 'haste', a2.name, a2.buff.dur); }
+    if (a2.buff) { state.allyBuffs.push({ stat: a2.buff.stat, percent: a2.buff.percent, left: a2.buff.dur, by: u.uid }); noteStatus(state, 'buff', u, fighters(state), a2.buff.stat === 'dmg' ? 'atk' : 'haste', a2.name, a2.buff.dur); }
   } else if (move === 'el') {
     el = u.stats.element; const def = cfg.elements.defs[el] ?? {}; name = `${def.icon ?? ''} ${def.name ?? ''} 공격`.trim(); big = true;
     u.elCd = cfg.moves.rules.el.cooldown;
@@ -2325,7 +2332,7 @@ function unitAct(state, data, u, g) {
       const cp = 1 + (eco(state, data, 'cheerPlus') ?? 0) / 100;   // 특성 '큰 목청'
       const hb = cp * (u.kind === 'base' && u.build ? BUILDS[u.build]?.heal ?? 1 : 1) * (tuneOf(u, g)?.heal ?? 1) / Math.sqrt(Math.max(1, nSup));
       const amt = healA(state, to, to.maxHp * g.cheerHeal * sk * hb / 100, u, 'cheer');
-      if (c) c.push = Math.min(0.95, c.push + g.cheerPush * cp * sk * (tuneOf(u, g)?.push ?? 1) / Math.sqrt(Math.max(1, nSup)));
+      if (c) { c.push = Math.min(0.95, c.push + g.cheerPush * cp * sk * (tuneOf(u, g)?.push ?? 1) / Math.sqrt(Math.max(1, nSup))); helped(state, u.uid, to.maxHp * 0.012 * sk); }   // 힘싸움 밀어주기도 도운 양
       cheer = to.uid;
       state.events.push({ type: 'cheer', uid: u.uid, to: to.uid, heal: amt, push: !!c });
     }
@@ -2627,7 +2634,7 @@ function timerSkills(state, data, u, d) {
         for (const e of tg) if (!e.boss) e.stunLeft = Math.max(e.stunLeft ?? 0, fx.dur ?? 2); noteStatus(state, 'debuff', u, tg.filter((e) => !e.boss), 'stun', fx.name, fx.dur ?? 2); break; }
       case 'stunRadius': for (const e of front) e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? 0.5 : fx.dur ?? 1.5); noteStatus(state, 'debuff', u, front, 'stun', fx.name, fx.dur ?? 1.5); break;
       case 'pushHeld': for (const e of front.slice(0, fx.count ?? 1)) e.gauge = 0; noteStatus(state, 'debuff', u, front.slice(0, fx.count ?? 1), 'push', fx.name, 1); break;
-      case 'allyBuff': state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur }); noteStatus(state, 'buff', u, fighters(state), fx.stat === 'taken' ? 'shield' : fx.stat === 'dmg' ? 'atk' : 'haste', fx.name, fx.dur); break;
+      case 'allyBuff': state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur, by: u.uid }); noteStatus(state, 'buff', u, fighters(state), fx.stat === 'taken' ? 'shield' : fx.stat === 'dmg' ? 'atk' : 'haste', fx.name, fx.dur); break;
       case 'halveRespawn': for (const o of fighters(state)) healTo(state, o, o.maxHp * 0.15, u, fx.name); break;
       default: { const t = pickUnitTarget(state, u); if (t) hits.push({ eid: t.eid, dmg: Math.round(hurtEnemy(state, data, t, effDamage(u) * 2, u, false, { big: true, cause: fx.name })) }); }
     }
@@ -2892,25 +2899,8 @@ function endEncounter(state, data, win) {
   // 대기석(후보): 다친 동물은 부상이 줄고, 다 나으면 체력 가득
   for (const u of state.bench) if (u) { if (u.injured > 0 || u.resting) { u.injured = Math.max(0, (u.injured ?? 1) - 1); if (!u.injured) { u.resting = false; u.hp = u.maxHp; } } else u.hp = u.maxHp; }
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
-  // 활약상: 이긴 교전에서 가장 많이 때린 동물이 한 단계 자람(어린 → 성장기 → 성체)
-  state.mvp = null;
-  if (win && g.mvpGrow) {
-    const top = Object.entries(state.dmgWave).map(([uid, r]) => ({ uid: +uid, dmg: r.dmg })).sort((a, b) => b.dmg - a.dmg);
-    for (const t of top) {
-      const u = state.field.find((x) => x.uid === t.uid);
-      if (!u) continue;
-      const before = u.stats.name;
-      // 활약상: 어린 동물은 한 단계, 성장기는 먹이 한 그릇(어른이 되려면 두 그릇) — 깨기 시작하면 진화가 너무 쉬워서
-      if (u.kind === 'base' && u.stage === 'young') { const n = grow(state, data, u); state.mvp = { uid: n.uid, from: before, to: n.stats.name, dmg: Math.round(t.dmg), grew: true }; }
-      else if (u.kind === 'base' && u.stage === 'teen') {
-        u.meals = (u.meals ?? 0) + 1;
-        if (u.meals >= (g.adultMeals ?? 1)) { const n = grow(state, data, u); state.mvp = { uid: n.uid, from: before, to: n.stats.name, dmg: Math.round(t.dmg), grew: true }; }
-        else state.mvp = { uid: u.uid, from: before, to: before, dmg: Math.round(t.dmg), grew: false, meal: true };
-      }
-      else state.mvp = { uid: u.uid, from: before, to: before, dmg: Math.round(t.dmg), grew: false };
-      break;
-    }
-  }
+  // 싸우며 크기: 제 일을 한 만큼 경험치(growth.js). 가장 많이 얻은 동물이 이번 교전의 활약상
+  settleXp(state, data, win);
   state.dmgLast = state.dmgWave;
   state.dmgWave = {};
   state.eBook = {};
@@ -2920,9 +2910,7 @@ function endEncounter(state, data, win) {
     const kid = state.field.filter((u) => u.kind === 'base' && NEXT[u.stage] && !u.down).sort((a, b) => (a.stage === 'young' ? 0 : 1) - (b.stage === 'young' ? 0 : 1))[0];
     if (state.herb >= 1 && kid) {
       state.herb -= 1;
-      const need = kid.stage === 'teen' ? (g.adultMeals ?? 1) : 1;
-      kid.meals = (kid.meals ?? 0) + 1;
-      if (kid.meals >= need) grow(state, data, kid);
+      addXp(state, data, kid, xpCfg(data).meat);
       state.events.push({ type: 'herb', uid: kid.uid });
     }
   }
@@ -2937,6 +2925,33 @@ function endEncounter(state, data, win) {
   state.offer = rollRewards(state, data);
   prepareChoices(state, data, spec);
   state.events.push({ type: 'regroup' });
+}
+
+/** 경험치를 더함. 차면 자람(남은 것은 다음 단계로). 돌려주는 값 = 지금 그 자리의 동물(자라면 새 개체) */
+export function addXp(state, data, u, n) {
+  let left = xpOf(u, data) + n, x = u;
+  delete x.meals;
+  while (xpNeed(x, data) && left >= xpNeed(x, data)) { left -= xpNeed(x, data); x = grow(state, data, x); }
+  x.xp = xpNeed(x, data) ? left : 0;
+  return x;
+}
+/** 교전이 끝나면 나갔던 동물마다 경험치. state.xpLast = 줄마다 { uid, from, name, job, amount, gain, before, after, need, grew, done } */
+function settleXp(state, data, win) {
+  state.mvp = null; state.xpLast = null;
+  const g = gcfg(data), C = xpCfg(data);
+  if (state.duel || !g.mvpGrow) return;
+  const B = state.clBook ?? {}, team = state.field.filter((u) => u && (B[u.uid] || !u.resting));
+  if (!team.length) return;
+  const enemyHp = Object.values(B).reduce((a, b) => a + b.dmg, 0), allyHp = team.reduce((a, u) => a + u.maxHp, 0) / team.length, rows = [];
+  for (const u of team) {
+    const book = B[u.uid] ?? {}, r = xpGain(book, jobOf(styleOf(u)), { enemyHp, allyHp, maxHp: u.maxHp, win, level: state.levels?.[u.speciesId] ?? 1 }, C);
+    const need = xpNeed(u, data), before = xpOf(u, data), from = u.stats.name, name = data.unitById[u.speciesId]?.name ?? from;
+    const n = need ? addXp(state, data, u, r.gain) : u;   // 다 자란 동물은 더 크지 않음(그 몫은 버려짐)
+    rows.push({ uid: n.uid, was: u.uid, sp: u.speciesId, from, to: n.stats.name, name, stage: u.stage, now: n.stage, job: r.job, amount: r.amount, score: r.own, gain: need ? r.gain : 0, before, after: xpNeed(n, data) ? xpOf(n, data) : 0, need, needNow: xpNeed(n, data), grew: n !== u, done: !need });
+  }
+  state.xpLast = rows.sort((a, b) => b.gain - a.gain || b.score - a.score);
+  const top = rows[0];
+  if (win && top) state.mvp = { uid: top.uid, from: top.from, to: top.to, job: top.job, amount: top.amount, gain: top.gain, grew: top.grew };
 }
 
 /** Three rewards to pick one from: new animal from the deck, food (grow one), relic. */
@@ -3111,12 +3126,10 @@ export function takeReward(state, data, kind, arg, drop = null) {
       state.events.push({ type:'reward', kind, uid:grown.uid, grew:true });
       return { ok:true, unit:grown, grew:true };
     }
-    // 어린→성장기는 한 그릇, 성장기→어른은 adultMeals 그릇(먹이만 고르면 너무 셈)
-    const need = u.stage === 'teen' ? (gcfg(data).adultMeals ?? 1) : 1;
-    u.meals = (u.meals ?? 0) + 1;
+    // 고기 = 경험치 팩: 어린→성장기는 하나, 성장기→어른은 둘 몫(그동안 싸워 쌓은 경험치만큼 덜 먹어도 됨)
+    const before = u.uid, grown = addXp(state, data, u, xpCfg(data).meat);
     o.taken = 'food';
-    if (u.meals < need) { state.events.push({ type: 'reward', kind, uid: u.uid, meal: u.meals, need }); return { ok: true, unit: u, meal: u.meals, need }; }
-    const grown = grow(state, data, u);
+    if (grown.uid === before) { const m = mealInfo(u, data); state.events.push({ type: 'reward', kind, uid: u.uid, meal: m.meals, need: m.need }); return { ok: true, unit: u, meal: m.meals, need: m.need, left: m.left, xp: xpCfg(data).meat }; }
     // 새 개체에도 전열·종·유물 보정을 즉시 반영한다.
     if (state.field.includes(grown)) refreshMods(state, data);
     state.events.push({ type: 'reward', kind, uid: grown.uid, grew: true });
@@ -3246,8 +3259,10 @@ export function moveAnimal(state, data, from, to) {
   const ref = (r, u) => (r.where === 'seat' ? { where: 'field', uid: u.uid } : { where: 'bench', index: r.index });
   const seatOfB = to.where === 'seat' ? to.index : null, seatOfA = from.where === 'seat' ? from.index : null;
   const flat = { ...data, config: { ...data.config, muster: null } };
+  const kept = Math.floor((xpOf(a, data) + xpOf(b, data)) / 2);   // 겹쳐 자라도 쌓은 경험치 반은 이어짐
   const r = mergeAny(state, flat, ref(from, a), ref(to, b));
   if (!r.ok) return r;
+  if (r.kind === 'evolve' && xpNeed(r.unit, data)) r.unit.xp = Math.min(xpNeed(r.unit, data) - 1, kept);
   if (seatOfA != null) state.seats[seatOfA] = null;
   if (seatOfB != null) { state.seats[seatOfB] = r.unit.uid; r.unit.seat = seatOfB; }
   prep(r.unit);

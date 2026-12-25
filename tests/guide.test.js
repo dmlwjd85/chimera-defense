@@ -191,7 +191,7 @@ test('글의 모든 키가 쓰이는 곳이 있고, 강 표가 코드와 같음'
   assert.ok(T('p3.c3').includes(`+${V.potion}%`) && T('p3.c3').includes(`+${V.moon}%`) && T('p3.c3').includes(`+${V.myth}%`));
   assert.ok(T('p3.c4').includes(`${V.pity}번`));
   assert.ok(T('p3.c5').includes(`×${V.slimePair}`) && T('p3.c5').includes(`+${V.slimeAdult}%`) && T('p3.c5').includes(`${V.slimeCap}%`));
-  assert.ok(T('p1.l1').includes(`${V.mealYoung}번`) && T('p1.l1').includes(`${V.mealTeen}번`));
+  assert.ok(T('p1.l1').includes(`+${V.meat}`) && T('p1.a1').includes(`${V.xpYoung}`) && T('p1.a2').includes(`${V.xpTeen}`));
   assert.ok(T('p2.l6').includes(`+${V.myth}%`));
 });
 

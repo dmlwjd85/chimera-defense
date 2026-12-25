@@ -42,6 +42,7 @@ export function fieldMap(sc,open){
   hit.on('pointerdown',(p,x,y,e)=>{e.stopPropagation();open(Math.max(0,Math.min(2,Math.floor(3*y/h))));});
   return (on,queues=[])=>{
     if(!on){
+      sc.minimapRect=null;
       g.setVisible(false);hit.disableInteractive();layer=null;
       return;
     }
@@ -49,6 +50,7 @@ export function fieldMap(sc,open){
     const left=sc.liveMeter?.shown?1030:10,top=111;
     if(layer===a&&prevX===left&&t>=last&&t-last<.08)return;
     if(prevX!==left||!layer){
+      sc.minimapRect={x0:left-4,x1:left+w+4,y0:top-4,y1:top+h+4};
       hit.setPosition(left,top).setInteractive({useHandCursor:true});
     }
     last=t;layer=a;prevX=left;

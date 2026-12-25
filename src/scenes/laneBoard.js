@@ -243,7 +243,7 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
       const ready=!!cut.boss&&left&&cd<=0&&!s.charging;
       btn(965,635,425,74,cut.boss?'샛굴 봉쇄 · 지휘 1회':'샛굴 봉쇄 대기',()=>{
         if(ready&&commandLane(s,D,cut.i,'seal').ok){
-          sc.cmdArmed=false;close();sc.toast('잠복 해제! 지금 공격해요!',gold);
+          sc.cmdArmed=false;close();
         }
       },ready?'jade':'ghost',30);
     }else label(775,641,'5초간 지시 · 맞붙은 친구는 자리 유지',25,gold,433);
@@ -261,7 +261,7 @@ export function laneHud(sc,ys) {
   const seal=button(sc,867,235,308,65,'샛굴 봉쇄 · 1회',()=>{
     const cut=sealStatus(sc.state,styleOf);
     if(cut?.boss&&commandLane(sc.state,sc.D,cut.i,'seal').ok){
-      sc.cmdArmed=false;sc.toast('잠복 해제! 지금 공격해요!',gold);
+      sc.cmdArmed=false;
     }
   },{depth:1811,variant:'jade',size:29}).setVisible(false);
   const queue=text(25,1795).setPosition(640,573).setBackgroundColor('#212035').setPadding(12,4,12,4).setColor(gold).setVisible(false);
@@ -290,6 +290,7 @@ export function laneHud(sc,ys) {
     const m=f.map, w=f.warning, t=s.encTime;
     const warning=f.ground.warn&&!sc.lessonHold&&!sc.tut?.wait;
     const side=opening(f.ground);
+    const sealed=f.sealedUntil>t;
     const shortCut=side&&!warning&&!sc.lessonHold&&!sc.tut?.wait&&!w;
     const cut=sealStatus(s,styleOf);
     const ready=cut?.boss&&!sc.tut&&!sc.lessonHold&&!sc.detailHold&&!sc.cinema.shot&&!sc.cmdArmed&&
@@ -299,12 +300,14 @@ export function laneHud(sc,ys) {
       const prompt='샛굴 봉쇄 · 1회 ('+Math.ceil(cut.left)+'초)';
       if(seal.text.text!==prompt)seal.set(prompt);
     }
-    change.setPosition(sc.liveMeter?.shown?854:927,233).setVisible(!ready&&!!(warning||shortCut));
-    if(shortCut){
+    change.setPosition(sc.liveMeter?.shown?854:927,233).setVisible(!ready&&!!(warning||shortCut||sealed));
+    if(sealed){
+      fitLine(change.setText('잠복 해제! 지금 공격해요!').setColor(gold),314);
+    }else if(shortCut){
       change.setText(cut?.reason||side.name+' · 옆에서 협공!').setColor(teal);
       fitLine(change,314);
     }
-    if(warning){
+    if(warning&&!sealed){
       change.setText(f.ground.future.title+'  '+Math.ceil(f.ground.until-t)+'초').setColor(f.ground.warn===2?'#ff997f':'#ffe3a0');
       fitLine(change,314);
     }
@@ -312,8 +315,8 @@ export function laneHud(sc,ys) {
       m.warn!=null?mapText(m)+'  '+Math.ceil(m.warn)+'초':
       f.message?.until>t?(f.message.whole?'':LANES[f.message.i]+'  ')+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
-    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally);
-    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally));
+    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!s.bossWarn);
+    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!s.bossWarn&&!sealed));
     if (wasAlert!==!!w) {
       wasAlert=!!w;
       note.setAlign('center').setPosition(w?461:640,w?209:139).setDepth(w?2790:1794);

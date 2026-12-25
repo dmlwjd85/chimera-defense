@@ -89,6 +89,7 @@ export function giveOrder(s,i,id,targets) {
     boss.raid.hide=0;
     s.events.push({type:'raidHideEnd',eid:boss.eid});
     f.tactics.cuts++;
+    f.sealedUntil=s.encTime+1.8;
     f.report.orders++;
     announce(s,i,'샛굴 봉쇄! 잠복 해제!');
     return;

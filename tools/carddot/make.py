@@ -53,5 +53,14 @@ def make(sp, mouth='closed', eyes=True):
     pal = dot.palette(*ref, must=(*MUST.get(k, ()), C['Y'])); o = dot.dots(a, al, pal, n, keep=0 if mouth == 'spirit' else 1, thin=thin, edge=EDGE.get(k, 0))
     for e in EYES.get(k, []) if eyes else []: dot.eye(o, pal, *e, C)
     return dot.paint(o, pal)
-if __name__ == '__main__':
+CW, CH = 128, 104            # 키메라
+CPOP, CTOL, CEDGE, CFLIP = {}, {}, {}, ()
+def chimera(cid, key='green'):
+    a, al = dot.cut(os.path.join(ROOT, 'art-src', 'card_art', 'chimera', cid + '.webp'), key, flip=cid in CFLIP, tol=CTOL.get(cid, 12)); h, w = al.shape; n = CH if w * CH / h <= CW else round(CW * h / w); a = dot.pop(a, al, CPOP.get(cid, .4)); pal = dot.palette(a, al, must=(C['Y'],)); o = dot.dots(a, al, pal, n, keep=0, edge=CEDGE.get(cid, 0))
+    for e in EYES.get(cid, []): dot.eye(o, pal, *e, C)
+    return dot.paint(o, pal)
+if __name__ == '__main__' and sys.argv[1] == 'chimera':
+    d = os.path.join(ROOT, 'art-src', 'card_art', 'dot', 'chimera'); os.makedirs(d, exist_ok=True)
+    for c in sys.argv[3:]: im = chimera(c, sys.argv[2]); im.save(os.path.join(d, c + '.png')); print(c, im.size)
+elif __name__ == '__main__':
     sp = sys.argv[1]; m = sys.argv[2] if len(sys.argv) > 2 else 'closed'; d = os.path.join(ROOT, 'art-src', 'card_art', 'dot'); os.makedirs(d, exist_ok=True); im = make(sp, m); im.save(os.path.join(d, f'{sp}_{m}.png')); print(sp, m, im.size)

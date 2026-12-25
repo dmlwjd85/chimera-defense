@@ -65,8 +65,10 @@ class Rig:
                 ix.append(s.cols.index(col))
             V[q] = np.where(v >= 0, np.array(ix)[np.maximum(v, 0)], -1).astype(np.int8)
         s.cols = s.cols[:32]
-        s.dark = D.darker(s.cols); s.build();
-        for q, v in V.items(): v = D.strip(v); s.tex(q, v, (v != s.b) & (v >= 0))
+        s.dark = D.darker(s.cols); s.lit = np.array([sum(c[:3]) > 170 for c in s.cols]); s.build();      # lit: 가려진 곳을 채울 때 외곽선·주름 색은 빼고 고름
+
+        nh = distance_transform_edt(s.L != s.layers.index('head')) < 14 * s.u if 'head' in s.layers else np.ones_like(s.b, bool)      # 표정은 머리 둘레만
+        for q, v in V.items(): v = np.where(nh, D.strip(v), s.b); s.tex(q, v, (v != s.b) & (v >= 0))
         s.src['0'] = s.src['rest']
     # ── 뼈: 이름 → (선분, 굵기 양끝, 겹)
     def bones(s):
@@ -130,7 +132,10 @@ class Rig:
             if l == 'tail' and 'fan' in s.J: ext |= (inside | (np.hypot(*(np.stack([cx - 0, cy - 0]) - s.J['fan'][0][:, None, None])) < 24 * s.u)) & (s.L >= 0)
             if l == 'head': ext = D.grow(own, 2) & (s.L >= 0) | own
             ext &= m | own; ext |= own
-            near = distance_transform_edt(~own, return_distances=False, return_indices=True); g = np.where(ext, b[tuple(near)], -1); g[own] = b[own]
+            lit = own & s.lit[np.maximum(b, 0)]; near = distance_transform_edt(~(lit if lit.sum() > own.sum() * .7 else own), return_distances=False, return_indices=True); iy, ix = np.mgrid[0:s.H, 0:s.W]; g = np.where(ext, b[tuple(near)], -1)
+            for z in (2, 1.6, 2.6):      # 가려져 있던 곳: 경계 너머를 거울처럼 비춰 결까지 이어 채움
+                my, mx = (np.clip(np.round(a + (e - a) * z).astype(int), 0, h - 1) for a, e, h in ((iy, near[0], s.H), (ix, near[1], s.W))); q = ext & ~own & own[my, mx] & ((np.hypot(my - near[0], mx - near[1]) < 26 * s.u) if z == 2 else ~fill9); g[q] = b[my, mx][q]; fill9 = q if z == 2 else fill9 | q
+            g[own] = b[own]
             T[l] = (np.ascontiguousarray(D.big(g.astype(np.int8), s.S)), np.ascontiguousarray((g >= 0).astype(np.uint8)), g)
         s.src[name] = T
     def solve(s, q):
@@ -138,7 +143,7 @@ class Rig:
         J = s.J; k = s.u; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('loose') or g('lie') else yv * dip; mv = np.array([g('x'), -yv]) * k
         v0 = ch - hip; al = np.degrees(np.arctan2(-v0[1], max(1e-6, v0[0]))); up = float(np.clip((al - 22) / 50, 0, 1)); biped = J['kind'] == 'biped'; air = 'air' in J      # up: 0 = 네발로 엎드림, 1 = 등을 세움(두 발·앉은 자세)
         pit, b = g('pitch') * (1 - .66 * up), g('bend') * (1 - .3 * up); root = R.then(hip, pit, move=mv); T['pelvis'] = root.then(hip, b * .5); lo = T['pelvis'].then(s.mid, -b * .5); T['chestb'] = lo.then((s.mid + ch) / 2, -b * .5, 1 + .012 * g('sq')); n, h = (list(g('neck', [0])) + [0, 0])[:3], (list(g('head', [0])) + [0, 0])[:3]
-        T['neckb'] = T['chestb'].then(nk if 'neckp' not in J else J['neckp'][0], n[0] * .8); T['headb'] = T['neckb'].then(hd, h[0] * .8 + h[2] * .35)
+        n[0] -= max(0, min(80, np.degrees(np.arctan2(ch[1] - hd[1], hd[0] - ch[0]))) - 14) * .95 * g('rest') if g('fall') else 0; T['neckb'] = T['chestb'].then(nk if 'neckp' not in J else J['neckp'][0], n[0] * .8); T['headb'] = T['neckb'].then(hd, h[0] * .8 + h[2] * .35)
         W = np.degrees(np.arctan2(T['headb'].A[0, 1], T['headb'].A[0, 0])); hurt = q.get('eye', 0) * .45; w2 = W if g('free') else W * max(.12, hurt) if W > 0 else max(W * .75, -34); dl = w2 - W; T['neckb'] = T['neckb'].then(nk, dl * .35); T['headb'] = T['neckb'].then(hd, h[0] * .8 + h[2] * .35 + dl * .65)
         if s.grp: pv = T['chestb'].then(J['pivot'][0], g('sw') * s.J['r'].get('swing', [.75])[0])      # 두 손으로 든 무기: 팔과 무기를 한 덩어리로 휘두름
         for l in s.LIMB:
@@ -173,7 +178,7 @@ class Rig:
                 k5 = (i - 1) / max(1, n5 - 1); a = .16 * np.interp((i * .37) % 1 * 3, range(4), t[::2]) + .5 * np.interp(k5 * 3, range(4), t[1::2]); T[f'fan{i}'] = T['pelvis'].then(c0, a + sp5 * .3 * (1 - 2 * k5), 1 + .0035 * max(-30, sp5))
         z = 1 + g('zoom', 0)      # moves.py는 1에서 벗어난 만큼을 줌
         if z != 1: c = np.array([ch[0], J['ground']]) if 'ground' in J else np.array([ch[0], s.H - 2.]); T = {a: M(v.A * z, (v.t - c) * z + c) for a, v in T.items()}
-        sp = g('spin') * (1 - .5 * up if g('fall') else 1)      # 공중제비: 온몸을 한 점(몸 가운데)을 축으로
+        vh = hd - hip; sp = g('spin') * (1 - min(1, up * 2.5) * np.clip(np.degrees(np.arctan2(-vh[1], vh[0])) + 4, 0, 100) / 173 if g('fall') else 1)      # 공중제비: 온몸을 한 점(몸 가운데)을 축으로
         if sp: c = T['chestb'](s.mid); X = M().then(c, sp); T = {a: M(X.A @ v.A, X.A @ v.t + X.t) for a, v in T.items()}
         return T
     def draw(s, q, gw=232, gh=232, ox=0, oy=0, tex=None, prev=None, hold=.62, snap=True):
@@ -197,7 +202,7 @@ class Rig:
             Vx = np.ascontiguousarray(((Q + (ox, oy)) * S).astype(np.float32)); src, use, _ = s.src[tex][l]; LIB.layer(P(src), src.shape[1], s.W, s.H, S, P(Vx), P(use), i, P(out), P(la), P(u), P(v), ow, oh)
         n = gw * gh; cell, cl = np.empty(n, np.int8), np.empty(n, np.int8); fill, cu, cv, cf = (np.zeros(n, np.float32) for _ in range(4)); cs = np.zeros(n, np.int32); LIB.vote(P(out), P(la), P(u), P(v), gw, gh, S, len(s.cols), ctypes.c_float(1.15), P(prev) if prev is not None else None, ctypes.c_float(hold), P(cell), P(fill), P(cl), P(cu), P(cv), P(cs), P(cf))
         z = np.nonzero((cf >= .8) & (cs >= 0))[0]; G = np.stack([s.src[tex][l][2] for l in s.layers]); c0 = G[cl[z], cs[z] // 4096, cs[z] % 4096]; cell[z] = np.where(c0 >= 0, c0, cell[z])      # 돌지 않은 자리는 원화 칸 그대로
-        cell, cl, fill, cu, cv = (a.reshape(gh, gw) for a in (cell, cl, fill, cu, cv)); m = fill >= .5; lb, k = label(m, np.ones((3, 3))); c = np.bincount(lb.ravel()); c[0] = 0; m = (c >= 14 * s.u ** 2)[lb]; b = np.where(m, cell, -1).astype(np.int8); s.last = b.copy()
+        cell, cl, fill, cu, cv = (a.reshape(gh, gw) for a in (cell, cl, fill, cu, cv)); m = fill >= .5; lb, k = label(m, np.ones((3, 3))); c = np.bincount(lb.ravel()); c[0] = 0; m = (c >= s.J['r'].get('blob', [14])[0] * s.u ** 2)[lb]; b = np.where(m, cell, -1).astype(np.int8); s.last = b.copy()
         # 겹침 선: 앞에 온 부위의 가장자리 바로 뒤 칸을 한 단계 어둡게(원화에서 떨어져 있던 두 곳이 맞닿은 자리만)
         for dy, dx in D.N4:
             a = D.shift(m, dy, dx, False) & m; far = np.hypot(D.shift(cu, dy, dx, 0) - cu, D.shift(cv, dy, dx, 0) - cv) > 3.2 * S * s.u; up = D.shift(cl, dy, dx, -1) > cl; z = a & far & up; b[z] = s.dark[s.last[z]]

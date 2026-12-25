@@ -34,7 +34,7 @@ def frames(n, name):
         q = dict(q); tt = i / len(fr) if loop else t + d * .35; q['ph'] = TAU * tt if loop else TAU * 1.5 * tt; q['blaze'] = 1.2 if name in ('ult', 'quake', 'flip') else 0
         if wings:
             e = .02; y = lambda s: f(s).get('y', 0); vy = (y(tt + e) - y(tt - e)) / (2 * e * (D if loop else 1)); down = name == 'down'; amp = (0 if down and t > .2 else 26 if air else 5) * (1.25 if name in ('run', 'walk') else 1); ph = q['ph'] * (2 if name == 'idle' and air and 0 else 1)
-            q['wing'] = float(np.clip(amp * np.sin(ph) - .085 * np.clip(vy, -500, 500), -52, 46)) + (18 if down and t > .2 else 0); q['wing2'] = float(np.clip(amp * np.sin(ph - .9) - .06 * np.clip(vy, -500, 500), -50, 46)) + (24 if down and t > .2 else 0)
+            q['wing'] = float(np.clip(amp * np.sin(ph) - .085 * np.clip(vy, -500, 500), -52, 46)) + (38 if down and t > .2 else 0); q['wing2'] = float(np.clip(amp * np.sin(ph - .9) - .06 * np.clip(vy, -500, 500), -50, 46)) + (30 if down and t > .2 else 0)
             if air and not (down and t > .2): q['y'] = q.get('y', 0) * (.75 if not loop else 1) + (5 if loop else 3) * np.sin(ph - 1.5 + np.pi) + (6 if not down else 0)
         if butt and name in ('a1', 'a2', 'flip', 'rush', 'quake'): z = float(np.clip(q.get('zoom', 0) / .1, 0, 1)); hd = list(q.get('head', [0, 0, 0])) + [0, 0]; q['head'] = [hd[0] - 26 * z, hd[1], hd[2]]; q['jaw'] = q.get('jaw', 0) * .3
         if 'sway' not in q: q['sway'] = 2.5 * np.sin(q['ph'] - .8)

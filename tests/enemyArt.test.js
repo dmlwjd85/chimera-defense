@@ -10,7 +10,7 @@ const src = (p) => new URL(`../${p}`, import.meta.url);
 const readJson = (p) => JSON.parse(readFileSync(pub(p), 'utf8'));
 
 test('모든 적: 동작 시트·초상화 파일이 있고, 장 이름과 칸이 그림 안에 맞음', () => {
-  const enemies = readJson('data/enemies.json');
+  const enemies = readJson('data/enemies.json').filter((e) => !e.soon);      // soon = 그림을 기다리는 새 졸개(게임에 안 나옴)
   const manifest = readJson('assets/manifest.json').images;
   const index = new Set(readJson('data/dotm/index.json').species), alive = new Set(Object.keys(readJson('data/alive/index.json').ids));
   assert.ok(enemies.length > 0);

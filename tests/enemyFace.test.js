@@ -8,11 +8,10 @@ test('원화 방향 표: 시트 48장·적 이름·초상화가 빠짐없이 들
   const dir = new URL('../public/data/dotm/', import.meta.url);
   const sheets = readdirSync(dir).filter((f) => /^en_.*\.dot\.json$/.test(f)).map((f) => f.slice(3, -9));
   assert.ok(sheets.length >= 48, '적 시트 수');
-  for (const f of readdirSync(new URL('../public/data/alive/', import.meta.url))) if (/^en_.*\.json$/.test(f) && !sheets.includes(f.slice(3, -5))) sheets.push(f.slice(3, -5));      // 살아 있는 도트(새 졸개)
   for (const id of sheets) assert.ok(ENEMY_ART_DIR[id], `시트 ${id}가 원화 방향 표에 없음`);
   for (const id of Object.keys(ENEMY_ART_DIR)) assert.ok(sheets.includes(id), `표의 ${id} 시트가 없음`);
   const enemies = JSON.parse(readFileSync(new URL('../public/data/enemies.json', import.meta.url), 'utf8'));
-  const list = Array.isArray(enemies) ? enemies : (enemies.enemies ?? Object.values(enemies));
+  const list = (Array.isArray(enemies) ? enemies : (enemies.enemies ?? Object.values(enemies))).filter((e) => !e.soon);      // soon = 그림을 기다리는 새 졸개
   assert.ok(list.length >= 24);
   for (const e of list) {
     assert.ok(ENEMY_ART_DIR[e.id], `적 ${e.id}가 표에 없음`);

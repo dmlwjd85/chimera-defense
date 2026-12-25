@@ -814,6 +814,7 @@
   "unit-jackalope": "assets/units/unit-jackalope.png",
   "unit-thunderbird": "assets/units/unit-thunderbird.png",
   "unit-phoenix": "assets/units/unit-phoenix.png",
+  "stills": "assets/units/stills.webp",
   "enemy-normal": "assets/units/enemy-normal.png",
   "enemy-fast": "assets/units/enemy-fast.png",
   "enemy-tough": "assets/units/enemy-tough.png",

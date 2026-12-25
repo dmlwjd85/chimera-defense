@@ -14,6 +14,17 @@ export default ({ mode }) => {
   if (!app) input.rig = resolve(import.meta.dirname, 'rig.html');
   return {
     base: './',
+    plugins: app ? [] : [{
+    name: 'playground-start',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (!html.includes('bichum-trial.js')) return html;
+        return html.replace(/<script\b(?=[^>]*\btype="module")[^>]*\bsrc="([^"]+)"[^>]*><\/script>/g,
+        (_, url) => '<script type="module">if (window.bichumReady) await window.bichumReady; await import(' + JSON.stringify(url) + ')</script>');
+      },
+    },
+  }],
     // 앱 전용 도구(Capacitor · 광고 · 결제 · 구글 로그인)는 스토어 앱 묶음에만 넣는다. 웹에서는 부를 일이 없어 빈 파일로 바꿔 둠(웹 용량 그대로)
     resolve: { alias: app ? [] : [{ find: /^@(capacitor|capacitor-community|capgo)\/.*$/, replacement: resolve(import.meta.dirname, 'src/native/webStub.js') }] },
     server: { port: 5173 },

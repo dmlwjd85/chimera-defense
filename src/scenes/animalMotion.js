@@ -159,8 +159,16 @@ export function drawMyth(g,id,x,y,X,Y,p,scale=1) {
 
 // A sustained wrestling pose has no hit event. Make a one-shot copy only for
 // offensive use, leaving the original loop intact for the push contest.
+// Bosses drawn with a full set of their own blows (bm_*, 2026-12-25 boar).
+const BM = ['bm_gore','bm_sweep','bm_rip','bm_stomp','bm_toss'];
+export const drawnBoss = (inst) => !!inst?.set?.bm_gore;
+// The picture already lunges and leans. The code must not tilt it again.
+export const stillStroke = (s) => ({ ...s, back: 0, reach: 0, arc: 0, angle: 0 });
+/** When the picture of a cast lands (seconds from its first frame). */
+export const castBeat = (inst, key) => inst?.set?.[key]?.events?.[0]?.[0] ?? .48;
 export function attackClip(inst, s, second = false) {
   if (!inst?.set) return 'attack';
+  if (s.boss && drawnBoss(inst)) return s.clip && inst.set[s.clip] ? s.clip : BM[(s.turn ?? 0) % BM.length];
   if (s.k === 'shot' && inst.set.shot) return second ? 'shot2' : 'shot';      // 원거리: 쏘는 동작
   if (inst.form) return second?'attack2':'attack';
   if (s.boss && inst.set.move && (inst.set.skill || inst.set.attack)) {
@@ -225,6 +233,7 @@ export function bossSequence(set,kind,id,second=false) {
 // not by the normal attack event queue, so they cannot release a queued hit.
 export function bossCast(inst,id,index) {
   const s=inst?.set;
+  if(drawnBoss(inst))return typeof index==='string' && s['bm_'+index]?'bm_'+index:index?'bm_quake':'bm_gore';
   if(!s || !bossArts[id])return 'skill';
   const key=index?'boss_spell_b':'boss_spell_a';
   if(inst.anims[key])return key;

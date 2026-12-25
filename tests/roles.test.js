@@ -13,11 +13,12 @@ import { roleUlt } from '../src/logic/ultimates.js';
 const D = loadData();
 const TANK = ['bear', 'bison', 'dog', 'bighorn', 'frog', 'ant'], DEAL = ['tiger', 'wolf', 'eagle', 'crow', 'fox', 'monkey'], SUP = ['rabbit', 'rooster', 'grasshopper'];
 /** 원하는 동물들로 교전을 엶. list = [[종, 단계], …] */
-function setup(list, stage = 'forest-3', seed = 5) {
+function setup(list, stage = 'forest-3', seed = 5, enemies = null) {
   const st = G.createGauntlet(D, stage, seed, {});
   const us = list.map(([sp, stg]) => Object.assign(makeUnit(st, D, { kind: 'base', speciesId: sp, stage: stg ?? 'adult', parts: null, traits: [] }), { tactic: null, gauge: 0, ultGauge: 0, elCd: 0, skillT: {}, statusT: {} }));
   st.field = us; st.bench = st.bench.map(() => null);
   st.seats = G.autoSeat(st, us);
+  if(enemies)st.plan[st.enc].ids=enemies;
   G.startEncounter(st, D);
   st.events.length = 0;
   return st;
@@ -111,8 +112,23 @@ test('뱀 필살기: 회오리 뒤 피해는 화상이 아니라 독(물 속성)
   for (const [e] of out2.hits) assert.ok(e.burnLeft > 0 && !(e.poisonLeft > 0));
 });
 
+// 두 옆길에만 적이 나오는 산길에서는 먼저 통로를 건너야 한다.
+// 들이받기와 응원 타이밍, 같은 적 연타 자체는 중앙 길 1:1 전열에서 검증한다.
+const headOn=list=>setup(list,'forest-3',5,['normal']);
+
+test('산길의 양 옆에 적이 나오면 들소는 벽을 통과하지 않고 길이 이어진 뒤 들이받는다',()=>{
+  const st=setup([['bison','adult'],['fox','adult']]);
+  tough(st);
+  const burst=e=>e.type==='sig'&&e.kind==='burst';
+  assert.equal(st.clashes.length,0);
+  assert.ok(!tick(st,2).some(burst));
+  const hits=tick(st,6).filter(burst);
+  assert.equal(hits.length,1);
+  assert.equal(hits[0].uid,of(st,'bison').uid);
+  assert.ok(hits[0].dmg>0);
+});
 test('들소: 성체는 힘싸움을 시작하며 들이받고 한 발 앞서 감', () => {
-  const st = setup([['bison', 'adult'], ['fox', 'adult']]);
+  const st = headOn([['bison', 'adult'], ['fox', 'adult']]);
   tough(st);
   const evs = tick(st, 4);
   const b = evs.find((e) => e.type === 'sig' && e.kind === 'burst');
@@ -121,7 +137,7 @@ test('들소: 성체는 힘싸움을 시작하며 들이받고 한 발 앞서 �
 });
 
 test('까마귀: 같은 적을 이어서 치면 쌓이고, 성체가 쓰러뜨리면 금화', () => {
-  const st = setup([['bear', 'adult'], ['crow', 'adult']]);
+  const st = headOn([['bear', 'adult'], ['crow', 'adult']]);
   tough(st);
   const crow = of(st, 'crow');
   let most = 0; for (let i = 0; i < 20; i++) { tick(st, 0.5); most = Math.max(most, crow.sameTargetN ?? 0); }
@@ -197,7 +213,7 @@ test('힘싸움 중인 신화급은 그 힘싸움이 끝날 때까지 탱 태세
 });
 
 test('응원 타이밍: 완벽 > 좋아 > 빗나감, 한 교전 8번을 모두 완벽으로 눌러도 힘싸움을 혼자 끝내지는 못함', () => {
-  const push = (q) => { const st = setup([['bear', 'adult'], ['fox', 'adult']]); tough(st); tick(st, 2.5); const c = st.clashes[0]; assert.ok(c, '힘싸움이 생김'); const p0 = c.push; st.cheerAt = -9; const r = G.cheerClash(st, c.uid, D, q); assert.ok(r.ok && r.q === q); return c.push - p0; };
+  const push = (q) => { const st = headOn([['bear', 'adult'], ['fox', 'adult']]); tough(st); tick(st, 2.5); const c = st.clashes[0]; assert.ok(c, '힘싸움이 생김'); const p0 = c.push; st.cheerAt = -9; const r = G.cheerClash(st, c.uid, D, q); assert.ok(r.ok && r.q === q); return c.push - p0; };
   const P = push('perfect'), Gd = push('good'), M = push('miss');
   assert.ok(P > Gd && Gd > M && M > 0, `${P} > ${Gd} > ${M}`);
   assert.ok(P * 8 < 1, `완벽 여덟 번(${(P * 8).toFixed(2)})으로도 한 번 이기기(밀기 1)에 못 미침`);

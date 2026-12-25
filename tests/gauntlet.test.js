@@ -1,3 +1,5 @@
+import {beginFronts} from '../src/logic/lanes.js';
+import {marked} from '../src/logic/bossArts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
@@ -112,6 +114,8 @@ test('3×3 자리: 브루저 1열·딜러 2열·응원 3열, 라인 맞붙음, �
   eb.style = 'bruiser'; eb.stunLeft = 0;
   // 2026-12-04 적은 칸 모양 진형으로 섬 → 이 시험은 적 브루저를 가운데 줄(우리 딜러가 선 줄)에 세워 봄
   { const o = st.eSeats[1]; st.eSeats[st.eSeats.indexOf(eb.eid)] = o ?? null; if (o != null) st.enemies.find((e) => e.eid === o).seat = eb.seat; st.eSeats[1] = eb.eid; eb.seat = 1; }
+  // 배치를 직접 바꿨으므로 출전 시 만든 실제 위치도 새 배치에서 출발시킨다.
+  beginFronts(st,D);
   G.tickGauntlet(st, D, 0.2);
   assert.ok(eb.advance, '적 브루저 전진');
   assert.ok(st.field.some((u) => u.suppressed), '후열 제압');
@@ -428,14 +432,24 @@ test('진형 상성·지형 영향·보스 필살 예고·스테이지 전리품
   b.enc = b.plan.length - 1; G.startEncounter(b, D);
   // 보스가 필살 전에 쓰러지지 않게(보스 체력 손잡이와 상관없이 필살 자체만 시험)
   for (const e of b.enemies) if (e.boss) e.hp = e.maxHp = e.maxHp * 20;
-  let warn = null, slam = null;
+  // 예고에 찍힌 동물을 추적한다. 일반 공격을 버틸 체력이 가장 많은 친구에게 방패를 씌운다.
+  let warn = null, slam = null, protectedId;
   for (let i = 0; i < 2000 && !slam && b.phase === 'fight'; i++) {
     tickGauntlet(b, D, 0.05);
-    for (const ev of b.events) { if (ev.type === 'bossWarn') { warn = ev; const u = G.fighters(b).find((x) => G.laneOf(x.seat) === ev.lane); if (u) assert.ok(G.tapShield(b, u.uid).ok, '예고된 라인은 눌러서 막기'); } if (ev.type === 'bossSlam') slam = ev; }
+    for (const ev of b.events) {
+      if (ev.type === 'bossWarn') {
+        warn = ev;
+        const u = G.fighters(b).filter(x=>marked(ev,x)).sort((x,y)=>y.hp-x.hp)[0];
+        assert.ok(u,'예고된 대상이 있어야 한다');
+        protectedId=u.uid;
+        assert.ok(G.tapShield(b,u.uid).ok,'예고된 대상은 눌러서 막기');
+      }
+      if (ev.type === 'bossSlam') slam = ev;
+    }
     b.events.length = 0;
   }
   assert.ok(warn && slam && slam.lane === warn.lane, '예고한 라인을 침');
-  assert.ok(slam.hits.some((h) => h.shield), '막은 동물은 덜 다침');
+  assert.ok(slam.hits.some((h) => h.uid===protectedId && h.shield), '막은 동물은 덜 다침');
   // 전리품 유물: 쇠사슬(6스테이지 집)은 다른 스테이지에서 안 나옴, 한 번 얻으면 어디서나
   const r1 = createGauntlet(D, 'stage-4', 1, {}); r1.gauntletRelicBan = G.gcfg(D).relicBan ?? [];
   for (let i = 0; i < 30; i++) assert.ok(!rollOffer(r1, D).includes('iron_chain'));

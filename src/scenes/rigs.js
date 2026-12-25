@@ -73,6 +73,12 @@ export function dotDataFor(scene, speciesId, stage) {
   return d;
 }
 
+/** 동작 도감용: 불러온 동작 자료(살아 있는 도트가 있으면 그걸로). key는 bear·bear_spirit·auto_… */
+export function motionDot(scene, key, stage) {
+  const al = scene.cache.json.get('alive-' + key + (stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
+  if (al && aliveOn(scene)) { const d = aliveDot(al, key.endsWith('_spirit') ? 'spirit' : stage === 'young' || stage === 'teen' ? stage : 'adult'); return ensureDotFrames(scene, d) ? d : null; }
+  const d = scene.cache.json.get('dotM-' + key); return d && scene.textures.exists(d.sheet) && !validateDot(d).length ? d : null;
+}
 const json = (scene, key) => scene.cache.json.get(key);
 
 /** 공격 동작들(할퀴기·들이받기·물기·덮치기 포함). 리그의 attacks 목록을 차례로 돌려 써서 공격이 단조롭지 않게 함. */

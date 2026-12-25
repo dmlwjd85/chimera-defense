@@ -29,12 +29,12 @@ export class AlivePad {
   constructor(scene, dot) {
     this.e = engine(scene); this.dot = dot; this.k = -1; this.key = 'alive-pad-' + (++seq); const r = this.e.r; this.scene = scene;
     this.w = dot.mw; this.h = dot.mh; this.rt = new Phaser.Renderer.WebGL.RenderTarget(r, this.w, this.h, 1, 1, false, false); this.out = { f: this.rt.framebuffer.webGLFramebuffer, w: this.w, h: this.h };
-    this.tex = scene.textures.addGLTexture(this.key, this.rt.texture); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.tex = scene.textures.addGLTexture(this.key, this.rt.texture); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST); this.fr = this.tex.add('now', 0, 0, 0, this.w, this.h);
   }
-  show(name) { const k = this.dot.no[name]; if (k == null || k === this.k) return; this.k = k; this.e.wait.add(this); }
+  /** 보여 줄 장을 고름: 다음 화면을 그리기 직전에 찍고, 칸(frame)은 그 장의 크기로 */
+  show(name) { const k = this.dot.no[name], r = this.dot.rects[name], p = this.dot.alive.pad ?? 0; if (k == null || k === this.k) return; this.k = k; this.fr.setSize(r[2], r[3], p, p); this.e.wait.add(this); }
   paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0); }
-  /** 기준점(발밑 가운데)이 그림판의 어디쯤인지(0~1) */
-  origin(name, face) { const r = this.dot.at0[name], x = -r[0] / this.w; return [face < 0 ? 1 - x : x, -r[1] / this.h]; }
-  destroy() { this.e.wait.delete(this); if (this.scene.sys?.textures?.exists(this.key)) this.scene.sys.textures.remove(this.key); this.rt?.destroy(); this.rt = null; }
+  /** 잔상·흰 그림자가 같은 그림판을 잠깐 더 쓸 수 있어 조금 뒤에 치움 */
+  destroy() { const sc = this.scene, kill = () => { if (!this.rt) return; this.e.wait.delete(this); const t = sc.sys?.textures; if (t?.exists(this.key)) t.remove(this.key); const rt = this.rt; this.rt = null; try { rt.destroy(); } catch { /* 이미 치워짐 */ } }; if (this.gone) return; this.gone = true; if (sc.sys?.isActive?.() && sc.time) { sc.time.delayedCall(2500, kill); sc.events.once('shutdown', kill); } else kill(); }
 }
 export function dropAlive(ids) { if (!E) return; for (const id of ids ?? [...E.g.data.keys()]) E.g.drop(id); }

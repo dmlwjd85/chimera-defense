@@ -3,8 +3,7 @@ import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { motionBook } from '../logic/motionBook.js';
 import { DotInstance } from '../rig/DotInstance.js';
 import { DotView } from '../rig/DotView.js';
-import { validateDot } from '../rig/dotData.js';
-import { queueMotionSheets, dropMotionSheets } from './rigs.js';
+import { queueMotionSheets, dropMotionSheets, motionDot } from './rigs.js';
 import { style } from './ui.js';
 import { signature } from './combatStyle.js';
 import { motif } from './SignatureCut.js';
@@ -129,8 +128,8 @@ export class MotionBook {
     const sc=this.sc;
     // Serialize rapidly changing selections. Retain at most the one current
     // sheet and its small JSON descriptor in GPU memory.
-    const existing=sc.cache.json.get('dotM-'+this.key);
-    if(this.row.unlocked && existing && sc.textures.exists(existing.sheet))return this.ready(existing);
+    const existing=motionDot(sc,this.key,this.stage);
+    if(this.row.unlocked && existing)return this.ready(existing);
     dropMotionSheets(sc);
     if(!this.row.unlocked)return;
     this.loading=this.key;
@@ -143,8 +142,8 @@ export class MotionBook {
     this.loading=null;
     if(this.closed)return;
     if(key!==this.key || !this.row.unlocked){this.load();return;}
-    const d=this.sc.cache.json.get('dotM-'+key);
-    if (d && this.sc.textures.exists(d.sheet) && !validateDot(d).length) this.ready(d);
+    const d=motionDot(this.sc,key,this.stage);
+    if (d) this.ready(d);
     else {
       this.message.setText('동작을 불러오지 못했어요');
       this.button(this.controls,815,416,200,47,'다시 불러오기',false,()=>this.request());

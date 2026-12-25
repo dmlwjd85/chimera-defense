@@ -28,7 +28,7 @@ export class DotView {
     this.container = opts.parent ?? scene.add.container(0, 0);
     this.px = opts.px ?? DOT_PX;
     const d = this.dot, ax = d.anchorX ?? d.frameW / 2;
-    if (d.alive) { this.pad = new AlivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key); }      // 살아 있는 도트: 제 그림판을 가짐
+    if (d.alive) { this.pad = new AlivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key, 'now'); }      // 살아 있는 도트: 제 그림판을 가짐
     else this.sprite = scene.add.image(0, 0, d.sheet, d.frames[0]).setOrigin(ax / d.frameW, (d.foot + 1) / d.frameH);
     if (!this.pad) { const r = d.rects?.[d.frames[0]]; if (r) this.sprite.setOrigin(-r[4] / r[2], -r[5] / r[3]); }
     this.container.add(this.sprite);
@@ -55,9 +55,9 @@ export class DotView {
 
   sync() {
     const p = this.inst.getPose(), o = this.sprite;
-    if (this.pad) { if (this.frameName !== p.frame || this._face !== p.facing) { this.pad.show(p.frame); this.frameName = p.frame; this._face = p.facing; o.setOrigin(...this.pad.origin(p.frame, p.facing)); } }
-    else if (o.frame.name !== p.frame || this._face !== p.facing) {
-      if (o.frame.name !== p.frame) o.setFrame(p.frame);
+    const now = this.pad ? this.frameName : o.frame.name;
+    if (now !== p.frame || this._face !== p.facing) {
+      if (now !== p.frame) { if (this.pad) { this.pad.show(p.frame); this.frameName = p.frame; o.setFrame('now'); } else o.setFrame(p.frame); }
       this._face = p.facing;
       // 잘라 묶은 장: 기준점이 칸 가운데가 아니라서, 좌우를 뒤집을 때 기준점도 거울처럼 옮김
       const r = this.dot.rects?.[p.frame];

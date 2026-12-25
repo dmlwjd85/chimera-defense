@@ -5,7 +5,9 @@
 import { showSystemGuide } from './systemGuideUi.js';
 import Phaser from 'phaser';
 import { button, style, hideTip } from './ui.js';
-import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos } from '../logic/homeBtn.js';
+import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos, fsOverlayPos } from '../logic/homeBtn.js';
+import { fullscreenState, canToggle } from '../logic/fullscreen.js';
+import { fullscreenButton, fullscreenHelp } from './fullscreenBtn.js';
 import { saveHealth } from '../logic/meta.js';
 import { sfx, setMuted, unlockAudio } from './sfx.js';
 import { vibe, setVibe, soundMode, soundLabel } from './feel.js';
@@ -29,6 +31,8 @@ export default class HomeOverlay extends Phaser.Scene {
     // 음악 단추: 제목·메뉴 왼쪽 위. 전투(Gauntlet)에서는 숨기고 아래 칸 단추만 씀(웨이브 글자를 가리지 않게)
     this.musicBtn = null;
     this.musicAt = null;
+    // 전체화면 단추(2026-12-25): 처음 화면은 글자까지, 나머지 화면은 음악(전투는 ⏸) 옆 아이콘
+    this.fsBtn = null; this.fsAt = null; this.fsHelp = null;
     this.pauseUi = null;
     const toggle = () => { if (this.guide) return; if (this.pauseUi) this.resumeGame(); else this.pauseGame(); };
     this.input.keyboard?.on('keydown-P', toggle);
@@ -64,7 +68,10 @@ export default class HomeOverlay extends Phaser.Scene {
     }, { depth: 23, size: 17 });
     const paint = () => { snd.set({ all: '🔊📳 소리 · 진동 켬', sound: '🔊 소리만', off: '🔇 소리 · 진동 끔' }[soundMode()]); this.gauntlet()?.muteBtn?.set(soundLabel()); };
     paint();
-    const mus = musicLabeledButton(this, 640, 430, 300, 46, { depth: 23, size: 17 });
+    // 음악과 전체화면은 한 줄에 반씩. 전체화면을 켤 수 없는 기기면 음악이 한 줄을 다 씀
+    const half = canToggle(fullscreenState());
+    const mus = musicLabeledButton(this, half ? 564 : 640, 430, half ? 148 : 300, 46, { depth: 23, size: 17 });
+    if (half) objs.push(fullscreenButton(this, 716, 430, 148, 46, { depth: 23, size: 17, label: true, onFail: () => this.showFsHelp('other') }));
     const home = button(this, 640, 496, 300, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
     const g = this.gauntlet();
     if (g && !g.live) objs.push(button(this, 640, 604, 300, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
@@ -97,6 +104,22 @@ export default class HomeOverlay extends Phaser.Scene {
     this.musicAt = pos;
   }
 
+  /** 전체화면 단추: 화면에 맞는 자리에 하나만. 앱에서는 없고, 켤 수 없는 브라우저는 처음 화면에서만 보임(누르면 방법 안내) */
+  placeFs(keys) {
+    const st = fullscreenState();
+    const pos = st === 'hide' || (!canToggle(st) && !keys.includes('Title')) ? null : fsOverlayPos(keys);
+    if (!pos) { this.fsBtn?.setVisible(false); return; }
+    if (this.fsBtn && this.fsAt?.x === pos.x) { this.fsBtn.setVisible(true); return; }
+    this.fsBtn?.destroy();
+    this.fsBtn = fullscreenButton(this, pos.x, pos.y, pos.w, pos.h, { depth: 10, label: pos.label, variant: pos.label ? 'secondary' : 'ghost', onFail: (why) => this.showFsHelp(why) });
+    this.fsAt = pos;
+  }
+  showFsHelp(why) {
+    this.closeFsHelp();
+    this.fsHelp = fullscreenHelp(this, why, () => this.closeFsHelp());
+  }
+  closeFsHelp() { this.fsHelp?.forEach((o) => o.destroy()); this.fsHelp = null; }
+
   update() {
     if (this.guide) return;
     const keys = this.activeKeys();
@@ -106,6 +129,7 @@ export default class HomeOverlay extends Phaser.Scene {
     // 업데이트 버전 글자: 처음 화면에서만(다른 화면에선 단추·판과 겹쳐서 숨김 — UI 2차 시인성)
     { const tv = keys.includes('Title'); if (this.ver.visible !== tv) this.ver.setVisible(tv); }
     this.placeMusic();
+    this.placeFs(keys);
     if (!show) this.closeAsk();
     const pv = !this.pauseUi && !this.ask && this.pausable();
     if (this.pauseShown !== pv) { this.pauseShown = pv; this.pauseBtn.setVisible(pv); }

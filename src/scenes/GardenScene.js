@@ -1,5 +1,6 @@
 // 무릉도원(2026-11-27): 도감에서 고른 동물이 복숭아꽃 동산을 거닐고 어울림. 처음 1마리, 별을 모으면 10마리까지.
 // 쓰다듬기(하트 + 그 종 경험 조금) · 소품 꾸미기(끌어 놓기) · 사진 찍기.
+import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import Phaser from 'phaser';
@@ -178,7 +179,7 @@ export default class GardenScene extends Phaser.Scene {
     this.palette?.forEach((o) => o.destroy()); this.palette = null;
     const slots = G.gardenSlots(this.save, this.D), next = G.starsToNextSlot(this.save, this.D);
     const bar = this.add.rectangle(640, 34, 1280, 68, 0x1a1420, 0.55).setDepth(2000);
-    const t = this.add.text(170, 16, '🍑 무릉도원', style(28, '#ffe3ef', { stroke: '#5a2040', strokeThickness: 5 })).setDepth(2001);
+    const t = this.add.text(170 + fsGap(40), 16, '🍑 무릉도원', style(28, '#ffe3ef', { stroke: '#5a2040', strokeThickness: 5 })).setDepth(2001);
     const s = this.add.text(380, 14, `🐾 ${this.g.animals.length} / ${slots}마리  ·  ✨ ${this.save.essence ?? 0}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
     const tap = resourceText(this, s, 'essence', { depth: 2002, height: 30 });   // 누르면 에센스 모으는 곳
     const s2 = this.add.text(380, 40, next ? `⭐ 별 ${next}개 더 모으면 한 마리 더 (지금 ${totalStars(this.save)}개)` : '🌸 동산이 가득 열렸어요', style(13, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setDepth(2001);
@@ -187,7 +188,7 @@ export default class GardenScene extends Phaser.Scene {
     const b5 = button(this, 962, 34, 112, 44, '🛒 상점', () => this.openShop(), { size: 17, depth: 2002 });
     const b3 = button(this, 1076, 34, 100, 44, '📸 사진', () => this.photo(), { size: 17, depth: 2002 });
     const b4 = button(this, 1202, 34, 140, 44, '← 처음으로', () => this.scene.start('Title'), { size: 17, depth: 2002 });
-    const help = helpButton(this, 135, 34, 'garden', {depth:2002, width:44, label:'?'});
+    const help = helpButton(this, 135 + fsGap(46), 34, 'garden', {depth:2002, width:44, label:'?'});
     this.ui.push(bar, t, s, s2, b1, b2, b5, b3, b4, help, ...tap);
     this.ui.forEach((o) => this.fix(o));
     if (this.decor) this.drawPalette();

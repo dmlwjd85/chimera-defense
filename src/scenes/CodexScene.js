@@ -1,3 +1,4 @@
+import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import { MotionBook } from './MotionBook.js';
@@ -108,7 +109,7 @@ export default class CodexScene extends Phaser.Scene {
     title(this, 640, 45, '도감', 36);
     const help = { traits:'traits', spirits:'spirit', chimeras:'chimera', flops:'slime', bonds:'bonds', legends:'legend', enemies:'boss' };
     helpButton(this, 466, 42, help[this.tab] ?? 'codex');
-    button(this,258,42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
+    button(this,258 + fsGap(14),42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
     TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
     // 탭 내용은 한 판에 모아 장으로 나눠 봄(2026-12-13 "스크롤이 뻑뻑해" → 스크롤 대신 ◀ 이전 / 다음 ▶ · 쓸어 넘기기)

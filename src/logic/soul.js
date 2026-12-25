@@ -133,7 +133,7 @@ export function soulGaps(data, id, stage = null) {
   if (!u) return [];
   const out = [];
   const E = data.config.elements?.defs ?? {};
-  if (u.range < (data.config.flyingMinRange ?? 3)) out.push({ key: 'air', text: '나는 적을 못 침', need: '사거리 긴 동물' });
+  if (u.range < (data.config.flyingMinRange ?? 3)) out.push({ key: 'air', text: '나는 적을 못 침', need: '사정거리 긴 동물' });
   else out.push({ key: 'bone', text: '해골에게 피해 절반', need: '근접 동물' });
   if (u.range <= 1) out.push({ key: 'ghost', text: '넋에게 피해가 덜 들어감', need: '원거리 동물' });
   if (!u.aoeRadius) out.push({ key: 'swarm', text: '떼로 오면 손이 모자람', need: '광역 동물이나 별똥별' });

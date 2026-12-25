@@ -8,6 +8,7 @@ import { buildData } from '../logic/data.js';
 import { rosterProgress, gateText, rosterPool, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { deckOf, soulGaps, soulSig } from '../logic/soul.js';
 import { leaderSkill, leaderDef, leaderDeckFit } from '../logic/leader.js';
+import { reachOf } from '../logic/reach.js';
 import { speciesFit, stageProfile } from '../logic/matchup.js';
 import { previewStats, BUILDS, BUILD_SETS, tuneOf, gcfg } from '../logic/gauntlet.js';
 import { levelsOf } from '../logic/meta.js';
@@ -56,7 +57,7 @@ export default class DeckScene extends Phaser.Scene {
     const lv = S.favor?.[u.id] ?? 0;
     { const im0 = speciesImage(this, u.id, 'adult', 110, 150, 120); if (im0) { const im = add(im0); if (!open) im.setTint(PAL.shade).setAlpha(0.5); } }
     add(this.add.text(180, 96, `${isSoul ? '👑 ' : ''}${open ? u.name : '???'}`, style(26, isSoul ? '#ffd84d' : '#ffffff')));
-    add(this.add.text(180, 132, `${ROLE[u.role]}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   사거리 ${u.range}`, style(14, '#cfe8ff')));
+    add(this.add.text(180, 132, `${ROLE[u.role]}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   사정거리 ${reachOf({ speciesId: u.id, range: u.range, stage: 'adult' }, D)}칸`, style(14, '#cfe8ff')));
     add(this.add.text(180, 156, open ? u.baseSkillDesc : progress.slots ? '🔒 게이지를 채우고 지도에서 후보 중 한 마리를 고르세요.' : '🔒 다음 자리  '+gateText(progress.next)+' · 선택권은 보관돼요.', style(14, '#aabbcc', { wordWrap: { width: 265 }, maxLines: 2 })));
     // 수치 한 줄(출전 단계 기준, 고급 모드면 고른 빌드 반영): ❤ 체력 ⚔ 공격 ⚡ 빠르기 🛡 막기 💨 피하기
     { const lvl = levelsOf(S, D)[u.id] ?? 1, gl = cfg.gauntlet?.growLv ?? { teen: 3, adult: 6 };

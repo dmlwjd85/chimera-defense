@@ -4534,6 +4534,13 @@ export default class GauntletScene extends Phaser.Scene {
       } }
     this.hideRally();   // 남은 역전 버튼이 정비 화면에 남지 않게
     if (this.leaving || this.state.phase !== 'regroup') return;
+    // 적진에서 걸어오는 중 정비가 열리면 짧은 자리 바꾸기 동작으로 마무리한다.
+    // 보상 판 뒤에 가려진 친구도 먹이를 고를 때는 자기 칸에서 누를 수 있다.
+    if (this.state.fronts) for (const v of this.uViews.values()) {
+      if (!v.homeWalk || v.dragging || v.onBench) continue;
+      v.homeWalk=false;
+      v.exchange={x:v.c.x,y:v.c.y,t:0,dur:.46};
+    }
     this.meterRemember();   // 정비 중 자라면 이름·별칭을 바로 이음
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대
     const s = this.state, D = this.D;

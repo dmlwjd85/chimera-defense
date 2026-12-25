@@ -8,7 +8,7 @@ import { activeCover } from '../logic/soulStore.js';
 import { coverSparks } from './SoulStoreScene.js';
 import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
-import { button, title, style, panel, badge } from './ui.js';
+import { button, tileButton, title, style, panel, badge } from './ui.js';
 import { TYPE, TXT } from './tokens.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
 import { migrateChimeraGrades } from '../logic/chimeraGrade.js';
@@ -21,7 +21,7 @@ import { installedApp } from '../logic/fullscreen.js';
 import { isNativeApp } from '../logic/nativeApp.js';
 
 // UI 2차: 오른쪽 아래 메뉴는 한 장의 뒷판 위 격자(2줄). 시작만 주요(주홍), 나머지는 보통, 초기화는 위험
-const MENU = { x: 632, y: 540, w: 640, h: 152, pad: 16, gap: 12 };   // 아래 4px 띄움: 오른쪽 아래 버전 글자 자리
+const MENU = { x: 624, y: 536, w: 648, h: 156, pad: 18, gap: 12 };   // 아래 4px 띄움: 오른쪽 아래 버전 글자 자리
 const WOOD = { variant: 'secondary' };
 const START = { variant: 'primary' };
 
@@ -64,17 +64,17 @@ export default class TitleScene extends Phaser.Scene {
     const go = () => { if (this.choosingSave) return; unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
     // 메뉴 뒷판: 그림 위에서도 글자와 단추가 또렷하게
     panel(this, MENU.x, MENU.y, MENU.w, MENU.h, { depth: 4, alpha: 0.9 });
-    const rowA = MENU.y + 36, rowB = MENU.y + 106, X0 = MENU.x + MENU.pad;
-    const sw = 188, bw = 128, bh = 46;
-    const bx = (i) => X0 + sw + MENU.gap + i * (bw + MENU.gap) + bw / 2;
-    button(this, X0 + sw / 2, rowB, sw, phoneLayout() ? 64 : 54, phoneLayout() ? '게임 시작' : '시작', go, { size: TYPE.h2, depth: 6, ...START });
-    button(this, bx(0), rowB, bw, bh, '📖 이야기', () => this.scene.start('Opening', { next: 'Title' }), { size: TYPE.body, depth: 6, ...WOOD, tip: '오프닝 다시 보기' });
-    button(this, bx(1), rowB, bw, bh, '도감', () => this.scene.start('Codex'), { size: TYPE.label, depth: 6, ...WOOD });
-    button(this, bx(2), rowB, bw, bh, uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { size: uv === VIEW.DONE ? TYPE.body : TYPE.label, depth: 6, ...WOOD });
-    // 무릉도원(2026-11-27): 도감 동물이 거니는 동산 — 위 줄 오른쪽(아래 줄 이야기~강화 너비와 같게)
-    const gw = bw * 1.5 + MENU.gap / 2;
-    button(this, bx(2) + bw / 2 - gw / 2, rowA, gw, 44, '◆ 통합 상점', () => this.scene.start('SoulStore'), { size: TYPE.label, depth: 6, variant: 'secondary' });
-    button(this, bx(0) - bw / 2 + gw / 2, rowA, gw, 44, '🍑 무릉도원', () => this.scene.start('Garden'), { size: TYPE.label, depth: 6, variant: 'jade', tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
+    // 도트 개편(2026-12-25 "메뉴 UI가 너무 구린데"): 왼쪽 = 에센스·업적 + 큰 시작 단추, 오른쪽 = 큰 그림 칸 다섯
+    const rowA = MENU.y + 40, rowB = MENU.y + 100, X0 = MENU.x + MENU.pad;
+    const sw = 186, tw = 80, th = 116, tg = 5, ty = MENU.y + MENU.h / 2 + 1;
+    const tx = (i) => MENU.x + MENU.w - MENU.pad - tw / 2 - (4 - i) * (tw + tg);
+    button(this, X0 + sw / 2, rowB, sw, 66, phoneLayout() ? '게임 시작' : '시작', go, { size: TYPE.h2 + 4, depth: 6, ...START });
+    const tile = (i, icon, label, on, o = {}) => tileButton(this, tx(i), ty, tw, th, icon, label, on, { size: TYPE.body, depth: 6, iconSize: 52, ...WOOD, ...o });
+    tile(0, '🍑', '무릉도원', () => this.scene.start('Garden'), { variant: 'jade', glow: 0xff9ec4, tip: '도감에서 고른 동물이 복숭아꽃 동산을 거닐어요' });
+    tile(1, '📖', '이야기', () => this.scene.start('Opening', { next: 'Title' }), { glow: 0xffc46a, tip: '오프닝 다시 보기' });
+    tile(2, '📗', '도감', () => this.scene.start('Codex'), { glow: 0x7fd87a });
+    tile(3, '🔨', uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { glow: 0xb48cff });
+    tile(4, '🛒', '상점', () => this.scene.start('SoulStore'), { glow: 0x7ec8ff, tip: '통합 상점' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼
     const inst = button(this, X0 + sw / 2, MENU.y - 28, sw, 40, '📲 앱으로 설치', async () => {
       const p = window.__installPrompt; if (!p) return;

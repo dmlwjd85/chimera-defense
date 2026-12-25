@@ -9,10 +9,10 @@ export const FONT_TITLE = '"CD Title", "CD Body", "Noto Sans KR", "Malgun Gothic
 export const PAL = {
   ink: 0x1c1024,        // 가장 짙은 선·글자 테두리
   shade: 0x120a18,      // 그림자
-  s0: 0x231830,         // 바탕 어둠(가림막)
-  s1: 0x2e2140,         // 패널 아래
-  s2: 0x433259,         // 패널 위·카드
-  s3: 0x56436e,         // 떠 있는 칸·마우스 올림
+  s0: 0x1e122c,         // 바탕 어둠(가림막)
+  s1: 0x2c1c3e,         // 패널 아래
+  s2: 0x3f2a56,         // 패널 위·카드
+  s3: 0x573d70,         // 떠 있는 칸·마우스 올림
   rim: 0xf2d6a2,        // 패널 금테(크림 금)
   primary: 0xf0703c,    // 주색: 주홍(단청·호랑이)
   jade: 0x2aa894,       // 보조: 비취(청자)

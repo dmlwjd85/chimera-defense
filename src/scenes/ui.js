@@ -5,6 +5,10 @@ import { FONT, FONT_TITLE } from '../text.js';
 import { PAL, TXT, RADIUS, BORDER, SHADOW, SPACE, TYPE, STROKE } from './tokens.js';
 import { slimeDot, dotDataFor } from './rigs.js';
 import { STILLS } from './stillRows.js';
+import { skinImage, VINE_PAD } from './uiSkin.js';
+import { ICO_ROWS, ICO_AT } from './icoMap.js';
+import { BTN_PAD } from './dotgen.js';
+import { stepBox } from './pixelShapes.js';
 import { autoTint } from '../logic/genes.js';
 import { sfx, unlockAudio } from './sfx.js';   // 단추 누를 때 소리(2026-11-29: 이 줄이 빠져 모든 단추가 먹통이었음)
 
@@ -38,43 +42,49 @@ export function variantOf(fill) {
 }
 const shift = (c, k) => { const o = Phaser.Display.Color.IntegerToColor(c); return k >= 0 ? o.brighten(k).color : o.darken(-k).color; };
 
-/** 입체 단추 한 개 그리기(그래픽스에): 아래 그림자 → 짙은 테두리 → 아랫단(두께) → 윗면(위가 밝은 2단) → 윗줄 빛 */
-export function drawButton(g, x0, y0, w, h, v, { hover = false, down = false, r = RADIUS.md } = {}) {
-  const C = VARIANTS[v] ?? VARIANTS.secondary;
-  const lip = h >= 30 ? SHADOW.lip : 3, off = down ? lip - 1 : 0, rr = Math.min(r, h / 2), ri = Math.max(2, rr - 2);
-  const mid = hover ? shift(C.mid, 8) : C.mid, hi = hover ? shift(C.hi, 6) : C.hi;
-  g.fillStyle(PAL.shade, down ? 0.2 : SHADOW.alpha).fillRoundedRect(x0, y0 + (down ? 2 : 4), w, h, rr);
-  g.fillStyle(PAL.ink, 1).fillRoundedRect(x0, y0, w, h, rr);
-  g.fillStyle(C.lo, 1).fillRoundedRect(x0 + 2, y0 + 2, w - 4, h - 4, ri);
-  const fy = y0 + 2 + off, fh = h - 4 - lip;
-  g.fillStyle(mid, 1).fillRoundedRect(x0 + 2, fy, w - 4, fh, ri);
-  g.fillStyle(hi, 1).fillRoundedRect(x0 + 2, fy, w - 4, Math.max(ri * 2, Math.round(fh * 0.5)), { tl: ri, tr: ri, bl: 0, br: 0 });
-  g.fillStyle(mid, 1).fillRect(x0 + 2, fy + Math.round(fh * 0.5), w - 4, Math.max(1, Math.round(fh * 0.12)));
-  g.fillStyle(0xffffff, hover ? 0.5 : 0.38).fillRect(x0 + 2 + ri, fy + 2, w - 4 - ri * 2, 2);
+/** 도트 네모(그래픽스에): 모서리를 계단으로 깎은 네모. r = 깎는 칸 수 */
+export function pxBox(g, x, y, w, h, r = 5) { stepBox((a, b, c, d) => g.fillRect(a, b, c, d), x, y, w, h, r); return g; }
+/** 놋쇠 테 상자: 먹선 → 테(위 밝고 아래 어두움) → 바탕 */
+function rimBox(g, x, y, w, h, r, fill, a, rim, rimA = 1, thick = 2) {
+  const C = Phaser.Display.Color.IntegerToColor(rim), hi = C.clone().brighten(18).color, lo = C.clone().darken(34).color;
+  g.fillStyle(PAL.ink, Math.min(1, a + 0.05)); pxBox(g, x, y, w, h, r);
+  g.fillStyle(rim, rimA); pxBox(g, x + 1, y + 1, w - 2, h - 2, r - 1);
+  g.fillStyle(hi, rimA).fillRect(x + r, y + 1, w - r * 2, 1); g.fillStyle(lo, rimA).fillRect(x + r, y + h - 2, w - r * 2, 1);
+  g.fillStyle(PAL.ink, 1); pxBox(g, x + 1 + thick, y + 1 + thick, w - 2 - thick * 2, h - 2 - thick * 2, Math.max(1, r - thick));
+  g.fillStyle(fill, a); pxBox(g, x + 2 + thick, y + 2 + thick, w - 4 - thick * 2, h - 4 - thick * 2, Math.max(1, r - thick - 1));
+  g.fillStyle(0xffffff, 0.09 * a).fillRect(x + r + thick, y + 2 + thick, w - (r + thick) * 2, 1);
+}
+
+/** 입체 단추 한 개 그리기(그래픽스에 — 크기가 자주 바뀌는 작은 단추용). 그림 단추는 button() */
+export function drawButton(g, x0, y0, w, h, v, { hover = false, down = false } = {}) {
+  const C = VARIANTS[v] ?? VARIANTS.secondary, lip = h >= 30 ? 4 : 3, off = down ? lip - 1 : 0, r = Math.min(6, Math.floor(h / 3));
+  g.fillStyle(PAL.shade, 0.4); pxBox(g, x0, y0 + 3, w, h, r); g.fillStyle(PAL.ink, 1); pxBox(g, x0, y0 + off, w, h - off, r); g.fillStyle(0x7a4a22, 1); pxBox(g, x0 + 1, y0 + off + 1, w - 2, h - off - 2, r - 1);
+  rimBox(g, x0, y0 + off, w, h - lip, r, hover ? shift(C.mid, 8) : C.mid, 1, v === 'off' ? 0x8a808f : 0xd49c3c);
+  g.fillStyle(hover ? shift(C.hi, 6) : C.hi, 0.75).fillRect(x0 + 6, y0 + off + 5, w - 12, Math.max(1, Math.round((h - lip) * 0.3)));
   return { lip, off };
 }
 
 /** 공용 단추. opts: variant(종류) · size(글자) · tip(도움말) · depth · icon(앞 글자) · color(글자 색). 돌려줌 { bg, text, zone, set, setEnabled, setVisible, setVariant, destroy } */
 export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const depth = opts.depth ?? 10;
-  const g = scene.add.graphics().setDepth(depth);
   let v = opts.variant ?? variantOf(opts.fill);
   const x0 = x - w / 2, y0 = y - h / 2;
   const phone = phoneLayout();
   const requested = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
   const size = phone ? phoneButtonSize(h, requested) : requested;
+  // 도트 단추 그림(2026-12-25 "메뉴 UI가 너무 구린데"): 놋쇠 테 + 칠보·나무 판. 상태(평소·올림·누름)마다 한 장씩 찍어 둠
+  const lip = h < 34 ? 3 : 4;
+  let enabled = true, hover = false, down = false, ox = 0, oy = 0;   // ox·oy: moveTo로 옮긴 만큼
+  const look = () => ({ v: enabled ? (VARIANTS[v] ? v : 'secondary') : 'off', s: enabled ? (down ? 'down' : hover ? 'hover' : '') : '' });
+  const g = skinImage(scene, 'btn', x0, y0, w, h, look(), BTN_PAD).setDepth(depth);
   const text = scene.add.text(x, y, label, titleStyle(size, opts.color ?? TXT.main, { align: 'center', strokeThickness: STROKE.text })).setOrigin(0.5).setDepth(depth + 1);
   const fit = () => {
-    if (phone) text.setScale(Math.min(1, (w-10)/Math.max(1,text.width), (h-6)/Math.max(1,text.height)));
+    if (phone) text.setScale(Math.min(1, (w-14)/Math.max(1,text.width), (h-6)/Math.max(1,text.height)));
+    else if (text.width > w - 10) text.setScale(Math.max(0.7, (w - 10) / text.width)); else if (text.scaleX !== 1) text.setScale(1);
   };
   fit();
   text.setShadow(0, 2, '#1c1024', 0, true, false);
-  let enabled = true, hover = false, down = false, ox = 0, oy = 0;   // ox·oy: moveTo로 옮긴 만큼
-  const draw = () => {
-    g.clear();
-    const m = drawButton(g, x0, y0, w, h, enabled ? v : 'off', { hover: hover && enabled, down: down && enabled, r: opts.r ?? RADIUS.md });
-    text.setY(y + oy - m.lip / 2 + m.off);
-  };
+  const draw = () => { g.skin(look()); text.setY(y + oy - lip / 2 + (down && enabled ? lip - 1 : 0)); };
   draw();
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 1);
   zone.on('pointerover', () => { hover = true; draw(); if (opts.tip) showTip(scene, opts.tip, x + ox, y0 + oy - 8); });
@@ -103,6 +113,20 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   return api;
 }
 
+/** 그림 단추: 큰 도트 아이콘 위, 이름 아래(메뉴 칸). opts는 button과 같음 + icon(이모지) · iconSize */
+export function tileButton(scene, x, y, w, h, icon, label, onClick, opts = {}) {
+  const b = button(scene, x, y, w, h, label, onClick, opts), S = opts.iconSize ?? Math.min(w - 16, h - 44), top = y - h / 2 + 7 + (h - 40) / 2 + 2;
+  const d0 = opts.depth ?? 10, nw = Math.min(w - 14, S + 12), nh = h - 40;
+  const niche = skinImage(scene, 'niche', x - nw / 2, y - h / 2 + 7, nw, nh, { rim: opts.glow ?? 0xffb84a, seed: Math.round(x) }).setDepth(d0 + 0.5);
+  const im = dotIcon(scene, icon, x, top, S)?.setDepth(d0 + 1);
+  const dy = y + h / 2 - 21 - y, set0 = b.text.setY.bind(b.text); b.text.setY = (v) => set0(v + dy);      // 글자를 아래로
+  const fit = () => { b.text.setScale(Math.min(1, (w - 12) / Math.max(1, b.text.width))); }; fit(); b.text.setY(y - 2);
+  if (im) { b.zone.on('pointerover', () => { scene.tweens.killTweensOf(im); scene.tweens.add({ targets: im, y: top - 4, duration: 120, ease: 'Quad.out' }); }); b.zone.on('pointerout', () => { scene.tweens.killTweensOf(im); scene.tweens.add({ targets: im, y: top, duration: 140 }); }); }
+  const { setVisible, destroy, setEnabled } = b;
+  b.setVisible = (v) => { setVisible(v); im?.setVisible(v); niche.setVisible(v); return b; }; b.destroy = () => { destroy(); im?.destroy(); niche.destroy(); }; b.setEnabled = (v) => { setEnabled(v); im?.setAlpha(v ? 1 : 0.45); return b; }; b.icon = im;
+  return b;
+}
+
 /** 탭 한 개(켜짐 = 주홍, 꺼짐 = 짙은 자두). 돌려줌 = button과 같고 setActive(b) 추가 */
 export function tab(scene, x, y, w, h, label, active, onClick, opts = {}) {
   const b = button(scene, x, y, w, h, label, onClick, { ...opts, variant: active ? 'primary' : 'tab' });
@@ -118,10 +142,7 @@ export function showTip(scene, msg, x, y) {
   const w = t.width + SPACE.lg + 4, h = t.height + SPACE.md;
   const px = Math.max(8, Math.min(1272 - w, x - w / 2)), py = Math.max(8, y - h);
   const g = scene.add.graphics().setDepth(5000);
-  g.fillStyle(PAL.shade, SHADOW.alpha).fillRoundedRect(px, py + 3, w, h, RADIUS.sm);
-  g.fillStyle(PAL.ink, 0.97).fillRoundedRect(px, py, w, h, RADIUS.sm);
-  g.fillStyle(PAL.s1, 1).fillRoundedRect(px + 2, py + 2, w - 4, h - 4, RADIUS.sm - 2);
-  g.lineStyle(BORDER.inner, PAL.rim, 0.6).strokeRoundedRect(px + 3.5, py + 3.5, w - 7, h - 7, RADIUS.sm - 3);
+  drawPanel(g, px, py, w, h, { alpha: 1 });
   t.setPosition(px + (SPACE.lg + 4) / 2, py + SPACE.md / 2);
   scene.tipObjs = [g, t];
 }
@@ -142,62 +163,59 @@ export function chip(scene, x, y, label, tip, opts = {}) {
 }
 /** 알약 모양 바탕(뱃지·칩·작은 표시판) */
 export function drawBadge(g, x, y, w, h, fill = null, rimA = 0.55, rim = null) {
-  const r = h / 2;
-  g.fillStyle(PAL.ink, 0.92).fillRoundedRect(x, y, w, h, r);
-  g.fillStyle(fill ?? PAL.s2, 1).fillRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
-  g.fillStyle(0xffffff, 0.12).fillRoundedRect(x + 3, y + 2.5, w - 6, Math.max(2, h * 0.35), Math.max(1, r - 3));
-  g.lineStyle(BORDER.inner, rim ?? PAL.rim, rimA).strokeRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  rimBox(g, x, y, w, h, Math.min(8, Math.floor(h / 2) - 1), fill ?? PAL.s2, 1, rim ?? 0xb0752a, Math.min(1, rimA + 0.35), 1);
 }
 /** 글자 뱃지(누를 수 없음) */
 export function badge(scene, x, y, label, opts = {}) { return chip(scene, x, y, label, opts.tip ?? null, { ...opts, onClick: null }); }
 
-/** 패널: 부드러운 아래 그림자 · 짙은 테두리 · 위가 밝은 계단 그라데이션 · 크림 금 안쪽 테 · 모서리 장식.
- *  opts: depth · alpha · r · stroke(안쪽 테 색 — 갈래 색이 뜻이 있을 때만) · plain(장식 없음) · tone('dark' 가림막용) */
+/** 패널: 옻칠 바탕 + 놋쇠 테 + 모서리 장석(도트 그림). 돌려주는 것은 그림이지만 예전처럼 setDepth·setVisible·destroy로 다룸.
+ *  opts: depth · alpha · r · stroke(뜻이 있는 색 — 안쪽에 가는 줄) · plain(장식 없음) · tone('dark' 가림막용) */
 export function panel(scene, x, y, w, h, opts = {}) {
-  const g = scene.add.graphics().setDepth(opts.depth ?? 0);
-  drawPanel(g, x, y, w, h, opts);
-  return g;
+  const small = h < 150 || w < 220 || !!opts.plain, a = opts.alpha ?? 0.94, vine = small || opts.vine === false ? null : opts.vine ?? (w >= 560 && h >= 300 ? 'bloom' : 'leaf');
+  const im = skinImage(scene, 'panel', x, y, w, h, { alpha: Math.max(0.5, a), dark: opts.tone === 'dark', thin: small, mini: small && !opts.plain && h >= 44, plain: true, ...(vine ? { vine } : {}), dull: a < 0.7, r: small ? Math.min(8, opts.r ?? 8) : 10, ...(opts.stroke != null && opts.stroke !== PAL.rim ? { accent: opts.stroke } : {}) }, vine ? VINE_PAD : 0);
+  return im.setDepth(opts.depth ?? 0);
 }
+/** 그래픽스에 그리는 패널(내용이 자주 바뀌는 판) */
 export function drawPanel(g, x, y, w, h, opts = {}) {
-  const a = opts.alpha ?? 0.94, r = opts.r ?? RADIUS.lg, ri = Math.max(2, r - 2);
-  const top = opts.tone === 'dark' ? PAL.s1 : PAL.s2, bot = opts.tone === 'dark' ? PAL.s0 : PAL.s1;
-  g.fillStyle(PAL.shade, SHADOW.alpha * a).fillRoundedRect(x, y + 6, w, h, r);
-  g.fillStyle(PAL.ink, Math.min(1, a + 0.05)).fillRoundedRect(x, y, w, h, r);
-  g.fillStyle(bot, a).fillRoundedRect(x + 2, y + 2, w - 4, h - 4, ri);
-  // 계단 그라데이션(도트 게임다운 4단): 위쪽일수록 밝음
-  const band = Math.max(6, Math.min(28, Math.round(h * 0.09)));
-  [0.85, 0.6, 0.38, 0.18].forEach((k, i) => g.fillStyle(top, a * k).fillRoundedRect(x + 2, y + 2 + i * band, w - 4, band + (i === 0 ? ri : 0), i === 0 ? { tl: ri, tr: ri, bl: 0, br: 0 } : 0));
-  g.fillStyle(0xffffff, 0.14 * a).fillRect(x + r, y + 3, w - r * 2, 1);
-  g.lineStyle(BORDER.inner, opts.stroke ?? PAL.rim, 0.5 * Math.min(1, a + 0.1)).strokeRoundedRect(x + 4.5, y + 4.5, w - 9, h - 9, Math.max(3, r - 4));
-  if (!opts.plain && w > 120 && h > 60) {
-    const c = opts.stroke ?? PAL.rim;
-    for (const [cx, cy] of [[x + 4.5, y + 4.5], [x + w - 4.5, y + 4.5], [x + 4.5, y + h - 4.5], [x + w - 4.5, y + h - 4.5]]) {
-      g.fillStyle(PAL.ink, a).fillPoints([{ x: cx, y: cy - 6 }, { x: cx + 6, y: cy }, { x: cx, y: cy + 6 }, { x: cx - 6, y: cy }], true);
-      g.fillStyle(c, 0.95 * a).fillPoints([{ x: cx, y: cy - 4 }, { x: cx + 4, y: cy }, { x: cx, y: cy + 4 }, { x: cx - 4, y: cy }], true);
-    }
-  }
+  const a = opts.alpha ?? 0.94, dark = opts.tone === 'dark'; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  g.fillStyle(PAL.shade, SHADOW.alpha * a); pxBox(g, x, y + 4, w, h, 6);
+  rimBox(g, x, y, w, h, 6, dark ? PAL.s0 : PAL.s1, a, opts.stroke ?? 0xb0752a, Math.min(1, a + 0.1));
+  const band = Math.max(4, Math.min(22, Math.round(h * 0.08))); [0.5, 0.32, 0.16].forEach((k, i) => g.fillStyle(PAL.s2, k * a * (dark ? 0.6 : 1)).fillRect(x + 5, y + 5 + i * band, w - 10, band));
   return g;
 }
 
 /** 카드 칸(목록 한 칸): 패널보다 가볍게. on=false면 흐리게, sel=true면 진달래 테 */
-export function drawCard(g, x, y, w, h, { on = true, sel = false, hover = false, rim = null, r = RADIUS.md } = {}) {
-  g.fillStyle(PAL.shade, 0.3).fillRoundedRect(x, y + 3, w, h, r);
-  g.fillStyle(PAL.ink, 0.9).fillRoundedRect(x, y, w, h, r);
-  g.fillStyle(hover ? PAL.s3 : PAL.s2, on ? 0.96 : 0.6).fillRoundedRect(x + 1.5, y + 1.5, w - 3, h - 3, r - 1.5);
-  g.fillStyle(0xffffff, on ? 0.07 : 0.03).fillRoundedRect(x + 1.5, y + 1.5, w - 3, Math.min(h * 0.4, 30), { tl: r - 1.5, tr: r - 1.5, bl: 0, br: 0 });
-  if (sel) g.lineStyle(BORDER.outline, PAL.accent, 1).strokeRoundedRect(x + 1, y + 1, w - 2, h - 2, r - 1);
-  else g.lineStyle(BORDER.inner, rim ?? PAL.rim, on ? 0.35 : 0.15).strokeRoundedRect(x + 2.5, y + 2.5, w - 5, h - 5, r - 2.5);
+export function drawCard(g, x, y, w, h, { on = true, sel = false, hover = false, rim = null } = {}) {
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  g.fillStyle(PAL.shade, 0.3); pxBox(g, x, y + 3, w, h, 5);
+  rimBox(g, x, y, w, h, 5, hover ? PAL.s3 : on ? PAL.s2 : PAL.s1, on ? 0.96 : 0.8, sel ? PAL.gold : rim ?? 0x8a6038, on ? 1 : 0.45, sel ? 2 : 1);
+  g.fillStyle(0xffffff, on ? 0.05 : 0.02).fillRect(x + 4, y + 4, w - 8, Math.min(h * 0.4, 30));
   return g;
+}
+/** 칸 그림(도트): 보상 카드·동물 칸·대기 자리. opts: rim(뜻 색) · sel(고른 칸) · on · hover · sunk(움푹) · depth */
+/** 그림 자리(둥근 창 + 빛): 아이콘 뒤에 깖 */
+export function nicheImage(scene, x, y, w, h, rim, opts = {}) { return skinImage(scene, 'niche', x, y, w, h, { rim, seed: opts.seed ?? 1, on: opts.on !== false }).setDepth(opts.depth ?? 0); }
+/** 별가루: 자리 둘레에서 반짝반짝(그림이 지워지면 함께 사라짐) */
+export function twinkle(scene, x, y, r, depth, n = 4) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.4 + x, st = dotIcon(scene, '\ue005', x + Math.cos(a) * r * (0.62 + 0.4 * ((i * 37) % 10) / 10), y + Math.sin(a) * r * 0.8, i % 2 ? 9 : 14); if (!st) break;
+    const s = st.scaleX; st.setDepth(depth).setAlpha(0);
+    const tw = scene.tweens.add({ targets: st, alpha: { from: 0, to: 1 }, scale: { from: s * 0.5, to: s }, duration: 520, yoyo: true, repeat: -1, delay: i * 430, repeatDelay: 900 + i * 260, ease: 'Sine.inOut' }); st.once('destroy', () => tw.remove()); out.push(st);
+  }
+  return out;
+}
+export function cardImage(scene, x, y, w, h, opts = {}) {
+  const { depth = 0, ...o } = opts, q = { on: o.on ?? true, sel: !!o.sel, hover: !!o.hover, sunk: !!o.sunk, ...(o.rim != null ? { rim: o.rim } : {}) };
+  return skinImage(scene, 'card', x, y, w, h, q).setDepth(depth);
 }
 
 /** 말풍선·작은 알림판(전투 말풍선·힘싸움 판·안내): 짙은 테두리 · 채움 · 윗빛 · 뜻 색 테 2px */
 export function drawBubble(g, X, Y, w, h, fill = PAL.s1, edge = PAL.rim, edgeA = 0.95, a = 0.96) {
-  const r = Math.min(RADIUS.md, h / 2);
-  g.fillStyle(PAL.shade, SHADOW.alpha * a).fillRoundedRect(X, Y + 4, w, h, r);
-  g.fillStyle(PAL.ink, a).fillRoundedRect(X - 2, Y - 2, w + 4, h + 4, r + 2);
-  g.fillStyle(fill, a).fillRoundedRect(X, Y, w, h, r);
-  g.fillStyle(0xffffff, 0.1 * a).fillRoundedRect(X + 2, Y + 2, w - 4, Math.min(16, h * 0.4), { tl: r - 2, tr: r - 2, bl: 0, br: 0 });
-  g.lineStyle(BORDER.outline, edge, edgeA).strokeRoundedRect(X + 1, Y + 1, w - 2, h - 2, Math.max(1, r - 1));
+  X = Math.round(X); Y = Math.round(Y); w = Math.round(w); h = Math.round(h);
+  g.fillStyle(PAL.shade, SHADOW.alpha * a); pxBox(g, X, Y + 4, w, h, 6);
+  rimBox(g, X - 2, Y - 2, w + 4, h + 4, Math.min(7, Math.floor(h / 2)), fill, a, edge, edgeA);
   return g;
 }
 
@@ -367,11 +385,31 @@ const PIX = {
 /** 유물 아이콘(PixelLab, assets/ui/relic-<id>.png, 2026-11-27). 없으면 이모지 글자 */
 export function relicIcon(scene, r, x, y, size) {
   const key = 'relic-' + r.id;
-  if (scene.textures.exists(key)) { scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); return scene.add.image(x, y, key).setDisplaySize(size, size); }
+  if (scene.textures.exists(key)) {
+    const K = (typeof window !== 'undefined' && window.__K) || 1, px = Math.round(size * K), src = scene.textures.get(key).getSourceImage();
+    if (px < src.width * 0.8) {      // 작게 쓸 때는 그 크기로 곱게 줄인 그림을 따로 만들어 둠(그냥 줄이면 도트가 이 빠지듯 사라짐)
+      const small = `${key}@${px}`;
+      if (!scene.textures.exists(small)) { const t = scene.textures.createCanvas(small, px, px); t.context.imageSmoothingEnabled = true; t.context.imageSmoothingQuality = 'high'; t.context.drawImage(src, 0, 0, px, px); t.refresh(); }
+      return scene.add.image(x, y, small).setDisplaySize(size, size);
+    }
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST); return scene.add.image(x, y, key).setDisplaySize(size, size);
+  }
   return scene.add.text(x, y, r.icon, { fontSize: Math.round(size * 0.8) + 'px' }).setOrigin(0.5);
 }
 
+/** 도트 아이콘 한 개(글자 속 아이콘과 같은 그림). ch = 이모지 또는 개인용 문자(\ue001 전체화면 켜기 · \ue002 끄기 · \ue003 음악 켬 · \ue004 음악 끔) */
+export function dotIcon(scene, ch, x, y, size) {
+  const i = ICO_AT[ch]; if (i === undefined || !scene.textures.exists('dot-icons')) return null;
+  const K = (typeof window !== 'undefined' && window.__K) || 1, want = size * K;
+  let row = ICO_ROWS[0]; for (const r of ICO_ROWS) if (Math.abs(r[0] - want) < Math.abs(row[0] - want)) row = r;
+  const k = Math.max(1, Math.round(want / row[0])), [n, top, per] = row, tex = scene.textures.get('dot-icons'), f = `${i}@${n}`;
+  if (!tex.has(f)) { tex.add(f, 0, (i % per) * n, top + Math.floor(i / per) * n, n, n); tex.setFilter(Phaser.Textures.FilterMode.NEAREST); }
+  return scene.add.image(x, y, 'dot-icons', f).setScale(k / K);   // 한 칸 = 화면 한 칸(정수배)
+}
+const DOT_NAME = { musicOn: '\ue003', musicOff: '\ue004', fsOn: '\ue001', fsOff: '\ue002' };
+
 export function pixIcon(scene, name, x, y, size) {
+  if (DOT_NAME[name]) { const im = dotIcon(scene, DOT_NAME[name], x, y, size); if (im) return im; }
   // PixelLab 아이콘(assets/ui/icon-<이름>.png, 2026-11-27)이 있으면 그걸로, 없으면 아래 16칸 코드 도트
   const art = 'icon-' + name;
   if (scene.textures.exists(art)) { scene.textures.get(art).setFilter(Phaser.Textures.FilterMode.NEAREST); return scene.add.image(x, y, art).setDisplaySize(size, size); }

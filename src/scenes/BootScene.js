@@ -1,3 +1,4 @@
+import { setIconSheet } from './dotText.js';
 import { isLazyArt, stashArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { FONT, makeT } from '../text.js';
@@ -25,6 +26,10 @@ export default class BootScene extends Phaser.Scene {
     // background callback once the player has reached an interactive scene.
     this.launchVersion = import.meta.env.PROD && !isNativeApp() ? updateOnLaunch() : Promise.resolve(false);
     this.launchAccount = readStartupAccount();
+    this.load.image('dot-icons', 'assets/ui/dot-icons.png');   // 글자 속 아이콘 도트 판(가장 먼저: 로딩 글자에도 쓰임)
+    this.load.image('ui-vine', 'assets/ui/vine.png');   // 패널 모서리 꽃덩굴
+    this.load.image('globe-map', 'assets/ui/globe-map.png');   // 도트 지구본의 땅 지도
+    this.load.once('filecomplete-image-dot-icons', () => { setIconSheet(this.textures.get('dot-icons').getSourceImage()); this.children.list.forEach((o) => o.type === 'Text' && o.updateText()); });
     this.load.json('text', 'data/text.json');
     this.load.json('guide', 'data/guide.json');   // 영물 만들기·키메라 합성 초보자 안내 글
     for (const k of DATA_KEYS) this.load.json(k, `data/${k}.json`);

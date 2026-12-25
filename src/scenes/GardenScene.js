@@ -4,7 +4,7 @@ import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import Phaser from 'phaser';
-import { button, tab, style, speciesImage } from './ui.js';
+import { button, tab, style, speciesImage, panel } from './ui.js';
 import { unitRig, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { buildData } from '../logic/data.js';
 import { bfOf } from '../logic/battlefield.js';
@@ -733,7 +733,7 @@ export default class GardenScene extends Phaser.Scene {
     const add = (o) => { objs.push(o); return o; };
     this.arrows?.forEach((o) => o.destroy()); this.arrows = [];
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(3000).setInteractive());
-    add(this.add.rectangle(640, 380, 1180, 590, 0x2a1f2e, 0.97).setStrokeStyle(3, 0xffb6cf).setDepth(3001));
+    add(panel(this, 50, 85, 1180, 590, { depth: 3001, alpha: 1, stroke: 0xffb6cf }));
     const slots = G.gardenSlots(this.save, this.D);
     add(this.add.text(640, 110, `🐾 도감에서 데려오기 · ${this.g.animals.length} / ${slots}마리`, style(24, '#ffe3ef', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(3002));
     add(this.add.text(640, 142, '누르면 동산에 데려오고, 다시 누르면 돌려보내요', style(14, '#d8c8d8')).setOrigin(0.5).setDepth(3002));
@@ -855,7 +855,7 @@ export default class GardenScene extends Phaser.Scene {
     const add = (o) => { objs.push(this.fix(o)); return o; };
     const cfg = G.gcfgGarden(this.D), ess = this.save.essence ?? 0;
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(3000).setInteractive());
-    add(this.add.rectangle(640, 385, 1120, 560, 0x2a1f2e, 0.97).setStrokeStyle(3, 0xffd27a).setDepth(3001));
+    add(panel(this, 80, 105, 1120, 560, { depth: 3001, alpha: 1 }));
     add(this.add.text(640, 132, '🛒 무릉도원 상점', style(28, '#ffe9a0', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(3002));
     resourceText(this, add(this.add.text(640, 168, `가진 ✨ 에센스 ${ess}`, style(18, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(3002)), 'essence', { height: 36 }).forEach(add);
     add(helpButton(this, 186, 136, 'garden', {depth:3003}));

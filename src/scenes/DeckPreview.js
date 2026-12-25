@@ -1,10 +1,12 @@
+import { skinImage } from './uiSkin.js';
+import { BTN_PAD } from './dotgen.js';
 import { readDetails } from './readingUi.js';
 import { reachOf } from '../logic/reach.js';
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { forgeFusion, wetlandTip } from '../logic/gauntlet.js';
-import { style, titleStyle, speciesImage, button } from './ui.js';
+import { nicheImage, panel, style, titleStyle, speciesImage, button } from './ui.js';
 import { portraitOf, sourceBox } from './portraitArt.js';
 import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
 
@@ -55,11 +57,10 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       : draftGoal(s,d,sp.id,cfg);
     const rec=lesson?i===0:adv?.index===i,kept=sc.globeKeep===i,col=adv?.cols[i]??1;
     const g=add(sc.add.graphics().setDepth(3001));
-    g.fillStyle(0x060d20,.99).fillRoundedRect(x,y,W,H,18);
-    g.fillStyle(rec?0x173243:0x222339).fillRoundedRect(x+4,y+4,W-8,104,14);
-    g.lineStyle(3,kept?0xffffff:rec?0x9ff4bf:0xc59856).strokeRoundedRect(x,y,W,H,18);
-    g.lineStyle(1,0xffd784,.34).lineBetween(x+20,y+109,x+W-20,y+109);
-    const im=speciesImage(sc,sp.id,tier,x+68,y+49,91);
+    add(panel(sc,x,y,W,H,{depth:3000.5,alpha:1,vine:rec?'bloom':false,...(kept?{stroke:0xffffff}:{})}));   // 도트 카드(추천은 꽃덩굴)
+    add(nicheImage(sc,x+15,y+12,88,92,rec?0x7fe0a0:0xffb84a,{depth:3000.8,seed:i+2}));
+    g.fillStyle(0xf0c45c,.8).fillRect(x+20,y+109,W-40,1).fillStyle(0x5c3420,.9).fillRect(x+20,y+110,W-40,1);
+    const im=speciesImage(sc,sp.id,tier,x+59,y+58,78);
     if(im)add(im.setDepth(3002));
     text(cx+(phone ? 14 : 29),y+(phone ? 36 : 33),sp.name,phone ? 36 : 25,'#fff6d6',154,true);
     const job=['막기','공격','응원'][col];
@@ -102,8 +103,8 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       }
       const desc=add(sc.add.text(cx,y+350,goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
       if(desc.height>52)desc.setScale(52/desc.height);
-      g.fillStyle(rec?0x256654:0x493724).fillRoundedRect(x+14,y+382,W-28,43,10);
-      text(cx,y+403,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
+      add(skinImage(sc,'btn',x+16,y+378,W-32,46,{v:rec?'jade':'secondary',s:''},BTN_PAD).setDepth(3001.5));
+      text(cx,y+398,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
       add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
     }
     if(canRoll && !c.memory){

@@ -1,14 +1,14 @@
 """실제 같은 먼 풍경·물건 + 손으로 찍은 땅과 세 갈래 길을 한 장으로. 빛 값(linear)으로 만든 것들을 한 번에 필름 밝기 → 도트로 옮김"""
-from scene import *; from scene import carve as paint_carve; from vista import vista, film, rays, dots, kuwahara, fable, edges; from woods import *; from solids import carve, pr, mt, rock, tower, fairy_castle, CASTLE_M, gems, grave, cap; import woods
+from scene import *; from scene import carve as paint_carve; from vista import vista, film, rays, dots, kuwahara, fable, edges; from woods import *; from solids import carve, pr, mt, rock, tower, fairy_castle, CASTLE_M, gems, grave, cap, cathedral, scale, isle, column, citadel, arch_; import woods
 def crisp(x, a, k=.75):
     """가림(a) 안에서만 결을 또렷하게"""
     w = lambda s: cv2.GaussianBlur(x * a[..., None], (0, 0), s) / np.maximum(cv2.GaussianBlur(a, (0, 0), s), 1e-3)[..., None]; return np.clip(x + k * (x - w(1.0)) + .30 * k * (x - w(3.0)), 0, 1)
 class Epic(Scene):
     """tone = (밝기, 진하기, 대비). sun = 가까운 물건이 받는 해 방향(x 오른쪽, y 위, z 보는 쪽)"""
     def __init__(s, art, far=178, seed=11, sun=(-.62, .60, .48), sunc=(4.0, 3.1, 2.2), amb=(.46, .62, .90), tone=(.62, 1.14, 1.08), haze=(.6, .7, .85), wob=(3, 2), cast=(.95, -.34, .72)): super().__init__(art, far, seed, wob); s.sun, s.sunc, s.amb, s.tone, s.hz = sun, sunc, amb, tone, np.array(haze, np.float32); s.put_, s.fab, s.cast, s.tint, s.lit = [], {}, cast, (.34, .42, .62), np.zeros((H, W), np.float32)      # tint = 그림자 색, lit = 스스로 빛나서 그늘지지 않는 자리
-    def back(s, lin, z=None, k=.8, brush=2, line=.42):
+    def back(s, lin, z=None, k=.8, brush=2, line=.42, mute=None):
         """먼 풍경: 붓 자국 → 동화 색 → 산등성이 먹선"""
-        x = film(lin, *s.tone); x = kuwahara(x, brush) if brush else x; x = fable(crisp(x, np.ones(x.shape[:2], np.float32), k), **s.fab); e = edges(z) if z is not None else None
+        x = film(lin, *s.tone); x = kuwahara(x, brush) if brush else x; x = fable(crisp(x, np.ones(x.shape[:2], np.float32), k), **s.fab); e = edges(z) & (~mute if mute is not None else True) if z is not None else None      # mute = 먹선을 긋지 않을 자리
         if e is not None: x[e] = x[e] * line + np.array([.10, .06, .18], np.float32) * (1 - line) * .8
         s.bg = x; s.L.a[:x.shape[0]] = (np.clip(s.bg, 0, 1) * 255).astype(np.uint8)
     def prop(s, y, o, x0, y0, fog=0., k=.75, tone=None, cast=None, root=None, on=None, brush=True, line=.30):
@@ -61,9 +61,22 @@ def stars(lin, z, seed=1, n=520, c=(.55, .75, 1.3), top=150, thr=.05):
         x, y, r = q.integers(2, w - 2), int(top * q.uniform(0, 1) ** 1.15), q.random()
         if y > 1 and z[y, x] > 9e5 and g[y, x] < thr: k = .5 if r < .6 else 1.4 if r < .92 else 3.4; lin[y, x] += np.array(c) * k; (r > .955) and [lin.__setitem__((y + b, x + a), lin[y + b, x + a] + np.array(c) * .7) for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1))]
     return lin
-def moon(lin, z, x, y, r, c=(1.5, 1.75, 2.1), glow=(.10, .22, .60), k=1., seed=5, bite=None):
+def moon(lin, z, x, y, r, c=(.62, .80, 1.05), glow=(.10, .22, .60), k=1., seed=5, bite=None):
     """둥근달: 바다(그늘진 무늬)와 달무리. bite = (dx, dy) 그믐달로 가리는 자리"""
     h, w = z.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot(xx - x, yy - y); sky = (z > 9e5)[..., None]; lin = lin + np.array(glow, np.float32) * k * ((np.maximum(0, 1 - d / (r * 5.5)) ** 2.4) * 1.3 + np.maximum(0, 1 - np.maximum(0, d - r) / (r * .9)) ** 2 * .9)[..., None] * (.35 + .65 * sky)
     f = fbm(seed, r * .9, None, 4, w, h) * .55 + fbm(seed + 1, r * .34, None, 3, w, h) * .30; t = np.clip(.86 + .55 * f - .30 * ((xx - x) * .5 + (yy - y) * .6) / r, .28, 1.2); m = (d < r)[..., None] & sky
     if bite: m = m & (np.hypot(xx - x - bite[0], yy - y - bite[1]) > r * .98)[..., None]
-    return np.where(m, np.array(c, np.float32) * t[..., None], lin)
+    return np.where(m, np.array(c, np.float32) * (t ** 1.7)[..., None], lin)
+
+def sun(lin, z, x, y, r, c=(6., 3.8, 1.5), glow=(1.5, .62, .18), k=1.):
+    """지는 해: 둥근 해와 둘레로 퍼지는 빛(산 앞으로는 옅게)"""
+    h, w = z.shape; yy, xx = np.mgrid[0:h, 0:w].astype(np.float32); d = np.hypot(xx - x, yy - y); sky = (z > 9e5)[..., None]; lin = lin + np.array(glow, np.float32) * k * (np.maximum(0, 1 - d / (r * 14)) ** 2.6 * .8 + np.maximum(0, 1 - np.maximum(0, d - r) / (r * 1.8)) ** 2 * .9)[..., None] * (.40 + .60 * sky); return np.where((d < r)[..., None] & sky, np.array(c, np.float32), lin)
+
+def maelstrom(cx, cy, h=200, seed=5, twist=3.0, flat=1.8, cols=((.012, .002, .010), (.085, .008, .022), (.42, .045, .050), (1.25, .30, .12), (3.2, 1.5, .70)), core=34, k=1.):
+    """소용돌이 하늘: 뭉게구름 결을 눈(cx, cy) 쪽으로 감아 돌리고, 눈에서 새는 빛으로 구름 턱을 밝힘"""
+    N = 1024; q = np.random.default_rng(seed); T = np.zeros((N, N), np.float32); a = .5
+    for o in range(6): m = 6 * 2 ** o; g = q.random((m, m)).astype(np.float32); g = np.pad(g, 2, mode='wrap'); f = N / m; g = cv2.resize(g, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC); p = int(2 * f); T += a * (1 - np.abs(2 * g[p:p + N, p:p + N] - 1) * 1.9); a *= .55
+    T = (T - T.mean()) / T.std(); y, x = np.mgrid[0:h, 0:W].astype(np.float32); dx, dy = x - cx, (y - cy) * flat; r = np.hypot(dx, dy) + 1e-3; th = np.arctan2(dy, dx)
+    def dens(r_, th_): t = th_ + twist * np.exp(-r_ / 190); return sum(w * cv2.remap(T, np.mod(r_ * np.cos(t) * a_ + 300 + 170 * a_, N - 1).astype(np.float32), np.mod(r_ * np.sin(t) * a_ + 400, N - 1).astype(np.float32), cv2.INTER_LINEAR) for w, a_ in ((.85, 1.1), (.40, 2.7))) + .75 * np.cos(2 * (t + 1.1 * np.log(r_ / 60 + .5)))
+    d = dens(r, th); near = np.exp(-r / 170); e = d - dens(np.maximum(1, r * .95 - 2), th); e2 = d - dens(np.maximum(1, r * .88 - 5), th); v = .22 + .08 * d + (.34 * np.clip(e, -.5, .9) + .20 * np.clip(e2, -.7, 1.2)) * (.34 + .9 * near) + .42 * near; v = np.clip(v, 0, .999) * (len(cols) - 1); C = np.array(cols, np.float32); i = np.clip(v.astype(int), 0, len(cols) - 2); f = (v - i)[..., None]; o = C[i] * (1 - f) + C[i + 1] * f
+    return (o + np.array(cols[-1], np.float32) * (np.exp(-(r / core) ** 2) * 1.1 + .10 * np.exp(-r / 110))[..., None]).astype(np.float32) * k

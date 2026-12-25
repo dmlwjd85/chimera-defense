@@ -44,3 +44,40 @@ def cap(seed, k=1.):
     q = np.random.default_rng(seed); P = []
     for a, h, r in ((-9, 11, 6), (9, 9, 5.2), (-1, 19, 9), (15, 5, 3.6), (4, 6, 4)): x, z = a * k, q.uniform(-2, 5) * k; P += [pr('col', (x, h * k * .5, z), (r * .24 * k, h * .5 * k, r * .20 * k), 1), pr('ball', (x, h * k, z), (r * k, r * .72 * k, r * k), 0), pr('ball', (x, (h - r * .62) * k, z), (r * .95 * k, r * .66 * k, r * .95 * k), 1, 1)]
     return P
+def arch_(x, y, z, w, h, d, mat=0, op=0, a=1.6): return pr('arch', (x, y, z), (w, h, d), mat, op, a=a)
+def cathedral(k=1., seed=3):
+    """무너진 성당: 장미창이 달린 정면, 부러진 쌍둥이 탑, 지붕이 내려앉은 긴 벽과 버팀벽. 재질 0 벽돌 1 매끈한 돌 2 창 속 빛 3 어둠"""
+    q = np.random.default_rng(seed); b = dict(bump=(.5, .14)); B = lambda x, y, z, sx, sy, sz, m=0, op=0, rot=(0, 0, 0), rd=.3: pr('box', (x, y, z), (sx, sy, sz), m, op, rot, rd, **b); P = []
+    P += [B(0, 34, 0, 24, 34, 8), pr('gable', (0, 67, 0), (25, 30, 8), 0, **b), pr('gable', (0, 69, 3), (27.5, 32, 6), 1), pr('gable', (0, 64.5, 9), (24, 28, 6), 0, 1)]      # 정면과 박공
+    for sg, h, sp in ((-1, 92, 44), (1, 74, 0)):      # 쌍둥이 탑: 왼쪽은 뾰족지붕이 남고 오른쪽은 부러짐
+        x = sg * 33; P += [B(x, h / 2, 1, 11, h / 2, 11)] + [B(x + a * 10.5, h * .46, 11.5, 2.2, h * .46, 3, 1) for a in (-1, 1)] + [B(x, y, 1, 12.6, 1.3, 12.6, 1) for y in (30, 58, h - 1.5)]
+        P += [arch_(x, 36, 12, 3.4, 11, 4, 3, 1), arch_(x, h - 24, 12, 4.2, 11, 5, 2 if sp else 3, 1)]
+        if sp: P += [pr('cone', (x, h, 1), (13, sp, 13), 1, a=1.02)] + [pr('cone', (x + a * 10, h, 1 + c * 10), (2.6, 13, 2.6), 1) for a in (-1, 1) for c in (-1, 1)] + [B(x, h + sp + 3, 1, .7, 5, .7, 1), B(x, h + sp + 4, 1, 3, .7, .7, 1)]
+        else: P += [B(x + 6, h + 4, 4, 14, 14, 16, -1, 1, (.4, .3, .55)), B(x - 7, h - 1, 8, 5, 9, 12, -1, 1, (.2, .1, -.5))]
+    P += [arch_(0, 0, 9, 13.5, 18, 5, 1), arch_(0, 0, 12, 10.5, 17, 5, 0, 1), arch_(0, 0, 11, 8.2, 16, 6, 3, 1), pr('ring', (0, 52, 9), (10.5, 1.9, 1), 1), pr('col', (0, 52, 9), (9.6, 5, 9.6), 2, 1, (0, 1.571, 0))] + [B(0, 52, 6.4, .7, 10, 1, 1, 0, (0, 0, t)) for t in np.arange(0, 3.1, .5236)] + [pr('ring', (0, 52, 7), (4, .8, 1), 1)]
+    for i in range(5):      # 옆으로 늘어선 벽과 창, 버팀벽
+        x = 56 + i * 21; h = (56, 50, 58, 38, 24)[i]; P += [B(x, h / 2, -6, 11, h / 2, 4), arch_(x, 14, -2, 5, 17 if i < 3 else 13, 7, 2 if i in (0, 2) else 3, 1), B(x, 26, -4, .6, 14, 1, 1), B(x + 10.4, h * .42, 0, 2.6, h * .42, 6, 1), pr('cone', (x + 10.4, h * .84, 0), (3.4, 12, 3.4), 1)]
+    for x, y, r, t in ((66, 62, 13, .5), (88, 54, 10, .2), (112, 63, 13, .7), (128, 47, 13, .3), (148, 34, 13, .9), (150, 14, 9, .4)): P.append(B(x, y, -4, r, r, 16, -1, 1, (.3, .2, t)))
+    P += sum([[pr('box', (q.uniform(30, 158), q.uniform(1, 4), q.uniform(8, 20)), (q.uniform(3, 7), q.uniform(2.4, 5), q.uniform(3, 6)), 0, 0, (q.uniform(0, 3), q.uniform(-.4, .4), q.uniform(-.4, .4)), .5, **b)] for _ in range(11)], [])
+    return scale(P, k)
+def scale(P, k, at=(0, 0, 0)):
+    """조각 묶음을 k배로, at 자리로 옮김"""
+    P = np.array(P, np.float32).reshape(-1, 24).copy(); P[:, 3:9] *= k; P[:, 3:6] += at; P[:, [12, 13, 15]] *= k; P[:, [14, 16]] /= k; P[P[:, 0] == 2, 18] *= k; return P
+def isle(w, h, seed=1, mat=0, flat=1.):
+    """떠 있는 바위섬(윗면 y = 0): 아래로 뾰족하게 부서진 밑동과 늘어진 바위 고드름"""
+    q = np.random.default_rng(seed); d = w * .62; P = [pr('isle', (0, 0, 0), (w * .5, h * .55, d * .5), mat, 0, bump=(h * .07, 2.2 / h), edge=(h * .14, 2.6 / h), a=0, c=seed)]
+    for i in range(7): a = q.uniform(-.36, .36); r = (.5 - abs(a)) * w * q.uniform(.30, .46); P.append(pr('cone', (a * w, -h * .16, q.uniform(-.15, .2) * d), (r, h * (1.05 - 1.6 * abs(a)) * q.uniform(.7, 1.), r * .8), mat, 2, (0, 0, np.pi), 0, (h * .05, 3.0 / h), (h * .12, 3.4 / h), 1.1, 0, seed + i))
+    P += [pr('box', (0, -h * .035, 0), (w * .46, h * .03, d * .40), mat, 0, (0, 0, 0), h * .02, (h * .03, 3 / h), (h * .05, 3 / h))] if flat else []
+    return P
+def column(x, h, r, z=0., y=0., mat=0, broken=0., tilt=0., seed=1, cap_=1):
+    """홈이 파인 돌기둥. broken = 꼭대기가 비스듬히 부러짐"""
+    R = (0, 0, tilt); c, s_ = np.cos(tilt), np.sin(tilt); at = lambda b: (x - b * s_, y + b * c, z); b_ = dict(bump=(r * .07, 1.3 / r)); P = [pr('col', at(h / 2), (r, h / 2, r * .90), mat, 0, R, a=12, b=r * .12, edge=(r * .10, .5 / r), c=seed), pr('box', at(r * .22), (r * 1.42, r * .24, r * 1.42), mat, 0, R, r * .05, **b_), pr('col', at(r * .62), (r * 1.26, r * .20, r * 1.16), mat, 0, R)]
+    if broken: P += [pr('box', at(h + r * .5), (r * 2.4, r * 1.5, r * 2.4), -1, 1, (.4, .25, tilt + broken), 0, (r * .22, .6 / r))]
+    elif cap_: P += [pr('col', at(h - r * .6), (r * 1.05, r * .22, r * 1.3), mat, 0, R), pr('box', at(h - r * .16), (r * 1.5, r * .26, r * 1.5), mat, 0, R, r * .05, **b_)]
+    return P
+def citadel(k=1., seed=2):
+    """마계 성채: 가시처럼 솟은 검은 첨탑들. 재질 0 검은 돌 1 불 켜진 창"""
+    q = np.random.default_rng(seed); P = []; b = dict(bump=(.6, .12), edge=(1.4, .11))
+    for x, z, r, h, t in ((0, 0, 8, 62, 46), (-15, 3, 6, 42, 34), (15, 3, 6, 47, 38), (-28, 0, 5, 26, 26), (28, 0, 5, 30, 28), (-8, -7, 5, 54, 34), (9, -8, 4.6, 57, 40), (-38, 2, 4, 12, 20), (38, 2, 4, 14, 20)):
+        P += [pr('col', (x, h / 2, z), (r * 1.25, h / 2, r * .86), 0, a=6, b=r * .10, **b), pr('col', (x, h, z), (r * .9, r * .30, r * 1.22), 0), pr('cone', (x, h + r * .3, z), (r * 1.05, t, r * 1.05), 0, a=1.5)] + [pr('cone', (x + np.cos(a) * r * 1.1, h, z + np.sin(a) * r * 1.1), (r * .26, r * 1.5, r * .26), 0, 0, (0, 0, -np.cos(a) * .35), a=1.2) for a in np.arange(0, 6.2, 1.05)] + [arch_(x + a, h * c, z + r, r * .16, r * .55, r * .6, 1, 1) for a, c in ((-r * .3, .80), (r * .3, .62), (0, .42))]
+    return scale(P + [pr('box', (0, 8, 0), (30, 9, 9), 0, 0, (0, 0, 0), 1, **b), arch_(0, 0, 10, 5, 8, 6, 1, 1)], k)

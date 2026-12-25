@@ -70,8 +70,8 @@ void vista(const P_ *q, float *out, float *dep) {
   for (int y = 0; y < R; y++) for (int x = 0; x < W; x++) {
     v acc = V(0, 0, 0); f da = 0, al = 0;
     for (int j = 0; j < S; j++) for (int i = 0; i < S; i++) {
-      f u = (x + (i + .5f) / S - W * .5f) / P.foc, w = (P.hy - (y + P.y0 + (j + .5f) / S)) / P.foc; v d = nm(V(u, w, 1)); f cy = cosf(P.yaw), sy = sinf(P.yaw); d = V(d.x * cy + d.z * sy, d.y, d.z * cy - d.x * sy); v o = V(0, P.cam, 0); v bg = sky(d, x, y), c = bg; f t = 60, hit = 0; int can = P.can > 0;
-      if (P.ter) for (int k = 0; k < 900; k++) { v p = ad(o, ml(d, t)); int far_ = t > P.ext[4] * 3; f h = hf(p.x, p.z, t < 2500 ? 10 : 9, can && !far_, 0), e = p.y - h; if (e < .0006f * t) { hit = t; break; } t += mx(e * (can && !far_ ? .36f : .45f), .0011f * t); if (t > P.tmax || (p.y > P.ext[5] && d.y > 0)) break; }
+      f u = (x + (i + .5f) / S - W * .5f) / P.foc, w = (P.hy - (y + P.y0 + (j + .5f) / S)) / P.foc; v d = nm(V(u, w, 1)); f cy = cosf(P.yaw), sy = sinf(P.yaw); d = V(d.x * cy + d.z * sy, d.y, d.z * cy - d.x * sy); v o = V(0, P.cam, 0); v bg = sky(d, x, y), c = bg; f t = 60, t0 = 60, hit = 0; int can = P.can > 0;
+      if (P.ter) for (int k = 0; k < 900; k++) { v p = ad(o, ml(d, t)); int far_ = t > P.ext[4] * 3; f h = hf(p.x, p.z, t < 2500 ? 10 : 9, can && !far_, 0), e = p.y - h; if (e < .0006f * t) { f lo = t0, hi = t; for (int b = 0; b < 7; b++) { f md = .5f * (lo + hi); v g = ad(o, ml(d, md)); if (g.y - hf(g.x, g.z, t < 2500 ? 10 : 9, can && !far_, 0) < .0006f * md) hi = md; else lo = md; } hit = hi; break; } t0 = t; t += mx(e * (can && !far_ ? .36f : .45f), .0011f * t); if (t > P.tmax || (p.y > P.ext[5] && d.y > 0)) break; }
       if (hit > 0) c = shade(ad(o, ml(d, hit)), d, hit, bg);
       if (P.cld && d.y > .004f) {      // 부피 있는 구름
         f a = (P.c0 - P.cam) / d.y, b = mn((P.c1 - P.cam) / d.y, P.cz1), T = 1; a = mx(a, P.cz0); if (hit > 0) b = mn(b, hit); if (b > a) {

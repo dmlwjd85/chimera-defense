@@ -2,13 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { fullscreenState, fullscreenOn, installedApp, canToggle, toggleFullscreen } from '../src/logic/fullscreen.js';
+import { fullscreenState, fullscreenOn, installedApp, canToggle, everywhere, framed, toggleFullscreen } from '../src/logic/fullscreen.js';
 import { fsOverlayPos, musicOverlayPos, FS_HIDE } from '../src/logic/homeBtn.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 /** 브라우저 흉내: can = 전체화면을 켤 수 있는지, mode = display-mode, ua = 기기 이름 */
-function win({ can = true, mode = 'browser', ua = 'Android', refuse = false } = {}) {
+function win({ can = true, mode = 'browser', ua = 'Android', refuse = false, inside = false } = {}) {
   const log = [];
   const document = {
     fullscreenEnabled: can, fullscreenElement: null,
@@ -16,6 +16,7 @@ function win({ can = true, mode = 'browser', ua = 'Android', refuse = false } = 
   };
   document.documentElement = can ? { requestFullscreen(o) { log.push(['on', o]); if (refuse) return Promise.reject(new Error('no')); document.fullscreenElement = this; return Promise.resolve(); } } : {};
   const w = { document, log, navigator: { userAgent: ua }, screen: { orientation: { lock: (o) => { log.push(o); return Promise.reject(new Error('안 되는 기기')); } } } };
+  w.top = inside ? {} : w;
   // 전체화면을 켜면 브라우저가 display-mode도 fullscreen이라고 답함
   w.matchMedia = (q) => ({ matches: q.includes(document.fullscreenElement ? 'fullscreen' : mode) });
   return w;
@@ -34,6 +35,18 @@ test('전체화면: 웹 주소로 열면 켜기, 켜지면 끄기, 설치한 앱
   assert.equal(fullscreenState(win({ mode: 'standalone' }), false), 'hide');
   assert.equal(fullscreenState(win({ mode: 'fullscreen' }), false), 'hide');
   assert.equal(fullscreenState(win(), true), 'hide');
+});
+
+test('전체화면: 설치한 앱이라도 다른 사이트 안이면 단추를 보임(위에 ✕·주소 줄이 생겨 화면이 작아짐)', async () => {
+  for (const mode of ['standalone', 'fullscreen', 'minimal-ui', 'browser']) {
+    const w = win({ mode, inside: true });
+    assert.equal(fullscreenState(w, false), 'off', mode);
+    await toggleFullscreen(w); assert.equal(fullscreenState(w, false), 'on', mode);
+    assert.equal(fullscreenState(win({ mode, inside: true, can: false }), false), 'other', mode + ' 켤 수 없어도 숨기지 않음');
+  }
+  assert.ok(framed({ get top() { throw new Error('다른 사이트'); } }), '바깥을 못 보면 안에 들어 있는 것');
+  assert.ok(!framed(win()) && framed(win({ inside: true })));
+  assert.ok(everywhere('on') && everywhere('off') && everywhere('other') && !everywhere('iphone') && !everywhere('hide'));
 });
 
 test('전체화면: 켤 수 없는 브라우저는 안내만(아이폰은 홈 화면에 추가), 거절되면 false', async () => {

@@ -189,11 +189,11 @@ test('하드: 보상 하나는 막힘, 노멀 생명은 2', () => {
   assert.equal(createGauntlet(D, 'forest-1', 1, {}).maxLife, 2);
 });
 
-test('금화 부활·놓아주기, 앞줄은 브루저만, 진형 붕괴, 레벨로 출전 단계, 전설 카드', async () => {
+test('금화 부활·놓아주기, 앞줄은 브루저만, 진형 붕괴, 늘 어린 동물부터, 전설 카드', async () => {
   const { reviveUnit, releaseUnit, treatCost, baseStyle } = await import('../src/logic/gauntlet.js');
   const st = createGauntlet(D, 'forest-1', 31, { levels: { dog: 9, rabbit: 4 }, legend: { kind: 'base', speciesId: 'tiger', traits: [], name: '산군' } });
   const dog = st.field.find((u) => u.speciesId === 'dog'), rabbit = st.field.find((u) => u.speciesId === 'rabbit');
-  assert.equal(dog.stage, 'teen', '레벨이 높아도 성장기까지만'); assert.equal(rabbit.stage, 'teen');
+  assert.equal(dog.stage, 'young', '레벨이 높아도 어린 동물부터(2026-12-26)'); assert.equal(rabbit.stage, 'young');
   assert.ok(st.field.some((u) => u.legend && u.speciesId === 'tiger' && u.stage === 'adult'));
   for (const u of st.field) if (baseStyle(u) === 'bruiser') assert.ok(u.seat < 3, '브루저는 1열');
   fightOut(st);
@@ -522,10 +522,11 @@ test('성체 합성을 취소하면 두 동물이 그대로 남고, 확인하면
   assert.equal(s.bench[1].speciesId, 'fox');
 });
 
-test('먹이: 진화까지 남은 그릇(어린 1, 성장기 adultMeals), 다 자라면 없음', async () => {
+test('먹이: 다음 단계까지 경험치와 고기 수(어린 1, 성장기 adultMeals), 다 자라면 없음', async () => {
   const G = await import('../src/logic/gauntlet.js');
   const need = D.config.gauntlet?.adultMeals ?? 2;
-  assert.deepEqual(G.mealInfo({ kind: 'base', stage: 'young', meals: 0 }, D), { meals: 0, need: 1, left: 1, next: 'teen' });
+  assert.deepEqual(G.mealInfo({ kind: 'base', stage: 'young', meals: 0 }, D), { meals: 0, need: 1, left: 1, next: 'teen', xp: 0, full: 80, pct: 0 });
+  assert.equal(G.mealInfo({ kind: 'base', stage: 'teen', xp: 130 }, D).left, 1, '싸워서 쌓은 만큼 고기를 덜 먹어도 됨');
   assert.equal(G.mealInfo({ kind: 'base', stage: 'teen', meals: 1 }, D).left, need - 1);
   assert.equal(G.mealInfo({ kind: 'base', stage: 'adult' }, D), null);
   assert.equal(G.mealInfo({ kind: 'chimera', stage: 'adult' }, D), null);

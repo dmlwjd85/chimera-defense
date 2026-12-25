@@ -108,7 +108,7 @@ export function roleUlt(state, data, u, id, K) {
       state.focus = u.uid; state.focusUntil = state.time + S.taunt;
       u.shieldT = Math.max(u.shieldT ?? 0, state.time + S.wall); u.wallT = state.time + S.wall; u.shieldBy = K.refOf(u);
       K.aid(state, 'shield', u, [u], { dur: S.wall });
-      if (S.teamTaken) { state.allyBuffs.push({ stat: 'taken', percent: S.teamTaken, left: S.teamDur ?? 4 }); K.aid(state, 'buff', u, us, { stat: 'taken', dur: S.teamDur ?? 4 }); K.noteStatus(state, 'buff', u, us, 'shield', S.name, S.teamDur ?? 4, true); }
+      if (S.teamTaken) { state.allyBuffs.push({ stat: 'taken', percent: S.teamTaken, left: S.teamDur ?? 4, by: u.uid }); K.aid(state, 'buff', u, us, { stat: 'taken', dur: S.teamDur ?? 4 }); K.noteStatus(state, 'buff', u, us, 'shield', S.name, S.teamDur ?? 4, true); }
       if (S.healWeak) { const w = K.lowest(us.filter((x) => x !== u).length ? us.filter((x) => x !== u) : us); if (w) { const a = K.healA(state, w, w.maxHp * S.healWeak / 100, u, S.name); K.aid(state, 'heal', u, w, { amt: a }); w.shieldT = Math.max(w.shieldT ?? 0, state.time + 3); w.shieldBy = K.refOf(u); } }
       out.fx.dur = S.taunt; out.fx.enemies = es.map((e) => e.eid);
       break;
@@ -165,7 +165,7 @@ export function roleUlt(state, data, u, id, K) {
     case 'flag': {
       state.ultZones ??= [];
       state.ultZones.push({ id: (state.zoneSeq = (state.zoneSeq ?? 0) + 1), kind: 'flag', side: 'u', left: S.dur, dur: S.dur, tick: 99, acc: 0, by: u.uid });
-      state.allyBuffs.push({ stat: 'dmg', percent: S.dmg, left: S.dur }, { stat: 'interval', percent: S.interval, left: S.dur });
+      state.allyBuffs.push({ stat: 'dmg', percent: S.dmg, left: S.dur, by: u.uid }, { stat: 'interval', percent: S.interval, left: S.dur, by: u.uid });
       K.aid(state, 'buff', u, us, { stat: 'dmg', dur: S.dur }); K.aid(state, 'haste', u, us);
       K.noteStatus(state, 'buff', u, us, 'atk', S.name, S.dur, true);
       K.aid(state, 'mana', u, [], { amt: S.mana });

@@ -96,14 +96,19 @@ test('흡혈: 우리 돌격형이 때린 만큼 회복이 장부에 drain으로 
 });
 
 test('보호막: 눌러 막은 양은 장부에 blocked로 따로, 줄어든 숫자는 실제만큼', () => {
-  const st = runTo('forest-1', 3, 5, {});   // 1스테이지가 8교전이 된 뒤(2026-12-01) 3번째 교전으로
-  // 보호막(강아지 필살기·눌러 막기와 같은 shieldT)을 모두에게 5초 걸어 둠
-  let once = true;
-  const r = audit(st, (s) => { if (once) for (const u of s.field) if (u) u.shieldT = s.time + 5; once = false; });
-  assert.deepEqual(r.errs.slice(0, 3), []);
-  assert.ok(r.blocked > 0, '막힌 양이 기록되지 않음');
-  const bl = st.hpLog.filter((x) => x.side === 'u' && x.blocked > 0 && !x.kill);
-  assert.ok(bl.every((x) => Math.abs(-x.d - x.raw) < 1e-6), '살아남은 맞음은 숫자 = 실제 깎인 양');
-  // 보호막 ×0.6: 원래 피해 = 맞은 양/0.6 → 막은 양 = 맞은 양 × (1/0.6 − 1) ≈ 0.667 (다른 줄임 버프가 없을 때)
-  assert.ok(bl.some((x) => Math.abs(x.blocked / -x.d - 2 / 3) < 0.01), '막은 양 비율이 보호막 ×0.6과 안 맞음');
+  // 다른 덜 아픔 버프가 겹치지 않는 판이 하나는 있어야 함(씨앗 하나에 매이지 않게 여러 판을 봄)
+  let blocked = 0, clean = false;
+  for (const seed of [5, 6, 7, 9, 11]) {
+    const st = runTo('forest-1', 3, seed, {});   // 1스테이지가 8교전이 된 뒤(2026-12-01) 3번째 교전으로
+    // 보호막(강아지 필살기·눌러 막기와 같은 shieldT)을 모두에게 5초 걸어 둠
+    let once = true;
+    const r = audit(st, (s) => { if (once) for (const u of s.field) if (u) u.shieldT = s.time + 5; once = false; });
+    assert.deepEqual(r.errs.slice(0, 3), []); blocked += r.blocked;
+    const bl = st.hpLog.filter((x) => x.side === 'u' && x.blocked > 0 && !x.kill);
+    assert.ok(bl.every((x) => Math.abs(-x.d - x.raw) < 1e-6), '살아남은 맞음은 숫자 = 실제 깎인 양');
+    // 보호막 ×0.6: 원래 피해 = 맞은 양/0.6 → 막은 양 = 맞은 양 × (1/0.6 − 1) ≈ 0.667 (다른 줄임 버프가 없을 때)
+    clean ||= bl.some((x) => Math.abs(x.blocked / -x.d - 2 / 3) < 0.01);
+  }
+  assert.ok(blocked > 0, '막힌 양이 기록되지 않음');
+  assert.ok(clean, '막은 양 비율이 보호막 ×0.6과 안 맞음');
 });

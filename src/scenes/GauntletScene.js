@@ -74,6 +74,8 @@ import { duelData, myDuelDeck, myDuelBench, duelCompanion, DUEL } from '../logic
 import { duelPanel, duelPlanButtons, planHintLine, planReveal, shoutUi, shoutTick, shoutFx, dropShout, heatFx, dropHeat, redraw as duelRedraw } from './duelUi.js';
 import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, queueBossSkin, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
+import { showGrowthCard, xpBar } from './growthUi.js';   // 싸우며 크기
+import { jobOf, JOBS, xpCfg } from '../logic/growth.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine, animalSfxSpecies, BASE_ANIMAL_IDS } from './sfx.js';
 import { bgmFight } from './bgm.js';
 import { musicToggleButton } from './musicBtn.js';
@@ -1300,8 +1302,9 @@ export default class GauntletScene extends Phaser.Scene {
     }
     // 진화까지 먹이(정비 때만): 🍖●○ 성체까지
     const meal = this.add.text(0, 85, '', style(13, '#ffc9a0', { stroke: '#000', strokeThickness: 3, backgroundColor: '#00000066', padding: { x: 4, y: 1 } })).setOrigin(0.5);
+    const xpb = u.kind === 'base' ? xpBar(this, this.phone ? 92 : 78, this.phone ? 20 : 16, this.phone ? 17 : 14).setPosition(0, this.phone ? 92 : 87).setVisible(false) : null;   // 다음 단계까지 경험치(정비 때만)
     const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
-    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, uBg, uBar, name, tag, ultI, crown, pref, tac, stat, meal].filter(Boolean));
+    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, tok, barBg, bar, gBg, gBar, uBg, uBar, name, tag, ultI, crown, pref, tac, stat, meal, xpb].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
     c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen || liveLock(this)) return; c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; if (this._foAuto) exitFaceoff(this); this.dropUnit(v); if (faceoffOn(this)) dragFaceoff(this, seatXY, null); else this.refreshPreview(); });
@@ -1328,7 +1331,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 정비 때 신화급·키메라를 누르면 선호 태세가 바뀜(자동 → 탱 → 딜 → 서폿)
       if (this.state?.phase === 'regroup' && Math.hypot(p.upX - p.downX, p.upY - p.downY) < 8) this.unitMenu(u, v);
     });
-    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, name, tag, ring, top, aura, pref, tac, stat, meal, key: unitViewKey(u), ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
+    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, name, tag, ring, top, aura, pref, tac, stat, meal, xpb, key: unitViewKey(u), ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
     rig?.inst.play('idle', { loop: true });
     return v;
   }
@@ -2109,8 +2112,9 @@ export default class GauntletScene extends Phaser.Scene {
       const rgUi = s.phase === 'regroup' && !this.finaleOn();   // 마지막 적 슬로우모션 동안은 정비 글자(밥·체력·자세) 숨김
       { const mi = rgUi ? mealInfo(u, this.D) : null, NM = { teen: '성장기', adult: '성체' };
         const slime=rgUi && originalSlime(u) && slimePaths(s,this.D);
-        const want = this.phone && this.pickFood && mi && !slime ? '🍖 '+(mi.need-mi.meals)+'개' : slime ? (slimeRoles[u.slimeRole]?.name ?? '진화 선택')+' '+Math.min(slime.wins,u.slimeGrow??0)+'/'+slime.wins : mi ? (this.pickFood ? `🍖 ${mi.meals}/${mi.need} → ${NM[mi.next]}` : `🍖${mi.meals}/${mi.need}`) : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
+        const want = this.phone && this.pickFood && mi && !slime ? '🍖 '+mi.left+'개' : slime ? (slimeRoles[u.slimeRole]?.name ?? '진화 선택')+' '+Math.min(slime.wins,u.slimeGrow??0)+'/'+slime.wins : mi && this.pickFood ? `🍖 ${mi.left}개 → ${NM[mi.next]}` : '';   // 2026-12-05 겹침: 평소엔 짧게(아래 줄 동물의 ❤⚔ 글자와 안 겹치게), 먹이 고를 때만 길게
         if (v.meal.text !== want) v.meal.setText(want);
+        v.xpb?.setVisible(!!mi && !this.pickFood && !slime); if (mi && !this.pickFood) v.xpb?.set(mi.pct, `${Math.floor(mi.pct * 100)}%`, { tank: 0x6fb8ff, deal: 0xff9a4a, aid: 0x6fe08a }[jobOf(styleOf(u))]);
         v.meal.setVisible(!!want).setScale(this.pickFood && want ? 1.25 + 0.08 * Math.sin(this.time.now / 150) : 1).setColor(this.pickFood ? '#ffe066' : '#ffc9a0'); }
       { const want = rgUi && !(s.duel && s.bench.includes(u)) ? (() => { const p = statLine(u, this.D); return `❤${Math.round(u.hp)}\n⚔${p.atk}${u.trained ? `\n🔨${u.trained}` : ''}${canReviveSkill(u) ? '\n✚부활' : ''}`; })() : ''; if (v.stat.text !== want) v.stat.setText(want); }
       { const tc = (s.tLevel ?? 2) > 0 ? tacticOf(u, gcfg(this.D)) : null; const ic = tc && !['hold', 'help', 'front'].includes(tc) ? TACTIC_LABEL[tc].split(' ')[0] : ''; if (v.tac.text !== ic) v.tac.setText(ic); }
@@ -4586,8 +4590,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.forgeOpen=false;
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추
     if (this.meterLast) {
-      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false && !this.tut && !this.state.duel && this.stageId !== 'forest-1') this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.openMeter(); }); }
+      if (this.meterPending) { this.meterPending = false; if (this.save.meterAuto !== false && !this.tut && !this.state.duel && this.stageId !== 'forest-1') this.time.delayedCall(120, () => { if (this.state?.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold && !this.state.xpLast?.length) this.openMeter(); }); }
     }
+    // 싸우며 크기(2026-12-26): 누가 무슨 일로 얼마나 컸나 — 교전이 끝나고 처음 한 번(튜토리얼에서는 발밑 막대만)
+    if (s.xpLast?.length && s.xpSeen !== s.enc + s.wins * 100 && !this.tut && !this.live && !s.duel) { s.xpSeen = s.enc + s.wins * 100; this.time.delayedCall(140, () => { if (this.state === s && s.phase === 'regroup' && !this.leaving && !this.detailObjs && !this.detailHold) this.growthCard = showGrowthCard(this, s.xpLast, { win: s.lastWin !== false, more: this.meterLast ? () => this.openMeter() : null, onClose: () => { this.growthCard = null; } }); }); }
     this.eViews.forEach((v) => v.c.destroy()); this.eViews.clear();
     this.cmdMark?.objs.forEach((o) => o.destroy()); this.cmdMark = null; this.cmdArmed = false; this.cmdG?.clear();
     // 자리 칸(끌어 놓을 곳)
@@ -4662,7 +4668,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.goldText = this.addUi(this.add.text(1212, 104, s.duel ? '' : `💰 ${s.gold}`, style(24, '#ffd84d')).setOrigin(1, 0).setDepth(2001));
     if (!s.duel) resourceZone(this, 'gold', 1186, 118, 108, 44, { depth: 2002, mark: [1228, 118] }).forEach((o) => this.addUi(o));   // 누르면 금화 모으는 곳
     this.growthLine = this.addUi(this.add.text(684, 140, '', style(16, '#9cff6b')).setDepth(2001));
-    if (!simple && s.mvp) { const mu = s.mvp.meal ? s.field.find((x) => x.uid === s.mvp.uid) : null, mi = mu ? mealInfo(mu, D) : null; this.growthLine.setText(s.mvp.grew ? `⭐ ${s.mvp.from} → ${s.mvp.to}` : mi ? `⭐ ${s.mvp.from} 활약 먹이 🍖 ${mi.meals}/${mi.need} · ${mi.left}번 더 먹으면 성체` : `⭐ ${s.mvp.from}`); }
+    if (!simple && s.mvp) this.growthLine.setText(s.mvp.grew ? `⭐ ${s.mvp.from} → ${s.mvp.to}` : `⭐ ${s.mvp.from} · ${JOBS[s.mvp.job].unit} ${s.mvp.amount.toLocaleString('ko-KR')}${s.mvp.gain ? ` · 경험치 +${s.mvp.gain}` : ''}`);
     if (s.mvp?.grew) { const p = this.posOf('u', s.mvp.uid); if (p) { this.fx.evolve(p[0], p[1], false); sfx('evolve'); } }
     // 지면: 왜 졌나 + 바꿔 볼 것 한 줄씩(2026-11-28)
     if (!simple && !s.prelude && !win && s.why && !s.duel) { this.addUi(this.add.text(684, 138, `💡 ${s.why.why}`, style(15, '#ffd6a8', { wordWrap: { width: 540 } })).setDepth(2001)); this.addUi(this.add.text(684, 160, `→ ${s.why.tip}`, style(15, '#9cff6b', { wordWrap: { width: 540 } })).setDepth(2001)); }
@@ -4681,7 +4687,7 @@ export default class GauntletScene extends Phaser.Scene {
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
           const special = featured(s);
           const lines = [lineSummary(s.fronts),laneAdvice(s,D),special ? '친구 뽑기 · 다 자란 친구를 데려와요.' : '친구 뽑기 · 새 친구 한 마리를 데려와요.',
-            special ? '먹이 주기 · 바로 어른이 돼요.' : '먹이 주기 · 어린 친구는 한 번, 성장기 친구는 두 번 먹으면 자라요.',
+            special ? '먹이 주기 · 바로 어른이 돼요.' : '먹이 주기 · 고기 하나는 경험치 '+xpCfg(this.D).meat+'이에요. 싸워서 쌓은 만큼 덜 먹어도 자라요.',
             '유물 보기 · 이번 판이 끝날 때까지 우리 팀이 강해져요.'+(special?' 유전자 물약도 받아요.':''),
             '금화로 다친 친구들을 한꺼번에 치료할 수 있어요.', trainHintText(s,D),
             s.moonNow && '보름달 · 이번 정비는 합성 성공률 +10%',
@@ -4886,13 +4892,13 @@ export default class GauntletScene extends Phaser.Scene {
         const prompt = !this.rewardActive ? '보상을 골라요' : {
           globe:'데려올 친구를 골라요', food:'먹이를 줄 친구를 눌러요', relic:'유물을 눌러 살펴봐요'
         }[kind];
-        const help = this.rewardActive === 'food' ? (featured(s) ? '한 번에 어른으로 자라요' : '아래 숫자만큼 먹으면 자라요') : '';
+        const help = this.rewardActive === 'food' ? (featured(s) ? '한 번에 어른으로 자라요' : `고기 하나 = 경험치 +${xpCfg(this.D).meat}`) : '';
         this.tutShow(prompt,null,null,help);
       }
       if (this.rewardActive) go();
     };
     card(0, '동물', s.slimeMemory && o.dropped!=='globe' ? D.unitById[s.slimeMemory].name+' 기억' : bonus ? '성체 영입' : '새 친구 뽑기', PAL.gold, pick('globe', () => this.spinGlobe()), s.bench.includes(null) || s.seats.includes(null));
-    card(1, '먹이', bonus ? '즉시 성체' : '어린 1번\n성장기 2번\n→ 진화', PAL.success, pick('food', () => this.holdMeat()));
+    card(1, '먹이', bonus ? '즉시 성체' : `경험치\n+${xpCfg(this.D).meat}`, PAL.success, pick('food', () => this.holdMeat()));
     card(2, '유물', o.relic && bonus ? '+ 유전자\n물약 1개' : o.relic ? '팀 전체\n끝까지 셈' : '없음', PAL.magic, pick('relic', () => this.showRelics()), !!o.relic);
     // 유물 카드에 고를 수 있는 유물 그림을 작게(무엇을 받는지 바로 보이게)
     if (!phone && o.relic && o.dropped !== 'relic' && o.taken !== 'relic') o.relic.slice(0, 3).forEach((id, k) => { const r = D.relicById[id]; if (r) add(relicIcon(this, r, 684 + 2 * 192 + 112 + k * 24, y + 100, 22).setDepth(2002)); });
@@ -5292,10 +5298,10 @@ export default class GauntletScene extends Phaser.Scene {
     const p = this.posOf('u', r.unit.uid);
     // 먹었지만 아직 안 자람(성장기는 두 그릇): 몇 그릇 남았는지 크게(2026-11-27 "성장기에 한번 먹여도 변화가 없으니 모르겠어")
     if (r.meal != null && r.meal < r.need) {
-      const q = this.posOf('u', r.unit.uid) ?? p, left = r.need - r.meal;
-      if (q) { this.fx.ring?.(q[0], q[1] + 20, 0xffc9a0, 1.1, 420); this.say(q[0], q[1] - 120, `냠냠 🍖 ${r.meal}/${r.need} · ${left}번 더 먹으면 성체!`, 0xffc9a0, { size: 18, hold: 1600, force: true }); }
+      const q = this.posOf('u', r.unit.uid) ?? p, left = r.left ?? r.need - r.meal;
+      if (q) { this.fx.ring?.(q[0], q[1] + 20, 0xffc9a0, 1.1, 420); this.say(q[0], q[1] - 120, `냠냠! 경험치 +${r.xp} · 고기 ${left}개 더 먹으면 성체!`, 0xffc9a0, { size: 18, hold: 1600, force: true }); }
       sfx('heal');
-      if (!guided) this.toast(`${r.unit.stats.name} 냠냠 🍖 ${r.meal}/${r.need} . ${left}번 더 먹으면 성체가 돼요`, '#ffc9a0');
+      if (!guided) this.toast(`${r.unit.stats.name} 냠냠! 경험치 +${r.xp} · 고기 ${left}개 더 먹으면 성체가 돼요`, '#ffc9a0');
       this.drawRewards();
       return;
     }
@@ -5418,7 +5424,7 @@ export default class GauntletScene extends Phaser.Scene {
       add(this.add.rectangle(640,360,1280,720,PAL.shade,.84).setDepth(2850).setInteractive()).on('pointerdown',close);
       add(panel(this,144,40,992,640,{depth:2851,tone:'dark',alpha:1}));
       fitLine(add(this.add.text(206,110,u.stats.name,titleStyle(44,TXT.gold)).setOrigin(0,.5).setDepth(2852)),640);
-      const summary = '체력 '+Math.round(u.hp)+' / '+stats.hp+'     공격 '+stats.atk+(meal?'     먹이 '+meal.meals+' / '+meal.need:'');
+      const summary = '체력 '+Math.round(u.hp)+' / '+stats.hp+'     공격 '+stats.atk+(meal?'     경험치 '+Math.floor(meal.xp)+' / '+meal.full:'');
       fitLine(add(this.add.text(206,188,summary,style(32,TXT.main)).setOrigin(0,.5).setDepth(2852)),876);
       add(button(this,976,111,198,80,'닫기 ×',close,{depth:2853}));
       const rows = Math.ceil(items.length/2), step = Math.min(100,428/rows);

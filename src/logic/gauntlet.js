@@ -344,9 +344,9 @@ export function wetlandLine(s) {
 export function wetlandTip(s) {
   if(s.stage?.id!=='forest-2' || s.special || s.duel) return null;
   const team=fighters(s);
-  if(!team.some(reachesAir)) return {advice:'공중 공격이 필요해요. 사거리 2 이상인 친구를 영입하세요.'};
+  if(!team.some(reachesAir)) return {advice:'공중 공격이 필요해요. 사정거리 2칸 이상인 친구를 영입하세요.'};
   if(!team.some(u=>Math.floor(u.seat/3)===0)) return {advice:'앞줄이 비었어요. 막기 역할의 친구를 앞에 놓으세요.'};
-  if(team.filter(reachesAir).length<2) return {advice:'공중 공격은 한 마리뿐이에요. 사거리 2 이상인 친구를 한 마리 더 준비해요.'};
+  if(team.filter(reachesAir).length<2) return {advice:'공중 공격은 한 마리뿐이에요. 사정거리 2칸 이상인 친구를 한 마리 더 준비해요.'};
   if(team.length < (s.plan[s.enc]?.ids?.length ?? 0)) return {advice:'적이 더 많아요. 영입 후 빈자리를 채우세요.'};
   return null;
 }

@@ -37,7 +37,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   const s = d.stats;
   const lines = [
     ['❤ 체력', `${s.hp} / ${s.maxHp}`], ['⚔ 공격력', `${s.atk}`], ['⚡ 빠르기', `초당 ${s.spd}번`],
-    ['🏹 사거리', s.range > 1 ? `${s.range}칸 (멀리서)` : '가까이'], ['🛡 막기', s.def ? `받는 피해 -${s.def}%` : '없음'], ['💨 피하기', s.dodge ? `${s.dodge}%` : '없음'],
+    ['🏹 사정거리', `${s.reach}칸 ${s.range > 1 ? '(쏨)' : '(때림)'}`], ['🛡 막기', s.def ? `받는 피해 -${s.def}%` : '없음'], ['💨 피하기', s.dodge ? `${s.dodge}%` : '없음'],
   ];
   lines.forEach(([k, v], i) => {
     const y = PY + 322 + i * 34;

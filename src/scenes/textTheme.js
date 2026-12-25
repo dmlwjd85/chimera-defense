@@ -4,6 +4,7 @@
 import { FONT_BODY, FONT_TITLE, snapSize, textColor, strokeColor, strokeWidth } from './tokens.js';
 import { installDotText } from './dotText.js';
 import { installPixelShapes } from './pixelShapes.js';
+import { installTextDedupe } from './textDedupe.js';
 
 const OLD_FAMILY = /noto sans kr|malgun|sans-serif|courier|arial|helvetica|^\s*$/i;
 const pxOf = (v) => (typeof v === 'number' ? v : parseFloat(String(v ?? '')));
@@ -35,6 +36,7 @@ export function installTextTheme(Phaser) {
   TS.__themed = true;
   installDotText(Phaser);   // 글자 속 이모지 → 도트 아이콘
   installPixelShapes(Phaser);   // 둥근 네모 → 도트 네모
+  installTextDedupe(Phaser);   // 바뀌지 않은 글자는 다시 그리지 않음
   const setStyle = TS.setStyle;
   TS.setStyle = function (style, updateText, setDefaults) { return setStyle.call(this, themeStyle(style, !!setDefaults), updateText, setDefaults); };
   const setFontSize = TS.setFontSize;

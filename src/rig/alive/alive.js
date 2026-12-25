@@ -12,7 +12,8 @@ function engine(scene) {
   const r = scene.sys?.game?.renderer; if (dead || !r?.gl) return null; if (E?.r === r) return E;
   try {
     r.pipelines.clear(); const g = new AliveGL(r.gl); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); uncut(r); r.pipelines.rebind(); E = { r, g, wait: new Set() };
-    const run = () => { if (!E?.wait.size) return; r.pipelines.clear(); for (const v of E.wait) v.paint(E.g); E.wait.clear(); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.currentFramebuffer = null; uncut(r); r.pipelines.rebind(); };
+    const run = () => { if (!E?.wait.size) return; r.pipelines.clear(); let fresh = 0; for (const v of [...E.wait]) { if (!E.g.data.has(v.dot.alive.id) && ++fresh > 2) continue; E.wait.delete(v); try { v.paint(E.g); } catch (e) { if (!E.bad) console.error('alive 그리기', v.dot.alive.id, e); E.bad = (E.bad ?? 0) + 1; } }      // 한 마리에서 오류가 나도 화면 전체가 멈추지 않게 · 처음 나오는 종은 한 장면에 둘까지만 올림(한꺼번에 올리면 멈칫)
+      r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.currentFramebuffer = null; uncut(r); r.pipelines.rebind(); };
     r.on(Phaser.Renderer.Events.PRE_RENDER_CLEAR, run); r.on(Phaser.Renderer.Events.LOSE_WEBGL ?? 'losewebgl', () => { r.off(Phaser.Renderer.Events.PRE_RENDER_CLEAR, run); E = null; dead = true; });
     return E;
   } catch (e) { console.warn('alive', e); dead = true; try { r.pipelines.rebind(); } catch { /* */ } return null; }

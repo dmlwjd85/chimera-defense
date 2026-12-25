@@ -210,7 +210,7 @@ export function slimeDot(scene, unit) {
   if (!scene.textures.exists(key)) {
     const src = scene.textures.get(mv.sheet).getSourceImage();
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
-    const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
     const img = g.getImageData(0, 0, cv.width, cv.height), px = img.data;
     // 얼룩 색 = 팔레트에서 채도가 거의 없는 중간 밝기 회색(몸은 회녹색, 외곽선은 짙음)
     const spot = new Map(), bodyPx = new Map();
@@ -298,7 +298,7 @@ export function rankDot(scene, mv, tint) {
     const src = scene.textures.get(mv.sheet).getSourceImage();
     if (!src?.width) return null;
     const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height;
-    const g = cv.getContext('2d'); g.drawImage(src, 0, 0);
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
     const img = g.getImageData(0, 0, cv.width, cv.height), px = img.data;
     const tr = (tint >> 16) & 255, tg = (tint >> 8) & 255, tb = tint & 255;
     const map = new Map();

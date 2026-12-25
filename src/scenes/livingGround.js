@@ -1,5 +1,5 @@
 // 통로의 넓이와 발 위치를 전투 판정에서 그대로 받아 그린다. 지형이 바뀔 때만 캔버스를 갱신.
-import { feet, ROAD, airborne, visible, onRoad } from '../logic/terrain.js';
+import { feet, groundAt, ROAD, airborne, visible, onRoad } from '../logic/terrain.js';
 import { post } from '../logic/lineup.js';
 const palettes={
   brush:['#26332b','#4d6831','#a3b65a','#d8d87c'],
@@ -109,17 +109,30 @@ function paint(ctx,g){
   }
 }
 export function groundLayer(sc) {
-  const key='lane-water-'+sc.stage.id;
-  const canvas=sc.textures.createCanvas(key,1280,720);
-  const sprite=sc.add.image(0,0,key).setOrigin(0).setDepth(-11).setVisible(false);
+  // 세 단계 그림을 전장을 열 때 한 번만 그려 둔다. 교전 중에는 그림을 바꿔 끼우기만 하고,
+  // 길이 있는 자리만큼만 겹쳐 그린다(1280×720을 통째로 다시 올리면 느린 기기가 그때마다 멈칫).
+  const pages=new Map(), box={x:150,y:232,w:980,h:420}, id=sc.stage.id;
+  const page=g=>{
+    if(pages.has(g.idx))return pages.get(g.idx);
+    const key='lane-water-'+id+'-'+g.idx;
+    if(sc.textures.exists(key))sc.textures.remove(key);
+    const canvas=sc.textures.createCanvas(key,box.w,box.h),ctx=canvas.getContext();
+    ctx.setTransform(1,0,0,1,-box.x,-box.y);
+    paint(ctx,g);canvas.refresh();
+    pages.set(g.idx,key);
+    return key;
+  };
+  if(!sc.duelIn)for(let k=0,g=groundAt(id,0,sc.D.battlefield);k<3;k++)page(groundAt(id,k*g.span,sc.D.battlefield));
+  const sprite=sc.add.image(box.x,box.y,pages.get(0)??'__DEFAULT').setOrigin(0).setDepth(-11).setVisible(false);
+  sc.groundSprite=sprite;
   const fx=sc.add.graphics().setDepth(80);
-  sc.events.once('shutdown',()=>sc.textures.remove(key));
+  sc.events.once('shutdown',()=>{for(const key of pages.values())sc.textures.remove(key);pages.clear();sc.groundSprite=null;});
   let last;
   return ()=>{
     const s=sc.state,g=s.fronts?.ground;
     fx.clear();sprite.setVisible(!!g&&s.phase==='fight');
     if(!sprite.visible)return;
-    if(last!==g){paint(canvas.getContext(),g);canvas.refresh();last=g}
+    if(last!==g){sprite.setTexture(page(g)).setOrigin(0);last=g}
     const t=s.encTime;
     if(g.effect==='mist'||g.effect==='gust'){
       const fog=g.effect==='mist';

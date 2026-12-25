@@ -63,6 +63,11 @@ export const balanceDefaults = () => structuredClone(BALANCE);
 // 한 번의 동기 전투 갱신 중에는 같은 설정을 사용한다. 매 유닛·타격마다
 // 큰 기본 설정을 새로 만들지 않고, 다음 갱신에서는 변경된 설정을 다시 읽는다.
 let tickingData, tickingConfig;
+/** 화면 한 장을 그리는 동안에도 같은 설정을 씀(장마다 수십 번 새로 만들던 것) */
+export function withConfig(data, run) {
+  const d = tickingData, c = tickingConfig; tickingData = null; tickingConfig = gcfg(data); tickingData = data;
+  try { return run(); } finally { tickingData = d; tickingConfig = c; }
+}
 export function gcfg(data) {
   if (data === tickingData && tickingConfig) return tickingConfig;
   return {

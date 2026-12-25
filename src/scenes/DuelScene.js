@@ -1,5 +1,5 @@
 // 덱 대결(1안): 내 대표 덱 코드 만들기 · 친구 덱 코드 넣기 · 전적. 서버 없이 코드만 주고받음.
-// 덱은 싱글 스토리에서 해금한 동물만(레벨 단계, 성장기까지). 대결에서는 마법·유물·금화 없음, 3판 2선승.
+// 덱은 싱글 스토리에서 해금한 동물만(모두 기본 성체). 2026-12-26부터 대결은 하늘섬 한 판(scenes/pro/ProScene.js): 밴픽 → 세 갈래 길 → 한타.
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { PAL, BORDER } from './tokens.js';
@@ -7,12 +7,15 @@ import Phaser from 'phaser';
 import { button, title, style, panel, cardImage, speciesImage, unitToken } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
-import { myDuelDeck, myDuelBench, encodeDeck, decodeDeck, PLANS, PLAN_LABEL, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
+import { myDuelDeck, myDuelBench, encodeDeck, decodeDeck, PLANS, foeLabel, myCompanions, duelCompanion, presetFoes } from '../logic/duel.js';
 import { companionInst } from '../logic/gauntlet.js';
 import { rosterPool } from '../logic/meta.js';
 import { BENCH_MAX } from '../logic/duelRules.js';
+import { PLAN } from '../logic/pro/advice.js';
 import { sfx } from './sfx.js';
 import { queueMotionSheets } from './rigs.js';
+
+const PLAN_LABEL = Object.fromEntries(PLANS.map((p) => [p, `${PLAN[p].icon} ${PLAN[p].name}`]));   // 하늘섬 한타 작전 이름
 
 export default class DuelScene extends Phaser.Scene {
   constructor() { super('Duel'); }
@@ -34,7 +37,7 @@ export default class DuelScene extends Phaser.Scene {
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.3);
     helpButton(this, 201 + fsGap(24), 36, 'duel');
     title(this, 640, 40, '⚔ 덱 대결', 34);
-    this.add.text(640, 78, '작전을 읽고, 천적을 세우고, 지면 한 마리를 바꿔 3판 2선승으로 겨뤄요', style(15, '#d8d2c2')).setOrigin(0.5);
+    this.add.text(640, 78, '선수를 뽑고(밴픽), 하늘섬에서 키우고, 훈수 한마디로 한타를 이겨요', style(15, '#d8d2c2')).setOrigin(0.5);
     this.layer = [];
     this.paint(d?.last ?? null);
     button(this, 120, 686, 180, 44, '← 지도', () => this.scene.start('StageSelect'));
@@ -65,7 +68,7 @@ export default class DuelScene extends Phaser.Scene {
     add(button(this, 640, top + h - 30, 160, 40, '닫기', close, { size: 16, fill: 0x3a3f4a })).setDepth?.(63);
   }
 
-  /** 후보 고르기(2026-12-25): 라운드를 지면 바꿔 넣을 동물 둘 */
+  /** 후보 고르기(2026-12-25): 밴픽에 덱과 함께 나오는 동물 둘(2026-12-26) */
   pickBench(slot, last) {
     const { D, S } = this, deck = new Set(myDuelDeck(S, D).map((u) => u.id)), cur = myDuelBench(S, D);
     const list = (rosterPool(S, D) ?? D.units.map((u) => u.id)).filter((id) => !deck.has(id));
@@ -75,7 +78,7 @@ export default class DuelScene extends Phaser.Scene {
     add(this.add.rectangle(640, 360, 1280, 720, 0x000000, 0.6).setDepth(60).setInteractive()).on('pointerup', close);
     add(panel(this, 190, 360 - h / 2, 900, h, { depth: 61, alpha: 1 })); add(this.add.zone(640, 360, 900, h).setDepth(61).setInteractive());
     const top = 360 - h / 2;
-    add(this.add.text(640, top + 32, '🔁 라운드를 지면 바꿔 넣을 후보', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(62));
+    add(this.add.text(640, top + 32, '🔁 밴픽에 같이 나올 후보', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(62));
     list.forEach((id, i) => {
       const x = 640 - ((Math.min(cols, list.length) - 1) * 168) / 2 + (i % cols) * 168, y = top + 126 + Math.floor(i / cols) * 128, at = cur.indexOf(id);
       add(this.add.rectangle(x, y, 156, 118, at >= 0 ? 0x4a3a14 : 0x2a2140, 1).setStrokeStyle(2, at >= 0 ? PAL.gold : 0x6a5a8a).setDepth(62).setInteractive({ useHandCursor: true }))
@@ -105,7 +108,7 @@ export default class DuelScene extends Phaser.Scene {
       const im = speciesImage(this, u.id, u.stage, x, y - 14, 76); if (im) add(im);
       add(this.add.text(x, y + 36, `${D.unitById[u.id].stageNames?.adult ?? D.unitById[u.id].name}`, style(14, '#ffffff')).setOrigin(0.5));
     });
-    // ---- 후보 둘(2026-12-25): 라운드를 지면 한 마리와 바꿈 ----
+    // ---- 후보 둘(2026-12-25): 덱 여섯과 함께 선수 명단이 됨 ----
     const bench = myDuelBench(S, D);
     add(cardImage(this, 478, 131, 132, 222, { rim: 0x58b0ff }));
     add(this.add.text(544, 142, '🔁 후보', style(16, '#8fd3ff')).setOrigin(0.5));
@@ -123,11 +126,11 @@ export default class DuelScene extends Phaser.Scene {
       const inst = companionInst(D, comp);
       const tok = add(unitToken(this, { ...inst, stats: {} }, D)); tok.setPosition(112, 420).setScale(0.85);
       add(this.add.text(160, 396, `${comp.kind === 'chimera' ? `🧬 키메라${comp.gradeName ? ` · ${comp.gradeName}` : ''}` : `✨ 신화급${comp.gradeName ? ` · ${comp.gradeName}` : ''}`} ${comp.name}`, style(17, '#ffffff')));
-      add(this.add.text(160, 422, '덱과 따로 출전 · 혼자 다 하면 힘이 빠져요', style(12, '#c9b8e8')));
+      add(this.add.text(160, 422, '한타 뒤 훈수로 한 번 불러요 · 쓰러진 친구 자리에 나와요', style(12, '#c9b8e8')));
     } else add(this.add.text(84, 404, comps.length ? '비어 있어요. 📖 도감을 눌러 골라요' : '아직 없어요. 스토리에서 신화급이나 키메라를 만들어 봐요', style(14, '#a89cc0')));
     const bp = add(button(this, 500, 410, 104, 40, '📖 도감', () => this.pickCompanion(last), { size: 16, fill: 0x3a2a5a, stroke: PAL.gold })); bp.setEnabled?.(comps.length > 0);
     const bx = add(button(this, 588, 410, 60, 36, '비우기', () => { S.duel.companion = null; this.save(); this.paint(last); }, { size: 12, fill: 0x4a2a2a })); bx.setEnabled?.(!!comp);
-    add(this.add.text(64, 466, '친구가 내 덱과 싸울 때 처음 자주 쓰는 작전 (라운드마다 바뀜)', style(14, '#d8d2c2')));
+    add(this.add.text(64, 466, '친구가 내 덱과 싸울 때 한타에서 자주 쓰는 작전', style(14, '#d8d2c2')));
     PLANS.forEach((p, i) => add(button(this, 140 + i * 160, 504, 150, 38, (S.duel.plan === p ? '✔ ' : '') + PLAN_LABEL[p], () => { S.duel.plan = p; this.save(); this.paint(last); }, { size: 15, fill: S.duel.plan === p ? 0x5a4a14 : 0x24303f })));
     const code = encodeDeck(deck, S.duel.plan ?? 'front', D, comp, bench);
     add(this.add.text(335, 566, code, style(30, '#9cff6b', { backgroundColor: '#0d1222', padding: { x: 12, y: 6 } })).setOrigin(0.5));
@@ -135,7 +138,7 @@ export default class DuelScene extends Phaser.Scene {
     // ---- 오른쪽: 친구 덱과 싸우기 ----
     add(panel(this, 650, 100, 590, 552, { vine: 'leaf' }));
     add(this.add.text(674, 116, `⚔ 친구 덱과 싸우기   전적 ${S.duel.wins}승 ${S.duel.losses}패`, style(20, '#ffe6b0')));
-    if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리! (${last.wins}:${last.losses})` : `😣 방금 대결 패배 (${last.wins}:${last.losses}) 작전을 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
+    if (last) add(this.add.text(674, 150, last.win ? `🎉 방금 대결 승리!${last.score ? ` 처치 ${last.score.join(' : ')}` : ''}` : `😣 방금 대결 패배${last.score ? ` 처치 ${last.score.join(' : ')}` : ''} 선수를 바꿔 다시!`, style(16, last.win ? '#ffd84d' : '#ff8a7a')));
     add(button(this, 945, 196, 300, 46, '➕ 친구 코드 넣기', () => this.addFoe(), { size: 18, fill: 0x3a7bd5 }));
     // 연습 상대 셋(친구 코드 없이도 바로) + 넣은 친구 덱(최근 4개)
     const presets = presetFoes(D), pcodes = new Set(presets.map((p) => p.code));
@@ -188,6 +191,6 @@ export default class DuelScene extends Phaser.Scene {
   fight(code, name = null) {
     const r = decodeDeck(code, this.D);
     if (r.error) { this.toast(r.error, '#ff8a7a'); return; }
-    this.scene.start('Gauntlet', { duel: { code, foe: r, name: name ?? this.S.duel.foes[code]?.name ?? null } });
+    this.scene.start('Pro', { duel: { code, foe: r, name: name ?? this.S.duel.foes[code]?.name ?? null } });
   }
 }

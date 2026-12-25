@@ -16,6 +16,7 @@ import GardenScene from './scenes/GardenScene.js';
 import AchieveScene from './scenes/AchieveScene.js';
 import LiveDuelScene from './scenes/LiveDuelScene.js';
 import LadderScene from './scenes/LadderScene.js';
+import ProScene from './scenes/pro/ProScene.js';
 import HomeOverlay from './scenes/HomeOverlay.js';
 import StoryScene from './scenes/StoryScene.js';
 import { FONT } from './text.js';
@@ -49,7 +50,7 @@ const config = {
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   // 프레임 시간 고르기(smoothStep)를 끔: 켜 두면 잠깐 끊긴 뒤 그 시간을 다음 10프레임에 나눠 얹어 전투가 2~3배로 빨라졌다 돌아옴(2026-11-30)
   fps: { smoothStep: false },
-  scene: [BootScene, TitleScene, SoulStoreScene, StageSelectScene, BattleScene, ResultScene, CodexScene, UnlockScene, TalentScene, OpeningScene, DeckScene, GauntletScene, DuelScene, GardenScene, AchieveScene, LiveDuelScene, LadderScene, StoryScene, HomeOverlay]
+  scene: [BootScene, TitleScene, SoulStoreScene, StageSelectScene, BattleScene, ResultScene, CodexScene, UnlockScene, TalentScene, OpeningScene, DeckScene, GauntletScene, DuelScene, GardenScene, AchieveScene, LiveDuelScene, LadderScene, ProScene, StoryScene, HomeOverlay]
 };
 
 // Phaser는 한 프레임이 끝나야 다음 프레임을 예약하므로, 프레임 안에서 오류가 하나만 나도 게임이 영영 멈춘다.

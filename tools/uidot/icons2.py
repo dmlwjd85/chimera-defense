@@ -362,3 +362,18 @@ def corners(s, inn):
 D['\ue001'] = lambda s: corners(s, False); D['\ue002'] = lambda s: corners(s, True); D['\ue003'] = D['🎵']
 D['\ue004'] = lambda s: (D['🎵'](s), s.fill(s.path([(8, 8), (57, 57)], False, 8), 'red', 4, .54, .9))
 D['\ue005'] = lambda s: s.fill(s.star(32, 32, 30, 4, .26), 'gold', 8, .84, .4, 0, .2)
+# ── 덱 대결 중계석(2026-12-26) ──
+@ico('🦉')
+def owl(s):
+    [s.fill(s.path([(x - 6, 22), (x + (-5 if x < 32 else 5), 4), (x + 9, 16)]), 'leather', 6, .5, .8) for x in (16, 48)]
+    m = s.fill(s.circ(32, 36, 25, 23), 'leather', 18, .56, .85, .06); s.fill(s.circ(32, 48, 15, 13) & m, 'bone', 8, .62, .5, seam=0)
+    for x in (21, 43): s.fill(s.circ(x, 31, 12.4), 'bone', 8, .72, .6); s.fill(s.circ(x, 31, 8.4), 'gold', 6, .66, .5, seam=0); s.fill(s.circ(x, 31.6, 4.6, 5.2), 'ink', 2, .2, .1, seam=0); s.tone(s.circ(x - 1.8, 29.2, 1.7), .8)
+    s.fill(s.path([(27.5, 36), (36.5, 36), (32, 46)]), 'fire', 5, .6, .9)
+@ico('🚫')
+def ban_(s):
+    r = s.circ(32, 32, 28) & ~s.circ(32, 32, 19.5); s.fill(r, 'red', 8, .58, .9); s.fill(s.path([(15, 15), (49, 49)], False, 8.6), 'red', 6, .58, .9)
+@ico('↩')
+def back_(s): s.fill(s.path(['S', (20, 22), (42, 22), (52, 34), (42, 48), (26, 50)], False, 9), 'leaf', 7, .62, .9); s.fill(s.path([(6, 22), (26, 7), (26, 37)]), 'leaf', 7, .62, .9)
+@ico('👁')
+def eye_(s):
+    m = s.fill(s.path(['S', (4, 32), (18, 17), (32, 13), (46, 17), (60, 32), (46, 47), (32, 51), (18, 47), (4, 32)]), 'snow', 12, .74, .6); s.fill(s.circ(32, 32, 14) & m, 'blue', 8, .52, .8); s.fill(s.circ(32, 32, 6.6), 'ink', 3, .2, .1, seam=0); s.tone(s.circ(28, 27, 3.4), .85)

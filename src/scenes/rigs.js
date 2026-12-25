@@ -32,11 +32,12 @@ export function preloadRigs(scene) {
 
 const BASE_KINDS = (scene) => scene._baseKinds ??= new Set((scene.cache.json.get('units')?.units ?? scene.cache.json.get('units') ?? []).map?.((u) => u.id) ?? []);
 /** 동작 도트 시트(PixelLab 동작): 폰 메모리 때문에 전투에 들어갈 때 덱에 든 종만 불러오고, 전투가 끝나면 내림. */
-export function queueMotionSheets(scene, speciesIds, withSpirits = true) {
+/** grown = 성체·영물만(덱 대결 한 판: 어린 단계가 안 나와 받을 자료를 줄임) */
+export function queueMotionSheets(scene, speciesIds, withSpirits = true, grown = false) {
   const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []), alive = aliveOn(scene) ? scene.cache.json.get('aliveIndex')?.ids ?? {} : {};
   for (const id of new Set(speciesIds)) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
     // 살아 있는 도트(tools/alive)가 있는 단계는 그 자료를 불러옴. 모든 단계가 있으면 예전 시트는 안 부름
-    const st = alive[key]; if (st) { for (const n of st) if (!scene.cache.json.exists('alive-' + n)) scene.load.json('alive-' + n, `data/alive/${n}.json`); if (key.endsWith('_spirit') || !BASE_KINDS(scene).has(key) || st.length >= 3) continue; }
+    const st = alive[key]; if (st) { for (const n of st) if (!(grown && /_(baby|teen)$/.test(n)) && !scene.cache.json.exists('alive-' + n)) scene.load.json('alive-' + n, `data/alive/${n}.json`); if (key.endsWith('_spirit') || !BASE_KINDS(scene).has(key) || st.length >= 3) continue; }
     if (!have.has(key)) continue;
     if (scene.cache.json.exists('dotM-' + key)) { loadSheet(scene, scene.cache.json.get('dotM-' + key)); continue; }
     scene.load.json('dotM-' + key, `data/dotm/${key}.dot.json`);

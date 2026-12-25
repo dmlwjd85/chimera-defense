@@ -13,6 +13,7 @@ export function aliveDot(o, stage, scale = 1) {
   Object.assign(set, { idle: clip('idle', { loop: true }), move: clip('walk', { loop: true, steady: true }), run: clip('run', { loop: true, steady: true }), attack: big('a1', 1), attack2: big('a2', 1.45), hit: clip('hit'), stagger: clip('stagger'), down: clip('down', { stay: true }) });
   const t = at('el'); set.skill = { ...big('el', 1.45), events: [[+t.toFixed(3), 'cast'], [+(t + .01).toFixed(3), 'hit']] };
   if (c.fall) set.fall = clip('fall');
+  for (const m of ['shot', 'shot2', 'buff', 'cheer', 'sig']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });      // 역할 동작: 쏘기 · 버프 · 응원 · 시그니처 포즈
   if (c.ult) {      // 영물·키메라: 보통 동작과 화려한 동작을 번갈아(DotInstance.play가 next로 돌려 씀)
     const t2 = at('quake'), ring = (a, b) => { a.next = b; b.next = a; }; set.ult = big('ult', 1.9);
     ring(set.attack, big('rush', 1.2)); ring(set.attack2, big('flip', 1.6)); ring(set.skill, { ...big('quake', 1.7), events: [[+t2.toFixed(3), 'cast'], [+(t2 + .01).toFixed(3), 'hit']] });

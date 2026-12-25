@@ -158,6 +158,7 @@ export function drawMyth(g,id,x,y,X,Y,p,scale=1) {
 // offensive use, leaving the original loop intact for the push contest.
 export function attackClip(inst, s, second = false) {
   if (!inst?.set) return 'attack';
+  if (s.k === 'shot' && inst.set.shot) return second ? 'shot2' : 'shot';      // 원거리: 쏘는 동작
   if (inst.form) return second?'attack2':'attack';
   if (s.boss && inst.set.move && (inst.set.skill || inst.set.attack)) {
     // Preload with claws on the ground, bound off the moving frames, then

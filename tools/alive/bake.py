@@ -63,7 +63,15 @@ def bake(n):
             pad = PAD(r); x0, y0, x1, y1 = int(np.floor(Q[:, 0].min())) - pad, int(np.floor(Q[:, 1].min())) - pad, int(np.ceil(Q[:, 0].max())) + pad, int(np.ceil(Q[:, 1].max())) + pad
             k = len(M); M.append(np.concatenate([np.round(mt[:, :4] * 8192), np.round(mt[:, 4:] * 16)], 1).astype('<i2')); X.append((int(round(hd[0] * 1000)), int(round(hd[1] * 1000)), ex, fn.index(f), -1 if gy is None else int(gy), int(ph * 1000), int(q.get('blaze', 0) * 100), 0)); R.append((x0, y0, x1 - x0, y1 - y0)); ids.append(k)
         C[m] = dict(f=ids[0], n=len(ids), d=[round(d, 4) for _, d in fr], **({'hit': int(h)} if h is not None else {}), **({'hold': hold} if hold else {}), **({'loop': 1} if m in L else {}))
-    cols = [list(map(int, c)) for c in r.cols]; o = dict(id=n, w=W, h=H, foot=H - 2, u=r.u, ax=int(round((r.J['hip'][0][0] + r.J['chest'][0][0]) / 2 * .6 + W / 2 * .4)), pad=PAD(r) - 2, fx=clips.fx(n)[0], weight=clips.fx(n)[1], pal=cols, dark=[int(v) for v in r.dark], aw=AW, ah=AH, atlas=b64(at), nv=NV, vert=b64(V), flame=b64(np.array(FW, np.uint8)) if any(FW) else '', layer=b64(np.array(LY, np.uint8)), idx=b64(np.array(IX, '<u2')), rng=rng, nb=NB, head=hi, headb=r.names.index('headb'), ink=0,
+    mz = {}      # 쏘는 동작에서 투사체가 떠나는 곳(입·손·무기 끝): 가운데 줄·발밑에서 잰 칸 수
+    for m in ('shot', 'shot2'):
+        if m not in C: continue
+        q = clips.frames(n, m)[0][C[m]['hit']][0]; T = r.solve(q); J = r.J; two = J['kind'] == 'biped'; hold = next((l for l, v in r.inhand.items() if v == 'fn'), None)
+        if two and hold: a = T[f'{hold}_{len(J[hold]) - 2}'](J[hold][-1])
+        elif (two or n in clips.TOSS) and 'fn' in J and 'fn' not in r.grp: a = T['fn3'](J['fn'][3])
+        else: a = T['headb'](J['nose'][0])
+        mz[m] = [int(round(a[0])) + 6, int(round(a[1]))]
+    cols = [list(map(int, c)) for c in r.cols]; o = dict(mz=mz, id=n, w=W, h=H, foot=H - 2, u=r.u, ax=int(round((r.J['hip'][0][0] + r.J['chest'][0][0]) / 2 * .6 + W / 2 * .4)), pad=PAD(r) - 2, fx=clips.fx(n)[0], weight=clips.fx(n)[1], pal=cols, dark=[int(v) for v in r.dark], aw=AW, ah=AH, atlas=b64(at), nv=NV, vert=b64(V), flame=b64(np.array(FW, np.uint8)) if any(FW) else '', layer=b64(np.array(LY, np.uint8)), idx=b64(np.array(IX, '<u2')), rng=rng, nb=NB, head=hi, headb=r.names.index('headb'), ink=0,
         faces=[[pos[hi, f][0] - pos[hi, 'rest'][0], pos[hi, f][1] - pos[hi, 'rest'][1]] for f in fn], nf=len(M), mat=b64(np.stack(M)), ext=b64(np.array(X, '<i2')), rect=b64(np.array(R, '<i2')), clips=C)
     os.makedirs(OUT, exist_ok=True); json.dump(o, open(os.path.join(OUT, n + '.json'), 'w'), separators=(',', ':')); return o
 if __name__ == '__main__':

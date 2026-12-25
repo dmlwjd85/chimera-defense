@@ -80,12 +80,11 @@ test('cut-in duration preserves pending damage until the attack lands', () => {
   assert.equal(hud.frac('e1', boss), .6);
 });
 
-test('여우·늑대는 첫 공격부터 근접과 발사를 섞고 복귀 중에는 재돌진하지 않는다',()=>{
-  for (const [speciesId,style,move] of [['fox','ranged','claw'],['wolf','skirm','bite'],['tiger','skirm','claw']]) {
+test('근접 딜러는 늘 달려가 치고, 원거리 딜러는 늘 제자리에서 쏜다(2026-12-25)',()=>{
+  for (const [speciesId,style,move] of [['fox','ranged','shot'],['wolf','skirm','bite'],['tiger','skirm','claw']]) {
     const unit={speciesId}, ev={style,move:'a1'};
-    assert.deepEqual([0,1,2].map(i=>huntingMove(unit,ev,i,false)),[move,'shot',move]);
+    assert.deepEqual([0,1,2].map(i=>huntingMove(unit,ev,i,false)),[move,move,move]);
     assert.equal(huntingMove({parts:[speciesId,'bear']},{style,move:'a2'},0,false),move);
-    assert.equal(huntingMove(unit,ev,2,true),'shot');
     assert.equal(huntingMove(unit,{style,move:'ult'},0,false),null);
     for(const role of ['support','bruiser']) assert.equal(huntingMove(unit,{style:role,move:'a1'},0,false),null);
   }

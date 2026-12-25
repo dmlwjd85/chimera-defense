@@ -1246,6 +1246,12 @@ function updateStances(state, data, d, g) {
     const sc = { tank: losing || freeBrute || raid ? 1 : 0.2, deal: weakFoe ? 0.9 : 0.5, support: avgHp < 0.55 ? 1 : 0.2 };
     if (u.prefStance) sc[u.prefStance] += g.stancePref;
     sc[nativeStance(u)] += g.stanceNative;
+    // 역할이 한눈에(2026-12-25 "서포터는 맨 뒤에서 · 딜러는 원거리와 근접을 구분"): 태세를 따로 골라 주지 않았으면
+    //  타고난 서포터는 늘 뒤에서 응원하고, 원거리 딜러는 막아 줄 브루저가 하나도 없을 때만 앞으로 나섬
+    if (!u.prefStance && g.stanceRole !== false) {
+      if (nativeStance(u) === 'support') sc.tank = sc.deal = -9;
+      else if (baseStyle(u) === 'ranged' && us.some((x) => x !== u && styleOf(x) === 'bruiser')) sc.tank = -9;
+    }
     const pick = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
     // 힘싸움 중인 탱 태세는 그 힘싸움이 끝날 때까지 유지(2026-11-29 "다음 웨이브로 가면 힘싸움 게이지가 없어지거나 바뀜" — 신화·키메라가 태세를 오가며 막대가 사라졌다 생김)
     //  단, 거의 지고(밀림 −0.6 아래) 체력도 30% 아래면 물러나 응원으로 바꿀 수 있음
@@ -2218,7 +2224,7 @@ function unitAct(state, data, u, g) {
     const c = [...(state.clashes ?? [])].sort((a, b) => a.push - b.push)[0];
     const to = c ? findU(state, c.uid) : lowest(fighters(state));
     if (to && aliveU(to)) {
-      const sk = u.stance === 'support' ? (nativeStance(u) === 'support' ? 2.5 : 2) : 1;
+      const sk = u.stance === 'support' ? (nativeStance(u) === 'support' ? (g.stanceRole === false ? 2.5 : g.cheerNative ?? 1.7) : 2) : 1;
       // 응원은 여럿이 겹치면 덜 듦(1/√응원 수): 응원만 잔뜩은 약함
       const nSup = fighters(state).filter((x) => styleOf(x) === 'support').length;
       const cp = 1 + (eco(state, data, 'cheerPlus') ?? 0) / 100;   // 특성 '큰 목청'

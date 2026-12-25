@@ -1,5 +1,6 @@
 // 동물 상세보기 내용(2026-11-29): 누르면 그 동물이 가진 기술·필살기·고유 스킬·패시브·특성과 능력치를 쉬운 말로 보여 줌.
 // 화면(그림)과 따로 둔 순수 함수라 시험할 수 있음. 숫자는 모두 데이터(config·units·lore·traits)에서 읽음 — 여기서 지어내지 않음.
+import { reachOf } from './reach.js';
 import { statLine, styleOf, tuneOf, gcfg, ULTS } from './gauntlet.js';
 import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
@@ -64,7 +65,7 @@ export function animalDetail(u, data) {
 
   // ── 탭 1: 기술(싸울 때 쓰는 공격)
   const skills = [];
-  skills.push({ name: '기본 공격', desc: `${st.range > 1 ? `멀리서 쏴요(사거리 ${st.range})` : '가까이서 때려요'} · 공격력 ${sl.atk} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
+  skills.push({ name: '기본 공격', desc: `${st.range > 1 ? `멀리서 쏴요(사정거리 ${reachOf(u, data)}칸)` : `가까이서 때려요(사정거리 ${reachOf(u, data)}칸)`} · 공격력 ${sl.atk} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
   const a2 = a2Of(u, cfg);
   if (kind !== 'weak') {
     if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
@@ -150,7 +151,7 @@ export function animalDetail(u, data) {
     name: st.name ?? '?', stageLabel: stageKey, styleLabel: STYLE_LABEL[styleOf(u)] ?? '', roleLabel: ROLE_LABEL[st.role] ?? '',
     elem: elDef ? `${elDef.icon} ${elDef.name}` : '', legend: !!u.legend, star: false,
     grade: gD ? { g: gN, name: gD.name, color: gD.color, pips: gradePips(gN, gradeCfg(data).grades.length), kind: isChim ? 'chimera' : 'spirit' } : null,
-    stats: { hp: Math.round(u.hp ?? u.maxHp ?? st.hp), maxHp: sl.hp, atk: sl.atk, spd: sl.spd, def: sl.def, dodge: sl.dodge, range: st.range, block: st.block },
+    stats: { hp: Math.round(u.hp ?? u.maxHp ?? st.hp), maxHp: sl.hp, atk: sl.atk, spd: sl.spd, def: sl.def, dodge: sl.dodge, range: st.range, reach: reachOf(u, data), block: st.block },
     tabs: [tab1, tab2],
   };
 }

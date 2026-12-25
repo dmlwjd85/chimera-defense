@@ -123,3 +123,17 @@ def sheet(sets, names, f, cols=8, sc=2, crop=None):
     for j, r in enumerate(rows):
         for i, m in enumerate(r): o.paste(m, (i * w, j * h))
     o.save(f); print(f, o.size)
+
+# ---- 보스 파일이 함께 쓰는 줄임말
+C = lambda **k: k
+mix = lambda *d: {k: v for x in d for k, v in x.items()}
+def run_cli(sets, k, sid, name, ax, var, src, main, skill, channel, crop=None, cols=10):
+    """python3 <보스>.py | poses <png> 기술… | sheet <png> 기술… | parts <png> | export"""
+    from PIL import Image
+    from kit import view
+    a = sys.argv[1:]; B = sets.b
+    if not a: r = B.rest(k); print('윤곽 겹침', r[0], '같은 색', r[1]); h, w = k.shape; im = np.asarray(view(Image.fromarray(B.image(r[2][B.OY:B.OY + h, B.OX:B.OX + w])), 5)).copy(); im2 = im.copy(); im2[np.repeat(np.repeat(B.diff, 5, 0), 5, 1)] = (255, 0, 0); Image.fromarray(np.hstack([im, im2])).save('/tmp/bs/rest.png')
+    elif a[0] == 'export': export(sets, 'en_' + sid, ax, var, f'{name} 새 도트({src}를 보고 직접 찍음, 2026-12-25). 만든 도구 tools/dotpaint/boss', main, skill, channel)
+    elif a[0] == 'poses': poses(sets, a[2:] or [*sets.clips], a[1], cols, 1.0, crop)
+    elif a[0] == 'parts': B.parts(a[1])
+    elif a[0] == 'sheet': sheet(sets, a[2:], a[1], cols, .9, crop)

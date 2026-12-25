@@ -70,7 +70,8 @@ const json = (scene, key) => scene.cache.json.get(key);
 // 직접 그린 보스들의 기술 동작(시트의 bm_*). 새 기술을 그리면 여기 더함 — tests/bossMoves.test.js가 빠진 이름을 잡음
 export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'quake', 'roar', 'scrape', 'stagger', 'channel',
   'claw', 'bite', 'gust', 'belly', 'dive', 'screech', 'eclipse', 'swarm',
-  'swipe', 'grab', 'antler', 'reap', 'spikes', 'clone', 'sink', 'howl'].map((k) => 'bm_' + k);
+  'swipe', 'grab', 'antler', 'reap', 'spikes', 'clone', 'sink', 'howl',
+  'cleave', 'thrust', 'rise', 'whirl', 'cage', 'rally', 'sever'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
   'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];

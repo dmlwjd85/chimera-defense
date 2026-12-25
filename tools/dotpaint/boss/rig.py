@@ -1,7 +1,7 @@
 """보스 공용 뼈대(멧돼지 puppet.py를 어느 몸에나 쓰게 고침). 자세 하나 → 온몸을 처음부터 다시 찍은 도트 한 장. 뼈 길이는 늘 같음, 선 자세 = 시안 그대로.
 보스 파일(<보스>.py)이 정하는 것: 시안(색 번호 판) · 부위 · 뼈 · 자세. 자세 값(생략 = 선 자세), 길이는 그림 칸, 각도는 도:
   x y z  몸을 옮김(y 위 +)   pitch yaw roll  온몸(+ = 앞을 듦 · 보는 쪽으로 돎 · 숙임)   sq  납작(+)·길쭉(−)   zoom  크기   jaw  입
-  <뼈>   [끄덕(앞 듦 +), 도리, 숙임]   <뼈>_t [앞, 위] 뼈를 옮김   <다리·팔 이름>  [앞, 위, 끝 숙임] 발·손을 선 자리에서 옮긴 양(무릎·팔꿈치는 저절로)   <팔>_s  어깨를 앞으로 내밂
+  <뼈>   [끄덕(앞 듦 +), 도리, 숙임]   <뼈>_t [앞, 위] 뼈를 옮김   <다리·팔 이름>  [앞, 위, 끝 숙임] 발·손을 선 자리에서 옮긴 양(무릎·팔꿈치는 저절로. rel에 넣은 팔은 몸의 x·y를 따라감)   <팔>_s  어깨를 앞으로 내밂
   face   얼굴 이름(시안 말고 다른 표정을 쓸 때)"""
 import ctypes, os, subprocess, numpy as np
 from scipy.ndimage import label, distance_transform_edt as edt, binary_erosion
@@ -41,7 +41,7 @@ class Boss:
         s.A = np.pad(k, PAD, constant_values=-1); s.S = s.A.shape; s.U, s.Y = np.meshgrid(np.arange(s.S[1]) - PAD + .5, np.arange(s.S[0]) - PAD + .5); s.pal = pal; s.RGB = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in pal], np.uint8)
         i_ = s.A >= 0; s.EDGE = i_ & np.isin(s.A, lines) & ~(np.roll(i_, 1, 0) & np.roll(i_, -1, 0) & np.roll(i_, 1, 1) & np.roll(i_, -1, 1)); s.W, s.H = size; s.OX, s.OY = off; s.C = V(*center); s.ground = ground; s.J = {n: s.lift(V(*j)) for n, (p, j) in bones.items()}; s.par = {n: p for n, (p, j) in bones.items()}; s.limbs = {}
         for n, L_ in (limbs or {}).items(): S_, K_, E_ = [s.lift(V(*q)) for q in L_[1:4]]; d = E_ - S_; s.limbs[n] = (L_[0], S_, K_, E_, 1 if (K_ - S_)[:2] @ [-d[1], d[0]] > 0 else -1)      # 굽는 쪽은 시안대로
-        s.L = []; s.thin = set(thin); s.keep = {frozenset(x) for x in keep}; s.lines = lines; s.warp = {}; s.last = None; s.face = 'head'
+        s.L = []; s.thin = set(thin); s.keep = {frozenset(x) for x in keep}; s.lines = lines; s.warp = {}; s.rel = (); s.last = None; s.face = 'head'
     def lift(s, q): q = np.asarray(q, float); k = (F - q[..., 2:]) / F; return np.concatenate([s.C + (q[..., :2] - s.C) * k, q[..., 2:]], -1)
     def poly(s, pts, sc=8):
         from PIL import Image, ImageDraw
@@ -63,7 +63,9 @@ class Boss:
         s.idx = {l['name']: i for i, l in enumerate(s.L)}; return full, a
     def bones(s, P):
         g = lambda k, d=0: P.get(k, d); l3 = lambda k: (list(np.ravel(g(k, [0, 0, 0]))) + [0, 0, 0])[:3]; b = {}
+        late = {}
         for n, p in s.par.items():
+            if p is not None and p not in b: late[n] = p; continue      # 손에 든 것(무기): 팔을 다 맞춘 뒤
             r = R(*l3(n)); o = l3(n + '_t'); o = V(o[0], -o[1], o[2])
             if p is None: b[n] = Bone(s.J[n], s.J[n] + V(g('x'), g('sink') - g('y'), g('z')) + o, R(g('pitch'), g('yaw'), g('roll')) @ r)
             else: b[n] = Bone(s.J[n], b[p].at(s.J[n]) + b[p].r @ o, b[p].r @ r)
@@ -73,8 +75,9 @@ class Boss:
                 b[n].raw = (b[n].p - s.J[n])[:2].copy()
                 if 'lock' in P: b[n].p = s.J[n] + V(*P['lock'], 0 if s.small else (b[n].p - s.J[n])[2])
         for n, (p, S_, K_, E_, side) in s.limbs.items():
-            f = l3(n); q_ = l3(n + '_s'); a = b[p].at(S_ + V(q_[0], -q_[1], q_[2])); toe = np.radians(max(0, f[2])); t = E_ + V(f[0], -f[1] - 6 * np.sin(toe), 0); l1, l2 = np.hypot(*(K_ - S_)[:2]), np.hypot(*(E_ - K_)[:2]); kn, en = ik(a, t, l1, l2, side); kn[2] = a[2] + K_[2] - S_[2]; en[2] = a[2] + E_[2] - S_[2]; w = R(0, g('yaw') * .35, 0)
-            b[n + '1'] = Bone(S_, a, R(-(ang(kn - a) - ang(K_ - S_)), 0, 0) @ w); b[n + '2'] = Bone(K_, kn, R(-(ang(en - kn) - ang(E_ - K_)), 0, 0) @ w); b[n + '3'] = Bone(E_, en, R(-f[2], 0, 0) @ w)
+            f = l3(n); q_ = l3(n + '_s'); a = b[p].at(S_ + V(q_[0], -q_[1], q_[2])); toe = np.radians(max(0, f[2])); t = E_ + V(f[0], -f[1] - 6 * np.sin(toe), 0) + (V(g('x'), -g('y'), 0) if n in s.rel else 0); l1, l2 = np.hypot(*(K_ - S_)[:2]), np.hypot(*(E_ - K_)[:2]); kn, en = ik(a, t, l1, l2, side); kn[2] = a[2] + K_[2] - S_[2]; en[2] = a[2] + E_[2] - S_[2]; w = R(0, g('yaw') * .35, 0)
+            b[n + '0'] = b[p]; b[n + '1'] = Bone(S_, a, R(-(ang(kn - a) - ang(K_ - S_)), 0, 0) @ w); b[n + '2'] = Bone(K_, kn, R(-(ang(en - kn) - ang(E_ - K_)), 0, 0) @ w); b[n + '3'] = Bone(E_, en, R(-f[2], 0, 0) @ w)
+        for n, p in late.items(): o = l3(n + '_t'); q = b[p]; free = Bone(q.j, q.p, R(0, g('yaw') * .35, 0)) if p[-1] == '3' else q; b[n] = Bone(s.J[n], free.at(s.J[n]) + free.r @ V(o[0], -o[1], o[2]), free.r @ R(*l3(n)))
         return b
     def pose(s, l, b, P):
         ch, q, u = l['chain'], l['q'], l['q0']; o = b[ch[0]].at(q)
@@ -126,3 +129,12 @@ class Boss:
         n = len(s.L); w, h = s.S[1] * sc, s.S[0] * sc; o = Image.new('RGB', (5 * w, ((n + 4) // 5) * h))
         for i, l in enumerate(s.L): m, a = l['raw']; im = s.RGB[np.clip(a, 0, None)].copy(); im[~m] = (150, 180, 150); o.paste(Image.fromarray(im).resize((w, h), 0), (i % 5 * w, i // 5 * h))
         o.save(f)
+
+def drape(b, lim=None, soft=12.):
+    """긴 천: 땅에 닿으면 접혀 쌓이고 옆으로 조금 퍼짐(B.warp에 넣음)"""
+    lim = b.ground - 1.5 if lim is None else lim
+    def f(o, u, bn, P):
+        e = o[:, 1] - (lim - soft); m = e > 0
+        if m.any(): o = o.copy(); o[m, 1] = lim - soft + soft * np.tanh(e[m] / soft); o[m, 0] -= .35 * np.maximum(0, e[m] - soft * .6)
+        return o
+    return f

@@ -64,5 +64,35 @@ export const ACTS = {
       raidPhase: (k) => { k.tint(0x1a0630, 0.5, 900); for (let i = 0; i < 4; i++) k.fx('smoke', k.b.x + (i - 1.5) * 50, k.ground + 8, { s: 1.2, oy: 1, delay: i * 90, depth: k.b.depth + 1 }); k.shake(520, 0.011); },
     },
   },
+
+  // ---------- 4스테이지 해골 장군: 뼈 대검 가르기·찌르기·올려치기(단일), 회오리 칼춤·땅에 꽂기(범위), 해골 부대·뼈 감옥·일섬
+  boss_bone: {
+    wind: {
+      cleave: (k, r) => k.dust(k.b.x - k.dir * 20, k.ground, 0.6, 330 / r, -1),
+      thrust: (k, r) => k.dust(k.b.x - k.dir * 40, k.ground, 0.8, 340 / r, -1),
+      quake: (k, r) => { k.dust(k.b.x - 34, k.ground, 0.7, 250 / r, -1); k.dust(k.b.x + 34, k.ground, 0.7, 250 / r); },
+      cage: (k, r) => { k.dust(k.b.x - 34, k.ground, 0.7, 280 / r, -1); k.dust(k.b.x + 34, k.ground, 0.7, 280 / r); },
+    },
+    hit: {
+      cleave: (k, q, t) => { k.fx('cleave', k.b.x + k.dir * 96, k.b.y - 18, { s: 1.15 }); k.fx('hit', q.x, q.y - 8, { s: 0.9, delay: 40 }); k.toss(t, 44, 22, 0.38); k.shake(200, 0.011); },
+      thrust: (k, q, t) => { k.fx('pierce', k.b.x + k.dir * 60, k.b.y + 6, { s: 1.15, ox: 0.05 }); k.fx('hit', q.x, q.y - 8, { s: 0.8, delay: 50 }); k.toss(t, 72, 10, 0.4); k.shake(170, 0.010); },
+      rise: (k, q, t) => { k.fx('rise', k.b.x + k.dir * 92, k.b.y - 30, { s: 1.15 }); k.dust(q.x, k.ground, 0.8); k.toss(t, 22, 104, 0.58); k.shake(200, 0.011); },
+      whirl: (k, q, t, ex) => { k.fx('wheel', k.b.x + k.dir * 20, k.b.y + 6, { s: 1.35, depth: k.b.depth + 0.6 }); for (const p of [t, ...ex].filter(Boolean)) k.toss(p, 14, 16, 0.24); k.shake(120, 0.007); },
+      quake: (k, q, t, ex) => { const x = k.b.x + k.dir * 76; k.fx('quake', x, k.ground + 4, { s: 0.9, oy: 0.685, depth: 98.5 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('spine', p.c.x, p.c.y + 46, { s: 1.05, oy: 0.9, delay: 40 + i * 70, depth: p.c.depth - 0.5, dir: i % 2 ? 1 : -1 }); k.fx('chip', p.c.x, p.c.y + 46, { s: 0.55, oy: 1, delay: 60 + i * 70 }); k.toss(p, 18, 70, 0.52); }); for (let i = 0; i < 3; i++) k.fx('spine', x + k.dir * (20 + i * 46), k.ground + 8, { s: 0.55 + i * 0.12, oy: 0.9, delay: i * 45, depth: 99, dir: i % 2 ? 1 : -1 }); k.shake(320, 0.016); k.sfx('slam'); },
+    },
+    hit2: { whirl: (k, q, t) => { k.fx('wheel', k.b.x + k.dir * 34, k.b.y + 2, { s: 1.6, depth: k.b.depth + 0.6, up: -1 }); k.fx('hit', q.x, q.y - 8, { s: 0.9 }); k.toss(t, 60, 34, 0.46); k.shake(220, 0.012); k.sfx('slam'); } },
+    cast: {
+      lane: (k, T) => { const m = mid(T); for (let i = 0; i < 7; i++) k.fx('spine', k.b.x + k.dir * (76 + i * 62), k.b.y + (m.y - k.b.y) * Math.min(1, i / 3) + 48, { s: 0.7 + (i % 3) * 0.16, oy: 0.9, delay: i * 50, depth: 99 + m.y, dir: i % 2 ? 1 : -1 }); T.forEach((t, i) => { k.fx('spine', t.x, t.y + 46, { s: 1.15, oy: 0.9, delay: 110 + i * 70, depth: t.d - 0.5 }); k.fx('chip', t.x, t.y + 48, { s: 0.6, oy: 1, delay: 140 + i * 70 }); }); k.shake(500, 0.014); },
+      ranks: (k, T) => { T.forEach((t, i) => { for (let j = 0; j < 3; j++) k.fly('soldier', { x: k.b.x + k.dir * (20 - j * 44), y: k.b.y + 14 + j * 9 + (t.y - k.b.y) * 0.2 }, { x: t.x + k.dir * (70 + j * 20), y: t.y + 14 + j * 9 - 8 }, 520 + j * 50, { s: 1, delay: i * 70 + j * 90, depth: t.d + 0.2 + j * 0.1, loop: true, fade: true }); k.fx('pierce', t.x - k.dir * 20, t.y - 4, { s: 0.75, delay: 380 + i * 70 }); k.fx('hit', t.x, t.y - 8, { s: 0.9, delay: 430 + i * 70 }); }); k.later(380, () => k.shake(420, 0.012)); },
+      cage: (k, T) => { T.forEach((t, i) => { k.fx('cage', t.x, t.y + 48, { s: 1.35, oy: 0.9, delay: i * 90, depth: t.d + 0.5 }); k.fx('spine', t.x, t.y + 34, { s: 1.2, oy: 0.9, delay: 50 + i * 90, depth: t.d - 0.5 }); k.fx('chip', t.x, t.y + 52, { s: 0.7, oy: 1, delay: 40 + i * 90 }); }); k.shake(420, 0.016); },
+      sever: (k, T) => { const m = mid(T); k.tint(0x100818, 0.6, 620); k.fx('sever', m.x, m.y - 14, { s: 1.75, delay: 30 }); k.fx('cleave', k.b.x + k.dir * 90, k.b.y - 6, { s: 1.2 }); T.forEach((t, i) => k.fx('hit', t.x, t.y - 8, { s: 1.05, delay: 260 + i * 60 })); k.shake(140, 0.006); k.later(260, () => { k.shake(380, 0.018); k.sfx('slam'); }); },
+    },
+    raid: {
+      raidSummon: (k) => { for (const s of [-1, 1]) { k.fx('spine', k.b.x + s * 78, k.ground + 8, { s: 0.7, oy: 0.9, depth: 99 }); k.fx('chip', k.b.x + s * 78, k.ground + 10, { s: 0.7, oy: 1 }); } },
+      raidRally: (k) => { k.fx('wheel', k.b.x, k.ground, { s: 1.2, depth: 98.5 }); k.shake(360, 0.007); },
+      raidCastDone: (k, T) => { T.forEach((t) => { k.fx('cage', t.x, t.y + 48, { s: 1.3, oy: 0.9, depth: t.d + 0.5 }); k.fx('chip', t.x, t.y + 52, { s: 0.7, oy: 1 }); }); k.shake(360, 0.014); },
+      raidPhase: (k) => { k.tint(0x2a0a4a, 0.4, 900); k.fx('quake', k.b.x, k.ground + 4, { s: 1.3, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('spine', k.b.x + s * 52, k.ground + 8, { s: 0.6 + Math.abs(s) * 0.12, oy: 0.9, delay: Math.abs(s) * 80, depth: 99 }); k.shake(560, 0.012); },
+    },
+  },
 };
 export { mid };

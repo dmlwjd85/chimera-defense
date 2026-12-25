@@ -13,8 +13,8 @@ def spline(pts, n=10, closed=False):
     return np.array(o)
 class Art:
     """box = 원화에서 잘라 볼 자리(x0,y0,x1,y1), view = 그 자리를 몇 배로 보고 좌표를 적었는지. 좌표는 모두 '본 그림' 칸"""
-    def __init__(s, src, box, view, mirror=False, K=4):
-        im = Image.open(os.path.join(ROOT, src)).convert('RGB').crop(box); s.K = K; s.v = view; s.w, s.h = im.width, im.height; s.mir = mirror; im = im.transpose(0) if mirror else im
+    def __init__(s, src, box, view, mirror=False, K=4):      # mirror: True = 뒤집되 좌표는 원래 그림에서 읽음, 'seen' = 뒤집은 그림에서 읽음
+        im = Image.open(os.path.join(ROOT, src)).convert('RGB').crop(box); s.K = K; s.v = view; s.w, s.h = im.width, im.height; s.mir = mirror is True; im = im.transpose(0) if mirror else im
         s.C = np.asarray(im.resize((im.width * K, im.height * K), Image.LANCZOS)).astype(np.float32); s.H, s.W = s.C.shape[:2]
     def pt(s, pts):
         p = np.array(pts, float) / s.v      # mirror면 좌표는 뒤집기 전 그림에서 읽은 것

@@ -177,3 +177,36 @@ def save(boss, sets, ms):
         meta[k] = [0, y, w, h, len(fr), per, ms.get(k, 50)]; rows.append((im, y)); y += h * nr; W = max(W, w * per)
     o = Image.new('RGBA', (W, y)); [o.paste(im, (0, yy)) for im, yy in rows]; d = os.path.join(ROOT, 'public', 'assets', 'fx', 'bossart'); os.makedirs(d, exist_ok=True); o.quantize(48, method=Image.Quantize.FASTOCTREE).save(os.path.join(d, boss + '.png')); s = open(META).read() if os.path.exists(META) else 'export default {}\n'
     J = json.loads(s[s.index('{'):s.rindex('}') + 1]); J[boss] = meta; open(META, 'w').write('// 보스 이펙트 그림의 칸 정보 [x, y, 너비, 높이, 장 수, 한 줄 장 수, 한 장 ms] — tools/dotpaint/boss/fxkit.py가 씀(손으로 고치지 않음)\nexport default ' + json.dumps(J, separators=(', ', ': ')).replace('}, "', '},\n  "').replace('{"boss', '{\n  "boss', 1) + ';\n'); print(boss, o.size, {k: len(v) for k, v in sets.items()}); return o
+def pierce(R, w=210, h=84, n=7):
+    """내지른 찌르기: 앞으로 뻗는 창 모양 빛과 뚫고 나간 자리의 고리"""
+    fr = []; cy = h / 2
+    for i in range(n):
+        f = Cv(w, h); t = i / (n - 1); hd = w * min(1, .45 + t * 1.6) - 6; tl = (w - 6) * cl((t - .22) / .85) ** 1.2; T = 15 * (1 - t) ** .7 + 1
+        for k, c in ((1, R[1]), (.62, R[2]), (.28, R[-1])):
+            u = (f.x - tl) / (hd - tl + 1e-6); wd = T * k * np.where(u < .82, cl(u / .82) ** .6, 1 - ((u - .82) / .18) ** 1.4 * 1); f.put((u > 0) & (u < 1) & (np.abs(f.y - cy) < wd), c)
+        for x0, d in ((.55, 0), (.78, .1)):
+            q = cl((t - d - .08) / .75)
+            if 0 < q < 1: r = np.hypot((f.x - w * x0) / .38, f.y - cy); r0 = 8 + 32 * q ** .6; th = 5 * (1 - q) + .8; f.put((r > r0 - th) & (r < r0 + th * .5), R[1]); f.put((r > r0 - th * .5) & (r < r0), R[-1])
+        for k in range(8): a = (k % 2 * 2 - 1); x = tl + (hd - tl) * ((k * 37 % 100) / 100); y = cy + a * (T + 5 + 20 * t * ((k * 53 % 10) / 10)); m, _ = f.line((x - 18 * (1 - t), y), (x + 4, y), .6, 2.4 * (1 - t) + .4); f.put(m, R[2])
+        fr.append(f.ink())
+    return fr
+def flash(R, w=330, h=70, n=8, tilt=-7):
+    """일섬: 화면을 가르는 한 줄. 번쩍 → 가늘어지며 갈라짐"""
+    fr = []; q = np.radians(tilt)
+    for i in range(n):
+        f = Cv(w, h); X = (f.x - w / 2) * np.cos(q) + (f.y - h / 2) * np.sin(q); Y = -(f.x - w / 2) * np.sin(q) + (f.y - h / 2) * np.cos(q); L = w * .49 * min(1, .35 + i * .45); u = X / L; T = [7, 11, 9, 6, 4, 2.6, 1.6, .9][i % 8]; gap = max(0, i - 4) * 1.5
+        for k, c in ((1, R[1]), (.66, R[2]), (.34, R[-1])): f.put((np.abs(u) < 1) & (np.abs(np.abs(Y) - gap) < T * k * np.sqrt(np.maximum(0, 1 - np.abs(u) ** 1.6))), c)
+        for k in range(10): x = ((k * 61 % 100) / 50 - 1) * L * .9; s = 1 if k % 2 else -1; d = 4 + i * 2.6 * (.5 + (k * 29 % 10) / 10); m = (np.abs(X - x) * .35 + np.abs(Y - s * d)) < 2.6 * (1 - i / n); f.put(m & (i > 0), R[2])
+        fr.append(f.ink())
+    return fr
+def soldier(n=6, bone=('#5f4a42', '#c9b08e', '#f0e3c4'), arm='#3d314c', eye='#ff5a2c'):
+    """창 들고 내달리는 해골 병사(되풀이 달리기)"""
+    fr = []; w, h = 62, 50; D_, B_, L_ = bone
+    for i in range(n):
+        f = Cv(w, h); a = 2 * np.pi * i / n; y0 = 2.2 * abs(np.sin(a)); X = lambda x, y: (x, y - y0); hip, neck = X(22, 30), X(27, 18); seg = lambda p, q, wd, c: f.put(f.line(p, q, wd, wd)[0], c)
+        def leg(ph, c): s, k = np.sin(ph), np.cos(ph); kn = (hip[0] + 6 + 5 * s, hip[1] + 7 - 2.5 * max(0, k)); ft = (hip[0] + 11 * s - 2.5 * max(0, k), min(h - 3, 46 - 7 * max(0, k))); seg(hip, kn, 3, c); seg(kn, ft, 2.6, c); seg(ft, (ft[0] + 4, ft[1]), 2.4, c)
+        leg(a + np.pi, D_); seg(X(26, 21), X(33, 25), 2.6, D_); seg(hip, neck, 3, D_)
+        for k in range(3): seg((neck[0] - 5 + k * -.6, neck[1] + 3 + k * 3), (neck[0] + 4 - k, neck[1] + 4 + k * 3), 1.6, B_)
+        f.put(((f.x - neck[0] + 2) / 6.4) ** 2 + ((f.y - neck[1] - 1) / 3.6) ** 2 < 1, arm); leg(a, B_); m = ((f.x - 30) / 6.6) ** 2 + ((f.y - 11 + y0) / 6) ** 2 < 1; f.put(m, B_); f.put(m & (f.y < 10 - y0) & (f.x < 31), L_); f.put((np.abs(f.x - 33) < 3) & (np.abs(f.y - 17 + y0) < 2), B_); f.put((np.abs(f.x - 31.5) < 1.6) & (np.abs(f.y - 11.5 + y0) < 1.6), D_); f.put((np.abs(f.x - 35) < 1.1) & (np.abs(f.y - 11.5 + y0) < 1.6), D_); f.put((np.abs(f.x - 32) < .8) & (np.abs(f.y - 11.5 + y0) < .8), eye); f.put((np.abs(f.x - 35.5) < .6) & (np.abs(f.y - 11.5 + y0) < .8), eye); f.put((f.y < 8.5 - y0) & (((f.x - 29.5) / 7.4) ** 2 + ((f.y - 10 + y0) / 6.6) ** 2 < 1), arm); seg(X(29, 2), X(29, 6), 1.8, arm)
+        seg(X(12, 28), X(50, 21.5), 1.7, '#6b4a34'); f.put(f.poly([X(48, 18.5), X(60, 19.8), X(49, 25)]), B_); f.put(f.poly([X(49, 20), X(58, 20), X(50, 21.8)]), L_); seg(X(25, 21), X(28, 27), 2.6, B_); seg(X(28, 27), X(34, 24.5), 2.4, B_); fr.append(f.ink())
+    return fr

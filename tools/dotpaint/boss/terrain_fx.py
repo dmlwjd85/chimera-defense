@@ -162,6 +162,43 @@ def flow(R, w=300, h=240, n=11):
         fr.append(f)
     return fr
 LAVA = ['#6a1a10', '#d8421a', '#ff8022', '#ffc446', '#fff6cf']
+RUBY = ['#3a0412', '#7c0c1e', '#c81e2c', '#f4504a', '#ffb09a', '#fff2e4']
+def gem(f, b, a, L, w, R, tip=.30):
+    """육각 수정 하나: b 밑자리, a 기운 각(도), L 길이, w 굵기. 왼 면·가운데 면·오른 면·꼭대기 두 면"""
+    q = np.radians(a); u = np.array((np.sin(q), -np.cos(q))); v = np.array((np.cos(q), np.sin(q))); P = lambda s, t: tuple(np.array(b, float) + u * L * s + v * w * t); e = 1 - tip; m = f.poly([P(0, -.5), P(e, -.5), P(1, -.06), P(e - .05, .5), P(0, .5)]); f.put(m, R[2])
+    f.put(m & f.poly([P(0, -.5), P(e, -.5), P(e - .06, -.14), P(0, -.14)]), R[3]); f.put(m & f.poly([P(0, .20), P(e - .10, .20), P(e - .05, .5), P(0, .5)]), R[1]); f.put(m & f.poly([P(e, -.5), P(1, -.06), P(e - .06, -.14)]), R[4]); f.put(m & f.poly([P(e - .06, -.14), P(1, -.06), P(e - .10, .20)]), R[3]); f.put(m & f.poly([P(e - .10, .20), P(1, -.06), P(e - .05, .5)]), R[2])
+    for s0, t0, s1, t1, c in ((0, -.14, e - .06, -.14, R[4]), (e - .06, -.14, 1, -.06, R[5]), (.12, -.34, .55, -.34, R[5]), (.2, .02, .42, .02, R[3]), (.5, .06, .62, .06, R[4])): f.put(m & f.line(P(s0, t0), P(s1, t1), 1.3, 1.1)[0], c)
+    return m
+def crystals(R=RUBY, w=170, h=180, n=14, seed=5, ground=('#1a0d10', '#33191a', '#5a2c26')):
+    """땅을 뚫고 솟는 붉은 수정 기둥들: 솟구쳐 빛나다가 산산이 깨짐"""
+    g = np.random.default_rng(seed); up = [.22, .78, 1.10, 1.0, 1, 1, 1, 1]; K = [(0, 2, 138, 34)] + [(s * (13 + 15 * k + g.uniform(-3, 3)), s * (12 + 13 * k + g.uniform(-3, 3)), 112 - 27 * k + g.uniform(-8, 8), 27 - 5 * k) for k in range(3) for s in (-1, 1)]; cx, cy = w / 2, h - 18; fr = []; SH = [(g.uniform(-1, 1), g.uniform(.1, 1), g.uniform(5, 13), g.uniform(0, 360), g.uniform(-60, 60)) for _ in range(34)]
+    for i in range(n):
+        f = Cv(w, h); u = up[i] if i < 8 else 0; o = min(1, .4 + i * .3); f.put(dsc(f, cx, cy, w * .40 * o, 9), ground[0]); f.put(dsc(f, cx, cy - 1, w * .34 * o, 6), R[1] if i < 9 else ground[1])
+        if u:
+            for x, a, L, wd in sorted(K, key=lambda q: -abs(q[0])): gem(f, (cx + x, cy + 4 - abs(x) * .10), a, L * u, wd, R if i != 7 else [R[3], R[3], R[4], R[5], R[5], '#ffffff'])
+        else:
+            t = (i - 7) / (n - 7)
+            for vx, hh, r, a0, sp in SH:
+                x = cx + vx * w * (.12 + .42 * t ** .6); y = cy - hh * 118 - 26 * t + 120 * t * t * (.6 + .5 * hh); L = r * (1.7 - 1.1 * t)
+                if y < cy + 6: gem(f, (x, y), a0 + sp * t * 3, L * 1.5, L * .72, R, .45)
+        for k in range(13): a = np.pi * k / 12; x, y = cx + w * .40 * o * np.cos(a), cy + 1 + 7 * np.sin(a); r = 4.4 + 2.4 * np.sin(k * 2.4 + 1); q = (np.abs(f.x - x) * .8 + np.abs(f.y - y)) < r; f.put(q, ground[1]); f.put(q & (f.y < y - .4), ground[2])
+        f.cut(f.y > cy + 13); fr.append(f.ink('#1c0509'))
+    return fr
+def shards(R=RUBY, r=26, n=8):
+    """떨어지는 수정 조각(구르며 남)"""
+    fr = []
+    for i in range(n): f = Cv(r * 2 + 6, r * 2 + 6); q = np.radians(45 * i); c = r + 3; gem(f, (c - np.sin(q) * r * .9, c + np.cos(q) * r * .9), 45 * i, r * 1.8, r * .78, R, .42); fr.append(f.ink('#1c0509'))
+    return fr
+def pulse(R, s=220, n=9):
+    """심장이 뛸 때 번지는 빛 고리(가운데는 밝게 터졌다 사그라듦)"""
+    fr = []; N = noise(s, s, 6)
+    for i in range(n):
+        f = Cv(s, s); t = (i + .6) / n; r = np.hypot(f.x - s / 2, f.y - s / 2); a = np.arctan2(f.y - s / 2, f.x - s / 2); w_ = 2.2 * np.sin(a * 9 + 1) + 1.6 * np.sin(a * 5); R_ = 18 + (s / 2 - 26) * t ** .7 + w_; T = 11 * (1 - t) + 1.4
+        for lo, hi, c in ((-1.5, 1, R[1]), (-.9, .75, R[2]), (-.4, .5, R[3]), (-.1, .3, R[5])): f.put((r > R_ + T * lo) & (r < R_ + T * hi) & (N > t * 1.0 - .38), c)
+        for k in range(18): q = 2 * np.pi * (k + .3 * (k % 3)) / 18; d0, d1 = R_.mean() * .55 + 6, R_.mean() * (.80 + .16 * (k % 2)); f.put(f.line((s / 2 + d0 * np.cos(q), s / 2 + d0 * np.sin(q)), (s / 2 + d1 * np.cos(q), s / 2 + d1 * np.sin(q)), .8, 2.2 * (1 - t) + .5)[0] & (N > t * .9 - .2), R[4])
+        fr.append(f)
+    return fr
+HOT = ['#5a1210', '#d8361c', '#ff8a3a', '#ffd890', '#ffffff']
 SETS = {
     'treefall': lambda: (dict(tree=tree([-2, 2, -3, 4, 12, 26, 46, 68, 86, 90]), leaves=leaves(), dust=puff(['#a08a66', '#c9b58a', '#efe2ba'], ink='#7a6446')), dict(tree=60, leaves=62, dust=60)),
     'flood': lambda: (dict(wave=wave(), splash=splash(('#12302e', '#1f4f48', '#357a66', '#64a987', '#b4dcb4', '#f4fbe6'))), dict(wave=80, splash=58)),
@@ -174,6 +211,8 @@ SETS = {
     'graves': lambda: (dict(hand=grasp(['#2c2622', '#6c5d50', '#a89880', '#d8ccb0', '#f6f0dc'], style='bone', pool=('#1a1512', '#3a2e26', '#5e4c3c')), dust=puff(['#2c2422', '#4a3e38', '#74645a'], ink='#14100e', rise=40), hit=burst(['#2b3a80', '#6478d0', '#a8baf6', '#eaf0ff', '#ffffff'], 120, 6, 14)), dict(hand=70, dust=58, hit=42)),
     'pillars': lambda: (dict(col=column(('#241b33', '#3f3254', '#62517c', '#8d7aa8', '#c0aed4'), ('#6a22c0', '#c86cff', '#fae8ff')), dust=puff(['#3a2f4c', '#6a5a80', '#a595b8'], ink='#1a1226', rise=46), hit=burst(['#371160', '#8a2be0', '#d27bff', '#f8e2ff', '#ffffff'], 120, 6, 14), ring=shock(['#371160', '#8a2be0', '#d27bff', '#f8e2ff'], 220, 100, 0, crack='#d27bff')), dict(col=62, dust=58, hit=42, ring=50)),
     'cart': lambda: (dict(cart=minecart(['#123a5a', '#1d5f95', '#2e83c4', '#5cbbe4', '#e6ffff']), rail=rail(), boom=boom(['#1d5f95', '#2e83c4', '#5cbbe4', '#9beaf8', '#ffffff'], 140, 130, 9, smoke=('#2a1a14', '#5a3a28', '#8a5e3c')), shard=leaves(170, 120, 9, ['#123a5a', '#1d5f95', '#2e83c4', '#5cbbe4', '#e6ffff'], 5, 30), dust=puff(['#5a3a28', '#8a5e3c', '#c79a68'], ink='#2a1a14', rise=46), hit=burst(['#6a4a1c', '#e8922a', '#ffd25a', '#fff2b8', '#ffffff'], 120, 6, 14)), dict(cart=45, rail=100, boom=48, shard=46, dust=58, hit=42)),
+    'heartbeat': lambda: (dict(pulse=pulse(RUBY), vein=fissure(LAVA, 300, 64, 10), crystal=crystals(), boom=boom(['#7c0c1e', '#c81e2c', '#ff7a5a', '#ffd0b0', '#ffffff'], 150, 150, 9, smoke=('#1a0d10', '#33191a', '#5a2c26')), ring=shock(['#7c0c1e', '#d8361c', '#ff8a5a', '#ffe0c0'], 230, 104, 0, crack='#ff8022'), hit=burst(['#7c0c1e', '#d8361c', '#ff8a5a', '#ffe0c0', '#ffffff'], 120, 6, 14)), dict(pulse=58, vein=54, crystal=66, boom=46, ring=52, hit=42)),
+    'rend': lambda: (dict(pulse=pulse(['#7c0c1e', '#d8361c', '#ff8a5a', '#ffd0a0', '#fff2e0', '#ffffff']), cleft=flash(HOT, 460, 110, 9, -13), shard=shards(), crystal=crystals(), vein=fissure(HOT, 300, 64, 10, seed=9), boom=boom(HOT, 160, 160, 9, smoke=('#1a0d10', '#33191a', '#5a2c26')), hit=burst(HOT, 124, 6, 16)), dict(pulse=58, cleft=52, shard=54, crystal=62, vein=54, boom=46, hit=42)),
 }
 if __name__ == '__main__':
     for k in sys.argv[1:] or SETS:

@@ -156,4 +156,25 @@ export const TERRAIN = {
     },
     cancel(k, st) { fade(k, st.o, 260); for (const r of st.r ?? []) fade(k, r, 300); st.shade?.stop(300); },
   },
+  // 12 지구의 심장: 뒤에 솟은 붉은 수정 심장이 점점 빨리 뛰다가 크게 한 번 뛰면, 용암 핏줄이 바닥을 갈라 달려와 발밑에서 붉은 수정이 솟구침
+  heartbeat: {
+    home: 'stage-12',
+    warn(k, st) { Object.assign(st, span(k)); st.h = k.home ? { x: 640, y: 176 } : { x: k.b.x, y: k.b.y - 60 }; st.t = k.party().map((v, i) => { const m = k.sprite('ring', v.c.x, v.c.y + 44, { s: 0.5, oy: 0.685, depth: 98.4, alpha: 0 }); m?.show(2); return { m, v, i }; }); st.shade = k.shade(0x2a0408, 0.5, 1000); st.at = 0; st.ph = 0; },
+    step(k, st, left, now, warn) {
+      const u = clamp(1 - left / Math.max(0.1, warn));
+      if (now > st.at) { st.at = now + 520 - 330 * u; st.beat = now; k.fx('pulse', st.h.x, st.h.y, { s: 0.7 + 0.7 * u, depth: k.home ? -8 : 1285, dir: 1 }); k.shake(110, 0.003 + 0.006 * u); if (k.home) k.shade(0xff3a2a, 0.05 + 0.10 * u, 60).stop(260, 60); }
+      const b = clamp(1 - (now - (st.beat ?? 0)) / 260); for (const q of st.t) { if (!q.v.c?.scene) continue; q.m?.setPosition?.(q.v.c.x, q.v.c.y + 44); q.m?.setAlpha?.(0.25 + 0.65 * b); q.m?.setScale?.(0.46 + 0.10 * b + 0.06 * u); }
+    },
+    cast(k, T, st) {
+      const h = st.h; k.fx('boom', h.x, h.y, { s: 1.5, depth: k.home ? -7.5 : 1285 }); for (let i = 0; i < 3; i++) k.fx('pulse', h.x, h.y, { s: 1.5 + i * 0.7, delay: i * 80, depth: k.home ? -7.6 : 1284, dir: 1 }); k.shake(420, 0.014); k.sfx('slam');
+      for (const q of st.t ?? []) {
+        const c = q.v.c; if (!c?.scene) { q.m?.destroy?.(); continue; }
+        const x1 = c.x, y1 = c.y + 48, x0 = k.home ? h.x + (x1 - h.x) * 0.12 : h.x, y0 = k.home ? 252 : k.ground, n = 3, a = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, L = Math.hypot(x1 - x0, y1 - y0);
+        for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; k.fx('vein', lerp(x0, x1, u), lerp(y0, y1, u), { s: Math.max(0.24, L / n / 262) * (0.85 + 0.15 * u), angle: a, delay: 40 + i * 55 + q.i * 40, depth: 97.8, dir: 1 }); }
+        const d = 220 + q.i * 70; k.later(d, () => { q.m?.destroy?.(); if (!c.scene) return; k.fx('crystal', c.x, c.y + 56, { s: 0.92, oy: 162 / 180, depth: c.depth + 0.5, dir: q.i % 2 ? 1 : -1 }); k.fx('ring', c.x, c.y + 46, { s: 0.7, oy: 0.685, depth: 98.5 }); k.fx('hit', c.x, c.y - 6, { s: 0.95, delay: 40 }); k.toss(q.v, 8, 76, 0.62); k.shake(200, 0.017); k.sfx('slam'); });
+      }
+      st.shade?.stop(900, 700);
+    },
+    cancel(k, st) { for (const q of st.t ?? []) fade(k, q.m, 260); st.shade?.stop(300); },
+  },
 };

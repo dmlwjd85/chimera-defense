@@ -1,14 +1,15 @@
 // After `vite build`: list every file in dist/ for the service worker to store on install,
 // and stamp the cache name with a content hash so each deploy replaces the old copy.
-import { readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { createHash } from 'node:crypto';
 const dist = new URL('../dist/', import.meta.url).pathname;
-const skip = (p) => p === 'sw.js' || p === 'version.json' || p.startsWith('assets/rig/') || p.startsWith('assets/units/') || p.startsWith('assets/bg/') || p.startsWith('assets/fx/') || p.startsWith('assets/temp/') || p.startsWith('assets/m/') || p.startsWith('assets/bgm/') || p.startsWith('assets/codex/') || p.startsWith('assets/art-pack');
+const skip = (p) => p === 'sw.js' || p === 'version.json' || p.startsWith('assets/rig/') || p.startsWith('assets/units/') || p.startsWith('assets/bg/') || p.startsWith('assets/fx/') || p.startsWith('assets/temp/') || p.startsWith('assets/m/') || p.startsWith('assets/bgm/') || p.startsWith('assets/codex/') || p.startsWith('assets/art-pack') || (p.startsWith('data/alive/') && p !== 'data/alive/index.json');   // 살아 있는 도트(37MB)는 전투에 나온 동물 것만 그때 저장
 const files = [];
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else { const r = relative(dist, p).split('\\').join('/'); if (!skip(r)) files.push(r); } } };
 walk(dist);
 const h = createHash('sha1').update(readFileSync(join(dist,'sw.js'))); for (const f of files.sort()) h.update(f).update(readFileSync(join(dist, f)));
+const live = join(dist, 'data/alive'); if (existsSync(live)) for (const f of readdirSync(live).sort()) h.update(f).update(readFileSync(join(live, f)));   // 동작 자료만 바뀌어도 새 버전으로
 const ver = h.digest('hex').slice(0, 10);
 // Stamp the document the player actually loaded. Cache names can belong to a
 // worker installing in another tab and are unavailable on the first visit.

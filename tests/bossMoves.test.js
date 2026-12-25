@@ -66,7 +66,7 @@ test('보스 이펙트: 기술마다 장면이 있고, 장면이 쓰는 그림�
   for (const [id, b] of BOOKS) {
     if (id === 'boss_boar') continue;
     assert.ok(META[id] && existsSync(new URL(`../public/assets/fx/bossart/${id}.png`, import.meta.url)), id);
-    const used = new Set(), any = { x: 400, y: 300 }, k = { b: { x: 700, y: 300, depth: 400 }, dir: -1, ground: 338, scene: {}, fx: (n) => used.add(n), fly: (n, f, t, ms, o) => { used.add(n); o?.hit?.(); }, ghost: (a, b, c, d, ms, o) => o?.hit?.(), shade: () => ({ stop() {} }), streaks: () => ({ stop() {} }), on: () => k, dust() {}, shake() {}, sfx() {}, toss() {}, tint() {}, later: (ms, fn) => fn() }, T = [{ x: 300, y: 300, d: 400 }, { x: 350, y: 380, d: 480 }], who = { c: any };
+    const used = new Set(), any = { x: 400, y: 300 }, k = { b: { x: 700, y: 300, depth: 400 }, dir: -1, ground: 338, scene: {}, fx: (n) => used.add(n), fly: (n, f, t, ms, o) => { used.add(n); o?.hit?.(); }, ghost: (a, b, c, d, ms, o) => o?.hit?.(), shade: () => ({ stop() {} }), streaks: () => ({ stop() {} }), on: () => k, party: () => [{ c: { x: 400, y: 300, depth: 400, scene: {} } }], dust() {}, shake() {}, sfx() {}, toss() {}, tint() {}, later: (ms, fn) => fn() }, T = [{ x: 300, y: 300, d: 400 }, { x: 350, y: 380, d: 480 }], who = { c: any };
     for (const m of Object.keys(b.moves)) { assert.ok(ACTS[id].hit[m], `${id} ${m} 장면`); ACTS[id].hit[m](k, any, who, [who]); ACTS[id].hit2?.[m]?.(k, any, who); ACTS[id].wind?.[m]?.(k, 1); }
     for (const c of Object.keys(b.casts)) { if (TERRAIN[c]) continue; assert.ok(ACTS[id].cast[c], `${id} ${c} 필살기 장면`); ACTS[id].cast[c](k, T); }
     for (const f of Object.values(ACTS[id].raid ?? {})) f(k, T);

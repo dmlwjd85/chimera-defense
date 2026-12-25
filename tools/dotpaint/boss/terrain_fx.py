@@ -168,6 +168,7 @@ SETS = {
     'thunder': lambda: (dict(tomb=tomb(), bolt=bolt(VT, 96, 260, 6) + bolt(VT, 96, 260, 6, 5)[1:], hit=burst(VT, 120, 6, 14), ring=shock(VT, 200, 92, 0, crack=VT[1])), dict(tomb=70, bolt=46, hit=42, ring=50)),
     'sandstorm': lambda: (dict(twister=twister(), sand=puff(SAND[1:4], ink=SAND[0], rise=46, w=130, h=84)), dict(twister=60, sand=58)),
     'volcano': lambda: (dict(flow=flow(LAVA), fount=fount(LAVA, 150, 170, 12, dens=54), meteor=meteor(LAVA, w=128, h=62, r=18), boom=boom(LAVA, 170, 170, 10, seed=11), ring=shock(LAVA, 250, 112, 0, crack=LAVA[2]), smoke=puff(['#2a2024', '#4a3e3e', '#74645e'], ink='#160f12', rise=50)), dict(flow=110, fount=62, meteor=60, boom=50, ring=52, smoke=62)),
+    'grasp': lambda: (dict(hand=grasp(['#121a12', '#26331e', '#435229', '#6d7c3c', '#a3ad5e']), splash=splash(('#12261a', '#24482a', '#3f7a3a', '#74b04c', '#c4e47a', '#f4fbd6')), hit=burst(['#143418', '#2f8a2a', '#7ee03c', '#d8ff8a', '#fbffe6'], 120, 6, 14)), dict(hand=70, splash=58, hit=42)),
 }
 if __name__ == '__main__':
     for k in sys.argv[1:] or SETS:

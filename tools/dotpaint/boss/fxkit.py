@@ -271,3 +271,72 @@ def fount(R, w=150, h=190, n=12, loop=True, seed=8, rock=('#1a1216', '#5e4c4a'),
             if rk: d = (np.abs(f.x - x) + np.abs(f.y - y)) < s2 * 1.1; f.put(d, rock[0]); f.put(d & (f.x + f.y < x + y - s2 * .2), rock[1])
         f.cut(f.y > by + 5); fr.append(f.ink())
     return fr
+def ball(R, r=20, n=6):
+    """굴러 나는 쇠공·돌공: 빛은 늘 왼쪽 위, 새긴 띠와 점이 돎"""
+    fr = []; w = r * 2 + 8
+    for i in range(n):
+        f = Cv(w, w); X, Y = (f.x - w / 2) / r, (f.y - w / 2) / r; d = np.hypot(X, Y); m = d < 1; z = np.sqrt(np.maximum(0, 1 - d * d)); L = -X * .5 - Y * .62 + z * .6 + .10 * np.sin(X * 23 + 3 * Y) * np.sin(Y * 19)
+        for th_, c in ((-9, R[0]), (-.12, R[1]), (.32, R[2]), (.72, R[3]), (.97, R[4])): f.put(m & (L > th_), c)
+        a = i * np.pi / n; u = X * np.cos(a) + Y * np.sin(a); v = -X * np.sin(a) + Y * np.cos(a); b = m & (np.abs(v - .34 * z) < .055); f.put(b, R[0]); f.put(m & (np.abs(v + .34 * z) < .055), R[0]); f.put(m & (d > .86) & (L < .1), R[1]); fr.append(f.ink())
+    return fr
+def bubbles(R, w=130, h=120, n=12, seed=3, count=17):
+    """부글부글: 웅덩이에서 방울이 부풀어 떠오르다 터짐"""
+    g = np.random.default_rng(seed); cy = h - 14; B = [(g.uniform(-1, 1), g.uniform(0, .55), g.uniform(4, 12), g.uniform(.5, 1.15), g.uniform(-6, 6)) for _ in range(count)]; fr = []
+    for i in range(n):
+        f = Cv(w, h); t = (i + .5) / n; s = min(1, t * 4) * (1 if t < .7 else 1 - (t - .7) / .32); e = ((f.x - w / 2) / (w * .44 * s + .1)) ** 2 + ((f.y - cy) / (9 * s + .1)) ** 2; wob = .10 * np.sin(f.x * .5 + i * 1.7); f.put(e < 1 + wob, R[0]); f.put(e < .74 + wob, R[1]); f.put((np.abs(e - .5 + wob) < .06) & (f.y < cy + 3), R[2])
+        for bx, t0, r, sp, dr in sorted(B, key=lambda b: b[2]):
+            q = (t - t0) / .45
+            if q <= 0 or q >= 1.18: continue
+            x = w / 2 + bx * w * .38 + dr * q; y = cy - 2 - (q ** 1.35) * h * .62 * sp; k = r * min(1, .35 + q * 1.3)
+            if q < .9:
+                d = np.hypot(f.x - x, f.y - y); f.put(d < k, R[1]); f.put(d < k - 1.6, R[2]); f.put((d < k - 1.6) & (np.hypot(f.x - x - k * .2, f.y - y - k * .25) < k * .72), R[1] if k > 6 else R[2]); f.put(np.hypot(f.x - x + k * .36, f.y - y + k * .4) < k * .27, R[4]); f.put((d < k - 1.8) & (d > k - 3.2) & (f.x > x) & (f.y > y), R[3])
+            else:
+                for j in range(7): a = j * 2 * np.pi / 7 + bx; z = k * (.8 + (q - .9) * 4); f.put((np.abs(f.x - x - np.cos(a) * z) + np.abs(f.y - y - np.sin(a) * z)) < 2.2 * (1.2 - q) * 4, R[3])
+        fr.append(f.ink(R[0]))
+    return fr
+def shroom(cap, stem, spore, w=140, h=140, n=13, seed=5):
+    """독버섯: 쑥 자라 갓이 부풀었다가 펑 터지며 홀씨를 뿌림. cap 갓 색(어두움→밝음 4), stem 대 색 3, spore 홀씨 색 4"""
+    g = np.random.default_rng(seed); up = [.18, .6, 1.12, .96, 1, 1.0, 1.06, .98, 1.16]; gy = h - 12; M = [(0, 1), (-30, .6), (31, .7)]; SP = [(g.uniform(.1, np.pi - .1), g.uniform(.5, 1.2), g.uniform(1.2, 3)) for _ in range(46)]; N = noise(h, w, 6); fr = []
+    for i in range(n):
+        f = Cv(w, h); f.put(dsc_(f, w / 2, gy, w * .34, 7), '#1b2a1a')
+        if i < 9:
+            for dx, k in sorted(M, key=lambda q: q[1]):
+                s = up[max(0, i - (dx != 0))] * k; x, H_ = w / 2 + dx, 62 * s; lean = dx * .12 * s; cy = gy - H_; u = cl((gy - f.y) / (H_ + .1)); X = f.x - x - lean * u; wd = (7.5 - 2.4 * u + 2.5 * (u < .12)) * k * min(1.1, s / k + .1); m = (f.y > cy) & (f.y < gy + 2) & (np.abs(X) < wd); f.put(m, stem[1]); f.put(m & (X > wd * .25), stem[0]); f.put(m & (X < -wd * .4), stem[2]); f.put(m & (np.abs(u - .55) < .045), stem[0])
+                r = 27 * k * s / k ** .0 * (1.08 if i in (6, 8) else 1) * (1 if s < 1.1 else 1.08); X = (f.x - x - lean) / (r + .01); Y = (f.y - cy) / (r * .86 + .01); m = (X * X + Y * Y < 1) & (Y < .12 + .16 * (1 - X * X)); und = m & (Y > -.02 - .10 * (1 - X * X)) & (np.abs(X) < .93); L = -X * .45 - Y * .8
+                for th_, c in ((-9, cap[0]), (.05, cap[1]), (.42, cap[2]), (.78, cap[3])): f.put(m & (L > th_), c)
+                f.put(und, stem[1]); f.put(und & (np.sin(X * 26) > .1), stem[0])
+                for a, b, q in ((-.42, -.5, .15), (.1, -.74, .13), (.46, -.42, .17), (-.1, -.3, .12), (-.74, -.2, .1), (.75, -.14, .09)): z = ((X - a) / q) ** 2 + ((Y - b) / (q * .85)) ** 2 < 1; f.put(z & m & ~und, spore[3]); f.put(z & m & ~und & (X > a + q * .2), spore[2])
+        else:
+            t = (i - 8) / (n - 8.0)
+            for a, L_, s in SP: q = 74 * L_ * (1 - (1 - t) ** 2.2); x, y = w / 2 + np.cos(a) * q * 1.0, gy - 42 - np.sin(a) * q * .8 + 30 * t * t; f.put(np.hypot(f.x - x, f.y - y) < s * (1.25 - t), spore[2] if s > 2 else spore[3])
+            d = np.hypot((f.x - w / 2) / 1.2, f.y - gy + 40 + 8 * t); r = 20 + 34 * t; m = (d < r + 9 * (N - .5) * 2) & (N > t * 1.05 - .12); f.put(m, spore[0]); f.put(m & (d < r * .8) & (N > .34 + t * .5), spore[1]); f.put(m & (d < r * .55) & (N > .5 + t * .4), spore[2])
+        fr.append(f.ink('#101a12'))
+    return fr
+dsc_ = lambda f, x, y, r, ry=None: ((f.x - x) / (r + .01)) ** 2 + ((f.y - y) / ((ry or r) + .01)) ** 2 < 1
+def grasp(R, w=170, h=210, n=14, style='mud', pool=('#16261c', '#2c4a30', '#5c8a48'), seed=6):
+    """땅·늪에서 솟는 커다란 손: 앞 4장 = 손끝만 꿈틀(예고), 다음 = 쑥 솟아 움켜쥠, 끝 = 끌고 내려감. R = 어두움 → 밝음 5. style mud(진흙·이끼) · bone(뼈)"""
+    g = np.random.default_rng(seed); N = noise(h, w, 5); N2 = noise(h, w, 11); fr = []; cx, gy = w / 2, h - 18; rise = [.20, .26, .22, .28, .62, 1.0, 1.04, 1, 1, .98, .84, .6, .34, .12]; grip = [.1, .3, .15, .35, 0, -.12, .35, 1, 1.06, 1, 1, 1, 1, 1]; bone = style == 'bone'
+    for i in range(n):
+        f = Cv(w, h); H_ = rise[i] * (h - 78); G = grip[i]; sw = 4 * np.sin(i * 1.4); dep = np.full(f.x.shape, -1.); col = np.zeros(f.x.shape, int)
+        def seg(p, q, w0, w1, z=0., knob=0):
+            d = np.subtract(q, p); L = np.hypot(*d) + 1e-6; m, u = f.line(p, q, w0, w1); s = ((f.x - p[0]) * -d[1] + (f.y - p[1]) * d[0]) / L; wd = (w0 + (w1 - w0) * u) / 2
+            if knob: m |= (np.hypot(f.x - p[0], f.y - p[1]) < w0 * knob / 2) | (np.hypot(f.x - q[0], f.y - q[1]) < w1 * knob / 2)
+            nx, ny = -d[1] / L, d[0] / L; lt = (s / (wd + .01)) * (nx * -.6 + ny * -.7) + (.18 if bone else 0); lt = lt + (N - .5) * (.35 if bone else .5) + (N2 - .5) * (.2 if bone else .35); c = np.digitize(lt, [-.62, -.18, .30, .72]) if not bone else np.digitize(lt, [-.55, -.1, .25, .62]); e = m & ~f.line(p, q, max(.5, w0 - 3), max(.5, w1 - 3))[0]; c = np.where(e & (lt < -.1), 0, c); k = m & (dep <= z); dep[k] = z; col[k] = c[k] + 1
+        base = (cx + sw * .3, gy + 12); wr = (cx + sw + 6, gy - H_ * .55); pm = (cx + sw + 2, gy - H_ * .80)
+        if bone: seg(base, (wr[0] - 5, wr[1]), 13, 10, 0, 1.25); seg((base[0] + 12, base[1]), (wr[0] + 7, wr[1]), 11, 8, .1, 1.25); [seg((wr[0] + dx * .6, wr[1] - 2), (pm[0] + dx, pm[1] - 3), 8.5, 7.5, .2 + abs(dx) * .001, 1.2) for dx in (-16, -6, 5, 15)]
+        else: seg(base, wr, 50, 34, 0); seg(wr, pm, 34, 46, .1); seg((pm[0] - 12, pm[1]), (pm[0] + 13, pm[1] + 2), 34, 32, .15)
+        for k, (dx, a0, L) in enumerate(((-25, -58, .78), (-15, -20, 1.0), (-2, -3, 1.08), (11, 14, 1.0), (22, 34, .82))):
+            thumb = k == 0; p = (pm[0] + dx, pm[1] + (10 if thumb else -12)); a = np.radians(a0 * (1 - .35 * max(0, G)) + sw); wd = (7.6 if bone else 14) * (1.05 if thumb else 1); z = .3 + .05 * k
+            for j, ln in enumerate((27, 21, 17)):
+                a2 = a + (1 if thumb else -1 if dx < 0 else 1) * 0 + np.radians(G * (46 + 26 * j)) * (1 if dx < 3 or thumb else -1) * (1.0 if not thumb else 1.1); l = ln * L * min(1, .5 + rise[i] * .6) * (1 - .30 * max(0, G) * (j < 1)); q = (p[0] + np.sin(a2) * l, p[1] - np.cos(a2) * l); w1 = wd * (.82 if j < 2 else (.45 if bone else .30)); seg(p, q, wd, w1, z + .01 * j, 1.28 if bone else 0); p, wd, a = q, w1, a2 if j else a
+        on = (dep >= 0) & (f.y < gy + 3 * np.sqrt(np.maximum(0, 1 - ((f.x - cx) / 46) ** 2)))
+        for c in range(5): f.put(on & (col == c + 1), R[c])
+        if not bone:
+            moss = on & (N2 > .68) & (col > 1); f.put(moss, '#3f6a2c'); f.put(moss & (N > .55), '#6e9a3a')
+            for k in range(7): x = cx + (k - 3) * 11 + sw; y0 = gy - H_ * (.5 + .06 * ((k * 5) % 7)); L = 12 + 9 * ((k * 3) % 4) / 3 + 5 * np.sin(i * 1.1 + k); z = f.line((x, y0), (x + 1.5 * np.sin(i + k), min(gy, y0 + L * min(1, rise[i]))), 3, 1.2)[0]; f.put(z & (f.y < gy) & on, R[1])
+        s = min(1, .55 + .5 * rise[i]); rm = ((f.x - cx) / (62 * s)) ** 2 + ((f.y - gy - 3) / (12 * s)) ** 2 + .12 * np.sin(np.arctan2(f.y - gy, f.x - cx) * 7 + i * 1.3); front = f.y > gy + 1 - 0 * f.x
+        back = Cv(w, h); f.put((rm < 1) & ~on, pool[0]); f.put((rm < 1) & front, pool[0]); f.put((rm < .8) & ((np.abs(np.sin(rm * 11 - i * .9)) > .86)) & (front | ~on), pool[2]); f.put((rm < .92) & (rm > .74) & (front | ~on), pool[1])
+        if 4 <= i <= 6 or i >= 10:
+            for k in range(11): a = np.pi * (k + .5) / 11; t = [.3, .65, 1][i - 4] if i <= 6 else (i - 9) / 5; x = cx + np.cos(a) * (40 + 30 * t); y = gy - np.sin(a * 2.3 + 1) ** 2 * 44 * t * (1.3 - t) - 4; f.put((np.abs(f.x - x) + np.abs(f.y - y)) < 3.6 * (1.15 - t * .7), pool[2] if k % 2 else pool[1])
+        f.cut(f.y > gy + 15); fr.append(f.ink('#0c1410'))
+    return fr

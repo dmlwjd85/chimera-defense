@@ -177,5 +177,34 @@ export const ACTS = {
       raidPhase: (k) => { k.tint(0x7a1c08, 0.42, 900); k.fx('quake', k.b.x, k.ground + 6, { s: 1.5, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('geyser', k.b.x + s * 74, k.ground + 12, { s: 0.6 + Math.abs(s) * 0.16, oy: 0.9, delay: Math.abs(s) * 90, depth: 99 }); k.shake(620, 0.014); },
     },
   },
+
+  // ---------- 8스테이지 안개 늪의 마녀: 지팡이 후려치기·손톱·황금 공(단일), 안개 부채·독거품(범위), 독버섯과 늪의 숨결
+  boss_witch: {
+    wind: {
+      thwack: (k, r) => k.dust(k.b.x - k.dir * 20, k.ground, 0.6, 330 / r, -1),
+      fog: (k, r) => { for (let i = 0; i < 3; i++) k.fx('mist', k.b.x + k.dir * (120 - i * 20), k.b.y - 10 - i * 24, { s: 0.36, delay: (110 + i * 80) / r }); },
+      boil: (k, r) => k.fx('bubble', k.b.x + k.dir * 30, k.ground + 12, { s: 0.6, oy: 0.88, delay: 120 / r, depth: 99 }),
+      cackle: (k, r) => { for (const d of [-70, 0, 70]) k.fx('mist', k.b.x + d, k.ground + 12, { s: 0.6, oy: 1, delay: (200 + Math.abs(d)) / r, depth: 99 }); },
+    },
+    hit: {
+      thwack: (k, q, t) => { k.fx('thwack', k.b.x + k.dir * 116, k.b.y - 10, { s: 1.12 }); k.fx('blast', q.x, q.y + 2, { s: 0.9, delay: 40 }); k.toss(t, 40, 26, 0.42); k.shake(220, 0.012); k.sfx('slam'); },
+      scratch: (k, q, t) => { k.fx('claw', q.x - k.dir * 8, q.y - 16, { s: 1.1 }); k.fx('hit', q.x, q.y - 8, { s: 0.75, delay: 50 }); k.toss(t, 40, 20, 0.38); k.shake(160, 0.009); },
+      lob: (k, q, t) => { k.fly('orb', { x: k.b.x + k.dir * 74, y: k.b.y - 84 }, { x: q.x, y: q.y - 10 }, 190, { s: 1.0, arc: 26, hit: () => { k.fx('spark', q.x, q.y - 12, { s: 1.15 }); k.toss(t, 52, 34, 0.46); k.shake(200, 0.012); k.sfx('slam'); k.fly('orb', { x: q.x, y: q.y - 14 }, { x: k.b.x - k.dir * 40, y: k.b.y - 60 }, 520, { s: 1.0, arc: 150 }); } }); },
+      fog: (k, q, t, ex) => { const x = k.b.x + k.dir * 96, y = k.b.y - 30; k.fx('jet', x, y, { s: 1.45, ox: 0.02 }); k.fx('jet', x + k.dir * 14, y + 26, { s: 1.25, ox: 0.02, delay: 130, up: -1, depth: 1299 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('mist', p.c.x, p.c.y + 48, { s: 0.7, oy: 1, delay: 180 + i * 70 }); k.later(140 + i * 60, () => k.toss(p, 34, 10, 0.5)); }); k.shake(420, 0.006); },
+      boil: (k, q, t, ex) => { k.fx('ring', k.b.x + k.dir * 40, k.ground + 6, { s: 1.25, oy: 0.685, depth: 98.5 }); for (const d of [-86, 20, 126]) k.fx('bubble', k.b.x + k.dir * d, k.ground + 16, { s: 0.7, oy: 0.88, delay: Math.abs(d), depth: d > 0 ? 1290 : 99 }); [t, ...ex].filter(Boolean).forEach((p, i) => { k.fx('bubble', p.c.x, p.c.y + 52, { s: 0.8, oy: 0.88, delay: 40 + i * 60, depth: p.c.depth + 0.5 }); k.toss(p, 14, 62, 0.54); }); k.shake(300, 0.014); k.sfx('slam'); },
+    },
+    cast: {
+      lane: (k, T) => { for (let i = 0; i < 5; i++) k.fx('bubble', k.b.x + k.dir * (90 + i * 84), k.ground + 14 + (i % 2) * 10, { s: 0.62 + (i % 2) * 0.12, oy: 0.88, delay: i * 70, depth: 99 + k.b.y }); T.forEach((t, i) => { k.fx('bubble', t.x, t.y + 52, { s: 1.0, oy: 0.88, delay: 130 + i * 80, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 4, { s: 0.9, delay: 200 + i * 80 }); }); k.shake(520, 0.011); },
+      mushroom: (k, T) => { T.forEach((t, i) => { for (const [dx, dy, s] of [[-46, 6, 0.55], [48, 2, 0.6], [0, 22, 0.8]]) k.fx('shroom', t.x + dx, t.y + 50 + dy, { s, oy: 0.915, delay: i * 90 + Math.abs(dx), depth: dy > 10 ? t.d + 0.5 : t.d - 0.5 }); }); k.later(470, () => k.shake(380, 0.013)); },
+      mist: (k, T) => { k.tint(0x0c2a14, 0.45, 1100); const m = mid(T), x = k.b.x + k.dir * 96; k.fx('jet', x, k.b.y - 24, { s: 1.6, ox: 0.02 }); for (let i = 0; i < 4; i++) k.fx('mist', m.x + (i - 1.5) * 74, m.y + 54, { s: 0.95 + (i % 2) * 0.2, oy: 1, delay: 140 + i * 80, depth: 1290 }); T.forEach((t, i) => { k.fx('bubble', t.x, t.y + 52, { s: 0.85, oy: 0.88, delay: 200 + i * 90, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 8, { s: 1.0, delay: 260 + i * 90 }); }); k.shake(560, 0.009); },
+    },
+    raid: {
+      raidPoison: (k) => { k.party().forEach((v, i) => k.fx('mist', v.c.x, v.c.y + 48, { s: 0.6, oy: 1, delay: i * 60 })); },
+      raidSummon: (k) => { for (const s of [-1, 1]) k.fx('bubble', k.b.x + s * 96, k.ground + 12, { s: 0.8, oy: 0.88, depth: 99 }); },
+      raidMark: (k, T) => T.forEach((t) => k.fx('bubble', t.x, t.y + 52, { s: 0.6, oy: 0.88, depth: t.d - 0.5 })),
+      raidMarkHit: (k, T) => T.forEach((t) => { k.fx('claw', t.x, t.y - 14, { s: 0.9, dir: -k.dir }); k.fx('mist', t.x, t.y + 48, { s: 0.7, oy: 1 }); }),
+      raidPhase: (k) => { k.tint(0x16401c, 0.42, 900); k.fx('ring', k.b.x, k.ground + 6, { s: 1.4, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('bubble', k.b.x + s * 76, k.ground + 14, { s: 0.55 + Math.abs(s) * 0.14, oy: 0.88, delay: Math.abs(s) * 90, depth: 99 }); k.shake(560, 0.011); },
+    },
+  },
 };
 export { mid };

@@ -97,4 +97,16 @@ export const TERRAIN = {
     },
     cancel(k, st) { fade(k, st.o, 300); fade(k, st.r, 600); st.shade?.stop(300); st.ash?.stop(300); },
   },
+  // 8 안개 늪: 발밑 늪에서 이끼 낀 손들이 꿈틀거리다 불쑥 솟아 움켜쥐고 끌어내림
+  grasp: {
+    home: 'stage-8',
+    warn(k, st) { st.t = k.party().map((v, i) => { const o = k.sprite('hand', v.c.x, v.c.y + 50, { oy: 192 / 210, s: 0.62, depth: v.c.depth - 0.5, dir: i % 2 ? 1 : -1, alpha: 0 }); if (o) k.scene.tweens.add({ targets: o, alpha: 1, duration: 260 }); return { o, v, i }; }); st.shade = k.shade(0x0c2616, 0.5, 900); },
+    step(k, st, left, now) { for (const q of st.t) { q.o?.show(Math.floor(now / 150 + q.i) % 4); if (q.v.c?.scene) q.o?.setPosition?.(q.v.c.x, q.v.c.y + 50); } },
+    cast(k, T, st) {
+      for (const q of st.t ?? []) { let i = 4; const d = q.i * 60; k.later(d + 1, () => { if (!q.o?.scene) return; const c = q.v.c, live = !!c?.scene, dp = live ? c.depth + 0.5 : 1200; q.o.setDepth(dp); const ev = k.scene.time.addEvent({ delay: 72, loop: true, callback: () => { if (!q.o?.scene || i > 13) { ev.remove(); q.o?.destroy?.(); } else q.o.show(i++); } }); if (live) k.fx('splash', c.x, c.y + 56, { s: 0.75, oy: 0.9, depth: dp + 0.1 }); }); }
+      T.forEach((t, i) => { k.later(120 + i * 60, () => k.toss(t.v, 0, 62, 0.62)); k.fx('hit', t.x, t.y - 10, { s: 0.85, delay: 330 + i * 60 }); });
+      k.later(300, () => { k.shake(480, 0.017); k.sfx('slam'); }); st.shade?.stop(900, 300);
+    },
+    cancel(k, st) { for (const q of st.t ?? []) fade(k, q.o, 260, 0, { y: '+=30' }); st.shade?.stop(300); },
+  },
 };

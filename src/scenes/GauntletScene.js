@@ -28,7 +28,7 @@ import { TeamPlay } from './TeamPlay.js';
 import { needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { draftCards, deckBook, forgeBook, draftRole } from './DeckPreview.js';
 import { arrivalStage, campaign, featured, relicLink, teamLinks, bossPlan } from '../logic/deckChoices.js';
-import { drivePlan, drivePose, recoil, footwork, pursuit, followDash, dashBounce, arrivalMs, walkTo } from './frontline.js';
+import { drivePlan, drivePose, recoil, footwork, pursuit, chaseFlank, followDash, dashBounce, arrivalMs, walkTo } from './frontline.js';
 import { pickGait, gaitPlan, advanceGait, noteTravel, lockClip, clearGait, plantTick, reducedMotion, bodyPxOf } from '../logic/gait.js';
 import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
@@ -2672,16 +2672,35 @@ export default class GauntletScene extends Phaser.Scene {
           else if (!presented) this.say(v.c.x, v.c.y - 150, `⚡ ${ev.name ?? '필살기'}`, 0xffb84d, { size: 20, force: true });
           if(ev.echo)onSlimeEcho(this,ev.echo);
           const chase=ev.join?.some(j=>j.kind==='chase');
-          this.time.delayedCall(chase?360:135,()=>this.clar?.release(ev.seq));
+          const impact=()=>this.clar?.release(ev.seq);
+          if(!chase)this.time.delayedCall(135,impact);
           v.lunge = { t: 0, dur: 0.32, reach: 34 }; this.slow = Math.max(this.slow ?? 0, 0.35);
-          this.floatAt(v.c.x + 30, v.c.y - 120, ev.finish ? '날려 버려!' : '으랏차!', '#ffb84d', 26);
-          if (e) { e.kick = { t: 0, dur: 0.3, px: 36 }; this.fx.ring(e.c.x, e.c.y + 10, 0xff7a2e, 1.8, 420); this.fx.burst?.('star', e.c.x, e.c.y - 40, 10, 0xffb84d); if (ev.eff === 'strong' || ev.eff === 'weak') this.effWord(e.c.x, e.c.y - 150, ev.eff, ev.hit); }
+          if(!chase&&!this.teamPlay.care)this.floatAt(v.c.x+30,v.c.y-120,ev.finish?'날려 버려!':'으랏차!','#ffb84d',26);
+          if (e) { e.kick = { t: 0, dur: 0.3, px: 36 }; this.fx.ring(e.c.x, e.c.y + 10, 0xff7a2e, 1.8, 420); this.fx.burst?.('star', e.c.x, e.c.y - 40, 10, 0xffb84d); if (!chase && (ev.eff === 'strong' || ev.eff === 'weak')) this.effWord(e.c.x, e.c.y - 150, ev.eff, ev.hit); }
           for (const id of ev.extra ?? []) { const x = this.eViews.get(id); if (x) { this.fx.ring(x.c.x, x.c.y + 10, 0xffb84d, 1.3, 360); x.kick = { t: 0, dur: 0.3, px: 24 }; } }
           // 합동기: 같은 줄 2열 추격 · 3열 합창
           (ev.join ?? []).forEach((j, i) => this.time.delayedCall(260 + i * 180, () => {
-            const m = this.uViews.get(j.uid); if (!m) return;
-            if (j.kind === 'chase') { m.dash = dashPlan((e?.c.x ?? m.c.x + 120) - 70 - (m.bx ?? m.c.x), (e?.c.y ?? m.c.y) - (m.by ?? m.c.y), { speed: 600 }); this.floatAt(m.c.x, m.c.y - 120, '합동 추격!', '#ffe066', 19); }
-            else { if(j.heal>0)this.teamPlay.deliver(m,v,()=>this.healFx(v,j.heal)); this.floatAt(m.c.x, m.c.y - 120, '🎵 합창!', '#9cff6b', 19); this.fx.ring(m.c.x, m.c.y + 20, 0x9cff6b, 1.2, 360); this.fx.ring(v.c.x, v.c.y + 20, 0x9cff6b, 1, 320); }
+            const m = this.uViews.get(j.uid);
+            if (j.kind === 'chase') {
+              if(!m?.c.scene||!e?.c.scene||m.dive||dashBusy(m.dash)){impact();return;}
+              const y=e.by??e.c.y, flank=chaseFlank(y,LANE_B,this.teamPlay.care?.route?.dy);
+              const gap=62+this.bulk(ev.eid), dir=toward(m.c.x,e.c.x);
+              const dx=(e.bx??e.c.x)-dir*gap-(m.bx??m.c.x), dy=y+flank-(m.by??m.c.y);
+              const dash=pursuit(dashPlan(dx,dy,{bow:flank*.32}),e,m,false,1,gap);
+              dash.flank=flank;
+              m.dash=dash;
+              this.time.delayedCall(arrivalMs(dash),()=>{
+                impact();
+                if(m.c.scene&&m.dash===dash&&e.c.scene){
+                  this.playAny(m,['attack2','attack']);
+                  this.slashFx(e.c.x-dir*22,e.c.y+flank*.35,flank>0?0:2);
+                }
+              });
+            } else if(m?.c.scene&&v.c.scene){
+              if(j.heal>0)this.teamPlay.deliver(m,v,()=>this.healFx(v,j.heal));
+              this.fx.ring(m.c.x,m.c.y+20,0x9cff6b,1.2,360);
+              this.fx.ring(v.c.x,v.c.y+20,0x9cff6b,1,320);
+            }
           }));
           if (ev.broke && e) { this.time.delayedCall(200, () => { this.fx.sfxWord?.(e.c.x, e.c.y - 170, '보스 필살기 끊음!', '#ff8a5a', 26); this.cameras.main.flash(120, 255, 180, 120); }); }
           this.cameras.main.shake(200, 0.007); sfx('hold'); vibe([20, 40, 30]);

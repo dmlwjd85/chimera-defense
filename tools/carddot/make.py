@@ -54,9 +54,11 @@ def make(sp, mouth='closed', eyes=True):
     for e in EYES.get(k, []) if eyes else []: dot.eye(o, pal, *e, C)
     return dot.paint(o, pal)
 CW, CH = 128, 104            # 키메라
-CPOP, CTOL, CEDGE, CFLIP = {}, {}, {}, ()
+CPOP, CTOL, CEDGE = {}, {}, {}
+CFLIP = ('auto_ant_frog', 'auto_ant_grasshopper', 'auto_bear_grasshopper', 'auto_bighorn_frog', 'auto_crow_frog', 'auto_dog_grasshopper', 'auto_eagle_grasshopper', 'auto_grasshopper_monkey', 'auto_frog_tiger')      # 카드에서 왼쪽을 보는 키메라(아군은 오른쪽을 봄)
+CTHIN = lambda c: 'ant_' in c.replace('auto_', '') or 'grasshopper' in c      # 더듬이·곤충 다리
 def chimera(cid, key='green'):
-    a, al = dot.cut(os.path.join(ROOT, 'art-src', 'card_art', 'chimera', cid + '.webp'), key, flip=cid in CFLIP, tol=CTOL.get(cid, 12)); h, w = al.shape; n = CH if w * CH / h <= CW else round(CW * h / w); a = dot.pop(a, al, CPOP.get(cid, .4)); pal = dot.palette(a, al, must=(C['Y'],)); o = dot.dots(a, al, pal, n, keep=0, edge=CEDGE.get(cid, 0))
+    a, al = dot.cut(os.path.join(ROOT, 'art-src', 'card_art', 'chimera', cid + '.webp'), key, flip=cid in CFLIP, thin=CTHIN(cid), tol=CTOL.get(cid, 12)); h, w = al.shape; n = CH if w * CH / h <= CW else round(CW * h / w); a = dot.pop(a, al, CPOP.get(cid, .4)); pal = dot.palette(a, al, must=(C['Y'],)); o = dot.dots(a, al, pal, n, keep=0, thin=CTHIN(cid), edge=CEDGE.get(cid, 0))
     for e in EYES.get(cid, []): dot.eye(o, pal, *e, C)
     return dot.paint(o, pal)
 if __name__ == '__main__' and sys.argv[1] == 'chimera':

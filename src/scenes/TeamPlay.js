@@ -1,3 +1,4 @@
+import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
 
@@ -81,9 +82,10 @@ export class TeamPlay {
       case 'medicCall': {
         const medic=u(ev.medic);
         if(!medic||!a)break;
-        this.care={medic,tank:a,dealer:u(ev.dealer),at:this.now,until:this.now+1.57};
+        const route=careRoute(medic,a,true,sc.uViews.values());
+        this.care={medic,tank:a,dealer:u(ev.dealer),route,at:this.now,until:this.now+1.57};
         this.speak(a,'치료 부탁해!',blue);
-        this.speak(medic,medic.role==='support'?'내가 고쳐 줄게!':'지금 갈게!',green,.38,.66);
+        this.speak(medic,route?'지금 갈게!':'치유를 보낼게!',green,.38,.66);
         this.speak(u(ev.dealer),'내가 맡을게!',gold,.84,.6);
         this.mark(medic,a,green,1.59);
         break;
@@ -93,7 +95,7 @@ export class TeamPlay {
         this.speak(a,'응급처치!',green,0,.5);
         this.speak(tank,'고마워!',blue,.48,.54);
         if(a)sc.aidCast(a,green);
-        if(tank&&ev.amt>0)sc.healFx(tank,ev.amt);
+        if(tank&&ev.amt>0)this.deliver(a,tank,()=>sc.healFx(tank,ev.amt));
         break;
       }
       case 'aid':
@@ -104,13 +106,27 @@ export class TeamPlay {
         break;
     }
   }
+  // A patient may move or the medic may be interrupted on the way.
+  // Resolve the visual once, at contact or by sending a homing orb.
+  deliver(medic,tank,land){
+    if(!alive(tank))return;
+    if(!alive(medic))return land();
+    if(!besidePatient(medic,tank))return this.sc.aidLink(medic,tank,green,land,true);
+    const a=medic.c,b=tank.c;
+    const pulse=this.sc.add.graphics().setDepth(1598).setPosition((a.x+b.x)/2,(a.y+b.y)/2-34);
+    pulse.fillStyle(0x125341,1).fillRect(-7,-19,14,38).fillRect(-19,-7,38,14);
+    pulse.fillStyle(0xcaffde,1).fillRect(-4,-16,8,32).fillRect(-16,-4,32,8);
+    this.sc.tweens.add({targets:pulse,y:'-=29',alpha:0,duration:520,onComplete:()=>pulse.destroy()});
+    this.sc.fx.ring(b.x,b.y+24,green,1.25,340);
+    land();
+  }
   visitAlly(medic,tank,land){
-    if(medic?.role==='support')return false;      // 서포터는 맨 뒤에서 보냄(2026-12-25)
     if(!alive(medic)||!alive(tank)||medic===tank||this.care||this.visit||this.rescue?.victim===medic)return false;
-    const gap=Math.hypot(tank.c.x-medic.c.x,tank.c.y-medic.c.y);
-    const at=this.now-.27,travel=bound(gap/700,.23,.72);
-    this.visit={medic,tank,at,land,arrival:this.now+travel,until:this.now+travel+.25};
-    this.mark(medic,tank,green,travel+.25);
+    if(this.sc.state.clashes?.some(c=>c.uid===medic.uid))return false;
+    const route=careRoute(medic,tank,false,this.sc.uViews.values());
+    if(!route)return false;
+    this.visit={medic,tank,route,at:this.now,land,until:this.now+.92};
+    this.mark(medic,tank,green,.92);
     return true;
   }
   music(v,allies){
@@ -140,12 +156,12 @@ export class TeamPlay {
       x+=dir*(12+Math.sin(k)*16);
       y+=lane*.23;
     }else if(role==='support'){
-      x+=dir*(-26+Math.sin(k)*22);
+      x+=dir*(4+Math.sin(k)*12);
       y+=Math.sin(k*.72)*14;
     }else{
       // Flank the current target. Ranged units keep more room to shoot.
-      const advance=role==='skirm'?18:-15;
-      x+=dir*(advance+Math.sin(k)*36);
+      const advance=role==='skirm'?16:4;
+      x+=dir*(advance+Math.sin(k)*18);
       y+=lane*.31+Math.sin(k*.75)*14;
     }
     if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
@@ -172,12 +188,15 @@ export class TeamPlay {
         else y+=bound(r.victim.c.y-y,-19,19);
       }
     }
-    if(this.care && v===this.care.dealer && !locked && !v.dash){
-      y+=y<415?-48:48;
-      x-=25;
+    if(this.care?.route && v===this.care.dealer && !locked && !v.dash){
+      y-=this.care.route.dy*.8;
+      x+=12;
     }
-    if(h&&v===h.medic&&v.role!=='support'&&t>h.at+.27&&t<h.until&&alive(h.tank)){
-      x=h.tank.c.x-83;y=h.tank.c.y+8;v.teamFace=1;v.teamRun=true;
+    if(h?.route&&v===h.medic&&!locked&&t>h.at+.08&&t<h.until&&alive(h.tank)&&
+        !h.tank.dive&&!h.tank.dash&&this.rescue?.victim!==v){
+      x=(h.tank.bx??h.tank.c.x)+h.route.dx;
+      y=(h.tank.by??h.tank.c.y)+h.route.dy;
+      v.teamFace=h.tank.c.x>=v.c.x?1:-1;v.teamRun=true;
     }
     if(this.song?.v===v&&t<this.song.until&&!v.rig?.inst?.set?.cheer){
       const a=(t-this.song.at)*Math.PI*5;
@@ -206,9 +225,10 @@ export class TeamPlay {
     }
     const visit=this.visit;
     if(visit){
-      if(t>=visit.arrival&&visit.land){
-        if(alive(visit.tank))visit.land();
+      if(visit.land && (t>=visit.at+.67 || (t>=visit.at+.18 && besidePatient(visit.medic,visit.tank)))){
+        this.deliver(visit.medic,visit.tank,visit.land);
         visit.land=null;
+        visit.until=t+.26;
       }
       if(t>=visit.until)this.visit=null;
     }
@@ -242,12 +262,20 @@ export class TeamPlay {
       c.label.destroy();return false;
     });
 
+    for(const l of this.sc.mid?.live??[]){
+      if(l.kind!=='ultResult')continue;
+      const {x,y,x0,x1,y0,y1}=l.rect;
+      occupied.push({x,y,w:x1-x0,h:(y1-y0)/2,plate:true});
+    }
     for(const c of this.calls){
       if(t<c.start)continue;
       const v=c.v,w=c.label.width+26,x=bound(v.c.x,w/2+12,1268-w/2);
       let y=Math.max(137,v.c.y-86*v.c.scaleY-52);
-      for(const r of occupied)if(Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<48)y=r.y-49;
+      for(const r of occupied)if(!r.plate && Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<48)y=r.y-49;
       y=Math.max(92,y);
+      for(const r of occupied)if(r.plate && Math.abs(x-r.x)<(w+r.w)/2 && Math.abs(y-r.y)<57){
+        y=r.y+54<v.c.y-57?r.y+54:r.y-57;
+      }
       occupied.push({x,y,w,h:23});
       ink.fillStyle(0x0a1428,.97).fillRoundedRect(x-w/2-3,y-23,w+6,46,13);
       ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,v.c.x,y+30);

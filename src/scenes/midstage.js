@@ -49,7 +49,11 @@ export class MidStage {
   place(w, h, want, make, life, kind = null) {
     // 정비 화면에선 오른쪽 판(x 660~)이 덮으므로 왼쪽 절반 안에(2026-12-05 "다음 교전: 보스" 띠가 판 뒤로 잘림)
     const rg = this.sc.state?.phase === 'regroup';
-    const at = this.blocked() ? null : midPlace({ rows: this.rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
+    // Reserve the lower sky for the impact. Retire its cast title so the
+    // result can land on the same frame, clear of tips and boss warnings.
+    const result = kind==='ultResult';
+    const rows = result ? [205,143] : this.rows;
+    const at = !result && this.blocked() ? null : midPlace({ rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
     if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);
     const until = this.sc.time.now + life;
@@ -79,9 +83,9 @@ export class MidStage {
 
   /** 필살기 이름 띠: [얼굴] ✨ 기술 이름! / 누구의 필살기. 쓴 동물 쪽에서
    *  fx = { c: [밝은, 주, 짙은, 아주 짙은], o: 외곽선, myth, slant, stripes, slide } 이면 컷인처럼(비스듬한 판 + 속성 색 줄무늬 + 옆에서 미끄러져 들어옴) */
-  ult(who, skill, x, color = PAL.gold, speciesId = null, stage = 'adult', fx = null) {
+  ult(who, skill, x, color = PAL.gold, speciesId = null, stage = 'adult', fx = null, seq = null) {
     const sc = this.sc;
-    if (fx?.c) return this.ultCut(who, skill, x, speciesId, stage, fx);
+    if (fx?.c) return this.ultCut(who, skill, x, speciesId, stage, fx, seq);
     const title = this.T('mid.ult.title', { skill }), sub = this.T('mid.ult.who', { name: who });
     const probe = sc.add.text(0, 0, title, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold' });
     const tw = Math.ceil(probe.width); probe.destroy();
@@ -103,11 +107,11 @@ export class MidStage {
         }
       }
       return out;
-    }, 1700);
+    }, 1700, 'ultTitle'+seq);
   }
 
   /** 컷인 띠(스킬 이펙트, 2026-11-27): 평행사변형 판 + 속성 색 줄무늬가 흘러감 + 얼굴 + 이름. 쓴 동물 쪽에서 미끄러져 들어옴 */
-  ultCut(who, skill, x, speciesId, stage, fx) {
+  ultCut(who, skill, x, speciesId, stage, fx, seq) {
     const sc = this.sc;
     const title = this.T('mid.ult.title', { skill }), sub = this.T('mid.ult.who', { name: who });
     const size = fx.myth ? 26 : 22;
@@ -148,7 +152,7 @@ export class MidStage {
       mask.x = dx; sc.tweens.add({ targets: mask, x: 0, duration: 200, ease: 'Back.out' });
       st.once('destroy', () => { sc.tweens.killTweensOf(flow); mask.destroy(); });
       return out;
-    }, fx.life ?? 1700);
+    }, fx.life ?? 1700, 'ultTitle'+seq);
   }
 
   /** 말풍선: 말하는 쪽(x) 위 하늘에, 꼬리는 아래로 */

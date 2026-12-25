@@ -1,7 +1,7 @@
 """굶주린 왕 새 도트 — 도감 카드 원화(boss-overlord)를 보고 새로 찍음. 이름판에 가린 정강이·장화·자루 아래쪽과 손 위의 혼불은 새로 그림. 좌표 = 자른 그림을 4배로 본 칸"""
 from kit import *
 from scipy.ndimage import distance_transform_edt as edt
-PAL = ['#1f1119', '#0f0d17', '#1d1a28', '#2f2b3c', '#4a4459', '#756d85', '#3d353b', '#6e625f', '#a39486', '#d8cab6', '#f6eede', '#5a3a28', '#a67a4e', '#dcb57e', '#f4dcae', '#fff5da', '#2e1a18', '#583424', '#8a5a30', '#b98546', '#e0b470', '#260a1a', '#4a1028', '#7c1834', '#ae2a3c', '#e2604e', '#37323f', '#565064', '#817b8e', '#b5afba', '#ebe6e6', '#32125e', '#6a28c0', '#a850f0', '#e29cff', '#fbe8ff', '#ffffff', '#2c1712', '#5a3420', '#8a5836', '#b98454']
+PAL = ['#291a1f', '#0f0d17', '#1d1a28', '#2f2b3c', '#4a4459', '#756d85', '#3d353b', '#6e625f', '#a39486', '#d8cab6', '#f6eede', '#5a3a28', '#a67a4e', '#dcb57e', '#f4dcae', '#fff5da', '#2e1a18', '#583424', '#8a5a30', '#b98546', '#e0b470', '#260a1a', '#4a1028', '#7c1834', '#ae2a3c', '#e2604e', '#37323f', '#565064', '#817b8e', '#b5afba', '#ebe6e6', '#32125e', '#6a28c0', '#a850f0', '#e29cff', '#fbe8ff', '#ffffff', '#2c1712', '#5a3420', '#8a5836', '#b98454']
 O, A0, A1, A2, A3, A4, B0, B1, B2, B3, B4, N0, N1, N2, N3, N4, H0, H1, H2, H3, H4, R0, R1, R2, R3, R4, S0, S1, S2, S3, S4, P0, P1, P2, P3, P4, WH, W0, W1, W2, W3 = range(41)
 a = Art('public/assets/codex/card/boss-overlord.webp', (30, 20, 490, 470), 4)
 P = dict(
@@ -96,4 +96,10 @@ for x, y, r_ in ((1002, 572, 1.0), (1128, 580, .86)): g.disc(x, y, 25 * r_, P0, 
 for x in range(1010, 1124, 24): g.rib([(x, 666), (x + 1, 704)], 1.0, .9, (N0, N0, N0), sk); g.rib([(x + 4, 720), (x + 3, 746)], 1.0, .9, (N0, N0, N0), sk)
 g.rib([(998, 706), (1040, 716), (1080, 716), (1120, 708)], 1.8, 1.5, (A0, A0, A0), sk)
 edge = g.outline(O)
+def squeeze(g, keep, lim=64):
+    """색판은 64색까지: 덜 쓰는 중간색을 가장 가까운 색으로 합침(처음 keep색은 그대로)"""
+    C = np.array([hexrgb(c) for c in g.pal], float); n = np.bincount(g.k[g.k >= 0], minlength=len(C)); on = list(range(len(C)))
+    while len(on) > lim: j = min(on[keep:], key=lambda i: n[i]); q = min((i for i in on if i != j), key=lambda i: ((C[i] - C[j]) ** 2 @ [.3, .5, .2]) + (0 if n[i] else 1e6)); g.k[g.k == j] = q; n[q] += n[j]; on.remove(j)
+    lut = {o: i for i, o in enumerate(on)}; g.k = np.where(g.k >= 0, np.vectorize(lambda v: lut.get(v, 0))(g.k), -1); g.pal[:] = [g.pal[i] for i in on]
+squeeze(g, 41)
 if __name__ == '__main__': im = g.image(); print(g.w, g.h, im.getbbox(), len(PAL)); view(im, 4).save('/tmp/bs/st0.png'); view(im, 3).save('/tmp/bs/st0s.png')

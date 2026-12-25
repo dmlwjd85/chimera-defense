@@ -171,7 +171,7 @@ export const TERRAIN = {
         const c = q.v.c; if (!c?.scene) { q.m?.destroy?.(); continue; }
         const x1 = c.x, y1 = c.y + 48, x0 = k.home ? h.x + (x1 - h.x) * 0.12 : h.x, y0 = k.home ? 252 : k.ground, n = 3, a = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI, L = Math.hypot(x1 - x0, y1 - y0);
         for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; k.fx('vein', lerp(x0, x1, u), lerp(y0, y1, u), { s: Math.max(0.24, L / n / 262) * (0.85 + 0.15 * u), angle: a, delay: 40 + i * 55 + q.i * 40, depth: 97.8, dir: 1 }); }
-        const d = 220 + q.i * 70; k.later(d, () => { q.m?.destroy?.(); if (!c.scene) return; k.fx('crystal', c.x, c.y + 56, { s: 0.92, oy: 162 / 180, depth: c.depth + 0.5, dir: q.i % 2 ? 1 : -1 }); k.fx('ring', c.x, c.y + 46, { s: 0.7, oy: 0.685, depth: 98.5 }); k.fx('hit', c.x, c.y - 6, { s: 0.95, delay: 40 }); k.toss(q.v, 8, 76, 0.62); k.shake(200, 0.017); k.sfx('slam'); });
+        const d = 220 + q.i * 70; k.later(d, () => { q.m?.destroy?.(); if (!c.scene) return; k.fx('crystal', c.x, c.y + 56, { s: 0.74, oy: 162 / 180, depth: c.depth + 0.5, dir: q.i % 2 ? 1 : -1 }); k.fx('ring', c.x, c.y + 46, { s: 0.7, oy: 0.685, depth: 98.5 }); k.fx('hit', c.x, c.y - 6, { s: 0.95, delay: 40 }); k.toss(q.v, 8, 76, 0.62); k.shake(200, 0.017); k.sfx('slam'); });
       }
       st.shade?.stop(900, 700);
     },

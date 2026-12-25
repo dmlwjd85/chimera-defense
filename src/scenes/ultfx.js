@@ -61,6 +61,15 @@ export class UltFX {
     return this.run(p.ev, { plan, ctx }, false);
   }
 
+  /** 시그니처 필살기(ultField.js)가 그림을 맡을 때: 옛 그림 없이 규칙이 바꾼 것만 화면에 옮김(날려 보내기·도발·방패 벽) */
+  settle(kind) {
+    const p = this.pending; if (!p || p.ev.fx?.kind !== kind) return; this.pending = null; const fx = p.ev.fx; this.stats.runs++;
+    const cv = this.caster({ uid: fx.uid }), x = cv?.c?.x ?? 300, d = facing(cv);
+    if (kind === 'launch') { this.eviews(fx.eids).forEach((v, i) => this.sc.time.delayedCall(i * 60, () => this.flyAway(v, i, toward(x, v.c.x, d)))); for (const b of this.eviews(fx.bosses)) b.kick = { t: 0, dur: .35, px: 18 * toward(x, b.c.x, d) }; }
+    else if (kind === 'taunt') { this.taunt = { uid: fx.uid, until: this.S.time + (fx.dur ?? 3) }; for (const v of this.eviews(fx.enemies)) v.kick = { t: 0, dur: .25, px: 8 * toward(x, v.c.x) }; }
+    else if (kind === 'wall' && !this.walls.length) this.startWall(fx.dur ?? 4);
+  }
+
   beginBig() {
     const max = this.cfg?.limits?.maxBigFx ?? 2;
     if (this.big >= max) { this.stats.lite++; return false; }
@@ -329,14 +338,15 @@ export class UltFX {
     g.clear(); t.clear();
     const sc = this.sc, s = this.S;
     if (!this.on || !s || s.phase !== 'fight') { this.walls.length = 0; this.taunt = null; return; }
-    const now = sc.time.now, th = this.th.bind(this);
+    const now = sc.time.now, th = this.th.bind(this), F = sc.ultField, art = (n) => !!F?.has(n);   // 새 그림이 있으면 구멍·장판·깃발은 ultField.marks가 그림
+    if (F?.before('rabbit', 'monkey', 'rooster', 'grasshopper')) return this.standing(g, t, now);
     // 구멍(함정): 발밑이 파이고 허우적
     for (const e of s.enemies) {
       if (!(e.pitLeft > 0) || e.hp <= 0) continue;
       const v = sc.eViews.get(e.eid); if (!ok(v) || v.away) continue;
       const x = v.c.x, y = feet(v), sw = 1 + Math.sin(now / 80 + e.eid) * 0.05;
-      g.fillStyle(0x1a1020, 1).fillEllipse(x, y, 98 * sw, 34); g.fillStyle(0x4a3220, 1).fillEllipse(x, y, 84 * sw, 26); g.fillStyle(0x0a0610, 1).fillEllipse(x, y + 2, 64 * sw, 18);
-      g.lineStyle(3, 0x8d7a5a, 1).strokeEllipse(x, y, 98 * sw, 34);
+      if (!art('hole')) { g.fillStyle(0x1a1020, 1).fillEllipse(x, y, 98 * sw, 34); g.fillStyle(0x4a3220, 1).fillEllipse(x, y, 84 * sw, 26); g.fillStyle(0x0a0610, 1).fillEllipse(x, y + 2, 64 * sw, 18);
+      g.lineStyle(3, 0x8d7a5a, 1).strokeEllipse(x, y, 98 * sw, 34); }
       v.c.setAngle(Math.sin(now / 70 + e.eid) * 9).setScale(v.c.scaleX, v.c.scaleY * 0.82);
       if (Math.random() < 0.08) this.K.emit('earth', 'pix', 'pop', x + Phaser.Math.Between(-26, 26), y, 1, 2);
     }
@@ -346,6 +356,7 @@ export class UltFX {
         for (const e of s.enemies) {
           if (e.hp <= 0 || (e.awayLeft ?? 0) > 0) continue;
           const v = sc.eViews.get(e.eid); if (!ok(v)) continue;
+          if (art('goo')) continue;
           const x = v.c.x, y = feet(v), w = 110 + Math.sin(now / 240 + e.eid) * 6;
           g.fillStyle(0x3a2208, 0.9 * k).fillEllipse(x, y, w + 8, 36); g.fillStyle(0xc98a1b, 0.85 * k).fillEllipse(x, y, w, 28); g.fillStyle(0xf2c24e, 0.9 * k).fillEllipse(x - 10, y - 3, w * 0.5, 12);
           for (let i = 0; i < 3; i++) { const b = ((now / 600 + i * 0.33 + e.eid) % 1); g.fillStyle(0xffe08a, (1 - b) * k).fillCircle(x - 28 + i * 28, y - 4 - b * 16, 3 + (i % 2)); }
@@ -363,11 +374,15 @@ export class UltFX {
         }
       } else if (z.kind === 'flag') {
         const bv = sc.uViews.get(z.by); if (!ok(bv)) continue;
-        this.drawFlag(t, bv.c.x - 52, feet(bv), now, k);
+        if (!art('flag')) this.drawFlag(t, bv.c.x - 52, feet(bv), now, k);
         if (now - (this.healAt.get('f' + z.id) ?? 0) > 500) { this.healAt.set('f' + z.id, now); this.K.emit('sound', 'note', 'rise', bv.c.x - 40, feet(bv) - 80, 1, 2); }
       }
     }
-    // 방패 벽
+    this.standing(g, t, now);
+  }
+  /** 방패 벽과 도발 표시 */
+  standing(g, t, now) {
+    const sc = this.sc, s = this.S;
     this.walls = this.walls.filter((w) => s.time < w.until);
     for (const w of this.walls) this.drawWall(g, w, now, s.time);
     // 도발: 적 머리에 화난 표시 + 도발한 동물 발밑 붉은 고리

@@ -10,7 +10,7 @@ export const bossArts={
   boss_bone:['mq','뼈날 가르기','철퇴찍기',['해골 부대','corners','ranks'],['뼈 가시 감옥','strong','cage'],['모래 폭풍','all','sandstorm'],['장군의 일섬','middle','sever']],
   boss_frost:['os','눈보라 활공','빙륜 회전',['서리 관통','column','ice'],['유빙 붕괴','edges','hail'],['호수 깨뜨리기','all','lakebreak']],
   boss_lich:['wu','저주 깃털','영혼 갈고리',['침묵의 깃','support','feather'],['사령의 저울','balance','skull'],['폭풍 벼락','all','thunder']],
-  boss_lava:['jb','화산 찍기','불길 밀기',['용암 단층','middle','eruption'],['화산탄 낙하','scatter','meteor']],
+  boss_lava:['jb','화산 찍기','불길 밀기',['용암 단층','middle','eruption'],['화산탄 낙하','scatter','meteor'],['화산 대분화','all','volcano']],
   boss_witch:['dw','안개 부채','독거품',['독버섯 고리','rear','mushroom'],['늪의 숨결','near','mist']],
   boss_knight:['qc','칠흑 베기','갑주 돌파',['그믐 결투','dealer','moon'],['십자 단죄','cross','cross']],
   boss_gate:['bm','성문 밀기','사슬 쓸기',['차원 봉쇄','ends','gate'],['저편의 쇠사슬','pair','chain']],

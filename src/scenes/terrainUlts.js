@@ -85,4 +85,16 @@ export const TERRAIN = {
     },
     cancel(k, st) { for (const q of st.t ?? []) fade(k, q.o, 300, 0, { y: '+=30' }); st.shade?.stop(300); st.rain?.stop(300); },
   },
+  // 7 화산 기슭: 뒤에 선 화산이 부글거리다 터지고, 불덩이가 하늘에서 쏟아짐
+  volcano: {
+    home: 'stage-7',
+    warn(k, st) { const a = span(k); Object.assign(st, a); st.shade = k.shade(0x6a1206, 0.42, 1200); if (k.home) { st.o = k.sprite('fount', 644, 112, { oy: 0.96, s: 1, depth: -8, dir: 1 }); st.r = k.sprite('flow', 644, 98, { oy: 0, s: 0.5, depth: -8.5, dir: 1 }); st.r?.show(0); } st.ash = k.streaks(0xffa04a, 34, { ang: k.dir < 0 ? 1.95 : 1.2, len: 16, a: 0.55, v: 420 }); },
+    step(k, st, left, now, warn) { const u = clamp(1 - left / Math.max(0.1, warn)); st.o?.show(Math.floor(now / 62) % 12); st.r?.show(Math.floor(u * 8) + (u > 0.9 ? Math.floor(now / 110) % 3 : 0)); if (now > (st.next ?? 0)) { st.next = now + 300 - 160 * u; k.shake(120, 0.003 + 0.004 * u); if (st.o) k.fly('meteor', { x: 644, y: 80 }, { x: 644 + (((now * 7) % 620) - 310), y: -90 }, 420, { s: 0.6, aim: true, depth: -7 }); } },
+    cast(k, T, st) {
+      T.forEach((t, i) => { const d = i * 90; k.fly('meteor', { x: t.x - k.dir * 260, y: -140 }, { x: t.x, y: t.y + 10 }, 300, { s: 1.55, aim: true, delay: d + 1, hit: () => { k.fx('boom', t.x, t.y - 8, { s: 1.12 }); k.fx('ring', t.x, t.y + 42, { s: 0.75, oy: 0.685, depth: t.d - 0.7 }); k.fx('smoke', t.x, t.y + 48, { s: 1.1, oy: 1, delay: 280 }); k.toss(t.v, 24, 70, 0.6); k.shake(260, 0.018); } }); });
+      for (let i = 0; i < 6; i++) { const x = lerp(st.x0 - 60, st.x1 + 110, ((i * 37) % 60) / 60), y = st.y1 + 30 + (i % 3) * 22; k.fly('meteor', { x: x - k.dir * 200, y: -120 }, { x, y }, 300, { s: 1.05, aim: true, delay: 60 + i * 95, hit: () => k.fx('boom', x, y - 6, { s: 0.7 }) }); }
+      const o = st.o; if (o?.scene) { let i = 0; const ev = k.scene.time.addEvent({ delay: 62, loop: true, callback: () => { if (!o.scene) ev.remove(); else o.show(i++ % 12); } }); fade(k, o, 500, 900); } const r = st.r; if (r?.scene) { let i = 0; const ev = k.scene.time.addEvent({ delay: 110, loop: true, callback: () => { if (!r.scene) ev.remove(); else r.show(8 + (i++ % 3)); } }); fade(k, r, 900, 1300); } st.shade?.stop(900, 500); st.ash?.stop(1200);
+    },
+    cancel(k, st) { fade(k, st.o, 300); fade(k, st.r, 600); st.shade?.stop(300); st.ash?.stop(300); },
+  },
 };

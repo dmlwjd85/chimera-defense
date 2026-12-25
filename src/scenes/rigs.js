@@ -92,7 +92,8 @@ export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'q
   'swipe', 'grab', 'antler', 'reap', 'spikes', 'clone', 'sink', 'howl',
   'cleave', 'thrust', 'rise', 'whirl', 'cage', 'rally', 'sever',
   'smash', 'iceclaw', 'lance', 'spin', 'breath', 'raise', 'plant',
-  'flog', 'feather', 'hook', 'squall', 'toll', 'call'].map((k) => 'bm_' + k);
+  'flog', 'feather', 'hook', 'squall', 'toll', 'call',
+  'hammer', 'punch', 'upper', 'slam', 'erupt'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
   'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop'];

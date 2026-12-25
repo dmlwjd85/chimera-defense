@@ -97,7 +97,7 @@ def burst(R, s=100, n=6, rays=12):
             r0, r1 = (s * .40) * max(0, t * 1.5 - .5) * L, s * .46 * min(1, t * 2.2) * L
             if r1 - r0 < 2: continue
             for w_, col in ((9, R[1]), (5.5, R[2]), (2.6, R[-1])): m, _ = f.line((c + r0 * np.cos(a), c + r0 * np.sin(a)), (c + r1 * np.cos(a), c + r1 * np.sin(a)), w_ * (1 - t * .75), .8); f.put(m, col)
-        q = s * .17 * (1 - t) ** .7 * (1 if t < .5 else 1 - (t - .5) * 2); d = np.hypot(f.x - c, f.y - c)
+        q = s * .17 * (1 - t) ** .7 * (1 if t < .5 else 1 - (t - .5) * 2); an = np.arctan2(f.y - c, f.x - c); d = np.hypot(f.x - c, f.y - c) / (.72 + .55 * np.abs(np.cos(an * rays / 4 + .5)) ** 5 + .16 * np.cos(an * 3 + 1))      # 둥근 점 대신 뾰족한 번쩍임
         if q > 1: f.put(d < q * 1.25, R[2]); f.put(d < q, R[-1])
         fr.append(f.ink())
     return fr
@@ -217,4 +217,57 @@ def soldier(n=6, bone=('#5f4a42', '#c9b08e', '#f0e3c4'), arm='#3d314c', eye='#ff
         for k in range(3): seg((neck[0] - 5 + k * -.6, neck[1] + 3 + k * 3), (neck[0] + 4 - k, neck[1] + 4 + k * 3), 1.6, B_)
         f.put(((f.x - neck[0] + 2) / 6.4) ** 2 + ((f.y - neck[1] - 1) / 3.6) ** 2 < 1, arm); leg(a, B_); m = ((f.x - 30) / 6.6) ** 2 + ((f.y - 11 + y0) / 6) ** 2 < 1; f.put(m, B_); f.put(m & (f.y < 10 - y0) & (f.x < 31), L_); f.put((np.abs(f.x - 33) < 3) & (np.abs(f.y - 17 + y0) < 2), B_); f.put((np.abs(f.x - 31.5) < 1.6) & (np.abs(f.y - 11.5 + y0) < 1.6), D_); f.put((np.abs(f.x - 35) < 1.1) & (np.abs(f.y - 11.5 + y0) < 1.6), D_); f.put((np.abs(f.x - 32) < .8) & (np.abs(f.y - 11.5 + y0) < .8), eye); f.put((np.abs(f.x - 35.5) < .6) & (np.abs(f.y - 11.5 + y0) < .8), eye); f.put((f.y < 8.5 - y0) & (((f.x - 29.5) / 7.4) ** 2 + ((f.y - 10 + y0) / 6.6) ** 2 < 1), arm); seg(X(29, 2), X(29, 6), 1.8, arm)
         seg(X(12, 28), X(50, 21.5), 1.7, '#6b4a34'); f.put(f.poly([X(48, 18.5), X(60, 19.8), X(49, 25)]), B_); f.put(f.poly([X(49, 20), X(58, 20), X(50, 21.8)]), L_); seg(X(25, 21), X(28, 27), 2.6, B_); seg(X(28, 27), X(34, 24.5), 2.4, B_); fr.append(f.ink())
+    return fr
+def boom(R, w=150, h=150, n=10, smoke=('#2a2024', '#453a3c', '#6b5c58'), seed=4, flat=1.0, up=26):
+    """불덩이 폭발: 뭉게뭉게 부풀며 하얀 속 → 노랑 → 주황 → 검은 연기로 식음. R = 어두운 색 … 흰 색(5개)"""
+    g = np.random.default_rng(seed); B = [(0, 0, 1.0)] + [(np.cos(a) * r, np.sin(a) * r * .8, q) for a, r, q in zip(g.uniform(0, 2 * np.pi, 13), g.uniform(.45, 1, 13), g.uniform(.38, .72, 13))]; N = noise(h, w, 9) * .6 + noise(h, w, 4) * .4; fr = []; SP = [(g.uniform(0, 2 * np.pi), g.uniform(.7, 1.25), g.uniform(1.6, 3.6)) for _ in range(16)]
+    for i in range(n):
+        f = Cv(w, h); t = (i + .7) / n; e = 1 - (1 - t) ** 2.6; S = min(w, h) * .27 * (.45 + .75 * e); cx, cy = w / 2, h * .56 - up * t ** 1.4; v = np.full(f.x.shape, -9.); lit = np.zeros(f.x.shape)
+        for bx, by, q in B:
+            x, y, r = cx + bx * S * 1.05, cy + by * S * flat, S * q * (1.0 if t < .5 else 1 - (t - .5) * .7); d = np.hypot(f.x - x, (f.y - y) / (.6 + .4 * flat)) / r; z = 1 - d + (N - .5) * .55; lit = np.where(z > v, -(f.x - x) / r * .5 - (f.y - y) / r * .8, lit); v = np.maximum(v, z)
+        m = (v > 0) & (N > (t - .62) * 2.2); hot = v * 1.15 + 1.12 - t * 2.1 + lit * .16 + (N - .5) * .5
+        for th_, c in ((-9, smoke[0]), (-.42, smoke[1]), (-.16 + .3 * t, smoke[2] if t > .55 else R[0]), (.05, R[0]), (.26, R[1]), (.52, R[2]), (.84, R[3]), (1.22, R[4])): f.put(m & (hot > th_), c)
+        for a, L, s in SP:
+            q = S * (.6 + 1.5 * e * L); x, y = cx + np.cos(a) * q, cy + np.sin(a) * q * .8 + 26 * t * t; s2 = s * (1 - t) ** .7
+            if s2 > .7: k, _ = f.line((x, y), (x - np.cos(a) * 9 * (1 - t), y - np.sin(a) * 8 * (1 - t)), s2 * 2, .8); f.put(k, R[2]); f.put((np.abs(f.x - x) + np.abs(f.y - y)) < s2 * .8, R[4])
+        fr.append(f.ink())
+    return fr
+def jet(R, w=230, h=130, n=12, smoke=('#2a2024', '#4a3e3e'), life=(.35, .7, 1, 1, 1, 1, 1, 1, 1, .8, .5, .22)):
+    """입에서 뿜는 불줄기(왼쪽 가운데에서 오른쪽으로): 불결이 앞으로 흐르며 부풂"""
+    N1, N2 = noise(h, w * 3, 13), noise(h, w * 3, 6); fr = []; cy = h / 2
+    for i in range(n):
+        f = Cv(w, h); L = life[i % len(life)]; u = f.x / w; sh = lambda N, k: np.take_along_axis(N, ((f.x + (n - i) * k) * ZF).astype(int) % (w * 3 * ZF), 1); q = .55 * sh(N1, 19) + .45 * sh(N2, 24); far = min(1, L * 1.25); W_ = (5 + (h * .46) * cl(u * 1.25) ** .75) * (.55 + .45 * L); Y = f.y - cy - 5 * np.sin(u * 9 - i * 1.2) * u; d = np.abs(Y) / W_; T = (1.12 - d * 1.05 - cl((u - far + .42) / .42) ** 1.4 * 1.35) + (q - .5) * 1.3; m = (T > .12) & (u < far + .02) & (f.x > 2)
+        for th_, c in ((.12, smoke[0]), (.20, R[0]), (.32, R[1]), (.50, R[2]), (.74, R[3]), (.98, R[4])): f.put(m & (T > th_), c)
+        fr.append(f.ink())
+    return fr
+def meteor(R, rock=('#1a1216', '#3a2c30', '#5e4c4a', '#8f7866'), w=104, h=52, n=4, r=15, seed=9):
+    """불꼬리를 단 바윗덩이(오른쪽으로 날아감 — 날릴 때 방향으로 돌림)"""
+    g = np.random.default_rng(seed); N = noise(h, w * 2, 6); fr = []; x0, y0 = w - r - 6, h / 2; F_ = g.uniform(-r, r, (9, 2)); SH = g.normal(size=9) * .22
+    for i in range(n):
+        f = Cv(w, h); a = i * np.pi / 2 / n * 1.0; q = np.take_along_axis(N, ((f.x + (n - i) * 14) * ZF).astype(int) % (w * 2 * ZF), 1); u = cl((x0 + 4 - f.x) / (x0 - 2)); d = np.abs(f.y - y0 - 3 * np.sin(f.x * .12 + i * 1.6) * u) / ((r + 6) * (1 - u) ** .7 + .01); T = 1.15 - d * .95 - u * .55 + (q - .5) * 1.1; m = ((f.x < x0) | (np.hypot(f.x - x0, f.y - y0) < r + 4 + 3 * q)) & (T > .1) & (u < 1)
+        for th_, c in ((.1, R[0]), (.26, R[1]), (.46, R[2]), (.72, R[3]), (1.0, R[4])): f.put(m & (T > th_), c)
+        X, Y = f.x - x0, f.y - y0; Xr, Yr = X * np.cos(a) + Y * np.sin(a), -X * np.sin(a) + Y * np.cos(a); an = np.arctan2(Yr, Xr); rr = r * (1 + .10 * np.sin(an * 3 + 1) + .06 * np.sin(an * 5)); b = np.hypot(X, Y) < rr; j = ((Xr[..., None] - F_[:, 0]) ** 2 + (Yr[..., None] - F_[:, 1]) ** 2); o = np.sort(j, -1); j = j.argmin(-1); L_ = -X / r * .35 - Y / r * .8 + SH[j]
+        for th_, c in ((-9, rock[0]), (-.45, rock[1]), (.05, rock[2]), (.48, rock[3])): f.put(b & (L_ > th_), c)
+        cr = b & (np.sqrt(o[..., 1]) - np.sqrt(o[..., 0]) < 1.7); f.put(cr, R[1]); f.put(cr & (np.sqrt(o[..., 1]) - np.sqrt(o[..., 0]) < .9), R[3]); f.put((np.hypot(X, Y) < rr) & (np.hypot(X, Y) > rr - 2) & (X > 0), R[2]); fr.append(f.ink())
+    return fr
+def fissure(R, w=300, h=64, n=10, seed=6, deep='#120a0c', side=('#2a1c1e', '#4a3634')):
+    """땅이 가로로 쩍 벌어진 틈. 속에서 빛이 새고, 다시 닫힘"""
+    g = np.random.default_rng(seed); K = 13; X = np.linspace(8, w - 8, K); Y = h / 2 + np.r_[0, g.uniform(-9, 9, K - 2), 0]; W_ = np.sin(np.pi * np.linspace(0, 1, K)) ** .7 * g.uniform(.7, 1.2, K); op = [.25, .7, 1.1, 1, 1, 1, .95, .7, .4, .15]; N = noise(h, w, 6); fr = []; BR = [(int(g.integers(2, K - 2)), g.choice([-1, 1]), g.uniform(12, 28)) for _ in range(7)]
+    for i in range(n):
+        f = Cv(w, h); o = op[i % 10]; far = min(1, .4 + i * .35); yc = np.interp(f.x, X, Y); wd = np.interp(f.x, X, W_) * 11 * o; on = (np.abs(f.x - w / 2) < (w / 2 - 8) * far); d = f.y - yc
+        for j, s, L in BR: [f.put(f.line((X[j], Y[j]), (X[j] + s * L * .8 * o, Y[j] + s * L * .42 * o), k, .7)[0] & on, c) for k, c in ((5 * o, side[0]), (2.6 * o, R[1]), (1.2 * o, R[3]))]
+        f.put(on & (d > -wd - 3) & (d < wd + 3.5), side[0]); f.put(on & (d > -wd - 3) & (d < -wd), side[1]); f.put(on & (np.abs(d) < wd), R[0]); z = d / (wd + .01) + (N - .5) * .9
+        for th_, c in ((-.45, R[1]), (-.1, R[2]), (.3, R[3]), (.68, R[4])): f.put(on & (np.abs(d) < wd) & (z > th_), c)
+        fr.append(f.ink(deep))
+    return fr
+def fount(R, w=150, h=190, n=12, loop=True, seed=8, rock=('#1a1216', '#5e4c4a'), dens=54, side=.42):
+    """치솟는 용암: 가운데 불기둥과 포물선으로 튀는 방울(되풀이)"""
+    g = np.random.default_rng(seed); P = [(g.uniform(0, 1), g.uniform(-1, 1), g.uniform(.6, 1.1), g.uniform(2, 5.5), g.random() < .28) for _ in range(dens)]; N = noise(h * 2, w, 8); fr = []; cx, by = w / 2, h - 8
+    for i in range(n):
+        f = Cv(w, h); q = N[(np.arange(h * ZF)[:, None] + i * (h * 2 * ZF // n)) % (2 * h * ZF), np.arange(w * ZF)[None]]; v = (by - f.y) / (h * .72); X = f.x - cx - 4 * np.sin(v * 7 - i * 2 * np.pi / n * 2); wd = w * (.085 + .05 * cl(v)) * (1 - cl(v) ** 3) + 1; T = 1.2 - np.abs(X) / wd * .8 - cl(v) * .55 + (q - .5) * 1.0; m = (v > 0) & (v < 1) & (T > .3)
+        for th_, c in ((.3, R[0]), (.42, R[1]), (.58, R[2]), (.82, R[3]), (1.08, R[4])): f.put(m & (T > th_), c)
+        for t0, vx, vy, s, rk in P:
+            t = (t0 + i / n) % 1; y = by - h * (3.5 * vy * t * (1 - t) * .95 + .02); x = cx + vx * w * side * t * 1.15; dy = -(3.5 * vy * (1 - 2 * t)); L = np.hypot(vx, dy) + .1; s2 = s * (1 - .45 * t); a = f.line((x, y), (x - vx / L * s2 * 2.4, y - dy / L * s2 * 2.4), s2 * 1.9, s2 * .5)[0]; f.put(a, R[1]); b = f.line((x, y), (x - vx / L * s2 * 1.4, y - dy / L * s2 * 1.4), s2 * 1.2, s2 * .4)[0]; f.put(b, R[2] if t > .6 else R[3])
+            if rk: d = (np.abs(f.x - x) + np.abs(f.y - y)) < s2 * 1.1; f.put(d, rock[0]); f.put(d & (f.x + f.y < x + y - s2 * .2), rock[1])
+        f.cut(f.y > by + 5); fr.append(f.ink())
     return fr

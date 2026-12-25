@@ -30,8 +30,8 @@ class Art:
         ys, xs = np.nonzero(out); a = slice(max(0, ys.min() - 60), ys.max() + 60), slice(max(0, xs.min() - 60), xs.max() + 60); z = g[a].copy(); cv2.grabCut(s.C[a].astype(np.uint8), z, None, np.zeros((1, 65)), np.zeros((1, 65)), it, cv2.GC_INIT_WITH_MASK); o = np.zeros_like(m); o[a] = (z == 1) | (z == 3); o = cv2.morphologyEx(o.astype(np.uint8), cv2.MORPH_OPEN, e(3)); return cv2.morphologyEx(o, cv2.MORPH_CLOSE, e(5)) > 0
 class Grid:
     """도트 판. cell = 원화 몇 px가 도트 한 칸인지"""
-    def __init__(s, art, mask, cell, pal, pad=4):
-        s.a = art; s.s1 = cell * art.K; s.st = s.s1 / Z; s.SS = 6; ys, xs = np.nonzero(mask); s.x0 = xs.min() - pad * s.s1; s.y0 = ys.min() - pad * s.s1; s.w = int(np.ceil((xs.max() - xs.min()) / s.st + 2 * pad * Z)); s.h = int(np.ceil((ys.max() - ys.min()) / s.st + 2 * pad * Z))
+    def __init__(s, art, mask, cell, pal, pad=4, top=0):      # top = 그림 위로 더 둘 칸(불꽃·뿔을 새로 그릴 때)
+        s.a = art; s.s1 = cell * art.K; s.st = s.s1 / Z; s.SS = 6; ys, xs = np.nonzero(mask); s.x0 = xs.min() - pad * s.s1; s.y0 = ys.min() - (pad + top) * s.s1; s.w = int(np.ceil((xs.max() - xs.min()) / s.st + 2 * pad * Z)); s.h = int(np.ceil((ys.max() - ys.min()) / s.st + (2 * pad + top) * Z))
         gx = s.x0 + (np.arange(s.w * s.SS) + .5) * s.st / s.SS; gy = s.y0 + (np.arange(s.h * s.SS) + .5) * s.st / s.SS; s.MX, s.MY = np.meshgrid(gx.astype(np.float32), gy.astype(np.float32)); s.pal = pal; s.k = np.full((s.h, s.w), -1); s.own = np.full((s.h, s.w), -1)
         s.X, s.Y = np.meshgrid((np.arange(s.w) + .5) / Z, (np.arange(s.h) + .5) / Z)
     RGB = property(lambda s: np.array([hexrgb(c) for c in s.pal], np.uint8))

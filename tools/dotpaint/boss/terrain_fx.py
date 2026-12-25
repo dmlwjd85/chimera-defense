@@ -140,6 +140,26 @@ def tomb(w=80, h=104, n=12, seed=3):
         for k in range(12): a = np.pi * k / 11; x, y = cx + 33 * min(1, u + .3) * np.cos(a), gy + 1 + 6 * np.sin(a); r = 3.4 + 2.2 * ((k * 7) % 3) / 2; q = (np.abs(f.x - x) * .8 + np.abs(f.y - y)) < r; f.put(q, '#4a3a2c'); f.put(q & (f.y < y - .5), '#6e5840')
         f.cut(f.y > gy + 10); fr.append(f.ink('#14100e'))
     return fr
+def flow(R, w=300, h=240, n=11):
+    """화산 비탈을 타고 내려오는 용암 줄기들: 앞 8장 = 흘러내림, 뒤 3장 = 다 내려와 일렁임"""
+    g = np.random.default_rng(12); N1 = noise(h * 3, w, 9); fr = []; L = []
+    for k, (x1, wd, sp) in enumerate(((-118, 7, .82), (-58, 9, 1.0), (4, 11, 1.12), (64, 8, .95), (122, 7, .8), (-88, 4.5, .7), (92, 4.5, .66))):
+        P = [(w / 2 + (k % 3 - 1) * 3., 0.)]
+        for j in range(1, 13): u = j / 12; P.append((w / 2 + x1 * u ** 1.25 + g.uniform(-9, 9) * u ** .5, (h - 12) * u * (1 if k < 5 else .8)))
+        L.append((P, wd, sp))
+    for i in range(n):
+        f = Cv(w, h); t = min(1, (i + 1) / 8); q = np.take_along_axis(N1, ((f.y + (n - i) * 17) * ZF).astype(int) % (h * 3 * ZF), 0)
+        for kk, c in ((1.9, R[0]), (1.15, R[1]), (.72, R[2]), (.36, R[3]), (.15, R[4])):
+            for P, wd, sp in L:
+                far = min(1, t * sp * 1.05)
+                for j, (p, z) in enumerate(zip(P, P[1:])):
+                    u = (j + 1) / 12
+                    if u > far + .04: break
+                    m, _ = f.line(p, z, wd * kk * (.45 + .75 * u), wd * kk * (.45 + .75 * (u + .08))); f.put(m & (q > (.0 if kk > 1 else .16 + .22 * (1 - kk))), c)
+                if t < 1 and kk < 1.5: j = min(12, int(far * 12)); f.put(dsc(f, P[j][0], P[j][1] + 1, wd * kk * .9 + 1, wd * kk * .8 + 1), c)
+        fr.append(f)
+    return fr
+LAVA = ['#6a1a10', '#d8421a', '#ff8022', '#ffc446', '#fff6cf']
 SETS = {
     'treefall': lambda: (dict(tree=tree([-2, 2, -3, 4, 12, 26, 46, 68, 86, 90]), leaves=leaves(), dust=puff(['#a08a66', '#c9b58a', '#efe2ba'], ink='#7a6446')), dict(tree=60, leaves=62, dust=60)),
     'flood': lambda: (dict(wave=wave(), splash=splash(('#12302e', '#1f4f48', '#357a66', '#64a987', '#b4dcb4', '#f4fbe6'))), dict(wave=80, splash=58)),
@@ -147,6 +167,7 @@ SETS = {
     'lakebreak': lambda: (dict(crack=crack(), slab=slabs(), splash=splash(WATER)), dict(crack=60, slab=66, splash=58)),
     'thunder': lambda: (dict(tomb=tomb(), bolt=bolt(VT, 96, 260, 6) + bolt(VT, 96, 260, 6, 5)[1:], hit=burst(VT, 120, 6, 14), ring=shock(VT, 200, 92, 0, crack=VT[1])), dict(tomb=70, bolt=46, hit=42, ring=50)),
     'sandstorm': lambda: (dict(twister=twister(), sand=puff(SAND[1:4], ink=SAND[0], rise=46, w=130, h=84)), dict(twister=60, sand=58)),
+    'volcano': lambda: (dict(flow=flow(LAVA), fount=fount(LAVA, 150, 170, 12, dens=54), meteor=meteor(LAVA, w=128, h=62, r=18), boom=boom(LAVA, 170, 170, 10, seed=11), ring=shock(LAVA, 250, 112, 0, crack=LAVA[2]), smoke=puff(['#2a2024', '#4a3e3e', '#74645e'], ink='#160f12', rise=50)), dict(flow=110, fount=62, meteor=60, boom=50, ring=52, smoke=62)),
 }
 if __name__ == '__main__':
     for k in sys.argv[1:] or SETS:

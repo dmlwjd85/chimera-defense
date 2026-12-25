@@ -11,7 +11,7 @@ def pose(r, q):
     """rig.draw와 같은 셈: 뼈마다 변환, 땅 높이, 얼굴 옮김"""
     T = r.solve(q); A = np.stack([T[n].A for n in r.names]); t = np.stack([T[n].t for n in r.names]).copy(); gy = None
     if q.get('rest'):
-        lo = max(T[n](r.B[n][j])[1] + r.B[n][2 + j] * (.72 if n != 'headb' else .8) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t[:, 1] += (r.H - 2 - q.get('up', 0) * r.u - lo) * q['rest']; gy = r.H - 2 if q['rest'] > .8 else None
+        lo = max(T[n](r.B[n][j])[1] + r.B[n][2 + j] * (r.J['r'].get('rup', [.72])[0] if n != 'headb' else r.J['r'].get('hup', [.8])[0]) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t[:, 1] += (r.H - 2 - q.get('up', 0) * r.u - lo) * q['rest']; gy = r.H - 2 if q['rest'] > .8 else None; A = A.copy(); r.lay(A, t, q)
     c = r.J['head'][0]; hd = np.zeros(2); ex = 0
     if gy is None: d = T['headb'](c) - c; hd = np.round(d) - d; ex = int(abs(np.degrees(np.arctan2(T['headb'].A[0, 1], T['headb'].A[0, 0]))) < 3.5 and abs(T['headb'].A[0, 0] - 1) < .03)
     return A, t, gy, hd, ex

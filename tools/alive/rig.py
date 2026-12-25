@@ -1,6 +1,6 @@
 """관절을 찍어 둔 도트 한 장 → 부위·이음매 무게 → 자세마다 몸 전체를 다시 찍기.
 네발(quad) 자세 값은 tools/sculpt/quad.py와 같음(늑대 동작을 그대로 씀). 뼈 길이는 늘 같고, 그림을 자르거나 두 장을 섞지 않음."""
-import ctypes, os, sys, numpy as np, cv2
+import ctypes, os, sys, numpy as np
 from scipy.ndimage import binary_opening, distance_transform_edt, label
 import dotimg as D
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -143,10 +143,8 @@ class Rig:
         for i, l in enumerate(s.layers):
             own = (s.L == i) & m & (~new if new is not None else True) | ((new & m) if new is not None and i == he else np.zeros_like(m)); ids = [j for j, n in enumerate(s.names) if s.B[n][4] == l]; inside = s.C[ids].min(0) < (.92 if l != 'body' else .95); ext = D.grow(own, 1)
             if l in s.FAR or l in s.EXT: ext |= inside & (s.L >= 0)
-            if l == 'body':      # 다리 뒤로 이어 채우되, 보이는 몸통을 감싼 테두리 안에서만(앞발가락 모양이 배 밑에 비치지 않게)
-                pts = np.argwhere(own)[:, ::-1].astype(np.int32); hull = np.zeros(own.shape, np.uint8)
-                if len(pts) > 3: cv2.fillConvexPoly(hull, cv2.convexHull(pts), 1)
-                ext |= inside & (s.L >= 0) & (D.grow(hull > 0, int(2 * s.u)) if len(pts) > 3 else True)
+            if l == 'body':      # 다리 뒤로 이어 채우되, 보이는 배보다 아래로는 안 내려감(앞발가락 모양이 배 밑에 비치지 않게)
+                low = np.nonzero(own.any(1))[0]; ext |= inside & (s.L >= 0) & (cy < (low.max() + 2 * s.u if len(low) else s.H))
             if l in ('body', 'tail'): z = int((9 if l == 'body' else 13) * s.u); pad = np.pad(own, z); ext |= ~D.grow(~D.grow(pad, z), z)[z:-z, z:-z] & (s.L >= 0)      # 앞에 온 다리가 가로질러 끊어 놓은 몸통은 다리 뒤로 이어 둠
             if l == 'tail' and 'fan' in s.J: ext |= (inside | (np.hypot(*(np.stack([cx - 0, cy - 0]) - s.J['fan'][0][:, None, None])) < 24 * s.u)) & (s.L >= 0)
             if l == 'tail' and 'fan' not in s.J: ext |= (np.hypot(*(np.stack([cx, cy]) - s.J['tail'][0][:, None, None])) < s.J['r'].get('root', [9])[0] * s.u) & (s.L >= 0)      # 꼬리 뿌리는 몸 뒤로 더 이어 둠(흔들 때 틈이 안 보이게)
@@ -207,6 +205,19 @@ class Rig:
         vh = hd - hip; sp = g('spin') * (1 - min(1, up * 2.5) * np.clip(np.degrees(np.arctan2(-vh[1], vh[0])) + 4, 0, 100) / 173 if g('fall') else 1)      # 공중제비: 온몸을 한 점(몸 가운데)을 축으로
         if sp: c = T['chestb'](s.mid); X = M().then(c, sp); T = {a: M(X.A @ v.A, X.A @ v.t + X.t) for a, v in T.items()}
         return T
+    def lay(s, A, t, q):
+        """누웠을 때 꼬리·더듬이·날개·딸린 물건이 땅을 뚫고 내려가면, 땅에 걸치도록 그 마디를 돌려 눕힘(땅 밑에서 끊긴 조각이 따로 놓이지 않게)"""
+        gy = s.H - 2 + (1 - q['rest']) * 60 * s.u
+        for i in range(1, len(s.J['fan']) if 'fan' in s.J else 0):      # 부채 꼬리는 깃 하나하나
+            k = s.names.index(f'fan{i}'); a, b = A[k] @ s.J['fan'][0] + t[k], A[k] @ s.J['fan'][i] + t[k]; lim = gy - s.B[f'fan{i}'][3] * 1.2; LL = np.hypot(*(b - a))
+            if b[1] > lim and LL > 1: dy = float(np.clip(lim - a[1], -.96 * LL, .96 * LL)); dx = np.sqrt(LL * LL - dy * dy) * (1 if b[0] >= a[0] else -1); d = np.arctan2(dy, dx) - np.arctan2(*(b - a)[::-1]); Z = np.array([[np.cos(d), -np.sin(d)], [np.sin(d), np.cos(d)]]); A[k] = Z @ A[k]; t[k] = Z @ (t[k] - a) + a
+        for l in [*(['tail'] if 'tail' in s.J and 'fan' not in s.J else []), *[l for l in s.EXT if l in s.J]]:
+            J = s.J[l]; ns = [s.names.index(n) for i in range(len(J) - 1) for n in (f'tail{i}' if l == 'tail' else f'{l}_{i}',) if n in s.names]
+            for i, k in enumerate(ns):
+                a, b = A[k] @ J[i] + t[k], A[k] @ J[i + 1] + t[k]; lim = gy - s.B[s.names[k]][3] * (.35 if l[0] == 'w' else 1.05 if l != 'tail' else .7); LL = np.hypot(*(b - a))
+                if b[1] <= lim or LL < 1: continue
+                dy = float(np.clip(lim - a[1], -.96 * LL, .96 * LL)); dx = np.sqrt(LL * LL - dy * dy) * (1 if b[0] >= a[0] else -1); c0, c1 = np.arctan2(*(b - a)[::-1]), np.arctan2(dy, dx); c, z = np.cos(c1 - c0), np.sin(c1 - c0); Z = np.array([[c, -z], [z, c]])
+                for j in ns[i:]: A[j] = Z @ A[j]; t[j] = Z @ (t[j] - a) + a
     def draw(s, q, gw=232, gh=232, ox=0, oy=0, tex=None, prev=None, hold=.62, snap=True):
         """돌려줌: 칸 색 번호판(gh×gw). ox, oy = 원화 왼쪽 위가 놓일 칸"""
         S = s.S; T = s.solve(q); tex = tex or s.face(q); ph = q.get('ph', 0)
@@ -215,7 +226,7 @@ class Rig:
             lo = max(float((np.einsum('nyx,na,yxa->yx', s.wt[l], A[:, 1], s.V) + np.einsum('nyx,n->yx', s.wt[l], t[:, 1]))[s.edge[l]].max()) for l in ('body',)); q = {**q, 'y': q.get('y', 0) - (s.H - 2 + s.J['r'].get('sink', [3])[0] * s.u - q.get('up', 0) * s.u - lo) / s.k * q['rest'], 'rest': 0, 'lie': 1}; T = s.solve(q); A = np.stack([T[n].A for n in s.names]); t = np.stack([T[n].t for n in s.names])
         gy = None
         if q.get('rest') and q.get('belly', 0) <= .5:      # 등·옆구리로 누움: 몸통 뼈 굵기로 땅에 얹고, 땅 밑으로 나가는 털은 바닥에 눌려 납작해짐
-            lo = max(T[n](s.B[n][j])[1] + s.B[n][2 + j] * (.72 if n != 'headb' else .8) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t = t.copy(); t[:, 1] += (s.H - 2 - q.get('up', 0) * s.u - lo) * q['rest']; gy = s.H - 2 if q['rest'] > .8 else None
+            lo = max(T[n](s.B[n][j])[1] + s.B[n][2 + j] * (s.J['r'].get('rup', [.72])[0] if n != 'headb' else s.J['r'].get('hup', [.8])[0]) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t = t.copy(); t[:, 1] += (s.H - 2 - q.get('up', 0) * s.u - lo) * q['rest']; gy = s.H - 2 if q['rest'] > .8 else None; A = A.copy(); s.lay(A, t, q)
         for i, l in enumerate(s.layers):
             w = s.wt[l]; p = s.V; Q = np.einsum('nyx,nab,yxb->yxa', w, A, p) + np.einsum('nyx,na->yxa', w, t)
             if gy is not None: Q[..., 1] = np.where(Q[..., 1] > gy - 6 * s.u, gy - 6 * s.u + 7 * s.u * np.tanh((Q[..., 1] - gy + 6 * s.u) / (13 * s.u)), Q[..., 1])

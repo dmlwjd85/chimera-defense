@@ -4,6 +4,7 @@ import { fitLine, readDetails } from './readingUi.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceZone, resourceText, resourceRow } from './resourceUi.js';
 import Phaser from 'phaser';
+import { tacticLines, tacticHeadline } from '../logic/tacticReport.js';
 import { showBossCard } from './raidfx.js';
 import { activeCover, FINALE, hasFinale, storeAction, training, TRAIN_MAX, TRAIN_STEP } from '../logic/soulStore.js';
 import { selectedTheme } from '../logic/playThemes.js';
@@ -158,6 +159,10 @@ export default class ResultScene extends Phaser.Scene {
       }
     }
 
+    if(r.tactics){
+      button(this,162,349,264,84,'전술 분석\n'+tacticHeadline(r.tactics),
+        ()=>readDetails(this,'이번 판 · 전술 분석',tacticLines(r.tactics)),{size:24,variant:'jade'});
+    }
     const bonds = r.newBonds?.length ?? 0;
     if (r.bossReview || bonds) {
       const label = [r.bossReview ? '보스전 분석' : '',bonds ? '새 인연 '+bonds+'개' : ''].filter(Boolean).join(' · ');

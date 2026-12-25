@@ -16,6 +16,7 @@ import { findEffect, effectsOf } from './effects.js';
 import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
+import { finishTactics, supportEvent } from './tacticReport.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -1126,6 +1127,7 @@ function tickTeamwork(s,g) {
     }
     team.aid = null;
     const amt = healA(s,b,b.maxHp*.06,a,'응급처치');
+    if(amt>0) supportEvent(s.fronts,a,b,'aid');
     s.events.push({type:'firstAid', uid:a.uid, to:b.uid, amt});
     team.song = {uid:a.uid, at:s.time+.8};
     return;
@@ -2838,6 +2840,7 @@ function endEncounter(state, data, win) {
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
   if (state.rally) { state.rally = null; state.events.push({ type: 'rallyGone' }); }
   state.lastWin = win;
+  finishTactics(state,win);
   const pressure = pressureAt(state,data);
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득

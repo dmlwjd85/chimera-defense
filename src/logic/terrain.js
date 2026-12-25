@@ -1,5 +1,6 @@
 // 지형의 좌표는 발밑 기준. 가운데 길은 i=1. 두 골짜기는 각각 i=0,1이다.
 // 바깥쪽 두 통로는 항상 남겨 두고 안쪽 통로와 길목만 바뀐다.
+import { newTactics } from './tacticReport.js';
 import { bend } from './routes.js';
 import { laneFeet } from './battlefield.js';
 import { post, key, home, has } from './lineup.js';
@@ -118,6 +119,7 @@ export function initGround(s,data) {
   const f=s.fronts;
   f.ground=groundAt(s.stage.id,0,data.battlefield);
   f.traffic={};
+  f.tactics=newTactics();
   f.map.closed=f.ground.closed;
   f.report.detours=0; f.report.blocked=0; f.report.waited=0;
 }
@@ -136,7 +138,7 @@ export function placeOnGround(s,x) {
 }
 // 길을 한 개 또는 두 개 건널 때 가능한 통로 조합을 모두 비교. 수직 통로 대기와
 // 곧 잠기는 여울까지 반영한다. 길마다 성문 가까운 두 통로는 항상 남는다.
-export function route(s,x,to) {
+export function route(s,x,to,alternate=false) {
   const f=s.fronts,g=f?.ground,p=post(s,x);
   if(!g||!p||to===g.closed||to<0||to>2)return null;
   if(to===p.at)return [];
@@ -153,9 +155,16 @@ export function route(s,x,to) {
     for(const gx of g.gates[j]){
       if(!across(g,i,px,gx)||!onRoad(g,i+step,gx))continue;
       const token=spanKey(j,gx),queue=f.traffic[token];
+      if(alternate&&(queue || (!legs.length&&token===p.legs?.[0]?.token) ||
+        (!SIDE.includes(gx)&&g.future.gates[j]!==gx&&
+        (s.encTime+(cost+Math.abs(px-gx)+150)/(p.rate||238) >= g.until))))continue;
       const climb=feet(g,j+1,gx)-feet(g,j,gx);
       const risk=!SIDE.includes(gx)&&groundWarning(g,s.encTime)&&g.future.gates[j]!==gx?530:0;
-      const wait=queue&&queue!==key(x)?165:0;
+      let wait=queue&&queue!==key(x)?165:0;
+      // 쌍고리에서는 다리 위 한 마리뿐 아니라 먼저 줄 선 양 팀도 반영한다.
+      if(g.type==='rift'&&!alternate)for(const other of Object.values(f.posts)){
+        if(other!==p&&other.waiting&&!other.missing&&other.legs?.[0]?.token===token)wait+=125;
+      }
       const score=cost+Math.abs(gx-px)+climb+wait+risk;
       if(score<shortest)visit(i+step,gx,score,[...legs,{to:i+step,x:gx,token,j}]);
     }
@@ -163,11 +172,30 @@ export function route(s,x,to) {
   visit(p.at,p.x,0,[]);
   return best;
 }
+// 현재 다리와 이미 점유된 다리를 제외하고, 목적지까지 안전하게 연결되는 길만 보여 준다.
+export function queueInfo(s) {
+  const f=s.fronts;
+  if(!f?.ground||!narrow(f.ground))return [];
+  const bridges=new Map();
+  for(const x of s.field){
+    const p=post(s,x),leg=p?.legs?.[0];
+    if(!p?.waiting||p.missing||!leg?.token||!f.traffic[leg.token]||x.hp<=0||x.down||x.resting)continue;
+    let q=bridges.get(leg.token);
+    if(!q){
+      const alt=route(s,x,p.to,true)?.[0];
+      q={j:leg.j,x:leg.x,at:p.at,alt:alt?.x??null,units:[]};
+      bridges.set(leg.token,q);
+    }
+    q.units.push(x.uid);
+  }
+  return [...bridges.values()];
+}
 export function beginTrip(s,x,to,rate) {
   const p=post(s,x);
   if(p.bridge||p.at===to)return false;
   const legs=route(s,x,to);
   if(!legs?.length)return false;
+  p.rerouted=false; p.waiting=false;
   p.to=to;p.legs=legs;p.start=s.encTime;p.rate=rate;
   p.end=p.start+legs.length*.8;
   if(!legs[0].air)s.fronts.report.detours++;
@@ -207,9 +235,19 @@ function weather(s,g,us,es){
     p.y=feet(next,p.at,p.x);
     if(p.to!=null){
       const legs=route(s,a,p.to);
-      if(legs?.length)p.legs=legs;
+      if(legs?.length){
+        if(legs[0].token!==p.legs?.[0]?.token)p.waiting=false;
+        p.legs=legs;
+      }
       else haltTrip(s,a);
     }
+  }
+  // 장외로 밀려난 동물도 복귀 시점 전에 발 디딜 곳을 갱신한다. 다리 점유는 복원하지 않는다.
+  for(const x of [...s.field,...s.enemies]){
+    const p=post(s,x);
+    if(!p?.missing)continue;
+    if(!onRoad(next,p.at,p.x))p.x=640+Math.sign(p.x-640||-dir(x))*(GAP+4);
+    p.y=feet(next,p.at,p.x);
   }
   if(next.closed!=null)s.clashes=s.clashes.filter(c=>c.lane!==next.closed);
 }
@@ -219,7 +257,7 @@ function march(g,p,goal,d){
   p.x=across(g,p.at,p.x,x)?x:640+Math.sign(p.x-640)*(GAP+1);
   p.y=feet(g,p.at,p.x);
 }
-function travel(s,x,p,d,arrive) {
+function travel(s,x,p,d,arrive,dt) {
   const f=s.fronts,g=f.ground;
   let leg=p.bridge??p.legs?.[0];
   if(!leg){haltTrip(s,x);return}
@@ -235,8 +273,23 @@ function travel(s,x,p,d,arrive) {
       d-=dx;
       if(narrow(g)){
         if(f.traffic[leg.token]&&f.traffic[leg.token]!==key(x)) {
-          if(!p.waiting)f.report.waited++;
-          p.waiting=true;return;
+          if(!p.waiting){
+            f.report.waited++;
+            if(x.uid!=null)f.tactics.waits++;
+          }
+          p.waiting=true;
+          if(x.uid!=null)f.tactics.seconds+=Math.min(dt,d/(p.rate||238));
+          if(g.type==='rift'&&!p.rerouted){
+            const others=Object.values(f.posts).filter(q=>q!==p&&q.waiting&&!q.missing&&q.legs?.[0]?.token===leg.token);
+            // 앞에 한 마리 이상 기다릴 때만 짧은 빈 다리로 갈아탄다. 한 번 움직이면 다시 바꾸지 않는다.
+            if(others.length){
+              const path=route(s,x,p.to,true);
+              if(path?.length&&Math.abs(path[0].x-p.x)<110+125*others.length){
+                p.legs=path;p.rerouted=true;p.waiting=false;
+              }
+            }
+          }
+          return;
         }
         f.traffic[leg.token]=key(x);
       }
@@ -246,6 +299,10 @@ function travel(s,x,p,d,arrive) {
   const target=feet(g,leg.to,p.x);
   p.y+=cap(target-p.y,-d,d);
   if(Math.abs(p.y-target)>.01)return;
+  if(x.uid!=null){
+    if(g.type==='wall'&&!SIDE.includes(leg.x))f.tactics.tunnel++;
+    if(p.rerouted&&!leg.air){f.tactics.bypass++;p.rerouted=false;}
+  }
   release(f,p);
   p.legs.shift();
   if(p.legs.length){
@@ -286,7 +343,7 @@ export function roadTick(s,dt,us,es,move,arrive,style) {
     const p=post(s,x),ally=x.uid!=null,sign=dir(x);
     if(!p.bridge&&(x.stunLeft>0||x.down))continue;
     const step=dt*(p.rate||238);
-    if(p.to!=null||p.bridge){travel(s,x,p,step,arrive);continue}
+    if(p.to!=null||p.bridge){travel(s,x,p,step,arrive,dt);continue}
     const i=p.at,clash=s.clashes.find(c=>ally?x.uid===c.uid:x.eid===c.eid||c.helpers.includes(x.eid));
     const role=ally?style(x):x.style;
     const order=ally&&f.order?.i===i?f.order.id:null;
@@ -357,11 +414,17 @@ export function strikeTarget(s,x,wanted,choices,forced) {
   const f=s.fronts,a=post(s,x);
   if(!wanted||!f?.ground||!a)return wanted;
   if(canStrike(s,x,wanted)){
-    a.seek=null;
+    a.seek=null; a.blockedCycle=false;
     return wanted;
   }
   if(!clearLine(s,x,wanted,lob(x))){
     f.report.blocked++;
+    // 한 번 채운 게이지마다 한 건. 이동·사거리 부족·안개 탐색·적의 재시도는 제외한다.
+    const b=post(s,wanted);
+    if(x.uid!=null&&a.ranged&&!a.bridge&&!a.blockedCycle&&b&&distance(a,b)<=a.range+24&&visible(s,x,wanted)){
+      f.tactics.denied++;
+      a.blockedCycle=true;
+    }
     if((f.coverUntil??0)<s.encTime){
       f.coverUntil=s.encTime+1.8;
       f.message={i:a.at,text:'엄폐! 사선 변경',until:s.encTime+1};
@@ -370,7 +433,7 @@ export function strikeTarget(s,x,wanted,choices,forced) {
   if(!forced||a.locked&&!x.diveMark&&!x.chase){
     const alt=choices.find(v=>v!==wanted && v.hp>0 && canStrike(s,x,v) &&
       (x.uid==null||!v.flying||x.stats.canHitFlying||a.ranged));
-    if(alt){a.seek=null;return alt}
+    if(alt){a.seek=null;a.blockedCycle=false;return alt}
   }
   a.seek=key(wanted);a.seekUntil=s.encTime+2.5;
   a.retry=s.encTime+.16;

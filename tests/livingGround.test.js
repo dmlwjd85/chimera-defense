@@ -1,3 +1,7 @@
+import {queueInfo} from '../src/logic/terrain.js';
+import {turningPoint} from '../src/logic/lanes.js';
+import {tunnelHint, opening, finishTactics, tacticLines} from '../src/logic/tacticReport.js';
+import {restoreRun, snapshotRun} from '../src/logic/runSave.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {loadData} from './helpers.js';
@@ -206,6 +210,8 @@ test('벽 너머 응급처치가 선적용되지 않으며 의무병이 다가�
   for(let k=0;k<80&&s.teamwork.aid;k++)tickGauntlet(s,D,.05);
   assert.ok(s.events.some(e=>e.type==='firstAid'&&e.amt>0));
   assert.ok(contact(s,dog,medic,109));
+  assert.equal(s.fronts.tactics.aid,1);
+  assert.match(s.fronts.tactics.support,/응급처치/);
   assert.ok(clearLine(s,dog,medic));
 });
 
@@ -223,4 +229,87 @@ test('좁은 굴에서 양쪽이 상대의 출발지만 쫓아 다리를 반복�
     if(s.events.some(e=>e.type==='act')){met=true;break}
   }
   assert.ok(met);
+});
+
+test('쌍고리에서 붐비는 다리를 알려 주고, 세 번째 대기자는 빈 통로로 한 번만 돌아간다',()=>{
+  const s=scene('stage-13',7);
+  const friends=s.field.filter(x=>!canSoar(s.fronts.ground,x));
+  assert.equal(friends.length,4);
+  for(const x of friends){
+    put(s,x,1,632);
+    assert.ok(beginTrip(s,x,0,238));
+    assert.equal(post(s,x).legs[0].x,632);
+  }
+  walk(s,friends);
+  const q=queueInfo(s);
+  assert.equal(q.length,1);
+  assert.equal(q[0].x,632);
+  assert.equal(q[0].units.length,2);
+  assert.ok([362,918].includes(q[0].alt));
+  assert.equal(post(s,friends[3]).legs[0].x,q[0].alt);
+  assert.equal(s.fronts.tactics.waits,3);
+  for(let i=0;i<55;i++)walk(s,friends);
+  assert.equal(s.fronts.tactics.bypass,1);
+  assert.ok(s.fronts.tactics.seconds>0);
+  assert.deepEqual(queueInfo(s),[]);
+  assert.ok(friends.every(u=>post(s,u).at===0));
+  const split=scene('stage-13',1),[a,b]=split.field;
+  for(const u of [a,b]){put(split,u,1,362);beginTrip(split,u,0,200);}
+  walk(split,[a,b]);
+  assert.equal(queueInfo(split)[0].alt,null,'끊긴 가운데 길 건너의 다리는 우회로로 표시하지 않는다');
+});
+
+test('수정 병목의 반대편 샛굴 개방과 지원 지시, 실제 통과 기록',()=>{
+  const s=scene('stage-11',7.1),f=s.fronts;
+  assert.equal(opening(groundAt('stage-11',0)),null);
+  assert.deepEqual(opening(f.ground),{i:0,j:0,x:570,name:'위 샛굴'});
+  assert.equal(opening(groundAt('stage-11',14)).i,2);
+  const [a,b]=s.field;s.field=[a,b];put(s,a,1,570);put(s,b,0,570);
+  f.rows[1].allies=f.rows[1].foes=f.rows[0].allies=1;
+  const pick=turningPoint(s,styleOf);
+  assert.ok(pick.title.includes('위 샛굴'));
+  assert.deepEqual(pick.choices.map(x=>x.id),['call','guard']);
+  assert.ok(beginTrip(s,b,1,260));
+  for(let i=0;i<16;i++)walk(s,[b]);
+  assert.equal(f.tactics.tunnel,1);
+  assert.equal(post(s,b).at,1);
+  assert.match(tunnelHint(groundAt('stage-11',14)),/아랫샛굴/);
+});
+
+test('전술 분석은 조준 재시도와 적 공격을 제외하고 한 교전씩 누적·저장한다',()=>{
+  const s=scene('forest-3',2),[,fox]=s.field,target=s.enemies[0];
+  put(s,fox,0,640);put(s,target,1,640);
+  for(let n=0;n<12;n++)strikeTarget(s,fox,target,[target],true);
+  strikeTarget(s,target,fox,[fox],true);
+  assert.equal(s.fronts.tactics.denied,1);
+  s.fronts.ground=groundAt('forest-3',7,D.battlefield);
+  assert.equal(strikeTarget(s,fox,target,[target],true),target);
+  s.fronts.ground=groundAt('forest-3',14,D.battlefield);
+  strikeTarget(s,fox,target,[target],true);
+  finishTactics(s,true);finishTactics(s,true);
+  assert.equal(s.lastTactics.denied,2);
+  assert.equal(s.tacticTotals.fights,1);
+  assert.match(tacticLines(s.lastTactics).join(' '),/사격 기회 2번/);
+  startEncounter(s,D);
+  finishTactics(s,false);
+  assert.equal(s.lastTactics.denied,0);
+  assert.equal(s.tacticTotals.fights,2);
+  assert.equal(s.tacticTotals.wins,1);
+  assert.equal(s.tacticTotals.denied,2);
+  const restored=restoreRun(snapshotRun(s),D);
+  assert.deepEqual(restored.tacticTotals,s.tacticTotals);
+  assert.deepEqual(tacticLines(null),[]);
+});
+
+test('쌍고리가 끊어질 때 장외로 밀려난 적의 복귀 지점도 안전한 둑으로 옮긴다',()=>{
+  const s=scene('stage-13',13.97), ghost=s.enemies[0];
+  const p=put(s,ghost,1,660);
+  walk(s,s.field);
+  assert.equal(p.missing,true);
+  assert.equal(s.fronts.ground.closed,1);
+  assert.ok(walkable(s.fronts.ground,p.x,p.y));
+  assert.ok(p.x>698);
+  roadTick(s,.05,s.field,[ghost],()=>false,()=>{},styleOf);
+  assert.equal(p.missing,false);
+  assert.ok(walkable(s.fronts.ground,p.x,p.y));
 });

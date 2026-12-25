@@ -61,7 +61,7 @@ export class MeterHud {
  * 기록 카드(교전이 끝난 뒤 · 결과 화면): 항목별 막대그래프 + 숫자 + 항목별 1등 👑.
  * tabs = [{ label, meter }], nameOf(uid). 닫는 함수 돌려줌
  */
-export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose = null, auto = null }) {
+export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose = null, auto = null, tactics = null }) {
   const T = Tof(sc), col = meterColors(sc);
   const parts = [];
   const add = (o) => { parts.push(o); return o; };
@@ -86,6 +86,7 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
     const m = tabs[ti].meter, nameOf = tabs[ti].nameOf ?? nameOf0;
     // 탭
     tabs.forEach((t, k) => b(button(sc, X + W - 110 - (tabs.length - 1 - k) * 150, Y + 30, 140, 32, t.label, () => draw(k), { depth: depth + 2, size: 14, fill: k === ti ? 0x3a5a2a : 0x1c2a3a, stroke: k === ti ? PAL.success : PAL.rim })));
+    if(tactics) b(button(sc,530,Y+30,198,46,'전술 분석',()=>tactics(ti),{depth:depth+2,size:25,variant:'jade'}));
     const rows = m ? meterRows(m, nameOf) : [];
     const lead = m ? meterLeaders(m) : {};
     if (!rows.length) { b(sc.add.text(640, Y + 240, T('meter.empty'), tf(18, '#9aa7b8')).setOrigin(0.5)); return; }

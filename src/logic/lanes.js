@@ -3,6 +3,7 @@ import { home, key, post, lane, has, LANES, ORDERS } from './lineup.js';
 import { terrain, fieldTick, laneFactor, bossTick } from './laneMaps.js';
 import { crossing } from './routes.js';
 import { initGround, placeOnGround, roadTick, beginTrip, haltTrip, route, canSoar, contact } from './terrain.js';
+import { supportEvent, opening } from './tacticReport.js';
 import { eco } from './relics.js';
 
 const cap = (x,n=1) => Math.max(-n,Math.min(n,x));
@@ -168,6 +169,7 @@ function arrive(s,x,p,us,es,api) {
   const rescue=has(x,'dog')||f.perks.oath;
   if (rescue&&friends.some(u=>u!==x)) {
     const ally=friends.find(u=>u!==x);
+    if(!(ally.shieldT>=s.time+1.4)) supportEvent(f,x,ally,'cover');
     ally.shieldT=Math.max(ally.shieldT||0,s.time+1.4);
     if (!has(x,'dog')) f.perks.oath=false;
   }
@@ -372,6 +374,19 @@ export function turningPoint(s,style) {
   const weak=f.rows.filter(r=>r.foes && (r.pressure<-.32 || r.foes>r.allies && r.pressure<-.1)).sort((a,b)=>a.pressure-b.pressure)[0];
   const strong=busy.sort((a,b)=>b.pressure-a.pressure)[0];
   let title;
+  const side=opening(f.ground);
+  // 샛굴이 열릴 때까지 일반 제안을 아껴 둔다. 밀리는 길과 보스 반격은 우선한다.
+  if (f.ground.id==='stage-11'&&!f.counter&&!weak) {
+    if(!side||f.ground.warn)return null;
+    const middle=busy.find(r=>r.i===1);
+    const outer=busy.find(r=>r.i===side.i);
+    if(middle||outer){
+      const to=middle&&f.rows[side.i].allies?1:side.i;
+      add(to,'call');add(middle?1:side.i,'guard');
+      if(choices.length===2)return {title:side.name+' 개방!',choices,sidePhase:f.ground.n};
+      choices.length=0;
+    }
+  }
   if (f.counter) {
     title='보스가 휘청여요!';
     add(f.counter.i,'shift'); add(f.counter.i,'press'); add(f.counter.i,'guard');

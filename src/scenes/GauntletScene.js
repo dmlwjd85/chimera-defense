@@ -4,6 +4,7 @@ import { pathIndex, routeOffset } from '../logic/routes.js';
 import { routeGround } from './routeGround.js';
 import { laneHud, openBoard, laneAdvice, rallyChoice } from './laneBoard.js';
 import { lane as activeLane, post } from '../logic/lineup.js';
+import { tacticLines } from '../logic/tacticReport.js';
 import { lineSummary } from '../logic/lanes.js';
 import { fsGap } from './fullscreenBtn.js';
 import { storyOf } from '../logic/stageStory.js';
@@ -4253,6 +4254,8 @@ export default class GauntletScene extends Phaser.Scene {
     const T = this.registry.get('T') ?? ((k) => k);
     this.meterCard = showMeterCard(this, {
       tabs: [{ label: T('meter.enc'), meter: this.meterLast }, { label: T('meter.run'), meter: this.meterRun, nameOf: this.meterRunName }],
+      tactics: this.state.lastTactics && !this.live && !this.state.duel ? i=>readDetails(this,
+        i?'이번 판 · 전술 분석':'방금 교전 · 전술 분석',tacticLines(i?this.state.tacticTotals:this.state.lastTactics)) : null,
       nameOf: this.meterName, depth: 3300, onClose: () => { this.meterCard = null; },
       auto: { get: () => this.save.meterAuto !== false, set: (v) => { this.save.meterAuto = v; writeSave(this.registry.get('storage'), this.save); } },
     });
@@ -4622,6 +4625,10 @@ export default class GauntletScene extends Phaser.Scene {
     const g = this.addUi(this.add.graphics().setDepth(2000));
     g.fillStyle(0x0d1222, 0.95).fillRoundedRect(660, 80, 600, 620, 16).lineStyle(BORDER.outline, PAL.rim, 0.7).strokeRoundedRect(660, 80, 600, 620, 16);
     const simple = this.phone && !s.duel;
+    if(!s.prelude&&!s.duel&&s.lastTactics){
+      this.addUi(button(this,919,simple?118:110,174,simple?56:46,'전술 분석',()=>
+        readDetails(this,'방금 교전 · 전술 분석',tacticLines(s.lastTactics)),{depth:2002,variant:'jade',size:26}));
+    }
     const win = s.lastWin;
     this.addUi(this.add.text(684, simple ? 100 : 96, s.duel ? `⚔ 라운드 ${s.enc + 1} 준비  (나 ${s.wins} : ${s.losses} 친구)` : s.prelude ? '출전 준비' : win ? '승리!' : '후퇴…', style(simple ? 36 : 30, s.prelude ? '#9cff6b' : win ? '#ffd84d' : '#ff8a7a')).setDepth(2001));
     const plan = bossPlan(s, D);

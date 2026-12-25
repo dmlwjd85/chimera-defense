@@ -1,4 +1,6 @@
-import { groundAt, groundTip } from '../logic/terrain.js';
+import { drawPaths, pathMarks, queueLabel } from './pathSignals.js';
+import { opening, tunnelHint } from '../logic/tacticReport.js';
+import { groundAt, groundTip, queueInfo } from '../logic/terrain.js';
 import { ROUTES, bend } from '../logic/routes.js';
 import { style, button, panel, dimmer, hideTip } from './ui.js';
 import { fitLine } from './readingUi.js';
@@ -19,6 +21,8 @@ function verdict(r) {
   return r.pressure>0?'우세':'밀림';
 }
 export function laneAdvice(s,D) {
+  if(s.stage.id==='stage-11')return tunnelHint(groundAt(s.stage.id,0,D.battlefield));
+  if(s.stage.id==='stage-13')return '가운데 다리가 7초에 이어져요. 양쪽으로 나눠 건너요.';
   const fo=faceoff(s,D);
   if (fo?.boss) return '보스 돌진은 방패로 막고, 합성한 친구로 반격해요';
   const hole=LANES.findIndex((_,i)=>inRow(fo?.cells,i).length&&!inRow(fo?.us,i).length);
@@ -123,8 +127,12 @@ export function openBoard(sc,fromLane=1) {
         }
         label(121,y(i,160),name,24,ivory,76,.5);
       });
-      label(640,543,groundTip(layer),28,ivory,1085,.5);
-      label(640,582,'금빛 통로로 이동  ·  × 통행 금지  ·  곡사는 개구리와 원숭이',23,teal,1085,.5);
+      const queues=fight&&!ahead?queueInfo(s):[];
+      pathMarks(route,y,layer,queues);
+      const hint=queueLabel(queues)||tunnelHint(layer)||(layer.type==='rift'?
+        (layer.closed===1?'가운데가 끊겼어요. 위아래로 나눠 건너요.':'가운데가 이어졌어요. 다리가 붐비면 빈 길로 돌아가요.'):'');
+      label(640,543,hint||groundTip(layer),28,ivory,1085,.5);
+      label(640,582,layer.type==='wall'?'민트색 샛굴로 합류 · 벽 뒤는 직선 사격과 치료가 막혀요':layer.type==='rift'?'다리 하나에 한 마리 · 금빛 점은 기다리는 친구 · 민트색은 빈 우회로':'금빛 통로로 이동  ·  × 통행 금지  ·  곡사는 개구리와 원숭이',23,teal,1085,.5);
       label(640,626,fo?.hidden?'상대의 배치는 싸움이 시작되면 보여요':fight?'● 우리 팀     ▲ 상대 팀     ▌각 길의 전선':'● 우리 팀     ▲ 상대 팀     ·     배치에서 진형을 고를 수 있어요',26,gold,1085,.5);
       return;
     }
@@ -187,7 +195,7 @@ export function openBoard(sc,fromLane=1) {
     PLANS.forEach(([id,name],i)=>btn(180+i*230,502,217,72,name,()=>{plan=id;render();},plan===id?'jade':'ghost',28));
     const desc=PLANS.find(x=>x[0]===plan)?.[2];
     const tip=flip&&desc?desc.replace(/위|아래/g,x=>x==='위'?'아래':'위'):desc;
-    label(80,571,tip||mapText(m)+' · '+m.tip,26,light,1100);
+    label(80,571,tip||tunnelHint(ground)||(ground.type==='rift'?laneAdvice(s,D):mapText(m)+' · '+m.tip),26,light,1100);
     const confirm=id=>{
       const result=id?applyPlan(s,D,id,flip):recommendSeats(s,D);
       close();
@@ -223,7 +231,7 @@ export function openBoard(sc,fromLane=1) {
       },!blocked&&left&&cd<=0&&!s.charging?'primary':'ghost');
       label(958,y,blocked?(m.closed===selected?'길이 닫혔어요':id==='call'||id==='shift'?'이동할 친구 없음':'우리 팀이 없어요'):tip,24,blocked?red:light,245);
     });
-    label(80,579,ground.title+' · '+Math.ceil(ground.until-s.encTime)+'초 뒤 '+ground.future.title,26,teal,628);
+    label(80,579,queueLabel(queueInfo(s))||ground.title+' · '+Math.ceil(ground.until-s.encTime)+'초 뒤 '+ground.future.title,26,teal,628);
     label(80,641,lineSummary(f),27,ivory,665);
     label(775,641,'5초간 지시 · 맞붙은 친구는 자리 유지',25,gold,433);
   }
@@ -236,6 +244,7 @@ export function laneHud(sc,ys) {
   const text=(n,d)=>sc.add.text(0,0,'',style(n,ivory,{fontStyle:'bold',stroke:'#131729',strokeThickness:4})).setOrigin(.5).setDepth(d);
   const note=text(29,1794).setPosition(640,139);
   const change=text(27,1795).setPosition(927,233).setBackgroundColor('#261a31').setPadding(10,5,10,5).setVisible(false);
+  const queue=text(25,1795).setPosition(640,573).setBackgroundColor('#212035').setPadding(12,4,12,4).setColor(gold).setVisible(false);
   const tags=ys.map((y,i)=>{
     const hit=sc.add.zone(81,y,152,70).setInteractive({useHandCursor:true}).setDepth(1794);
     hit.on('pointerdown',(p,x,y,e)=>{e.stopPropagation();openBoard(sc,i);});
@@ -257,10 +266,16 @@ export function laneHud(sc,ys) {
   return ()=>{
     const s=sc.state,f=s.fronts;
     show(!!(f&&s.phase==='fight'&&!s.duel&&!sc.live&&!sc.opening));
-    if (!shown) {change.setVisible(false);return;}
+    if (!shown) {change.setVisible(false);queue.setVisible(false);return;}
     const m=f.map, w=f.warning, t=s.encTime;
     const warning=f.ground.warn&&!sc.lessonHold&&!sc.tut?.wait;
-    change.setVisible(!!warning);
+    const side=opening(f.ground);
+    const shortCut=side&&!warning&&!sc.lessonHold&&!sc.tut?.wait&&!w;
+    change.setVisible(!!(warning||shortCut));
+    if(shortCut){
+      change.setText(side.name+' · 옆에서 협공!').setColor(teal);
+      fitLine(change,314);
+    }
     if(warning){
       change.setText(f.ground.future.title+'  '+Math.ceil(f.ground.until-t)+'초').setColor(f.ground.warn===2?'#ff997f':'#ffe3a0');
       fitLine(change,314);
@@ -278,11 +293,15 @@ export function laneHud(sc,ys) {
     }
     fitLine(note,w?385:685);
     g.clear();ink.clear();
+    const queues=drawPaths(ink,s);
+    queue.setVisible(!!queues.length&&!sc.lessonHold&&!sc.tut?.wait&&!w&&!s.bossWarn);
+    if(queue.visible)fitLine(queue.setText(queueLabel(queues)),538);
     for (const r of f.rows) {
       const i=r.i,y=ys[i],p=r.pressure;
       const alert=w?.lanes.includes(i) || m.i===i&&m.warn!=null;
       const color=alert?0xff6559:f.join?.i===i?0xffd367:p<-.18?0xf09aa7:0x6fe7d0;
-      const sub=m.closed===i?'통제':f.ground.warn&&f.ground.future.closed===i?'곧 닫힘':alert?'주의':f.order?.i===i?ORDERS[f.order.id][0]:f.join?.i===i?'한타':verdict(r);
+      const waiting=queues.some(q=>q.at===i);
+      const sub=m.closed===i?'통제':f.ground.warn&&f.ground.future.closed===i?'곧 닫힘':alert?'주의':waiting?'다리 대기':f.order?.i===i?ORDERS[f.order.id][0]:f.join?.i===i?'한타':verdict(r);
       const {txt,hit}=tags[i];
       const busy=sc.liveMeter?.shown&&sc.liveMeter?.rect && y<sc.liveMeter.rect.y+sc.liveMeter.rect.h+32;
       txt.setVisible(!busy);
@@ -342,6 +361,7 @@ export function rallyChoice(sc) {
       if (pick) hide();
       return 1;
     }
+    if(pick?.sidePhase!=null&&(pick.sidePhase!==f.ground.n||f.ground.warn)){hide();return 1;}
     if (!offered && dt>0) {
       pick=turningPoint(s,styleOf);
       if (pick) {

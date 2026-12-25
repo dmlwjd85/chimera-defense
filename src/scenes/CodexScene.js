@@ -35,7 +35,7 @@ export default class CodexScene extends Phaser.Scene {
     try { if (raw) D = buildData(raw); } catch (e) { console.warn('codex preload data', e); }
     const loadImg = (k, p) => { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); };
     if (this.wantTab==='motion') {
-      loadImg('motion-grove','assets/bg/bg-forest-2.jpg');
+      loadImg('motion-grove','assets/bg/bg-forest-2.webp');
       return;
     }
     if (this.wantTab === 'chimeras') {

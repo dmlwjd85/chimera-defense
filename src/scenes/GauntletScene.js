@@ -291,7 +291,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.load.start();
     }
     const g = this.add.graphics().setDepth(-10);
-    g.fillStyle(PAL.shade, 0.45).fillRect(0, 0, 1280, 720);
+    g.fillStyle(PAL.shade, 0.26).fillRect(0, 0, 1280, 720);   // (2026-12-25) 새 배경은 땅이 차분해서 덮개를 옅게(예전 0.45)
     // 바닥 표시(큰 반투명 타원 + 라인 선 + 자리 고리): 2026-11-27 선생님 "맵에 둥그런 반투명한 타원 안 보이게" → 기본 끔.
     // 그림만 있던 것(누르기·배치 기능 없음). battlefield.json floorMarks: true 로 되살릴 수 있음
     if (this.BF.floorMarks) {
@@ -318,7 +318,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /**
-   * 성·차원문 도드라지게(2026-11-27 선생님): 배경 그림은 그대로 두고, 배경에서 오려 낸 같은 그림(tools/gen_landmarks.py)을
+   * 성·차원문 도드라지게(2026-11-27 선생님): 배경 그림은 그대로 두고, 배경에서 오려 낸 같은 그림(tools/scenery/install.py)을
    * 어둡게 깐 막(0.45) 위에 1배로 다시 그림 → 둘만 원래 밝기 + 진한 2px·색 2px 도트 테두리.
    * 성 = 금빛 테두리가 천천히 숨쉼 · 차원문 = 보라 테두리가 숨쉬고 도트 알갱이가 소용돌이로 빨려 들어감. 흐림·번짐 효과는 안 씀.
    */

@@ -40,8 +40,9 @@ test('세 라인 발이 모두 그 배경의 땅 위, 아래 기록판에 이름
     assert.ok(f[2] + BF.nameBelowFoot <= BF.hudTop, `${a}: 앞줄 이름표가 아래 기록판(${BF.hudTop})에 닿음`);
     const y = fightLaneY(BF, a);
     assert.deepEqual(y, f.map((v) => v - BF.foot));
-    // 예전 값(공중) [318, 418, 518]보다 먼 줄이 확실히 내려옴
-    assert.ok(y[0] >= 360, `${a}: 먼 줄이 아직 높음 ${y[0]}`);
+    // 땅을 위아래로 넓힌 새 배경(2026-12-25): 땅이 시작되는 높이보다 확실히 아래에 섬
+    assert.ok(f[0] >= BF.fieldTop + 60, `${a}: 먼 줄이 땅 끝에 너무 붙음 ${f[0]}`);
+    assert.ok(f[2] - f[0] >= 200, `${a}: 넓힌 땅을 위아래로 다 씀 ${f}`);
     const b = laneBounds(BF, a);
     assert.ok(b.min < y[0] && b.max >= y[2], `${a}: 머무는 범위가 세 라인을 품음`);
     assert.ok(b.max + BF.foot + BF.nameBelowFoot <= BF.hudTop);
@@ -53,7 +54,7 @@ test('날아다니는 적은 땅보다 조금 떠 있고, 먼 줄에서도 화�
   for (const a of arts) {
     const y = fightLaneY(BF, a)[0] - BF.flyLift;
     assert.ok(BF.flyLift > 0 && BF.flyLift <= 60);
-    assert.ok(y > 300, `${a}: 나는 적 ${y}`);
+    assert.ok(y > 220, `${a}: 나는 적 ${y}`);
   }
 });
 

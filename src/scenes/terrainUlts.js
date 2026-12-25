@@ -51,7 +51,7 @@ export const TERRAIN = {
   // 3 달밤의 산길: 하늘의 달을 삼켜 캄캄해지고, 어둠 속에서 물어뜯음
   maw: {
     home: 'forest-3',
-    warn(k, st) { st.shade = k.shade(0x05030e, 0.74, 1500); if (k.home) st.o = k.sprite('gulp', 841, 85, { depth: -9, s: 1.25 }); },
+    warn(k, st) { st.shade = k.shade(0x05030e, 0.74, 1500); if (k.home) st.o = k.sprite('gulp', 853, 141, { depth: -9, s: 1.55 }); },
     step(k, st, left, now, warn) { const u = clamp(1 - (left - 0.7) / Math.max(0.1, warn - 0.7)); st.o?.show(u < 1 ? Math.min(5, Math.floor(u * 6)) : 6 + Math.floor(now / 120) % 3); },
     cast(k, T, st) {
       const q = k.on('boss_shadow'); T.forEach((t, i) => { q.fx('maw', t.x, t.y - 16, { s: 0.95, delay: i * 70 }); q.fx('hit', t.x, t.y - 16, { s: 1.1, delay: 180 + i * 70 }); }); k.later(150, () => k.shake(460, 0.018));
@@ -101,8 +101,8 @@ export const TERRAIN = {
   // 7 화산 기슭: 뒤에 선 화산이 부글거리다 터지고, 불덩이가 하늘에서 쏟아짐
   volcano: {
     home: 'stage-7',
-    warn(k, st) { const a = span(k); Object.assign(st, a); st.shade = k.shade(0x6a1206, 0.42, 1200); if (k.home) { st.o = k.sprite('fount', 644, 112, { oy: 0.96, s: 1, depth: -8, dir: 1 }); st.r = k.sprite('flow', 644, 98, { oy: 0, s: 0.5, depth: -8.5, dir: 1 }); st.r?.show(0); } st.ash = k.streaks(0xffa04a, 34, { ang: k.dir < 0 ? 1.95 : 1.2, len: 16, a: 0.55, v: 420 }); },
-    step(k, st, left, now, warn) { const u = clamp(1 - left / Math.max(0.1, warn)); st.o?.show(Math.floor(now / 62) % 12); st.r?.show(Math.floor(u * 8) + (u > 0.9 ? Math.floor(now / 110) % 3 : 0)); if (now > (st.next ?? 0)) { st.next = now + 300 - 160 * u; k.shake(120, 0.003 + 0.004 * u); if (st.o) k.fly('meteor', { x: 644, y: 80 }, { x: 644 + (((now * 7) % 620) - 310), y: -90 }, 420, { s: 0.6, aim: true, depth: -7 }); } },
+    warn(k, st) { const a = span(k); Object.assign(st, a); st.shade = k.shade(0x6a1206, 0.42, 1200); if (k.home) { st.o = k.sprite('fount', 640, 133, { oy: 0.96, s: 1, depth: -8, dir: 1 }); st.r = k.sprite('flow', 640, 123, { oy: 0, s: 0.5, depth: -8.5, dir: 1 }); st.r?.show(0); } st.ash = k.streaks(0xffa04a, 34, { ang: k.dir < 0 ? 1.95 : 1.2, len: 16, a: 0.55, v: 420 }); },
+    step(k, st, left, now, warn) { const u = clamp(1 - left / Math.max(0.1, warn)); st.o?.show(Math.floor(now / 62) % 12); st.r?.show(Math.floor(u * 8) + (u > 0.9 ? Math.floor(now / 110) % 3 : 0)); if (now > (st.next ?? 0)) { st.next = now + 300 - 160 * u; k.shake(120, 0.003 + 0.004 * u); if (st.o) k.fly('meteor', { x: 640, y: 105 }, { x: 640 + (((now * 7) % 620) - 310), y: -90 }, 420, { s: 0.6, aim: true, depth: -7 }); } },
     cast(k, T, st) {
       T.forEach((t, i) => { const d = i * 90; k.fly('meteor', { x: t.x - k.dir * 260, y: -140 }, { x: t.x, y: t.y + 10 }, 300, { s: 1.55, aim: true, delay: d + 1, hit: () => { k.fx('boom', t.x, t.y - 8, { s: 1.12 }); k.fx('ring', t.x, t.y + 42, { s: 0.75, oy: 0.685, depth: t.d - 0.7 }); k.fx('smoke', t.x, t.y + 48, { s: 1.1, oy: 1, delay: 280 }); k.toss(t.v, 24, 70, 0.6); k.shake(260, 0.018); } }); });
       for (let i = 0; i < 6; i++) { const x = lerp(st.x0 - 60, st.x1 + 110, ((i * 37) % 60) / 60), y = st.y1 + 30 + (i % 3) * 22; k.fly('meteor', { x: x - k.dir * 200, y: -120 }, { x, y }, 300, { s: 1.05, aim: true, delay: 60 + i * 95, hit: () => k.fx('boom', x, y - 6, { s: 0.7 }) }); }
@@ -138,7 +138,7 @@ export const TERRAIN = {
   cart: {
     home: 'stage-11',
     warn(k, st) {
-      const a = span(k); Object.assign(st, a); st.y = a.y1 + 58; st.from = k.home ? { x: 752, y: 286, s: 0.16 } : { x: k.b.x - k.dir * 420, y: st.y, s: 1.0 }; st.to = { x: (k.dir < 0 ? a.x1 : a.x0) - k.dir * 210, y: st.y, s: 1.0 };
+      const a = span(k); Object.assign(st, a); st.y = a.y1 + 58; st.from = k.home ? { x: 657, y: 232, s: 0.16 } : { x: k.b.x - k.dir * 420, y: st.y, s: 1.0 }; st.to = { x: (k.dir < 0 ? a.x1 : a.x0) - k.dir * 210, y: st.y, s: 1.0 };
       st.r = Array.from({ length: 4 }, (_, i) => { const o = k.sprite('rail', st.to.x + k.dir * (i * 236 - 120), st.y + 2, { s: 0.5, depth: 97.6, alpha: 0 }); if (o) k.scene.tweens.add({ targets: o, alpha: 0.95, duration: 260, delay: 120 + i * 90 }); return o; });
       st.o = k.sprite('cart', st.from.x, st.from.y, { oy: 0.965, s: st.from.s, depth: k.home ? -7 : 1287, alpha: 0 }); st.shade = k.shade(0x0c0a14, 0.5, 900);
     },

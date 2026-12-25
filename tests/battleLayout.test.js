@@ -39,14 +39,13 @@ test('보스 끊기 글: 모르는 기술도 영어 키 대신 한글', () => {
   assert.ok(T['raid.pat.unknown'] && !/[a-z]{3}/i.test(T['raid.pat.unknown']));
 });
 
-test('반쪽 배경(forest-1~3)이 풀해상도 비율과 같음(예전 맵 방지)', () => {
-  for (const n of [1, 2, 3]) {
-    const p = new URL(`../public/assets/m/bg/bg-forest-${n}.jpg`, import.meta.url);
-    if (!existsSync(p)) continue;
-    const b = readFileSync(p);
-    let i = 2, w = 0, h = 0;
-    while (i < b.length) { if (b[i] !== 0xff) { i++; continue; } const m = b[i + 1]; if (m >= 0xc0 && m <= 0xc3) { h = b.readUInt16BE(i + 5); w = b.readUInt16BE(i + 7); break; } i += 2 + b.readUInt16BE(i + 2); }
-    assert.equal(w, 960, `forest-${n} 너비`); assert.equal(h, 540, `forest-${n} 높이`);
+test('반쪽 배경이 풀해상도 비율과 같음(예전 맵 방지) — 13개 스테이지 모두 960×540 도트 그대로', () => {
+  for (const a of ['forest-1', 'forest-2', 'forest-3', ...Array.from({ length: 10 }, (_, i) => `stage-${i + 4}`)]) {
+    for (const [dir, w0, h0] of [['m/bg', 960, 540], ['bg', 1920, 1080]]) {
+      const b = readFileSync(new URL(`../public/assets/${dir}/bg-${a}.webp`, import.meta.url));
+      assert.equal(b.toString('latin1', 12, 16), 'VP8L', `${dir}/${a} 무손실`);
+      const v = b.readUInt32LE(21); assert.equal((v & 0x3fff) + 1, w0, `${dir}/${a} 너비`); assert.equal(((v >> 14) & 0x3fff) + 1, h0, `${dir}/${a} 높이`);
+    }
   }
 });
 

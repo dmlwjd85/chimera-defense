@@ -1,5 +1,5 @@
 """실제 같은 먼 풍경·물건 + 손으로 찍은 땅과 세 갈래 길을 한 장으로. 빛 값(linear)으로 만든 것들을 한 번에 필름 밝기 → 도트로 옮김"""
-from scene import *; from scene import carve as paint_carve; from vista import vista, film, rays, dots, kuwahara, fable, edges; from woods import *; from solids import carve, pr, mt, rock, tower, fairy_castle, CASTLE_M, gems, grave, cap, cathedral, scale, isle, column, citadel, arch_; import woods
+from scene import *; from scene import carve as paint_carve; from vista import vista, film, rays, dots, kuwahara, fable, edges; from woods import *; from solids import carve, pr, mt, rock, tower, fairy_castle, CASTLE_M, gems, grave, cap, cathedral, scale, isle, column, citadel, arch_, pagoda, toro; import woods
 def crisp(x, a, k=.75):
     """가림(a) 안에서만 결을 또렷하게"""
     w = lambda s: cv2.GaussianBlur(x * a[..., None], (0, 0), s) / np.maximum(cv2.GaussianBlur(a, (0, 0), s), 1e-3)[..., None]; return np.clip(x + k * (x - w(1.0)) + .30 * k * (x - w(3.0)), 0, 1)
@@ -8,7 +8,7 @@ class Epic(Scene):
     def __init__(s, art, far=178, seed=11, sun=(-.62, .60, .48), sunc=(4.0, 3.1, 2.2), amb=(.46, .62, .90), tone=(.62, 1.14, 1.08), haze=(.6, .7, .85), wob=(3, 2), cast=(.95, -.34, .72)): super().__init__(art, far, seed, wob); s.sun, s.sunc, s.amb, s.tone, s.hz = sun, sunc, amb, tone, np.array(haze, np.float32); s.put_, s.fab, s.cast, s.tint, s.lit = [], {}, cast, (.34, .42, .62), np.zeros((H, W), np.float32)      # tint = 그림자 색, lit = 스스로 빛나서 그늘지지 않는 자리
     def back(s, lin, z=None, k=.8, brush=2, line=.42, mute=None):
         """먼 풍경: 붓 자국 → 동화 색 → 산등성이 먹선"""
-        x = film(lin, *s.tone); x = kuwahara(x, brush) if brush else x; x = fable(crisp(x, np.ones(x.shape[:2], np.float32), k), **s.fab); e = edges(z) & (~mute if mute is not None else True) if z is not None else None      # mute = 먹선을 긋지 않을 자리
+        x = film(np.nan_to_num(lin, nan=0., posinf=9.), *s.tone); x = kuwahara(x, brush) if brush else x; x = fable(crisp(x, np.ones(x.shape[:2], np.float32), k), **s.fab); e = edges(z) & (~mute if mute is not None else True) if z is not None else None      # mute = 먹선을 긋지 않을 자리
         if e is not None: x[e] = x[e] * line + np.array([.10, .06, .18], np.float32) * (1 - line) * .8
         s.bg = x; s.L.a[:x.shape[0]] = (np.clip(s.bg, 0, 1) * 255).astype(np.uint8)
     def prop(s, y, o, x0, y0, fog=0., k=.75, tone=None, cast=None, root=None, on=None, brush=True, line=.30):
@@ -16,7 +16,7 @@ class Epic(Scene):
         a = o[..., 3]; c = o[..., :3] * (1 - fog) + s.hz * fog; x = film(c, *(tone or s.tone)); x = kuwahara(np.where(a[..., None] > .3, x, cv2.blur(x, (3, 3))), 1) if brush else x; x = fable(crisp(x, a, k), **s.fab); m = a > .46; e = m & ~(cv2.erode(np.pad(m, 1).astype(np.uint8), np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], np.uint8))[1:-1, 1:-1] > 0); x[e] = x[e] * line + np.array([.09, .05, .16], np.float32) * (1 - line) * .8; s.put_.append((y, x, a, int(round(x0)), int(round(y0)), s.cast if cast == 1 else cast, root if root is not None else o.shape[0] - 2, on))
     def tree(s, x, y, S, Lf, pal, k=1., pad=(120, 210), fog=0., cast=1, line=.30, **kw):
         w, h = int(pad[0] * 2 * k), int((pad[1] + 14) * k); o = woods.paint(S, Lf, pal, s.sun, s.sunc, s.amb, w, h, w / 2, h - 12 * k, k, **kw); s.prop(y, o, x - w / 2, y - h + 12 * k, fog, .40, cast=cast, root=int(h - 12 * k), line=line)
-    def solid3(s, x, y, P, M, w, h, base=8, fog=0., cast=1, pitch=.42, lamps=(), k=.75, line=.30, **kw): o, _ = carve(P, M, w, h, w / 2, h - base, s.sun, s.sunc, s.amb, pitch, lamps=lamps, **kw); s.prop(y, o, x - w / 2, y - h + base, fog, cast=cast, root=h - base, k=k, line=line)
+    def solid3(s, x, y, P, M, w, h, base=8, fog=0., cast=1, pitch=.42, lamps=(), k=.75, line=.30, on=None, **kw): o, _ = carve(P, M, w, h, w / 2, h - base, s.sun, s.sunc, s.amb, pitch, lamps=lamps, **kw); s.prop(y, o, x - w / 2, y - h + base, fog, cast=cast, root=h - base, k=k, line=line, on=on)
     def rock3(s, x, y, w, h, seed, M, fog=0.): s.solid3(x, y, rock(seed, w, h), M, int(w * 1.9) + 8, int(h * 2.3) + 12, int(h * .62) + 5, fog)
     def gates(s, cy=342, py=366, dx=(0, 3), colors=52):
         """성문·차원문(같은 디자인) + 땅에 지는 그림자"""

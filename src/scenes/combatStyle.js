@@ -2,25 +2,26 @@
 // The game decides hits and participants. These profiles only describe their art.
 // Optional replacement art is loaded only for the active map. Missing files
 // fall back to the game's original background in both the field and cut-in.
-export const stageArt = { 'forest-2': 'storm-marsh' };
+// (2026-12-25) 2번 습지도 세 갈래 길 새 배경(bg-forest-2)으로 바꿈: 지금은 대신 쓰는 그림이 없음
+export const stageArt = {};
 export const backdrop = sc => {
   const key = stageArt[sc.art];
   return key && sc.textures.exists(key) ? key : 'bg-' + sc.art;
 };
 export const climates = {
   'forest-1': ['grove', 0xbaff76, 0xffe7a0, 644, 225],
-  'forest-2': ['rain', 0x75eaff, 0xe5fbff, 515, 110],
-  'forest-3': ['moon', 0x84baff, 0xb9e8ff, 885, 93],
-  'stage-4': ['sand', 0xffb94f, 0xffdb9b, 320, 240],
+  'forest-2': ['rain', 0x75eaff, 0xe5fbff, 515, 141],
+  'forest-3': ['moon', 0x84baff, 0xb9e8ff, 853, 141],
+  'stage-4': ['sand', 0xffb94f, 0xffdb9b, 693, 176],
   'stage-5': ['ice', 0x53dfff, 0xffffff, 637, 351],
-  'stage-6': ['storm', 0xae93ff, 0xaff0ff, 790, 190],
-  'stage-7': ['lava', 0xff5c18, 0xffba57, 670, 163],
-  'stage-8': ['mist', 0x65ffa9, 0xa2ffd2, 850, 316],
-  'stage-9': ['wisp', 0x6edefd, 0x76ace4, 628, 292],
+  'stage-6': ['storm', 0xae93ff, 0xaff0ff, 755, 130],
+  'stage-7': ['lava', 0xff5c18, 0xffba57, 640, 126],
+  'stage-8': ['mist', 0x65ffa9, 0xa2ffd2, 677, 133],
+  'stage-9': ['wisp', 0x6edefd, 0x76ace4, 728, 190],
   'stage-10': ['rift', 0xcb73ff, 0xe5a2ff, 640, 366],
-  'stage-11': ['crystal', 0x49cbff, 0xccab85, 655, 284],
-  'stage-12': ['heart', 0xff862e, 0xffce62, 684, 277],
-  'stage-13': ['rupture', 0xff3c2a, 0xffa837, 650, 284],
+  'stage-11': ['crystal', 0x49cbff, 0xccab85, 655, 215],
+  'stage-12': ['heart', 0xff862e, 0xffce62, 640, 170],
+  'stage-13': ['rupture', 0xff3c2a, 0xffa837, 643, 170],
   arena: ['arena', 0xfdd172, 0xffdfae, 640, 335],
 };
 export const roleInk = { bruiser: 0x52dbff, skirm: 0xffb039, ranged: 0xffda6e, support: 0x72ffb6, enemy: 0xff626e };

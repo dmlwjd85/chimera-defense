@@ -3,24 +3,24 @@
  "species": "wolf",
  "sheet": "dot-m-wolf",
  "file": "assets/dotm/wolf.png",
- "frameW": 120,
- "frameH": 116,
- "foot": 113,
+ "frameW": 185,
+ "frameH": 160,
+ "foot": 157,
  "cols": 1,
- "anchorX": 59,
+ "anchorX": 82,
  "palette": [
-  "#0c0405",
   "#291a1f",
   "#423535",
+  "#4d1a20",
   "#4f4343",
   "#5b4c46",
-  "#615450",
   "#685c59",
   "#7e6f69",
   "#8d7c74",
   "#93837d",
   "#a19387",
   "#ae9e91",
+  "#b04a48",
   "#b8a99a",
   "#d0bdb5",
   "#e5d8c3",
@@ -28,940 +28,1860 @@
  ],
  "rects": {
   "wolf_baby_a1_00": [
-   1234,
-   341,
+   1043,
+   898,
    54,
    47,
    -25,
    -47
   ],
   "wolf_baby_a1_01": [
-   547,
-   341,
+   1882,
+   840,
    56,
    51,
    -27,
    -51
   ],
   "wolf_baby_a1_02": [
-   394,
-   341,
+   1504,
+   840,
    58,
    53,
    -29,
    -55
   ],
   "wolf_baby_a1_03": [
-   87,
-   341,
+   229,
+   840,
    59,
    56,
    -31,
    -58
   ],
   "wolf_baby_a1_04": [
-   147,
-   341,
+   289,
+   840,
    59,
    56,
    -30,
    -56
   ],
   "wolf_baby_a1_05": [
-   604,
-   341,
+   1939,
+   840,
    59,
    51,
    -30,
    -51
   ],
   "wolf_baby_a1_06": [
-   781,
-   341,
+   590,
+   898,
    55,
    48,
    -26,
    -48
   ],
   "wolf_baby_a1_07": [
-   1289,
-   341,
+   1098,
+   898,
    55,
    47,
    -27,
    -47
   ],
   "wolf_baby_down_00": [
-   1689,
-   341,
+   1498,
+   898,
    59,
    46,
    -28,
    -46
   ],
   "wolf_baby_down_01": [
-   1749,
-   341,
+   1558,
+   898,
    60,
    46,
    -28,
    -45
   ],
   "wolf_baby_down_02": [
-   111,
-   399,
+   1771,
+   898,
    59,
    43,
    -26,
    -43
   ],
   "wolf_baby_down_03": [
-   377,
-   399,
+   1923,
+   898,
    60,
    37,
    -27,
    -36
   ],
   "wolf_baby_down_04": [
-   536,
-   399,
+   98,
+   950,
    61,
    34,
    -28,
    -33
   ],
   "wolf_baby_hit_00": [
-   1345,
-   341,
+   1154,
+   898,
    58,
    47,
    -29,
    -47
   ],
   "wolf_baby_hit_01": [
-   1810,
-   341,
+   1619,
+   898,
    59,
    46,
    -29,
    -46
   ],
   "wolf_baby_hit_02": [
-   1404,
-   341,
+   1213,
+   898,
    56,
    47,
    -27,
    -47
   ],
   "wolf_baby_hit_03": [
-   837,
-   341,
+   646,
+   898,
    54,
    48,
    -26,
    -48
   ],
   "wolf_baby_idle_00": [
-   892,
-   341,
+   701,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_baby_idle_01": [
-   664,
-   341,
+   237,
+   898,
    57,
    50,
    -30,
    -50
   ],
   "wolf_baby_idle_02": [
-   722,
-   341,
+   531,
+   898,
    58,
    49,
    -30,
    -49
   ],
   "wolf_baby_idle_03": [
-   949,
-   341,
+   758,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_baby_walk_00": [
-   1461,
-   341,
+   1270,
+   898,
    56,
    47,
    -28,
    -47
   ],
   "wolf_baby_walk_01": [
-   1518,
-   341,
+   1327,
+   898,
    56,
    47,
    -28,
    -47
   ],
   "wolf_baby_walk_02": [
-   1575,
-   341,
+   1384,
+   898,
    56,
    47,
    -28,
    -48
   ],
   "wolf_baby_walk_03": [
-   1006,
-   341,
+   815,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_baby_walk_04": [
-   1063,
-   341,
+   872,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_baby_walk_05": [
-   1632,
-   341,
+   1441,
+   898,
    56,
    47,
    -28,
    -47
   ],
   "wolf_baby_walk_06": [
-   1120,
-   341,
+   929,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_baby_walk_07": [
-   1177,
-   341,
+   986,
+   898,
    56,
    48,
    -28,
    -48
   ],
   "wolf_teen_a1_00": [
-   922,
-   277,
+   1413,
+   712,
    90,
    62,
    -46,
    -62
   ],
   "wolf_teen_a1_01": [
-   1254,
-   197,
+   1715,
+   640,
    96,
    64,
    -52,
    -64
   ],
   "wolf_teen_a1_02": [
-   0,
-   277,
+   490,
+   712,
    93,
    63,
    -51,
    -73
   ],
   "wolf_teen_a1_03": [
-   94,
-   277,
+   584,
+   712,
    85,
    63,
    -44,
    -74
   ],
   "wolf_teen_a1_04": [
-   180,
-   277,
+   670,
+   712,
    97,
    63,
    -54,
    -69
   ],
   "wolf_teen_a1_05": [
-   1351,
-   197,
+   1812,
+   640,
    92,
    64,
    -48,
    -64
   ],
   "wolf_teen_a1_06": [
-   278,
-   277,
+   768,
+   712,
    90,
    63,
    -46,
    -63
   ],
   "wolf_teen_a1_07": [
-   369,
-   277,
+   859,
+   712,
    88,
    63,
    -44,
    -63
   ],
   "wolf_teen_a2_00": [
-   1667,
-   277,
+   668,
+   777,
    88,
    59,
    -43,
    -59
   ],
   "wolf_teen_a2_01": [
-   1073,
-   197,
+   1534,
+   640,
    91,
    65,
    -46,
    -65
   ],
   "wolf_teen_a2_02": [
-   767,
-   115,
+   1040,
+   402,
    90,
    80,
    -51,
    -80
   ],
   "wolf_teen_a2_03": [
-   1042,
    0,
+   228,
    86,
    89,
    -54,
    -89
   ],
   "wolf_teen_a2_04": [
-   776,
-   197,
+   1379,
+   565,
    96,
    71,
    -56,
    -71
   ],
   "wolf_teen_a2_05": [
-   1850,
-   277,
+   1103,
+   777,
    90,
    58,
    -46,
    -58
   ],
   "wolf_teen_a2_06": [
-   458,
-   277,
+   948,
+   712,
    90,
    63,
    -46,
    -63
   ],
   "wolf_teen_a2_07": [
-   1444,
-   197,
+   1905,
+   640,
    87,
    64,
    -43,
    -64
   ],
   "wolf_teen_down_00": [
-   1013,
-   277,
+   1504,
+   712,
    90,
    62,
    -45,
    -62
   ],
   "wolf_teen_down_01": [
-   1756,
-   277,
+   757,
+   777,
    93,
    59,
    -47,
    -59
   ],
   "wolf_teen_down_02": [
-   453,
-   341,
+   1788,
+   840,
    93,
    52,
    -46,
    -52
   ],
   "wolf_teen_down_03": [
-   303,
-   341,
+   1413,
+   840,
    90,
    54,
    -44,
    -54
   ],
   "wolf_teen_down_04": [
-   0,
-   341,
+   1870,
+   777,
    86,
    57,
    -39,
    -57
   ],
   "wolf_teen_down_05": [
-   1870,
-   341,
+   1679,
+   898,
    91,
    45,
    -43,
    -45
   ],
   "wolf_teen_down_06": [
-   285,
-   399,
+   1831,
+   898,
    91,
    41,
    -43,
    -41
   ],
   "wolf_teen_down_07": [
-   438,
-   399,
+   0,
+   950,
    97,
    35,
    -49,
    -35
   ],
   "wolf_teen_hit_00": [
-   1465,
-   277,
+   326,
+   777,
    90,
    60,
    -45,
    -60
   ],
   "wolf_teen_hit_01": [
-   207,
-   341,
+   955,
+   840,
    95,
    55,
    -48,
    -57
   ],
   "wolf_teen_hit_02": [
-   1941,
-   277,
+   1194,
+   777,
    95,
    58,
    -49,
    -60
   ],
   "wolf_teen_hit_03": [
-   1104,
-   277,
+   1595,
+   712,
    93,
    62,
    -48,
    -62
   ],
   "wolf_teen_idle_00": [
-   1198,
-   277,
+   1689,
+   712,
    87,
    62,
    -44,
    -62
   ],
   "wolf_teen_idle_01": [
-   1376,
-   277,
+   237,
+   777,
    88,
    61,
    -45,
    -61
   ],
   "wolf_teen_idle_02": [
-   549,
-   277,
+   1039,
+   712,
    87,
    63,
    -44,
    -63
   ],
   "wolf_teen_idle_03": [
-   637,
-   277,
+   1127,
+   712,
    86,
    63,
    -43,
    -63
   ],
   "wolf_teen_walk_00": [
-   1532,
-   197,
+   0,
+   712,
    88,
    64,
    -45,
    -64
   ],
   "wolf_teen_walk_01": [
-   873,
-   197,
+   1191,
+   640,
    88,
    66,
    -45,
    -66
   ],
   "wolf_teen_walk_02": [
-   1621,
-   197,
+   89,
+   712,
    88,
    64,
    -45,
    -64
   ],
   "wolf_teen_walk_03": [
-   1286,
-   277,
+   1777,
+   712,
    89,
    62,
    -46,
    -63
   ],
   "wolf_teen_walk_04": [
-   1710,
-   197,
+   178,
+   712,
    89,
    64,
    -46,
    -64
   ],
   "wolf_teen_walk_05": [
-   1165,
-   197,
+   1626,
+   640,
    88,
    65,
    -45,
    -65
   ],
   "wolf_teen_walk_06": [
-   1800,
-   197,
+   268,
+   712,
    87,
    64,
    -44,
    -64
   ],
   "wolf_teen_walk_07": [
-   724,
-   277,
+   1214,
+   712,
    86,
    63,
    -43,
    -63
   ],
-  "wolf_adult_a1_00": [
-   1847,
-   115,
-   107,
-   79,
-   -53,
-   -79
-  ],
-  "wolf_adult_a1_01": [
-   1458,
-   0,
-   103,
-   85,
-   -49,
-   -85
-  ],
-  "wolf_adult_a1_02": [
-   831,
-   0,
-   100,
-   90,
-   -48,
-   -90
-  ],
-  "wolf_adult_a1_03": [
-   630,
-   0,
-   100,
-   94,
-   -51,
-   -94
-  ],
-  "wolf_adult_a1_04": [
-   932,
-   0,
-   109,
-   90,
-   -57,
-   -90
-  ],
-  "wolf_adult_a1_05": [
-   1562,
-   0,
-   113,
-   84,
-   -59,
-   -84
-  ],
-  "wolf_adult_a1_06": [
-   0,
-   197,
-   111,
-   79,
-   -56,
-   -79
-  ],
-  "wolf_adult_a1_07": [
-   858,
-   115,
-   108,
-   80,
-   -54,
-   -80
-  ],
-  "wolf_adult_a2_00": [
-   112,
-   197,
-   110,
-   78,
-   -56,
-   -78
-  ],
-  "wolf_adult_a2_01": [
-   967,
-   115,
-   110,
-   80,
-   -56,
-   -80
-  ],
-  "wolf_adult_a2_02": [
-   731,
-   0,
-   99,
-   93,
-   -50,
-   -93
-  ],
-  "wolf_adult_a2_03": [
-   0,
-   0,
-   96,
-   114,
-   -49,
-   -114
-  ],
-  "wolf_adult_a2_04": [
-   420,
-   0,
-   101,
-   96,
-   -52,
-   -96
-  ],
-  "wolf_adult_a2_05": [
-   1238,
-   0,
-   109,
-   88,
-   -57,
-   -88
-  ],
-  "wolf_adult_a2_06": [
-   1676,
-   0,
-   111,
+  "wolf_adult_idle_b00": [
+   1017,
+   318,
+   116,
    82,
-   -57,
+   -62,
    -82
   ],
-  "wolf_adult_a2_07": [
-   1078,
-   115,
-   107,
-   80,
-   -53,
-   -80
-  ],
-  "wolf_adult_down_00": [
-   223,
-   197,
-   107,
-   78,
-   -52,
-   -78
-  ],
-  "wolf_adult_down_01": [
-   667,
-   197,
-   108,
-   74,
-   -51,
-   -74
-  ],
-  "wolf_adult_down_02": [
-   962,
-   197,
-   110,
-   66,
-   -51,
-   -66
-  ],
-  "wolf_adult_down_03": [
-   1556,
-   277,
-   110,
-   60,
-   -51,
-   -60
-  ],
-  "wolf_adult_down_04": [
-   1888,
-   197,
-   104,
-   64,
-   -47,
-   -64
-  ],
-  "wolf_adult_down_05": [
-   811,
-   277,
-   110,
-   63,
-   -50,
-   -63
-  ],
-  "wolf_adult_down_06": [
+  "wolf_adult_idle_b01": [
    0,
-   399,
-   110,
-   45,
-   -49,
-   -45
+   318,
+   115,
+   83,
+   -60,
+   -83
   ],
-  "wolf_adult_down_07": [
-   171,
-   399,
+  "wolf_adult_idle_b02": [
+   116,
+   318,
    113,
-   42,
-   -52,
-   -42
+   83,
+   -58,
+   -83
   ],
-  "wolf_adult_el_00": [
-   0,
-   115,
+  "wolf_adult_idle_b03": [
+   1019,
+   228,
+   111,
+   84,
+   -56,
+   -84
+  ],
+  "wolf_adult_idle_b04": [
+   1131,
+   228,
+   107,
+   84,
+   -52,
+   -84
+  ],
+  "wolf_adult_idle_b05": [
+   1239,
+   228,
+   104,
+   84,
+   -49,
+   -84
+  ],
+  "wolf_adult_idle_b06": [
+   1344,
+   228,
+   101,
+   84,
+   -46,
+   -84
+  ],
+  "wolf_adult_idle_b07": [
+   1446,
+   228,
+   99,
+   84,
+   -44,
+   -84
+  ],
+  "wolf_adult_idle_b08": [
+   230,
+   318,
+   97,
+   83,
+   -43,
+   -83
+  ],
+  "wolf_adult_idle_b09": [
+   1134,
+   318,
+   98,
+   82,
+   -44,
+   -82
+  ],
+  "wolf_adult_idle_b10": [
+   1233,
+   318,
+   101,
+   82,
+   -47,
+   -82
+  ],
+  "wolf_adult_idle_b11": [
+   1695,
+   318,
    105,
    81,
    -51,
    -81
   ],
-  "wolf_adult_el_01": [
-   1129,
-   0,
-   108,
-   89,
-   -53,
-   -89
-  ],
-  "wolf_adult_el_02": [
-   206,
-   0,
-   104,
-   106,
-   -55,
-   -106
-  ],
-  "wolf_adult_el_03": [
-   97,
-   0,
-   108,
-   108,
-   -57,
-   -108
-  ],
-  "wolf_adult_el_04": [
-   311,
-   0,
-   108,
-   106,
-   -57,
-   -106
-  ],
-  "wolf_adult_el_05": [
-   522,
-   0,
-   107,
-   95,
-   -56,
-   -95
-  ],
-  "wolf_adult_el_06": [
-   1348,
-   0,
+  "wolf_adult_idle_b12": [
+   1801,
+   318,
    109,
-   86,
+   81,
    -55,
-   -86
+   -81
   ],
-  "wolf_adult_el_07": [
-   1186,
+  "wolf_adult_idle_b13": [
+   1911,
+   318,
+   113,
+   81,
+   -59,
+   -81
+  ],
+  "wolf_adult_idle_b14": [
+   0,
+   402,
    115,
-   109,
+   81,
+   -61,
+   -81
+  ],
+  "wolf_adult_idle_b15": [
+   116,
+   402,
+   116,
+   81,
+   -62,
+   -81
+  ],
+  "wolf_adult_walk_b00": [
+   1335,
+   318,
+   121,
+   82,
+   -66,
+   -82
+  ],
+  "wolf_adult_walk_b01": [
+   1131,
+   402,
+   119,
    80,
-   -55,
+   -64,
    -80
   ],
-  "wolf_adult_hit_00": [
-   331,
-   197,
+  "wolf_adult_walk_b02": [
+   1251,
+   402,
+   116,
+   80,
+   -61,
+   -80
+  ],
+  "wolf_adult_walk_b03": [
+   1368,
+   402,
+   113,
+   80,
+   -58,
+   -80
+  ],
+  "wolf_adult_walk_b04": [
+   233,
+   402,
+   111,
+   81,
+   -56,
+   -81
+  ],
+  "wolf_adult_walk_b05": [
+   345,
+   402,
+   112,
+   81,
+   -57,
+   -81
+  ],
+  "wolf_adult_walk_b06": [
+   458,
+   402,
+   113,
+   81,
+   -58,
+   -81
+  ],
+  "wolf_adult_walk_b07": [
+   572,
+   402,
+   112,
+   81,
+   -57,
+   -81
+  ],
+  "wolf_adult_walk_b08": [
+   328,
+   318,
+   110,
+   83,
+   -55,
+   -83
+  ],
+  "wolf_adult_walk_b09": [
+   1482,
+   402,
    109,
-   78,
+   80,
    -54,
+   -80
+  ],
+  "wolf_adult_walk_b10": [
+   1592,
+   402,
+   108,
+   80,
+   -53,
+   -80
+  ],
+  "wolf_adult_walk_b11": [
+   1701,
+   402,
+   109,
+   80,
+   -54,
+   -80
+  ],
+  "wolf_adult_walk_b12": [
+   685,
+   402,
+   113,
+   81,
+   -58,
+   -81
+  ],
+  "wolf_adult_walk_b13": [
+   338,
+   484,
+   119,
+   79,
+   -64,
+   -81
+  ],
+  "wolf_adult_walk_b14": [
+   458,
+   484,
+   123,
+   79,
+   -68,
+   -81
+  ],
+  "wolf_adult_walk_b15": [
+   1811,
+   402,
+   123,
+   80,
+   -68,
+   -81
+  ],
+  "wolf_adult_run_b00": [
+   1476,
+   565,
+   116,
+   71,
+   -58,
+   -71
+  ],
+  "wolf_adult_run_b01": [
+   1269,
+   484,
+   116,
+   77,
+   -58,
    -77
   ],
-  "wolf_adult_hit_01": [
-   554,
-   197,
+  "wolf_adult_run_b02": [
+   0,
+   484,
+   117,
+   80,
+   -58,
+   -84
+  ],
+  "wolf_adult_run_b03": [
+   1546,
+   228,
+   116,
+   84,
+   -58,
+   -88
+  ],
+  "wolf_adult_run_b04": [
+   784,
+   228,
+   116,
+   85,
+   -59,
+   -90
+  ],
+  "wolf_adult_run_b05": [
+   901,
+   228,
+   117,
+   85,
+   -62,
+   -89
+  ],
+  "wolf_adult_run_b06": [
+   1457,
+   318,
+   119,
+   82,
+   -64,
+   -86
+  ],
+  "wolf_adult_run_b07": [
+   799,
+   402,
+   120,
+   81,
+   -67,
+   -81
+  ],
+  "wolf_adult_run_b08": [
+   231,
+   565,
+   119,
+   73,
+   -67,
+   -73
+  ],
+  "wolf_adult_run_b09": [
+   1593,
+   565,
+   119,
+   71,
+   -65,
+   -73
+  ],
+  "wolf_adult_run_b10": [
+   0,
+   565,
+   117,
+   74,
+   -62,
+   -75
+  ],
+  "wolf_adult_run_b11": [
+   1713,
+   565,
+   115,
+   71,
+   -59,
+   -74
+  ],
+  "wolf_adult_a1_b00": [
+   582,
+   484,
+   114,
+   79,
+   -60,
+   -79
+  ],
+  "wolf_adult_a1_b01": [
+   1280,
+   640,
+   124,
+   66,
+   -71,
+   -66
+  ],
+  "wolf_adult_a1_b02": [
+   1051,
+   840,
+   127,
+   55,
+   -77,
+   -55
+  ],
+  "wolf_adult_a1_b03": [
+   349,
+   840,
+   126,
+   56,
+   -81,
+   -56
+  ],
+  "wolf_adult_a1_b04": [
+   122,
+   640,
+   124,
+   69,
+   -79,
+   -68
+  ],
+  "wolf_adult_a1_b05": [
+   614,
+   124,
    112,
-   75,
+   98,
+   -53,
+   -98
+  ],
+  "wolf_adult_a1_b06": [
+   727,
+   124,
+   106,
+   98,
+   -33,
+   -102
+  ],
+  "wolf_adult_a1_b07": [
+   1829,
+   565,
+   120,
+   71,
+   -33,
+   -71
+  ],
+  "wolf_adult_a1_b08": [
+   1405,
+   640,
+   128,
+   66,
+   -40,
+   -66
+  ],
+  "wolf_adult_a1_b09": [
+   1138,
+   484,
+   130,
+   78,
+   -46,
+   -78
+  ],
+  "wolf_adult_a1_b10": [
+   1177,
+   124,
+   113,
+   95,
+   -42,
+   -97
+  ],
+  "wolf_adult_a1_b11": [
+   834,
+   124,
+   106,
+   98,
+   -36,
+   -100
+  ],
+  "wolf_adult_a1_b12": [
+   0,
+   640,
+   121,
+   71,
+   -25,
+   -71
+  ],
+  "wolf_adult_a1_b13": [
+   417,
+   777,
+   135,
+   60,
+   -34,
+   -60
+  ],
+  "wolf_adult_a1_b14": [
+   247,
+   640,
+   129,
+   69,
+   -38,
+   -69
+  ],
+  "wolf_adult_a1_b15": [
+   326,
+   228,
+   104,
+   88,
+   -35,
+   -94
+  ],
+  "wolf_adult_a1_b16": [
+   1291,
+   124,
+   104,
+   95,
+   -46,
+   -103
+  ],
+  "wolf_adult_a1_b17": [
+   1663,
+   228,
+   111,
+   84,
+   -56,
+   -87
+  ],
+  "wolf_adult_a1_b18": [
+   675,
+   565,
+   106,
+   72,
+   -53,
+   -72
+  ],
+  "wolf_adult_a1_b19": [
+   351,
+   565,
+   109,
+   73,
+   -56,
+   -73
+  ],
+  "wolf_adult_a1_b20": [
+   439,
+   318,
+   113,
+   83,
+   -60,
+   -83
+  ],
+  "wolf_adult_a2_b00": [
+   697,
+   484,
+   114,
+   79,
+   -61,
+   -79
+  ],
+  "wolf_adult_a2_b01": [
+   979,
+   640,
+   124,
+   67,
+   -74,
+   -67
+  ],
+  "wolf_adult_a2_b02": [
+   1179,
+   840,
+   125,
+   55,
+   -80,
+   -55
+  ],
+  "wolf_adult_a2_b03": [
+   1563,
+   840,
+   120,
+   53,
+   -77,
+   -53
+  ],
+  "wolf_adult_a2_b04": [
+   0,
+   898,
+   111,
+   51,
+   -71,
+   -51
+  ],
+  "wolf_adult_a2_b05": [
+   295,
+   898,
+   121,
+   50,
+   -82,
+   -50
+  ],
+  "wolf_adult_a2_b06": [
+   1396,
+   124,
+   125,
+   94,
+   -79,
+   -94
+  ],
+  "wolf_adult_a2_b07": [
+   0,
+   0,
+   117,
+   123,
+   -64,
+   -143
+  ],
+  "wolf_adult_a2_b08": [
+   291,
+   0,
+   115,
+   120,
+   -48,
+   -156
+  ],
+  "wolf_adult_a2_b09": [
+   1150,
+   0,
+   118,
+   109,
+   -35,
+   -158
+  ],
+  "wolf_adult_a2_b10": [
+   553,
+   318,
+   116,
+   83,
+   -25,
+   -134
+  ],
+  "wolf_adult_a2_b11": [
+   377,
+   640,
+   118,
+   69,
+   -26,
+   -86
+  ],
+  "wolf_adult_a2_b12": [
+   782,
+   565,
+   120,
+   72,
+   -23,
+   -72
+  ],
+  "wolf_adult_a2_b13": [
+   1305,
+   840,
+   107,
+   55,
+   -16,
+   -55
+  ],
+  "wolf_adult_a2_b14": [
+   1301,
+   712,
+   111,
+   63,
+   -21,
+   -62
+  ],
+  "wolf_adult_a2_b15": [
+   356,
+   712,
+   133,
+   64,
+   -36,
+   -64
+  ],
+  "wolf_adult_a2_b16": [
+   903,
+   565,
+   139,
+   72,
+   -36,
+   -72
+  ],
+  "wolf_adult_a2_b17": [
+   708,
+   640,
+   137,
+   68,
+   -36,
+   -68
+  ],
+  "wolf_adult_a2_b18": [
+   1290,
+   777,
+   117,
+   58,
+   -27,
+   -58
+  ],
+  "wolf_adult_a2_b19": [
+   1867,
+   712,
+   106,
+   62,
+   -15,
+   -62
+  ],
+  "wolf_adult_a2_b20": [
+   846,
+   640,
+   132,
+   68,
+   -31,
+   -68
+  ],
+  "wolf_adult_a2_b21": [
+   118,
+   484,
+   138,
+   80,
+   -37,
+   -80
+  ],
+  "wolf_adult_a2_b22": [
+   1795,
+   0,
+   124,
+   103,
+   -39,
+   -104
+  ],
+  "wolf_adult_a2_b23": [
+   515,
+   0,
+   113,
+   115,
+   -37,
+   -119
+  ],
+  "wolf_adult_a2_b24": [
+   1269,
+   0,
+   108,
+   109,
+   -37,
+   -109
+  ],
+  "wolf_adult_a2_b25": [
+   941,
+   124,
+   119,
+   98,
+   -48,
+   -98
+  ],
+  "wolf_adult_a2_b26": [
+   1846,
+   124,
+   121,
+   90,
+   -58,
+   -96
+  ],
+  "wolf_adult_a2_b27": [
+   670,
+   318,
+   120,
+   83,
+   -62,
+   -94
+  ],
+  "wolf_adult_a2_b28": [
+   1620,
+   484,
+   120,
+   76,
+   -64,
+   -80
+  ],
+  "wolf_adult_a2_b29": [
+   1043,
+   565,
+   118,
+   72,
+   -63,
+   -72
+  ],
+  "wolf_adult_a2_b30": [
+   461,
+   565,
+   116,
+   73,
+   -62,
+   -73
+  ],
+  "wolf_adult_a2_b31": [
+   812,
+   484,
+   114,
+   79,
+   -59,
+   -79
+  ],
+  "wolf_adult_el_b00": [
+   1741,
+   484,
+   110,
+   76,
+   -54,
+   -76
+  ],
+  "wolf_adult_el_b01": [
+   1408,
+   777,
+   115,
+   58,
+   -46,
+   -58
+  ],
+  "wolf_adult_el_b02": [
+   553,
+   777,
+   114,
+   60,
+   -48,
+   -60
+  ],
+  "wolf_adult_el_b03": [
+   431,
+   228,
+   112,
+   88,
+   -63,
+   -88
+  ],
+  "wolf_adult_el_b04": [
+   1585,
+   0,
+   104,
+   104,
+   -62,
+   -104
+  ],
+  "wolf_adult_el_b05": [
+   85,
+   124,
+   102,
+   102,
+   -60,
+   -102
+  ],
+  "wolf_adult_el_b06": [
+   1920,
+   0,
+   102,
+   103,
+   -60,
+   -103
+  ],
+  "wolf_adult_el_b07": [
+   288,
+   124,
+   103,
+   100,
+   -62,
+   -100
+  ],
+  "wolf_adult_el_b08": [
+   1162,
+   565,
+   104,
+   72,
+   -62,
+   -72
+  ],
+  "wolf_adult_el_b09": [
+   1684,
+   840,
+   103,
+   53,
+   -61,
+   -53
+  ],
+  "wolf_adult_el_b10": [
+   1726,
+   124,
+   119,
+   91,
+   -60,
+   -97
+  ],
+  "wolf_adult_el_b11": [
+   392,
+   124,
+   111,
+   99,
+   -33,
+   -121
+  ],
+  "wolf_adult_el_b12": [
+   87,
+   228,
+   124,
+   89,
+   -23,
+   -89
+  ],
+  "wolf_adult_el_b13": [
+   0,
+   777,
+   122,
+   62,
+   -26,
+   -62
+  ],
+  "wolf_adult_el_b14": [
+   1524,
+   777,
+   112,
+   58,
+   -26,
+   -57
+  ],
+  "wolf_adult_el_b15": [
+   544,
+   228,
+   122,
+   87,
+   -33,
+   -86
+  ],
+  "wolf_adult_el_b16": [
+   1690,
+   0,
+   104,
+   104,
+   -24,
+   -108
+  ],
+  "wolf_adult_el_b17": [
+   929,
+   0,
+   105,
+   110,
+   -28,
+   -117
+  ],
+  "wolf_adult_el_b18": [
+   504,
+   124,
+   109,
+   99,
+   -35,
+   -102
+  ],
+  "wolf_adult_el_b19": [
+   1615,
+   124,
+   110,
+   92,
+   -37,
+   -92
+  ],
+  "wolf_adult_el_b20": [
+   212,
+   228,
+   113,
+   89,
+   -45,
+   -93
+  ],
+  "wolf_adult_el_b21": [
+   667,
+   228,
+   116,
+   87,
+   -55,
+   -96
+  ],
+  "wolf_adult_el_b22": [
+   1577,
+   318,
+   117,
+   82,
+   -59,
+   -90
+  ],
+  "wolf_adult_el_b23": [
+   118,
+   565,
+   112,
+   74,
    -57,
    -75
   ],
-  "wolf_adult_hit_02": [
-   441,
-   197,
-   112,
-   77,
+  "wolf_adult_el_b24": [
+   1267,
+   565,
+   111,
+   72,
+   -56,
+   -72
+  ],
+  "wolf_adult_el_b25": [
+   1852,
+   484,
+   114,
+   76,
+   -59,
+   -76
+  ],
+  "wolf_adult_el_b26": [
+   791,
+   318,
+   114,
+   83,
+   -60,
+   -83
+  ],
+  "wolf_adult_el_b27": [
+   906,
+   318,
+   110,
+   83,
+   -56,
+   -83
+  ],
+  "wolf_adult_hit_b00": [
+   1522,
+   124,
+   92,
+   94,
+   -54,
+   -94
+  ],
+  "wolf_adult_hit_b01": [
+   0,
+   124,
+   84,
+   103,
+   -51,
+   -103
+  ],
+  "wolf_adult_hit_b02": [
+   1775,
+   228,
+   84,
+   84,
+   -45,
+   -84
+  ],
+  "wolf_adult_hit_b03": [
+   1104,
+   640,
+   86,
+   67,
+   -45,
+   -67
+  ],
+  "wolf_adult_hit_b04": [
+   496,
+   640,
+   93,
+   69,
+   -47,
+   -69
+  ],
+  "wolf_adult_hit_b05": [
+   578,
+   565,
+   96,
+   73,
+   -45,
+   -73
+  ],
+  "wolf_adult_stagger_b00": [
+   1488,
+   0,
+   96,
+   105,
    -58,
-   -78
+   -107
   ],
-  "wolf_adult_hit_03": [
-   1296,
-   115,
-   109,
-   80,
-   -56,
-   -80
-  ],
-  "wolf_adult_idle_00": [
-   106,
-   115,
-   108,
-   81,
-   -54,
-   -81
-  ],
-  "wolf_adult_idle_01": [
-   1788,
+  "wolf_adult_stagger_b01": [
+   629,
    0,
    109,
-   82,
+   112,
+   -74,
+   -119
+  ],
+  "wolf_adult_stagger_b02": [
+   407,
+   0,
+   107,
+   118,
+   -76,
+   -125
+  ],
+  "wolf_adult_stagger_b03": [
+   118,
+   0,
+   94,
+   122,
+   -71,
+   -130
+  ],
+  "wolf_adult_stagger_b04": [
+   213,
+   0,
+   77,
+   122,
+   -59,
+   -130
+  ],
+  "wolf_adult_stagger_b05": [
+   852,
+   0,
+   76,
+   111,
    -55,
-   -82
+   -112
   ],
-  "wolf_adult_idle_02": [
-   215,
-   115,
-   108,
-   81,
-   -54,
-   -81
-  ],
-  "wolf_adult_idle_03": [
-   1406,
-   115,
-   108,
+  "wolf_adult_stagger_b06": [
+   257,
+   484,
    80,
-   -54,
+   80,
+   -55,
    -80
   ],
-  "wolf_adult_walk_00": [
-   324,
-   115,
-   108,
-   81,
-   -54,
-   -81
+  "wolf_adult_stagger_b07": [
+   417,
+   898,
+   113,
+   50,
+   -76,
+   -50
   ],
-  "wolf_adult_walk_01": [
-   433,
-   115,
+  "wolf_adult_stagger_b08": [
+   1637,
+   777,
    110,
+   58,
+   -75,
+   -58
+  ],
+  "wolf_adult_stagger_b09": [
+   123,
+   777,
+   113,
+   62,
+   -74,
+   -62
+  ],
+  "wolf_adult_stagger_b10": [
+   590,
+   640,
+   117,
+   69,
+   -70,
+   -69
+  ],
+  "wolf_adult_stagger_b11": [
+   920,
+   402,
+   119,
    81,
-   -55,
-   -81
+   -69,
+   -84
   ],
-  "wolf_adult_walk_02": [
-   544,
-   115,
-   111,
-   81,
-   -57,
-   -81
+  "wolf_adult_stagger_b12": [
+   1860,
+   228,
+   113,
+   84,
+   -61,
+   -89
   ],
-  "wolf_adult_walk_03": [
-   1515,
-   115,
-   111,
-   80,
-   -57,
-   -80
+  "wolf_adult_stagger_b13": [
+   927,
+   484,
+   101,
+   79,
+   -50,
+   -83
   ],
-  "wolf_adult_walk_04": [
-   656,
-   115,
+  "wolf_adult_down_b00": [
+   188,
+   124,
+   99,
+   101,
+   -61,
+   -102
+  ],
+  "wolf_adult_down_b01": [
+   1035,
+   0,
+   114,
    110,
-   81,
-   -56,
-   -81
+   -78,
+   -115
   ],
-  "wolf_adult_walk_05": [
-   1898,
+  "wolf_adult_down_b02": [
+   739,
+   0,
+   112,
+   112,
+   -77,
+   -121
+  ],
+  "wolf_adult_down_b03": [
+   1378,
    0,
    109,
-   82,
-   -55,
-   -82
+   107,
+   -73,
+   -118
   ],
-  "wolf_adult_walk_06": [
-   1627,
+  "wolf_adult_down_b04": [
+   1061,
+   124,
    115,
-   110,
-   80,
-   -55,
-   -80
+   96,
+   -73,
+   -108
   ],
-  "wolf_adult_walk_07": [
-   1738,
-   115,
-   108,
-   80,
+  "wolf_adult_down_b05": [
+   1386,
+   484,
+   121,
+   77,
+   -75,
+   -89
+  ],
+  "wolf_adult_down_b06": [
+   112,
+   898,
+   124,
+   51,
+   -70,
+   -51
+  ],
+  "wolf_adult_down_b07": [
+   851,
+   777,
+   126,
+   59,
+   -69,
+   -59
+  ],
+  "wolf_adult_down_b08": [
+   1508,
+   484,
+   111,
+   77,
    -54,
-   -80
+   -77
+  ],
+  "wolf_adult_down_b09": [
+   1029,
+   484,
+   108,
+   79,
+   -50,
+   -79
+  ],
+  "wolf_adult_down_b10": [
+   978,
+   777,
+   124,
+   59,
+   -66,
+   -59
+  ],
+  "wolf_adult_down_b11": [
+   0,
+   840,
+   112,
+   57,
+   -53,
+   -56
+  ],
+  "wolf_adult_down_b12": [
+   113,
+   840,
+   115,
+   57,
+   -57,
+   -56
+  ],
+  "wolf_adult_down_b13": [
+   1748,
+   777,
+   121,
+   58,
+   -63,
+   -57
+  ],
+  "wolf_adult_down_b14": [
+   476,
+   840,
+   117,
+   56,
+   -58,
+   -55
+  ],
+  "wolf_adult_down_b15": [
+   594,
+   840,
+   118,
+   56,
+   -59,
+   -55
+  ],
+  "wolf_adult_down_b16": [
+   713,
+   840,
+   120,
+   56,
+   -61,
+   -55
+  ],
+  "wolf_adult_down_b17": [
+   834,
+   840,
+   120,
+   56,
+   -61,
+   -55
   ]
  },
  "frames": [
@@ -1034,54 +1954,169 @@
   "wolf_teen_walk_05",
   "wolf_teen_walk_06",
   "wolf_teen_walk_07",
-  "wolf_adult_a1_00",
-  "wolf_adult_a1_01",
-  "wolf_adult_a1_02",
-  "wolf_adult_a1_03",
-  "wolf_adult_a1_04",
-  "wolf_adult_a1_05",
-  "wolf_adult_a1_06",
-  "wolf_adult_a1_07",
-  "wolf_adult_a2_00",
-  "wolf_adult_a2_01",
-  "wolf_adult_a2_02",
-  "wolf_adult_a2_03",
-  "wolf_adult_a2_04",
-  "wolf_adult_a2_05",
-  "wolf_adult_a2_06",
-  "wolf_adult_a2_07",
-  "wolf_adult_down_00",
-  "wolf_adult_down_01",
-  "wolf_adult_down_02",
-  "wolf_adult_down_03",
-  "wolf_adult_down_04",
-  "wolf_adult_down_05",
-  "wolf_adult_down_06",
-  "wolf_adult_down_07",
-  "wolf_adult_el_00",
-  "wolf_adult_el_01",
-  "wolf_adult_el_02",
-  "wolf_adult_el_03",
-  "wolf_adult_el_04",
-  "wolf_adult_el_05",
-  "wolf_adult_el_06",
-  "wolf_adult_el_07",
-  "wolf_adult_hit_00",
-  "wolf_adult_hit_01",
-  "wolf_adult_hit_02",
-  "wolf_adult_hit_03",
-  "wolf_adult_idle_00",
-  "wolf_adult_idle_01",
-  "wolf_adult_idle_02",
-  "wolf_adult_idle_03",
-  "wolf_adult_walk_00",
-  "wolf_adult_walk_01",
-  "wolf_adult_walk_02",
-  "wolf_adult_walk_03",
-  "wolf_adult_walk_04",
-  "wolf_adult_walk_05",
-  "wolf_adult_walk_06",
-  "wolf_adult_walk_07"
+  "wolf_adult_idle_b00",
+  "wolf_adult_idle_b01",
+  "wolf_adult_idle_b02",
+  "wolf_adult_idle_b03",
+  "wolf_adult_idle_b04",
+  "wolf_adult_idle_b05",
+  "wolf_adult_idle_b06",
+  "wolf_adult_idle_b07",
+  "wolf_adult_idle_b08",
+  "wolf_adult_idle_b09",
+  "wolf_adult_idle_b10",
+  "wolf_adult_idle_b11",
+  "wolf_adult_idle_b12",
+  "wolf_adult_idle_b13",
+  "wolf_adult_idle_b14",
+  "wolf_adult_idle_b15",
+  "wolf_adult_walk_b00",
+  "wolf_adult_walk_b01",
+  "wolf_adult_walk_b02",
+  "wolf_adult_walk_b03",
+  "wolf_adult_walk_b04",
+  "wolf_adult_walk_b05",
+  "wolf_adult_walk_b06",
+  "wolf_adult_walk_b07",
+  "wolf_adult_walk_b08",
+  "wolf_adult_walk_b09",
+  "wolf_adult_walk_b10",
+  "wolf_adult_walk_b11",
+  "wolf_adult_walk_b12",
+  "wolf_adult_walk_b13",
+  "wolf_adult_walk_b14",
+  "wolf_adult_walk_b15",
+  "wolf_adult_run_b00",
+  "wolf_adult_run_b01",
+  "wolf_adult_run_b02",
+  "wolf_adult_run_b03",
+  "wolf_adult_run_b04",
+  "wolf_adult_run_b05",
+  "wolf_adult_run_b06",
+  "wolf_adult_run_b07",
+  "wolf_adult_run_b08",
+  "wolf_adult_run_b09",
+  "wolf_adult_run_b10",
+  "wolf_adult_run_b11",
+  "wolf_adult_a1_b00",
+  "wolf_adult_a1_b01",
+  "wolf_adult_a1_b02",
+  "wolf_adult_a1_b03",
+  "wolf_adult_a1_b04",
+  "wolf_adult_a1_b05",
+  "wolf_adult_a1_b06",
+  "wolf_adult_a1_b07",
+  "wolf_adult_a1_b08",
+  "wolf_adult_a1_b09",
+  "wolf_adult_a1_b10",
+  "wolf_adult_a1_b11",
+  "wolf_adult_a1_b12",
+  "wolf_adult_a1_b13",
+  "wolf_adult_a1_b14",
+  "wolf_adult_a1_b15",
+  "wolf_adult_a1_b16",
+  "wolf_adult_a1_b17",
+  "wolf_adult_a1_b18",
+  "wolf_adult_a1_b19",
+  "wolf_adult_a1_b20",
+  "wolf_adult_a2_b00",
+  "wolf_adult_a2_b01",
+  "wolf_adult_a2_b02",
+  "wolf_adult_a2_b03",
+  "wolf_adult_a2_b04",
+  "wolf_adult_a2_b05",
+  "wolf_adult_a2_b06",
+  "wolf_adult_a2_b07",
+  "wolf_adult_a2_b08",
+  "wolf_adult_a2_b09",
+  "wolf_adult_a2_b10",
+  "wolf_adult_a2_b11",
+  "wolf_adult_a2_b12",
+  "wolf_adult_a2_b13",
+  "wolf_adult_a2_b14",
+  "wolf_adult_a2_b15",
+  "wolf_adult_a2_b16",
+  "wolf_adult_a2_b17",
+  "wolf_adult_a2_b18",
+  "wolf_adult_a2_b19",
+  "wolf_adult_a2_b20",
+  "wolf_adult_a2_b21",
+  "wolf_adult_a2_b22",
+  "wolf_adult_a2_b23",
+  "wolf_adult_a2_b24",
+  "wolf_adult_a2_b25",
+  "wolf_adult_a2_b26",
+  "wolf_adult_a2_b27",
+  "wolf_adult_a2_b28",
+  "wolf_adult_a2_b29",
+  "wolf_adult_a2_b30",
+  "wolf_adult_a2_b31",
+  "wolf_adult_el_b00",
+  "wolf_adult_el_b01",
+  "wolf_adult_el_b02",
+  "wolf_adult_el_b03",
+  "wolf_adult_el_b04",
+  "wolf_adult_el_b05",
+  "wolf_adult_el_b06",
+  "wolf_adult_el_b07",
+  "wolf_adult_el_b08",
+  "wolf_adult_el_b09",
+  "wolf_adult_el_b10",
+  "wolf_adult_el_b11",
+  "wolf_adult_el_b12",
+  "wolf_adult_el_b13",
+  "wolf_adult_el_b14",
+  "wolf_adult_el_b15",
+  "wolf_adult_el_b16",
+  "wolf_adult_el_b17",
+  "wolf_adult_el_b18",
+  "wolf_adult_el_b19",
+  "wolf_adult_el_b20",
+  "wolf_adult_el_b21",
+  "wolf_adult_el_b22",
+  "wolf_adult_el_b23",
+  "wolf_adult_el_b24",
+  "wolf_adult_el_b25",
+  "wolf_adult_el_b26",
+  "wolf_adult_el_b27",
+  "wolf_adult_hit_b00",
+  "wolf_adult_hit_b01",
+  "wolf_adult_hit_b02",
+  "wolf_adult_hit_b03",
+  "wolf_adult_hit_b04",
+  "wolf_adult_hit_b05",
+  "wolf_adult_stagger_b00",
+  "wolf_adult_stagger_b01",
+  "wolf_adult_stagger_b02",
+  "wolf_adult_stagger_b03",
+  "wolf_adult_stagger_b04",
+  "wolf_adult_stagger_b05",
+  "wolf_adult_stagger_b06",
+  "wolf_adult_stagger_b07",
+  "wolf_adult_stagger_b08",
+  "wolf_adult_stagger_b09",
+  "wolf_adult_stagger_b10",
+  "wolf_adult_stagger_b11",
+  "wolf_adult_stagger_b12",
+  "wolf_adult_stagger_b13",
+  "wolf_adult_down_b00",
+  "wolf_adult_down_b01",
+  "wolf_adult_down_b02",
+  "wolf_adult_down_b03",
+  "wolf_adult_down_b04",
+  "wolf_adult_down_b05",
+  "wolf_adult_down_b06",
+  "wolf_adult_down_b07",
+  "wolf_adult_down_b08",
+  "wolf_adult_down_b09",
+  "wolf_adult_down_b10",
+  "wolf_adult_down_b11",
+  "wolf_adult_down_b12",
+  "wolf_adult_down_b13",
+  "wolf_adult_down_b14",
+  "wolf_adult_down_b15",
+  "wolf_adult_down_b16",
+  "wolf_adult_down_b17"
  ],
  "standing": [
   "wolf_baby_idle_00",
@@ -1092,10 +2127,22 @@
   "wolf_teen_idle_01",
   "wolf_teen_idle_02",
   "wolf_teen_idle_03",
-  "wolf_adult_idle_00",
-  "wolf_adult_idle_01",
-  "wolf_adult_idle_02",
-  "wolf_adult_idle_03"
+  "wolf_adult_idle_b00",
+  "wolf_adult_idle_b01",
+  "wolf_adult_idle_b02",
+  "wolf_adult_idle_b03",
+  "wolf_adult_idle_b04",
+  "wolf_adult_idle_b05",
+  "wolf_adult_idle_b06",
+  "wolf_adult_idle_b07",
+  "wolf_adult_idle_b08",
+  "wolf_adult_idle_b09",
+  "wolf_adult_idle_b10",
+  "wolf_adult_idle_b11",
+  "wolf_adult_idle_b12",
+  "wolf_adult_idle_b13",
+  "wolf_adult_idle_b14",
+  "wolf_adult_idle_b15"
  ],
  "attacks": [
   "attack",
@@ -1103,7 +2150,7 @@
  ],
  "sets": {
   "baby": {
-   "top": 64,
+   "top": 108,
    "attack": {
     "frames": [
      "wolf_baby_a1_00",
@@ -1231,7 +2278,7 @@
    }
   },
   "teen": {
-   "top": 51,
+   "top": 95,
    "attack": {
     "frames": [
      "wolf_teen_a1_00",
@@ -1409,209 +2456,75 @@
    }
   },
   "adult": {
-   "top": 32,
-   "attack": {
-    "frames": [
-     "wolf_adult_a1_00",
-     "wolf_adult_a1_01",
-     "wolf_adult_a1_02",
-     "wolf_adult_a1_03",
-     "wolf_adult_a1_04",
-     "wolf_adult_a1_05",
-     "wolf_adult_a1_06",
-     "wolf_adult_a1_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "attack2": {
-    "frames": [
-     "wolf_adult_a2_00",
-     "wolf_adult_a2_01",
-     "wolf_adult_a2_02",
-     "wolf_adult_a2_03",
-     "wolf_adult_a2_04",
-     "wolf_adult_a2_05",
-     "wolf_adult_a2_06",
-     "wolf_adult_a2_07"
-    ],
-    "durs": [
-     0.059,
-     0.059,
-     0.104,
-     0.065,
-     0.049,
-     0.049,
-     0.049,
-     0.049
-    ],
-    "hold": {
-     "frame": 3,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.232,
-      "hit"
-     ]
-    ]
-   },
-   "down": {
-    "frames": [
-     "wolf_adult_down_00",
-     "wolf_adult_down_01",
-     "wolf_adult_down_02",
-     "wolf_adult_down_03",
-     "wolf_adult_down_04",
-     "wolf_adult_down_05",
-     "wolf_adult_down_06",
-     "wolf_adult_down_07"
-    ],
-    "durs": [
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08,
-     0.08
-    ],
-    "stay": true
-   },
-   "skill": {
-    "frames": [
-     "wolf_adult_el_00",
-     "wolf_adult_el_01",
-     "wolf_adult_el_02",
-     "wolf_adult_el_03",
-     "wolf_adult_el_04",
-     "wolf_adult_el_05",
-     "wolf_adult_el_06",
-     "wolf_adult_el_07"
-    ],
-    "durs": [
-     0.112,
-     0.07,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053,
-     0.053
-    ],
-    "hold": {
-     "frame": 1,
-     "sec": 0.09
-    },
-    "events": [
-     [
-      0.122,
-      "cast"
-     ],
-     [
-      0.132,
-      "hit"
-     ]
-    ]
-   },
-   "hit": {
-    "frames": [
-     "wolf_adult_hit_00",
-     "wolf_adult_hit_01",
-     "wolf_adult_hit_02",
-     "wolf_adult_hit_03"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06
-    ]
-   },
+   "top": 74,
    "idle": {
     "frames": [
-     "wolf_adult_idle_00",
-     "wolf_adult_idle_01",
-     "wolf_adult_idle_02",
-     "wolf_adult_idle_03"
+     "wolf_adult_idle_b00",
+     "wolf_adult_idle_b01",
+     "wolf_adult_idle_b02",
+     "wolf_adult_idle_b03",
+     "wolf_adult_idle_b04",
+     "wolf_adult_idle_b05",
+     "wolf_adult_idle_b06",
+     "wolf_adult_idle_b07",
+     "wolf_adult_idle_b08",
+     "wolf_adult_idle_b09",
+     "wolf_adult_idle_b10",
+     "wolf_adult_idle_b11",
+     "wolf_adult_idle_b12",
+     "wolf_adult_idle_b13",
+     "wolf_adult_idle_b14",
+     "wolf_adult_idle_b15"
     ],
     "durs": [
-     0.16,
-     0.16,
-     0.16,
-     0.16
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833,
+     0.0833
     ],
     "loop": true
    },
    "move": {
     "frames": [
-     "wolf_adult_walk_00",
-     "wolf_adult_walk_01",
-     "wolf_adult_walk_02",
-     "wolf_adult_walk_03",
-     "wolf_adult_walk_04",
-     "wolf_adult_walk_05",
-     "wolf_adult_walk_06",
-     "wolf_adult_walk_07"
+     "wolf_adult_walk_b00",
+     "wolf_adult_walk_b01",
+     "wolf_adult_walk_b02",
+     "wolf_adult_walk_b03",
+     "wolf_adult_walk_b04",
+     "wolf_adult_walk_b05",
+     "wolf_adult_walk_b06",
+     "wolf_adult_walk_b07",
+     "wolf_adult_walk_b08",
+     "wolf_adult_walk_b09",
+     "wolf_adult_walk_b10",
+     "wolf_adult_walk_b11",
+     "wolf_adult_walk_b12",
+     "wolf_adult_walk_b13",
+     "wolf_adult_walk_b14",
+     "wolf_adult_walk_b15"
     ],
     "durs": [
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085,
-     0.085
-    ],
-    "loop": true
-   },
-   "fall": {
-    "frames": [
-     "wolf_adult_down_00",
-     "wolf_adult_down_01",
-     "wolf_adult_down_02",
-     "wolf_adult_down_03",
-     "wolf_adult_down_04",
-     "wolf_adult_down_05",
-     "wolf_adult_down_06",
-     "wolf_adult_down_07",
-     "wolf_adult_down_06",
-     "wolf_adult_down_05",
-     "wolf_adult_down_04",
-     "wolf_adult_down_03",
-     "wolf_adult_down_02",
-     "wolf_adult_down_01",
-     "wolf_adult_down_00"
-    ],
-    "durs": [
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.06,
-     0.5,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
      0.05,
      0.05,
      0.05,
@@ -1619,6 +2532,440 @@
      0.05,
      0.05,
      0.05
+    ],
+    "loop": true,
+    "steady": true
+   },
+   "run": {
+    "frames": [
+     "wolf_adult_run_b00",
+     "wolf_adult_run_b01",
+     "wolf_adult_run_b02",
+     "wolf_adult_run_b03",
+     "wolf_adult_run_b04",
+     "wolf_adult_run_b05",
+     "wolf_adult_run_b06",
+     "wolf_adult_run_b07",
+     "wolf_adult_run_b08",
+     "wolf_adult_run_b09",
+     "wolf_adult_run_b10",
+     "wolf_adult_run_b11"
+    ],
+    "durs": [
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333
+    ],
+    "loop": true,
+    "steady": true
+   },
+   "attack": {
+    "frames": [
+     "wolf_adult_a1_b00",
+     "wolf_adult_a1_b01",
+     "wolf_adult_a1_b02",
+     "wolf_adult_a1_b03",
+     "wolf_adult_a1_b04",
+     "wolf_adult_a1_b05",
+     "wolf_adult_a1_b06",
+     "wolf_adult_a1_b07",
+     "wolf_adult_a1_b08",
+     "wolf_adult_a1_b09",
+     "wolf_adult_a1_b10",
+     "wolf_adult_a1_b11",
+     "wolf_adult_a1_b12",
+     "wolf_adult_a1_b13",
+     "wolf_adult_a1_b14",
+     "wolf_adult_a1_b15",
+     "wolf_adult_a1_b16",
+     "wolf_adult_a1_b17",
+     "wolf_adult_a1_b18",
+     "wolf_adult_a1_b19",
+     "wolf_adult_a1_b20"
+    ],
+    "durs": [
+     0.0333,
+     0.05,
+     0.05,
+     0.0833,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0833,
+     0.0667,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ],
+    "hold": {
+     "frame": 7,
+     "sec": 0.11
+    },
+    "events": [
+     [
+      0.327,
+      "hit"
+     ]
+    ],
+    "alpha": {
+     "fx": "bite",
+     "power": 1,
+     "weight": 1.0
+    }
+   },
+   "attack2": {
+    "frames": [
+     "wolf_adult_a2_b00",
+     "wolf_adult_a2_b01",
+     "wolf_adult_a2_b02",
+     "wolf_adult_a2_b03",
+     "wolf_adult_a2_b04",
+     "wolf_adult_a2_b05",
+     "wolf_adult_a2_b06",
+     "wolf_adult_a2_b07",
+     "wolf_adult_a2_b08",
+     "wolf_adult_a2_b09",
+     "wolf_adult_a2_b10",
+     "wolf_adult_a2_b11",
+     "wolf_adult_a2_b12",
+     "wolf_adult_a2_b13",
+     "wolf_adult_a2_b14",
+     "wolf_adult_a2_b15",
+     "wolf_adult_a2_b16",
+     "wolf_adult_a2_b17",
+     "wolf_adult_a2_b18",
+     "wolf_adult_a2_b19",
+     "wolf_adult_a2_b20",
+     "wolf_adult_a2_b21",
+     "wolf_adult_a2_b22",
+     "wolf_adult_a2_b23",
+     "wolf_adult_a2_b24",
+     "wolf_adult_a2_b25",
+     "wolf_adult_a2_b26",
+     "wolf_adult_a2_b27",
+     "wolf_adult_a2_b28",
+     "wolf_adult_a2_b29",
+     "wolf_adult_a2_b30",
+     "wolf_adult_a2_b31"
+    ],
+    "durs": [
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ],
+    "hold": {
+     "frame": 12,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.476,
+      "hit"
+     ]
+    ],
+    "alpha": {
+     "fx": "bite",
+     "power": 1.45,
+     "weight": 1.0
+    }
+   },
+   "skill": {
+    "frames": [
+     "wolf_adult_el_b00",
+     "wolf_adult_el_b01",
+     "wolf_adult_el_b02",
+     "wolf_adult_el_b03",
+     "wolf_adult_el_b04",
+     "wolf_adult_el_b05",
+     "wolf_adult_el_b06",
+     "wolf_adult_el_b07",
+     "wolf_adult_el_b08",
+     "wolf_adult_el_b09",
+     "wolf_adult_el_b10",
+     "wolf_adult_el_b11",
+     "wolf_adult_el_b12",
+     "wolf_adult_el_b13",
+     "wolf_adult_el_b14",
+     "wolf_adult_el_b15",
+     "wolf_adult_el_b16",
+     "wolf_adult_el_b17",
+     "wolf_adult_el_b18",
+     "wolf_adult_el_b19",
+     "wolf_adult_el_b20",
+     "wolf_adult_el_b21",
+     "wolf_adult_el_b22",
+     "wolf_adult_el_b23",
+     "wolf_adult_el_b24",
+     "wolf_adult_el_b25",
+     "wolf_adult_el_b26",
+     "wolf_adult_el_b27"
+    ],
+    "durs": [
+     0.0333,
+     0.05,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.0333,
+     0.05,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ],
+    "hold": {
+     "frame": 12,
+     "sec": 0.14
+    },
+    "events": [
+     [
+      0.493,
+      "cast"
+     ],
+     [
+      0.503,
+      "hit"
+     ]
+    ],
+    "alpha": {
+     "fx": "bite",
+     "power": 1.45,
+     "weight": 1.0
+    }
+   },
+   "hit": {
+    "frames": [
+     "wolf_adult_hit_b00",
+     "wolf_adult_hit_b01",
+     "wolf_adult_hit_b02",
+     "wolf_adult_hit_b03",
+     "wolf_adult_hit_b04",
+     "wolf_adult_hit_b05"
+    ],
+    "durs": [
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.0667
+    ]
+   },
+   "stagger": {
+    "frames": [
+     "wolf_adult_stagger_b00",
+     "wolf_adult_stagger_b01",
+     "wolf_adult_stagger_b02",
+     "wolf_adult_stagger_b03",
+     "wolf_adult_stagger_b04",
+     "wolf_adult_stagger_b05",
+     "wolf_adult_stagger_b06",
+     "wolf_adult_stagger_b07",
+     "wolf_adult_stagger_b08",
+     "wolf_adult_stagger_b09",
+     "wolf_adult_stagger_b10",
+     "wolf_adult_stagger_b11",
+     "wolf_adult_stagger_b12",
+     "wolf_adult_stagger_b13"
+    ],
+    "durs": [
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ]
+   },
+   "down": {
+    "frames": [
+     "wolf_adult_down_b00",
+     "wolf_adult_down_b01",
+     "wolf_adult_down_b02",
+     "wolf_adult_down_b03",
+     "wolf_adult_down_b04",
+     "wolf_adult_down_b05",
+     "wolf_adult_down_b06",
+     "wolf_adult_down_b07",
+     "wolf_adult_down_b08",
+     "wolf_adult_down_b09",
+     "wolf_adult_down_b10",
+     "wolf_adult_down_b11",
+     "wolf_adult_down_b12",
+     "wolf_adult_down_b13",
+     "wolf_adult_down_b14",
+     "wolf_adult_down_b15",
+     "wolf_adult_down_b16",
+     "wolf_adult_down_b17"
+    ],
+    "durs": [
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05,
+     0.05
+    ],
+    "stay": true
+   },
+   "fall": {
+    "frames": [
+     "wolf_adult_down_b00",
+     "wolf_adult_down_b01",
+     "wolf_adult_down_b02",
+     "wolf_adult_down_b03",
+     "wolf_adult_down_b04",
+     "wolf_adult_down_b05",
+     "wolf_adult_down_b06",
+     "wolf_adult_down_b07",
+     "wolf_adult_down_b08",
+     "wolf_adult_down_b09",
+     "wolf_adult_down_b10",
+     "wolf_adult_down_b11",
+     "wolf_adult_down_b12",
+     "wolf_adult_down_b13",
+     "wolf_adult_down_b14",
+     "wolf_adult_down_b15",
+     "wolf_adult_down_b16",
+     "wolf_adult_down_b17",
+     "wolf_adult_down_b16",
+     "wolf_adult_down_b15",
+     "wolf_adult_down_b14",
+     "wolf_adult_down_b13",
+     "wolf_adult_down_b12",
+     "wolf_adult_down_b11",
+     "wolf_adult_down_b10",
+     "wolf_adult_down_b09",
+     "wolf_adult_down_b08",
+     "wolf_adult_down_b07",
+     "wolf_adult_down_b06",
+     "wolf_adult_down_b05",
+     "wolf_adult_down_b04",
+     "wolf_adult_down_b03",
+     "wolf_adult_down_b02",
+     "wolf_adult_down_b01",
+     "wolf_adult_down_b00"
+    ],
+    "durs": [
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.5,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333,
+     0.0333
     ]
    }
   }

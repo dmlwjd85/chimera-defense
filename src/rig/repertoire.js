@@ -195,6 +195,7 @@ export function animateForm(inst) {
   inst.form=null;
   if (!f || !inst.dot.rects || !inst.set.attack) return;
   inst.form=f;
+  if (inst.dot.alive) return;      // 살아 있는 도트는 제 동작의 박자를 그대로 씀
   const set=inst.set;
   for(const key of ['attack','attack2','ult']) {
     const raw=set[key] ?? (key==='ult' ? set.skill : null) ?? set.attack;

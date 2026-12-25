@@ -29,3 +29,4 @@ keystore.properties
 
 /node_modules
 *.p12
+art-src/card_art/fine/face/

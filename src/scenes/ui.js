@@ -4,6 +4,7 @@ import Phaser from 'phaser';
 import { FONT, FONT_TITLE } from '../text.js';
 import { PAL, TXT, RADIUS, BORDER, SHADOW, SPACE, TYPE, STROKE } from './tokens.js';
 import { slimeDot, dotDataFor } from './rigs.js';
+import { STILLS } from './stillRows.js';
 import { autoTint } from '../logic/genes.js';
 import { sfx, unlockAudio } from './sfx.js';   // 단추 누를 때 소리(2026-11-29: 이 줄이 빠져 모든 단추가 먹통이었음)
 
@@ -214,8 +215,14 @@ export function title(scene, x, y, text, size = TYPE.h1 + 4) {
  * Placeholder token for a unit: colored disc sized by stage, initial letter, stage ring, chimera split.
  * Uses an image instead when a texture `unit-<id>-<stage>` or `unit-<id>` exists (drop-in Grok art).
  */
+/** 새 도트의 멈춘 그림(동작 자료를 안 불러온 덱·지도에서도 전투와 같은 모습). [칸 이름, 너비, 높이] 또는 null */
+export function still(scene, id, stage) {
+  const k = id + ({ spirit: '_spirit', young: '_baby', teen: '_teen' }[stage] ?? ''), r = STILLS[k]; if (!r || !scene.textures.exists('stills')) return null;
+  const t = scene.textures.get('stills'); if (!t.has(k)) t.add(k, 0, ...r); return [k, r[2], r[3]];
+}
 /** 종 그림 한 장(도트가 있으면 그 단계 도트, 없으면 unit-<종> 그림). 덱·스테이지 선택 같은 카드용. size = 차지할 네모 한 변. */
 export function speciesImage(scene, id, stage, x, y, size) {
+  const st = still(scene, id, stage); if (st) return scene.add.image(x, y + size / 2, 'stills', st[0]).setOrigin(0.5, 1).setScale(Math.min(size * 0.95 / st[2], size * 0.88 / st[1]));
   const dot = dotDataFor(scene, id, stage);
   const set = dot && dot.sets[dot.stages[stage]?.set];
   if (set) {
@@ -240,8 +247,12 @@ export function unitToken(scene, unit, data) {
     : unit.kind === 'chimera' ? dotDataFor(scene, unit.speciesId, 'adult')   // 자동·이야기 키메라 정식 그림(없으면 null → 예전 그림)
     : unit.kind === 'weak' ? slimeDot(scene, unit) : null;
   const dset = dot && dot.sets[dot.stages[unit.kind === 'base' ? unit.stage : 'adult']?.set];
+  const st = id && unit.kind === 'base' ? still(scene, id, unit.stage) : null;
   const key = id && [`unit-${id}-${unit.stage}`, `unit-${id}`].find((k) => scene.textures.exists(k));
-  if (dset) {
+  if (st) {
+    if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
+    c.add(scene.add.image(0, stageR * 0.9, 'stills', st[0]).setOrigin(0.5, 1).setScale(Math.min((stageR * (unit.stage === 'spirit' ? 2.1 : 2.5)) / st[2], (stageR * 2.8) / st[1])));
+  } else if (dset) {
     if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
     const img = scene.add.image(0, stageR * 0.9, dot.sheet, dset.idle.frames[0]).setOrigin(0.5, (dot.foot + 1) / dot.frameH);
     const h = dot.foot + 1 - (dset.top ?? 0), w = dot.frameW;
@@ -282,7 +293,7 @@ export function unitToken(scene, unit, data) {
     c.add(g);
   }
   // 그림(도트)이 있으면 글자를 얹지 않음 — 도감 그림 위 한글 글자 지우기
-  if (!key && !dset && !(unit.kind === 'weak' && c.list.length > 0) && !(unit.kind === 'chimera' && autoLook(scene, unit, data))) {
+  if (!key && !dset && !st && !(unit.kind === 'weak' && c.list.length > 0) && !(unit.kind === 'chimera' && autoLook(scene, unit, data))) {
     const letter = unit.kind === 'weak' ? '?' : unit.kind === 'chimera' ? data.recipeById[unit.speciesId].name[0] : data.unitById[id].name[0];
     c.add(scene.add.text(0, 0, letter, style(stageR, '#111111', { fontStyle: 'bold' })).setOrigin(0.5));
   }

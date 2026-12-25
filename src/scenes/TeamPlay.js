@@ -83,7 +83,7 @@ export class TeamPlay {
         if(!medic||!a)break;
         this.care={medic,tank:a,dealer:u(ev.dealer),at:this.now,until:this.now+1.57};
         this.speak(a,'치료 부탁해!',blue);
-        this.speak(medic,'지금 갈게!',green,.38,.66);
+        this.speak(medic,medic.role==='support'?'내가 고쳐 줄게!':'지금 갈게!',green,.38,.66);
         this.speak(u(ev.dealer),'내가 맡을게!',gold,.84,.6);
         this.mark(medic,a,green,1.59);
         break;
@@ -105,6 +105,7 @@ export class TeamPlay {
     }
   }
   visitAlly(medic,tank,land){
+    if(medic?.role==='support')return false;      // 서포터는 맨 뒤에서 보냄(2026-12-25)
     if(!alive(medic)||!alive(tank)||medic===tank||this.care||this.visit||this.rescue?.victim===medic)return false;
     const gap=Math.hypot(tank.c.x-medic.c.x,tank.c.y-medic.c.y);
     const at=this.now-.27,travel=bound(gap/700,.23,.72);
@@ -175,17 +176,17 @@ export class TeamPlay {
       y+=y<415?-48:48;
       x-=25;
     }
-    if(h&&v===h.medic&&t>h.at+.27&&t<h.until&&alive(h.tank)){
+    if(h&&v===h.medic&&v.role!=='support'&&t>h.at+.27&&t<h.until&&alive(h.tank)){
       x=h.tank.c.x-83;y=h.tank.c.y+8;v.teamFace=1;v.teamRun=true;
     }
-    if(this.song?.v===v&&t<this.song.until){
+    if(this.song?.v===v&&t<this.song.until&&!v.rig?.inst?.set?.cheer){
       const a=(t-this.song.at)*Math.PI*5;
       x+=Math.sin(a)*26;y-=Math.abs(Math.sin(a))*19;
     }
     return {...p,x:bound(x,80,1200),y:bound(y,bounds.min-9,bounds.max)};
   }
   dance(v,body){
-    if(this.song?.v!==v||this.now>=this.song.until)return;
+    if(this.song?.v!==v||this.now>=this.song.until||v.rig?.inst?.set?.cheer)return;      // 응원 동작 그림이 있으면 그걸로
     const a=(this.now-this.song.at)*Math.PI*5;
     body.angle+=Math.sin(a)*15;body.y-=Math.abs(Math.sin(a))*10;
   }

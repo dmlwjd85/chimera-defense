@@ -103,7 +103,6 @@ EYES = {
     'thunderbird': [(70, 31, ['KKKKK.', '.KYKYK', '.KYYK.'])],
     'wolf_in_sheep': [(77, 35, ['KKK...', '.KKKK.', '.KYKYK', '..KYYK']), (89, 36, ['..KK', '.KKK', 'KYKY', '.YYK'])],
     'auto_crow_dog': [(76, 32, ['.KKK.', 'KKwKK', 'KKKKK', '.KKK.'])],
-    'auto_fox_tiger': [(26, 20, ['KKK...', '.KKKKK', '.KYKYK', '..YYK.']), (37, 22, ['.KK', 'KYK', 'YYK'])],
     # 영물
     'tiger_spirit': [(82, 18, ['KKKKKKK', '.KYKYKK', '..KYYK.']), (96, 18, ['.KKK.', 'KYKYK', '.YYK.'])],
     'wolf_spirit': [(73, 10, ['.KKKKK', 'KVVKVK', '.KVVK.'])],
@@ -139,7 +138,7 @@ def chimera(cid, key='green'):
     a, al = dot.cut(os.path.join(ROOT, 'art-src', 'card_art', 'chimera', cid + '.webp'), key, flip=cid in CFLIP, thin=CTHIN(cid), tol=CTOL.get(cid, 12)); h, w = al.shape; n = CH if w * CH / h <= CW else round(CW * h / w); a = dot.pop(a, al, CPOP.get(cid, .4)); pal = dot.palette(a, al, must=(C['Y'],)); o = dot.dots(a, al, pal, n, keep=0, thin=CTHIN(cid), edge=CEDGE.get(cid, 0))
     if cid in CSOFT: L = dot.lab(pal[:-1])[:, 0].argsort(); o[(o == L[-1]) | (o == L[-2])] = L[-3]
     for e in EYES.get(cid, []): dot.eye(o, pal, *e, C)
-    return dot.paint(o, pal)
+    im = dot.paint(o, pal); import hand; return hand.draw(cid, im) if cid in hand.HAND else im
 if __name__ == '__main__' and sys.argv[1] == 'chimera':
     d = os.path.join(ROOT, 'art-src', 'card_art', 'dot', 'chimera'); os.makedirs(d, exist_ok=True)
     for c in sys.argv[3:]: im = chimera(c, sys.argv[2]); im.save(os.path.join(d, c + '.png')); print(c, im.size)

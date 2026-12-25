@@ -45,10 +45,13 @@ def curve(P, n=24):
     for i in range(1, len(q) - 2):
         for t in np.linspace(0, 1, n, endpoint=False): a, b, c, d = q[i - 1:i + 3]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     return np.array(o + [P[-1]])
-def near_line(P, w=W, h=H):
-    """줄까지의 거리와 줄 위의 자리(0~1)"""
-    L = curve(P); m = np.full((h, w), 255, np.uint8); d = np.full((h, w), 1e9, np.float32); u = np.zeros((h, w), np.float32); y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    for i, (a, b) in enumerate(zip(L, L[1:])): v = b - a; t = cl(((x - a[0]) * v[0] + (y - a[1]) * v[1]) / (v @ v + 1e-6)); q = np.hypot(x - a[0] - t * v[0], (y - a[1] - t * v[1]) * 1.7); k = q < d; d[k] = q[k]; u[k] = (i + t[k]) / (len(L) - 1)
+def near_line(P, w=W, h=H, r=150):
+    """줄까지의 거리와 줄 위의 자리(0~1). r칸보다 먼 곳은 재지 않음"""
+    L = curve(P).astype(np.float32); d = np.full((h, w), 1e9, np.float32); u = np.zeros((h, w), np.float32); n = len(L) - 1
+    for i, (a, b) in enumerate(zip(L, L[1:])):
+        x0, x1 = max(0, int(min(a[0], b[0]) - r)), min(w, int(max(a[0], b[0]) + r) + 1); y0, y1 = max(0, int(min(a[1], b[1]) - r / 1.7)), min(h, int(max(a[1], b[1]) + r / 1.7) + 1)
+        if x0 >= x1 or y0 >= y1: continue
+        x, y = np.arange(x0, x1, dtype=np.float32)[None] - a[0], np.arange(y0, y1, dtype=np.float32)[:, None] - a[1]; v = b - a; t = np.clip((x * v[0] + y * v[1]) / (v @ v + 1e-6), 0, 1); q = np.hypot(x - t * v[0], (y - t * v[1]) * 1.7); D, U_ = d[y0:y1, x0:x1], u[y0:y1, x0:x1]; k = q < D; D[k] = q[k]; U_[k] = (i + t[k]) / n
     return d, u
 class Ground:
     """위에서 비스듬히 본 땅. far = 먼 끝 y, 크기는 멀수록 작게(s0→s1)"""

@@ -1093,6 +1093,19 @@
   "dot-auto_rabbit_snake": "assets/dot/auto_rabbit_snake.png",
   "dot-auto_rooster_snake": "assets/dot/auto_rooster_snake.png",
   "dot-auto_snake_tiger": "assets/dot/auto_snake_tiger.png",
-  "dot-auto_snake_wolf": "assets/dot/auto_snake_wolf.png"
+  "dot-auto_snake_wolf": "assets/dot/auto_snake_wolf.png",
+  "floor-forest-1": "assets/bg/floor/forest-1.webp",
+  "floor-forest-2": "assets/bg/floor/forest-2.webp",
+  "floor-forest-3": "assets/bg/floor/forest-3.webp",
+  "floor-stage-4": "assets/bg/floor/stage-4.webp",
+  "floor-stage-5": "assets/bg/floor/stage-5.webp",
+  "floor-stage-6": "assets/bg/floor/stage-6.webp",
+  "floor-stage-7": "assets/bg/floor/stage-7.webp",
+  "floor-stage-8": "assets/bg/floor/stage-8.webp",
+  "floor-stage-9": "assets/bg/floor/stage-9.webp",
+  "floor-stage-10": "assets/bg/floor/stage-10.webp",
+  "floor-stage-11": "assets/bg/floor/stage-11.webp",
+  "floor-stage-12": "assets/bg/floor/stage-12.webp",
+  "floor-stage-13": "assets/bg/floor/stage-13.webp"
  }
 }

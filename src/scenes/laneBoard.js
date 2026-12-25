@@ -2,7 +2,7 @@ import { fieldMap, drawUnits } from './fieldMap.js';
 import { drawPaths, pathMarks, queueLabel } from './pathSignals.js';
 import { opening, tunnelHint } from '../logic/tacticReport.js';
 import { groundAt, groundTip, queueInfo } from '../logic/terrain.js';
-import { ROUTES, bend } from '../logic/routes.js';
+import { ROUTES, bend, lean } from '../logic/routes.js';
 import { style, button, panel, dimmer, hideTip } from './ui.js';
 import { fitLine } from './readingUi.js';
 import { styleOf, applyPlan, recommendSeats, faceoff, commandLane, commandLeft, gcfg } from '../logic/gauntlet.js';
@@ -108,8 +108,8 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
       const Y=y=>264+(y-layer.ys[0])*176/(layer.ys[2]-layer.ys[0]);
       const y=(i,x)=>Y(layer.ys[i]+bend(s.stage.id,i,x));
       for(let j=0;j<2;j++)for(const x of layer.gates[j]){
-        route.lineStyle(18,0xdaa26d,.5).lineBetween(x,y(j,x),x,y(j+1,x));
-        for(let k=y(j,x)+7;k<y(j+1,x);k+=8)route.fillStyle(0xffce8d).fillRect(x-9,k,18,3);
+        const a=y(j,x),b=y(j+1,x),way=Array.from({length:21},(_,n)=>({x:x+lean(s.stage.id,j,x,n/20),y:a+(b-a)*n/20}));
+        route.lineStyle(17,0x6b4a34,.9).strokePoints(way).lineStyle(11,0xdaa26d,.9).strokePoints(way);
       }
       LANES.forEach((name,i)=>{
         const pts=Array.from({length:121},(_,n)=>({x:160+n*8,y:y(i,160+n*8)}));

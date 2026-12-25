@@ -20,8 +20,8 @@ def main():
     BF = PUB / 'data/battlefield.json'; bf = json.loads(BF.read_text()); bf['groundMin'], bf['feetBottom'], bf['fieldTop'] = GMIN, FEET, FTOP; MF = PUB / 'assets/manifest.json'; man = json.loads(MF.read_text())
     for art in ARTS:
         src = Path('/tmp/bg') / f'{art.replace("-", "_")}.png'; im = Image.open(src).convert('RGB'); assert im.size == (1920, 1080); B = PUB / 'assets/bg'; th = im.crop((120, 40, 1800, 820)).resize((560, 260), Image.LANCZOS)
-        put(im, B / f'bg-{art}.webp', lossless=True, method=6); put(th, B / f'thumb-{art}.jpg', quality=88); (B / f'bg-{art}.jpg').unlink(missing_ok=True)      # 도트라 무손실 webp가 jpg보다 작고 깨끗함
-        M = PUB / 'assets/m/bg'; put(im.resize((960, 540), Image.NEAREST), M / f'bg-{art}.webp', lossless=True, method=6); (M / f'bg-{art}.jpg').unlink(missing_ok=True); put(th.resize((280, 130), Image.LANCZOS), M / f'thumb-{art}.jpg', quality=86); man['images'][f'bg-{art}'] = f'assets/bg/bg-{art}.webp'
+        put(im, B / f'bg-{art}.webp', lossless=True, method=6, quality=100); put(th, B / f'thumb-{art}.jpg', quality=88); (B / f'bg-{art}.jpg').unlink(missing_ok=True)      # 도트라 무손실 webp가 jpg보다 작고 깨끗함
+        M = PUB / 'assets/m/bg'; put(im.resize((960, 540), Image.NEAREST), M / f'bg-{art}.webp', lossless=True, method=6, quality=100); (M / f'bg-{art}.jpg').unlink(missing_ok=True); put(th.resize((280, 130), Image.LANCZOS), M / f'thumb-{art}.jpg', quality=86); man['images'][f'bg-{art}'] = f'assets/bg/bg-{art}.webp'
         rgb = np.array(im.resize((1280, 720), Image.LANCZOS)); bf['ground'][art] = GROUND; e = bf['landmarks'].setdefault(art, {})
         for kind in RIM:
             m = np.array(Image.open(str(src).replace('.png', f'-{kind}.png')).convert('L').resize((1280, 720), Image.BOX)) >= 128; ys, xs = np.nonzero(m); x0, x1, y0, y1 = max(0, xs.min() - 6), min(1280, xs.max() + 7), max(0, ys.min() - 6), min(720, ys.max() + 7); m = m[y0:y1, x0:x1]; dark = ring(m, 2); rim = ring(m | dark, 2); body, glow = np.zeros((*m.shape, 4), np.uint8), np.zeros((*m.shape, 4), np.uint8)

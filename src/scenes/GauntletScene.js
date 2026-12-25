@@ -1,7 +1,6 @@
 import {lob} from '../logic/terrain.js';
 import { groundPose, groundLayer } from './livingGround.js';
 import { pathIndex, routeOffset } from '../logic/routes.js';
-import { routeGround } from './routeGround.js';
 import { laneHud, openBoard, laneAdvice, rallyChoice } from './laneBoard.js';
 import { lane as activeLane, post } from '../logic/lineup.js';
 import { tacticLines } from '../logic/tacticReport.js';
@@ -254,7 +253,7 @@ export default class GauntletScene extends Phaser.Scene {
     try {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
-      { const st0 = data.stageById?.[this.bootStage]; queueArt(this, ['bg-' + (st0?.art ?? st0?.id ?? this.bootStage)]); }   // 이 판 배경만 올림
+      { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, poolExtraIds([...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
@@ -326,7 +325,7 @@ export default class GauntletScene extends Phaser.Scene {
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
   drawStage() {
     const key = backdrop(this);
-    const putBg = () => { const bg = this.fieldBackdrop = this.add.image(640, 360, routeGround(this,key)).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
+    const putBg = () => { const bg = this.fieldBackdrop = this.add.image(640, 360, key).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
     if (this.textures.exists(key)) putBg();
     else if (hasLazyArt(key)) {   // 미리 올린 배경과 다른 판이면(드묾) 지금 불러와 깔기
       queueArt(this, [key]);
@@ -344,7 +343,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     // 바닥만 어둡게 하던 온 화면 덮개는 배경 그림의 물들이기로 대신함(온 화면을 한 겹 덜 칠함, 2026-12-26). 바닥 표시를 켠 때만 예전 덮개
     if (this.BF.floorMarks || !this.renderer.gl) this.stageShade = g;      // 캔버스 방식은 물들이기를 못 함
-    else { g.destroy(); this.stageShade = { setAlpha: (a) => { const v = Math.round(255 * (1 - 0.26 * a)), c = (v << 16) | (v << 8) | v; for (const o of [this.fieldBackdrop, this.groundSprite]) if (o?.scene && o.tintTopLeft !== c) o.setTint(c); } }; this.stageShade.setAlpha(1); }
+    else { g.destroy(); this.stageShade = { setAlpha: (a) => { const v = Math.round(255 * (1 - 0.26 * a)), c = (v << 16) | (v << 8) | v; for (const o of [this.fieldBackdrop, ...(this.groundSprites ?? [])]) if (o?.scene && o.tintTopLeft !== c) o.setTint(c); } }; this.stageShade.setAlpha(1); }
     if (key === 'storm-marsh') {
       this.portalAt = { x: 1160, y: 356, w: 111, h: 200 };
       this.portalSwirl = null;

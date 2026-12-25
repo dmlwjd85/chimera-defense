@@ -1,5 +1,5 @@
 """5 얼어붙은 호수: 하늘을 찌르는 눈 덮인 봉우리와 눈꽃 핀 전나무로 둘러싸인 넓은 얼음판. 눈이 다져진 길 셋이 얼음 위를 건너감"""
-from epic import *
+from epic import *; from floor import lines, shift
 s = Epic('stage-5', 178, 55, sun=(-.55, .62, .22), sunc=(3.2, 2.9, 2.5), amb=(.50, .72, 1.05), tone=(.60, 1.16, 1.08), haze=(.52, .70, .95), cast=(.90, -.36, .46)); L, q = s.L, s.q; s.fab = dict(cool=(.18, .24, .72), warm=(1.0, .93, .80), a=.30, b=.12, sat=1.18); s.tint = (.42, .56, .84)
 a, z = vista(seed=5, foc=760, hy=188, cam=60, y1=200, ss=3, L=(-.62, .42, .12), Lc=(3.8, 2.9, 2.2), Ac=(.26, .42, .78), Bc=(.24, .30, .44), pk=[(-3100, 10200, 1700, .92), (-900, 12200, 1700, .74), (1300, 9900, 1400, .88), (3300, 10800, 1900, 1.02), (5600, 9800, 1500, .8), (-5400, 9400, 1500, .8)], amp=2350, flat=.06, snow=300, snowd=420, fogd=21000, fogp=1.5, fogc=(.40, .58, .92), fogh=.35, foghd=120, sk0=(.040, .13, .46), sk1=(.13, .33, .74), sk2=(.78, .84, .92), skp=.42, sung=.9, m0=(.070, .085, .145), m1=(.21, .23, .32), m2=(.05, .08, .06), cld=1, ccov=-.15, cfr=.00030, c0=2300, c1=4700, cabs=.009, cz0=9000, cz1=42000, cst=150, cL=(3.4, 2.9, 2.5), cA=(.42, .60, .95), ext={0: -500, 1: -300, 2: 7.2, 17: .42, 18: 7, 10: 3000, 11: 6400, 12: 90}); s.back(a, z, brush=1)
 # ---- 눈밭과 얼음판
@@ -8,13 +8,20 @@ for a in ((60, 212, 190, 46, .18), (905, 212, 210, 56, .20), (0, 470, 180, 110, 
 s.base = v = .66 + .10 * s.pool + .12 * s.n1 + .10 * s.n2 + .05 * s.n3 - s.shade - .16 * sm(Y, 460, 540); L.put(s.gm, pick(v, SG)); s.trails((28, 15, 16), .9)
 lake = s.gm & (np.hypot((X - 490) / 424, (Y - 334) / 134) + .10 * s.n1 + .06 * s.n2 + .02 * s.n4 < 1); ice = lake & ~s.pm; L.put(dil(lake, 5, 5) & s.gm & ~lake, pick(v - .22, SG))
 i, ed, dx, dy = s.G.cells(3, 74, 44, warp=(16 * s.n2 + 5 * s.n3, 12 * s.n2 + 4 * s.n4)); hs = lambda a, k: np.mod(np.sin(a * 12.9898 + k) * 43758.5453, 1); sw = fbm(71, 90, 9); s2 = fbm(72, 34, 5)
-iv = .34 + .22 * sw + .16 * s2 + .12 * (hs(i, 3) - .5) + .14 * s.pool + .07 * s.n3 - s.shade; L.put(ice, pick(iv, IC)); crk = ice & (ed < .9 + .4 * s.n3) & (hs(np.floor(s.G.U / 26) + 7 * np.floor(s.G.V / 26), 4) > .30); L.put(ice & np.roll(crk, 1, 0), pick(iv - .16, IC)); L.put(crk, IC[-2]); L.put(crk & (s.n3 > .2), IC[-1])
+iv = .34 + .22 * sw + .16 * s2 + .12 * (hs(i, 3) - .5) + .14 * s.pool + .07 * s.n3 - s.shade; L.put(ice, pick(iv, IC)); crk = ice & (s.arena < .5) & (ed < .9 + .4 * s.n3) & (hs(np.floor(s.G.U / 26) + 7 * np.floor(s.G.V / 26), 4) > .30); L.put(ice & np.roll(crk, 1, 0), pick(iv - .16, IC)); L.put(crk, IC[-2]); L.put(crk & (s.n3 > .2), IC[-1])
 for _ in range(46):      # 얼음 속에 갇힌 물방울과 반짝이는 줄
-    x, y = q.uniform(120, 880), q.uniform(214, 452); m = ice & (np.abs(Y - y + (X - x) * .06) < .8) & (np.abs(X - x) < q.uniform(8, 30)); L.put(m, pick(iv + .22, IC))
+    x, y = q.uniform(120, 880), q.uniform(214, 452); m = ice & (s.arena < .6) & (np.abs(Y - y + (X - x) * .06) < .8) & (np.abs(X - x) < q.uniform(8, 30)); L.put(m, pick(iv + .22, IC))
 sh = lake & (dil(s.pm, 1, 5) & ~s.pm) & np.roll(s.pm, 3, 0); L.put(sh, pick(iv - .20, IC)); s.pv = pv = .60 + .13 * s.n2 + .12 * s.n3 + .10 * s.n4 + .10 * s.pool - s.shade - .22 * sm(.30 - s.e, 0, .30); L.put(s.pm, pick(pv, PT)); u = s.pm & ~np.roll(s.pm, -1, 0); L.put(u, pick(pv - .34, PT)); L.put(outline(s.pm) & s.gm & ~lake, pick(v - .24, SG))
-for k in range(170):      # 눈길의 발자국
-    P = (PATH, UP, DN)[k % 3]; c = curve(P, 24); j = q.integers(2, len(c) - 3); x, y = c[j] + (0, q.uniform(-4, 4)); m = np.hypot((X - x) / (2.6 * s.G.k[int(y)]), (Y - y) / (1.3 * s.G.k[int(y)])) < 1; L.put(m & s.inside, pick(pv - .30, PT)); L.put(np.roll(m, 1, 0) & ~m & s.inside, pick(pv + .16, PT))
-s.grit(420, s.inside, PT, pv, .2, .2); fr = s.gm & ~dil(s.pm, 2) & ~dil(lake, 3); s.strokes(2600, SG, fr, d=.07); s.block |= dil(lake, 3)
+for k in range(64):      # 눈길의 발자국
+    P = lines(s.art)[k % 3]; c = curve(P, 24); j = q.integers(2, len(c) - 3); x, y = c[j] + (0, q.uniform(-4, 4)); m = np.hypot((X - x) / (2.6 * s.G.k[int(y)]), (Y - y) / (1.3 * s.G.k[int(y)])) < 1; L.put(m & s.inside, pick(pv - .30, PT)); L.put(np.roll(m, 1, 0) & ~m & s.inside, pick(pv + .16, PT))
+s.grit(420, s.inside, PT, pv, .2, .2)
+s.wood = fine(['#241a1c', '#3e2c28', '#5e4436', '#806048', '#a58264', '#ccaa86'], 2); s.rope = ('#4a3c34', '#9a866a', '#dccaa4'); s.stone_ = fine(['#4a86b8', '#6aa6d0', '#92c6e2', '#bce0f0', '#e2f4fa', '#ffffff'], 2); s.peb_ = SG
+WT = fine(['#163e6c', '#1a4a7c', '#20588c', '#28689a', '#347aaa'], 2)
+def floe(s, m, v, i, ed, dx, dy, f):      # 검푸른 물 위에 뜬 얼음 조각 몇 장
+    L.put(m, pick(v, WT)); k = m & (hs(i, 6) > .60) & (ed > 3.0 + 1.4 * s.n4) & (f > 3); L.put(shift(k, 0, 1) | shift(k, 0, 2), pick(.30 + .1 * s.n4, IC)); L.put(k, pick(.66 + .08 * s.n2 + .06 * s.n4 - .010 * dy, s.stone_)); L.put(k & ~shift(k, 0, 1), '#ffffff')
+s.bridge = lambda j, x, a, b: s.plank(j, x, a, b, snow=SG); s.steps = lambda j, x, a, b: s.slabs(j, x, a, b, s.stone_, 10.5, 12.6, 4)
+s.band((SG, fine(['#3a78ac', '#5a9cc8', '#84bedd', '#b4dcee'], 2), WT, '#a8dcf0'), glint='#4a90bc', plates=(46, 26, floe), line='#1a3a5e')
+fr = s.gm & ~dil(s.pm, 2) & ~dil(lake, 3); s.strokes(2600, SG, fr, d=.07); s.block |= dil(lake, 3)
 # ---- 물건들
 F1 = [(.006, .028, .040), (.020, .078, .076), (.075, .190, .150), (.045, .034, .034), (.17, .12, .10)]; FB = [(.010, .040, .062), (.030, .095, .115), (.090, .210, .210), *F1[3:]]; BR = [(.05, .035, .045), (.12, .09, .11), (.30, .24, .26), (.045, .034, .040), (.19, .14, .15)]
 for i in range(64): x = q.uniform(-6, W + 6); e = abs(x - 490) / 480; e > .06 and s.tree(x, 181 + 7 * e + q.uniform(0, 5), *fir(200 + i % 7, 112, 4, 11, 30, 34, size=(1.6, 2.8)), FB, (.15 + .30 * e) * q.uniform(.75, 1.25), (46, 130), fog=.22 * (1.2 - e), line=.55, snow=.50)

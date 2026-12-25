@@ -6,7 +6,7 @@ import extra, biped, hop, specs, role
 import base, tiger_moves, moves
 TAU = 2 * np.pi
 SWIPE = set('tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
-BUTT = set('bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
+BUTT = set('en_zombie en_miniboss bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
 for _S in (SWIPE, BUTT): _S |= {f'{q}_{w}' for q in list(_S) if '_' not in q for w in ('baby', 'teen')}      # 어린·성장기도 어른처럼 싸움
 def faces(n):
     """표정 그림을 만들어 둠(art-src/card_art/fine/face). 원화가 바뀌면 저절로 다시. 눈·입 자리만 바꿨으면 지우고 다시"""

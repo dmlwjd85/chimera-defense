@@ -1,3 +1,4 @@
+import { fieldMap, drawUnits } from './fieldMap.js';
 import { drawPaths, pathMarks, queueLabel } from './pathSignals.js';
 import { opening, tunnelHint } from '../logic/tacticReport.js';
 import { groundAt, groundTip, queueInfo } from '../logic/terrain.js';
@@ -7,7 +8,7 @@ import { fitLine } from './readingUi.js';
 import { styleOf, applyPlan, recommendSeats, faceoff, commandLane, commandLeft, gcfg } from '../logic/gauntlet.js';
 import { LANES, PLANS, ORDERS, SHAPE_TIP, duty, planSeats, lane } from '../logic/lineup.js';
 import { terrain, BREAKS } from '../logic/laneMaps.js';
-import { lineSummary, mobilize, turningPoint } from '../logic/lanes.js';
+import { lineSummary, mobilize, turningPoint, sealStatus } from '../logic/lanes.js';
 
 const gold='#ffe19b', ivory='#fff9eb', teal='#80ffe6', red='#ffb09e', light='#d5d6f0';
 const title=u=>u.stats?.name??u.name??'친구';
@@ -21,6 +22,7 @@ function verdict(r) {
   return r.pressure>0?'우세':'밀림';
 }
 export function laneAdvice(s,D) {
+  if(s.stage.id==='stage-11'&&s.plan?.[s.enc]?.boss)return '보스 잠복 때 샛굴 봉쇄! 가운데 방패와 위쪽 동료를 배치해요.';
   if(s.stage.id==='stage-11')return tunnelHint(groundAt(s.stage.id,0,D.battlefield));
   if(s.stage.id==='stage-13')return '가운데 다리가 7초에 이어져요. 양쪽으로 나눠 건너요.';
   const fo=faceoff(s,D);
@@ -44,7 +46,7 @@ function forecast(us,them,i,fo) {
 }
 
 // HomeOverlay가 게임 시계와 뒤로 가기를 함께 관리한다. 손가락을 뗄 때만 확정한다.
-export function openBoard(sc,fromLane=1) {
+export function openBoard(sc,fromLane=1,initialTab='main') {
   const s=sc.state, D=sc.D, fight=s.phase==='fight';
   const ui=sc.scene.get('HomeOverlay'), key=sc.scene.key;
   if (s.duel||sc.live||sc.leaving||!ui||ui.ask||ui.guide||!ui.scene.isActive(key)) return;
@@ -82,7 +84,7 @@ export function openBoard(sc,fromLane=1) {
     });
   };
   const strip=(x,y,w,h,c=0x302e50)=>add(ui.add.rectangle(x,y,w,h,c,.86).setOrigin(0,.5).setDepth(102));
-  let tab='main', selected=fromLane, plan=null, flip=false;
+  let tab=initialTab, selected=fromLane, plan=null, flip=false;
   function render() {
     clear();
     add(dimmer(ui,100,.84));
@@ -103,7 +105,8 @@ export function openBoard(sc,fromLane=1) {
       const slots=plan?planSeats(s.field,plan,styleOf,flip):s.seats;
       const fo=fight?null:faceoff(s,D,slots);
       const colors=[0x82ecd3,0xffd07a,0xc1b0ff];
-      const y=(i,x)=>264+i*88+bend(s.stage.id,i,x)*.75;
+      const Y=y=>264+(y-layer.ys[0])*176/(layer.ys[2]-layer.ys[0]);
+      const y=(i,x)=>Y(layer.ys[i]+bend(s.stage.id,i,x));
       for(let j=0;j<2;j++)for(const x of layer.gates[j]){
         route.lineStyle(18,0xdaa26d,.5).lineBetween(x,y(j,x),x,y(j+1,x));
         for(let k=y(j,x)+7;k<y(j+1,x);k+=8)route.fillStyle(0xffce8d).fillRect(x-9,k,18,3);
@@ -117,11 +120,11 @@ export function openBoard(sc,fromLane=1) {
           const h=y(i,640);
           route.lineStyle(6,0xff857a,1).lineBetween(626,h-14,654,h+14).lineBetween(626,h+14,654,h-14);
         }
-        const r=fight?f.rows[i]:null;
-        const a=r?r.allies:inRow(fo?.us,i).length, b=r?r.foes:inRow(fo?.cells,i).length;
+        const r=fight&&!ahead?f.rows[i]:null;
+        const a=inRow(fo?.us,i).length,b=inRow(fo?.cells,i).length;
         for(let n=0;n<a;n++) {const x=198+n*38;route.fillStyle(0x63e5c8).fillCircle(x,y(i,x),12);}
         for(let n=0;n<b;n++) {const x=1084-n*38,h=y(i,x);route.fillStyle(0xff8978).fillTriangle(x-12,h,x+11,h+13,x+11,h-13);}
-        if (r&&(a||b)) {
+        if (r&&(r.allies||r.foes)&&layer.closed!==i&&layer.effect!=='mist') {
           const x=640+r.shift;
           route.fillStyle(0xffe599).fillRect(x-4,y(i,x)-17,8,34);
         }
@@ -129,11 +132,12 @@ export function openBoard(sc,fromLane=1) {
       });
       const queues=fight&&!ahead?queueInfo(s):[];
       pathMarks(route,y,layer,queues);
-      const hint=queueLabel(queues)||tunnelHint(layer)||(layer.type==='rift'?
+      if(fight&&!ahead)drawUnits(route,s,x=>x,Y,11);
+      const hint=queueLabel(queues)||(fight&&!ahead&&sealStatus(s,styleOf)?.reason)||tunnelHint(layer)||(layer.type==='rift'?
         (layer.closed===1?'가운데가 끊겼어요. 위아래로 나눠 건너요.':'가운데가 이어졌어요. 다리가 붐비면 빈 길로 돌아가요.'):'');
       label(640,543,hint||groundTip(layer),28,ivory,1085,.5);
-      label(640,582,layer.type==='wall'?'민트색 샛굴로 합류 · 벽 뒤는 직선 사격과 치료가 막혀요':layer.type==='rift'?'다리 하나에 한 마리 · 금빛 점은 기다리는 친구 · 민트색은 빈 우회로':'금빛 통로로 이동  ·  × 통행 금지  ·  곡사는 개구리와 원숭이',23,teal,1085,.5);
-      label(640,626,fo?.hidden?'상대의 배치는 싸움이 시작되면 보여요':fight?'● 우리 팀     ▲ 상대 팀     ▌각 길의 전선':'● 우리 팀     ▲ 상대 팀     ·     배치에서 진형을 고를 수 있어요',26,gold,1085,.5);
+      label(640,582,layer.type==='wall'?'민트색 샛굴로 합류 · 보스 잠복 때 가운데 방패 + 열린 쪽 동료로 봉쇄':layer.type==='rift'?'다리 하나에 한 마리 · 금빛 점은 기다리는 친구 · 민트색은 빈 우회로':'금빛 통로로 이동  ·  × 통행 금지  ·  원숭이와 개구리는 던져서 공격',23,teal,1085,.5);
+      label(640,626,fo?.hidden?'상대의 배치는 싸움이 시작되면 보여요':fight?(ahead?'지형 예측 · 동물 위치는 지금 지도에서 확인해요':'● 우리 팀     ◀ 상대 팀     ▌각 길의 전선     금테는 보스·대기 중'):'● 우리 팀     ▲ 상대 팀     ·     배치에서 진형을 고를 수 있어요',26,gold,1085,.5);
       return;
     }
     if (tab==='roles') {
@@ -156,9 +160,10 @@ export function openBoard(sc,fromLane=1) {
       const lines=[
         ['세 길','빈 길을 밀면 옆으로 돌아요. 밀리면 가까운 친구가 구하러 와요.'],
         ['한타','한 길에 모여 함께 싸워요. 맞붙은 방패는 자리를 지켜요.'],
-        ['지휘','왼쪽 길을 누르거나 길 위를 길게 눌러요. 표적과 횟수를 나눠 써요.'],
+        ['지휘','미니맵을 누르면 멈춰요. 전황에서 길을 골라 지휘해요.'],
         ['보스',boss+' 예고 때 방패로 막거나 위치 사수·후퇴를 써요.'],
-        ['반격','보스와 맞붙은 친구의 필살기로 끊어도 돼요. 곧바로 공격해요!'],
+        s.stage.id==='stage-11'?['샛굴 봉쇄','가운데 방패 + 열린 쪽 동료가 있으면 지휘 1회로 보스 잠복 해제!']:
+          ['반격','보스와 맞붙은 친구의 필살기로 끊어도 돼요. 곧바로 공격해요!'],
         ['지형',mapText(m)+' · '+m.tip],
         ['다음 준비',laneAdvice(s,D)]
       ];
@@ -195,7 +200,7 @@ export function openBoard(sc,fromLane=1) {
     PLANS.forEach(([id,name],i)=>btn(180+i*230,502,217,72,name,()=>{plan=id;render();},plan===id?'jade':'ghost',28));
     const desc=PLANS.find(x=>x[0]===plan)?.[2];
     const tip=flip&&desc?desc.replace(/위|아래/g,x=>x==='위'?'아래':'위'):desc;
-    label(80,571,tip||tunnelHint(ground)||(ground.type==='rift'?laneAdvice(s,D):mapText(m)+' · '+m.tip),26,light,1100);
+    label(80,571,tip||(['wall','rift'].includes(ground.type)?laneAdvice(s,D):mapText(m)+' · '+m.tip),26,light,1100);
     const confirm=id=>{
       const result=id?applyPlan(s,D,id,flip):recommendSeats(s,D);
       close();
@@ -217,7 +222,7 @@ export function openBoard(sc,fromLane=1) {
       label(446,y-21,'우리 '+r.allies+'  /  적 '+r.foes,29,ivory,290);
       label(446,y+20,danger?'방패로 막아요!':r.allies||r.foes?'전선 '+pct(r)+'%':'빈 길',25,danger||r.pressure<0?red:teal);
     });
-    Object.entries(ORDERS).forEach(([id,[name,tip]],j)=>{
+    Object.entries(ORDERS).filter(([id])=>id!=='seal').forEach(([id,[name,tip]],j)=>{
       const y=226+j*77;
       const count=mobilize(s,selected,id,styleOf).length;
       const blocked=!count||m.closed===selected;
@@ -231,19 +236,34 @@ export function openBoard(sc,fromLane=1) {
       },!blocked&&left&&cd<=0&&!s.charging?'primary':'ghost');
       label(958,y,blocked?(m.closed===selected?'길이 닫혔어요':id==='call'||id==='shift'?'이동할 친구 없음':'우리 팀이 없어요'):tip,24,blocked?red:light,245);
     });
-    label(80,579,queueLabel(queueInfo(s))||ground.title+' · '+Math.ceil(ground.until-s.encTime)+'초 뒤 '+ground.future.title,26,teal,628);
+    const cut=sealStatus(s,styleOf);
+    label(80,579,cut?.reason||queueLabel(queueInfo(s))||ground.title+' · '+Math.ceil(ground.until-s.encTime)+'초 뒤 '+ground.future.title,26,teal,628);
     label(80,641,lineSummary(f),27,ivory,665);
-    label(775,641,'5초간 지시 · 맞붙은 친구는 자리 유지',25,gold,433);
+    if(cut){
+      const ready=!!cut.boss&&left&&cd<=0&&!s.charging;
+      btn(965,635,425,74,cut.boss?'샛굴 봉쇄 · 지휘 1회':'샛굴 봉쇄 대기',()=>{
+        if(ready&&commandLane(s,D,cut.i,'seal').ok){
+          sc.cmdArmed=false;close();
+        }
+      },ready?'jade':'ghost',30);
+    }else label(775,641,'5초간 지시 · 맞붙은 친구는 자리 유지',25,gold,433);
   }
   try {render();} catch(e) {close();throw e;}
 }
 
 export function laneHud(sc,ys) {
+  const mini=fieldMap(sc,i=>openBoard(sc,i,'routes'));
   const ink=sc.add.graphics().setDepth(145);
   const g=sc.add.graphics().setDepth(1792);
   const text=(n,d)=>sc.add.text(0,0,'',style(n,ivory,{fontStyle:'bold',stroke:'#131729',strokeThickness:4})).setOrigin(.5).setDepth(d);
   const note=text(29,1794).setPosition(640,139);
   const change=text(27,1795).setPosition(927,233).setBackgroundColor('#261a31').setPadding(10,5,10,5).setVisible(false);
+  const seal=button(sc,867,235,308,65,'샛굴 봉쇄 · 1회',()=>{
+    const cut=sealStatus(sc.state,styleOf);
+    if(cut?.boss&&commandLane(sc.state,sc.D,cut.i,'seal').ok){
+      sc.cmdArmed=false;
+    }
+  },{depth:1811,variant:'jade',size:29}).setVisible(false);
   const queue=text(25,1795).setPosition(640,573).setBackgroundColor('#212035').setPadding(12,4,12,4).setColor(gold).setVisible(false);
   const tags=ys.map((y,i)=>{
     const hit=sc.add.zone(81,y,152,70).setInteractive({useHandCursor:true}).setDepth(1794);
@@ -266,17 +286,28 @@ export function laneHud(sc,ys) {
   return ()=>{
     const s=sc.state,f=s.fronts;
     show(!!(f&&s.phase==='fight'&&!s.duel&&!sc.live&&!sc.opening));
-    if (!shown) {change.setVisible(false);queue.setVisible(false);return;}
+    if (!shown) {seal.setVisible(false);mini(false);change.setVisible(false);queue.setVisible(false);return;}
     const m=f.map, w=f.warning, t=s.encTime;
     const warning=f.ground.warn&&!sc.lessonHold&&!sc.tut?.wait;
     const side=opening(f.ground);
+    const sealed=f.sealedUntil>t;
     const shortCut=side&&!warning&&!sc.lessonHold&&!sc.tut?.wait&&!w;
-    change.setVisible(!!(warning||shortCut));
-    if(shortCut){
-      change.setText(side.name+' · 옆에서 협공!').setColor(teal);
+    const cut=sealStatus(s,styleOf);
+    const ready=cut?.boss&&!sc.tut&&!sc.lessonHold&&!sc.detailHold&&!sc.cinema.shot&&!sc.cmdArmed&&
+      !s.charging&&commandLeft(s,sc.D)>0&&s.time>=(s.cmdAt??-99)+gcfg(sc.D).command.cd;
+    seal.setVisible(!!ready);
+    if(ready){
+      const prompt='샛굴 봉쇄 · 1회 ('+Math.ceil(cut.left)+'초)';
+      if(seal.text.text!==prompt)seal.set(prompt);
+    }
+    change.setPosition(sc.liveMeter?.shown?854:927,233).setVisible(!ready&&!!(warning||shortCut||sealed));
+    if(sealed){
+      fitLine(change.setText('잠복 해제! 지금 공격해요!').setColor(gold),314);
+    }else if(shortCut){
+      change.setText(cut?.reason||side.name+' · 옆에서 협공!').setColor(teal);
       fitLine(change,314);
     }
-    if(warning){
+    if(warning&&!sealed){
       change.setText(f.ground.future.title+'  '+Math.ceil(f.ground.until-t)+'초').setColor(f.ground.warn===2?'#ff997f':'#ffe3a0');
       fitLine(change,314);
     }
@@ -284,16 +315,17 @@ export function laneHud(sc,ys) {
       m.warn!=null?mapText(m)+'  '+Math.ceil(m.warn)+'초':
       f.message?.until>t?(f.message.whole?'':LANES[f.message.i]+'  ')+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
-    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!sc.stageFx?.busy);
-    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!sc.stageFx?.busy));
+    if(sc.battleTicker?.scene)sc.battleTicker.setVisible(!sc.inRally&&!s.bossWarn&&!sc.stageFx?.busy);
+    note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold&&(!!w||!sc.tickOn&&!sc.inRally&&!s.bossWarn&&!sealed&&!sc.stageFx?.busy));
     if (wasAlert!==!!w) {
       wasAlert=!!w;
-      note.setAlign('center').setPosition(w?296:640,w?209:139).setDepth(w?2790:1794);
+      note.setAlign('center').setPosition(w?461:640,w?209:139).setDepth(w?2790:1794);
       note.setBackgroundColor(w?'#301524':null);
     }
     fitLine(note,w?385:685);
     g.clear();ink.clear();
     const queues=drawPaths(ink,s);
+    mini(!sc.tut?.wait&&!sc.lessonHold&&!sc.cinema.shot&&!sc.detailHold,queues);
     queue.setVisible(!!queues.length&&!sc.lessonHold&&!sc.tut?.wait&&!w&&!s.bossWarn);
     if(queue.visible)fitLine(queue.setText(queueLabel(queues)),538);
     for (const r of f.rows) {
@@ -332,10 +364,10 @@ export function laneHud(sc,ys) {
 // 첫 안내보다 우선하지 않는다. 지휘를 하지 않아도, 별도의 확인 없이 계속 진행한다.
 export function rallyChoice(sc) {
   const plate=sc.add.graphics().setDepth(1813);
-  const title=sc.add.text(360,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
-  const hint=sc.add.text(360,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
+  const title=sc.add.text(414,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
+  const hint=sc.add.text(414,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
   let old, offered=false, pick, remaining=0;
-  const actions=[0,1].map(j=>button(sc,655+j*265,161,247,77,'',()=>{
+  const actions=[0,1].map(j=>button(sc,650+j*249,161,234,77,'',()=>{
     if (!pick||sc.state.fronts!==old||sc.state.phase!=='fight') return;
     const {i,id}=pick.choices[j];
     const res=commandLane(sc.state,sc.D,i,id);
@@ -367,7 +399,7 @@ export function rallyChoice(sc) {
       if (pick) {
         offered=true;sc.inRally=true;
         remaining=3.4;
-        fitLine(title.setText(pick.title).setVisible(true),302);
+        fitLine(title.setText(pick.title).setVisible(true),210);
         hint.setVisible(true);
         actions.forEach((b,j)=>b.set(pick.choices[j].label).setVisible(true));
       }
@@ -375,8 +407,8 @@ export function rallyChoice(sc) {
     if (!pick) return 1;
     remaining-=dt;
     if (remaining<=0) {hide();return 1;}
-    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(190,114,879,98,20);
-    plate.fillStyle(0x81f9cd).fillRoundedRect(208,204,840*remaining/3.4,4,2);
+    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(296,114,725,98,20);
+    plate.fillStyle(0x81f9cd).fillRoundedRect(314,204,689*remaining/3.4,4,2);
     return Math.min(1,.76/sc.speed);
   };
 }

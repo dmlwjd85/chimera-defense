@@ -160,10 +160,12 @@ export class LiveMeter {
   portrait(v, size) {
     const sc = this.sc, sp = v?.rig?.view?.sprite, inst = v?.rig?.inst;
     const fr = inst?.set?.idle?.frames?.[0] ?? sp?.frame?.name;
-    if (sp && fr != null && sc.textures.exists(sp.texture.key) && sc.textures.get(sp.texture.key).has(fr)) {
-      const im = sc.add.image(0, 0, sp.texture.key, fr).setOrigin(0, 0);
+    // 살아 있는 도트는 전장 그림이 제 그림판(alive-pad)이라 장 이름이 없음 → 가만히 선 한 장(dot.sheet)에서 자름(2026-12-25 "딜 미터기 초상화가 없던데")
+    const key = [sp?.texture?.key, inst?.dot?.sheet].find((k) => k && fr != null && sc.textures.exists(k) && sc.textures.get(k).has(fr));
+    if (sp && key) {
+      const im = sc.add.image(0, 0, key, fr).setOrigin(0, 0);
       // 실제 그림이 있는 칸(투명 여백 뺌)을 찾고, 얼굴 쪽만: 동물들은 오른쪽을 봄 → 그 칸의 오른쪽 75% · 위 75%를 정사각 칸에 맞춤
-      const bb = opaqueBox(sc, sp.texture.key, fr, im.frame.width, im.frame.height);
+      const bb = opaqueBox(sc, key, fr, im.frame.width, im.frame.height);
       const cx = bb.x + Math.round(bb.w * 0.25), cw = Math.max(4, bb.x + bb.w - cx), cy = bb.y, ch = Math.max(4, Math.round(bb.h * 0.75));
       im.setCrop(cx, cy, cw, ch);
       const k = Math.min(size / cw, size / ch);

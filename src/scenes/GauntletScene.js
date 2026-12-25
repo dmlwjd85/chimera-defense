@@ -4764,7 +4764,7 @@ export default class GauntletScene extends Phaser.Scene {
         add(G); this.rewardGlobe = G; pic = G;
         if (!on) G.objs.forEach((q) => q.setAlpha?.(0.35));
       } else {
-        pic = add(pixIcon(this, kind === 'food' ? 'meat' : 'gem', iconX, iconY, phone ? 58 : 76).setDepth(2002));
+        pic = add(pixIcon(this, kind === 'food' ? 'meat' : 'gem', iconX, iconY, phone ? 58 : 80).setDepth(2002));
         if (!on) pic.setAlpha(0.3).setTint(0x777777);
         else if (!o.taken) { const tw = this.tweens.add({ targets: pic, y: pic.y - 5, duration: 700 + i * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' }); pic.once('destroy', () => tw.remove()); }   // 그림이 사라지면 둥실 트윈도 끔(교전마다 2개씩 새던 것, 2026-12-02 점검)
       }
@@ -4779,7 +4779,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
       const z = add(this.add.zone(x + w / 2, y + 59, w, 118).setInteractive({ useHandCursor: on && !o.taken }).setDepth(2003));
       z.on('pointerover', () => { if (on && !o.taken && kind !== 'globe') pic.setScale(pic.scaleX * 1.1); });
-      z.on('pointerout', () => { if (kind !== 'globe' && pic.scene) pic.setDisplaySize(phone ? 58 : 76, phone ? 58 : 76); });
+      z.on('pointerout', () => { if (kind !== 'globe' && pic.scene) pic.setDisplaySize(phone ? 58 : 80, phone ? 58 : 80); });
       z.on('pointerdown', () => { if (on && !o.taken) onClick(); });
     };
     const need = wetlandTip(s);
@@ -5096,13 +5096,14 @@ export default class GauntletScene extends Phaser.Scene {
     else this.subUi(this.add.text(684, 344, relicsFull(s, D) ? `💎 ${s.relics.length}/${relicMax(D)} 가득! 받으려면 가진 유물 하나를 내려놓아요` : `카드를 눌러 비교해요. 누가 무엇을 받는지 그림으로 보여요 · 💎 ${s.relics?.length ?? 0}/${relicMax(D)}`, style(14, relicsFull(s, D) ? '#ffb86b' : '#c4a6ff')).setDepth(2001));
     s.offer.relic.forEach((id, i) => {
       const r = D.relicById[id], x = 684 + i * 192, y = 368;
-      const g = this.subUi(this.add.graphics().setDepth(2001));
-      g.fillStyle(0x1f1733, 1).fillRoundedRect(x, y, 180, 120, 12).lineStyle(BORDER.outline, PAL.magic, 0.9).strokeRoundedRect(x, y, 180, 120, 12);
+      const RC = { common: 0x6fb0ff, rare: 0xc07cff, epic: 0xffb43a, legend: 0xff7ab8 }[r.rarity] ?? 0xc07cff;   // 귀한 정도 = 빛 색
+      this.subUi(cardImage(this, x, y, 180, 120, { depth: 2001, rim: RC }));
+      if (!this.phone) { this.subUi(nicheImage(this, x + 6, y + 6, 52, 56, RC, { depth: 2001.5, seed: i + 5 })); twinkle(this, x + 32, y + 34, 24, 2003, r.rarity === 'common' ? 2 : 4).forEach((q) => this.subUi(q)); }
       if (this.phone) {
         this.subUi(relicIcon(this,r,x+90,y+35,54).setDepth(2002));
         fitLine(this.subUi(this.add.text(x+90,y+88,r.name,style(28,TXT.main)).setOrigin(.5).setDepth(2002)),166);
       } else {
-        this.subUi(relicIcon(this, r, x + 32, y + 34, 48).setDepth(2002));
+        this.subUi(relicIcon(this, r, x + 32, y + 35, 40).setDepth(2002));
         this.subUi(this.add.text(x + 62, y + 12, r.name, style(15, '#ffffff', { wordWrap: { width: 112 } })).setDepth(2002));
         this.subUi(this.add.text(x + 12, y + 62, relicSimple(r), style(13, '#ffe9a8', { wordWrap: { width: 160 }, lineSpacing: 2 })).setDepth(2002));
       }

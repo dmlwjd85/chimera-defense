@@ -26,6 +26,7 @@ R = {k: np.array([hx(c) for c in v.split()], np.uint8) for k, v in {
  'snow': '#4a4a6e #6c7096 #949cba #b8c2d6 #d4dde8 #e9eff4 #f8fbfc #ffffff',
  'stone': '#231c2a #3a323f #544b56 #70666e #8d8387 #aba1a2 #c8c0bc #e6e0d8',
  'meat': '#35101a #5a1a1e #842a22 #ac4428 #cc6636 #e48c50 #f6b47a #ffdcae',
+ 'roast': '#5c1a12 #963414 #cc5a18 #ee8426 #fba83c #ffca62 #ffe69a #fffbe0',
  'flesh': '#5a1020 #8c1e30 #be3644 #e25860 #f4827e #fcaa9e #ffd0c2 #fff0e8',
  'slime': '#123428 #1c5438 #2c7c48 #46a658 #74cc68 #a4e684 #d2f8ae #f6ffe4',
  'earth': '#20131a #3a2420 #57382a #775036 #986e48 #b68e60 #d2b084 #ecd4ae',

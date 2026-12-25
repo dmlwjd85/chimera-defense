@@ -16,7 +16,7 @@ export const bossArts={
   boss_gate:['bm','성문 밀기','사슬 쓸기',['차원 봉쇄','ends','gate'],['저편의 쇠사슬','pair','chain'],['무너지는 기둥','all','pillars']],
   boss_mole:['kt','땅울림','땅굴 할퀴기',['땅굴 기습','isolated','pit'],['지층 뒤집기','front','strata'],['폭주 광차','all','cart']],
   overlord:['np','영혼 수확','왕좌 휩쓸기',['왕의 만찬','strong','fang'],['무너진 왕관','crown','crown'],['심장 박동','all','heartbeat']],
-  destroyer:['uj','균열 발톱','파멸 내려찍기',['공간 절단','diagonal','rift'],['세계의 끝','all','nova']],
+  destroyer:['uj','균열 발톱','파멸 내려찍기',['공간 절단','diagonal','rift'],['세계의 끝','all','nova'],['심장 가르기','all','rend']],
 };
 export const shapeNames={
  front:'전열',rear:'후열',edges:'양 날개',middle:'중앙',ends:'양 끝',weak:'체력 비율 최저',mirror:'대칭 자리',

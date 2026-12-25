@@ -1073,7 +1073,7 @@ export default class GauntletScene extends Phaser.Scene {
       const key=bossCast(big,id,drawn?this.castClip(id,w.fx):Number(bossArts[id]?.[4]?.[2]===w.fx)), beat=castBeat(big,key);
       if(left<beat){
         if(big.motion!==key){big.play(key);if(drawn){
-          kitWind(this,key.slice(3),vBoss,vBoss.facing||-1);
+          kitWind(this,key.slice(3),vBoss,vBoss.facing||-1,this.speed*(gcfg(this.D).viewTempo ?? 1));   // 예고 그림은 전투 시계(남은 초)에 맞춰 움직임
           if(key==='bm_charge'){const xs=this.warnTargets.map(({uid})=>s.field.find(x=>x.uid===uid)).filter(u=>u && !u.down && marked(w,u)).map(u=>this.uViews.get(u.uid)?.c?.x).filter(Number.isFinite);const d=vBoss.facing||-1;vBoss.rush=d*Math.max(70,Math.min(330,Math.max(0,...xs.map(x=>(x-vBoss.c.x)*d))-96));}   // 그 줄 끝 친구까지 실제로 내달림
         }}
         if(big.cur)big.cur.t=Math.max(0,beat-left);

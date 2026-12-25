@@ -64,13 +64,16 @@ class Ground:
 def outline(m): return (cv2.dilate(m.astype(np.uint8), np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], np.uint8)) > 0) & ~m
 def lit(cols, t): return hx(cols[int(cl(t * len(cols), 0, len(cols) - 1))])
 # ---- 나무와 덤불: 잎을 한 장씩
-def crown(L, blobs, R, seed, leaf=(2.0, 3.4), dens=.30, light=(-.42, -.90), dark=None, contrast=1.):
-    """blobs [(x, y, r)…] 뒤에서 앞 순서. R = 잎 색(어두움 → 밝음)"""
-    g = np.random.default_rng(seed); B = np.array(blobs, float); c0 = B[:, :2].mean(0); ex = np.abs(B[:, :2] - c0).max(0) + B[:, 2].mean() + 1; li = np.array(light); q = []
+def crown(L, blobs, R, seed, leaf=(2.4, 4.2), dens=.34, light=(-.42, -.90), contrast=1.):
+    """잎 뭉치들. blobs [(x, y, r)…] 뒤에서 앞 순서. R = 잎 색(어두움 → 밝음). 잎은 뭉치 가운데에서 바깥으로 뻗고, 뭉치마다 윗면이 밝고 밑이 깊게 어두움"""
+    g = np.random.default_rng(seed); B = np.array(blobs, float); c0 = B[:, :2].mean(0); ex = np.abs(B[:, :2] - c0).max(0) + B[:, 2].mean() + 1; li = np.array(light); yy, xx = np.mgrid[0:L.h, 0:L.w]
     for x, y, r in blobs:
-        L.put((np.hypot(*(np.mgrid[0:L.h, 0:L.w][::-1] - np.array([x, y])[:, None, None])) < r * .97), R[0]); n = int(r * r * dens * 6.5 / np.mean(leaf) ** 1.2); a, k = g.uniform(0, 2 * np.pi, n), np.sqrt(g.uniform(0, 1, n)); lx, ly = np.cos(a) * k, np.sin(a) * k; o = np.argsort(-(-lx * li[0] - ly * li[1]) * 0 - ly)      # 아래 잎부터 위로
-        for i in np.argsort(-ly): px_, py_ = x + lx[i] * r * 1.03, y + ly[i] * r * 1.03; t = .50 + contrast * (.33 * (lx[i] * li[0] + ly[i] * li[1]) + .30 * ((px_ - c0[0]) / ex[0] * li[0] + (py_ - c0[1]) / ex[1] * li[1])) + g.normal(0, .075); t = max(t, .12 if k[i] < .86 else 0); s_ = g.uniform(*leaf); q.append([px_, py_, s_, s_ * g.uniform(.62, .85), g.uniform(-.9, .9), *lit(R, t), *lit(R, t - .17)])
-        L.leaves(q); q = []
+        L.put(np.hypot(xx - x, yy - y) < r * .97, R[0]); n = int(r * r * dens * 11 / np.mean(leaf) ** 1.5); a, k = g.uniform(0, 2 * np.pi, n), np.sqrt(g.uniform(0, 1, n)); lx, ly = np.cos(a) * k, np.sin(a) * k; gx, gy = (x + lx * r - c0[0]) / ex[0], (y + ly * r - c0[1]) / ex[1]
+        t = .47 + contrast * (.40 * (lx * li[0] + ly * li[1]) + .27 * (gx * li[0] + gy * li[1])) + g.normal(0, .085, n); t = np.maximum(t, np.where(k < .84, .10, 0)); s_ = g.uniform(*leaf, n) * (.75 + .25 * (1 - k)); an = np.arctan2(ly + .25, lx) + g.normal(0, .5, n); q = []
+        for i in np.argsort(-ly + .25 * k): q.append([x + lx[i] * r * 1.04, y + ly[i] * r * 1.04, s_[i], s_[i] * g.uniform(.44, .62), an[i], *lit(R, t[i]), *lit(R, t[i] - .20)])
+        m = max(3, int(n * .10)); b, e = g.uniform(np.pi * 1.05, np.pi * 1.75, m), g.uniform(.25, .88, m)      # 볕 받는 윗잎
+        for p, w in zip(b, e): q.append([x + np.cos(p) * w * r, y + np.sin(p) * w * r, np.mean(leaf) * .95, np.mean(leaf) * .5, g.uniform(-1, 1), *lit(R, .74 + .16 * contrast * (gy.mean() * li[1] + .5) + g.uniform(0, .12)), *lit(R, .55)])
+        L.leaves(q)
 def limb(L, P, w0, w1, R, seed=1, bark=1.):
     """줄기·가지: 왼쪽이 밝고 결이 세로로 흐름"""
     C = curve(P, 14); g = np.random.default_rng(seed); n = len(C) - 1; best = np.full((L.h, L.w), 1e9, np.float32); S_ = np.zeros((L.h, L.w), np.float32); T_ = np.zeros((L.h, L.w), np.float32); x0, x1, y0, y1 = [int(v) for v in (C[:, 0].min() - w0, C[:, 0].max() + w0, C[:, 1].min() - w0, C[:, 1].max() + w0)]; x0, y0, x1, y1 = max(0, x0), max(0, y0), min(L.w, x1 + 2), min(L.h, y1 + 2)
@@ -87,6 +90,13 @@ def tree(L, x, y, k, R, BK, seed=1, spread=1., tall=1., blobs=None, **kw):
     b = blobs or [(-34, 84, 21), (36, 86, 21), (-50, 102, 22), (50, 104, 22), (0, 92, 25), (-30, 118, 25), (31, 118, 25), (0, 114, 29), (-15, 138, 22), (17, 139, 21)]; crown(L, [(P(p + g.uniform(-3, 3), q)[0], P(0, q + g.uniform(-3, 3))[1], c * k * (spread + tall) / 2) for p, q, c in b], R, seed, **kw)
 def bush(L, x, y, k, R, seed=1, wide=1.4, **kw):
     g = np.random.default_rng(seed); b = [(x + a * 13 * k * wide + g.uniform(-2, 2), y - h * k, r * k) for a, h, r in ((-1.1, 7, 8), (1.1, 7, 8), (-.55, 13, 10), (.6, 12, 10), (0, 10, 12), (0, 18, 9))]; crown(L, b, R, seed, **kw); m = np.mgrid[0:L.h, 0:L.w][0] > y + 1; L.a[m] = KEY if False else np.where(L.m[m][:, None], L.a[m], L.a[m])
+def cloud(L, x, y, k, seed, R=('#8db6dd', '#a9c9e8', '#c6dcf0', '#dfebf5', '#f3f7fa', '#ffffff', '#fffdf4'), up=1, wide=1.):
+    """뭉게구름: 큰 덩이 뒤에서 작은 덩이 앞으로, 덩이마다 왼쪽 위가 희고 밑은 그늘(up=-1이면 밑에서 불빛을 받음)"""
+    q = np.random.default_rng(seed); o = Layer(); B = []
+    for a in np.linspace(-1, 1, 13): h = (1 - abs(a) ** 1.7) * 24 * k * q.uniform(.7, 1.15); B += [(x + a * 50 * k * wide + q.uniform(-4, 4) * k, y - h, q.uniform(9, 14) * k * (1.1 - .6 * abs(a))), (x + a * 52 * k * wide, y - h * .45, q.uniform(8, 12) * k * (1.1 - .5 * abs(a)))]
+    B.sort(key=lambda b: b[1]); w = 1.6 * fbm(seed, 9)
+    for bx, by, r in B: e = np.hypot(X - bx, Y - by) + w; z = (e < r) & (Y < y + 3 * k + w); t = 1.12 - np.hypot(X - bx + r * .38, Y - by + up * r * .5) / (r * 1.45) - .34 * (sm(Y, y - 20 * k, y + 5 * k) if up > 0 else 1 - sm(Y, y - 30 * k, y + 2 * k)); o.put(z, pick(t, R))
+    L.over(o)
 # ---- 바위
 def stone(L, x, y, w, h, R, seed=1, line='#1c1a22', moss=None, flat=.0):
     """각진 바윗돌: 면마다 빛이 다름(왼쪽 위에서). (x, y) = 밑 가운데"""
@@ -97,7 +107,15 @@ def stone(L, x, y, w, h, R, seed=1, line='#1c1a22', moss=None, flat=.0):
     if line: L.a[outline(m)] = hx(line)
     return m
 # ---- 원래 배경의 성문·차원문(같은 디자인)을 잘게 다시 찍음
+def carve(name, pts, colors=48, band=5):
+    """원래 배경(1920×1080 자리)에서 다각형 안의 물건을 떼어 이 판의 칸으로 다시 찍음. 가장자리는 그림의 경계에 맞춤"""
+    im = np.asarray(Image.open(f'{ROOT}/public/assets/bg/bg-{name}.jpg').convert('RGB')); h, w = im.shape[:2]; k = np.zeros((h, w), np.uint8); cv2.fillPoly(k, [np.array(pts, np.int32)], 1); e = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1, 2 * n + 1)); inn, out = cv2.erode(k, e(band * 2)), cv2.dilate(k, e(band)); x0, y0, bw, bh = cv2.boundingRect(k); sl = slice(max(0, y0 - 40), y0 + bh + 40), slice(max(0, x0 - 40), x0 + bw + 40); q = np.full((h, w), cv2.GC_BGD, np.uint8); q[out > 0] = cv2.GC_PR_BGD; q[k > 0] = cv2.GC_PR_FGD; q[inn > 0] = cv2.GC_FGD; z = q[sl].copy(); cv2.grabCut(im[sl][..., ::-1].copy(), z, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK); m = np.zeros((h, w), np.uint8); m[sl] = (z == 1) | (z == 3); m = cv2.morphologyEx(m, cv2.MORPH_OPEN, e(2)); n, lb, st, _ = cv2.connectedComponentsWithStats(m); m = (lb == 1 + st[1:, 4].argmax()).astype(np.uint8)
+    x0, y0, bw, bh = cv2.boundingRect(m); x0 -= x0 % 2; y0 -= y0 % 2; c = im[y0:y0 + bh, x0:x0 + bw]; m = m[y0:y0 + bh, x0:x0 + bw]; ow, oh = (c.shape[1] + 1) // 2, (c.shape[0] + 1) // 2; a = cv2.resize(c, (ow, oh), interpolation=cv2.INTER_AREA).astype(np.float32); a = np.clip(a + .8 * (a - cv2.GaussianBlur(a, (0, 0), 1.1)), 0, 255).astype(np.uint8); m = cv2.resize(m * 255, (ow, oh), interpolation=cv2.INTER_AREA) > 127; o = np.asarray(Image.fromarray(a).quantize(colors, method=2, dither=0).convert('RGB')).copy(); o[~m] = KEY; return o, m, (x0 // 2, y0 // 2)
 def landmark(name, kind, colors=44):
     import json
     b = json.load(open(ROOT + '/public/data/battlefield.json'))['landmarks'][name][kind]; art = Image.open(f'{ROOT}/public/assets/bg/bg-{name}.jpg').convert('RGB'); k = art.width / 1280; im = art.crop([int(v * k) for v in (b['x'], b['y'], b['x'] + b['w'], b['y'] + b['h'])]); al = Image.open(f'{ROOT}/public/assets/bg/lm/{name}-{kind}.png').convert('RGBA').getchannel('A'); w, h = round(b['w'] * .75), round(b['h'] * .75)
     a = cv2.resize(np.asarray(im), (w, h), interpolation=cv2.INTER_AREA).astype(np.float32); a = np.clip(a + .75 * (a - cv2.GaussianBlur(a, (0, 0), 1.1)), 0, 255).astype(np.uint8); m = np.asarray(al.resize((w, h), Image.BOX)) > 128; q = Image.fromarray(a).quantize(colors, method=2, dither=0).convert('RGB'); o = np.asarray(q).copy(); o[~m] = KEY; return o, m, b
+def save(L, name, castle, portal, out='/tmp/bg'):
+    """그림과, 성문·차원문이 놓인 자리(전투에서 그 둘만 밝게 다시 그림)를 함께 남김"""
+    import json
+    os.makedirs(out, exist_ok=True); L.image().save(f'{out}/{name}.png'); [Image.fromarray(m.astype(np.uint8) * 255).save(f'{out}/{name}-{k}.png') for k, m in (('castle', castle), ('portal', portal))]; json.dump({}, open(f'{out}/{name}.json', 'w')); print(name)

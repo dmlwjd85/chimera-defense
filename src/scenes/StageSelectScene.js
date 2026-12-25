@@ -1,3 +1,4 @@
+import { fsGap } from './fullscreenBtn.js';
 import { phoneLayout } from '../logic/reading.js';
 import { readDetails, fitLine } from './readingUi.js';
 import { helpButton, showSystemGuide } from './systemGuideUi.js';
@@ -40,7 +41,7 @@ export default class StageSelectScene extends Phaser.Scene {
     const cfg = data.config;
     this.cameras.main.setBackgroundColor('#141a21');
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
-    title(this, 200, 31, '세계 지도', 30);
+    title(this, 200 + fsGap(18), 31, '세계 지도', 30);
     helpButton(this, 57, 73, 'map', { width:96, height:34, label:'?  안내' });
 
     // 별과 동물 해금은 별도로 진행된다.

@@ -80,17 +80,17 @@ test('음악 단추: 제목은 (30,30), 메뉴는 집 단추 옆 (80,30) — ⏸
   assert.match(overlay, /musicOverlayPos/);
 });
 
-test('음악 단추: 메뉴 제목·글자가 왼쪽 위 단추(80,30 · 52×48 → 오른쪽 106)와 겹치지 않게 자리를 비움', () => {
-  assert.match(map, /title\(this, 200, 31, '세계 지도'/);
-  assert.match(garden, /add\.text\(170, 16, '🍑 무릉도원'/);
-  assert.match(talent, /add\.text\(210, 50,/);
+test('음악 단추: 메뉴 제목·글자가 왼쪽 위 단추(80,30 · 52×48 → 오른쪽 106)와 겹치지 않게 자리를 비움(전체화면 단추가 있으면 그만큼 더)', () => {
+  assert.match(map, /title\(this, 200 \+ fsGap\(18\), 31, '세계 지도'/);
+  assert.match(garden, /add\.text\(170 \+ fsGap\(40\), 16, '🍑 무릉도원'/);
+  assert.match(talent, /add\.text\(210 \+ fsGap\(24\), 50,/);
   assert.match(story, /add\.text\(170, 16,/);
   assert.match(title, /badge\(this, 16, 62,/);   // UI 2차: 조작 안내는 뱃지(위 끝 62 > 음악 단추 아래 끝 54)
 });
 
 test('음악 단추: 일시정지 창 글 단추 앞에 같은 음표 아이콘을 붙임', () => {
   assert.match(btn, /musicLabeledButton/);
-  assert.match(overlay, /musicLabeledButton\(this, 640, 430, 300, 46/);
+  assert.match(overlay, /musicLabeledButton\(this, half \? 564 : 640, 430, half \? 148 : 300, 46/);
   assert.match(btn, /pixIcon\(scene, isMusicMuted\(\) \? 'musicOff' : 'musicOn'/);
 });
 

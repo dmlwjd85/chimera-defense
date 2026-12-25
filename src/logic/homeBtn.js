@@ -41,6 +41,16 @@ export function musicOverlayVisible(activeKeys) {
   return keys.length > 0 && !keys.some((k) => MUSIC_OVERLAY_HIDE.has(k));
 }
 
+/** 전체화면 단추를 숨길 화면. 로딩·오프닝은 이야기를 가리지 않게, 예전 전투는 그 자리에 금화 글자가 있음. */
+export const FS_HIDE = new Set(['Boot', 'Opening', 'Battle']);
+
+/** 전체화면 단추 자리. 처음 화면은 '게임 안내' 옆에 글자까지, 나머지는 🏠 · 음악(전투는 ⏸) 다음 칸에 아이콘만. 없으면 null */
+export function fsOverlayPos(activeKeys) {
+  const keys = (activeKeys ?? []).filter((k) => k !== 'HomeOverlay');
+  if (!keys.length || keys.some((k) => FS_HIDE.has(k))) return null;
+  return keys.includes('Title') ? { x: 317, y: 30, w: 168, h: 44, label: true } : { x: 130, y: 30, w: 44, h: 40, label: false };
+}
+
 /** 왼쪽 위 음악 단추 자리. 집 단추가 있으면 그 옆(⏸ 자리 — 전투에서는 이 단추를 숨기므로 겹치지 않음), 제목 화면은 집 단추 자리. */
 export function musicOverlayPos(activeKeys) {
   return homeBtnVisible(activeKeys) ? { x: 80, y: 30 } : { x: 30, y: 30 };

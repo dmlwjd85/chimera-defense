@@ -5,12 +5,14 @@ import { AliveGL } from './AliveGL.js';
 import { aliveDot, bytes } from './aliveData.js';
 export { aliveDot };
 let E = null, dead = false, seq = 0;
+/** 그림판에 찍느라 좁혀 둔 '자르기 네모'를 화면 전체로 되돌림. Phaser는 작은 화면을 가진 카메라가 하나도 없다고 셀 때 이걸 안 되돌려서, 화면 왼쪽 아래만 그려지는 일이 있었음(2026-12-25) */
+const uncut = (r) => r.gl.scissor(0, r.drawingBufferHeight - r.height, r.width, r.height);
 /** 그래픽 칩을 쓸 수 있으면 그리는 기계(게임에 하나). 못 쓰면 null → 예전 도트 그림으로 */
 function engine(scene) {
   const r = scene.sys?.game?.renderer; if (dead || !r?.gl) return null; if (E?.r === r) return E;
   try {
-    r.pipelines.clear(); const g = new AliveGL(r.gl); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.pipelines.rebind(); E = { r, g, wait: new Set() };
-    const run = () => { if (!E?.wait.size) return; r.pipelines.clear(); for (const v of E.wait) v.paint(E.g); E.wait.clear(); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.currentFramebuffer = null; r.pipelines.rebind(); };
+    r.pipelines.clear(); const g = new AliveGL(r.gl); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); uncut(r); r.pipelines.rebind(); E = { r, g, wait: new Set() };
+    const run = () => { if (!E?.wait.size) return; r.pipelines.clear(); for (const v of E.wait) v.paint(E.g); E.wait.clear(); r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.currentFramebuffer = null; uncut(r); r.pipelines.rebind(); };
     r.on(Phaser.Renderer.Events.PRE_RENDER_CLEAR, run); r.on(Phaser.Renderer.Events.LOSE_WEBGL ?? 'losewebgl', () => { r.off(Phaser.Renderer.Events.PRE_RENDER_CLEAR, run); E = null; dead = true; });
     return E;
   } catch (e) { console.warn('alive', e); dead = true; try { r.pipelines.rebind(); } catch { /* */ } return null; }

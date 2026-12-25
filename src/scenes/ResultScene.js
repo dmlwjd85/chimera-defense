@@ -1,3 +1,4 @@
+import { fsGap } from './fullscreenBtn.js';
 import { phoneLayout } from '../logic/reading.js';
 import { fitLine, readDetails } from './readingUi.js';
 import { helpButton } from './systemGuideUi.js';
@@ -46,7 +47,7 @@ export default class ResultScene extends Phaser.Scene {
     const themed = r.clear && victoryBackdrop(this, selectedTheme(save) ?? activeCover(save));
     if (!themed && this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
     const E = r.endless, DY = r.daily;
-    helpButton(this, 201, 36, 'result');
+    helpButton(this, 201 + fsGap(24), 36, 'result');
     title(this, 640, 70, E ? `♾ ${E.floor}층` : r.clear ? (DY ? '일일 도전 성공!' : '클리어!') : DY ? '일일 도전 실패' : '패배', 56).setColor(E ? '#9fe0ff' : r.clear ? '#7CFC9A' : '#ff6b6b');
     this.add.text(640, 118, E ? `무제한 도전 · ${D.stageById[E.stageId]?.name ?? ''}까지` : DY ? `☀ ${DAILY_RULES[DY.rule]?.name ?? ''} · ${D.stageById[d.stageId]?.name ?? ''}` : `${D.stageById[d.stageId]?.name ?? ''}${d.tier === 'god' ? ' · ⚡ 신계' : d.tier === 'hardcore' ? ' · 하드코어' : d.hard ? ' · 하드' : ''}`, style(phone ? 24 : 16, '#cfd6e6')).setOrigin(0.5);
     // 무제한 도전: 기록 · 일일 도전: 오늘 성과
@@ -87,7 +88,7 @@ export default class ResultScene extends Phaser.Scene {
     }
     if (!r.clear && !E && !DY) {
       const stage = D.stageById[d.stageId];
-      if (D.raid?.bosses?.[stage?.boss]) button(this, 381, 38, 188, 48, '보스 공략 보기', () =>
+      if (D.raid?.bosses?.[stage?.boss]) button(this, 381 + fsGap(14), 38, 188, 48, '보스 공략 보기', () =>
         showBossCard(this, D, stage), { size: 17, variant: 'secondary' });
       const t = training(save, D);
       const status = t.reduction ? '적 체력·공격 −' + t.reduction + '%'

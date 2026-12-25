@@ -17,6 +17,7 @@ import { showDebug } from './debug.js';
 import { buildData } from '../logic/data.js';
 import { VIEW, unlocksView, doneLabel } from '../logic/doneState.js';
 import { hardUpdate } from '../net/updateClient.js';
+import { installedApp } from '../logic/fullscreen.js';
 import { isNativeApp } from '../logic/nativeApp.js';
 
 // UI 2차: 오른쪽 아래 메뉴는 한 장의 뒷판 위 격자(2줄). 시작만 주요(주홍), 나머지는 보통, 초기화는 위험
@@ -80,7 +81,7 @@ export default class TitleScene extends Phaser.Scene {
       p.prompt(); const r = await p.userChoice.catch(() => null);
       if (r?.outcome === 'accepted') inst.setVisible(false);
     }, { size: TYPE.caption, depth: 6, ...WOOD, tip: '바탕화면·홈 화면에 아이콘이 생기고 인터넷 없이도 실행됨' });
-    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.matchMedia?.('(display-mode: fullscreen)').matches;
+    const standalone = installedApp();   // 전체화면 단추로 켠 때는 설치한 앱이 아님
     inst.setVisible(!!window.__installPrompt && !standalone);
     const onAble = () => inst.setVisible(!standalone);
     const onDone = () => inst.setVisible(false);

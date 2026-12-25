@@ -1,3 +1,4 @@
+import { fsGap } from './fullscreenBtn.js';
 import { bossArts, shapeNames } from '../logic/bossArts.js';
 import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { motionBook } from '../logic/motionBook.js';
@@ -35,7 +36,7 @@ export class MotionBook {
     this.choice='combo';
     this.index=new Set(sc.cache.json.get('dotmIndex')?.species);
     sc.cameras.main.setBackgroundColor('#0d1220');
-    this.text(136,39,'동작 도감',32,gold,0);
+    this.text(136 + fsGap(28),39,'동작 도감',32,gold,0);
     this.text(320,40,'캐릭터를 발견하면 동작이 열려요',19,grey,0);
     this.button(null,1154,40,172,46,'도감으로',false,()=>sc.scene.restart({tab:from}));
     this.nav=sc.add.container(0,0);

@@ -1,3 +1,4 @@
+import { fsGap } from './fullscreenBtn.js';
 import { storyOf } from '../logic/stageStory.js';
 import { phoneLayout } from '../logic/reading.js';
 import { fitLine, readDetails } from './readingUi.js';
@@ -827,7 +828,7 @@ export default class GauntletScene extends Phaser.Scene {
     const top = this.add.graphics().setDepth(1800);
     top.fillStyle(PAL.s1, 0.94).fillRect(0, 0, 1280, 54).fillStyle(PAL.ink, 1).fillRect(0, 54, 1280, 2).fillStyle(PAL.rim, 0.35).fillRect(0, 52, 1280, 1);
     if (!this.live) helpButton(this, s.duel ? 742 : 958, 27, null, { depth:1805, width:112, height:42, label:'?  안내' });
-    this.hudEnc = this.add.text(110, 27, '', titleStyle(TYPE.h2, TXT.main, { strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ 자리 비움
+    this.hudEnc = this.add.text(110 + fsGap(50), 27, '', titleStyle(TYPE.h2, TXT.main, { strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ · 전체화면 자리 비움
     this.hudInfo = this.add.text(1256, 27, '', style(TYPE.label, TXT.main, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1801);
     const modeX = s.duel ? 466 : s.endless ? 376 : 296;
     this.hudMode = this.add.text(modeX + 12, 27, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(TYPE.caption, s.endless ? TXT.info : s.daily ? TXT.gold : s.hard ? TXT.danger : TXT.success)).setOrigin(0, 0.5).setDepth(1802);

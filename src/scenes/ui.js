@@ -351,8 +351,19 @@ const PIX = {
     'srRrs...................', '.srRrs..................', '..srRrs.................', '...srRrs......oooooooooo', '....srRrs.....oYYYYYYYyo', '.....srRrs....ooYYYYYYYo', '......srRrs...oYoyyyyyyo', '.......srRrs..oYo...oyyo',
     '........srRrs.oYo.....o.', '.........srRrsoYo.......', '..........srRrsYo.......', '...........srRrso.......', '........ooo.srRrs.......', '......oyYYYyosrRrs......', '.....yWWWWYYYysrRrs.....', '....yWWWWWYYYYosrRrs....',
     '...oyWWWWWYYYYoYsrRrs...', '...oYYYWYYYYYYYo.srRrs..', '...oyYYYYYYYYYyo..srRrs.', '....yYYYYYYYYYy....srRrs', '.....yYYYYYYYy......srRr', '......oyYYYyo........srR', '........ooo...........sr', '.......................s'] },
+  // 전체화면 켜기(모서리가 바깥으로) / 끄기(안으로) 단추용(2026-12-25, 24칸 도트)
+  fsOn: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a }, rows: [
+    '........................', '.oooooooooo..oooooooooo.', '.oWWWWWWWWo..oWWWWWWWWo.', '.oYYYYYYYYo..oYYYYYYYYo.', '.oYYYyyyyyo..oyyyyyYYYo.', '.oYYYoooooo..ooooooYYYo.',
+    '.oYYYo............oYYYo.', '.oYYYo............oYYYo.', '.oYYYo............oYYYo.', '.oyyyo............oyyyo.', '.ooooo............ooooo.', '........................',
+    '........................', '.ooooo............ooooo.', '.oWWWo............oWWWo.', '.oYYYo............oYYYo.', '.oYYYo............oYYYo.', '.oYYYo............oYYYo.',
+    '.oYYYoooooo..ooooooYYYo.', '.oYYYWWWWWo..oWWWWWYYYo.', '.oYYYYYYYYo..oYYYYYYYYo.', '.oyyyyyyyyo..oyyyyyyyyo.', '.oooooooooo..oooooooooo.', '........................'] },
+  fsOff: { pal: { o: 0x2a1810, W: 0xffffff, Y: 0xffe58a, y: 0xf2c33a }, rows: [
+    '........................', '......ooooo..ooooo......', '......oWWWo..oWWWo......', '......oYYYo..oYYYo......', '......oYYYo..oYYYo......', '......oYYYo..oYYYo......',
+    '.ooooooYYYo..oYYYoooooo.', '.oWWWWWYYYo..oYYYWWWWWo.', '.oYYYYYYYYo..oYYYYYYYYo.', '.oyyyyyyyyo..oyyyyyyyyo.', '.oooooooooo..oooooooooo.', '........................',
+    '........................', '.oooooooooo..oooooooooo.', '.oWWWWWWWWo..oWWWWWWWWo.', '.oYYYYYYYYo..oYYYYYYYYo.', '.oyyyyyYYYo..oYYYyyyyyo.', '.ooooooYYYo..oYYYoooooo.',
+    '......oYYYo..oYYYo......', '......oYYYo..oYYYo......', '......oYYYo..oYYYo......', '......oyyyo..oyyyo......', '......ooooo..ooooo......', '........................'] },
 };
-/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화 · musicOn/musicOff 음표). size = 한 변 px */
+/** 도트 아이콘 이미지(meat 고기 · gem 유물 · coin 금화 · musicOn/musicOff 음표 · fsOn/fsOff 전체화면). size = 한 변 px */
 /** 유물 아이콘(PixelLab, assets/ui/relic-<id>.png, 2026-11-27). 없으면 이모지 글자 */
 export function relicIcon(scene, r, x, y, size) {
   const key = 'relic-' + r.id;

@@ -24,7 +24,7 @@ import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
 import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
-import { castEncounters, kinOf } from './enemyKin.js';
+import { castEncounters, foeLooks, kinOf, lookName, lookSize } from './enemyKin.js';
 import { nextBossMove, splashOf } from './bossMoves.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
 import { spellCdLeft, spellStartCd } from './magic.js';
@@ -558,7 +558,7 @@ export function planEncounters(stage, data, rng, tier = 'normal', count = null) 
     const moon = !boss && N >= 4 && i === 1 + ((sn * 2) % Math.max(1, N - 2));
     out.push({ wave: wi + 1, ids, boss: !!boss, moon });
   }
-  return castEncounters(moveMiniboss(out, data), stage, data, stage.id === 'forest-1' ? 2 : 1);   // 미니보스 자리: raid.json common.minibossAt(없으면 그대로)
+  return castEncounters(moveMiniboss(out, data), stage, data, stage.id === 'forest-1' ? 2 : 1, tier);   // 미니보스 자리: raid.json common.minibossAt(없으면 그대로)
 }
 
 /**
@@ -773,7 +773,7 @@ export function startEncounter(state, data) {
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
   state.bossReview = null;
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
-  { const lay = enemyLayout(state, data, spec); spec.ids.forEach((id, i) => addEnemy(state, data, id, spec.wave, lay.seats[i] ?? null)); }   // 적 대열은 정비 때 미리 보인 그대로(enemyLayout)
+  { const lay = enemyLayout(state, data, spec); const looks = encLooks(state, data); spec.ids.forEach((id, i) => addEnemy(state, data, id, spec.wave, lay.seats[i] ?? null, looks[i])); }   // 적 대열은 정비 때 미리 보인 그대로(enemyLayout)
   if (spec.boss && !state.duel) {
     const main = state.enemies.find(e=>e.id===state.stage.boss);
     if (main) state.bossReview = { eid:main.eid, name:main.name, summons:0, damage:0, firstBreak:null };
@@ -863,7 +863,14 @@ export function enemyLayout(state, data, spec) {
   return { seats, shape: shapeOf(occ), occ };
 }
 
-function addEnemy(state, data, id, wave, seatWant = null) {
+/** 이 교전 졸개들의 변종(색·속성·덩치, enemyKin.js). 정비 때 미리 보기와 교전 시작이 같은 값 */
+export function encLooks(state, data, enc = state.enc) {
+  const spec = state.plan?.[enc]; if (!spec) return []; if (state.duel || state.special || state.lesson) return spec.ids.map(() => null);
+  const E = gcfg(data).endless, tier = state.endless ? E.loopTier[Math.min(spec.loop ?? 0, E.loopTier.length - 1)] : tierKey(state);
+  return foeLooks(data, data.stageById[spec.stageId] ?? state.stage, tier, spec.gi ?? enc, spec.ids);
+}
+
+function addEnemy(state, data, id, wave, seatWant = null, look = null) {
   const g = gcfg(data), def = data.enemyById[id];
   const style = rule(state, 'giants') && !def.boss ? 'bruiser' : roleOfEnemy(g, id, def);
   const ranged = style === 'ranged' || style === 'support';
@@ -920,6 +927,13 @@ function addEnemy(state, data, id, wave, seatWant = null) {
     const si = Math.max(0, data.stages.findIndex((x) => x.id === state.stage.id)), ch = g.rankChance[Math.min(si, g.rankChance.length - 1)] ?? [0, 0, 0];
     const r = state.rng(); const rank = r < ch[2] ? 3 : r < ch[2] + ch[1] ? 2 : r < ch[2] + ch[1] + ch[0] ? 1 : 0;
     if (rank) { const R = g.ranks[rank]; e.rank = rank; e.name = `${R.prefix} ${e.name}`; e.hp = e.maxHp = Math.round(e.maxHp * R.hp); e.attack = Math.round(e.attack * R.atk); }
+  }
+  // 변종(enemyKin.foeLooks): 속성(색)과 덩치. 등급(푸른·붉은·검은)이 붙은 적은 색이 겹치니 덩치만
+  if (look && !def.raw && !def.boss) {
+    const lk = { el: e.rank ? null : look.el, size: look.size }, Z = lookSize(data, lk);
+    if (lk.el) { e.element = lk.el; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * (g.foeMix?.look?.elHp ?? 1))); }
+    if (Z) { e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * Z.hp)); e.attack = Math.max(1, Math.round(e.attack * Z.atk)); e.interval *= Z.tempo; }
+    if (lk.el || lk.size) { e.look = { ...lk, scale: Z?.scale ?? 1 }; e.name = e.rank ? `${g.ranks[e.rank].prefix} ${lookName(data, lk, id)}` : lookName(data, lk, id); }
   }
   // 하드: 정예(방패·분노·재생·가시) — 이름 옆에 표시
   if (state.hard && !def.boss && state.rng() < g.eliteChance * (state.tier ? 2 : 1)) {

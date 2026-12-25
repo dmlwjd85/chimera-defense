@@ -77,8 +77,8 @@ export class UltFX {
   /** 시그니처 필살기(ultField.js)가 그림을 맡을 때: 옛 그림 없이 규칙이 바꾼 것만 화면에 옮김(날려 보내기·도발·방패 벽) */
   settle(kind, seq) {
     const ev = this.pending.get(seq); if (!ev) return; this.pending.delete(seq); if (ev.fx?.kind !== kind) return; const fx = ev.fx; this.stats.runs++;
-    const cv = this.caster({ uid: fx.uid }), x = cv?.c?.x ?? 300, d = facing(cv);
-    if (kind === 'launch') { this.eviews(fx.eids).forEach((v, i) => this.sc.time.delayedCall(i * 60, () => this.flyAway(v, i, toward(x, v.c.x, d)))); for (const b of this.eviews(fx.bosses)) b.kick = { t: 0, dur: .35, px: 18 * toward(x, b.c.x, d) }; }
+    const cv = this.caster({ uid: fx.uid }), x = cv?.c?.x ?? 300, d = this.sc.ultField?.dirOf(fx.uid) ?? facing(cv);      // 들소는 적을 지나쳐 달리므로 지금 자리가 아니라 돌진한 쪽으로 날림
+    if (kind === 'launch') { this.eviews(fx.eids).forEach((v, i) => this.sc.time.delayedCall(i * 60, () => this.flyAway(v, i, d))); for (const b of this.eviews(fx.bosses)) b.kick = { t: 0, dur: .35, px: 18 * d }; }
     else if (kind === 'taunt') { this.taunt = { uid: fx.uid, until: this.S.time + (fx.dur ?? 3) }; for (const v of this.eviews(fx.enemies)) v.kick = { t: 0, dur: .25, px: 8 * toward(x, v.c.x) }; }
     else if (kind === 'wall' && !this.walls.length) this.startWall(fx.dur ?? 4);
   }

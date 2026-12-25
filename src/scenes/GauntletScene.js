@@ -237,7 +237,7 @@ export default class GauntletScene extends Phaser.Scene {
       else {
       sheets(this, pool);
       sheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
-      sheets(this, stageEnemyIds(data.stageById[this.bootStage], data));
+      sheets(this, stageEnemyIds(data.stageById[this.bootStage], data, 'normal'));      // 어려운 난이도의 새 졸개는 난이도를 고른 뒤에(dressFoes)
       }   // 그 판 적의 PixelLab 동작
     } catch (e) { console.warn('motion sheets', e); }
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
@@ -398,6 +398,7 @@ export default class GauntletScene extends Phaser.Scene {
       { key: 'hardcore', label: '하드코어', open: !!rec.hard, fill: 0x3a0f2a, stroke: 0xff4fa0, desc: rec.hard ? '정예 2배 · 다음 적 짐작 없음 · 부활 2배 값 · 에센스 ×2' : '하드를 깨면 열림' },
       { key: 'god', label: '⚡ 신계', open: !!rec.hardcore, fill: 0x2a2a6a, stroke: PAL.magic, desc: rec.hardcore ? `이번 주 · ${rule.name}: ${rule.desc}${best ? ` · 내 최고 ${best.enc}교전` : ''}` : '하드코어를 깨면 열림' },
     ];
+    const debut = (k) => { const L = (this.D.config.gauntlet?.foeMix?.debut?.[k] ?? []).map((id) => this.D.enemyById[id]?.name).filter(Boolean); return L.length ? `처음 만나는 적: ${L.join(' · ')}` : ''; };      // 난이도마다 새로 나오는 졸개(enemyKin.js)
     const btns = [];
     const close = () => { parts.forEach((p) => p.destroy()); btns.forEach((b) => b.destroy()); };
     // 💾 저장한 판이 있으면 맨 위에 이어 하기(새로 시작하면 지워짐)
@@ -417,7 +418,7 @@ export default class GauntletScene extends Phaser.Scene {
         const sq = squadSizes(this.D,r.key), need = this.D.talents?.advice?.[r.key] ?? 0;
         const info = [r.desc, reward, '적은 최대 '+sq.max+'마리예요. 보스전에는 '+sq.boss+'마리가 나와요.',
           need && '권장 별 '+need+'개 · 지금 '+talentPoints(this.save)+'개',
-          '처음 친구는 '+((g.startUnits ?? 6)+(lead0?.eco?.fieldPlus ?? 0))+'마리예요.', prof.tags.join('  ')];
+          '처음 친구는 '+((g.startUnits ?? 6)+(lead0?.eco?.fieldPlus ?? 0))+'마리예요.', prof.tags.join('  '), debut(r.key)];
         const summary = !r.open ? r.desc : ['생명 '+g.life+'개 · 지면 하나씩 줄어요','한 번 지면 끝나요','적이 더 세지고 정찰이 어려워요','이번 주 규칙 · '+rule.name][i];
         fitLine(add(this.add.text(522,y,summary,style(32,r.open ? TXT.main : TXT.muted)).setOrigin(0,.5).setDepth(3001)),436);
         btns.push(button(this,1050,y,158,70,'자세히',()=>readDetails(this,r.label,info),{depth:3002,variant:'ghost'}));
@@ -428,6 +429,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 적 마릿수와 권장 별(특성) — 난이도가 오르면 적이 6 → 9마리, 별이 모자라면 빨갛게
       { const sq = squadSizes(this.D, r.key), need = this.D.talents?.advice?.[r.key] ?? 0, have = talentPoints(this.save), short = need > have;
         add(this.add.text(600, y + 20, `👿 적 최대 ${sq.max}마리 · 보스전 ${sq.boss}마리${need ? ` · ⭐ 권장 별 ${need}개(지금 ${have})` : ''}`, style(13, !r.open ? '#666666' : short ? '#ff8a7a' : '#9fe0a0')).setOrigin(0, 0.5).setDepth(3001)); }
+      add(this.add.text(600, y + 40, debut(r.key), style(13, r.open ? '#d7bde2' : '#666666')).setOrigin(0, 0.5).setDepth(3001));
     });
     if (this.D.raid?.bosses?.[this.stage.boss]) btns.push(button(this, phone ? 986 : 871, 640, phone ? 236 : 174, phone ? 60 : 40, this.registry.get('T')?.('raid.card.button') ?? 'raid.card.button', () => showBossCard(this, this.D, this.stage, 3100), { depth: 3002, size: 15, fill: 0x3a2a6a, stroke: 0x9b6cf0, tip: this.registry.get('T')?.('raid.card.tip') }));   // 보스 레이드 카드12
     btns.push(helpButton(this,phone ? 256 : 392,640,'unlock',{depth:3002,width:phone ? 212 : 142,height:phone ? 60 : 40,label:'?  동물 해금'}));
@@ -543,8 +545,14 @@ export default class GauntletScene extends Phaser.Scene {
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow(this.phone ? '출발을 눌러요!' : '따라 해 봐요! ▶ 출발', 1170, this.phone ? 650 : 690, this.phone ? '친구들이 알아서 싸워요' : '처음 판은 하나씩 배워요'); });
   }
 
+  /** 이 판에 나올 졸개 가운데 아직 안 불러온 그림을 받아 둠(난이도마다 새 졸개가 다름). 첫 교전 다음부터 나오므로 그 전에 다 받음 */
+  dressFoes() {
+    const ids = [...new Set((this.state?.plan ?? []).flatMap((q) => q.ids ?? []))].filter((id) => this.D.enemyById[id] && !this.D.enemyById[id].animal && !this.cache.json.exists('alive-en_' + id) && !this.cache.json.exists('dotM-en_' + id));
+    if (!ids.length) return; queueMotionSheets(this, ids.map((id) => 'en_' + id), false); this.load.start();
+  }
+
   /** 하드·하드코어: 이 판 보스의 난이도 옷을 받아 둠(보스는 마지막 교전에 나오므로 그 전에 다 받음) */
-  dressBoss() { const s = this.state, look = s?.tier ? 2 : s?.hard ? 1 : 0; for (const id of [this.D.stageById[this.stageId]?.boss, s?.plan?.some((q) => q.ids?.includes('miniboss')) ? 'miniboss' : null]) queueBossSkin(this, id, look); }
+  dressBoss() { this.dressFoes(); const s = this.state, look = s?.tier ? 2 : s?.hard ? 1 : 0; for (const id of [this.D.stageById[this.stageId]?.boss, s?.plan?.some((q) => q.ids?.includes('miniboss')) ? 'miniboss' : null]) queueBossSkin(this, id, look); }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {
@@ -1336,7 +1344,8 @@ export default class GauntletScene extends Phaser.Scene {
     // 크기·색: 등급·정예·난이도·체력이 높을수록 조금 크고 붉게(강한 적이 한눈에). 보스는 크기 변화가 아주 작음
     const alive = this.state.enemies.filter((x) => !x.boss && x.hp > 0).map((x) => x.maxHp).sort((a, b) => a - b), median = alive.length ? alive[alive.length >> 1] : e.maxHp;
     const look = enemyLookOf(EL, { rank: e.rank ?? 0, elite: e.elite ?? null, tier: this.state.tier ?? null, hard: !!this.state.hard, maxHp: e.maxHp, medianHp: median, boss: !!e.boss });
-    if (look.tintMix > 0.01 && rig?.view && !rig.ranked && !e.tint && !R) rig.view.tint = tintToward(parseInt((EL.tintColor ?? '#ff8f7a').slice(1), 16), look.tintMix);
+    if (e.look?.scale) look.scale = Math.min(1.42, look.scale * e.look.scale);      // 거대·꼬마 변종(enemyKin.js)
+    if (look.tintMix > 0.01 && !e.look?.el && rig?.view && !rig.ranked && !e.tint && !R) rig.view.tint = tintToward(parseInt((EL.tintColor ?? '#ff8f7a').slice(1), 16), look.tintMix);
     c.add([halo, shadow, tierRing, rankRing, ring, holder, barBg, bar, gBg, gBar, hpT, name, tag].filter(Boolean));
     holder.y = 34;
     rig?.inst.play('idle', { loop: true });
@@ -1405,7 +1414,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.cinema.clearEntry();
     try { this.sync(0); } finally { this.startingArmy = false; }
     const title = spec.boss ? `보스 · ${this.D.enemyById[spec.ids[0]].name}` : s.endless ? `♾ ${s.enc + 1}층` : `교전 ${s.enc + 1}`;
-    const sub = spec.boss ? '마계연합 우두머리가 나타남' : spec.ids.length >= 5 ? '큰 무리' : '';
+    // 처음 만나는 새 졸개·거대 변종은 교전 이름 밑에 알려 줌
+    const met = this.metFoes ??= new Set(this.save?.codex?.enemies ?? []), news = spec.boss || s.duel ? [] : [...new Set(spec.ids)].filter((id) => this.D.enemyById[id]?.like && !met.has(id)), huge = s.enemies.find((e) => e.look?.size === 'giant');
+    for (const id of spec.ids) met.add(id);
+    const sub = spec.boss ? '마계연합 우두머리가 나타남' : news.length ? `처음 보는 적 · ${news.slice(0, 2).map((id) => this.D.enemyById[id].name).join(' · ')}` : huge ? `${huge.name} 등장!` : spec.ids.length >= 5 ? '큰 무리' : '';
     if (!s.duel) this.cinema.beginEntry(title,sub);   // 덱 대결은 작전 공개(planReveal)가 그 자리
     if (!s.duel && !this.cinema.entry) this.fx.banner(title, spec.boss ? '#ff8a7a' : '#ffffff', sub);
     sfx(spec.boss ? 'boss' : 'wave');

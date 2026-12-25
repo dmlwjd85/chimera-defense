@@ -74,6 +74,8 @@ export class UltField {
   /** 그 필살기가 아직 닿기 전인가(구멍·장판·깃발은 닿는 순간부터 보임) */
   before(...kinds) { return this.list.some((q) => !q.over && kinds.includes(q.kind) && q.s < ACTS[q.kind].hit); }
   busy(uid) { return this.list.some((q) => !q.over && q.uid === uid); }
+  /** 그 캐릭터의 필살기가 향하는 쪽(1 오른쪽 · -1 왼쪽) */
+  dirOf(uid) { return this.list.find((q) => !q.over && q.uid === uid)?.d ?? null; }
   has(name) { return !!fxCell(this.sc.textures, name, 0); }
   /** 규칙이 도는 동안 남아 있는 것: 달 구멍·끈끈이·축제 깃발 */
   marks(s, dt) {

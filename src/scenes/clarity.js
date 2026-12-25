@@ -177,6 +177,7 @@ export class CombatClarity {
       const self = r.by && r.by.side === to.side && r.by.id === to.id;
       if (self || !from) { this.ringAt(tp, color, !from && !self); continue; }
       // 흡혈은 대상 → 시전자로 빨간 줄기가 흘러감
+      if (r.by.side === 'u' && this.sc.ultField?.busy(r.by.id)) { this.ringAt(tp, color, false); continue; }   // 시그니처 필살기는 제 그림이 이미 이어 줌: 줄 대신 발밑 고리만
       if (kind === 'drain') this.beam(tp, from, color); else this.beam(from, tp, color);
       drew++;
     }

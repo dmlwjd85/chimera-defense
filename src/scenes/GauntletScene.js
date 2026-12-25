@@ -19,7 +19,8 @@ import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
 import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
-import { queueBossKit, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
+import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
+import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
 import { raidTapMax } from '../logic/raid.js';
@@ -261,7 +262,8 @@ export default class GauntletScene extends Phaser.Scene {
       else {
       sheets(this, pool);
       sheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
-      sheets(this, stageEnemyIds(data.stageById[this.bootStage], data, 'normal'));      // 어려운 난이도의 새 졸개는 난이도를 고른 뒤에(dressFoes)
+      const far = new Set(this.farBosses(data, d?.resume));   // 보스 그림은 커서(몸 25~67MB) 그 교전이 가까워지면(dressBoss)
+      sheets(this, stageEnemyIds(data.stageById[this.bootStage], data, 'normal').filter((k) => !far.has(k.slice(3))));      // 어려운 난이도의 새 졸개는 난이도를 고른 뒤에(dressFoes)
       }   // 그 판 적의 PixelLab 동작
     } catch (e) { console.warn('motion sheets', e); }
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
@@ -269,8 +271,7 @@ export default class GauntletScene extends Phaser.Scene {
     for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
     queueBossFx(this); queueShots(this); queueBoarFx(this);
     try {   // 직접 그린 보스의 이펙트 그림(그 판 보스 것만)
-      const data = buildData(this.registry.get('raw')), d = this.bootData ?? {}, any = d.endless || d.daily || d.duel || d.resume;
-      queueBossKit(this, any ? Object.keys(gcfg(data).bossMoves ?? {}) : stageEnemyIds(data.stageById[this.bootStage], data).map((k) => k.slice(3)));
+      const data = buildData(this.registry.get('raw')), d = this.bootData ?? {}; if (d.resume) queueBossKit(this, bossesAhead(d.resume.plan, d.resume.enc, (id) => !!data.enemyById[id]?.boss));   // 나머지는 가까워지면(dressBoss). 예전엔 무제한·일일 도전에서 모든 보스 것을 한꺼번에 올려 400MB나 됨
     } catch (e) { console.warn('boss fx', e); }
   }
 
@@ -297,6 +298,7 @@ export default class GauntletScene extends Phaser.Scene {
     Object.assign(this, { cheerBound: false, cheerFn: null, clashG: null, clashBars: [], clashTexts: new Map(), clashSlots: new Map(), clashGhostT: new Map(), brawls: new Map(), cheerZones: new Map(), cheerNow: null, cheerFxAt: null, clashFinger: null, cheerNowT: null, spotShade: null, tickOn: false, tickQ: [], lessonHold: false, detailHold: false, paused: 0 });
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
+    new StageLoad(this, () => this.state?.phase === 'fight');   // 화면 관리: 기기가 버거우면 되풀이되는 이펙트만 덜 냄
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
     this.ultField = new UltField(this);
     this.ultfx = new UltFX(this, this.D.ultimates);   // 날려 보내기·방패 벽·구멍·장판·깃발(public/data/ultimates.json)
@@ -589,12 +591,28 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 이 판에 나올 졸개 가운데 아직 안 불러온 그림을 받아 둠(난이도마다 새 졸개가 다름). 첫 교전 다음부터 나오므로 그 전에 다 받음 */
   dressFoes() {
-    const ids = [...new Set((this.state?.plan ?? []).flatMap((q) => q.ids ?? []))].filter((id) => this.D.enemyById[id] && !this.D.enemyById[id].animal && !this.cache.json.exists('alive-en_' + id) && !this.cache.json.exists('dotM-en_' + id));
+    const ids = [...new Set((this.state?.plan ?? []).flatMap((q) => q.ids ?? []))].filter((id) => this.D.enemyById[id] && !this.D.enemyById[id].boss && !this.D.enemyById[id].animal && !this.cache.json.exists('alive-en_' + id) && !this.cache.json.exists('dotM-en_' + id));
     if (!ids.length) return; queueMotionSheets(this, ids.map((id) => 'en_' + id), false); this.load.start();
   }
 
-  /** 하드·하드코어: 이 판 보스의 난이도 옷을 받아 둠(보스는 마지막 교전에 나오므로 그 전에 다 받음) */
-  dressBoss() { this.dressFoes(); const s = this.state, look = s?.tier ? 2 : s?.hard ? 1 : 0; for (const id of [this.D.stageById[this.stageId]?.boss, s?.plan?.some((q) => q.ids?.includes('miniboss')) ? 'miniboss' : null]) queueBossSkin(this, id, look); }
+  /** 아직 받지 않을 보스(이어 하기면 곧 나올 보스는 뺌) */
+  farBosses(data, resume = null) { const boss = (id) => !!data.enemyById[id]?.boss, near = resume ? bossesAhead(resume.plan, resume.enc, boss) : []; return Object.keys(data.enemyById).filter((id) => boss(id) && !near.includes(id)); }
+  /**
+   * 보스 그림 창고: 세 교전 앞까지의 보스만 몸·이펙트 그림을 받고(하드 이상은 난이도 옷), 지나간 보스 것은 내림. 정비 화면마다 부름.
+   * 보스 하나가 기억을 40~110MB 쓰므로 한 판에 다 올려 두면 휴대폰이 버티지 못함
+   */
+  dressBoss() {
+    this.dressFoes(); const s = this.state, D = this.D; if (!s?.plan || s.duel) return;
+    const boss = (id) => !!D.enemyById[id]?.boss, skins = (id) => D.enemyById[id]?.skin ?? null, look = s.tier ? 2 : s.hard ? 1 : 0;
+    const worn = [...(s.field ?? []), ...(s.bench ?? [])].map((u) => u?.copy?.id).filter((id) => id && boss(id));   // 슬라임이 따라 하는 보스
+    const near = bossesAhead(s.plan, s.enc, boss);
+    this.time.delayedCall(1200, () => { if (this.state === s && s.phase === 'regroup') dropFarBosses(this, { all: Object.keys(D.enemyById).filter(boss), near: [...bossesAhead(s.plan, s.enc, boss), ...worn], ters: terOf, skins }); });   // 끝난 싸움의 남은 장면이 다 지나간 뒤에
+    if (!near.length) return; queueBossKit(this, near);
+    const have = new Set(this.cache.json.get('dotmIndex')?.species ?? []), plain = (id) => queueMotionSheets(this, ['en_' + (skins(id) ?? id)], false);
+    for (const id of near) if (!look || !have.has(`en_${id}_t${look}`)) plain(id);
+    else { this.load.once('complete', () => { const d = this.cache.json.get(`dotM-en_${id}_t${look}`); if (!d || !this.textures.exists(d.sheet)) { plain(id); this.load.start(); } }); queueBossSkin(this, id, look); }   // 옷을 못 받으면 보통 옷으로
+    this.load.start();
+  }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
   resumeSaved() {
@@ -4605,6 +4623,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (!this.finale) { this.tweens.killTweensOf(this.cameras.main); this.resetCam(); }   // 정비 화면은 늘 기본 확대
     const s = this.state, D = this.D;
     this.clearUi();
+    this.dressBoss();   // 곧 나올 보스 그림을 받고 지나간 것은 내림
     this.stageFx?.queue([...s.field, ...s.bench]);   // 나온 동물의 필살기 그림을 미리 받음
     this.forgeOpen=false;
     // 딜 미터기: 교전이 끝나고 정비 화면이 처음 뜰 때 기록 카드(끄기 가능) · 다시 보는 단추

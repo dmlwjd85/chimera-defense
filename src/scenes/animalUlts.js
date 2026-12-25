@@ -30,9 +30,9 @@ class UltKit extends Kit {
   front(k, x, y, o = {}) { this.fx(k, x, y, { depth: FRONT, ...o }); }
   boom(x, y, { s = 1, quake = 'quake', dust = 'dust', shake = 0.011 } = {}) { this.floor(quake, x, y, { s }); if (dust) { this.front(dust, x - 74 * s, y + 6, { s: s * 0.85 }); this.front(dust, x + 74 * s, y + 6, { s: s * 0.85, dir: -1, delay: 40 }); } this.shake(this.ms(260), shake); }
   /** 쓰는 동물과 똑같이 움직이는 분신(크기 f배, 색 입힘) */
-  mirror(x, y, { f = 1, tint = null, fill = null, alpha = 1, depth = FRONT - 10, flip = false } = {}) {
-    const s = this.v.rig?.view?.sprite; if (!s?.scene) return null;
-    const o = this.scene.add.image(x, y, s.texture.key, s.frame.name).setDepth(depth).setAlpha(alpha);
+  mirror(x, y, { f = 1, tint = null, fill = null, alpha = 1, depth = FRONT - 10, flip = false, edge = false } = {}) {
+    const s = this.v.rig?.view?.sprite; if (!s?.scene) return null; const L = edge ? null : this.scene.stageLoad, name = 'mirror/' + this.id, px = (s.frame.cutWidth * s.frame.cutHeight * (s.scaleX * (this.v.c.scaleX || 1) * f) ** 2) || 0; if (L && !L.take(name, px)) return null;
+    const o = this.scene.add.image(x, y, s.texture.key, s.frame.name).setDepth(depth).setAlpha(alpha); L?.hold(name, px, o);
     const sync = () => { if (!o.scene || !s.scene) return; const m = s.getWorldTransformMatrix(), z = this.scene.cameras.main.zoom; void z; if (o.texture.key !== s.texture.key || o.frame.name !== s.frame.name) o.setTexture(s.texture.key, s.frame.name); o.setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX) * f * (o.grow ?? 1), Math.abs(m.scaleY) * f * (o.grow ?? 1) * (o.squash ?? 1)).setFlipX(flip ? !s.flipX : s.flipX); };
     if (fill != null) o.setTintFill(fill); else if (tint != null) o.setTint(tint);
     sync(); this.scene.events.on('postupdate', sync); o.once('destroy', () => this.scene.events.off('postupdate', sync)); return o;
@@ -40,8 +40,9 @@ class UltKit extends Kit {
   /** 빛나는 테두리를 두른 분신(혼령). ink = 테두리 색, w = 굵기 */
   spirit(x, y, { f = 1, ink = this.ink, tint = 0xffffff, alpha = 0.9, depth = FRONT - 10, flip = false, w = 3, sides = 4 } = {}) {
     const o = this.mirror(x, y, { f, tint, alpha, depth, flip }); if (!o) return null;
-    for (const [dx, dy, a, g] of [[w, 0, 0.55, 1], [-w, 0, 0.55, 1], [0, -w, 0.55, 1], [0, w, 0.55, 1], [0, -w, 0.26, 1.07]].slice(0, sides + 1)) {
-      const e = this.mirror(x, y, { f, fill: ink, alpha: alpha * a, depth: depth - 1, flip }); if (!e) continue; e.setBlendMode('ADD');
+    const g0 = this.scene.stageLoad?.T.ghosts ?? 4, edges = g0 ? [[w, 0, 0.55, 1], [-w, 0, 0.55, 1], [0, -w, 0.55, 1], [0, w, 0.55, 1], [0, -w, 0.26, 1.07]].slice(0, 1 + Math.min(sides, g0)) : [[0, -w, 0.5, 1.07]];   // 버거운 기기에서는 테두리를 한 겹으로
+    for (const [dx, dy, a, g] of edges) {
+      const e = this.mirror(x, y, { f, fill: ink, alpha: alpha * a, depth: depth - 1, flip, edge: true }); if (!e) continue; e.setBlendMode('ADD');
       const follow = () => { if (!o.scene) return e.destroy(); e.setPosition(o.x + dx, o.y + dy).setAlpha(o.alpha * a).setAngle(o.angle); e.grow = (o.grow ?? 1) * g; e.squash = o.squash; };
       this.scene.events.on('postupdate', follow); e.once('destroy', () => this.scene.events.off('postupdate', follow)); o.once('destroy', () => e.scene && e.destroy());
     }
@@ -58,7 +59,7 @@ class UltKit extends Kit {
     const o = this[still ? 'sprite' : 'live'](k, x, y - from, { s, depth }); if (!o) { this.after(ms, () => onLand?.()); return null; } o.setAngle(angle).setAlpha(0.2);
     this.tw(o, { y, alpha: 1, duration: ms, ease: 'Quad.in', onComplete: () => { onLand?.(o); if (hold != null) this.gone(o, 200, hold); } }); return o;
   }
-  dome(q, ms = 1100) { if (this.on2('dome')) this.fx('dome', q.c.x, feet(q) + 6, { depth: 1488, s: 1.02 * Math.max(1, q.c.scaleY || 1), pace: ms / 1110 }); }
+  dome(q, ms = 1100) { if (this.on2('dome')) this.fx('dome', q.c.x, feet(q) + 6, { depth: 1488, s: 1.02 * Math.max(1, q.c.scaleY || 1), pace: ms / 1110, must: true }); }
   on2(k) { return !!this.scene.textures.exists(fxKey(this.id)) && k; }
   skin(q, color, ms, alpha = 0.86) {      // 몸에 색을 입힘(돌로 굳음 등)
     const s = q.rig?.view?.sprite; if (!s?.scene) return; const m = s.getWorldTransformMatrix(), o = this.scene.add.image(m.tx, m.ty, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX), Math.abs(m.scaleY)).setFlipX(s.flipX).setTint(color).setAlpha(0).setDepth(1489); this.tw(o, { alpha, duration: 130 }); this.gone(o, 200, ms);
@@ -217,7 +218,7 @@ export class UltStage {
     const r = v.rig.inst, own = r.ultClip?.(kind); v.ultOwn = !!own; r.timeScale = own ? Math.max(0.5, Math.min(1.6, (SIGNA[kind]?.hit ?? 0.9) * 1000 / (T + HIT[kind] / this.rate))) : 1; if (own) r.play(own); else r.play?.(['buff', 'cheer', 'roar', 'skill', 'idle'].find((c) => r.anims?.[c]) ?? 'idle');
     for (const [d, s] of [[0, 1.42], [150, 1.7]]) k.after(d, () => { const g = k.mirror(x, f, { f: 1, fill: ink, alpha: 0.75, depth: BACK }); if (g) { g.setPosition(v.rig.view.sprite.getWorldTransformMatrix().tx, v.rig.view.sprite.getWorldTransformMatrix().ty); g.grow = 1; sc.tweens.add({ targets: g, grow: s, alpha: 0, duration: 300 / this.rate, ease: 'Cubic.out', onComplete: () => g.destroy() }); } });
     // 어디에 벌어지는지: 맞을 적(붉은 작은 마법진)·받을 친구(초록 작은 마법진)
-    const pad = (q, col) => k.fx('mark', q.c.x, feet(q), { depth: GROUND + 1, s: 0.86, tint: col });
+    const pad = (q, col) => k.fx('mark', q.c.x, feet(q), { depth: GROUND + 1, s: 0.86, tint: col, must: true });
     k.aims(6).forEach((q) => pad(q, 0xff6a5a)); if (HELP.has(kind)) k.pals.filter((q) => q !== v).forEach((q) => pad(q, 0x7affa0));
     sc.mid?.ult?.(u.stats.name, ev.name ?? '필살기', x, ink, u.kind === 'base' ? u.speciesId : null, u.stage, null, ev.seq); sfx('spirit'); vibe(14);
     sc.time.delayedCall(T, () => { this.held = { kind, k }; if (sc.sys?.isActive()) go(); }); return true;

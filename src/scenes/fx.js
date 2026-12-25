@@ -56,7 +56,7 @@ export class FX {
     const sc = this.scene, key = 'pfx-' + name;
     if (!sc.textures.exists(key)) return false;
     sc.pfxLive ??= 0;
-    if (sc.pfxLive > (opts.cap ?? 16)) return true;   // 너무 많으면 건너뜀(가림·성능)
+    if (sc.pfxLive > Math.min(opts.cap ?? 16, sc.stageLoad?.T.pops ?? 16)) return true;   // 너무 많으면 건너뜀(가림·성능)
     if (!sc.anims.exists(key)) {
       const names = sc.textures.get(key).getFrameNames().filter((f) => f !== '__BASE').sort((a, b) => +a.split(' ').pop() - +b.split(' ').pop());
       sc.anims.create({ key, frames: names.map((frame) => ({ key, frame })), frameRate: 30 });
@@ -97,7 +97,7 @@ export class FX {
     const e = this.em(name);
     if (tint !== undefined) e.setParticleTint(tint); else if (!PRESETS[name].tint) e.setParticleTint(0xffffff);
     const live = this.scene.state?.enemies?.length ?? 0;
-    const k = live > 14 ? 0.35 : live > 7 ? 0.5 : 0.65;
+    const k = (live > 14 ? 0.35 : live > 7 ? 0.5 : 0.65) * (this.scene.stageLoad?.T.bits ?? 1);
     e.explode(Math.max(1, Math.round(n * k)), x, y);
   }
 

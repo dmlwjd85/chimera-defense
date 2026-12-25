@@ -24,6 +24,7 @@ import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
 import { isNativeApp } from './logic/nativeApp.js';
 import { gpuName, softwareGpu, sharpness, readLight, writeLight } from './logic/power.js';
+import { smallMemory } from './logic/stageLoad.js';
 
 const safeStore = () => { try { return window.localStorage; } catch { return null; } };
 import { initNativeShell } from './native/shell.js';
@@ -39,6 +40,8 @@ const light = window.__light = readLight(safeStore());
 const software = window.__gpu = gpuName();
 const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory });
 window.__K = K;
+// 이펙트 그림: 기억이 작은 기기는 넓이 1/4인 반쪽 그림(?fx=half·full로 바꿔 봄)
+const qf = new URLSearchParams(location.search).get('fx'); window.__smallFx = qf ? qf === 'half' : smallMemory({ memory: navigator.deviceMemory ?? null, touch, light });
 if (K > 1) {
   const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
   Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, t, s) { return addText.call(this, x, y, t, s).setResolution(K); };

@@ -22,7 +22,7 @@ export class ProFx {
   frames(k, n) {
     const m = META[k]?.[n], T = this.sc.textures; if (!m || !T.exists(key(k))) return null; const tex = T.get(key(k));
     if (!tex.has(n + 0)) { tex.setFilter(Phaser.Textures.FilterMode.NEAREST); m[3].forEach(([x, y, w, h, l, t], i) => tex.add(n + i, 0, x, y, w, h)?.setTrim(m[0], m[1], l, t, w, h)); }
-    return { n: m[3].length, ms: m[2], z: (m[4] ?? 1) * 2 * FXU, ox: m[5] ?? 0.5, oy: m[6] ?? 0.5 };
+    return { n: m[3].length, ms: m[2], z: (m[4] ?? 1) * 2 * FXU, ox: m[5] ?? 0.5, oy: m[6] ?? 0.5, px: (tex.pxOf ??= {})[n] ??= Math.max(...m[3].map(([, , w, h]) => w * h)) };
   }
   sprite(k, n, x, y, { s = 1, depth = FRONT, dir = 1, alpha = 1, angle = 0, tint = null, glow = false } = {}) {
     const m = this.frames(k, n); if (!m) return null; const o = this.sc.add.image(x, y, key(k), n + 0).setOrigin(dir < 0 ? 1 - m.ox : m.ox, m.oy).setScale(m.z * s).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha).setAngle(angle * dir);
@@ -31,7 +31,8 @@ export class ProFx {
   /** 장을 차례로 넘기고 사라짐. loop(ms) = 되풀이, on = 따라다닐 동물 화면(이때 x·y는 떨어진 거리) */
   play(k, n, x, y, o = {}) {
     const go = () => {
-      const g = this.sprite(k, n, o.on ? o.on.c.x + x : x, o.on ? o.on.c.y + y : y, o); if (!g) return; const m = g.m; let i = 0, t = 0, end = false; const loop = o.loop ?? 0, total = loop || m.n * m.ms * (o.pace ?? 1); this.live.add(g);
+      const L = this.sc.stageLoad, f0 = this.frames(k, n), name = k + '/' + n, px = (f0?.px ?? 0) * ((f0?.z ?? 0) * (o.s ?? 1)) ** 2; if (L && f0 && !L.take(name, px, !!o.on || !!o.must || n === 'mark')) return;   // 화면 관리: 버거운 기기에서는 되풀이되는 것만 덜 냄
+      const g = this.sprite(k, n, o.on ? o.on.c.x + x : x, o.on ? o.on.c.y + y : y, o); if (!g) return; L?.hold(name, px, g); const m = g.m; let i = 0, t = 0, end = false; const loop = o.loop ?? 0, total = loop || m.n * m.ms * (o.pace ?? 1); this.live.add(g);
       g.tick = (dt) => { t += dt * this.rate; if (o.on) { if (!o.on.c?.scene) return kill(); g.setPosition(o.on.c.x + x, o.on.c.y + y); } const j = Math.floor(t / (m.ms * (o.pace ?? 1))); if (j !== i) { i = j; if (loop) g.show(i % m.n); else if (i < m.n) g.show(i); } if (loop && o.out && t > total - o.out && !end) { end = true; } if (end) g.setAlpha((o.alpha ?? 1) * Math.max(0, (total - t) / o.out)); if (t >= total) kill(); };
       const kill = () => { this.live.delete(g); if (g.scene) g.destroy(); };
     };
@@ -43,7 +44,7 @@ export class ProFx {
   shake(ms, k) { this.sc.quake?.(this.ms(ms), k); }
   boom(k, x, y, s = 1, sh = 0.005) { this.play(k, 'quake', x, y, { s, depth: FLOOR + 2 }); if (META[k].dust) for (const d of [-1, 1]) this.play(k, 'dust', x + d * 34 * s, y + 3, { s: s * 0.7, dir: -d, depth: FRONT }); this.shake(200, sh); }
   /** 큰 분신(혼령): 쓰는 동물과 똑같이 생긴 빛나는 그림 */
-  ghost(v, x, y, { f = 2, alpha = 0.75, ms = 600, depth = 95, tint = 0xffffff, dx = 0 } = {}) { const s = v?.rig?.view?.sprite; if (!s?.scene) return; const m = s.getWorldTransformMatrix(), o = this.sc.add.image(x, y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX) * f, Math.abs(m.scaleY) * f).setFlipX(s.flipX).setDepth(depth).setAlpha(0).setTint(tint).setBlendMode('ADD'); this.ghosts.add(o); o.once('destroy', () => this.ghosts.delete(o)); this.tw(o, { alpha, x: x + dx, duration: 140, onComplete: () => this.tw(o, { alpha: 0, x: x + dx * 2, duration: 260, delay: ms - 300, onComplete: () => o.destroy() }) }); return o; }
+  ghost(v, x, y, { f = 2, alpha = 0.75, ms = 600, depth = 95, tint = 0xffffff, dx = 0 } = {}) { const s = v?.rig?.view?.sprite; if (!s?.scene) return; const m = s.getWorldTransformMatrix(), L = this.sc.stageLoad, name = 'mirror/' + s.texture.key, px = s.frame.cutWidth * s.frame.cutHeight * (m.scaleX * f) ** 2; if (L && !L.take(name, px)) return; const o = this.sc.add.image(x, y, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX) * f, Math.abs(m.scaleY) * f).setFlipX(s.flipX).setDepth(depth).setAlpha(0).setTint(tint).setBlendMode('ADD'); L?.hold(name, px, o); this.ghosts.add(o); o.once('destroy', () => this.ghosts.delete(o)); this.tw(o, { alpha, x: x + dx, duration: 140, onComplete: () => this.tw(o, { alpha: 0, x: x + dx * 2, duration: 260, delay: ms - 300, onComplete: () => o.destroy() }) }); return o; }
   shot(v, t, sp, stage) { flyShot(this.sc, shotOf({ kind: 'base', speciesId: sp, stage, parts: [sp] }), [v.c.x + v.face * 14, v.c.y - 24], [t.x, t.y - 16], { size: 0.62 }); }
 }
 const near = (P, x, y, r) => P.filter((q) => Math.hypot(q.c.x - x, (q.c.y - y) * 1.4) < r);

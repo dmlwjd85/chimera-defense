@@ -52,7 +52,9 @@ export class MidStage {
     // Reserve the lower sky for the impact. Retire its cast title so the
     // result can land on the same frame, clear of tips and boss warnings.
     const result = kind==='ultResult';
-    const rows = result ? [205,143] : this.rows;
+    // 전투 안내는 전투 자막(129)과 지형 전환 경고(233) 사이 전용 줄에 둔다.
+    const guideRow = kind === 'guide' && this.sc.state?.phase === 'fight' && this.sc.state.fronts?.ground;
+    const rows = guideRow ? [186] : result ? [205,143] : this.rows;
     const at = !result && this.blocked() ? null : midPlace({ rows, w, h, want: rg ? Math.min(want, 330) : want, busy: this.busy(), maxX: rg ? 652 : 1268 });
     if (!at) { if (this.wait.length < 3) this.wait.push({ w, h, want, make, life, kind, expire: this.sc.time.now + 1600 }); return false; }
     const objs = make(at);

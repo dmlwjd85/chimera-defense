@@ -21,7 +21,7 @@ def faces(n):
 def rig(n):
     """촘촘한 도트(art-src/card_art/fine) + 관절"""
     import rig as R
-    r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n] + (' | r gait .52 | r dip .35' if n.endswith('_baby') else ' | r gait .8' if n.endswith('_teen') else ''), faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
+    r = R.Rig(os.path.join(ROOT, 'art-src', 'card_art', 'fine', n + '.png'), specs.SPEC[n] + (' | r gait .52 | r dip .35 | r sag .45' if n.endswith('_baby') else ' | r gait .8 | r sag .7' if n.endswith('_teen') else ''), faces(n), 1 if n in specs.FINE else 2); r.name = n; return r
 def fx(n):
     """때리는 순간의 이펙트(src/scenes/alphaFx.js)와 덩치"""
     J = specs.SPEC[n]; k = 'claw' if n in SWIPE else 'horn' if n in BUTT else 'peck' if 'teeth beak' in J else 'slam' if J.startswith('biped') or '| hop' in J else 'kick' if n.split('_')[0] in ('rabbit', 'grasshopper') else 'bite'; return k, 1.1 if n.endswith('_spirit') else 1.0 if n.startswith('auto_') or n in ('bear', 'bison', 'tiger', 'bighorn') else .9

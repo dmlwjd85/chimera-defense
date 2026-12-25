@@ -61,14 +61,16 @@ class Rig:
         for q, im in (faces or {}).items():      # 표정 그림(입 1~3, 눈 감음 z0~z2): 같은 색표로 읽어 둠
             v, vc = D.load(im); ix = []
             for col in vc:
-                if col not in s.cols: s.cols = s.cols + [col]
-                ix.append(s.cols.index(col))
+                if col not in s.cols and len(s.cols) < 32: s.cols = s.cols + [col]
+                ix.append(s.cols.index(col) if col in s.cols else int(np.argmin([sum((int(a) - int(b)) ** 2 for a, b in zip(c[:3], col[:3])) for c in s.cols])))      # 색은 32개까지. 넘치면 가장 가까운 색으로
             V[q] = np.where(v >= 0, np.array(ix)[np.maximum(v, 0)], -1).astype(np.int8)
         s.cols = s.cols[:32]
         s.dark = D.darker(s.cols); s.lit = np.array([sum(c[:3]) > 170 for c in s.cols]); s.build();      # lit: 가려진 곳을 채울 때 외곽선·주름 색은 빼고 고름
 
         nh = distance_transform_edt(s.L != s.layers.index('head')) < 14 * s.u if 'head' in s.layers else np.ones_like(s.b, bool)      # 표정은 머리 둘레만
-        for q, v in V.items(): v = np.where(nh, D.strip(v), s.b); s.tex(q, v, (v != s.b) & (v >= 0))
+        he = s.L == s.layers.index('head') if 'head' in s.layers else np.ones_like(s.b, bool); lim = np.isin(s.L, [i for i, l in enumerate(s.layers) if l not in ('head', 'body')])      # 얼굴에서 떨어진 다리·꼬리 칸은 표정 그림이 조금 달라도 다리 그대로(머리를 따라가 부스러기가 되지 않게)
+        for q, v in V.items():
+            v = np.where(nh, D.strip(v), s.b); d = (v != s.b) & (v >= 0) & ~he; lb, k = label(d, np.ones((3, 3))); near = np.unique(lb[D.grow(he, 1) & d]); far = d & ~np.isin(lb, near[near > 0]); v = np.where(far | (d & lim & (distance_transform_edt(~he) > 3 * s.u)), s.b, v); s.tex(q, v, (v != s.b) & (v >= 0))
         s.src['0'] = s.src['rest']
     # ── 뼈: 이름 → (선분, 굵기 양끝, 겹)
     def bones(s):
@@ -151,7 +153,7 @@ class Rig:
         s.src[name] = T
     def solve(s, q):
         """자세 → 뼈마다 변환"""
-        J = s.J; k = s.k; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('loose') or g('lie') else yv * dip; mv = np.array([g('x'), -yv]) * k
+        J = s.J; k = s.k; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('lie') or q.get('rest') else yv * J['r'].get('sag', [1])[0] if g('loose') else yv * dip; mv = np.array([g('x'), -yv]) * k
         v0 = ch - hip; al = np.degrees(np.arctan2(-v0[1], max(1e-6, v0[0]))); up = float(np.clip((al - 22) / 50, 0, 1)); biped = J['kind'] == 'biped'; air = 'air' in J      # up: 0 = 네발로 엎드림, 1 = 등을 세움(두 발·앉은 자세)
         pit, b = g('pitch') * (1 - .66 * up), g('bend') * (1 - .3 * up); root = R.then(hip, pit, move=mv); T['pelvis'] = root.then(hip, b * .5); lo = T['pelvis'].then(s.mid, -b * .5); T['chestb'] = lo.then((s.mid + ch) / 2, -b * .5, 1 + .012 * g('sq')); n, h = (list(g('neck', [0])) + [0, 0])[:3], (list(g('head', [0])) + [0, 0])[:3]
         n[0] -= max(0, min(80, np.degrees(np.arctan2(ch[1] - hd[1], hd[0] - ch[0]))) - 14) * .95 * g('rest') if g('fall') else 0; T['neckb'] = T['chestb'].then(nk if 'neckp' not in J else J['neckp'][0], n[0] * .8); T['headb'] = T['neckb'].then(hd, h[0] * .8 + h[2] * .35)
@@ -169,6 +171,9 @@ class Rig:
             f = g(l, None); given = f is not None; f = (list(f or MID(q, l)) + [0] * 4)[:4]; top = par(q4[0]); toe = q4[3] + np.array([f[0], -f[1]]) * k
             if air: toe = par(q4[3]) + (np.array([f[0] - g('x'), -(f[1] - max(0, g('y')))]) * k * g('reach', .55) * (abs(f[0]) + abs(f[1]) > .5) if given else 0)      # 나는 동물: 다리가 몸에 매달려 다님
             low = toe + rot(q4[2] - q4[3], np.zeros(2), -f[2] * .8)
+            if l == 'ff' and J['r'].get('slide') and not air:      # 바짝 엎드릴 때 먼 앞발은 접히지 않고 앞으로 미끄러져 나감(짧은 팔이 배 밑에서 토막 나 보이지 않게)
+                LL = .84 * (np.hypot(*(q4[1] - q4[0])) + np.hypot(*(q4[2] - q4[1]))); w8 = low - top
+                if np.hypot(*w8) < LL: sx = max(0., np.sqrt(max(0., LL * LL - min(LL, abs(w8[1])) ** 2)) - w8[0]); low = low + np.array([sx, 0.]); toe = toe + np.array([sx, 0.])
             l1, l2 = np.hypot(*(q4[1] - q4[0])), np.hypot(*(q4[2] - q4[1])); u, v = q4[2] - q4[0], q4[1] - q4[0]; side = np.sign(u[0] * v[1] - u[1] * v[0]) or 1; fl = max(q4[3][1] - s.B[l + '2'][2] * .8, top[1] + 2); side = SIDE[l[0]] if s.J['kind'] == 'quad' and abs(u[0] * v[1] - u[1] * v[0]) < .3 * np.hypot(*u) * np.hypot(*v) else side; kn, low2 = ik(top, low, l1, l2, side, fl if abs(f[1]) < 2 and not air else None); toe = toe + low2 - low
             T[l + '1'] = bone(q4[0], q4[1], top, kn); T[l + '2'] = bone(q4[1], q4[2], kn, low2); T[l + '3'] = bone(q4[2], q4[3], low2, toe)
         if 'tail' in J:

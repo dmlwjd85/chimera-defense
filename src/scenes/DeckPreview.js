@@ -1,4 +1,5 @@
 import { readDetails } from './readingUi.js';
+import { reachOf } from '../logic/reach.js';
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
@@ -47,7 +48,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
   else if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
   const W=352,H=437,gap=22,y=126,x0=640-(cands.length*(W+gap)-gap)/2;
   cands.forEach((c,i)=>{
-    const sp=d.unitById[c.speciesId], x=x0+i*(W+gap),cx=x+W/2;
+    const sp=d.unitById[c.speciesId], x=x0+i*(W+gap),cx=x+W/2, tiles=reachOf({speciesId:sp.id,range:sp.range,stage:tier},d);
     const pair=i===0 && sc.tut?.wait==='globe3' && sc.tut.chimera;
     const partner=pair && [...s.field,...s.bench].find(u=>u?.uid===pair.uidA);
     const goal=partner ? draftGoal({...s,field:[{...partner,stage:'adult'}],bench:[]},d,sp.id,cfg)
@@ -63,7 +64,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     text(cx+(phone ? 14 : 29),y+(phone ? 36 : 33),sp.name,phone ? 36 : 25,'#fff6d6',154,true);
     const job=['막기','공격','응원'][col];
     if (phone) text(cx+14,y+78,job,28,colors[col],205);
-    else text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사거리 '+sp.range,16,colors[col],205);
+    else text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사정거리 '+tiles+'칸',16,colors[col],205);
     if(rec || c.memory){
       g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
       text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
@@ -81,7 +82,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       g.fillStyle(0x221536,.96).fillRoundedRect(x+209,y+201,132,54,10);
       text(x+275,y+228,'자세히',28,'#fff5d9',126,true);
       const inspect = () => readDetails(sc, sp.name+' · '+job, [
-        stageTitle[tier]+' · 사거리 '+sp.range, sp.baseSkillDesc,
+        stageTitle[tier]+' · 사정거리 '+tiles+'칸', sp.baseSkillDesc,
         goal && goal.partner+' + '+sp.name+' → '+goal.name, chance,
         goal && (partner?'데려오면 둘 다 어른이 돼요.':goal.cost?'둘 다 어른이 되려면 먹이 '+goal.cost+'개가 필요해요.':'지금 합성할 수 있어요.'),
         goal?.desc, boss.good.includes(sp.id) && '보스를 상대하기 좋은 친구예요.', tip?.advice || boss.tip, canRoll && !c.memory && '핀을 누르면 다시 뽑아도 이 카드가 남아요.'

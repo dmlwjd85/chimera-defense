@@ -16,11 +16,11 @@ export function nextBossMove(data, e) {
 }
 
 /** 범위 공격에 함께 맞는 친구와 피해 배수. near = 맞은 친구와 붙은 자리, front = 맨 앞줄, all = 모두 */
-export function splashOf(mv, main, live) {
+export function splashOf(mv, main, live, row = lane) {
   if (!mv?.area) return [];
   const rest = live.filter((u) => u !== main && u.seat != null);
   const first = rest.length || main ? Math.min(...[main, ...rest].filter((u) => u?.seat != null).map(col)) : 0;
-  const hit = mv.area === 'near' ? rest.filter((u) => main?.seat != null && Math.abs(col(u) - col(main)) <= 1 && Math.abs(lane(u) - lane(main)) <= 1)
+  const hit = mv.area === 'near' ? rest.filter((u) => main?.seat != null && Math.abs(col(u) - col(main)) <= 1 && Math.abs(row(u) - row(main)) <= 1)
     : mv.area === 'front' ? rest.filter((u) => col(u) === first) : rest;
   const k = hit.length ? Math.min(mv.cap ?? 0.4, (mv.side ?? 0.5) / hit.length) : 0;
   return hit.map((u) => ({ u, k }));

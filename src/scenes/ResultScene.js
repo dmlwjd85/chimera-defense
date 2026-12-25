@@ -61,13 +61,13 @@ export default class ResultScene extends Phaser.Scene {
     if (!r.clear && d.why) {
       const wy = E ? 192 : 176;
       if (phone) {
-        const tip = d.stageId==='forest-2' && !DY && !E ? '앞줄은 탱커, 공중은 사거리 2 이상!' : d.why.tip;
+        const tip = d.stageId==='forest-2' && !DY && !E ? '앞줄은 탱커, 공중은 사정거리 2칸 이상!' : d.why.tip;
         panel(this,290,wy-10,700,68,{alpha:.94});
         fitLine(this.add.text(640,wy+24,tip || d.why.why,style(32,'#ffe2b8')).setOrigin(.5),668);
       } else {
         panel(this, 290, wy - 6, 700, 62, { alpha: 0.9 });
         this.add.text(640, wy + 12, `💡 ${d.why.why}`, style(17, '#ffd6a8')).setOrigin(0.5);
-        this.add.text(640, wy + 38, d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사거리 2 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
+        this.add.text(640, wy + 38, d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사정거리 2칸 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
       }
     }
 

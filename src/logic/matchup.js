@@ -3,7 +3,7 @@
 //  ② 먹이사슬: 사냥꾼 → 먹잇감 ×1.3, 천적 앞에서는 ×0.8 + 벌벌 떪
 //  ③ 스테이지 성격: 그 판에 많이 나오는 적·속성·저항을 덱 화면에 미리 보여 주고, 동물마다 효과 좋음/별로
 import { raidElement } from './raid.js';
-import { kinOf } from './enemyKin.js';
+import { castFor, kinOf } from './enemyKin.js';
 
 const DEF = {
   // 2026-12-05 "때리는 유형을 주된 상성으로, 속성은 약하게": 속성은 ×1.1 / ×0.9만 남김(예전 1.6 / 0.5)
@@ -93,10 +93,10 @@ export function foodChain(u, enemyId, data) {
 }
 
 /** 그 스테이지에 나오는 적 무게(웨이브 섞임 비율 합 + 보스). */
-export function stageEnemies(stage, data) {
+export function stageEnemies(stage, data, tier = 'normal') {
   const w = {};
   for (const wave of stage.waves) for (const [id, p] of Object.entries(wave.mix)) if (data.enemyById[id]) w[id] = (w[id] ?? 0) + p;
-  for (const [id, o] of Object.entries(stage.cast ?? {})) { const all = w[id]; if (all) for (const [to, p] of Object.entries(o)) if (data.enemyById[to]) { w[to] = (w[to] ?? 0) + all * p / 100; w[id] -= all * p / 100; } }   // 새 졸개로 바뀌는 몫
+  for (const [id, o] of Object.entries(castFor(stage, data, tier))) { const all = w[id]; if (all) for (const [to, p] of Object.entries(o)) if (data.enemyById[to]) { w[to] = (w[to] ?? 0) + all * p / 100; w[id] -= all * p / 100; } }   // 새 졸개로 바뀌는 몫
   if (stage.boss) w[stage.boss] = (w[stage.boss] ?? 0) + 150;
   return w;
 }

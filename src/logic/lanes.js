@@ -151,6 +151,10 @@ function arrive(s,x,p,us,es,api) {
   if (p.raid) p.raidUntil=s.encTime+3.5;
   if (x.uid==null) return;
   f.report.rotations++;
+  if (f.order && f.order.i===p.at && f.order.targets.includes(x.uid)) {
+    f.report.helper=x.stats.name;
+    f.message={i:p.at,text:x.stats.name+' 합류!',until:s.encTime+1.8};
+  }
   if (f.order?.id==='call' && f.order.i===p.at && f.rows[p.at].foes) teamfight(s,p.at,'지원 도착!',true);
   if (p.used) return;
   p.used=true;
@@ -173,7 +177,7 @@ function arrive(s,x,p,us,es,api) {
     if (amt) api.aid(s,'heal',x,u,{amt});
   }
   if (has(x,'grasshopper')) for (const u of friends) u.gauge=Math.min(1,u.gauge+.22);
-  if (s.encTime>f.nextSpeech) {
+  if (s.encTime>f.nextSpeech && !f.order) {
     announce(s,p.at,rescue?'지켜 줄게!':has(x,'rabbit')?'치료할게!':flank(x)?'뒤를 칠게!':'같이 가자!',x);
     f.nextSpeech=s.encTime+1.6;
   }
@@ -342,5 +346,38 @@ export function lanePatient(s,u,us) {
 export function lineSummary(f) {
   if (!f) return '';
   const a=f.report;
-  return '돌파 '+a.won+'  ·  밀림 '+a.lost+'  ·  합류 '+a.rotations+'  ·  한타 '+a.fights+(a.blocks+a.misses?'  ·  차단 '+a.blocks:'');
+  return (a.helper?a.helper+' 합류  ·  ':'')+'돌파 '+a.won+'  ·  밀림 '+a.lost+'  ·  합류 '+a.rotations+'  ·  한타 '+a.fights+(a.blocks+a.misses?'  ·  차단 '+a.blocks:'');
+}
+
+// 한타 선택지는 현재 실행할 수 있는 두 가지 지시만 보여 준다. 지나치면 원래 역할 AI가 계속 싸운다.
+export function turningPoint(s,style) {
+  const f=s.fronts;
+  if (!f || f.order || s.charging || s.encTime<2.8 || s.bossWarn || f.warning || f.map.warn!=null) return null;
+  const choices=[];
+  function add(i,id) {
+    if (i==null || f.map.closed===i && !f.perks.feather || choices.some(x=>x.i===i&&x.id===id)) return;
+    const group=mobilize(s,i,id,style);
+    if (!group.length) return;
+    const verb={press:'돌파',guard:'사수',call:'지원',shift:'집결',back:'후퇴'}[id];
+    choices.push({i,id,label:LANES[i]+' '+verb});
+  }
+  const busy=f.rows.filter(r=>r.foes&&r.allies);
+  const weak=f.rows.filter(r=>r.foes && (r.pressure<-.32 || r.foes>r.allies && r.pressure<-.1)).sort((a,b)=>a.pressure-b.pressure)[0];
+  const strong=busy.sort((a,b)=>b.pressure-a.pressure)[0];
+  let title;
+  if (f.counter) {
+    title='보스가 휘청여요!';
+    add(f.counter.i,'shift'); add(f.counter.i,'press'); add(f.counter.i,'guard');
+  } else if (weak) {
+    title=LANES[weak.i]+' 길이 위험해요';
+    add(weak.i,'call'); add(weak.i,'guard');
+    add(strong?.i,'press'); add(weak.i,'shift');
+  } else if (f.join) {
+    title=LANES[f.join.i]+' 한타 기회';
+    add(f.join.i,'shift'); add(f.join.i,'press'); add(strong?.i,'guard');
+  } else if (strong && strong.foes+strong.allies>=4 && s.encTime>=5.5) {
+    title=LANES[strong.i]+' 정면 승부';
+    add(strong.i,'press'); add(strong.i,'guard');
+  }
+  return choices.length>=2?{title,choices:choices.slice(0,2)}:null;
 }

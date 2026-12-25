@@ -4,7 +4,7 @@ import { fitLine } from './readingUi.js';
 import { styleOf, applyPlan, recommendSeats, faceoff, commandLane, commandLeft, gcfg } from '../logic/gauntlet.js';
 import { LANES, PLANS, ORDERS, SHAPE_TIP, duty, planSeats, lane } from '../logic/lineup.js';
 import { terrain, BREAKS } from '../logic/laneMaps.js';
-import { lineSummary, mobilize } from '../logic/lanes.js';
+import { lineSummary, mobilize, turningPoint } from '../logic/lanes.js';
 
 const gold='#ffe19b', ivory='#fff9eb', teal='#80ffe6', red='#ffb09e', light='#d5d6f0';
 const title=u=>u.stats?.name??u.name??'친구';
@@ -225,7 +225,7 @@ export function laneHud(sc,ys) {
     return {hit,txt:text(24,1793).setPosition(81,y-6)};
   });
   const btn=button(sc,293,661,186,62,'길 지휘',()=>openBoard(sc,sc.state.fronts?.warning?.lanes[0]??1),{depth:1802,variant:'jade',size:29});
-  let shown;
+  let shown, wasAlert;
   const show=on=>{
     if (on===shown) return;
     shown=on;
@@ -247,8 +247,11 @@ export function laneHud(sc,ys) {
       f.message?.until>t?LANES[f.message.i]+'  '+f.message.text:
       f.join?LANES[f.join.i]+' 한타!':t<3.4?mapText(m)+' · '+m.tip:'';
     note.setText(msg).setColor(w||m.warn!=null?red:gold).setVisible(!!msg&&!sc.tut?.wait&&!sc.lessonHold);
-    note.setAlign('center').setPosition(w?296:640,w?209:139).setDepth(w?2790:1794);
-    note.setBackgroundColor(w?'#301524':null);
+    if (wasAlert!==!!w) {
+      wasAlert=!!w;
+      note.setAlign('center').setPosition(w?296:640,w?209:139).setDepth(w?2790:1794);
+      note.setBackgroundColor(w?'#301524':null);
+    }
     fitLine(note,w?385:685);
     g.clear();ink.clear();
     for (const r of f.rows) {
@@ -280,5 +283,56 @@ export function laneHud(sc,ys) {
       ink.lineStyle(3,0xffecb7,.86).lineBetween(x,base,x,base-27);
       ink.fillStyle(color,.96).fillTriangle(x,base-27,x+sign*24,base-20,x,base-12);
     }
+  };
+}
+
+// 첫 안내보다 우선하지 않는다. 지휘를 하지 않아도, 별도의 확인 없이 계속 진행한다.
+export function rallyChoice(sc) {
+  const plate=sc.add.graphics().setDepth(1813);
+  const title=sc.add.text(360,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
+  const hint=sc.add.text(360,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
+  let old, offered=false, pick, remaining=0;
+  const actions=[0,1].map(j=>button(sc,655+j*265,161,247,77,'',()=>{
+    if (!pick||sc.state.fronts!==old||sc.state.phase!=='fight') return;
+    const {i,id}=pick.choices[j];
+    const res=commandLane(sc.state,sc.D,i,id);
+    hide();
+    if (res.ok) {
+      sc.cmdArmed=false;
+      sc.toast(LANES[i]+' · '+ORDERS[id][0],gold);
+    } else sc.toast('전황이 바뀌었어요. 지휘 횟수는 그대로예요');
+  },{depth:1815,variant:j?'ghost':'jade',size:31}));
+  function hide() {
+    pick=null;
+    title.setVisible(false); hint.setVisible(false); plate.clear();
+    for(const b of actions)b.setVisible(false);
+  }
+  hide();
+  return dt=>{
+    const s=sc.state,f=s.fronts;
+    if (f!==old) {hide();old=f;offered=false;}
+    if (!f || s.phase!=='fight' || s.duel || sc.live || sc.tut || sc.opening || sc.lessonHold ||
+        sc.detailHold || sc.cmdArmed || s.bossWarn || f.warning || f.map.warn!=null || f.order ||
+        s.enemies.some(e=>e.hp>0&&e.raid?.cast) ||
+        s.time<(s.cmdAt??-99)+gcfg(sc.D).command.cd || commandLeft(s,sc.D)<=0) {
+      if (pick) hide();
+      return 1;
+    }
+    if (!offered && dt>0) {
+      pick=turningPoint(s,styleOf);
+      if (pick) {
+        offered=true;
+        remaining=3.4;
+        fitLine(title.setText(pick.title).setVisible(true),302);
+        hint.setVisible(true);
+        actions.forEach((b,j)=>b.set(pick.choices[j].label).setVisible(true));
+      }
+    }
+    if (!pick) return 1;
+    remaining-=dt;
+    if (remaining<=0) {hide();return 1;}
+    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(190,114,879,98,20);
+    plate.fillStyle(0x81f9cd).fillRoundedRect(208,204,840*remaining/3.4,4,2);
+    return Math.min(1,.76/sc.speed);
   };
 }

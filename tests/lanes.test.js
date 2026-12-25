@@ -165,3 +165,21 @@ test('보스와 맞붙은 필살기는 돌파 예고를 끊고 반격할 틈을 
   assert.equal(s.fronts.report.blocks,1);
   assert.ok(s.fronts.counter.until>s.encTime);
 });
+
+test('한타 제안은 가능한 명령만 표시하며 선택하지 않아도 전투가 흐른다',async()=>{
+  const {turningPoint}=await import('../src/logic/lanes.js');
+  const s=fight();
+  assert.equal(turningPoint(s,G.styleOf),null);
+  G.tickGauntlet(s,D,4.5);
+  const point=turningPoint(s,G.styleOf);
+  assert.ok(point);
+  assert.equal(point.choices.length,2);
+  for(const q of point.choices)assert.ok(mobilize(s,q.i,q.id,G.styleOf).length);
+  const t=s.encTime;
+  G.tickGauntlet(s,D,4.5);
+  assert.ok(s.encTime>t);
+  assert.equal(G.commandLeft(s,D),2);
+  const {i,id}=point.choices[0];
+  assert.ok(G.commandLane(s,D,i,id).ok);
+  assert.equal(turningPoint(s,G.styleOf),null);
+});

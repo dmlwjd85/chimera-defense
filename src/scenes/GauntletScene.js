@@ -1,6 +1,6 @@
 import { pathIndex, routeOffset } from '../logic/routes.js';
 import { routeGround } from './routeGround.js';
-import { laneHud, openBoard, laneAdvice } from './laneBoard.js';
+import { laneHud, openBoard, laneAdvice, rallyChoice } from './laneBoard.js';
 import { lane as activeLane, post } from '../logic/lineup.js';
 import { lineSummary } from '../logic/lanes.js';
 import { fsGap } from './fullscreenBtn.js';
@@ -897,6 +897,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
     this.updateLanes=laneHud(this,FIGHT_LANE_Y);
+    this.chooseRally=rallyChoice(this);
     this.cmdBtn = button(this, BAR.cmd, BAR.y, 160, BAR.h, '🎯 표적', () => this.armCommand(), { depth: 1802, size: TYPE.body, variant: 'primary', tip: '공격 가능한 친구 수를 보고 적을 찍어요' });
     this.cmdBtn.zone.on('pointerdown', () => { if (this.state?.phase === 'fight' && commandLeft(this.state, this.D) <= 0) this.armCommand(); });   // 흐려진(못 쓰는) 단추를 눌러도 이유를 알려 줌
     this.cmdG = this.add.graphics().setDepth(1490);
@@ -1908,7 +1909,8 @@ export default class GauntletScene extends Phaser.Scene {
     // Shorten empty approach time only. A turn, cooldown or damage tick
     // after contact still runs under the player's normal speed setting.
     const approach = this.state.charging && !this.live && !this.state.duel;
-    const tempo = approach ? Math.max(base, 1.35) : base;
+    const rallyTempo = this.chooseRally?.(stopNow||this.paused>0?0:real)??1;
+    const tempo = approach ? Math.max(base, 1.35) : base*rallyTempo;
     const dt = this.state.phase === 'fight' && !(this.paused > 0) && !stopNow && !this.lessonHold && !this.detailHold && !this.leaving ? real * this.speed * tempo * k : 0;
     const fightNow = this.state.phase === 'fight';
     if (fightNow !== !!this.meterWas) this.sweepTweens();   // 교전이 시작·끝날 때: 사라진 그림에 매달린 되풀이 트윈 치우기

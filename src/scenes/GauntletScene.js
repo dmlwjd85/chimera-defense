@@ -59,7 +59,7 @@ import { storeAction, training, SOUL_REWARD, FIRST_SEALS, REPEAT_SEALS } from '.
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
-import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, savedRegroup } from '../logic/runSave.js';
+import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, savedRegroup, savedRunKinds } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
 import { clearBarLane } from '../logic/battlefield.js';
@@ -264,6 +264,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, poolExtraIds([...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
       else {
+      if (!d?.endless && !d?.daily && !d?.resume) { const old = savedRunKinds(this.registry.get('save'), this.bootStage); pool = [...new Set([...pool, ...old.pool])]; sheets(this, old.units); }   // 저장한 판의 덱이 지금 덱과 다를 때(예전 도트로 나오던 것)
       sheets(this, pool);
       sheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
       const far = new Set(this.farBosses(data, d?.resume));   // 보스 그림은 커서(몸 25~67MB) 그 교전이 가까워지면(dressBoss)

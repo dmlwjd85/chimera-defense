@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
-import { snapshotRun, restoreRun, runSaveDue, keepRun, savedRunOf, savedRegroup, clearRun, RUN_SAVE_AT } from '../src/logic/runSave.js';
+import { snapshotRun, restoreRun, runSaveDue, keepRun, savedRunOf, savedRegroup, savedRunKinds, clearRun, RUN_SAVE_AT } from '../src/logic/runSave.js';
 import { defaultSave } from '../src/logic/meta.js';
 
 const D = loadData();
@@ -53,4 +53,10 @@ test('접속 시 잘못된 정비 기록이나 전투 중 스냅샷은 자동으
     assert.equal(savedRegroup(s,D),null);
     assert.equal(s.runSave.snap,snap);
   }
+});
+
+test('이어 할 판의 덱이 지금 덱과 달라도 그 판 동물의 그림을 미리 받는다(예전 도트로 나오지 않게)', () => {
+  const sv = defaultSave(), st = G.createGauntlet(D, 'forest-2', 9, { pool: ['dog', 'bison', 'wolf'] }); playTo(st, 2); keepRun(sv, st);
+  const k = savedRunKinds(sv, 'forest-2'); assert.deepEqual([...k.pool].sort(), ['bison', 'dog', 'wolf']); assert.ok(k.units.length); for (const u of st.field) for (const id of u.kind === 'chimera' ? [u.id, ...u.parts] : [u.speciesId]) assert.ok(k.units.includes(id), id);
+  assert.deepEqual(savedRunKinds(sv, 'forest-3'), { pool: [], units: [] }); sv.runSave.snap = '{깨짐'; assert.deepEqual(savedRunKinds(sv, 'forest-2'), { pool: [], units: [] }); assert.deepEqual(savedRunKinds(defaultSave(), 'forest-2'), { pool: [], units: [] });
 });

@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadData } from './helpers.js';
-import { createGauntlet, startEncounter, tickGauntlet, swapBench, botPick, botRegroup, botArrange, moveAnimal, styleOf } from '../src/logic/gauntlet.js';
-import { siegeOn, sieging, hitGate, swapBlock, swapTarget, gateFrac, ready, siegeEnd, surging, atGate } from '../src/logic/siege.js';
+import { createGauntlet, startEncounter, tickGauntlet, swapBench, sneakOut, botPick, botRegroup, botArrange, moveAnimal, styleOf } from '../src/logic/gauntlet.js';
+import { siegeOn, sieging, hitGate, swapBlock, swapTarget, gateFrac, ready, siegeEnd, surging, atGate, sneaking, sneakBlock, sneakPick, spotSneak, inSight } from '../src/logic/siege.js';
 import { rush, rushBlock } from '../src/logic/hanta.js';
 import { snapshotRun, restoreRun } from '../src/logic/runSave.js';
 import META from '../src/scenes/siegeMeta.js';
@@ -73,4 +73,32 @@ test('판을 저장했다가 이어 해도 다음 교전이 그대로 시작됨'
 
 test('깨지는 문 그림: 두 문 네 단계', () => {
   const M = META['stage-5']; for (const k of ['u', 'e']) { assert.equal(M[k].f.length, 4); assert.equal(M[k].at.length, 2); } assert.ok(fs.statSync(new URL('../public/assets/hanta/gates-stage-5.webp', import.meta.url)).size > 10000);
+});
+
+// ---- 빈집털이(2026-12-26 "한타 중에 몰래 성을 치는 빈집털이 전략도 만들어줘. 당할 수도 있게")
+const K = S.sneak, mk = (enc = 8) => { const s = fight(run(enc, 0)); s.rng = () => 0.999; for (const u of s.field) u.hp = u.maxHp = u.maxHp * 9; for (const e of s.enemies) e.hp = e.maxHp = e.maxHp * 9; s.hanta.sneakAt = { u: 0, e: 1e9 }; s.hanta.waves = []; return s; };
+const collect = (s, sec, stop) => { const ev = []; go(s, sec, (x) => { ev.push(...x.events); x.events.length = 0; return stop?.(x); }); return ev; };
+
+test('빈집털이: 날쌘 친구가 몰래 가서 차원문을 치고 돌아옴, 그동안 적은 못 노림', () => {
+  const s = mk(); s.clashes = []; const x = sneakPick(s, 'u', styleOf); assert.ok(x, '보낼 친구가 있음'); assert.notEqual(styleOf(x), 'bruiser');
+  const r = sneakOut(s); assert.equal(r.ok, true); assert.equal(r.uid, x.uid); assert.ok(sneaking(s, x)); assert.ok(!inSight(s, s.field).includes(x)); assert.equal(sneakBlock(s, styleOf), 'going');
+  const ev = collect(s, K.go + K.gap * (K.hits + 2) + K.back + 1); const hits = ev.filter((e) => e.type === 'gateHit' && e.sneak); assert.equal(hits.length, K.hits); assert.ok(hits.every((e) => e.side === 'e' && e.uid === x.uid));
+  assert.ok(ev.some((e) => e.type === 'sneakIn') && ev.some((e) => e.type === 'sneakBack')); assert.ok(gateFrac(s, 'e') < 1); assert.ok(!sneaking(s, x)); assert.equal(sneakBlock(s, styleOf), 'cd');
+});
+
+test('빈집털이: 들키면 한 대 맞고 돌아옴 · 돌격 직후에는 안 들킴', () => {
+  const s = mk(); s.clashes = []; sneakOut(s); const x = s.field.find((u) => sneaking(s, u)), was = x.hp; s.rng = () => 0; let ev = collect(s, 1); if (!ev.some((e) => e.type === 'sneakSeen')) ev = ev.concat(collect(s, 3));
+  assert.ok(ev.some((e) => e.type === 'sneakSeen' && e.side === 'u')); assert.ok(x.hp < was);
+  const t = mk(); t.clashes = []; t.hanta.at = t.time; t.hanta.q = 3; sneakOut(t); t.rng = () => 0; assert.ok(!collect(t, t.hanta.H.rush.dur * 0.6).some((e) => e.type === 'sneakSeen' && e.side === 'u' && e.how === 'seen'));
+});
+
+test('빈집털이: 적도 몰래 와서 성문을 침 · 누르면 잡힘', () => {
+  const s = mk(); s.clashes = []; s.hanta.sneakAt.e = 0; let ev = collect(s, 20, (x) => x.hanta.sneak.e?.phase === 'hit'); assert.ok(ev.some((e) => e.type === 'sneak' && e.side === 'e')); ev = collect(s, K.gap * (K.hits + 1), (x) => x.hanta.sneak.e?.phase !== 'hit');
+  assert.ok(gateFrac(s, 'u') < 1, '못 잡으면 성문이 깎임');
+  const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; collect(t, 20, (x) => !!x.hanta.sneak.e); const foe = t.enemies.find((e) => sneaking(t, e)), was = foe.hp; assert.equal(spotSneak(t).ok, true); assert.ok(foe.hp < was); assert.equal(t.hanta.sneak.e.phase, 'back'); assert.equal(spotSneak(t).ok, false); assert.equal(gateFrac(t, 'u'), 1);
+});
+
+test('빈집털이: 대치 중·보스전에는 못 보냄, 몰래 가는 적은 돌격에 안 맞음', () => {
+  const s = go(run(8, 0), 20, (x) => !x.charging); assert.equal(sneakBlock(s, styleOf), 'face'); const b = fight(run(11, 0)); assert.equal(sneakBlock(b, styleOf), 'boss');
+  const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; collect(t, 20, (x) => !!x.hanta.sneak.e); const foe = t.enemies.find((e) => sneaking(t, e)), was = foe.hp; t.hanta.ready = true; t.hanta.readyAt = 0; assert.ok(rush(t)); assert.equal(foe.hp, was);
 });

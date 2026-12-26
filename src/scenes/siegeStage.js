@@ -94,7 +94,9 @@ export class SiegeStage {
     const sc = this.sc, s = this.s, t = sc.time.now / 1000, g = this.ring.clear(); let zone = false;
     for (const k of ['u', 'e']) {
       const q = on ? s.hanta.sneak?.[k] : null, v = q && (k === 'u' ? sc.uViews : sc.eViews).get(q.id), hide = !!v?.c?.scene && q.phase !== 'back', old = this['ghost' + k]; if (old && old !== v && old.c?.scene) old.c.setAlpha(1); this['ghost' + k] = v ?? null; const w = this.hush[k];
-      if (v?.c?.scene) v.c.setAlpha(!hide ? 1 : q.phase === 'hit' ? 0.95 : k === 'u' ? 0.62 : 0.5); w.setVisible(hide && q.phase === 'go'); if (!hide) continue;
+      if (v?.c?.scene) v.c.setAlpha(!hide ? 1 : q.phase === 'hit' ? 0.95 : k === 'u' ? 0.62 : 0.5); const tap = k === 'e' && q?.phase === 'hit'; w.setVisible(hide && (q.phase === 'go' || tap)); if (!hide) continue;
+      if (this['say' + k] !== tap) { this['say' + k] = tap; w.setText(tap ? '톡! 눌러 잡기' : '살금살금…').setColor(tap ? '#ffe066' : k === 'u' ? '#bfffd6' : '#ffc9f2'); }
+      if (tap) w.setPosition(Math.max(v.c.x, 250), v.c.y - 84 - Math.abs(Math.sin(t * 7)) * 8).setAlpha(1);
       if (q.phase === 'go') { w.setPosition(v.c.x, v.c.y - 74 + Math.sin(t * 5) * 3).setAlpha(k === 'u' ? 0.95 : 0.75); if (Math.floor(t * 4) !== this['step' + k]) { this['step' + k] = Math.floor(t * 4); sc.fx.burst?.('puff', v.c.x, v.c.y + 32, 1, 0xeaf4ff); } }
       if (k === 'e') { zone = true; this.spy.setPosition(v.c.x, v.c.y - 10); const r = 58 + Math.sin(t * 8) * 5, hot = q.phase === 'hit'; g.lineStyle(hot ? 6 : 4, hot ? 0xff5ab4 : 0xffd0f0, hot ? 0.95 : 0.55).strokeEllipse(v.c.x, v.c.y + 30, r * 2, r * 0.62); if (hot) { const a = 0.16 + 0.12 * Math.sin(t * 9); g.fillStyle(0xff3b7a, a).fillRect(0, 108, 16, 494); } }
     }

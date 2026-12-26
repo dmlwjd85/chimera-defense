@@ -16,12 +16,12 @@ export const gateFrac = (s, side) => (s.hanta?.gate ? frac(s.hanta.gate[side]) :
 /** 문 앞까지 밀었나 */
 export const atGate = (s, side) => siegeOn(s) && (side === 'u' ? 1 : -1) * s.hanta.line >= cfgOf(s).near;
 
-/** 적이 나뉘어 나오는 만큼 하나하나를 조금 세게(보스 교전은 그대로) */
-const toughen = (e, S) => { e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * S.foe.hp)); e.attack = Math.max(1, Math.round(e.attack * S.foe.atk)); };
+/** 적이 나뉘어 나오는 만큼 하나하나를 조금 세게(보스 교전은 그대로). tier = 하드·하드코어부터는 교체와 빈집털이가 큰 힘이 되므로 더 세게 */
+const toughen = (e, S, s) => { const T = S.foe.tier?.[s.tier ? 2 : s.hard ? 1 : 0] ?? 1; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * S.foe.hp * T)); e.attack = Math.max(1, Math.round(e.attack * S.foe.atk * T)); };
 export function beginSiege(s) {
   const S = cfgOf(s); if (!S?.on) return;
   const h = s.hanta, spec = s.plan[s.enc], sum = (L) => L.reduce((a, x) => a + x.maxHp, 0), us = s.field.filter(up), boss = spec.boss ? s.enemies.find((e) => e.id === s.stage.boss) ?? null : null;
-  if (!boss) for (const e of s.enemies) toughen(e, S);
+  if (!boss) for (const e of s.enemies) toughen(e, S, s);
   const mine = Math.round(Math.max(1, sum(us)) * S.gate.u), theirs = Math.round(Math.max(1, sum(s.enemies)) * S.gate.e);
   h.gate = { u: { hp: mine, max: mine }, e: { hp: theirs, max: theirs } }; h.line = 0; h.bossEid = boss?.eid ?? null;
   h.waves = boss ? [] : (S.waves[Math.min(S.waves.length - 1, s.enc)] ?? []).slice(); h.wave = 0; h.siegers = { u: new Set(), e: new Set() }; h.pickAt = -9; h.swapAt = -99; h.moves = 0;
@@ -151,7 +151,7 @@ export function tickSiege(s, dt, C) {
     const W = h.waves[h.wave++], ids = W.hold ? [] : s.plan[s.enc].ids.filter((id) => !C.boss(id)), n = Math.max(1, Math.min(S.maxFoes - es.length, Math.round(ids.length * W.size))), out = [];
     for (const [k, eid] of s.eSeats.entries()) if (eid != null && !es.some((e) => e.eid === eid)) s.eSeats[k] = null;
     if (W.hold) for (const e of h.hold.splice(0)) { const k = s.eSeats[e.seat] == null ? e.seat : s.eSeats.indexOf(null); if (k < 0) continue; s.eSeats[k] = e.eid; e.seat = k; e.gauge = 0.45; e.extra = true; s.enemies.push(e); out.push(e.eid); }
-    for (let k = 0; k < n && ids.length; k++) { const e = C.spawn(ids[(k * 2 + h.wave) % ids.length]); if (!e) break; toughen(e, S); e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * W.hp)); e.gauge = 0.45; e.extra = true; out.push(e.eid); }
+    for (let k = 0; k < n && ids.length; k++) { const e = C.spawn(ids[(k * 2 + h.wave) % ids.length]); if (!e) break; toughen(e, S, s); e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * W.hp)); e.gauge = 0.45; e.extra = true; out.push(e.eid); }
     if (out.length) {
       h.line = Math.min(h.line, S.line.knock); h.phase = h.H.gather.every - h.H.gather.hold - h.H.gather.walk; h.gather = 0.9; if (s.collapse && s.enemies.some((e) => up(e) && e.style === 'bruiser')) s.collapse.e = false; if (s.isolated) s.isolated.e = false;
       if (h.readyAt - s.time > S.wake) h.readyAt = s.time + S.wake;      // 추가 병력이 몰려나올 때 돌격할 수 있게

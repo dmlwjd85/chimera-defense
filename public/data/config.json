@@ -1585,7 +1585,7 @@
       "spent": {"after": 2.5, "gauge": 0.4, "share": 0.6},
       "rush": {"stun": [0, 0.4, 1.1, 1.8], "drain": [0, 0.2, 0.5, 0.8], "dmg": [0, 10, 30, 55], "grab": [0, 0.1, 0.3, 0.5], "dur": 6, "boss": 0.4, "again": 16, "hurt": 25},
       "late": {"grab": 0.25, "dur": 5},
-      "siege": {"on": true, "foe": {"hp": 1.18, "atk": 1.4}, "surge": {"v": 0.35, "dur": 7}, "gate": {"u": 0.5, "e": 0.4}, "hit": {"u": 1, "e": 1}, "role": {"skirm": 1, "ranged": 0.8, "support": 0.5, "bruiser": 0.9}, "empty": 2.2, "near": 0.6, "bossLoad": 3, "maxFoes": 7, "limit": 90, "retreat": 1.2, "wake": 0.6, "prizeAgain": 18,
+      "siege": {"on": true, "foe": {"hp": 1.18, "atk": 1.4, "tier": [1, 1.08, 1.08]}, "surge": {"v": 0.35, "dur": 7}, "gate": {"u": 0.5, "e": 0.4}, "hit": {"u": 1, "e": 1}, "role": {"skirm": 1, "ranged": 0.8, "support": 0.5, "bruiser": 0.9}, "empty": 2.2, "near": 0.6, "bossLoad": 3, "maxFoes": 7, "limit": 90, "retreat": 1.2, "wake": 0.6, "prizeAgain": 18,
         "line": {"rate": 0.7, "push": 0.05, "run": 1.2, "boss": 0.35, "knock": 0.45},
         "waves": [[{"at": 0.6, "hold": 0.34}], [{"at": 0.6, "hold": 0.34}], [{"at": 0.65, "hold": 0.34}, {"at": 0.3, "size": 0.34, "hp": 0.55}]],
         "sneak": {"go": 2.6, "gap": 0.8, "hits": 5, "back": 1.6, "cd": 16, "mul": {"u": 0.5, "e": 2.2}, "see": {"go": 0.05, "hit": 0.12}, "slap": 8, "stun": 1.2, "first": 9, "every": [15, 12, 10]},

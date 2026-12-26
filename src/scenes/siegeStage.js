@@ -1,8 +1,9 @@
 // 성문 대 차원문의 그림(2026-12-26). 규칙은 logic/siege.js. 문 그림 네 단계 · 문 때리기 · 두 문 체력 막대 · 싸우며 교체하는 대기열.
 import { stepGait, lockClip } from '../logic/gait.js';
-import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, spotSneak, sneakBlock } from '../logic/siege.js';
-import { swapBench, sneakOut, styleOf } from '../logic/gauntlet.js';
-import { speciesImage, style } from './ui.js';
+import { aimAt } from '../logic/aim.js';
+import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, sneakBlock, sneakOpen } from '../logic/siege.js';
+import { swapBench, sneakOut, guardGate, styleOf } from '../logic/gauntlet.js';
+import { speciesImage, style, titleStyle } from './ui.js';
 import { strikeFor, attackClip } from './animalMotion.js';
 import { flyShot, muzzle, shotClip, shotOf } from './shots.js';
 import { sfx } from './sfx.js';
@@ -17,10 +18,12 @@ export function siegeSpot(s, side, x, st) {
   const ids = [...s.hanta.siegers[side]], i = Math.max(0, ids.indexOf(x.uid ?? x.eid)), far = st === 'ranged' || st === 'support', row = [470, 530, 412, 556, 380, 500][i % 6];
   return side === 'u' ? { x: (far ? 812 : 968) - (i % 2) * 34, y: far ? row - 14 : row } : { x: (far ? 452 : 286) + (i % 2) * 34, y: far ? row - 14 : row };
 }
+/** 문을 막아설 자리: 문과 털러 온 친구 사이 */
+export function guardSpot(s, side) { const q = s.hanta.sneak[side === 'u' ? 'e' : 'u']; return { x: side === 'u' ? 236 : 1040, y: (q?.top ? 398 : 540) + 2 }; }
 /** 빈집털이 길: 위나 아래 가장자리를 따라 살금살금 돌아 문 옆으로. null = 제 편으로 돌아가는 중 */
 export function sneakSpot(s, side, x) {
   const q = s.hanta.sneak[side]; if (q.phase === 'back') return null; const u = side === 'u', end = u ? 984 : 268, edge = q.top ? 334 : 572, k = (s.time - q.at) / s.hanta.H.siege.sneak.go; q.x0 ??= Math.max(250, Math.min(1050, 640 + lineShiftX(s) + (u ? -210 : 210)));
-  if (q.phase === 'hit' || k > 0.86) return { x: end, y: q.top ? 398 : 540 }; return k < 0.18 ? { x: q.x0, y: edge } : { x: q.x0 + (end - q.x0) * Math.min(1, (k - 0.18) / 0.62), y: edge };
+  if (q.phase === 'hit' || k > 0.86) return { x: end + (q.guard ? (u ? -46 : 56) : 0), y: q.top ? 398 : 540 }; return k < 0.18 ? { x: q.x0, y: edge } : { x: q.x0 + (end - q.x0) * Math.min(1, (k - 0.18) / 0.62), y: edge };
 }
 export const gateKey = (id) => 'gates-' + id;
 export const queueGates = (sc, id) => { if (META[id] && !sc.textures.exists(gateKey(id))) sc.load.image(gateKey(id), `assets/hanta/gates-${id}.webp`); };
@@ -38,8 +41,8 @@ export class SiegeStage {
     this.cards = []; this.tray = sc.add.graphics().setDepth(1801);
     this.bars = sc.add.graphics().setDepth(1803);
     // 몰래 오는 적을 누르는 자리(적을 따라다님)와 작은 글
-    this.spy = sc.add.zone(0, 0, 130, 140).setDepth(1795).setInteractive({ useHandCursor: true }).setVisible(false); this.spy.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); if (spotSneak(this.s).ok) vibe(30); });
-    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698);
+    this.spy = sc.add.zone(0, 0, 130, 140).setDepth(1795).setInteractive({ useHandCursor: true }).setVisible(false); this.spy.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.callTank(); });
+    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698); this.beam = sc.add.graphics().setDepth(1697).setBlendMode('ADD');
   }
   get s() { return this.sc.state; }
   whisper(col) { const sc = this.sc; return sc.add.text(0, 0, '살금살금…', style(sc.phone ? 24 : 18, col, { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1699).setVisible(false); }
@@ -64,8 +67,10 @@ export class SiegeStage {
     else if (ev.type === 'gateCrack') { sc.time.delayedCall(320, () => this.setStage(ev.side, ev.stage)); if (ev.side === 'u') this.call('성문이 흔들려요!', '#ff9a8a', 56); }
     else if (ev.type === 'wave') { this.call('적의 추가 병력!', '#dcb4ff', 60); sfx('bossSummon'); vibe(40); const P = AT.e; for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 130, () => { sc.fx.ring?.(P.x - 10, P.y + 20, 'purple', 1.6 + k * 0.8, 460); sc.fx.burst?.('rise', P.x, P.y + 40, 8, 0xb06cff); }); sc.cameras.main.shake(260, 0.006); }
     else if (ev.type === 'sortie') this.sortie(ev);
-    else if (ev.type === 'sneak') { if (ev.side === 'u') { const u = s.field.find((q) => q.uid === ev.uid); sfx('gust'); sc.toast(`${u?.stats.name ?? ''} 몰래 출발!`, '#bfffd6'); } else sc.hintOnce?.('sneak', '💡 몰래 성문으로 오는 적이 있어요. 톡 눌러 잡아요!'); }
-    else if (ev.type === 'sneakIn') { if (ev.side === 'e') { this.call('성문이 털려요! 눌러서 잡아요', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('빈집털이 성공!', '#a8ffcf', 56); sfx('coin'); } }
+    else if (ev.type === 'sneak') { if (ev.side === 'u') { const u = s.field.find((q) => q.uid === ev.uid); sfx('gust'); sc.toast(`${u?.stats.name ?? ''} 차원문 털러 출발!`, '#bfffd6'); } }
+    else if (ev.type === 'eyes') this.eyes(ev);
+    else if (ev.type === 'guard') this.guard(ev);
+    else if (ev.type === 'sneakIn') { if (ev.side === 'e') { if (!s.hanta.sneak.e?.guard) this.call('성문이 털려요! 톡 눌러 탱커를!', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('차원문을 털어요!', '#a8ffcf', 56); sfx('coin'); } }
     else if (ev.type === 'sneakSeen') this.seen(ev);
     else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.fall('e'); }
     else if (ev.type === 'encLose') { if (s.hanta.gate.u.hp <= 0) this.fall('u'); }
@@ -76,38 +81,68 @@ export class SiegeStage {
     const who = mine ? this.s.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = P.y + ((turn * 37) % 90) - 40;
     const land = () => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); this.pop(P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); };
     // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)
+    if (v.dash) sc.landDash(v);
     if (!far && Math.hypot((v.baseX ?? v.c.x) - (v.bx ?? v.c.x), (v.baseY ?? v.c.y) - (v.by ?? v.c.y)) > 56) return land();
+    aimAt(v, { c: P }, sc.time.now); v.goFace = 0;      // 문을 보고 침
     if (far) {
       const clip = shotClip(r, 'a1'); if (r) { r.timeScale = 1; r.play(clip ?? 'attack'); }
       sc.syncHit(v, () => { if (!v.c?.scene) return land(); sfx('shoot', -4); if (!flyShot(sc, shotOf(who), muzzle(v, clip, dir), [P.x - dir * 24, y], { onHit: land })) land(); }, 180);
     } else {
       const st = strikeFor(who ?? {}, turn, { move: turn % 3 === 0 ? 'a2' : 'a1', melee: true, style: ev.style }); if (r) { r.timeScale = 1; r.play(r.set ? attackClip(r, st, turn % 3 === 0) : 'attack'); }
-      v.lunge = { t: 0, dur: 0.3, reach: 30, dir }; sc.syncHit(v, land, 170);
+      v.lunge = { t: 0, dur: 0.3, reach: 30 * dir }; sc.syncHit(v, land, 170);
     }
   }
   pop(x, y, n, mine) { const sc = this.sc, t = sc.add.text(x, y, '-' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), style(26, mine ? '#f0c8ff' : '#ff8a7a', { stroke: '#140c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(1690).setScale(1.4); sc.tweens.add({ targets: t, scale: 1, duration: 110 }); sc.tweens.add({ targets: t, y: y - 40, alpha: 0, delay: 360, duration: 380, onComplete: () => t.destroy() }); }
-  /** 들킴: 문에서 한 발 날아와 맞고 비틀 */
-  seen(ev) {
-    const sc = this.sc, mine = ev.side === 'u', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[mine ? 'e' : 'u']; if (mine) { this.call('들켰어요!', '#ffb4a0', 56); sfx('dodge'); } else if (ev.how === 'tap') { this.call(ev.hits ? '빈집털이를 쫓아냈어요!' : '몰래 오는 적을 잡았어요!', '#ffe066', 48); sfx('shield'); }
-    if (!v?.c?.scene) return; const hit = () => { if (!v.c?.scene) return; sc.fx.impact?.(v.c.x, v.c.y - 10, mine ? 0xd78aff : 0xffe066, 1.2); v.kick = { t: 0, dur: 0.4, px: mine ? -34 : 34 }; };
-    if (!flyShot(sc, mine ? 'hex' : 'needle', [P.x, P.y - 90], [v.c.x, v.c.y - 16], { onHit: hit, big: true })) hit();
+  viewOf(side, id) { return (side === 'u' ? this.sc.uViews : this.sc.eViews).get(id); }
+  /** 어그로(2026-12-26 "빈집털이는 어그로 엄청 끄는 행동이야. 다 쳐다보게 해줘"): 상대가 한꺼번에 '!' 하고 돌아보고, 눈길이 그 친구에게 쏠림 */
+  eyes(ev) {
+    const sc = this.sc, mine = ev.side === 'u', v = this.viewOf(ev.side, mine ? ev.uid : ev.eid), foes = [...(mine ? sc.eViews : sc.uViews).values()].filter((w) => w.c?.scene && w.c.visible && !w.dying && !w.onBench && !((mine ? w.eRef?.hp : w.uRef?.hp) <= 0) && !w.uRef?.down); if (!v?.c?.scene) return;
+    this.gazeAt = sc.time.now; this.gazers = foes.map((w, i) => ({ w, late: i * 55 })); sfx('weak'); vibe([20, 30, 20]); sc.cameras.main.shake(140, 0.004);
+    foes.forEach((w, i) => sc.time.delayedCall(i * 55, () => { if (!w.c?.scene) return; w.glance = sc.time.now + 750; const o = sc.add.text(w.c.x, w.c.y - 86, '!', titleStyle(sc.phone ? 56 : 46, mine ? '#ff7a5c' : '#ffe066', { stroke: '#140c22', strokeThickness: 9 })).setOrigin(0.5, 1).setDepth(1702).setScale(0.2); sc.tweens.add({ targets: o, scale: 1.15, duration: 130, ease: 'Back.out' }); sc.tweens.add({ targets: o, alpha: 0, y: o.y - 18, delay: 620, duration: 240, onComplete: () => o.destroy() }); }));
+    this.call(mine ? '모두 쳐다봐요!' : '저기 성문을 털러 와요!', mine ? '#ffb4a0' : '#ff9ad8', 50, v.c.y < 420 ? 512 : 236);      // 그 친구를 가리지 않게 반대쪽에
+    if (!mine) sc.hintOnce?.('guard', '💡 성문을 터는 적을 톡! 탱커가 달려가 막아요');
   }
-  /** 몰래 가는 친구: 흐릿하게, 발끝으로. 적이면 눌러 잡을 자리를 띄움 */
+  /** 막으러 나선 탱커 */
+  guard(ev) {
+    const sc = this.sc, mine = ev.side === 'u', v = this.viewOf(ev.side, mine ? ev.uid : ev.eid); if (!v?.c?.scene) return; sc.landDash(v); v.lunge = v.wind = v.drive = v.kick = v.near = null; v.sumo = null; const r = v.rig?.inst; if (r) { r.timeScale = 1; r.play('idle', { loop: true }); }
+    sfx('drum'); sc.fx.ring?.(v.c.x, v.c.y + 24, mine ? 'gold' : 'purple', 1.5, 380); sc.say?.(v.c.x, v.c.y - 116, mine ? '내가 막을게!' : '어딜!', mine ? '#ffe066' : '#ffb4a0', { size: 22, force: true });
+  }
+  /** 막힘·물러남 */
+  seen(ev) {
+    const sc = this.sc, mine = ev.side === 'u', v = this.viewOf(ev.side, mine ? ev.uid : ev.eid); if (!v?.c?.scene) return; if (ev.how !== 'tank') { sc.say?.(v.c.x, v.c.y - 116, mine ? '아야, 물러나자!' : '으악!', '#ffd0c0', { size: 20, force: true }); return; }
+    const w = this.viewOf(mine ? 'e' : 'u', ev.guard), r = w?.rig?.inst, away = mine ? -1 : 1, gx = Math.max(196, Math.min(1090, v.c.x - away * 88)), far = !!w?.c?.scene && Math.hypot(w.c.x - gx, w.c.y - v.c.y) > 46;
+    // 아직 못 닿았으면 마지막은 훌쩍 뛰어들어 문과 그 친구 사이에 내려섬
+    if (far) { sc.landDash(w); w.lunge = w.wind = w.drive = w.kick = null; if (r) { r.timeScale = 1; r.play(r.anims.leap ? 'leap' : 'run'); } w.dive = { i: -1, t: 0, segs: [{ d: 0.26, to: [gx, v.c.y + 2], arc: 54 }] }; v.freezeUntil = sc.time.now + 240; }
+    sc.time.delayedCall(far ? 250 : 0, () => this.bump(ev, v, w, mine, away));
+  }
+  /** 몸으로 막아 튕겨 냄 */
+  bump(ev, v, w, mine, away) {
+    const sc = this.sc, r = w?.rig?.inst; if (!v.c?.scene) return; if (r) { r.timeScale = 1; r.play(r.anims.block ? 'block' : 'attack'); w.goFace = 0; w.guardFace = [away, sc.time.now + 900]; }
+    this.call(mine ? '탱커에게 막혔어요!' : '탱커가 막았어요!', mine ? '#ffb4a0' : '#ffe066', 56); sfx('shield'); vibe(40); sc.cameras.main.shake(200, 0.007); const x = w?.c?.scene ? (w.c.x + v.c.x) / 2 : v.c.x; sc.flashShield?.(x, v.c.y - 24, mine ? 0xd78aff : 0xffe066, 520); sc.fx.impact?.(x, v.c.y - 14, mine ? 0xd78aff : 0xffe066, 1.5); v.kick = { t: 0, dur: 0.5, px: away * 84, hop: 34 }; sc.hitReact?.(v, true);
+  }
+  /** 문을 털러 가는 친구: 처음에는 살금살금, 들키면 불빛 아래 모두의 눈길을 받음. 적이면 눌러서 탱커를 부를 자리를 띄움 */
   drawSneak(on) {
-    const sc = this.sc, s = this.s, t = sc.time.now / 1000, g = this.ring.clear(); let zone = false;
+    const sc = this.sc, s = this.s, t = sc.time.now / 1000, g = this.ring.clear(), b = this.beam.clear(); let zone = false;
     for (const k of ['u', 'e']) {
-      const q = on ? s.hanta.sneak?.[k] : null, v = q && (k === 'u' ? sc.uViews : sc.eViews).get(q.id), hide = !!v?.c?.scene && q.phase !== 'back', old = this['ghost' + k]; if (old && old !== v && old.c?.scene) old.c.setAlpha(1); this['ghost' + k] = v ?? null; const w = this.hush[k];
-      if (v?.c?.scene) v.c.setAlpha(!hide ? 1 : q.phase === 'hit' ? 0.95 : k === 'u' ? 0.62 : 0.5); const tap = k === 'e' && q?.phase === 'hit'; w.setVisible(hide && (q.phase === 'go' || tap)); if (!hide) continue;
-      if (this['say' + k] !== tap) { this['say' + k] = tap; w.setText(tap ? '톡! 눌러 잡기' : '살금살금…').setColor(tap ? '#ffe066' : k === 'u' ? '#bfffd6' : '#ffc9f2'); }
-      if (tap) w.setPosition(Math.max(v.c.x, 250), v.c.y - 84 - Math.abs(Math.sin(t * 7)) * 8).setAlpha(1);
-      if (q.phase === 'go') { w.setPosition(v.c.x, v.c.y - 74 + Math.sin(t * 5) * 3).setAlpha(k === 'u' ? 0.95 : 0.75); if (Math.floor(t * 4) !== this['step' + k]) { this['step' + k] = Math.floor(t * 4); sc.fx.burst?.('puff', v.c.x, v.c.y + 32, 1, 0xeaf4ff); } }
-      if (k === 'e') { zone = true; this.spy.setPosition(v.c.x, v.c.y - 10); const r = 58 + Math.sin(t * 8) * 5, hot = q.phase === 'hit'; g.lineStyle(hot ? 6 : 4, hot ? 0xff5ab4 : 0xffd0f0, hot ? 0.95 : 0.55).strokeEllipse(v.c.x, v.c.y + 30, r * 2, r * 0.62); if (hot) { const a = 0.16 + 0.12 * Math.sin(t * 9); g.fillStyle(0xff3b7a, a).fillRect(0, 108, 16, 494); } }
+      const q = on ? s.hanta.sneak?.[k] : null, v = q && this.viewOf(k, q.id), live = !!v?.c?.scene && q.phase !== 'back', old = this['ghost' + k], w = this.hush[k], seen = live && q.seen; if (old && old !== v && old.c?.scene) old.c.setAlpha(1); this['ghost' + k] = v ?? null;
+      if (v?.c?.scene) v.c.setAlpha(live && !seen ? (k === 'u' ? 0.62 : 0.5) : 1); w.setVisible(live); if (!live) continue; const { x, y } = v.c, foes = k === 'u' ? s.enemies : s.field, n = foes.filter((z) => z.hp > 0 && !z.down && !z.resting).length;
+      const say = !seen ? '살금살금…' : k === 'e' ? (q.guard ? '탱커가 가요!' : '톡! 탱커 부르기') : q.guard ? '적 탱커가 와요!' : `👀 ${n}`, col = !seen ? (k === 'u' ? '#bfffd6' : '#ffc9f2') : k === 'e' ? '#ffe066' : '#ffb4a0'; if (this['say' + k] !== say) { this['say' + k] = say; w.setText(say).setColor(col); }
+      const low = k === 'e' && y < 400 && x < 420, hop = k === 'e' && seen && !q.guard ? Math.abs(Math.sin(t * 7)) * 8 : 0;      // 왼쪽 위는 딜 미터가 있어 발밑에 적음
+      w.setPosition(x + (low ? 26 : 0), low ? y + 78 - hop : y - (seen ? 92 + hop : 74 - Math.sin(t * 5) * 3)).setAlpha(seen ? 1 : k === 'u' ? 0.95 : 0.75);
+      if (!seen) { if (Math.floor(t * 4) !== this['step' + k]) { this['step' + k] = Math.floor(t * 4); sc.fx.burst?.('puff', x, y + 32, 1, 0xeaf4ff); } }
+      else { const c = k === 'u' ? 0xffd27a : 0xff8ac8, p = 0.8 + 0.2 * Math.sin(t * 7); b.fillStyle(c, 0.17 * p).fillPoints([{ x: x - 16, y: 108 }, { x: x + 16, y: 108 }, { x: x + 74, y: y + 32 }, { x: x - 74, y: y + 32 }], true).fillStyle(c, 0.17 * p).fillPoints([{ x: x - 8, y: 108 }, { x: x + 8, y: 108 }, { x: x + 46, y: y + 32 }, { x: x - 46, y: y + 32 }], true).fillStyle(c, 0.36 * p).fillEllipse(x, y + 32, 148, 44); }
+      if (k === 'e') { zone = !q.guard; this.spy.setPosition(x, y - 10); const r = 58 + Math.sin(t * 8) * 5, hot = q.phase === 'hit'; if (zone) g.lineStyle(hot ? 6 : 4, hot ? 0xff5ab4 : 0xffd0f0, hot ? 0.95 : seen ? 0.8 : 0.5).strokeEllipse(x, y + 30, r * 2, r * 0.62); if (hot) { const a = 0.16 + 0.12 * Math.sin(t * 9); g.fillStyle(0xff3b7a, a).fillRect(0, 108, 16, 494); } }
+      // 돌아보는 순간: 저마다의 눈에서 그 친구에게로 눈길이 뻗음
+      if (seen && this.gazers) { const age = sc.time.now - this.gazeAt; if (age > 900) this.gazers = null; else for (const { w: z, late } of this.gazers) { if (!z.c?.scene || (k === 'u') !== !!z.eRef) continue; const h = Math.max(0, Math.min(1, (age - late) / 160)), a = h * Math.max(0, 1 - Math.max(0, age - 480) / 420), ax = z.c.x, ay = z.c.y - 34, dx = (x - ax) * h, dy = (y - 24 - ay) * h, d = Math.hypot(dx, dy) || 1, nx = -dy / d * 9, ny = dx / d * 9; b.fillStyle(k === 'u' ? 0xff7a5c : 0xffe066, 0.34 * a).fillTriangle(ax, ay, ax + dx + nx, ay + dy + ny, ax + dx - nx, ay + dy - ny); } }
     }
     this.spy.setVisible(zone); if (this.spy.input) this.spy.input.enabled = zone;
   }
+  callTank() {
+    const sc = this.sc, r = guardGate(this.s); if (r.ok) { vibe(30); sfx('tapCheer'); } else if (r.reason === 'noTank') sc.toast('막을 탱커가 없어요! 대기열에서 탱커를 내보내요');
+  }
   sneakWhy() { return sneakBlock(this.s, styleOf); }
   sendSneak() {
-    const sc = this.sc; if (sc.opening || sc.lessonHold || sc.detailHold) return; const r = sneakOut(this.s);
+    const sc = this.sc; if (sc.opening || sc.lessonHold || sc.detailHold) return; const open = sneakOpen(this.s), r = sneakOut(this.s); if (r.ok && !open) sc.toast('적 탱커가 지키고 있어요. 막힐 수 있어요!', '#ffb4a0');
     if (!r.ok) sc.toast({ cd: '조금 뒤에 다시 보낼 수 있어요', going: '벌써 몰래 가는 중이에요', face: '한타가 벌어지면 보낼 수 있어요', none: '몰래 갈 날쌘 친구가 없어요' }[r.reason] ?? '지금은 보낼 수 없어요');
   }
   /** 나가는 친구는 성문으로 달려 들어가고, 들어오는 친구는 성문에서 뛰어나옴(자리는 GauntletScene이 새 그림을 만들 때) */

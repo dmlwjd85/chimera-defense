@@ -3,6 +3,7 @@ import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
 
+const BADGE_MS=1000;      // 노리는 상대 표시를 띄워 두는 시간
 const gold=0xffd669, blue=0x7deaff, green=0x76ffc1, red=0xff7381;
 const alive=v=>v?.c?.scene && v.c.visible && !v.dying && !v.onBench && v.c.alpha>.3;
 const bound=(x,l,h)=>Math.max(l,Math.min(h,x));
@@ -26,9 +27,14 @@ export class TeamPlay {
     this.calls=[];
     this.rescue=this.care=this.song=this.visit=null;
     this.targets=new Map();
+    this.aims=new Map();
   }
   mark(a,b,color=red,seconds=2.6){
-    if(a&&b)this.targets.set(a,{b,color,until:this.now+seconds});
+    if(!a||!b)return;
+    this.targets.set(a,{b,color,until:this.now+seconds});
+    // 머리 위 표시는 노리는 상대가 바뀌는 순간에만 띄우고 1초 뒤 거둠(2026-12-26)
+    const t=this.sc.time.now;
+    if(this.aims.get(a)?.b!==b)this.aims.set(a,{b,color,until:t+BADGE_MS});
   }
   speak(v,line,color,delay=0,duration=.67){
     if(!v||this.sc.stageFx?.busy)return;   // 필살기 무대가 벌어지는 동안은 말풍선을 쉼
@@ -289,6 +295,8 @@ export class TeamPlay {
       if(mark.until<t||!alive(v)||!alive(q)){
         icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
       }
+      const left=(this.aims.get(v)?.until??0)-this.sc.time.now;
+      if(left<=0){if(icon){icon.destroy();this.badges.delete(v);}continue;}
       if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
       const head=v.c.y-86*v.c.scaleY;

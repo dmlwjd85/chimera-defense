@@ -3,8 +3,8 @@
 //  · 전선 line(−1 우리 성문 ~ +1 차원문)이 앞선 쪽으로 밀림. 문 앞까지 밀면, 적을 막고 남는 친구가 문을 침(막을 적이 없으면 모두)
 //  · 차원문 체력이 waves의 몫까지 깎일 때마다 추가 병력이 쏟아져 나옴(뭉쳐 나오니 돌격하기 좋은 때)
 //  · 우리 동물이 쓰러지면 후퇴하고 대기열의 친구가 그 자리로 바로 출동. 싸우는 중에도 대기열을 눌러 지친 친구와 교체. 교체된 친구는 대기열에서 조금씩 회복
-//  · 빈집털이(2026-12-26 "한타 중에 몰래 성을 치는 빈집털이 전략도 만들어줘. 당할 수도 있게"): 날쌘 친구 하나가 옆길로 몰래 가서 문을 침. 그동안 한타는 한 마리 적게 싸움.
-//    손이 빈 적이 많을수록 잘 들킴(돌격 직후에는 안 들킴). 적도 몰래 옴 — 오는 적을 눌러 잡지 않으면 성문이 깎임. 우리가 차원문에 몰려가 있을수록 자주 노림
+//  · 빈집털이(2026-12-26 "한타 중에 몰래 성을 치는 빈집털이 전략도 만들어줘. 당할 수도 있게"): 날쌘 친구 하나가 옆길로 가서 문을 침. 그동안 한타는 한 마리 적게 싸움.
+//    금세 들켜 상대 모두의 눈길을 끌고(어그로), 몸으로 막을 수 있는 건 탱커뿐. 우리 탱커가 힘싸움에서 밀어붙이는 동안에는 적 탱커가 못 옴. 적도 똑같이 옴 — 눌러서 우리 탱커를 불러 막음
 //  · 보스 교전은 보스가 곧 차원문의 수호자: 보스가 쓰러지면 차원문도 무너짐
 // 숫자만 다룸(Phaser 없음, 시험 tests/siege.test.js). 값 config.gauntlet.hanta.siege, 그림 scenes/siegeStage.js
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
@@ -38,7 +38,7 @@ export const surging = (s) => siegeOn(s) && s.time < (s.hanta.surge ?? 0) && (s.
 /** 문을 칠 친구: 상대를 막고 남는 수만큼. 날쌘 딜러 → 쏘는 친구 → 응원 → 탱커 차례(힘싸움 중이면 빠짐) */
 const ORDER = { skirm: 0, ranged: 1, support: 2, bruiser: 3 };
 function pickSiegers(s, side, style) {
-  const h = s.hanta, S = cfgOf(s), mine = (side === 'u' ? s.field : s.enemies).filter((x) => up(x) && !sneaking(s, x)), foes = (side === 'u' ? s.enemies : s.field).filter((x) => up(x) && !sneaking(s, x)), out = new Set();
+  const h = s.hanta, S = cfgOf(s), mine = (side === 'u' ? s.field : s.enemies).filter((x) => up(x) && !sneaking(s, x) && !guarding(s, x)), foes = (side === 'u' ? s.enemies : s.field).filter((x) => up(x) && !sneaking(s, x) && !guarding(s, x)), out = new Set();
   if (!atGate(s, side) || h.beat === 'face' || (side === 'u' && h.bossEid != null)) return out;
   const id = (x) => x.uid ?? x.eid, busy = new Set((s.clashes ?? []).flatMap((c) => (side === 'u' ? [c.uid] : [c.eid, ...(c.helpers ?? [])]))), load = foes.reduce((a, x) => a + (x.boss ? S.bossLoad : 1), 0);
   const free = foes.length ? Math.max(0, mine.length - load) + (side === 'e' && surging(s) ? 1 : 0) : mine.length;
@@ -51,8 +51,8 @@ export const sieging = (s, x) => siegeOn(s) && s.hanta.siegers[x.uid != null ? '
 const idOf = (x) => x.uid ?? x.eid;
 /** 지금 몰래 가는(치는·돌아오는) 친구인가 */
 export const sneaking = (s, x) => siegeOn(s) && s.hanta.sneak?.[x.uid != null ? 'u' : 'e']?.id === idOf(x);
-/** 숨은 상대는 못 노림. 그런 상대뿐이면 그대로 */
-export function inSight(s, list) { if (!siegeOn(s) || (!s.hanta.sneak.u && !s.hanta.sneak.e)) return list; const L = list.filter((x) => !sneaking(s, x)); return L.length ? L : list; }
+/** 아직 안 들킨 상대는 못 노림. 그런 상대뿐이면 그대로 */
+export function inSight(s, list) { if (!siegeOn(s) || (!s.hanta.sneak.u && !s.hanta.sneak.e)) return list; const L = list.filter((x) => !sneaking(s, x) || s.hanta.sneak[x.uid != null ? 'u' : 'e'].seen); return L.length ? L : list; }
 /** 보낼 친구: 힘싸움·붙잡힘이 아니고 기운이 있는 날쌘 딜러 → 쏘는 친구. 혼자 남으면 안 보냄 */
 export function sneakPick(s, side, style) {
   const L = (side === 'u' ? s.field : s.enemies).filter(up), busy = new Set((s.clashes ?? []).flatMap((c) => (side === 'u' ? [c.uid] : [c.eid, ...(c.helpers ?? [])]))); if (L.length < (side === 'u' ? 2 : 3)) return null;
@@ -68,24 +68,56 @@ function setOut(s, side, x) {
   s.events.push({ type: 'sneak', side, uid: x.uid, eid: x.eid });
 }
 export function sendSneak(s, style) { const why = sneakBlock(s, style); if (why) return { ok: false, reason: why }; const x = sneakPick(s, 'u', style); setOut(s, 'u', x); return { ok: true, uid: x.uid }; }
-/** 들킴: 문지기에게 한 대 맞고 비틀거리며 제 편으로 */
-function caught(s, side, how) {
+/** 막혀서 물러남: 한 대 맞고 비틀거리며 제 편으로. how = tank(탱커가 막음) · hit(맞고 휘청) */
+function caught(s, side, how, guard = null) {
   const h = s.hanta, K = cfgOf(s).sneak, q = h.sneak[side], x = (side === 'u' ? s.field : s.enemies).find((o) => idOf(o) === q.id); if (!x) return;
-  x.hp = Math.max(1, x.hp - x.maxHp * K.slap / 100); x.stunLeft = Math.max(x.stunLeft ?? 0, K.stun); q.phase = 'back'; q.at = s.time; q.caught = true; s.events.push({ type: 'sneakSeen', side, uid: x.uid, eid: x.eid, how, hits: q.hits });
+  x.hp = Math.max(1, x.hp - x.maxHp * (how === 'tank' ? K.slap : 0) / 100); x.stunLeft = Math.max(x.stunLeft ?? 0, how === 'tank' ? K.stun : 0); q.phase = 'back'; q.at = s.time; q.caught = true; q.guard = null; s.events.push({ type: 'sneakSeen', side, uid: x.uid, eid: x.eid, how, guard, hits: q.hits });
 }
-/** 몰래 오는 적을 눌러 잡음 */
-export function spotSneak(s) { const q = siegeOn(s) && s.phase === 'fight' ? s.hanta.sneak.e : null; if (!q || q.phase === 'back') return { ok: false }; caught(s, 'e', 'tap'); return { ok: true }; }
+
+// ---- 어그로(2026-12-26 "빈집털이는 어그로 엄청 끄는 행동이야. 다 쳐다보게 해줘. 그걸 막는게 탱커이고")
+//  문을 털러 간 친구는 조금 가다 들키고(seen), 그때부터 상대 모두가 쳐다보며 노림. 그동안 상대는 등을 보여 우리 나머지에게 더 아프게 맞음.
+//  몸으로 막을 수 있는 건 탱커뿐: 힘싸움에 묶이지 않은 탱커가 달려가 닿으면 막힘. 우리 탱커가 적 탱커를 붙잡고 있을 때 보내야 하고, 우리 문이 털릴 때는 눌러서 탱커를 부름(힘싸움 중이면 풀고 감)
+const tanks = (s, side, style) => (side === 'u' ? s.field : s.enemies).filter((x) => up(x) && !x.boss && !x.splitGen && !x.flying && style(x) === 'bruiser');
+const clashing = (s, x) => (s.clashes ?? []).some((c) => (x.uid != null ? c.uid === x.uid : c.eid === x.eid || (c.helpers ?? []).includes(x.eid)));
+/** 막으러 못 오게 묶인 적 탱커: 힘싸움에서 우리 탱커가 밀어붙이는 중(이기고 있거나 비기면 뿌리치고 감) */
+const tied = (s, e) => (s.clashes ?? []).some((c) => (c.eid === e.eid || (c.helpers ?? []).includes(e.eid)) && c.push > cfgOf(s).sneak.tie);
+/** 지금 모두의 눈길을 끄는 친구(side 편). 없으면 null */
+export function eyedBy(s, side) { const q = siegeOn(s) ? s.hanta.sneak?.[side] : null; return q?.seen && q.phase !== 'back' ? (side === 'u' ? s.field : s.enemies).find((x) => idOf(x) === q.id && up(x)) ?? null : null; }
+/** 문을 막으러 달려가는(막고 선) 탱커인가 */
+export const guarding = (s, x) => siegeOn(s) && s.hanta.sneak?.[x.uid != null ? 'e' : 'u']?.guard?.id === idOf(x);
+/** 노릴 상대: 힘싸움 중이 아니면 거의 모두 문을 턴 친구부터(rng) */
+export function eyeTarget(s, x, can = () => true) { const t = eyedBy(s, x.uid != null ? 'e' : 'u'); return t && can(t) && s.rng() < cfgOf(s).sneak.pull ? t : null; }
+/** 받는 피해 배수: 눈길을 끄는 친구는 요리조리 피하며 덜 맞고, 한눈파는 쪽은 나머지에게 더 맞음 */
+export function eyeTaken(s, x, by) {
+  if (!siegeOn(s)) return 1; const K = cfgOf(s).sneak; if (sneaking(s, x)) return s.hanta.sneak[x.uid != null ? 'u' : 'e'].phase === 'back' ? 1 : K.tough;
+  const away = eyedBy(s, x.uid != null ? 'e' : 'u'); return away && by && by !== away && !clashing(s, x) ? 1 + K.open / 100 : 1;
+}
+/** 빈집털이가 통할 때인가: 막으러 올 적 탱커가 없거나, 모두 우리 탱커에게 밀리고 있음 */
+export const sneakOpen = (s) => siegeOn(s) && !tanks(s, 'e', (e) => e.style).some((e) => !tied(s, e) && !(e.stunLeft > 1));
+/** 우리 문을 막을 탱커(묶이지 않은 쪽 먼저, 없으면 힘싸움을 풀고) */
+export function guardPick(s, style) { return tanks(s, 'u', style).filter((u) => !(u.stunLeft > 0)).sort((a, b) => clashing(s, a) - clashing(s, b) || life(b) - life(a) || a.uid - b.uid)[0] ?? null; }
+function sendGuard(s, side, x, late = 0) {      // side = 문을 털러 온 편
+  const q = s.hanta.sneak[side]; q.guard = { id: idOf(x), at: s.time + late }; s.clashes = (s.clashes ?? []).filter((c) => c.uid !== x.uid && c.eid !== x.eid); for (const c of s.clashes) if (c.helpers) c.helpers = c.helpers.filter((id) => id !== x.eid);
+  x.pinnedBy = null; x.advance = false; x.diveMark = null; s.events.push({ type: 'guard', side: side === 'u' ? 'e' : 'u', uid: x.uid, eid: x.eid });
+}
+/** 우리 문을 터는 적을 눌러 탱커를 부름 */
+export function callTank(s, style) {
+  const q = siegeOn(s) && s.phase === 'fight' ? s.hanta.sneak.e : null; if (!q || q.phase === 'back') return { ok: false, reason: 'none' }; if (q.guard) return { ok: false, reason: 'going' };
+  const x = guardPick(s, style); if (!x) return { ok: false, reason: 'noTank' }; q.seen = true; sendGuard(s, 'e', x, clashing(s, x) ? 0.3 : 0); return { ok: true, uid: x.uid };
+}
 function tickSneak(s, dt, C) {
-  const h = s.hanta, K = cfgOf(s).sneak, busy = new Set((s.clashes ?? []).flatMap((c) => [c.uid, 'e' + c.eid]));
+  const h = s.hanta, K = cfgOf(s).sneak, tier = Math.min(2, C.tier ?? 0);
   for (const side of ['u', 'e']) {
-    const q = h.sneak[side]; if (!q) continue; const mine = side === 'u' ? s.field : s.enemies, x = mine.find((o) => idOf(o) === q.id), done = () => { h.sneak[side] = null; h.sneakAt[side] = s.time + (side === 'u' ? K.cd : K.every[Math.min(K.every.length - 1, C.tier ?? 0)] * (0.8 + s.rng() * 0.5)); };
+    const q = h.sneak[side]; if (!q) continue; const mine = side === 'u' ? s.field : s.enemies, x = mine.find((o) => idOf(o) === q.id), done = () => { h.sneak[side] = null; h.sneakAt[side] = s.time + (side === 'u' ? K.cd : K.every[tier] * (0.8 + s.rng() * 0.5)); };
     if (!up(x)) { done(); continue; } x.gauge = 0; x.pinnedBy = null; x.diveMark = null; x.advance = false; const t = s.time - q.at;
     if (q.phase === 'back') { if (t >= K.back) { done(); x.gauge = 0.3; s.events.push({ type: 'sneakBack', side, uid: x.uid, eid: x.eid }); } continue; }
     if (x.stunLeft > 0) { caught(s, side, 'hit'); continue; }
+    if (!q.seen && t >= K.eye) { q.seen = true; q.seenAt = s.time; s.events.push({ type: 'eyes', side, uid: x.uid, eid: x.eid }); }
     if (q.phase === 'go' && t >= K.go) { q.phase = 'hit'; q.at = s.time; q.next = s.time + 0.25; s.events.push({ type: 'sneakIn', side, uid: x.uid, eid: x.eid }); }
-    else if (q.phase === 'hit' && s.time >= q.next) { q.next = s.time + K.gap; q.hits++; hitGate(s, x, C.atk(x) * K.mul[side], 'skirm', true); if (q.hits >= K.hits) { q.phase = 'back'; q.at = s.time; } }
-    // 우리 쪽은 손이 빈 적이 알아챔. 돌격 직후에는 적이 정신없어 못 봄
-    if (side === 'u' && q.phase !== 'back') { const free = s.enemies.filter((e) => up(e) && !busy.has('e' + e.eid) && !(e.stunLeft > 0) && !sneaking(s, e)).length, calm = s.time - (h.at ?? -99) < h.H.rush.dur && h.q ? 0 : 1; if (s.rng() < free * calm * (q.phase === 'go' ? K.see.go : K.see.hit) * dt) caught(s, 'u', 'seen'); }
+    else if (q.phase === 'hit' && s.time >= q.next) { q.next = s.time + K.gap; q.hits++; hitGate(s, x, C.atk(x) * K.mul[side], 'skirm', true); if (q.hits >= K.hits) { q.phase = 'back'; q.at = s.time; q.guard = null; continue; } }
+    // 막으러 가는 탱커: 알아채고 조금 뒤, 손이 빈 탱커가 저절로 달려감. 휘청이는 동안에는 늦어짐
+    if (!q.guard && q.seen) { const st = side === 'u' ? (e) => e.style : C.style, free = tanks(s, side === 'u' ? 'e' : 'u', st).filter((z) => !(side === 'u' ? tied(s, z) : clashing(s, z)) && !(z.stunLeft > 0)); q.idle = (q.idle ?? 0) + (free.length ? dt : 0); if (free.length && q.idle >= (side === 'u' ? K.react.e[tier] : K.react.u)) sendGuard(s, side, free.sort((a, b) => life(b) - life(a) || idOf(a) - idOf(b))[0]); }
+    else if (q.guard) { const z = (side === 'u' ? s.enemies : s.field).find((o) => idOf(o) === q.guard.id); if (!up(z)) q.guard = null; else { z.gauge = Math.min(z.gauge ?? 0, 0.9); if (z.stunLeft > 0) q.guard.at += dt; else if (s.time - q.guard.at >= K.run) caught(s, side, 'tank', idOf(z)); } }
   }
   // 적의 빈집털이: 우리가 차원문 쪽으로 몰려가 있으면 더 서두름
   if (!h.sneak.e && h.beat !== 'face') { if (h.line > 0.4) h.sneakAt.e -= dt * 0.8; if (s.time >= h.sneakAt.e) { const x = sneakPick(s, 'e', (e) => e.style); if (x) setOut(s, 'e', x); else h.sneakAt.e = s.time + 2; } }

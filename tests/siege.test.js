@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadData } from './helpers.js';
-import { createGauntlet, startEncounter, tickGauntlet, swapBench, sneakOut, botPick, botRegroup, botArrange, moveAnimal, styleOf } from '../src/logic/gauntlet.js';
-import { siegeOn, sieging, hitGate, swapBlock, swapTarget, gateFrac, ready, siegeEnd, surging, atGate, sneaking, sneakBlock, sneakPick, spotSneak, inSight } from '../src/logic/siege.js';
+import { createGauntlet, startEncounter, tickGauntlet, swapBench, sneakOut, guardGate, botPick, botRegroup, botArrange, moveAnimal, styleOf } from '../src/logic/gauntlet.js';
+import { siegeOn, sieging, hitGate, swapBlock, swapTarget, gateFrac, ready, siegeEnd, surging, atGate, sneaking, sneakBlock, sneakPick, inSight, sneakOpen, eyedBy, guarding } from '../src/logic/siege.js';
 import { rush, rushBlock } from '../src/logic/hanta.js';
 import { snapshotRun, restoreRun } from '../src/logic/runSave.js';
 import META from '../src/scenes/siegeMeta.js';
@@ -79,23 +79,31 @@ test('깨지는 문 그림: 두 문 네 단계', () => {
 const K = S.sneak, mk = (enc = 8) => { const s = fight(run(enc, 0)); s.rng = () => 0.999; for (const u of s.field) u.hp = u.maxHp = u.maxHp * 9; for (const e of s.enemies) e.hp = e.maxHp = e.maxHp * 9; s.hanta.sneakAt = { u: 0, e: 1e9 }; s.hanta.waves = []; return s; };
 const collect = (s, sec, stop) => { const ev = []; go(s, sec, (x) => { ev.push(...x.events); x.events.length = 0; return stop?.(x); }); return ev; };
 
-test('빈집털이: 날쌘 친구가 몰래 가서 차원문을 치고 돌아옴, 그동안 적은 못 노림', () => {
-  const s = mk(); s.clashes = []; const x = sneakPick(s, 'u', styleOf); assert.ok(x, '보낼 친구가 있음'); assert.notEqual(styleOf(x), 'bruiser');
+test('빈집털이: 날쌘 친구가 가서 차원문을 치고 돌아옴, 들키기 전에는 못 노림', () => {
+  const s = mk(); s.clashes = []; for (const e of s.enemies) if (e.style === 'bruiser') e.style = 'skirm'; const x = sneakPick(s, 'u', styleOf); assert.ok(x, '보낼 친구가 있음'); assert.notEqual(styleOf(x), 'bruiser');
   const r = sneakOut(s); assert.equal(r.ok, true); assert.equal(r.uid, x.uid); assert.ok(sneaking(s, x)); assert.ok(!inSight(s, s.field).includes(x)); assert.equal(sneakBlock(s, styleOf), 'going');
   const ev = collect(s, K.go + K.gap * (K.hits + 2) + K.back + 1); const hits = ev.filter((e) => e.type === 'gateHit' && e.sneak); assert.equal(hits.length, K.hits); assert.ok(hits.every((e) => e.side === 'e' && e.uid === x.uid));
   assert.ok(ev.some((e) => e.type === 'sneakIn') && ev.some((e) => e.type === 'sneakBack')); assert.ok(gateFrac(s, 'e') < 1); assert.ok(!sneaking(s, x)); assert.equal(sneakBlock(s, styleOf), 'cd');
 });
 
-test('빈집털이: 들키면 한 대 맞고 돌아옴 · 돌격 직후에는 안 들킴', () => {
-  const s = mk(); s.clashes = []; sneakOut(s); const x = s.field.find((u) => sneaking(s, u)), was = x.hp; s.rng = () => 0; let ev = collect(s, 1); if (!ev.some((e) => e.type === 'sneakSeen')) ev = ev.concat(collect(s, 3));
-  assert.ok(ev.some((e) => e.type === 'sneakSeen' && e.side === 'u')); assert.ok(x.hp < was);
-  const t = mk(); t.clashes = []; t.hanta.at = t.time; t.hanta.q = 3; sneakOut(t); t.rng = () => 0; assert.ok(!collect(t, t.hanta.H.rush.dur * 0.6).some((e) => e.type === 'sneakSeen' && e.side === 'u' && e.how === 'seen'));
+test('빈집털이는 어그로: 조금 가면 모두가 쳐다보고, 힘싸움 중이 아닌 적은 그 친구를 노림', () => {
+  const s = mk(); s.clashes = []; for (const e of s.enemies) if (e.style === 'bruiser') e.style = 'skirm'; sneakOut(s); assert.equal(eyedBy(s, 'u'), null); let ev = collect(s, 5, (x) => x.hanta.sneak.u?.seen); const x = eyedBy(s, 'u'); assert.ok(x); assert.ok(ev.some((e) => e.type === 'eyes' && e.side === 'u'));
+  assert.ok(inSight(s, s.field).includes(x), '들킨 뒤에는 노릴 수 있음'); s.rng = () => 0.5; for (const u of s.field) u.hp = u.maxHp; collect(s, 2.4); const lost = (u) => u.maxHp - u.hp; assert.ok(lost(x) > 0 && s.field.every((u) => u === x || lost(u) <= lost(x)), '눈길을 끄는 친구가 가장 많이 맞음');
 });
 
-test('빈집털이: 적도 몰래 와서 성문을 침 · 누르면 잡힘', () => {
-  const s = mk(); s.clashes = []; s.hanta.sneakAt.e = 0; let ev = collect(s, 20, (x) => x.hanta.sneak.e?.phase === 'hit'); assert.ok(ev.some((e) => e.type === 'sneak' && e.side === 'e')); ev = collect(s, K.gap * (K.hits + 1), (x) => x.hanta.sneak.e?.phase !== 'hit');
-  assert.ok(gateFrac(s, 'u') < 1, '못 잡으면 성문이 깎임');
-  const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; collect(t, 20, (x) => !!x.hanta.sneak.e); const foe = t.enemies.find((e) => sneaking(t, e)), was = foe.hp; assert.equal(spotSneak(t).ok, true); assert.ok(foe.hp < was); assert.equal(t.hanta.sneak.e.phase, 'back'); assert.equal(spotSneak(t).ok, false); assert.equal(gateFrac(t, 'u'), 1);
+test('빈집털이를 막는 건 탱커: 묶이지 않은 적 탱커가 달려와 막고, 힘싸움에 묶여 있으면 못 옴', () => {
+  const s = mk(); s.clashes = []; const tank = s.enemies[0]; for (const e of s.enemies) e.style = e === tank ? 'bruiser' : 'ranged'; tank.flying = false; assert.equal(sneakOpen(s), false); for (const u of s.field) u.stats.block = 0;
+  s.field.filter((u) => styleOf(u) === 'bruiser').forEach((u) => { u.stunLeft = 99; }); sneakOut(s); const x = s.field.find((u) => sneaking(s, u)); const ev = []; for (let i = 0; i < 80 && s.phase === 'fight'; i++) { s.clashes = []; for (const u of s.field) if (u !== x) u.gauge = 0; tickGauntlet(s, D, 0.05); ev.push(...s.events); s.events.length = 0; if (ev.some((e) => e.type === 'sneakSeen')) break; }
+  const b = ev.find((e) => e.type === 'sneakSeen'); assert.ok(ev.some((e) => e.type === 'guard' && e.side === 'e' && e.eid === tank.eid)); assert.equal(b?.how, 'tank'); assert.equal(b.guard, tank.eid); assert.ok(b.hits < K.hits); assert.ok(x.hp < x.maxHp);
+  const t = mk(); const e0 = t.enemies[0]; for (const e of t.enemies) e.style = e === e0 ? 'bruiser' : 'ranged'; const w = t.field.find((u) => styleOf(u) === 'bruiser'); t.clashes = [{ uid: w.uid, eid: e0.eid, push: 0, helpers: [], lane: 0 }]; assert.equal(sneakOpen(t), false, '비기고 있으면 뿌리치고 막으러 감'); t.clashes[0].push = 0.4; assert.equal(sneakOpen(t), true, '밀고 있으면 못 감'); sneakOut(t); const ev2 = []; for (let i = 0; i < 160 && t.phase === 'fight' && t.hanta.sneak.u; i++) { t.clashes = [{ uid: w.uid, eid: e0.eid, push: 0.4, helpers: [], lane: 0 }]; for (const u of t.field) u.hp = u.maxHp; tickGauntlet(t, D, 0.05); ev2.push(...t.events); t.events.length = 0; }
+  assert.ok(!ev2.some((e) => e.type === 'guard' && e.side === 'e')); assert.equal(ev2.filter((e) => e.type === 'gateHit' && e.sneak).length, K.hits);
+});
+
+test('적이 우리 문을 털면: 누르면 탱커가 달려가 막음(힘싸움 중이면 풀고 감), 탱커가 없으면 못 막음', () => {
+  const s = mk(); s.clashes = []; s.hanta.sneakAt.e = 0; collect(s, 20, (x) => !!x.hanta.sneak.e); const foe = s.enemies.find((e) => sneaking(s, e)), w = s.field.find((u) => styleOf(u) === 'bruiser'), rival = s.enemies.find((e) => e !== foe); s.clashes = [{ uid: w.uid, eid: rival.eid, push: 0, helpers: [], lane: 0 }];
+  const r = guardGate(s); assert.equal(r.ok, true); assert.equal(r.uid, w.uid); assert.ok(guarding(s, w)); assert.equal(s.clashes.length, 0, '힘싸움을 풀고 감'); assert.equal(guardGate(s).reason, 'going');
+  const ev = collect(s, 3, (x) => x.hanta.sneak.e?.phase === 'back'); assert.equal(ev.find((e) => e.type === 'sneakSeen' && e.side === 'e')?.how, 'tank'); assert.equal(gateFrac(s, 'u'), 1); assert.ok(!guarding(s, w));
+  const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; for (const u of t.field) if (styleOf(u) === 'bruiser') { u.hp = 0; u.down = true; u.downAt = t.time + 99; } collect(t, 20, (x) => !!x.hanta.sneak.e); if (t.hanta.sneak.e) { assert.equal(guardGate(t).reason, 'noTank'); collect(t, 8, (x) => x.hanta.sneak.e?.phase === 'back'); assert.ok(gateFrac(t, 'u') < 1, '못 막으면 성문이 깎임'); }
 });
 
 test('빈집털이: 대치 중·보스전에는 못 보냄, 몰래 가는 적은 돌격에 안 맞음', () => {

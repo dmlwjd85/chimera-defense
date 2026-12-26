@@ -1,6 +1,7 @@
 // Physical motion is local to the view. Combat and clash pressure still use
 // the original seats. Only the attack's own impact callback releases the pose.
 import { clamp, ease, mix } from './stormInk.js';
+import { dashOffset } from '../logic/dashMotion.js';
 
 // near = 닿는 거리(중심 사이 px, logic/spacing.js). 이미 그보다 붙어 있으면 음수 — 움츠렸다가 조금 물러선 자리에서 침(2026-12-25 겹침 줄이기)
 export function drivePlan(dx, ms, strong, turn, speed, near = 49) {
@@ -69,17 +70,39 @@ export function pursuit(d,target,actor,guard=false,coverSide=1,near=76) {   // n
   const dir = Math.sign(target.c.x - actor.c.x) || (actor.uid?1:-1);
   return Object.assign(d,{target,guard,coverSide,gap:guard?-coverSide*gap:dir*gap,dir,landed:false});
 }
+export const REACH_ON=70;
+// 표적이 sec초 뒤에 있을 자리. 표적도 달려 나갔다 돌아오는 중이면 그 길 위의 자리를 미리 봄(엇갈려서 허공을 치지 않게)
+export function whereAt(t,sec) {
+  const x=t.bx??t.c.x, y=t.by??t.c.y, d=t.dash;
+  if(d && !t.dive){
+    const k=(d.t+sec)/d.dur;
+    if(k>=1)return [x,y];
+    const o=dashOffset(d,k);
+    return [x+o.ox,y+o.oy+o.lift];
+  }
+  return [x+(t.dive||t.walking?clamp(t.c.x-x,-88,88):0),y];
+}
 export function followDash(v,d,dt) {
-  const t=d.target;
-  if(!t || t.dying || !t.c?.scene || !t.c.visible || d.t>=d.dur*d.arrive)return;
-  const moving=t.dash||t.dive||t.walking;
+  const t=d.target, end=d.dur*d.arrive, lead=d.lead ?? 0;      // lead = 닿아서 주먹이 맞기까지(초)
+  if(!t || t.dying || !t.c?.scene || !t.c.visible)return;
+  const late=d.t>=end;      // 이미 휘두르는 중: 빠져나가는 상대에게 몸을 조금 더 뻗음(모두 REACH_ON px까지만)
+  if(late && (d.guard || d.handoff || d.t>=end+lead || (d.pull??0)>=REACH_ON))return;
   const bound=(n,r)=>Math.max(-r,Math.min(r,n));
-  const x=(t.bx??t.c.x)+(moving?bound(t.c.x-(t.bx??t.c.x),88):0);
-  const y=t.by??t.c.y;
-  const weight=1-Math.exp(-dt*19);
-  const step=dt*470;
-  d.dx+=bound((x-d.gap-(v.bx??v.c.x)-d.dx)*weight,step);
-  d.dy+=bound((y+(d.flank??5)-(v.by??v.c.y)-d.dy)*weight,step);
+  const [x,y]=whereAt(t,Math.max(0,end+lead-d.t));
+  // 상대가 나를 지나쳐 반대쪽으로 갔으면 멈출 자리도 그쪽 앞으로(상대를 지나쳐 달려가 등 뒤를 치지 않게)
+  if(!d.guard && Math.abs(x-v.c.x)>Math.abs(d.gap)+20){ const side=Math.sign(x-v.c.x); d.gap=side*Math.abs(d.gap); d.dir=side; }
+  const ex=x-d.gap-(v.bx??v.c.x)-d.dx, ey=y+(d.flank??5)-(v.by??v.c.y)-d.dy;
+  d.miss=Math.hypot(ex,ey);
+  // 서로를 향해 달리는 둘은 때릴 거리면 그대로(한쪽이 물러서고 한쪽이 쫓으며 같이 밀려가지 않게)
+  if(t.dash?.target===v && d.miss<34){ d.miss=0; return; }
+  const weight=1-Math.exp(-dt*19), step=dt*470;
+  let sx=bound(ex*weight,step), sy=bound(ey*weight,step);
+  if(late){
+    if(Math.sign(ex)!==Math.sign(d.gap))sx=0;      // 뻗기만 하고 물러서지는 않음
+    const far=Math.hypot(sx,sy), k=far>0?Math.min(1,(REACH_ON-(d.pull??0))/far):0;
+    sx*=k; sy*=k; d.pull=(d.pull??0)+far*k;
+  }
+  d.dx+=sx; d.dy+=sy;
 }
 // The second attacker comes up alongside the tank, leaving the medic's
 // shoulder free. Pick one arc at takeoff even if the front moves later.

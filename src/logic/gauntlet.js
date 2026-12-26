@@ -18,7 +18,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
-import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak } from './siege.js';
+import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
 import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
@@ -816,6 +816,7 @@ function joinFight(state, data, u) {
 /** 싸우는 중에 대기열 i번과 지친 친구를 맞바꿈 */
 /** 빈집털이 보내기 */
 export const sneakOut = (state) => sendSneak(state, styleOf);
+export const guardGate = (state) => callTank(state, styleOf);      // 우리 문을 터는 적에게 탱커를 부름
 export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
 
 /** Put the encounter's enemies on their seats. */
@@ -1305,8 +1306,8 @@ function sub(state, data, d, g) {
   if (state.actGap <= 0) {
     const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
-      ...fighters(state).filter(u => !(gate && sneaking(state,u)) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
-      ...state.enemies.filter(e => aliveE(e) && !(gate && sneaking(state,e)) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+      ...fighters(state).filter(u => !(gate && (sneaking(state,u) || guarding(state,u))) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...state.enemies.filter(e => aliveE(e) && !(gate && (sneaking(state,e) || guarding(state,e))) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
@@ -1380,8 +1381,8 @@ function isBraceU(state, u) { if (colOf(u.seat) !== 1 || styleOf(u) !== 'bruiser
  *  정원이 차거나 막을 브루저가 없으면 적 브루저는 우리 후열로 밀고 들어옴(advance → 제압).
  *  맞붙을 적 브루저가 없는 우리 브루저는 적 후열로 전진. */
 function pairUp(state, g) {
-  const freeE = () => state.enemies.filter((e) => aliveE(e) && !isAway(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid));
-  const walls = fighters(state).filter((u) => styleOf(u) === 'bruiser');
+  const freeE = () => state.enemies.filter((e) => aliveE(e) && !isAway(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid) && !guarding(state, e));
+  const walls = fighters(state).filter((u) => styleOf(u) === 'bruiser' && !guarding(state, u));
   const room = (u) => { const c = clashOfU(state, u.uid); return clashCap(u) - (c ? 1 + c.helpers.length : 0); };
   for (const e of freeE().sort((a, b) => lane(state,a) - lane(state,b))) {
     // 옆 라인까지만 막을 수 있음(lineup.reach): 두 칸 떨어진 라인이 비면 적 브루저가 그 틈으로 밀고 들어옴
@@ -1944,6 +1945,7 @@ function pickUnitTarget(state, u) {
   const st = styleOf(u);
   const fixed = forcedTarget(state,u);
   if (fixed) return fixed;
+  if (!(st === 'bruiser' && clashOfU(state, u.uid))) { const eyed = eyeTarget(state, u, (e) => !e.flying || u.stats.canHitFlying || u.stats.range > 1); if (eyed) return eyed; }      // 문을 터는 적: 모두 그쪽을 봄
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
   { const cm = commandTarget(state); if (cm && !focusBlock(state,u,cm)) return cm; }
   const cover = state.teamwork?.aid;
@@ -2005,6 +2007,7 @@ function pickEnemyTarget(state, e, g) {
   }
   if (!us.length) return null;
   { const c = clashOfE(state, e.eid); const u = c && findU(state, c.uid); if (u && aliveU(u)) return u; }
+  { const eyed = eyeTarget(state, e); if (eyed) return eyed; }      // 문을 터는 우리 친구: 모두 그쪽을 봄
   // Let the first free attacker threaten the starter back line once.
   if (openingRaid(state,e) && !e.pinnedBy) {
     state.teamwork.opened=true;
@@ -2093,7 +2096,7 @@ export function bigTaken(state, data, u) {
 }
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
-  if (state.hanta) amount *= hantaCalm(state);
+  if (state.hanta) amount *= hantaCalm(state) * eyeTaken(state, e, src);
   if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (state.duel) amount *= duelHit(state, data, 'u', who, e) * (state.hasCompanion && who && !who.companion ? 1 + (companionDeckCut(data, state.hasCompanion)?.dmg ?? 0) / 100 : 1);
@@ -2130,7 +2133,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
 
 function hurtUnit(state, data, u, amount, src, info = null) {
   if (!aliveU(u)) return 0;
-  if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state);
+  if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state)*eyeTaken(state,u,src);
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
   const cb = cbCfg(state);
   if (src && src.eid != null) amount *= (state.form?.adv < 0 ? 1 + (cbForm(state)?.adv ?? 0) / 100 : 1) * (state.routed?.e ? 1 - (state.dataRef?.config?.gauntlet?.rout?.teamDmg ?? 0) / 100 : 1) * (1 + (state.grit?.e ?? 0) / 100) * ((state.eRallyBuff ?? 0) > state.time ? 1 + (cb?.rally?.eDmg ?? 0) / 100 : 1);

@@ -23,6 +23,14 @@ export function openingPair(state) {
   return pairs.find(p=>p.foe.boss) ?? pairs[0];
 }
 
+/** 맞붙은 탱커가 없을 때도 매번 얼굴을 맞댐: 양쪽에서 맨 앞에 선 친구(탱커 먼저, 그다음 앞 열) */
+export function frontPair(state, styleOf) {
+  const pick=(list,style)=>list.filter(x=>x && x.hp>0 && !x.down && !x.resting && x.seat!=null)
+    .sort((a,b)=>!!b.boss-!!a.boss || (style(b)==='bruiser')-(style(a)==='bruiser') || Math.floor(a.seat/3)-Math.floor(b.seat/3) || Math.abs(a.seat%3-1)-Math.abs(b.seat%3-1))[0];
+  const hero=pick(state.field,styleOf), foe=pick(state.enemies,e=>e.style);
+  return hero && foe ? {hero,foe} : undefined;
+}
+
 export function faceBeat(progress) {
   const enter=ease((progress-.105)/.10), exit=ease((progress-.555)/.115);
   return {enter, exit, alpha:enter*(1-exit), push:ease((progress-.14)/.48)};

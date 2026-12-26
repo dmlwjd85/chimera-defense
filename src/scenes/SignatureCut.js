@@ -1,6 +1,7 @@
 import { bloom, releaseTrail } from './lineageFX.js';
 import { drawMyth } from './animalMotion.js';
-import { openingPair, faceBeat } from './engagement.js';
+import { openingPair, frontPair, faceBeat } from './engagement.js';
+import { styleOf } from '../logic/gauntlet.js';
 // A screen-space mini stage. The cast is reconstructed from the actual combat
 // event and live rigs; no simulation state or attack results are written here.
 import { PortraitBank, opening, reveal } from './PortraitCut.js';
@@ -115,8 +116,8 @@ export class SignatureCut {
 
   beginEntry(title,sub) {
     const sc=this.sc,s=sc.state;
-    if(this.entered || sc.live || s.duel || !s.charging || s.phase!=='fight')return;
-    const pair=openingPair(s);
+    if(sc.live || s.duel || !s.charging || s.phase!=='fight')return;
+    const pair=openingPair(s) ?? frontPair(s,styleOf);   // 2026-12-26 "처음에 가운데 탱커들끼리 클로즈업 vs 뜨는거 매번 나오게": 첫 교전만 나오던 것을 교전마다
     if(!pair)return;
     const {hero:u,foe:e}=pair;
     if(sc.D.enemyById[e.id]?.animal || sc.D.enemyById[e.id]?.chimera)return;
@@ -147,7 +148,6 @@ export class SignatureCut {
       const q=this.entry={root,bg,back,ink,hero,foe,left,right,pair};
       tap.on('pointerdown',(_p,_x,_y,event)=>event.stopPropagation());
       tap.on('pointerup',(_p,_x,_y,event)=>{event.stopPropagation();q.skipped=true;root.setVisible(false);});
-      this.entered=true;
     } catch(err) {
       root.destroy();this.entry=null;console.warn('entry fallback',err);
     }

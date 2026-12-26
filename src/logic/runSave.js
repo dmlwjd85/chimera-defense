@@ -39,6 +39,16 @@ export const clearRun = (save) => { if (save) delete save.runSave; };
 /** 그 스테이지에 이어 할 판이 있는가 */
 export const savedRunOf = (save, stageId) => (save?.runSave && (!stageId || save.runSave.stageId === stageId) ? save.runSave : null);
 
+/** 이어 할 판에 나오는 우리 동물(그 판의 덱 + 데리고 있는 동물). 저장한 뒤 덱을 바꿔도 그 동물들의 새 그림을 미리 받게 함(2026-12-26) */
+export function savedRunKinds(save, stageId) {
+  const slot = savedRunOf(save, stageId); if (!slot) return { pool: [], units: [] };
+  try {
+    const o = JSON.parse(slot.snap), list = (v) => (Array.isArray(v) ? v : v?.__set ?? []).filter(Boolean), mine = [...list(o.field), ...list(o.bench)];
+    const kinds = mine.flatMap((u) => (u.kind === 'chimera' ? [u.id, ...(u.parts ?? [])] : [u.speciesId]));
+    return { pool: [...new Set(list(o.pool))], units: [...new Set(kinds.filter(Boolean))] };
+  } catch { return { pool: [], units: [] }; }
+}
+
 /** Only resume a complete campaign regroup. A stale or damaged snapshot
  * must not strand the player in an unopenable scene on every launch. */
 export function savedRegroup(save, data) {

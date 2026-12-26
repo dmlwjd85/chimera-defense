@@ -55,5 +55,5 @@ test('지난 판의 지워진 막대 판(clashG)을 들고 오지 않음', () =>
 test('덱 대결은 표적 단추 대신 함성·표적 소진 안내(실제 횟수)', () => {
   assert.ok(SRC.includes('덱 대결에서는 표적을 못 써요'));
   assert.ok(SRC.includes('표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요'));
-  assert.ok(SRC.includes('this.cmdBtn.setVisible(show && !s.duel)'));   // 2026-12-25: 덱 대결은 그 자리에 📣 함성 단추
+  assert.ok(SRC.includes('this.cmdBtn.setVisible(show && !s.duel && !s.hanta)'));   // 2026-12-25: 덱 대결은 그 자리에 📣 함성 단추
 });

@@ -149,7 +149,7 @@ export class TeamPlay {
     const dir=enemy?-1:1;
     const k=t*1.72+(v.uid??v.eRef?.eid??1)*2.41;
     const target=this.targets.get(v)?.b;
-    const lane=alive(target)?bound(target.c.y-y,-68,68):0;
+    const lane=alive(target)&&!s.hanta?bound(target.c.y-y,-68,68):0, sway=s.hanta?.4:1;      // 한타 전장: 같은 상대 쪽으로 쏠려 겹치지 않게 제자리를 지킴
     if(locked){
       x+=dir*6*Math.sin(k);
       y+=5*Math.sin(k*.7);
@@ -158,12 +158,12 @@ export class TeamPlay {
       y+=lane*.23;
     }else if(role==='support'){
       x+=dir*(4+Math.sin(k)*12);
-      y+=Math.sin(k*.72)*14;
+      y+=Math.sin(k*.72)*14*sway;
     }else{
       // Flank the current target. Ranged units keep more room to shoot.
       const advance=role==='skirm'?16:4;
       x+=dir*(advance+Math.sin(k)*18);
-      y+=lane*.31+Math.sin(k*.75)*14;
+      y+=lane*.31+Math.sin(k*.75)*14*sway;
     }
     if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
       const fleeing=r.roll==null||!r.ok;
@@ -289,6 +289,7 @@ export class TeamPlay {
       if(mark.until<t||!alive(v)||!alive(q)){
         icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
       }
+      if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
       const head=v.c.y-86*v.c.scaleY;
       const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);

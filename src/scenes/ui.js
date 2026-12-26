@@ -1,15 +1,15 @@
+import { noteOld } from './artWatch.js';
 import { phoneLayout, phoneButtonSize } from '../logic/reading.js';
 // Shared drawing helpers for all scenes (placeholder art: shapes and text, swappable for images later).
 import Phaser from 'phaser';
 import { FONT, FONT_TITLE } from '../text.js';
 import { PAL, TXT, RADIUS, BORDER, SHADOW, SPACE, TYPE, STROKE } from './tokens.js';
 import { slimeDot, dotDataFor } from './rigs.js';
-import { STILLS } from './stillRows.js';
+import { stillFrame } from './stillArt.js';
 import { skinImage, VINE_PAD } from './uiSkin.js';
 import { ICO_ROWS, ICO_AT } from './icoMap.js';
 import { BTN_PAD } from './dotgen.js';
 import { stepBox } from './pixelShapes.js';
-import { autoTint } from '../logic/genes.js';
 import { sfx, unlockAudio } from './sfx.js';   // 단추 누를 때 소리(2026-11-29: 이 줄이 빠져 모든 단추가 먹통이었음)
 
 // ── UI 2차(2026-12-06): 모든 화면이 쓰는 공용 부품. 색·크기·두께는 tokens.js 값만 쓴다(규칙: docs/UI_규칙.md) ──
@@ -231,16 +231,10 @@ export function title(scene, x, y, text, size = TYPE.h1 + 4) {
 
 /**
  * Placeholder token for a unit: colored disc sized by stage, initial letter, stage ring, chimera split.
- * Uses an image instead when a texture `unit-<id>-<stage>` or `unit-<id>` exists (drop-in Grok art).
  */
-/** 새 도트의 멈춘 그림(동작 자료를 안 불러온 덱·지도에서도 전투와 같은 모습). [칸 이름, 너비, 높이] 또는 null */
-export function still(scene, id, stage) {
-  const k = id + ({ spirit: '_spirit', young: '_baby', teen: '_teen' }[stage] ?? ''), r = STILLS[k]; if (!r || !scene.textures.exists('stills')) return null;
-  const t = scene.textures.get('stills'); if (!t.has(k)) t.add(k, 0, ...r); return [k, r[2], r[3]];
-}
-/** 종 그림 한 장(도트가 있으면 그 단계 도트, 없으면 unit-<종> 그림). 덱·스테이지 선택 같은 카드용. size = 차지할 네모 한 변. */
+/** 종 그림 한 장(늘 새 도트. 뱀처럼 새 그림이 아직 없는 종만 예전 도트). 덱·스테이지 선택 같은 카드용. size = 차지할 네모 한 변. */
 export function speciesImage(scene, id, stage, x, y, size) {
-  const st = still(scene, id, stage); if (st) return scene.add.image(x, y + size / 2, 'stills', st[0]).setOrigin(0.5, 1).setScale(Math.min(size * 0.95 / st[2], size * 0.88 / st[1]));
+  const st = stillFrame(scene, id, stage); if (st) return scene.add.image(x, y + size / 2, st.sheet, st.key).setOrigin(0.5, 1).setScale(Math.min(size * 0.95 / st.h, size * 0.88 / st.w));
   const dot = dotDataFor(scene, id, stage);
   const set = dot && dot.sets[dot.stages[stage]?.set];
   if (set) {
@@ -249,52 +243,35 @@ export function speciesImage(scene, id, stage, x, y, size) {
     img.setScale(Math.min((size * 0.95) / h, (size * 0.95) / dot.frameW));
     return img;
   }
-  if (scene.textures.exists('unit-' + id)) return scene.add.image(x, y, 'unit-' + id).setDisplaySize(size, size);
-  return null;
+  noteOld('그림 없음', id + ':' + stage); return null;
 }
-
-const autoLook = (scene, unit, data) => { const r = data.recipeById?.[unit.speciesId]; return !!(r?.auto && (dotDataFor(scene, r.look, 'adult') || scene.textures.exists('unit-' + r.look))); };
 
 export function unitToken(scene, unit, data) {
   const c = scene.add.container(0, 0);
   const stageR = { young: 20, teen: 24, adult: 28, spirit: 30 }[unit.stage] ?? 26;
   const id = unit.kind === 'weak' ? null : unit.speciesId;
-  // 도트 그림이 있으면 초상화도 그 단계 도트로(2026-11-26 PixelLab 확정본)
-  // 자동 키메라 정식 그림·돌연변이 슬라임(PixelLab 동작 시트가 불러와져 있을 때)도 초상화를 그 도트로
-  const dot = id && unit.kind === 'base' ? dotDataFor(scene, id, unit.stage)
-    : unit.kind === 'chimera' ? dotDataFor(scene, unit.speciesId, 'adult')   // 자동·이야기 키메라 정식 그림(없으면 null → 예전 그림)
-    : unit.kind === 'weak' ? slimeDot(scene, unit) : null;
+  // 초상화도 전장과 같은 새 도트로: 동물은 멈춘 그림, 키메라는 불러온 자료(없으면 멈춘 그림)
+  const st = id && unit.kind === 'base' ? stillFrame(scene, id, unit.stage) : null;
+  const dot = st ? null : unit.kind === 'weak' ? slimeDot(scene, unit) : dotDataFor(scene, id, unit.kind === 'base' ? unit.stage : 'adult');
   const dset = dot && dot.sets[dot.stages[unit.kind === 'base' ? unit.stage : 'adult']?.set];
-  const st = id && unit.kind === 'base' ? still(scene, id, unit.stage) : null;
-  const key = id && [`unit-${id}-${unit.stage}`, `unit-${id}`].find((k) => scene.textures.exists(k));
   if (st) {
     if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
-    c.add(scene.add.image(0, stageR * 0.9, 'stills', st[0]).setOrigin(0.5, 1).setScale(Math.min((stageR * (unit.stage === 'spirit' ? 2.1 : 2.5)) / st[2], (stageR * 2.8) / st[1])));
+    c.add(scene.add.image(0, stageR * 0.9, st.sheet, st.key).setOrigin(0.5, 1).setScale(Math.min((stageR * (unit.stage === 'spirit' ? 2.1 : 2.5)) / st.h, (stageR * 2.8) / st.w)));
   } else if (dset) {
     if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
     const img = scene.add.image(0, stageR * 0.9, dot.sheet, dset.idle.frames[0]).setOrigin(0.5, (dot.foot + 1) / dot.frameH);
     const h = dot.foot + 1 - (dset.top ?? 0), w = dot.frameW;
     img.setScale(Math.min((stageR * (unit.stage === 'spirit' ? 1.9 : 2.5)) / h, (stageR * 2.8) / w));
     c.add(img);
-  } else if (key) {
-    if (unit.stage === 'spirit') c.add(scene.add.circle(0, 0, stageR * 1.35, COLORS.gold, 0.35).setStrokeStyle(3, COLORS.gold, 0.9));
-    if (unit.white) c.add(scene.add.circle(0, 0, stageR * 1.3, 0xffffff, 0.35));
-    c.add(scene.add.image(0, -stageR * 0.2, key).setDisplaySize(stageR * 2.9, stageR * 2.9));
   } else if (unit.kind === 'weak' && unit.parts?.length === 2) {
+    noteOld('슬라임 작은 그림', unit.parts.join('+'));
     // 염색체 돌연변이 슬라임(2026-11-27): 두 부모 색이 얼룩진 도트 젤리. 말랑말랑 흔들림
     const img = slimeImage(scene, unit.parts.map((p) => data.unitById[p]?.color ?? '#888888'), stageR * 2.4);
     img.setY(stageR * 0.9);
     c.add(img);
     scene.tweens?.add({ targets: img, scaleY: img.scaleY * 0.9, scaleX: img.scaleX * 1.06, duration: 520 + ((unit.uid ?? 0) % 5) * 40, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-  } else if (unit.kind === 'chimera' && autoLook(scene, unit, data)) {
-    // 자동 키메라: 힘센 쪽 성체 도트(다른 쪽 색) + 작은 다른 쪽, 보라 테두리
-    const r = data.recipeById[unit.speciesId];
-    c.add(scene.add.circle(0, 0, stageR * 1.25, 0xb388ff, 0.22).setStrokeStyle(3, 0xb388ff, 0.9));
-    const im = speciesImage(scene, r.look, 'adult', 0, -stageR * 1.05, stageR * 2.3);
-    if (im) c.add(im.setTint(autoTint(r, data)));
-    const side = speciesImage(scene, r.tintOf, 'adult', stageR * 0.85, stageR * 0.15, stageR * 0.9);
-    if (side) c.add(side);
   } else if (unit.kind === 'chimera') {
+    noteOld('그림 없음', id);
     const [a, b] = unit.parts.map((p) => hex(data.unitById[p].color));
     const g = scene.add.graphics();
     g.fillStyle(a, 1).slice(0, 0, stageR, Phaser.Math.DegToRad(90), Phaser.Math.DegToRad(270), false).fillPath();
@@ -311,7 +288,7 @@ export function unitToken(scene, unit, data) {
     c.add(g);
   }
   // 그림(도트)이 있으면 글자를 얹지 않음 — 도감 그림 위 한글 글자 지우기
-  if (!key && !dset && !st && !(unit.kind === 'weak' && c.list.length > 0) && !(unit.kind === 'chimera' && autoLook(scene, unit, data))) {
+  if (!dset && !st && !(unit.kind === 'weak' && c.list.length > 0)) {
     const letter = unit.kind === 'weak' ? '?' : unit.kind === 'chimera' ? data.recipeById[unit.speciesId].name[0] : data.unitById[id].name[0];
     c.add(scene.add.text(0, 0, letter, style(stageR, '#111111', { fontStyle: 'bold' })).setOrigin(0.5));
   }

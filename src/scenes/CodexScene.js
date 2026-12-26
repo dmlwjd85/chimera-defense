@@ -54,6 +54,7 @@ export default class CodexScene extends Phaser.Scene {
       } catch (e) { console.warn('codex sheets', e); }
       return;
     }
+    if (this.wantTab === 'flops') { try { queueMotionSheets(this, ['slime', 'slime_king'], false); } catch (e) { console.warn('codex slime', e); } }   // 작은 옛 젤리 대신 전투와 같은 슬라임
     if (this.wantTab === 'spirits') {
       // 깨운 영물만 컬러 카드, 못 깨운 칸은 실루엣(컬러 그림이 메모리에 안 남게)
       const made = this.madeSpiritSet(D, save);
@@ -323,7 +324,7 @@ export default class CodexScene extends Phaser.Scene {
       if (this.textures.exists(tex)) {
         const src = this.textures.get(tex).getSourceImage(), cols = 3, rows = 2;
         const tw = Math.ceil(src.width / cols), th = Math.ceil(src.height / rows), k = Math.min((BW - 12) / src.width, (BH - 12) / src.height);
-        if (done) this.add.image(bx + BW / 2, by + BH / 2, tex).setScale(k).texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        if (done) this.add.image(bx + BW / 2, by + BH / 2, tex).setScale(k);
         else {
           // 조각 순서·돌림은 전설마다 고정(이름 글자로 섞음): k번째로 얻은 조각은 원래 자리와 다른 칸에, 돌려서 놓임
           let h = 0; for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

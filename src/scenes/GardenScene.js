@@ -15,7 +15,7 @@ import * as G from '../logic/garden.js';
 import { sfx } from './sfx.js';
 import { queueArt } from './lazyArt.js';
 import { playBgm, BGM_TRACKS } from './bgm.js';
-import { pickGait, gaitPlan, noteTravel, lockClip, clearGait, bodyPxOf } from '../logic/gait.js';
+import { pickGait, planFor, carryGait, lockClip, clearGait, bodyPxOf } from '../logic/gait.js';
 
 const GROUND = { x0: 80, x1: 1200, y0: 450, y1: 650 };   // 동물이 걷는 풀밭(발 기준). x1은 넓힌 땅만큼 늘어남
 const PAGE = 1280;   // 땅 한 칸 너비(2026-12-06 사용자 "화면을 확장해서 옆으로 넘길 수 있게 · 3칸 정도")
@@ -223,7 +223,7 @@ export default class GardenScene extends Phaser.Scene {
     if (st === 'walk' || st === 'goto' || st === 'chase' || st === 'flee' || st === 'rally') {
       const run = st === 'chase' || st === 'flee' || st === 'rally';
       const gait = pickGait(r.anims, { run, dist: run ? 200 : 40, speed: run ? 180 : 50 });
-      if (gait) { r.play(gait, { loop: true }); p.gait = gait; p.gaitDist = 0; }
+      if (gait) { r.play(gait, { loop: true }); p.gait = gait; p.gaitDist = 0; p.gaitPhase = 0; }
       else r.play(r.anims.move ? 'move' : 'idle', { loop: true });
     }
     else if (st === 'nap') { clearGait(p); r.play(r.anims.down ? 'down' : 'idle'); }
@@ -249,7 +249,7 @@ export default class GardenScene extends Phaser.Scene {
       const run = p.state === 'chase' || p.state === 'flee' || p.state === 'rally';
       const want = p.state === 'rally' ? p.rsp : sp * (p.state === 'walk' ? 1 : p.state === 'goto' ? 1.5 : 2.4);
       const gait = pickGait(p.rig.inst.anims, { run, dist: d, speed: want });
-      const plan = gait ? gaitPlan(gait, p.rig.inst.anims[gait], bodyPxOf(p), want) : null;
+      const plan = gait ? planFor(p.rig.inst, gait, bodyPxOf(p), want) : null;
       const v = (plan ? plan.speed : want) * dt;
       if (Math.abs(dx) > 4) p.face = dx < 0 ? -1 : 1;
       if (p.state === 'goto' && d <= v) { c.setPosition(tx, ty); this.beginAct(p); }
@@ -258,7 +258,7 @@ export default class GardenScene extends Phaser.Scene {
       else if (d <= v || p.t <= 0) { if (p.state === 'walk' && d <= v) c.setPosition(tx, ty); this.setState(p, 'idle', rnd(1.5, 4)); }
       else {
         c.setPosition(c.x + (dx / d) * v, c.y + (dy / d) * v);
-        if (plan) noteTravel(p, v, plan);
+        if (plan) carryGait(p, v, plan);
       }
     } else if (p.state === 'nap') {
       if (Math.random() < dt * 0.6) this.bubble(p, 'z', '#cfe6ff', 16);
@@ -284,7 +284,7 @@ export default class GardenScene extends Phaser.Scene {
     p.rig.inst.setFacing(p.face);
     const going = p.state === 'walk' || p.state === 'goto' || p.state === 'chase' || p.state === 'flee' || p.state === 'rally';
     if (going && p.gait) {
-      lockClip(p.rig.inst, p.gait, p.gaitDist || 0, p.gaitStride, p.gaitCycle);
+      lockClip(p.rig.inst, p.gait, p.gaitPhase || 0, 1, p.gaitCycle);
     } else if (!going) clearGait(p);
     const A = p.state === 'act' ? p.act : null;
     c.setScale(A?.s ?? persp(c.y)).setDepth(PET_Z + (A?.gy ?? c.y));   // 높은 데·물속에서는 땅에 있을 때 크기·깊이 그대로

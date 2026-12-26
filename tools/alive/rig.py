@@ -56,7 +56,9 @@ def MID(q, l):
 class Rig:
     LIMB = ('fn', 'ff', 'hn', 'hf', 'mn', 'mf'); FAR = ('ff', 'hf', 'mf'); EXT = ('wn', 'wf', 'x1', 'x2', 'x3', 'x4', 'x5', 'x6')
     def __init__(s, path, spec, faces=None, k=1):
-        s.o, s.cols = D.load(path); s.b = D.strip(s.o); s.J = J = parse(spec) if k == 1 else scale(parse(spec), k); s.H, s.W = s.b.shape; s.u = J['r'].get('unit', [1])[0]; s.k = s.u * J['r'].get('gait', [1])[0]; s.S = 8 if s.u < 1.5 else 4      # unit: 칸이 몇 배 촘촘한지(1 = 세로 110칸 안팎)
+        s.o, s.cols = D.load(path); s.b = D.strip(s.o); s.J = J = parse(spec) if k == 1 else scale(parse(spec), k)
+        if J['kind'] == 'serp': J.setdefault('hip', J['coil'][1:2]); J.setdefault('chest', J['x1'][:1]); J.setdefault('neck', J['x1'][-1:])      # 다리 없는 몸: 똬리(coil) 마디들 + 목(x1) 사슬
+        s.H, s.W = s.b.shape; s.u = J['r'].get('unit', [1])[0]; s.k = s.u * J['r'].get('gait', [1])[0]; s.S = 8 if s.u < 1.5 else 4      # unit: 칸이 몇 배 촘촘한지(1 = 세로 110칸 안팎)
         V = {}
         for q, im in (faces or {}).items():      # 표정 그림(입 1~3, 눈 감음 z0~z2): 같은 색표로 읽어 둠
             v, vc = D.load(im); ix = []
@@ -75,17 +77,30 @@ class Rig:
     # ── 뼈: 이름 → (선분, 굵기 양끝, 겹)
     def bones(s):
         J, r = s.J, s.J['r']; t = r.get('torso', [13, 12, 16]); B = {}; hip, ch, nk, hd = (J[k][0] for k in ('hip', 'chest', 'neck', 'head')); mid = J['loin'][0] if 'loin' in J else (hip + ch) / 2; s.mid = mid
-        r = s.J['r']; B['pelvis'] = (hip, mid, t[0], t[1], 'body'); B['chestb'] = (mid, ch, t[1], t[2], 'body'); B['neckb'] = (ch, hd, t[2] * .8, r.get('neck', [11])[0], 'body'); B['headb'] = (hd, J['nose'][0], r.get('head', [13, 8])[0], r.get('head', [13, 8])[-1], 'head')
+        if J['kind'] == 'serp':      # 똬리는 왼쪽에서 오른쪽으로 이어진 마디, 목은 뿌리에서 머리까지 사슬(마지막 마디 = neckb)
+            q = J['coil']; w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(r.get('coil', [34]))), r.get('coil', [34])); s.coil = ['pelvis', 'chestb', 'c2', 'c3', 'c4'][:len(q) - 1]
+            for i, n in enumerate(s.coil): B[n] = (q[i], q[i + 1], w[i], w[i + 1], 'body')
+            q = np.vstack([J['x1'], hd]); w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(r.get('x1', [28, 18]))), r.get('x1', [28, 18])); s.chain = [f'x1_{i}' for i in range(len(q) - 2)] + ['neckb']
+            for i, n in enumerate(s.chain): B[n] = (q[i], q[i + 1], w[i], w[i + 1], 'x1')
+            B['headb'] = (hd, J['nose'][0], r.get('head', [13, 8])[0], r.get('head', [13, 8])[-1], 'head')
+        r = s.J['r']
+        if J['kind'] != 'serp': B['pelvis'] = (hip, mid, t[0], t[1], 'body'); B['chestb'] = (mid, ch, t[1], t[2], 'body'); B['neckb'] = (ch, hd, t[2] * .8, r.get('neck', [11])[0], 'body'); B['headb'] = (hd, J['nose'][0], r.get('head', [13, 8])[0], r.get('head', [13, 8])[-1], 'head')
         for k in s.LIMB:
             if k in J: q = J[k]; w = r.get(k, r.get(k[0], [9, 6, 5, 6] if k[0] == 'f' else [11, 7, 4.5, 5.5])); B.update({k + str(i + 1): (q[i], q[i + 1], w[i], w[i + 1], k) for i in range(3)})
         if 'tail' in J:
             q = J['tail']; w = r.get('tail', [4, 4]); w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(w)), w); B.update({f'tail{i}': (q[i], q[i + 1], w[i], w[i + 1], 'tail') for i in range(len(q) - 1)})
         for k in s.EXT:
-            if k in J: q = J[k]; w = r.get(k, [8 * s.u]); w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(w)), w); B.update({f'{k}_{i}': (q[i], q[i + 1], w[i], w[i + 1], k) for i in range(len(q) - 1)})
+            if k in J and not (k == 'x1' and J['kind'] == 'serp'): q = J[k]; w = r.get(k, [8 * s.u]); w = np.interp(np.linspace(0, 1, len(q)), np.linspace(0, 1, len(w)), w); B.update({f'{k}_{i}': (q[i], q[i + 1], w[i], w[i + 1], k) for i in range(len(q) - 1)})
         for i in range(1, len(J.get('fan', []))): w = r.get('fan', [7, 9]); q = J['fan'][0] * .82 + J['fan'][i] * .18; B[f'fan{i}'] = (q, J['fan'][i], w[0], w[1], 'tail')
         return B
+    def inpoly(s, k):
+        from matplotlib.path import Path
+        cy, cx = np.mgrid[0:s.H, 0:s.W] + .5; return Path(s.J[k]).contains_points(np.stack([cx.ravel(), cy.ravel()], -1)).reshape(s.H, s.W)
+    def armb(s, l):
+        """다리 없는 몸에서 팔·날개가 매달린 목 마디(armb x2 x1_1 …)"""
+        v = str(s.J.get('armb', '')).split(); return dict(zip(v[::2], v[1::2])).get(l, s.chain[min(1, len(s.chain) - 1)])
     def build(s):
-        H, W = s.H, s.W; m = s.b >= 0; yy, xx = np.mgrid[0:H + 1, 0:W + 1].astype(float); s.B = B = s.bones(); names = list(B); s.names = names; s.onhead = str(s.J.get('onhead', '')).split(); s.hold = str(s.J.get('hold', '')).split(); q9 = str(s.J.get('inhand', '')).split(); s.inhand = dict(zip(q9[::2], q9[1::2])); s.grp = str(s.J.get('grp', '')).split()
+        J_serp = s.J['kind'] == 'serp'; H, W = s.H, s.W; m = s.b >= 0; yy, xx = np.mgrid[0:H + 1, 0:W + 1].astype(float); s.B = B = s.bones(); names = list(B); s.names = names; s.onhead = str(s.J.get('onhead', '')).split(); s.hold = str(s.J.get('hold', '')).split(); q9 = str(s.J.get('inhand', '')).split(); s.inhand = dict(zip(q9[::2], q9[1::2])); s.grp = str(s.J.get('grp', '')).split()
         def dist(px, py, b): a, c, ra, rc, _ = b; d = c - a; L = max(1e-6, d @ d); t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / L, 0, 1); return np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]) / (ra + (rc - ra) * t), t
         cy, cx = np.mgrid[0:H, 0:W] + .5; C = np.stack([dist(cx, cy, B[n])[0] for n in names]); s.C = C
         lay = [B[n][4] for n in names]; s.layers = [l for l in ('wf', 'x4', 'x5', 'x6', 'ff', 'mf', 'hf', 'tail', 'x3', 'x2', 'body', 'x1', 'head', 'wn', 'hn', 'mn', 'fn') if l in lay]; order = s.J.get('order'); s.layers = [l for l in order.split() if l in lay] if isinstance(order, str) else s.layers
@@ -109,7 +124,7 @@ class Rig:
                 if c[z] >= 20 * s.u ** 2 or c[z] == c.max(): continue
                 q = lb == z; nb = L[D.grow(q, 2) & ~q]; nb = nb[(nb >= 0) & (nb != i)]
                 if len(nb): L[q] = np.bincount(nb).argmax()
-        if 'body' in s.layers and s.J["kind"] != "biped":      # 다리 옆에 몸통으로 남은 좁은 띠(다리의 가장자리)는 그 다리로: 다리가 움직일 때 배 밑에 뾰족하게 남지 않게
+        if 'body' in s.layers and s.J["kind"] != "biped" and s.J['r'].get('thin', [1])[0]:      # 다리 옆에 몸통으로 남은 좁은 띠(다리의 가장자리)는 그 다리로: 다리가 움직일 때 배 밑에 뾰족하게 남지 않게
             i = s.layers.index('body'); r = int(round(3 * s.u)); yy2, xx2 = np.mgrid[-r:r + 1, -r:r + 1]; bod = L == i; thin = bod & ~binary_opening(np.pad(bod, r + 1), xx2 ** 2 + yy2 ** 2 <= r * r)[r + 1:-r - 1, r + 1:-r - 1]; lb, k = label(thin)
             for z in range(1, k + 1):
                 q = lb == z; nb = L[D.grow(q, 1) & ~q]; nb = nb[nb >= 0]; legs = [(int((nb == j).sum()), j) for j, l in enumerate(s.layers) if l in s.LIMB]
@@ -125,7 +140,7 @@ class Rig:
             if l == 'tail' and 'fan' in s.J:      # 부채 꼬리: 뿌리 둘레는 엉덩이를 따라감
                 c0 = s.J['fan'][0]; g = 1 - smooth((np.hypot(xx - c0[0], yy - c0[1]) - 8 * s.u) / 26 / s.u); w /= w.sum(0); w *= 1 - g; w[names.index('pelvis')] += g
             elif l in s.LIMB or l == 'tail' or l in s.EXT:      # 뿌리 관절에서는 몸통 무게로 이어짐
-                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; g = 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); g = g * np.clip(w[own[0]] / w[own].sum(0) * 1.2, 0, 1) if l in s.LIMB else g * 0 if l in s.inhand and s.steady(l) else g; par = [names.index(n) for n in (('headb',) if l in s.onhead else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
+                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; g = 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); g = g * np.clip(w[own[0]] / w[own].sum(0) * 1.2, 0, 1) if l in s.LIMB or l == 'tail' and s.J['r'].get('curl', [0])[0] else g * 0 if l in s.inhand and s.steady(l) else g; par = [names.index(n) for n in (('headb',) if l in s.onhead else tuple(s.coil) if J_serp and l == 'x1' else (str(s.J.get('tailb', s.coil[0])).split()[0],) if J_serp and l == 'tail' else (s.armb(l),) if J_serp else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
                 q = np.exp(-k * (CV[par] - CV[par].min(0))); q /= q.sum(0); own_sum = w.sum(0); w /= own_sum; w *= (1 - g)
                 for i, z in zip(par, q): w[i] += g * z
             elif l == 'head':      # 목과 머리 사이
@@ -142,18 +157,24 @@ class Rig:
         T = {}; m = b >= 0; cy, cx = np.mgrid[0:s.H, 0:s.W] + .5; he = s.layers.index('head') if 'head' in s.layers else -1
         for i, l in enumerate(s.layers):
             own = (s.L == i) & m & (~new if new is not None else True) | ((new & m) if new is not None and i == he else np.zeros_like(m)); ids = [j for j, n in enumerate(s.names) if s.B[n][4] == l]; inside = s.C[ids].min(0) < (.92 if l != 'body' else .95); ext = D.grow(own, 1)
-            if l in s.FAR or l in s.EXT: ext |= inside & (s.L >= 0)
+            if l in s.FAR or l in s.EXT and not (l == 'x1' and s.J['kind'] == 'serp'): ext |= inside & (s.L >= 0)      # 뱀 목은 맨 앞에 오므로 뒤로 이어 채우지 않음(똬리가 목 뒤로 이어짐)
+            if l == 'x1' and s.J['kind'] == 'serp': ext |= (np.hypot(*(np.stack([cx, cy]) - s.J['head'][0][:, None, None])) < s.J['r'].get('x1', [22])[-1] * 1.12) & (s.L >= 0)      # 목 끝은 머리 밑으로 둥글게 이어 둠(고개를 들고 숙일 때 목덜미가 벌어지지 않게)
             if l == 'body':      # 다리 뒤로 이어 채우되, 보이는 배보다 아래로는 안 내려감(앞발가락 모양이 배 밑에 비치지 않게)
                 low = np.nonzero(own.any(1))[0]; ext |= inside & (s.L >= 0) & (cy < (low.max() + 2 * s.u if len(low) else s.H))
-            if l in ('body', 'tail'): z = int((9 if l == 'body' else 13) * s.u); pad = np.pad(own, z); ext |= ~D.grow(~D.grow(pad, z), z)[z:-z, z:-z] & (s.L >= 0)      # 앞에 온 다리가 가로질러 끊어 놓은 몸통은 다리 뒤로 이어 둠
+            if l == 'body' or l == 'tail' and not s.J['r'].get('open', [0])[0]: z = int((9 if l == 'body' else 13) * s.u); pad = np.pad(own, z); ext |= ~D.grow(~D.grow(pad, z), z)[z:-z, z:-z] & (s.L >= 0)      # 앞에 온 다리가 가로질러 끊어 놓은 몸통은 다리 뒤로 이어 둠
             if l == 'tail' and 'fan' in s.J: ext |= (inside | (np.hypot(*(np.stack([cx - 0, cy - 0]) - s.J['fan'][0][:, None, None])) < 24 * s.u)) & (s.L >= 0)
             if l == 'tail' and 'fan' not in s.J: ext |= (np.hypot(*(np.stack([cx, cy]) - s.J['tail'][0][:, None, None])) < s.J['r'].get('root', [9])[0] * s.u) & (s.L >= 0)      # 꼬리 뿌리는 몸 뒤로 더 이어 둠(흔들 때 틈이 안 보이게)
+            for k9 in s.J:      # '+body 다각형': 앞에 온 것(날개 따위)에 가려진 곳을 손으로 짚어 이어 채움
+                if k9[0] == '+' and k9[1:].split('.')[0] == l: ext |= s.inpoly(k9) & (s.L >= 0)
+            flat9 = np.zeros_like(own)
+            for k9 in s.J:
+                if k9[0] == '+' and k9[1:].split('.')[0] == l: flat9 |= s.inpoly(k9)      # 이런 곳은 무늬를 비추지 않고 가까운 색으로만
             if l == 'head': ext = D.grow(own, 2) & (s.L >= 0) | own
             ext &= m | own; ext |= own
             lb, k = label(ext, np.ones((3, 3))); hit = np.zeros(k + 1, bool); hit[np.unique(lb[own])] = True; hit[0] = False; ext &= hit[lb]      # 이어진 곳만(멀리 떨어진 조각이 떠다니지 않게)
             lit = own & s.lit[np.maximum(b, 0)]; near = distance_transform_edt(~(lit if lit.sum() > own.sum() * .7 else own), return_distances=False, return_indices=True); iy, ix = np.mgrid[0:s.H, 0:s.W]; g = np.where(ext, b[tuple(near)], -1)
             for z in (2, 1.6, 2.6):      # 가려져 있던 곳: 경계 너머를 거울처럼 비춰 결까지 이어 채움
-                my, mx = (np.clip(np.round(a + (e - a) * z).astype(int), 0, h - 1) for a, e, h in ((iy, near[0], s.H), (ix, near[1], s.W))); q = ext & ~own & own[my, mx] & ((np.hypot(my - near[0], mx - near[1]) < 26 * s.u) if z == 2 else ~fill9); g[q] = b[my, mx][q]; fill9 = q if z == 2 else fill9 | q
+                my, mx = (np.clip(np.round(a + (e - a) * z).astype(int), 0, h - 1) for a, e, h in ((iy, near[0], s.H), (ix, near[1], s.W))); q = ext & ~own & ~flat9 & own[my, mx] & ((np.hypot(my - near[0], mx - near[1]) < 26 * s.u) if z == 2 else ~fill9); g[q] = b[my, mx][q]; fill9 = q if z == 2 else fill9 | q
             g[own] = b[own]
             if l in s.EXT and max(s.J['r'].get(l, [99])) <= 5:      # 더듬이처럼 한 칸 굵기인 것: 돌리면 끊기므로 한 칸 두껍게
                 for dy, dx in ((0, 1), (1, 0)): add = D.shift(own, dy, dx, False) & (s.L < 0) & (g < 0); g[add] = D.shift(b, dy, dx, -1)[add]
@@ -164,6 +185,7 @@ class Rig:
         return s.J['r'].get('steady_' + l, s.J['r'].get('steady', [0]))[0]
     def solve(s, q):
         """자세 → 뼈마다 변환"""
+        if s.J['kind'] == 'serp': return s.solve_serp(q)
         J = s.J; k = s.k; g = lambda n, d=0: q.get(n, d); T = {}; R = M(); hip, ch, nk, hd = (J[n][0] for n in ('hip', 'chest', 'neck', 'head')); dip = s.J['r'].get('dip', [.72])[0]; yv = g('y'); yv = yv if yv > 0 or g('lie') or q.get('rest') else yv * J['r'].get('sag', [1])[0] if g('loose') else yv * dip; mv = np.array([g('x'), -yv]) * k
         v0 = ch - hip; al = np.degrees(np.arctan2(-v0[1], max(1e-6, v0[0]))); up = float(np.clip((al - 22) / 50, 0, 1)); biped = J['kind'] == 'biped'; air = 'air' in J      # up: 0 = 네발로 엎드림, 1 = 등을 세움(두 발·앉은 자세)
         pit, b = g('pitch') * (1 - .66 * up), g('bend') * (1 - .3 * up); root = R.then(hip, pit, move=mv); T['pelvis'] = root.then(hip, b * .5); lo = T['pelvis'].then(s.mid, -b * .5); T['chestb'] = lo.then((s.mid + ch) / 2, -b * .5, 1 + .012 * g('sq')); n, h = (list(g('neck', [0])) + [0, 0])[:3], (list(g('head', [0])) + [0, 0])[:3]
@@ -189,7 +211,12 @@ class Rig:
             T[l + '1'] = bone(q4[0], q4[1], top, kn); T[l + '2'] = bone(q4[1], q4[2], kn, low2); T[l + '3'] = bone(q4[2], q4[3], low2, toe)
         if 'tail' in J:
             t = g('tail', [[0, 0]] * 4); t = [list(x) for x in t] if isinstance(t[0], (list, tuple)) else [[t[2 * i], t[2 * i + 1]] for i in range(4)]; par = T['pelvis']; q5 = J['tail']; n5 = len(q5) - 1; gain = s.J['r'].get('tailgain', [.5])[0]
-            for i in range(n5): a = t[min(3, i * 4 // n5)]; par = par.then(q5[i], gain * (1 - .55 * i / max(1, n5 - 1)) * (a[0] + .6 * a[1]) * 4 / max(4, n5)); T[f'tail{i}'] = par
+            for i in range(n5):
+                a = t[min(3, i * 4 // n5)]; par = par.then(q5[i], gain * (1 - .55 * i / max(1, n5 - 1)) * (a[0] + .6 * a[1]) * 4 / max(4, n5))
+                if s.J['r'].get('curl', [0])[0] and not g('rest') and not g('spin') and g('y') < 6:      # 뱀 꼬리가 땅을 뚫고 내려가지 않게 땅에 얹힘
+                    A9, B9 = par(q5[i]), par(q5[i + 1]); lim = s.H - 2 - s.B[f'tail{i}'][3] * .8; LL = np.hypot(*(B9 - A9))
+                    if B9[1] > lim: dy = float(np.clip(lim - A9[1], -.9 * LL, .9 * LL)); dx = np.sqrt(max(1e-6, LL * LL - dy * dy)) * (1 if q5[i + 1][0] >= q5[i][0] else -1); par = par.then(q5[i], -np.degrees(np.arctan2(dy, dx) - np.arctan2(B9[1] - A9[1], B9[0] - A9[0])))
+                T[f'tail{i}'] = par
         for l in s.EXT:
             if l not in J: continue
             q5 = J[l]; n5 = len(q5) - 1
@@ -207,6 +234,40 @@ class Rig:
         if z != 1: c = np.array([ch[0], J['ground']]) if 'ground' in J else np.array([ch[0], s.H - 2.]); T = {a: M(v.A * z, (v.t - c) * z + c) for a, v in T.items()}
         vh = hd - hip; sp = g('spin') * (1 - min(1, up * 2.5) * np.clip(np.degrees(np.arctan2(-vh[1], vh[0])) + 4, 0, 100) / 173 if g('fall') else 1)      # 공중제비: 온몸을 한 점(몸 가운데)을 축으로
         if sp: c = T['chestb'](s.mid); X = M().then(c, sp); T = {a: M(X.A @ v.A, X.A @ v.t + X.t) for a, v in T.items()}
+        return T
+    def solve_serp(s, q):
+        """다리 없는 몸. x y pitch zoom spin jaw eye tail은 네발과 같고, 그 밖에
+        c 목 마디마다 꺾는 각(+ 뒤로, - 앞으로) · head[0] 머리가 보는 각(목이 굽어도 앞을 봄) · free 0~1 머리가 목을 따라 돎
+        y가 0보다 작으면 똬리가 납작해짐 · sx 똬리 옆으로 늘이기 · sh 똬리 앞으로 기울이기 · wv 물결 높이 · wp 물결 박자 · na·fa 가까운·먼 팔 마디 각 · wing 날개"""
+        J = s.J; k = s.k; r = J['r']; g = lambda n, d=0: q.get(n, d); T = {}; hd = J['head'][0]; coil = J['coil']; G = s.H - 2.; cx = coil[:, 0].mean(); yv = g('y'); up = max(0, yv); dn = max(0, -yv); sy = 1 - min(.34, dn * .013) + .010 * g('sq'); sx = 1 + g('sx') + (1 - sy) * .45
+        c0 = np.array([cx, G]); A = np.array([[sx, -g('sh')], [0, sy]]); R = M(A, c0 - A @ c0 + np.array([g('x'), -up]) * k)
+        if g('pitch'): R = R.then(np.array([coil[0][0] * .35 + cx * .65, G]), g('pitch'))
+        n = len(s.coil); wv, wp = g('wv') * k * .5, g('wp')
+        for i, b in enumerate(s.coil): m = (coil[i] + coil[i + 1]) / 2; T[b] = R.then(m, 1.5 * g('wv') * np.cos(wp - i * 1.35), move=(0, -wv * max(-.25, np.sin(wp - i * 1.35))))
+        q1 = J['x1']; ch = np.vstack([q1, hd]); ib = int(np.argmin([abs((coil[i] + coil[i + 1])[0] / 2 - q1[0][0]) for i in range(n)])); par = M(None, T[s.coil[ib]](q1[0]) - q1[0]).then(q1[0], g('pitch') * .7); cc = list(np.ravel(g('c', [0]))) + [0] * 6; bend = r.get('lim', [1])[0]
+        if len(s.chain) == 3: cc = [cc[0], cc[1] + cc[2] * .5, cc[3] + cc[2] * .5]
+        def up9(m, a, b, rad):      # 마디 끝이 땅을 뚫으면 땅에 얹히는 각까지 들어 올림
+            A9, B9 = m(a), m(b); lim = G - rad
+            if g('y') > 6 or B9[1] <= lim: return m
+            LL = np.hypot(*(B9 - A9)); dy = float(np.clip(lim - A9[1], -.9 * LL, .9 * LL)); dx = np.sqrt(max(1e-6, LL * LL - dy * dy)) * (1 if B9[0] >= A9[0] else -1); return m.then(a, -np.degrees(np.arctan2(dy, dx) - np.arctan2(B9[1] - A9[1], B9[0] - A9[0])))
+        for i, b in enumerate(s.chain): par = up9(par.then(ch[i], cc[i] * bend), ch[i], ch[i + 1], s.B[b][3] * .92); T[b] = par
+        ang = lambda m: np.degrees(np.arctan2(m.A[0, 1], m.A[0, 0])); Wn = ang(par); h = (list(np.ravel(g('head', [0]))) + [0, 0, 0])[:3]; want = h[0] * .8 + h[2] * .35 + Wn * (.12 + .88 * g('free')); T['headb'] = up9(par.then(hd, want - Wn), hd, J['nose'][0], s.B['headb'][3] * 1.25)
+        if 'tail' in J:
+            t = np.ravel(g('tail', [[0, 0]] * 4)).reshape(4, 2); q5 = J['tail']; n5 = len(q5) - 1; gain = r.get('tailgain', [.5])[0]; tb = str(J.get('tailb', s.coil[0])).split()[0]; p = M(None, T[tb](q5[0]) - q5[0]).then(q5[0], g('pitch'))
+            for i in range(n5): a = t[min(3, i * 4 // n5)]; p = up9(p.then(q5[i], gain * (a[0] + .6 * a[1]) * 4 / max(4, n5)), q5[i], q5[i + 1], s.B[f'tail{i}'][3] * .5) if 'tailb' not in J and J.get('order', '').find('tail') < J.get('order', '').find('body') else p.then(q5[i], gain * (a[0] + .6 * a[1]) * 4 / max(4, n5)); T[f'tail{i}'] = p
+        for l in s.EXT:
+            if l not in J or l == 'x1': continue
+            q5 = J[l]; n5 = len(q5) - 1; p = T['headb'] if l in s.onhead else T[s.coil[0]] if s.armb(l) == 'pelvis' else T[s.armb(l)]; w5 = ang(p)
+            if l[0] == 'w':
+                sg = 1 if q5[-1][0] > q5[0][0] else -1; w0, w1 = g('wing'), g('wing2', g('wing')); c = [1., .5, .35, .25]
+                for i in range(n5): p = p.then(q5[i], sg * (w0 if i == 0 else w1) * c[min(i, 3)] * r.get('flap', [1])[0] - (.55 * w5 if i == 0 else 0)); T[f'{l}_{i}'] = p
+            else:
+                v = list(np.ravel(g({'x3': 'na', 'x2': 'fa'}.get(l, '_'), [0]))) + [0] * 5; sw = g('sway') * (1 if l in ('x3', 'x5') else -1); free = l not in s.hold
+                for i in range(n5): p = up9(p.then(q5[i], v[i] + (-r.get('right', [.6])[0] * w5 if i == 0 and l not in s.onhead else 0) + (sw * .6 * r.get('sway', [1])[0] if free else 0)), q5[i], q5[i + 1], s.B[f'{l}_{i}'][3] * .9); T[f'{l}_{i}'] = p
+        z = 1 + g('zoom', 0)
+        if z != 1: c = np.array([q1[0][0], G]); T = {a: M(v.A * z, (v.t - c) * z + c) for a, v in T.items()}
+        sp = g('spin')
+        if sp: c = T['x1_0'](q1[0]); X = M().then(c, sp); T = {a: M(X.A @ v.A, X.A @ v.t + X.t) for a, v in T.items()}
         return T
     def lay(s, A, t, q):
         """누웠을 때 꼬리·더듬이·날개·딸린 물건이 땅을 뚫고 내려가면, 땅에 걸치도록 그 마디를 돌려 눕힘(땅 밑에서 끊긴 조각이 따로 놓이지 않게)"""

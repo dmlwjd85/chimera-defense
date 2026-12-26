@@ -2,7 +2,7 @@
 쓰는 법: python3 tools/carddot/stills.py → public/assets/units/stills.png + src/scenes/stillRows.js. 이름 = wolf · wolf_baby · wolf_teen · wolf_spirit"""
 import json, os, sys; import numpy as np, cv2; from PIL import Image
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); F = os.path.join(R, 'art-src', 'card_art', 'fine'); W = 768; P = 2
-SP = 'ant bear bighorn bison crow dog eagle fox frog grasshopper monkey rabbit rooster tiger wolf'.split(); L = []
+SP = 'ant bear bighorn bison crow dog eagle fox frog grasshopper monkey rabbit rooster snake tiger wolf'.split(); L = []
 for n in [s + t for s in SP for t in ('', '_spirit', '_teen', '_baby')]:
     a = np.asarray(Image.open(os.path.join(F, n + '.png')).convert('RGBA')).astype(np.float32); ys, xs = np.nonzero(a[..., 3] > 0); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; h, w = a.shape[:2]; k = .5 if h > 120 else .75
     H, V = round(h * k), round(w * k); al = a[..., 3:] / 255; z = cv2.resize(np.concatenate([a[..., :3] * al, a[..., 3:]], -1), (V, H), interpolation=cv2.INTER_AREA); b = np.concatenate([z[..., :3] / np.maximum(z[..., 3:] / 255, .004), z[..., 3:]], -1); L.append((n, np.clip(b, 0, 255).round().astype(np.uint8)))

@@ -9,14 +9,14 @@ const size = (f) => { const b = readFileSync(new URL('../public/' + f, import.me
 
 test('투사체 그림: 줄마다 여섯 장, 쏘는 종마다 그림이 있다', () => {
   assert.deepEqual(size('assets/fx/shots.png'), [SHOT_W * SHOT_N, SHOT_H * SHOT_ROWS.length]);
-  const all = [...['fox', 'crow', 'eagle', 'monkey', 'rabbit', 'rooster', 'grasshopper'].flatMap((speciesId) => [{ speciesId, stage: 'adult' }, { speciesId, stage: 'spirit' }]), { speciesId: 'auto_bear_dog', parts: ['bear', 'dog'], stats: { element: 'earth' } }, { speciesId: 'auto_crow_tiger', parts: ['crow', 'tiger'] }, { id: 'imp' }];
+  const all = [...['fox', 'crow', 'eagle', 'monkey', 'snake', 'rabbit', 'rooster', 'grasshopper'].flatMap((speciesId) => [{ speciesId, stage: 'adult' }, { speciesId, stage: 'spirit' }]), { speciesId: 'auto_bear_dog', parts: ['bear', 'dog'], stats: { element: 'earth' } }, { speciesId: 'auto_crow_tiger', parts: ['crow', 'tiger'] }, { id: 'imp' }];
   for (const u of all) { const r = shotOf(u); assert.ok(SHOT_ROWS.includes(r), JSON.stringify(u) + ' → ' + r); assert.ok(shotCount(r, true) >= shotCount(r, false)); }
   assert.equal(shotOf({ speciesId: 'auto_crow_tiger', parts: ['crow', 'tiger'] }), 'crow');
   assert.equal(shotOf({ speciesId: 'auto_bear_dog', parts: ['bear', 'dog'], stats: { element: 'earth' } }), 'rock');
 });
 test('원거리 딜러는 쏘는 동작, 서포터는 버프·응원·시그니처 포즈까지 있고 떠나는 곳이 몸 앞쪽이다', () => {
-  for (const n of ['fox', 'crow', 'eagle', 'monkey', 'rabbit', 'rooster', 'grasshopper', 'rabbit_spirit', 'rooster_spirit', 'grasshopper_spirit', 'phoenix']) {
-    const o = load(n), set = Object.values(aliveDot(o, 'adult').sets)[0], help = !['fox', 'crow', 'eagle', 'monkey'].includes(n);
+  for (const n of ['fox', 'crow', 'eagle', 'monkey', 'snake', 'rabbit', 'rooster', 'grasshopper', 'rabbit_spirit', 'rooster_spirit', 'grasshopper_spirit', 'phoenix']) {
+    const o = load(n), set = Object.values(aliveDot(o, 'adult').sets)[0], help = !['fox', 'crow', 'eagle', 'monkey', 'snake'].includes(n);
     for (const m of ['shot', 'shot2', ...(help ? ['buff', 'cheer', 'sig'] : [])]) { assert.ok(set[m], n + ' ' + m); assert.equal(set[m].events[0][1], 'hit'); }
     for (const m of ['shot', 'shot2']) assert.ok(o.mz[m][0] > o.ax && o.mz[m][1] < o.foot, n + ' ' + m);
   }

@@ -1,6 +1,6 @@
 // 성문 대 차원문의 그림(2026-12-26). 규칙은 logic/siege.js. 문 그림 네 단계 · 문 때리기 · 두 문 체력 막대 · 싸우며 교체하는 대기열.
-import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget } from '../logic/siege.js';
-import { swapBench } from '../logic/gauntlet.js';
+import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, spotSneak, sneakBlock } from '../logic/siege.js';
+import { swapBench, sneakOut, styleOf } from '../logic/gauntlet.js';
 import { speciesImage, style } from './ui.js';
 import { strikeFor, attackClip } from './animalMotion.js';
 import { flyShot, muzzle, shotClip, shotOf } from './shots.js';
@@ -15,6 +15,11 @@ export const lineShiftX = (s) => (siegeOn(s) ? s.hanta.line * SPAN : 0);
 export function siegeSpot(s, side, x, st) {
   const ids = [...s.hanta.siegers[side]], i = Math.max(0, ids.indexOf(x.uid ?? x.eid)), far = st === 'ranged' || st === 'support', row = [470, 530, 412, 556, 380, 500][i % 6];
   return side === 'u' ? { x: (far ? 812 : 968) - (i % 2) * 34, y: far ? row - 14 : row } : { x: (far ? 452 : 286) + (i % 2) * 34, y: far ? row - 14 : row };
+}
+/** 빈집털이 길: 위나 아래 가장자리를 따라 살금살금 돌아 문 옆으로. null = 제 편으로 돌아가는 중 */
+export function sneakSpot(s, side, x) {
+  const q = s.hanta.sneak[side]; if (q.phase === 'back') return null; const u = side === 'u', end = u ? 984 : 268, edge = q.top ? 334 : 572, k = (s.time - q.at) / s.hanta.H.siege.sneak.go; q.x0 ??= Math.max(250, Math.min(1050, 640 + lineShiftX(s) + (u ? -210 : 210)));
+  if (q.phase === 'hit' || k > 0.86) return { x: end, y: q.top ? 398 : 540 }; return k < 0.18 ? { x: q.x0, y: edge } : { x: q.x0 + (end - q.x0) * Math.min(1, (k - 0.18) / 0.62), y: edge };
 }
 export const gateKey = (id) => 'gates-' + id;
 export const queueGates = (sc, id) => { if (META[id] && !sc.textures.exists(gateKey(id))) sc.load.image(gateKey(id), `assets/hanta/gates-${id}.webp`); };
@@ -31,8 +36,12 @@ export class SiegeStage {
     }
     this.cards = []; this.tray = sc.add.graphics().setDepth(1801);
     this.bars = sc.add.graphics().setDepth(1803);
+    // 몰래 오는 적을 누르는 자리(적을 따라다님)와 작은 글
+    this.spy = sc.add.zone(0, 0, 130, 140).setDepth(1795).setInteractive({ useHandCursor: true }).setVisible(false); this.spy.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); if (spotSneak(this.s).ok) vibe(30); });
+    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698);
   }
   get s() { return this.sc.state; }
+  whisper(col) { const sc = this.sc; return sc.add.text(0, 0, '살금살금…', style(sc.phone ? 24 : 18, col, { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1699).setVisible(false); }
   setStage(side, n, loud = true) {
     const g = this.gates[side]; if (!g || g.stage === n) return; const up = n > g.stage; g.stage = n; g.im.setFrame(side + n);
     if (side === 'e' && this.sc.portalSwirl) this.sc.portalSwirl.g.setVisible(n < 3);
@@ -54,6 +63,9 @@ export class SiegeStage {
     else if (ev.type === 'gateCrack') { sc.time.delayedCall(320, () => this.setStage(ev.side, ev.stage)); if (ev.side === 'u') this.call('성문이 흔들려요!', '#ff9a8a', 56); }
     else if (ev.type === 'wave') { this.call('적의 추가 병력!', '#dcb4ff', 60); sfx('bossSummon'); vibe(40); const P = AT.e; for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 130, () => { sc.fx.ring?.(P.x - 10, P.y + 20, 'purple', 1.6 + k * 0.8, 460); sc.fx.burst?.('rise', P.x, P.y + 40, 8, 0xb06cff); }); sc.cameras.main.shake(260, 0.006); }
     else if (ev.type === 'sortie') this.sortie(ev);
+    else if (ev.type === 'sneak') { if (ev.side === 'u') { const u = s.field.find((q) => q.uid === ev.uid); sfx('gust'); sc.toast(`${u?.stats.name ?? ''} 몰래 출발!`, '#bfffd6'); } else sc.hintOnce?.('sneak', '💡 몰래 성문으로 오는 적이 있어요. 톡 눌러 잡아요!'); }
+    else if (ev.type === 'sneakIn') { if (ev.side === 'e') { this.call('성문이 털려요! 눌러서 잡아요', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('빈집털이 성공!', '#a8ffcf', 56); sfx('coin'); } }
+    else if (ev.type === 'sneakSeen') this.seen(ev);
     else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.fall('e'); }
     else if (ev.type === 'encLose') { if (s.hanta.gate.u.hp <= 0) this.fall('u'); }
   }
@@ -71,6 +83,28 @@ export class SiegeStage {
     }
   }
   pop(x, y, n, mine) { const sc = this.sc, t = sc.add.text(x, y, '-' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), style(26, mine ? '#f0c8ff' : '#ff8a7a', { stroke: '#140c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(1690).setScale(1.4); sc.tweens.add({ targets: t, scale: 1, duration: 110 }); sc.tweens.add({ targets: t, y: y - 40, alpha: 0, delay: 360, duration: 380, onComplete: () => t.destroy() }); }
+  /** 들킴: 문에서 한 발 날아와 맞고 비틀 */
+  seen(ev) {
+    const sc = this.sc, mine = ev.side === 'u', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[mine ? 'e' : 'u']; if (mine) { this.call('들켰어요!', '#ffb4a0', 56); sfx('dodge'); } else if (ev.how === 'tap') { this.call(ev.hits ? '빈집털이를 쫓아냈어요!' : '몰래 오는 적을 잡았어요!', '#ffe066', 48); sfx('shield'); }
+    if (!v?.c?.scene) return; const hit = () => { if (!v.c?.scene) return; sc.fx.impact?.(v.c.x, v.c.y - 10, mine ? 0xd78aff : 0xffe066, 1.2); v.kick = { t: 0, dur: 0.4, px: mine ? -34 : 34 }; };
+    if (!flyShot(sc, mine ? 'hex' : 'needle', [P.x, P.y - 90], [v.c.x, v.c.y - 16], { onHit: hit, big: true })) hit();
+  }
+  /** 몰래 가는 친구: 흐릿하게, 발끝으로. 적이면 눌러 잡을 자리를 띄움 */
+  drawSneak(on) {
+    const sc = this.sc, s = this.s, t = sc.time.now / 1000, g = this.ring.clear(); let zone = false;
+    for (const k of ['u', 'e']) {
+      const q = on ? s.hanta.sneak?.[k] : null, v = q && (k === 'u' ? sc.uViews : sc.eViews).get(q.id), hide = !!v?.c?.scene && q.phase !== 'back', old = this['ghost' + k]; if (old && old !== v && old.c?.scene) old.c.setAlpha(1); this['ghost' + k] = v ?? null; const w = this.hush[k];
+      if (v?.c?.scene) v.c.setAlpha(!hide ? 1 : q.phase === 'hit' ? 0.95 : k === 'u' ? 0.62 : 0.5); w.setVisible(hide && q.phase === 'go'); if (!hide) continue;
+      if (q.phase === 'go') { w.setPosition(v.c.x, v.c.y - 74 + Math.sin(t * 5) * 3).setAlpha(k === 'u' ? 0.95 : 0.75); if (Math.floor(t * 4) !== this['step' + k]) { this['step' + k] = Math.floor(t * 4); sc.fx.burst?.('puff', v.c.x, v.c.y + 32, 1, 0xeaf4ff); } }
+      if (k === 'e') { zone = true; this.spy.setPosition(v.c.x, v.c.y - 10); const r = 58 + Math.sin(t * 8) * 5, hot = q.phase === 'hit'; g.lineStyle(hot ? 6 : 4, hot ? 0xff5ab4 : 0xffd0f0, hot ? 0.95 : 0.55).strokeEllipse(v.c.x, v.c.y + 30, r * 2, r * 0.62); if (hot) { const a = 0.16 + 0.12 * Math.sin(t * 9); g.fillStyle(0xff3b7a, a).fillRect(0, 108, 16, 494); } }
+    }
+    this.spy.setVisible(zone); if (this.spy.input) this.spy.input.enabled = zone;
+  }
+  sneakWhy() { return sneakBlock(this.s, styleOf); }
+  sendSneak() {
+    const sc = this.sc; if (sc.opening || sc.lessonHold || sc.detailHold) return; const r = sneakOut(this.s);
+    if (!r.ok) sc.toast({ cd: '조금 뒤에 다시 보낼 수 있어요', going: '벌써 몰래 가는 중이에요', face: '한타가 벌어지면 보낼 수 있어요', none: '몰래 갈 날쌘 친구가 없어요' }[r.reason] ?? '지금은 보낼 수 없어요');
+  }
   /** 나가는 친구는 성문으로 달려 들어가고, 들어오는 친구는 성문에서 뛰어나옴(자리는 GauntletScene이 새 그림을 만들 때) */
   sortie(ev) {
     const sc = this.sc, v = sc.uViews.get(ev.out); sfx(ev.auto ? 'drum' : 'summon'); if (!ev.auto) vibe(20);
@@ -83,7 +117,7 @@ export class SiegeStage {
     for (const g of Object.values(this.gates)) { g.shake = Math.max(0, g.shake - dt * 3.2); const a = g.shake > 0.02 ? Math.round(Math.sin(sc.time.now / 18) * 5 * g.shake) : 0; g.im.setPosition(g.x + a, g.y); }
     if (fight && !sc.opening) for (const k of ['u', 'e']) { const f = gateFrac(s, k), n = f > 2 / 3 ? 0 : f > 1 / 3 ? 1 : 2; if (n < (this.gates[k]?.stage ?? 0)) this.setStage(k, n, false); }
     this.leaving = this.leaving.filter((v) => { if (!v.c?.scene) return false; const d = Math.hypot(150 - v.c.x, 470 - v.c.y), k = Math.min(1, 620 * dt / Math.max(1, d)); v.c.x += (150 - v.c.x) * k; v.c.y += (470 - v.c.y) * k; v.c.setDepth(100 + v.c.y); v.rig?.view.update(dt); if (d < 26) { v.c.destroy(); return false; } return true; });
-    this.drawBars(fight); this.drawTray(fight && !sc.opening);
+    this.drawBars(fight); this.drawTray(fight && !sc.opening); this.drawSneak(fight && !sc.opening);
   }
   /** 위쪽 띠: 우리 성문 ▮▮▮ 대 ▮▮▮ 차원문. 바깥 끝에서 안쪽으로 차 있고 맞으면 바깥으로 줄어듦 */
   drawBars(on) {
@@ -98,7 +132,7 @@ export class SiegeStage {
   /** 두 문의 남은 체력 글(위쪽 띠의 왼쪽·가운데·오른쪽) */
   words() {
     const s = this.s, h = s.hanta, pc = (k) => Math.ceil(gateFrac(s, k) * 100), foes = s.enemies.some((e) => e.hp > 0);
-    const mid = h.siegers.e.size ? '막아요!' : h.siegers.u.size ? '쳐요!' : h.bossEid != null ? '보스!' : h.beat === 'face' ? '대치' : foes ? '한타!' : '돌진!';
+    const mid = h.siegers.e.size || h.sneak?.e?.phase === 'hit' ? '막아요!' : h.siegers.u.size ? '쳐요!' : h.bossEid != null ? '보스!' : h.beat === 'face' ? '대치' : foes ? '한타!' : '돌진!';
     return [`성문 ${pc('u')}%`, mid, h.bossEid != null ? '차원문 · 보스가 지켜요' : `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체

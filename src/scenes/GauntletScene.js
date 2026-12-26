@@ -21,7 +21,7 @@ import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn } from '../logic/hanta.js';
-import { siegeOn, sieging } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
+import { siegeOn, sieging, sneaking } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
 import { lineShiftX } from './siegeStage.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
 import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
@@ -1652,6 +1652,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (e.advance && e.style === 'bruiser') { const t0 = nearOf(s.field.filter((u) => !u.down && (u.suppressed || styleOf(u) !== 'bruiser')), e); if (t0) out.e.set(e.eid, spread('u' + t0.uid, at(anchorU(t0), 64, 8))); }
       else if (e.pinnedBy != null) { const u = s.field.find((x) => x.uid === e.pinnedBy && !x.down); if (u) out.e.set(e.eid, held('u' + u.uid, anchorU(u), 58)); }
     }
+    if (siegeOn(s)) { for (const u of s.field) if (sneaking(s, u)) out.u.delete(u.uid); for (const e of s.enemies) if (sneaking(s, e)) out.e.delete(e.eid); }   // 몰래 가는 친구는 제 길로
     return out;
   }
 
@@ -1674,12 +1675,12 @@ export default class GauntletScene extends Phaser.Scene {
       return v.w;
     };
     for (const u of s.field) {
-      if (u.down || u.resting || u.seat == null) continue;
+      if (u.down || u.resting || u.seat == null || siegeOn(s) && sneaking(s, u)) continue;
       const p = scrum.u.get(u.uid) ?? fightHome('u', u, s), v = this.uViews.get(u.uid);
       items.push({ side: 'u', id: u.uid, special:scrum.u.has(u.uid), leading:u.advance && styleOf(u)==='bruiser' && !(u.deepT>s.time), x: p.x, y: p.y, s: p.s, w: wOf(v, { young: 46, teen: 56, adult: 68, spirit: 76 }[u.stage] ?? 66) * (p.s ?? 1), clash: !!clashOfU(s, u.uid) });
     }
     for (const e of s.enemies) {
-      if (e.hp <= 0 || e.seat == null) continue;
+      if (e.hp <= 0 || e.seat == null || siegeOn(s) && sneaking(s, e)) continue;
       const p = scrum.e.get(e.eid) ?? fightHome('e', e, s), v = this.eViews.get(e.eid);
       const lift = s.hanta && e.flying ? this.BF.flyLift : 0;   // 떠 있는 적은 떠 있는 높이로 재야 뒤에 선 적과 안 겹침(한타 전장)
       items.push({ side: 'e', id: e.eid, lift, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y - lift, s: p.s, w: (this.bulk(e.eid) ? 60 + this.bulk(e.eid) * 2 : wOf(v, e.boss ? 100 : 60)) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
@@ -2320,7 +2321,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (v.pendHit != null && this.time.now - v.pendHit > 260 && !((v.blowAt ?? 0) > this.time.now)) { if ((v.hitAt ?? -999) < v.pendHit && e.hp > 0) this.hitReact(v); v.pendHit = null; }
         // 도발로 되돌아가는 동안에는 추격 방향을 우선한다.
         if (this.state.phase !== 'fight' || v.walking || this.time.now > (v.turnedUntil ?? 0)) v.turned = false;
-        v.facing = s.phase === 'fight' && (siegeOn(s) && sieging(s, e) ? -1 : v.teamFace) || (v.turned ? 1 : -1);
+        v.facing = s.phase === 'fight' && (siegeOn(s) && (sieging(s, e) || sneaking(s, e)) ? (v.walking && v.walkDir > 0 ? 1 : -1) : v.teamFace) || (v.turned ? 1 : -1);
         r.setFacing(enemyFaceRig(v.rig, v.rig.faceId ?? e.id, v.facing > 0));
         if (e.stunLeft > 0 && !v.dive && r.flashLeft > 0) r.flashLeft = Math.max(0, r.flashLeft - dt);   // 기절로 멈춰 있어도 흰 번쩍은 끝나게
         footwork(v, v.holder, 34, this.freezeDt(v, this.realDt || 0), s.phase === 'fight' && !v.dive && !v.dying && !e.flying && !(e.stunLeft > 0));
@@ -3366,7 +3367,7 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state;
     if (s.phase !== 'fight' && v.homeWalk) return v.walkDir ?? -1;   // 제자리로 걸어갈 때는 가는 쪽
     if (s.phase !== 'fight' || u.down) return 1;
-    if (siegeOn(s) && sieging(s, u)) return 1;
+    if (siegeOn(s) && (sieging(s, u) || sneaking(s, u))) return v.walking && v.walkDir < 0 ? -1 : 1;
     if (v.blocker) {
       if (this.time.now < v.blockUntil && v.blocker.c?.scene) return toward(v.c.x,v.blocker.c.x,facing(v));
       v.blocker=null;

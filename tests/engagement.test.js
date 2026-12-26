@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
 import { createGauntlet, tickGauntlet, gcfg } from '../src/logic/gauntlet.js';
-import { openingPair, entryProgress, runFraction, faceBeat } from '../src/scenes/engagement.js';
+import { openingPair, frontPair, entryProgress, runFraction, faceBeat } from '../src/scenes/engagement.js';
 
 test('출전 대치는 살아 있는 실제 힘싸움 조만 사용하고 보스를 우선한다', () => {
   const field = [null, {uid:1,hp:10}, {uid:2,hp:10}];
@@ -56,3 +56,8 @@ for (const speed of [1,1.5,2]) {
     assert.equal(contacts,1);
   });
 }
+
+test('탱커 맞대결 클로즈업은 교전마다: 맞붙은 짝이 없으면 양쪽 맨 앞 친구끼리', () => {
+  const st = (u) => u.style, field = [{ uid: 1, hp: 5, seat: 4, style: 'ranged' }, { uid: 2, hp: 5, seat: 2, style: 'bruiser' }, { uid: 3, hp: 5, seat: 1, style: 'bruiser' }], enemies = [{ eid: 1, hp: 4, seat: 7, style: 'support' }, { eid: 2, hp: 4, seat: 1, style: 'skirm' }];
+  assert.equal(frontPair({ field, enemies }, st).hero.uid, 3, '가운데 탱커'); assert.equal(frontPair({ field, enemies }, st).foe.eid, 2); assert.equal(frontPair({ field, enemies: [...enemies, { eid: 9, hp: 4, seat: 4, boss: true, style: 'bruiser' }] }, st).foe.eid, 9); assert.equal(frontPair({ field: [], enemies }, st), undefined);
+});

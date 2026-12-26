@@ -1588,6 +1588,7 @@
       "siege": {"on": true, "foe": {"hp": 1.12, "atk": 1.3}, "surge": {"v": 0.35, "dur": 7}, "gate": {"u": 0.5, "e": 0.4}, "hit": {"u": 1, "e": 1}, "role": {"skirm": 1, "ranged": 0.8, "support": 0.5, "bruiser": 0.9}, "empty": 2.2, "near": 0.6, "bossLoad": 3, "maxFoes": 7, "limit": 90, "retreat": 1.2, "wake": 0.6, "prizeAgain": 18,
         "line": {"rate": 0.7, "push": 0.05, "run": 1.2, "boss": 0.35, "knock": 0.45},
         "waves": [[{"at": 0.6, "hold": 0.34}], [{"at": 0.6, "hold": 0.34}], [{"at": 0.65, "hold": 0.34}, {"at": 0.3, "size": 0.34, "hp": 0.55}]],
+        "sneak": {"go": 2.6, "gap": 0.8, "hits": 5, "back": 1.6, "cd": 16, "mul": {"u": 0.5, "e": 1.3}, "see": {"go": 0.05, "hit": 0.12}, "slap": 14, "stun": 1.2, "first": 9, "every": [15, 12, 10]},
         "swap": {"cd": 4, "heal": 2.5}},
       "prize": {"rate": 0.16, "push": 0.08, "slow": 45, "dur": 4, "stun": 0.8},
       "note": "2026-12-26 한타 전장 시험판(src/logic/hanta.js): stages에 적은 스테이지만 세 길 대신 한 덩어리 한타. wait초 안에 돌격을 안 누르면 적이 먼저 덮침. gather 적이 보물에 모이는 주기, spent 방금 힘을 쓴 적의 비율, ahead 힘싸움 우세. rush의 배열은 좋은 때 0~3개일 때 값(stun초 · drain 게이지 · dmg% · grab 보물). again = 보스전에서 다시 차는 초. prize = 보물을 차지하는 빠르기와 효과"},

@@ -5,8 +5,8 @@ import { button, titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './hantaMeta.js';
-import { siegeOn, sieging } from '../logic/siege.js';
-import { SiegeStage, queueGates, gateKey, siegeSpot, lineShiftX } from './siegeStage.js';
+import { siegeOn, sieging, sneaking } from '../logic/siege.js';
+import { SiegeStage, queueGates, gateKey, siegeSpot, sneakSpot, lineShiftX } from './siegeStage.js';
 
 export const bgKey = (id) => 'bg-hanta-' + id, artKey = (id) => 'hanta-' + id;
 export function queueHanta(sc, id) {
@@ -38,6 +38,7 @@ export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u
 /** 설 자리(발 높이 기준). reach = 쏘는 친구가 물러서는 거리 */
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
   const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash';
+  if (siegeOn(s) && sneaking(s, x)) { const p = sneakSpot(s, side, x); if (p) return p; }
   if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st);
   let d, y;
   if (q.st === 'skirm') {
@@ -62,9 +63,11 @@ export class HantaStage {
       this.halo = sc.add.image(640, F.prize - 52, 'fx-flare').setDepth(65 + F.prize).setBlendMode('ADD').setVisible(false);
     }
     // 돌격 단추: 좋은 때가 겹칠수록 색이 뜨거워짐
-    this.btn = button(sc, 772, 675, 252, 74, '돌격!', () => this.press(), { depth: 1812, size: 40, variant: 'ghost' }).setVisible(false);
+    const two = !!sc.D.config.gauntlet?.hanta?.siege?.on, X = two ? 816 : 772;      // 성문 대 차원문이면 옆에 빈집털이 단추
+    this.sneak = two ? button(sc, 664, 675, 118, 74, '빈집털이', () => this.siege.sendSneak(), { depth: 1812, size: 25, variant: 'jade' }).setVisible(false) : null;
+    this.btn = button(sc, X, 675, two ? 172 : 252, 74, '돌격!', () => this.press(), { depth: 1812, size: two ? 36 : 40, variant: 'ghost' }).setVisible(false);
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
-    this.pills = SIGNS.map(([k, t], i) => { const x = 772 + (i - 1) * (this.W + 6), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
+    this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.key = sc.input.keyboard?.addKey('SPACE'); this.onKey = () => this.press(); this.key?.on('down', this.onKey);
     this.siege = new SiegeStage(sc, this.id, (t, c, n) => this.call(t, c, n));
     sc.events.once('shutdown', () => { this.key?.off('down', this.onKey); sc.hantaStage = null; });
@@ -91,6 +94,11 @@ export class HantaStage {
     const sc = this.sc; this.word?.destroy(); sc.mid?.clearKind?.('guide'); const t = this.word = sc.add.text(640, 244, text, titleStyle(size, color, { strokeThickness: 12 })).setOrigin(0.5).setDepth(1765).setScale(2.1).setAlpha(0).setAngle(-3);
     sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 150, ease: 'Back.out' }); sc.tweens.add({ targets: t, alpha: 0, y: 222, delay: 900, duration: 240, onComplete: () => { t.destroy(); if (this.word === t) this.word = null; } });
   }
+  /** 빈집털이 단추: 보낼 수 있으면 비취색, 아니면 남은 시간 */
+  drawSneak(show) {
+    if (!this.sneak) return; const s = this.sc.state, why = show ? this.siege.sneakWhy() : 'off', on = show && why !== 'off' && why !== 'boss'; if (on !== this.sneakOn) { this.sneakOn = on; this.sneak.setVisible(on); this.sneakT = null; } if (!on) return;
+    const left = Math.max(0, s.hanta.sneakAt.u - s.time), t = why === 'cd' ? '빈집 ' + Math.ceil(left) : why === 'going' ? '살금살금' : '빈집털이', v = why ? 'ghost' : 'jade', key = t + v; if (key === this.sneakT) return; this.sneakT = key; this.sneak.setVariant(v); this.sneak.set(t);
+  }
   /** 발밑 얼음 */
   freeze(v) {
     if (!this.gem) return; const sc = this.sc, [, , , h] = this.M.at.foot0, w = Math.max(0.75, Math.min(1.5, (v.w ?? 60) * (v.c.scaleX || 1) / 84)), tall = 0.62 + 0.2 * w, im = sc.add.image(v.c.x, v.c.y + 36, artKey(this.id), 'foot' + (this.ice.length % 2)).setOrigin(0.5, (h - this.M.foot + 3) / h).setScale(CELL / 2 * w, 0).setDepth(v.c.depth + 1);
@@ -108,10 +116,11 @@ export class HantaStage {
     }
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
     const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
+    this.drawSneak(show);
     const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(pills); p.on = null; } }
     if (!show) { this.q = null; return; }
     const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
-    if (!can) { const n = Math.max(1, Math.ceil(h.readyAt - s.time)); if (n !== this.n) this.btn.set('숨 고르기 ' + (this.n = n)); } else this.n = null;
+    if (!can) { const n = Math.max(1, Math.ceil(h.readyAt - s.time)); if (n !== this.n) this.btn.set((this.siege ? '쉼 ' : '숨 고르기 ') + (this.n = n)); } else this.n = null;
     this.pulse = Math.max(0, (this.pulse ?? 0) - dt * 3); const beat = q >= 2 ? 1 + 0.03 * Math.sin(t * 11) + 0.08 * this.pulse : 1; this.btn.text.setScale(beat);
     for (const p of this.pills) { const on = !!now[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear().fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(on ? 0xffb52e : 0x3a2f52, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); p.tx.setColor(on ? '#fff8dc' : '#8f86ab'); }
   }

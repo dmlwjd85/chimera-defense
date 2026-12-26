@@ -4,6 +4,7 @@
 //  ② 한타 clash: 돌격! 하면 모두 한꺼번에 덮침. 좋은 때(뭉침·빈틈·우리가 앞섬)가 많이 겹칠수록 셈
 //  ③ 보물: 한타에서 앞선 쪽이 차지해 그 땅의 힘을 한 번 씀(5스테이지 = 얼음 심장, 상대 발이 얼어붙음)
 // 숫자만 다룸(Phaser 없음, 시험 tests/hanta.test.js). 값은 config.gauntlet.hanta. 그림은 scenes/hantaStage.js
+import { sneaking } from './siege.js';   // 몰래 가는 적은 한타에 없으므로 돌격·보물에 안 맞음
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const up = (x) => x.hp > 0 && !x.down && !x.resting;
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -48,7 +49,7 @@ export function rush(s) {
   const h = s.hanta, R = h.H.rush, signs = hantaSigns(s), q = +signs.crowd + +signs.spent + +signs.ahead;
   h.ready = false; h.used++; h.q = q; h.at = s.time; h.readyAt = s.time + (h.gate || s.enemies.some((e) => up(e) && e.boss) ? R.again : Infinity); open(s, 'u');
   for (const u of s.field) if (up(u)) u.gauge = Math.max(u.gauge ?? 0, q ? 1 : 0.6);
-  for (const e of s.enemies) if (up(e)) { const st = R.stun[q] * (e.boss ? R.boss : 1); if (st > 0) { e.stunLeft = Math.max(e.stunLeft ?? 0, st); e.gauge = Math.max(0, (e.gauge ?? 0) - R.drain[q]); } }
+  for (const e of s.enemies) if (up(e) && !sneaking(s, e)) { const st = R.stun[q] * (e.boss ? R.boss : 1); if (st > 0) { e.stunLeft = Math.max(e.stunLeft ?? 0, st); e.gauge = Math.max(0, (e.gauge ?? 0) - R.drain[q]); } }
   if (R.dmg[q]) s.allyBuffs.push({ stat: 'dmg', percent: R.dmg[q], left: R.dur });
   if (!q) h.hurtT = s.time + R.dur * 0.6;
   if (q >= 2 && s.ward?.left > 0) { s.ward.left--; s.events.push({ type: 'wardHit', eid: s.ward.eid, left: s.ward.left }); }   // 좋은 때의 돌격은 보스 결계도 한 겹 깸
@@ -86,7 +87,7 @@ export function tickHanta(s, dt, style) {
   if (!h.ready && s.time >= h.readyAt) { h.ready = true; s.events.push({ type: 'rushReady' }); }
   if (!h.owner && Math.abs(h.grab) >= 1) {
     h.ownAt = s.time; const side = (h.owner = h.grab > 0 ? 'u' : 'e'), P = H.prize; h.pace[side === 'u' ? 'e' : 'u'] = [1 - P.slow / 100, s.time + P.dur];
-    for (const x of side === 'u' ? es : us) { x.stunLeft = Math.max(x.stunLeft ?? 0, P.stun * (x.boss ? 0.35 : 1)); x.frozenT = s.time + P.dur; }
+    for (const x of (side === 'u' ? es : us).filter((x) => !sneaking(s, x))) { x.stunLeft = Math.max(x.stunLeft ?? 0, P.stun * (x.boss ? 0.35 : 1)); x.frozenT = s.time + P.dur; }
     s.events.push({ type: 'prize', side, ids: (side === 'u' ? es : us).map((x) => x.eid ?? x.uid) });
   }
 }

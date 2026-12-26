@@ -18,7 +18,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
-import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn } from './siege.js';
+import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak } from './siege.js';
 import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
@@ -814,6 +814,8 @@ function joinFight(state, data, u) {
   if (state.collapse && styleOf(u) === 'bruiser') { state.collapse.u = false; if (state.hadTank) state.hadTank.u = true; } if (state.isolated) state.isolated.u = false;
 }
 /** 싸우는 중에 대기열 i번과 지친 친구를 맞바꿈 */
+/** 빈집털이 보내기 */
+export const sneakOut = (state) => sendSneak(state, styleOf);
 export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
 
 /** Put the encounter's enemies on their seats. */
@@ -1191,7 +1193,7 @@ function sub(state, data, d, g) {
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
   tickHanta(state,d,styleOf);
-  tickSiege(state,d,{ style: styleOf, enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
+  tickSiege(state,d,{ style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
   tickTeamwork(state,g);
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
@@ -1303,8 +1305,8 @@ function sub(state, data, d, g) {
   if (state.actGap <= 0) {
     const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
-      ...fighters(state).filter(u => (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
-      ...state.enemies.filter(e => aliveE(e) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+      ...fighters(state).filter(u => !(gate && sneaking(state,u)) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...state.enemies.filter(e => aliveE(e) && !(gate && sneaking(state,e)) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
@@ -1937,7 +1939,7 @@ function reviveTick(state, data, g) {
 const lowest = (list) => list.reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a), list[0]);
 
 function pickUnitTarget(state, u) {
-  const es = inReach(state, state.enemies.filter((e) => aliveE(e) && !isAway(e)), (e) => e.style);   // 화면 밖으로 날아간 적은 못 노림
+  const es = inReach(state, inSight(state, state.enemies.filter((e) => aliveE(e) && !isAway(e))), (e) => e.style);   // 화면 밖으로 날아간 적은 못 노림
   if (!es.length) return null;
   const st = styleOf(u);
   const fixed = forcedTarget(state,u);
@@ -1995,7 +1997,7 @@ function pickUnitTarget(state, u) {
 }
 
 function pickEnemyTarget(state, e, g) {
-  const us = inReach(state, fighters(state), styleOf);
+  const us = inReach(state, inSight(state, fighters(state)), styleOf);
   if (e.chase?.result) {
     const target = us.find(u=>u.uid===(e.chase.result==='success'?e.chase.uid:e.chase.victim));
     e.chase=null;

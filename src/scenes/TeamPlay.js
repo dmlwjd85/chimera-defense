@@ -149,7 +149,7 @@ export class TeamPlay {
     const dir=enemy?-1:1;
     const k=t*1.72+(v.uid??v.eRef?.eid??1)*2.41;
     const target=this.targets.get(v)?.b;
-    const lane=alive(target)?bound(target.c.y-y,-68,68):0;
+    const lane=alive(target)&&!s.hanta?bound(target.c.y-y,-68,68):0, sway=s.hanta?.4:1;      // 한타 전장: 같은 상대 쪽으로 쏠려 겹치지 않게 제자리를 지킴
     if(locked){
       x+=dir*6*Math.sin(k);
       y+=5*Math.sin(k*.7);
@@ -158,12 +158,12 @@ export class TeamPlay {
       y+=lane*.23;
     }else if(role==='support'){
       x+=dir*(4+Math.sin(k)*12);
-      y+=Math.sin(k*.72)*14;
+      y+=Math.sin(k*.72)*14*sway;
     }else{
       // Flank the current target. Ranged units keep more room to shoot.
       const advance=role==='skirm'?16:4;
       x+=dir*(advance+Math.sin(k)*18);
-      y+=lane*.31+Math.sin(k*.75)*14;
+      y+=lane*.31+Math.sin(k*.75)*14*sway;
     }
     if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
       const fleeing=r.roll==null||!r.ok;

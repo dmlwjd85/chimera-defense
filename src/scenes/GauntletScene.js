@@ -19,7 +19,7 @@ import { catastrophe } from './lineageFX.js';
 import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
-import { HantaStage, queueHanta, dropHanta, hantaSpot, frontFeet, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
+import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn } from '../logic/hanta.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
 import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
@@ -1616,11 +1616,11 @@ export default class GauntletScene extends Phaser.Scene {
     const groups = [...(s.clashes ?? [])].sort((a, b) => a.uid - b.uid), t = this.time.now / 1000;
     const perLane = [0, 0, 0];
     const rows = gcfg(this.D).calm?.on && gcfg(this.D).calm.lanes !== false;   // 줄이 보이게(2026-11-28): 위아래로 벌리지 않고 제 줄에 섬
-    const SP = rows ? Math.min(LANE_SPREAD, 18) : LANE_SPREAD;
+    const SP = s.hanta ? 56 : rows ? Math.min(LANE_SPREAD, 18) : LANE_SPREAD;
     groups.forEach((c, i) => {
       // 힘싸움은 그 라인 가운데에서(같은 라인에 둘이면 위아래로 벌림). 대열 공통 이동에 각 줄의 밀고 당김을 더함
       const u = s.field.find((x) => x.uid === c.uid), lane = c.lane ?? (u?.seat ?? 1) % 3, k = perLane[lane]++;
-      const y = (s.hanta ? frontFeet(i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
+      const y = (s.hanta ? clashFeet(s, c.uid, styleOf, i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
       const x = 640 + c.push * CLASH_PUSH_PX;
       const jig = (q) => Math.sin(t * 7 + q) * 3.5;
       out.u.set(c.uid, { x: x - CLASH_GAP + jig(c.uid), y, s: scaleAtY(y) });
@@ -1676,7 +1676,8 @@ export default class GauntletScene extends Phaser.Scene {
     for (const e of s.enemies) {
       if (e.hp <= 0 || e.seat == null) continue;
       const p = scrum.e.get(e.eid) ?? fightHome('e', e, s), v = this.eViews.get(e.eid);
-      items.push({ side: 'e', id: e.eid, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y, s: p.s, w: (this.bulk(e.eid) ? 60 + this.bulk(e.eid) * 2 : wOf(v, e.boss ? 100 : 60)) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
+      const lift = s.hanta && e.flying ? this.BF.flyLift : 0;   // 떠 있는 적은 떠 있는 높이로 재야 뒤에 선 적과 안 겹침(한타 전장)
+      items.push({ side: 'e', id: e.eid, lift, special:scrum.e.has(e.eid), leading:e.advance && e.style==='bruiser' && !(e.deepT>s.time), x: p.x, y: p.y - lift, s: p.s, w: (this.bulk(e.eid) ? 60 + this.bulk(e.eid) * 2 : wOf(v, e.boss ? 100 : 60)) * (p.s ?? 1), clash: !!clashOfE(s, e.eid) });
     }
     // Resolve spacing in projected coordinates, so compression near a gate
     // can't shrink a gap that was just made for a large animal.
@@ -1721,7 +1722,7 @@ export default class GauntletScene extends Phaser.Scene {
           const push = (MY - Math.abs(dy)) / 2 + 1, sgn = dy >= 0 ? 1 : -1, ka = a.clash ? 0.3 : 1, kb = b.clash ? 0.3 : 1;
           a.y -= sgn * push * ka; b.y += sgn * push * kb;
           const back = a.side === 'u' ? -1 : 1, mover = a.clash ? b : b.clash ? a : (Math.abs(a.x - 640) > Math.abs(b.x - 640) ? a : b);
-          mover.x += back * Math.min(14, (minX - Math.abs(dx)) * 0.25);
+          mover.x += back * (s.hanta ? Math.min(26, (minX - Math.abs(dx)) * 0.4) : Math.min(14, (minX - Math.abs(dx)) * 0.25));   // 한타 전장은 뒤로 물러설 자리가 넓음
         } else {
           // 상대끼리: 좌우로 벌림(지금 놓인 순서대로)
           const push = (minX - Math.abs(dx)) / 2 + 1, sgn = dx >= 0 ? 1 : -1;
@@ -1735,10 +1736,10 @@ export default class GauntletScene extends Phaser.Scene {
       const a = items.find((q) => q.side === 'u' && q.id === c.uid), b = items.find((q) => q.side === 'e' && q.id === c.eid);
       if (!a || !b) continue;
       const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift * (s.hanta ? 0.6 : 1) + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
-      a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y;
+      a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y - (b.lift ?? 0);
     }
     const crowdScale = 1 - Math.min(.12, Math.max(0, items.length - 8) * .024);
-    for (const q of items) (q.side === 'u' ? scrum.u : scrum.e).set(q.id, { x: q.x, y: q.y, s: scaleAtY(q.y) * crowdScale });
+    for (const q of items) (q.side === 'u' ? scrum.u : scrum.e).set(q.id, { x: q.x, y: q.y + (q.lift ?? 0), s: scaleAtY(q.y) * crowdScale });
   }
 
   /** 설 자리(hx, hy)로 옮김: 걷기·뛰기 그림의 보폭만큼만 자리를 옮김. 반환 = 이번 프레임에 옮긴 거리 */

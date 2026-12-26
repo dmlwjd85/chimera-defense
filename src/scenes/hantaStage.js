@@ -1,6 +1,6 @@
 // 한타 전장의 그림(2026-12-26). 규칙은 logic/hanta.js. 자리·보물·돌격 단추를 맡음.
 // 자리: 탱커는 가운데 마당에서 밀고, 발 빠른 친구는 위·아래 옆길에서 노려보다가 돌격 때 적의 옆구리로 휘감아 들어감. 쏘는 친구와 응원은 뒤.
-import { HANTA_FEET as F, rush, rushBlock, hantaScore } from '../logic/hanta.js';
+import { HANTA_FEET as F, rush, rushBlock, hantaSigns } from '../logic/hanta.js';
 import { button, titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
@@ -30,15 +30,18 @@ export function groups(s, styleOf) {
 const FAN = [0, -1, 1, -2, 2, -3, 3];
 /** 앞줄 i번째 탱커의 발 높이 */
 export const frontFeet = (i) => F.mid + FAN[i % 7] * 46 + (i > 2 ? 14 : 0);
+/** 힘싸움하는 탱커의 발 높이: 옆에 선 다른 탱커와 같은 줄에 서지 않게 제 차례 그대로 */
+export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u' + uid]?.i ?? i);
 /** 설 자리(발 높이 기준). reach = 쏘는 친구가 물러서는 거리 */
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
   const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash';
   let d, y;
   if (q.st === 'skirm') {
     const top = q.w === 0; d = 232 + q.i * 62 + Math.sin(t * 0.9 + id) * 16; y = top ? F.top - q.i * 4 : F.bot + q.i * 2;
-    if (side === 'e') { d = mix(d, 128 + q.i * 40, g); y = mix(y, top ? F.mid - 66 : F.mid + 46, g); }
-    if (on) { d = side === 'u' ? -(132 + q.i * 44) : mix(96, 70, g) + q.i * 46; y = top ? F.mid - 74 - q.i * 6 : F.mid + 58; }      // 돌격: 적의 옆구리로
-  } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * 40 - 8; if (side === 'e') { d = mix(d, d * 0.74, g); y = mix(y, F.mid + FAN[q.i % 7] * 27, g); } }
+    if (side === 'e') { d = mix(d, 128 + q.i * 40, g); y = mix(y, top ? F.mid - 88 : F.mid + 62, g); }
+    if (on) { d = side === 'u' ? -(132 + q.i * 44) : mix(96, 70, g) + q.i * 46; y = top ? F.mid - 98 - q.i * 6 : F.mid + 70; }      // 돌격: 적의 옆구리로
+    if (side === 'e' && s.enemies.some((e) => e.boss && e.hp > 0)) { d = top ? 338 + q.i * 48 : 76 + q.i * 74; y = top ? F.top + 26 : F.bot; }      // 큰 보스 뒤에 숨지 않게: 위는 보스 오른쪽, 아래는 보스 앞
+  } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * 40 - 8; if (side === 'e') { d = mix(d, d * 0.88, g); y = mix(y, F.mid + FAN[q.i % 7] * 34, g); } }
   else if (q.st === 'support') { d = 352 + (q.i > 1 ? 40 : 0) - (on ? 60 : 0); y = F.mid + (q.i ? FAN[q.i] * 44 : 14); if (side === 'e') { d = mix(d, 236, g); y = mix(y, F.mid - 12 + FAN[q.i % 7] * 30, g); } }
   else { d = 118 + (q.i > 0 ? 24 : 0); y = frontFeet(q.i); }
   return { x: 640 + sg * d, y: Math.max(F.min, Math.min(F.max, y)) };
@@ -101,9 +104,9 @@ export class HantaStage {
     const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('hanta', '💡 적이 뭉쳤을 때 「돌격!」을 눌러요. 모두 한꺼번에 덮쳐요'); }
     const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(pills); p.on = null; } }
     if (!show) { this.q = null; return; }
-    const can = !rushBlock(s), q = can ? hantaScore(s) : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
+    const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
     if (!can) { const n = Math.max(1, Math.ceil(h.readyAt - s.time)); if (n !== this.n) this.btn.set('숨 고르기 ' + (this.n = n)); } else this.n = null;
     this.pulse = Math.max(0, (this.pulse ?? 0) - dt * 3); const beat = q >= 2 ? 1 + 0.03 * Math.sin(t * 11) + 0.08 * this.pulse : 1; this.btn.text.setScale(beat);
-    for (const p of this.pills) { const on = can && !!h.signs[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear().fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(on ? 0xffb52e : 0x3a2f52, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); p.tx.setColor(on ? '#fff8dc' : '#8f86ab'); }
+    for (const p of this.pills) { const on = !!now[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear().fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(on ? 0xffb52e : 0x3a2f52, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); p.tx.setColor(on ? '#fff8dc' : '#8f86ab'); }
   }
 }

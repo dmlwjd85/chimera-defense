@@ -87,7 +87,7 @@ test('이동이 끝나면 걷기 잠금이 풀리고 공격 동작은 시계로 
   inst.play('attack');
   assert.equal(inst.gaitLock, false);
   const t0 = inst.cur.t;
-  inst.timeScale = 1;
+  assert.equal(inst.timeScale, 1, '걷다가 맞거나 때려도 그림이 굳지 않음');
   inst.update(0.05);
   assert.ok(inst.cur.t > t0);
 });

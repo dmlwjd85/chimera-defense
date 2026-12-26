@@ -38,8 +38,9 @@ test('돌격은 좋은 때가 겹칠수록 세고, 때가 아니면 되레 맞�
   assert.ok(hantaTaken(S[0]) > 1 && hantaTaken(S[1]) === 1); assert.ok(S[3].hanta.grab > S[1].hanta.grab); for (const s of S) assert.equal(s.hanta.beat, 'clash');
 });
 
-test('돌격은 졸개 싸움에서 한 번, 보스전에서는 숨을 고른 뒤 다시', () => {
-  const s = fight(fresh('stage-5', 7, 3)); assert.ok(rush(s).ok); assert.equal(rushBlock(s), 'wait'); assert.equal(rush(s).ok, false); assert.equal(s.hanta.readyAt, Infinity);
+test('돌격은 쓰고 나면 숨을 고른 뒤 다시', () => {
+  const s = fight(fresh('stage-5', 7, 3)); assert.ok(rush(s).ok); assert.equal(rushBlock(s), 'wait'); assert.equal(rush(s).ok, false); assert.ok(Math.abs(s.hanta.readyAt - s.time - H.rush.again) < 1e-9);
+  const old = fight(fresh('stage-5', 7, 3)); old.hanta.gate = null; rush(old); assert.equal(old.hanta.readyAt, Infinity, '문 싸움을 끄면 졸개전은 한 번');
   const b = fight(fresh('stage-5', 7, createGauntlet(D, 'stage-5', 7, {}).plan.length - 1)); assert.ok(b.enemies.some((e) => e.boss)); assert.ok(rush(b).ok); assert.ok(Math.abs(b.hanta.readyAt - b.time - H.rush.again) < 1e-9);
   b.time = b.hanta.readyAt; b.events.length = 0; tickHanta(b, 0.1, styleOf); assert.equal(rushBlock(b), null); assert.ok(b.events.some((e) => e.type === 'rushReady'));
 });

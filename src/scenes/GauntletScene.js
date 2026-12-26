@@ -20,7 +20,9 @@ import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
-import { hantaOn } from '../logic/hanta.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
+import { hantaOn } from '../logic/hanta.js';
+import { siegeOn, sieging } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
+import { lineShiftX } from './siegeStage.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
 import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
@@ -1060,7 +1062,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.updatePressure(s,spec);
     this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${this.live?.role === 'guest' ? this.live.names?.[0] ?? '친구' : s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}💰 ${s.gold}`);
     const fight = s.phase === 'fight';
-    const lim = g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
+    const lim = siegeOn(s) ? s.hanta.H.siege.limit : g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
     this.timeBar.setVisible(fight).setScale(Math.max(0, left / lim), 1); this.timeBg.setVisible(fight);
     { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
       this.timeBar.setFillStyle(warn ? 0xff5a4a : mid ? PAL.gold : PAL.info, blink ? 0.55 : 1);
@@ -1107,6 +1109,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.flowTitle.setVisible(s.phase === 'fight');
     g.clear();
     if (s.phase !== 'fight') { this.flowL.setText(''); this.flowR.setText(''); return; }      // 싸우는 동안에는 비웠다 다시 쓰지 않음(장마다 글자를 네 번 새로 그리던 것)
+    if (siegeOn(s) && this.hantaStage) { const w = this.hantaStage.siege.words(); this.flowL.setText(w[0]); this.flowTitle.setText(w[1]); this.flowR.setText(w[2]); return; }   // 성문 대 차원문: 두 문의 체력 막대(siegeStage.js)
     const k = battleShare(s);
     this.flowK = (this.flowK ?? k) + (k - (this.flowK ?? k)) * 0.08;
     const x0 = HUD2.flowX, w = HUD2.flowW, y = HUD2.flowY;
@@ -1426,14 +1429,15 @@ export default class GauntletScene extends Phaser.Scene {
     holder.y = 34;
     rig?.inst.play('idle', { loop: true });
     const at = seatXY('e', e.seat);
-    c.setPosition(at.x + 160, at.y).setAlpha(0);
+    const burst = !this.startingArmy && siegeOn(this.state) && e.extra ? this.sortieGate('e') : null;   // 추가 병력은 차원문에서 걸어 나옴
+    if (burst) c.setPosition(burst.x - 30, burst.y + ((e.eid * 37) % 60) - 30); else c.setPosition(at.x + 160, at.y).setAlpha(0);
     c.setSize(Math.max(90, size * 2.6), 110).setInteractive({ useHandCursor: true });
     c.on('pointerover', () => this.hoverLabel('e' + e.eid, true));
     c.on('pointerout', () => this.hoverLabel('e' + e.eid, false));
     c.on('pointerup', () => { if (this.state?.phase === 'fight') this.peekLabel('e' + e.eid); });
     // Only mid-battle reinforcements slide in. The starting army runs
     // from the portal, so a second tween must never own its position.
-    if (!this.startingArmy) this.tweens.add({ targets: c, x: at.x, alpha: 1, duration: 420, ease: 'Cubic.out' });
+    if (!this.startingArmy && !burst) this.tweens.add({ targets: c, x: at.x, alpha: 1, duration: 420, ease: 'Cubic.out' });
     return { c, rig, holder, body, bar, barBg, gBg, gBar, hpT, ring, name, tag, ox: 0, oy: 0, z: 1, lastHp: e.hp, eid: e.eid, px, size, entering: true, lunge: null, cu: null, look };
   }
 
@@ -1622,7 +1626,7 @@ export default class GauntletScene extends Phaser.Scene {
       // 힘싸움은 그 라인 가운데에서(같은 라인에 둘이면 위아래로 벌림). 대열 공통 이동에 각 줄의 밀고 당김을 더함
       const u = s.field.find((x) => x.uid === c.uid), lane = c.lane ?? (u?.seat ?? 1) % 3, k = perLane[lane]++;
       const y = (s.hanta ? clashFeet(s, c.uid, styleOf, i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
-      const x = 640 + c.push * CLASH_PUSH_PX;
+      const x = 640 + lineShiftX(s) + c.push * CLASH_PUSH_PX;
       const jig = (q) => Math.sin(t * 7 + q) * 3.5;
       out.u.set(c.uid, { x: x - CLASH_GAP + jig(c.uid), y, s: scaleAtY(y) });
       out.e.set(c.eid, { x: x + CLASH_GAP + jig(c.eid), y, s: scaleAtY(y) });
@@ -1683,7 +1687,8 @@ export default class GauntletScene extends Phaser.Scene {
     // Resolve spacing in projected coordinates, so compression near a gate
     // can't shrink a gap that was just made for a large animal.
     const shift = this.lineShift ?? 0;
-    if (s.hanta) for (const q of items) q.x += shift * (s.hanta.beat === 'face' ? 0.35 : 0.8);   // 한타 전장: 무리 전체가 밀고 밀림
+    if (siegeOn(s)) { /* 성문 대 차원문: 전선이 밀린 만큼 자리(hantaSpot)가 이미 옮겨져 있음 */ }
+    else if (s.hanta) for (const q of items) q.x += shift * (s.hanta.beat === 'face' ? 0.35 : 0.8);   // 한타 전장: 무리 전체가 밀고 밀림
     else {
       for (const q of items) q.x = lineX(q.x, shift);
       followBreakthrough(items,'u',shift);
@@ -1736,9 +1741,10 @@ export default class GauntletScene extends Phaser.Scene {
     for (const c of s.clashes ?? []) {
       const a = items.find((q) => q.side === 'u' && q.id === c.uid), b = items.find((q) => q.side === 'e' && q.id === c.eid);
       if (!a || !b) continue;
-      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift * (s.hanta ? 0.6 : 1) + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
+      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + (siegeOn(s) ? lineShiftX(s) : shift * (s.hanta ? 0.6 : 1)) + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
       a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y - (b.lift ?? 0);
     }
+    if (siegeOn(s)) for (const q of items) if (!q.clash) q.x = Math.max(214, Math.min(1090, q.x));
     const crowdScale = 1 - Math.min(.12, Math.max(0, items.length - 8) * .024);
     for (const q of items) (q.side === 'u' ? scrum.u : scrum.e).set(q.id, { x: q.x, y: q.y + (q.lift ?? 0), s: scaleAtY(q.y) * crowdScale });
   }
@@ -2066,7 +2072,7 @@ export default class GauntletScene extends Phaser.Scene {
       const key = unitViewKey(u);
       const was = v && v.key !== key ? [v.c.x, v.c.y] : null;   // 변신·변신 풀림: 그 자리에서 그림만 바꿈
       if (v && v.key !== key) { v.c.destroy(); v = null; }
-      if (!v) { v = this.makeUnitView(u); this.uViews.set(u.uid, v); v.c.setPosition(...(was ?? [at.x, at.y])); splitArrive(this, v, u.uid); }
+      if (!v) { v = this.makeUnitView(u); this.uViews.set(u.uid, v); v.c.setPosition(...(was ?? (s.phase === 'fight' && u.joinAt != null && s.time - u.joinAt < 1 ? [this.sortieGate('u').x + 60, this.sortieGate('u').y] : [at.x, at.y]))); splitArrive(this, v, u.uid); }
       this.stepOffsets(v, this.freezeDt(v, this.realDt || 0.016));
       if (s.phase !== 'fight' || u.down) v.drive = null;
       if (s.phase !== 'fight') { v.lunge = v.kick = v.cu = v.dash = null; v.ox = v.oy = 0; v.z = 1; }
@@ -2314,7 +2320,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (v.pendHit != null && this.time.now - v.pendHit > 260 && !((v.blowAt ?? 0) > this.time.now)) { if ((v.hitAt ?? -999) < v.pendHit && e.hp > 0) this.hitReact(v); v.pendHit = null; }
         // 도발로 되돌아가는 동안에는 추격 방향을 우선한다.
         if (this.state.phase !== 'fight' || v.walking || this.time.now > (v.turnedUntil ?? 0)) v.turned = false;
-        v.facing = s.phase === 'fight' && v.teamFace || (v.turned ? 1 : -1);
+        v.facing = s.phase === 'fight' && (siegeOn(s) && sieging(s, e) ? -1 : v.teamFace) || (v.turned ? 1 : -1);
         r.setFacing(enemyFaceRig(v.rig, v.rig.faceId ?? e.id, v.facing > 0));
         if (e.stunLeft > 0 && !v.dive && r.flashLeft > 0) r.flashLeft = Math.max(0, r.flashLeft - dt);   // 기절로 멈춰 있어도 흰 번쩍은 끝나게
         footwork(v, v.holder, 34, this.freezeDt(v, this.realDt || 0), s.phase === 'fight' && !v.dive && !v.dying && !e.flying && !(e.stunLeft > 0));
@@ -3360,6 +3366,7 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state;
     if (s.phase !== 'fight' && v.homeWalk) return v.walkDir ?? -1;   // 제자리로 걸어갈 때는 가는 쪽
     if (s.phase !== 'fight' || u.down) return 1;
+    if (siegeOn(s) && sieging(s, u)) return 1;
     if (v.blocker) {
       if (this.time.now < v.blockUntil && v.blocker.c?.scene) return toward(v.c.x,v.blocker.c.x,facing(v));
       v.blocker=null;
@@ -4348,7 +4355,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     lastV ??= dyingV;
     const cam = this.cameras.main;
-    this.finale = { t0: now, until: now + ms, ms, k, boss, zoom: (boss ? C.bossZoom : C.zoom) ?? 1.08, pull: C.pull ?? 0.3, at: lastV ? [lastV.c.x, lastV.c.y - 40] : [640, 360], done: false, back: 0, target: lastV };
+    this.finale = { t0: now, until: now + ms, ms, k, boss, zoom: (boss ? C.bossZoom : C.zoom) ?? 1.08, pull: C.pull ?? 0.3, at: this.hantaStage?.siege.focus ?? (lastV ? [lastV.c.x, lastV.c.y - 40] : [640, 360]), done: false, back: 0, target: lastV };
     this.tweens.timeScale = k;   // 쓰러짐(튕김·넘어짐)·처치 빛가루·흔들림 트윈이 느리게
     for (const v of this.eViews.values()) if (v.dying) v.finaleDeath = true;
     this.hitStopT = 0;

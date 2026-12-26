@@ -5,13 +5,16 @@ import { button, titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './hantaMeta.js';
+import { siegeOn, sieging } from '../logic/siege.js';
+import { SiegeStage, queueGates, gateKey, siegeSpot, lineShiftX } from './siegeStage.js';
 
 export const bgKey = (id) => 'bg-hanta-' + id, artKey = (id) => 'hanta-' + id;
 export function queueHanta(sc, id) {
+  queueGates(sc, id);
   if (!META[id]) return; const m = globalThis.__artHalf ? 'm/' : '';
   if (!sc.textures.exists(bgKey(id))) sc.load.image(bgKey(id), `assets/hanta/${m}bg-${id}.webp`); if (!sc.textures.exists(artKey(id))) sc.load.image(artKey(id), `assets/hanta/${id}.webp`);
 }
-export function dropHanta(sc) { for (const k of sc.textures.getTextureKeys()) if (k.startsWith('bg-hanta-') || k.startsWith('hanta-')) sc.textures.remove(k); }
+export function dropHanta(sc) { for (const k of sc.textures.getTextureKeys()) if (k.startsWith('bg-hanta-') || k.startsWith('hanta-') || k.startsWith(gateKey(''))) sc.textures.remove(k); }
 
 const mix = (a, b, t) => a + (b - a) * t, CELL = 4 / 3;
 /** 편마다 앞(탱커)·옆(근접 딜러)·쏘기·응원으로 나눔. 옆은 위·아래로 갈라 섬: 출발 칸이 윗줄이면 위, 아랫줄이면 아래, 가운데는 적은 쪽 */
@@ -35,6 +38,7 @@ export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u
 /** 설 자리(발 높이 기준). reach = 쏘는 친구가 물러서는 거리 */
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
   const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash';
+  if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st);
   let d, y;
   if (q.st === 'skirm') {
     const top = q.w === 0; d = 232 + q.i * 62 + Math.sin(t * 0.9 + id) * 16; y = top ? F.top - q.i * 4 : F.bot + q.i * 2;
@@ -44,7 +48,7 @@ export function hantaSpot(s, side, x, styleOf, reach = 250) {
   } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * 40 - 8; if (side === 'e') { d = mix(d, d * 0.88, g); y = mix(y, F.mid + FAN[q.i % 7] * 34, g); } }
   else if (q.st === 'support') { d = 352 + (q.i > 1 ? 40 : 0) - (on ? 60 : 0); y = F.mid + (q.i ? FAN[q.i] * 44 : 14); if (side === 'e') { d = mix(d, 236, g); y = mix(y, F.mid - 12 + FAN[q.i % 7] * 30, g); } }
   else { d = 118 + (q.i > 0 ? 24 : 0); y = frontFeet(q.i); }
-  return { x: 640 + sg * d, y: Math.max(F.min, Math.min(F.max, y)) };
+  return { x: Math.max(236, Math.min(1066, 640 + lineShiftX(s) + sg * d)), y: Math.max(F.min, Math.min(F.max, y)) };
 }
 
 const SIGNS = [['crowd', '뭉침'], ['spent', '빈틈'], ['ahead', '앞섬']], LOOKS = ['ghost', 'secondary', 'primary', 'danger'];
@@ -62,13 +66,14 @@ export class HantaStage {
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
     this.pills = SIGNS.map(([k, t], i) => { const x = 772 + (i - 1) * (this.W + 6), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.key = sc.input.keyboard?.addKey('SPACE'); this.onKey = () => this.press(); this.key?.on('down', this.onKey);
+    this.siege = new SiegeStage(sc, this.id, (t, c, n) => this.call(t, c, n));
     sc.events.once('shutdown', () => { this.key?.off('down', this.onKey); sc.hantaStage = null; });
   }
   get h() { return this.sc.state?.hanta ?? null; }
   press() { const s = this.sc.state; if (!this.h || rushBlock(s) || this.sc.opening || this.sc.lessonHold || this.sc.detailHold) return; rush(s); }
   /** 규칙이 알린 일 */
   on(ev) {
-    const sc = this.sc, s = sc.state;
+    const sc = this.sc, s = sc.state; this.siege.on(ev);
     if (ev.type === 'rush') {
       const mine = ev.side === 'u', q = ev.q, us = [...(mine ? sc.uViews : sc.eViews).values()].filter((v) => v.c?.visible && !v.dying && !v.onBench);
       this.call(mine ? (q >= 2 ? '지금이야, 돌격!!' : q ? '돌격!' : '너무 일러요!') : '적이 먼저 덮쳐요!', mine ? (q ? '#ffe066' : '#ffb4a0') : '#dcb4ff', q >= 2 ? 76 : 58); sfx(mine ? 'stampede' : 'roar'); if (q >= 2) sfx('clash', -2); vibe(q >= 2 ? [30, 40, 60] : 30);
@@ -92,6 +97,7 @@ export class HantaStage {
     sc.tweens.add({ targets: im, scaleY: CELL / 2 * tall, duration: 170, ease: 'Back.out' }); this.ice.push({ im, v, until: sc.state.time + this.h.H.prize.dur }); sc.fx.burst('snow', v.c.x, v.c.y + 30, 6);
   }
   update(dt) {
+    this.siege.update(dt);
     const sc = this.sc, s = sc.state, h = this.h, fight = !!h && s.phase === 'fight', t = sc.time.now / 1000;
     this.ice = this.ice.filter((q) => { const live = fight && q.v.c?.scene && !q.v.dying && s.time < q.until; if (live) { q.im.setPosition(q.v.c.x, q.v.c.y + 36).setDepth(q.v.c.depth + 1); return true; } sc.fx.burst('shard', q.im.x, q.im.y - 8, 5, 0xbfeaff); q.im.destroy(); return false; });
     if (this.gem) {
@@ -101,7 +107,7 @@ export class HantaStage {
       this.halo.setVisible(seen).setTint(k > 0.15 ? 0xffd06a : k < -0.15 ? 0xb070ff : 0x7fd8ff).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
     }
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
-    const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('hanta', '💡 적이 뭉쳤을 때 「돌격!」을 눌러요. 모두 한꺼번에 덮쳐요'); }
+    const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
     const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(pills); p.on = null; } }
     if (!show) { this.q = null; return; }
     const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }

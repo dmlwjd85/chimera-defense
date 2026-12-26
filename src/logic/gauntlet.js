@@ -18,6 +18,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
+import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn } from './siege.js';
 import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
@@ -804,6 +805,17 @@ function newAnimal(state, data, speciesId, stage = 'young') {
 }
 const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge ?? ((u.uid ?? 0) * 0.6180339887 % 1) * 0.3,   /* 무작위 대신 번호로(실시간 대결에서 두 기기가 같게) */ ultGauge: u.ultGauge ?? 0, elCd: 0, skillT: {}, statusT: {} });
 
+/** 교전마다 처음으로 돌리는 것 */
+function resetFight(u) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+/** 싸우는 중에 대기열에서 나온 친구(성문 대 차원문, siege.js) */
+function joinFight(state, data, u) {
+  u.firstClashUsed = false; u.lastHitAt = state.time; u.skillT = {}; u.temp = []; u.stunLeft = 0; u.deepT = 0; u.pinUntil = 0; u.diveMark = null; u.stance = canStance(u) ? u.prefStance ?? nativeStance(u) : null; u.stanceT = 0.5; u.maxHp ??= u.stats.hp;
+  resetFight(u); if (state.tLevel < 2 && u.tactic == null) u.tactic = TACTICS[styleOf(u)]?.[0] ?? null; refreshMods(state, data);
+  if (state.collapse && styleOf(u) === 'bruiser') { state.collapse.u = false; if (state.hadTank) state.hadTank.u = true; } if (state.isolated) state.isolated.u = false;
+}
+/** 싸우는 중에 대기열 i번과 지친 친구를 맞바꿈 */
+export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
+
 /** Put the encounter's enemies on their seats. */
 export function startEncounter(state, data) {
   const g = gcfg(data), spec = state.plan[state.enc];
@@ -827,7 +839,7 @@ export function startEncounter(state, data) {
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = g.clashHold?.on === false ? 0 : (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
   state.skillRevives = 0;   // 기술 되살리기는 한 교전에 reviveCap번까지(2026-11-29 "스킬 부활이 전투에서 2번 이상은 나오지 않게")
-  for (const u of state.field) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+  for (const u of state.field) resetFight(u);
   // 역전: 투지(지는 쪽이 세짐) · 역전 찬스(한 번) · 동물마다 역전 특성
   // 진형 상성(2026-12-04 칸 모양): 🦅학익진 > 🐟어린진 > 🧱방진 > 🦅학익진 — 1열 모양으로 정함(faceoff.js). 유리한 쪽 피해 +adv%
   { const fc = g.formation; if (fc) { const fu = formOfField(state), fe = shapeOf(state.eSeats); const adv = shapeAdv(fu, fe, fc.beats); state.form = { u: fu, e: fe, adv }; state.events.push({ type: 'formation', u: fu, e: fe, adv }); } }
@@ -859,7 +871,7 @@ export function startEncounter(state, data) {
   }
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
-  beginHanta(state,g);
+  beginHanta(state,g); beginSiege(state);
   beginFronts(state,data);
   beginLinks(state);
   beginWard(state);
@@ -1179,6 +1191,7 @@ function sub(state, data, d, g) {
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
   tickHanta(state,d,styleOf);
+  tickSiege(state,d,{ style: styleOf, enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
   tickTeamwork(state,g);
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
@@ -1288,14 +1301,15 @@ function sub(state, data, d, g) {
   }
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
   if (state.actGap <= 0) {
+    const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
-      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
-      ...state.enemies.filter(e => aliveE(e) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+      ...fighters(state).filter(u => (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...state.enemies.filter(e => aliveE(e) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
       const r = ready[Math.floor(state.rng() * ready.length)];
-      inSeq(state, () => { if (r.u) unitAct(state, data, r.u, g); else enemyAct(state, data, r.e, g); });
+      inSeq(state, () => { if (gate && sieging(state, r.u ?? r.e)) hitGate(state, r.u ?? r.e, r.u ? effDamage(r.u) * (1 + buffSum(state, 'dmg') / 100) : r.e.attack, r.u ? styleOf(r.u) : r.e.style); else if (r.u) unitAct(state, data, r.u, g); else enemyAct(state, data, r.e, g); });
       // 길을 찾는 동안 다른 동물의 행동 순서를 빼앗지 않는다.
       state.actGap = post(state,r.u??r.e)?.retry>state.encTime ? 0 : g.stagger;
     }
@@ -2799,8 +2813,10 @@ function slimeRegroup(state, data, win) {
   if (win && slimeCfg(data)) for (const u of state.field) if (u.kind === 'weak' && !u.resting && !u.down) u.slimeGrow = Math.min(slimeCfg(data).grow?.max ?? 5, (u.slimeGrow ?? 0) + 1);
 }
 
+const cfgLimit = (state) => state.hanta.H.siege.limit;
 function checkEnd(state, data, g) {
   raidBossDown(state);
+  if (siegeOn(state)) { const r = siegeEnd(state); if (r != null && !(state.encTime >= cfgLimit(state) && raidHoldTime(state, data) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0)) { if (state.encTime >= cfgLimit(state) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0) { state.timeUp = true; state.events.push({ type: 'timeUp', ally: gateFrac(state, 'u'), enemy: gateFrac(state, 'e'), gate: true }); } endEncounter(state, data, r); } return; }   // 성문 대 차원문: 먼저 깨지는 쪽이 짐
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
   if (!eAlive) return endEncounter(state, data, true);
   if (!uAlive) return endEncounter(state, data, false);
@@ -2840,6 +2856,7 @@ export function lossWhy(state, data) {
   if (mine < 6 && mine <= foes - 2) return W('few', `수가 모자랐어요 (우리 ${mine} : 적 ${foes})`, '보상에서 🌍 지구본으로 친구를 더 데려와요');
   if (state.isolated?.u) return W('back', '뒷줄이 먼저 쓰러졌어요', '브루저 작전을 🛡 지키기로, 빨간 화살표가 뜬 친구는 톡');
   if (state.collapse?.u) return W('wall', '앞줄 브루저가 먼저 쓰러졌어요', '뒤에 응원 동물을 세우고 번개가 차면 필살기를 눌러요');
+  if (state.hanta?.gate?.u.hp <= 0) return W('gate', '성문이 먼저 깨졌어요', '지친 친구는 대기열 친구와 바꾸고, 추가 병력이 몰려나올 때 돌격!');
   return W('weak', '힘이 모자랐어요', '🍖 먹이로 키우고 같은 동물끼리 합쳐요 · ⭐ 별자리 나무');
 }
 
@@ -2862,6 +2879,8 @@ function endEncounter(state, data, win) {
   finishTactics(state,win);
   const pressure = pressureAt(state,data);
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
+  { const I = cbCfg(state)?.injury; restoreRoster(state, I ? (win ? I.win : I.lose) : 0); }   // 성문 대 차원문: 출동·교체한 친구를 처음 자리로
+  const tired = state.bench.filter((u) => u?.fought && !u.resting).map((u) => [u, u.hp]);
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득
   if (state.duel) {
     if (win) state.wins += 1; else state.losses += 1;
@@ -2910,6 +2929,7 @@ function endEncounter(state, data, win) {
   }
   // 대기석(후보): 다친 동물은 부상이 줄고, 다 나으면 체력 가득
   for (const u of state.bench) if (u) { if (u.injured > 0 || u.resting) { u.injured = Math.max(0, (u.injured ?? 1) - 1); if (!u.injured) { u.resting = false; u.hp = u.maxHp; } } else u.hp = u.maxHp; }
+  for (const [u, hp] of tired) u.hp = Math.min(u.maxHp, hp + u.maxHp * 0.25);   // 싸우고 돌아온 대기 친구는 조금만 회복
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
   // 싸우며 크기: 제 일을 한 만큼 경험치(growth.js). 가장 많이 얻은 동물이 이번 교전의 활약상
   settleXp(state, data, win);
@@ -2952,7 +2972,7 @@ function settleXp(state, data, win) {
   state.mvp = null; state.xpLast = null;
   const g = gcfg(data), C = xpCfg(data);
   if (state.duel || !g.mvpGrow) return;
-  const B = state.clBook ?? {}, team = state.field.filter((u) => u && (B[u.uid] || !u.resting));
+  const B = state.clBook ?? {}, team = [...state.field.filter((u) => u && (B[u.uid] || !u.resting)), ...state.bench.filter((u) => u?.fought && B[u.uid])];
   if (!team.length) return;
   const enemyHp = Object.values(B).reduce((a, b) => a + b.dmg, 0), allyHp = team.reduce((a, u) => a + u.maxHp, 0) / team.length, rows = [];
   for (const u of team) {
@@ -3412,7 +3432,7 @@ function comebackTick(state, data, g) {
   state.grit = { u: gu, e: ge };
   // 적 증원(긴장감): 우리가 크게 앞서면 한 번, 문에서 적 하나가 더 나옴(보스 교전 제외) — 앞서도 끝까지 안심 못 함
   const rf = cb.reinforce, spec = state.plan[state.enc];
-  if (rf && !state.duel && !state.reinforced && !spec?.boss && !eco(state, data, 'noReinforce') && state.encTime > rf.after && uf - ef > rf.gap && ef > 0) {
+  if (rf && !state.duel && !siegeOn(state) && !state.reinforced && !spec?.boss && !eco(state, data, 'noReinforce') && state.encTime > rf.after && uf - ef > rf.gap && ef > 0) {
     state.reinforced = true;
     if (state.rng() < rf.chance && state.eSeats.includes(null)) {
       const ids = spec.ids.filter((id) => !data.enemyById[id]?.boss);

@@ -75,7 +75,7 @@ export class DotInstance {
   /** play(이름, { loop, then }) — 없는 동작 이름은 대기로(멈추지 않게). 한 번짜리 동작이 끝나면 then(기본 대기)으로. */
   play(name, opts = {}) {
     if (!this.anims[name]) name = 'idle';
-    this.gaitLock = false;
+    if (this.gaitLock) { this.gaitLock = false; this.timeScale = 1; }      // 걸음에 묶여 멈춰 둔 시계를 풀고 시작(안 풀면 걷다가 맞은 그림이 그대로 굳음)
     const clip = this.anims[name];
     if (clip.next) this.anims[name] = clip.next;      // 살아 있는 영물·키메라: 같은 기술도 다음번에는 다른 동작(번개 돌진·공중제비·땅울림)으로
     const loop = opts.loop ?? clip.loop ?? false;

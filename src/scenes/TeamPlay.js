@@ -1,4 +1,4 @@
-import { nearSpeaker, box, overlaps, scheduleCall } from './battleMessages.js';
+import { nearSpeaker, layoutShout, scheduleCall, layoutCaptions } from './battleMessages.js';
 import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
@@ -270,13 +270,7 @@ export class TeamPlay {
     });
 
     // 기술 이름과 동물 대사도 HUD 및 같은 프레임의 다른 말풍선을 피한다.
-    for(const {bubble,w,h} of this.sc.shoutSlots??[]){
-      if(!bubble?.active)continue;
-      const r=box(bubble.x,bubble.y+6,w*1.35+12,h*1.35+36);
-      const visible=r.y0>=106&&!occupied.some(b=>overlaps(b,r));
-      bubble.setVisible(visible);
-      if(visible)occupied.push(r);
-    }
+    for(const slot of this.sc.shoutSlots??[])layoutShout(slot,occupied);
     for(const c of this.calls){
       c.label.setVisible(false);
       if(t<c.start)continue;
@@ -289,6 +283,7 @@ export class TeamPlay {
       ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,bound(v.c.x,x-17,x+17),y+30);
       c.label.setPosition(x,y).setVisible(true);
     }
+    layoutCaptions(this.sc,occupied);
     for(const [v,mark] of this.targets){
       const q=mark.b,sprite=q.rig?.view?.sprite;
       let icon=this.badges.get(v);

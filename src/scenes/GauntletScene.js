@@ -1,3 +1,4 @@
+import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
 import { groundPose, groundLayer } from './livingGround.js';
 import { pathIndex, routeOffset } from '../logic/routes.js';
@@ -326,6 +327,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.cinema = new SignatureCut(this);
     this.stageFx = new UltStage(this);
     this.events.once('shutdown', () => { this.time.paused = false; });
+    this.combatLesson=null;
+    this.combatCaptions=[];
     this.mid = new MidStage(this, this.BF, this.art);
     this.input.on('pointerdown', unlockAudio);
     // 힘싸움 누르고 있기(2026-12-05): 폰은 손가락 둘(한 손가락은 막대를 누르고 다른 손가락으로 필살기), 컴퓨터는 스페이스바
@@ -748,11 +751,14 @@ export default class GauntletScene extends Phaser.Scene {
   tutShow(text, px = null, py = null, sub = '') {
     this.tutObjs?.forEach((o) => o.destroy());
     this.tutObjs = [];
+    this.combatLesson=null;
     if (!text) return;
-    // 위쪽 한 판(따라 하기): 큰 한 줄 · 작은 한 줄 · 배운 것 줄. 다른 안내와 겹치지 않게 맨 위를 가림
-    const tt = this.state.phase === 'regroup' || this.phone ? null : this.tut;
-    const W = this.phone ? 782 : 720, H = this.phone ? 76 : tt ? 112 : 68;
-    const cx = this.phone ? 496 : 640, x = cx - W/2, y = this.phone ? 1 : 6;
+    // 전투 중에는 시간과 일시정지 단추 아래, 기록판과 미니맵 사이에 둔다.
+    const fight=this.state.phase==='fight';
+    const tt=fight&&!this.phone?this.tut:null;
+    const W=fight?686:this.phone?782:720, H=this.phone?80:tt?112:68;
+    const cx=fight?667:this.phone?496:640,x=cx-W/2,y=fight?114:this.phone?1:6;
+    if(fight)this.combatLesson={x:cx,y:y+H/2,w:W,h:H,objs:this.tutObjs};
     const g = this.add.graphics().setDepth(2799);
     g.fillStyle(0x0d1530, this.phone ? 1 : .96).fillRoundedRect(x,y,W,H,16).lineStyle(BORDER.outline,PAL.gold,.9).strokeRoundedRect(x,y,W,H,16);
     this.tutObjs.push(g);
@@ -763,12 +769,12 @@ export default class GauntletScene extends Phaser.Scene {
       this.tutObjs.push(button(this, x + W - 88, y + (tt ? 40 : H/2), 158, 62, '건너뛰기',
         () => skipCombatLesson(this), { depth: 2803, variant: 'secondary', size: this.phone ? 28 : 21 }));
     }
-    const top = sub ? (tt ? 28 : 20) : H/2;
+    const top = sub ? (tt ? 28 : this.phone?23:20) : H/2;
     const t = this.add.text(labelX,y+top,text,style(this.phone ? 36 : 27,TXT.main,{ stroke:'#000',strokeThickness:3 })).setOrigin(.5).setDepth(2800);
     this.tutObjs.push(t);
     if (this.phone || canSkip) fitLine(t,labelW);
     if (sub) {
-      const info = this.add.text(labelX,y+(this.phone ? 57 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
+      const info = this.add.text(labelX,y+(this.phone ? 60 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
       this.tutObjs.push(this.phone || canSkip ? fitLine(info,labelW) : info);
     }
     if (tt) {
@@ -3205,22 +3211,31 @@ export default class GauntletScene extends Phaser.Scene {
     this.toast(text, '#ffffff');
   }
 
-  /** 수업: 교전을 멈추고 큰 그림 한 장 + 버튼 하나. wall = 앞이 안 뚫림 → 노리기, dive = 뒤가 당함 → 지키기 */
+  /** 2스테이지 전술 수업. 정지한 전장에서 공격받는 동물을 볼 수 있게 한다. */
   showLesson(kind) {
-    this.lessonHold = true;
-    const objs = [];
-    const add = (o) => { objs.push(o); return o; };
-    add(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.55).setDepth(2900).setInteractive());
-    const g = add(this.add.graphics().setDepth(2901));
-    g.fillStyle(0x1f2a4a, 0.97).fillRoundedRect(300, 170, 680, 380, 22).lineStyle(BORDER.outline, kind === 'wall' ? PAL.success : PAL.gold, 1).strokeRoundedRect(300, 170, 680, 380, 22);
-    const L = kind === 'wall'
-      ? { big: '🧱 앞이 안 뚫려요!', pic: '🛡🛡  ←  🎯  ➜  🏹✚', line: '적 뒷줄(🏹·✚)이 벽을 돕고 있어요.\n날쌘 친구가 뒤로 돌아가 노려 볼까요?', btn: '🎯 뒤를 노려!', plan: 'hunt' }
-      : { big: '😱 뒤 친구가 당했어요!', pic: '⚔  ➜  🏹✚   🛡✋', line: '적 날쌘 녀석이 우리 뒷줄을 노려요.\n브루저가 지키고, 딜러가 막아 줘요!', btn: '🛡 지켜!', plan: 'guard' };
-    add(this.add.text(640, 214, L.big, style(34, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(2902));
-    add(this.add.text(640, 300, L.pic, style(44)).setOrigin(0.5).setDepth(2902));
-    add(this.add.text(640, 384, L.line, style(20, '#f4f1e8', { align: 'center', lineSpacing: 6 })).setOrigin(0.5).setDepth(2902));
-    const close = () => { objs.forEach((o) => o.destroy()); this.lessonHold = false; if (kind === 'dive' && this.save) { this.save.hints ??= {}; this.save.hints.lessonDone = true; } };
-    add(button(this, 640, 486, 260, 64, L.btn, () => { setPlan(this.state, this.D, L.plan); sfx('click'); close(); this.toast(kind === 'wall' ? '🎯 날쌘 친구들이 뒤를 노려요' : '🛡 브루저 지키기 · ✋ 딜러 요격', '#9cff6b'); }, { depth: 2903, fill: 0x8a6a1a, stroke: PAL.gold, size: 26 }));
+    this.lessonHold=true;
+    const wall=kind==='wall';
+    const title=wall?'앞이 안 뚫려요!':'뒤 친구가 공격받아요!';
+    const line=wall?'날쌘 친구가 돌아서 적 뒷줄을 노려요':'브루저가 지키고 딜러가 막아 줘요';
+    const objs=[];
+    this.combatLesson={x:667,y:163,w:686,h:98,objs};
+    // 전투는 잠시 정지한다. 안내 단추를 누를 때 뒤쪽 적이나 기술이 함께 눌리지 않게 한다.
+    objs.push(this.add.zone(640,360,1280,720).setInteractive().setDepth(2900));
+    const g=this.add.graphics().setDepth(2901);
+    g.fillStyle(0x17152d,.98).fillRoundedRect(324,114,686,98,16)
+      .lineStyle(BORDER.outline,wall?PAL.success:PAL.gold,1).strokeRoundedRect(324,114,686,98,16);
+    const text=(y,str,size,color)=>fitLine(this.add.text(558,y,str,style(size,color,{
+      fontStyle:'bold',stroke:'#000',strokeThickness:3
+    })).setOrigin(.5).setDepth(2902),442);
+    objs.push(g,text(141,'⏸ '+title,32,'#fff1b2'),text(183,line,25,'#ffffff'));
+    objs.push(button(this,901,163,194,74,wall?'🎯 뒤를 노려!':'🛡 지켜!',()=>{
+      setPlan(this.state,this.D,wall?'hunt':'guard');
+      sfx('click');
+      for(const o of objs)o.destroy();
+      this.combatLesson=null;this.lessonHold=false;
+      if(!wall&&this.save){this.save.hints??={};this.save.hints.lessonDone=true;}
+      this.toast(wall?'🎯 날쌘 친구들이 뒤를 노려요':'🛡 브루저 지키기 · ✋ 딜러 요격','#9cff6b');
+    },{depth:2903,variant:'jade',size:30}));
     sfx('boss');
   }
 
@@ -3229,7 +3244,7 @@ export default class GauntletScene extends Phaser.Scene {
   pop(x, y, msg, color = '#ffffff', size = 16, rise = 26, hold = 520) {
     const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1710).setScale(Math.max(0.6, 14 / Math.max(14, size)));
     this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.out' });
-    this.tweens.add({ targets: t, y: y - rise, alpha: 0, delay: hold, duration: 380, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, ...captionRise(this,t,rise), alpha: 0, delay: hold, duration: 380, onComplete: () => t.destroy() });
     return t;
   }
 
@@ -3399,7 +3414,7 @@ export default class GauntletScene extends Phaser.Scene {
   floatAt(x, y, msg, color = '#ffffff', size = 15, pri = null) {
     if (!this.textGate(pri ?? this.evPri ?? 1, 900)) return;
     const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1700);
-    this.tweens.add({ targets: t, y: y - 24, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, ...captionRise(this,t,24), alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
   }
 
   /** 차분한 전투(2026-11-28 "전투가 좀 난잡"): gauntlet.calm.on이면 교전 중 글자·이펙트·쉬는 동작을 줄임 */

@@ -3211,22 +3211,31 @@ export default class GauntletScene extends Phaser.Scene {
     this.toast(text, '#ffffff');
   }
 
-  /** 수업: 교전을 멈추고 큰 그림 한 장 + 버튼 하나. wall = 앞이 안 뚫림 → 노리기, dive = 뒤가 당함 → 지키기 */
+  /** 2스테이지 전술 수업. 정지한 전장에서 공격받는 동물을 볼 수 있게 한다. */
   showLesson(kind) {
-    this.lessonHold = true;
-    const objs = [];
-    const add = (o) => { objs.push(o); return o; };
-    add(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.55).setDepth(2900).setInteractive());
-    const g = add(this.add.graphics().setDepth(2901));
-    g.fillStyle(0x1f2a4a, 0.97).fillRoundedRect(300, 170, 680, 380, 22).lineStyle(BORDER.outline, kind === 'wall' ? PAL.success : PAL.gold, 1).strokeRoundedRect(300, 170, 680, 380, 22);
-    const L = kind === 'wall'
-      ? { big: '🧱 앞이 안 뚫려요!', pic: '🛡🛡  ←  🎯  ➜  🏹✚', line: '적 뒷줄(🏹·✚)이 벽을 돕고 있어요.\n날쌘 친구가 뒤로 돌아가 노려 볼까요?', btn: '🎯 뒤를 노려!', plan: 'hunt' }
-      : { big: '😱 뒤 친구가 당했어요!', pic: '⚔  ➜  🏹✚   🛡✋', line: '적 날쌘 녀석이 우리 뒷줄을 노려요.\n브루저가 지키고, 딜러가 막아 줘요!', btn: '🛡 지켜!', plan: 'guard' };
-    add(this.add.text(640, 214, L.big, style(34, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5).setDepth(2902));
-    add(this.add.text(640, 300, L.pic, style(44)).setOrigin(0.5).setDepth(2902));
-    add(this.add.text(640, 384, L.line, style(20, '#f4f1e8', { align: 'center', lineSpacing: 6 })).setOrigin(0.5).setDepth(2902));
-    const close = () => { objs.forEach((o) => o.destroy()); this.lessonHold = false; if (kind === 'dive' && this.save) { this.save.hints ??= {}; this.save.hints.lessonDone = true; } };
-    add(button(this, 640, 486, 260, 64, L.btn, () => { setPlan(this.state, this.D, L.plan); sfx('click'); close(); this.toast(kind === 'wall' ? '🎯 날쌘 친구들이 뒤를 노려요' : '🛡 브루저 지키기 · ✋ 딜러 요격', '#9cff6b'); }, { depth: 2903, fill: 0x8a6a1a, stroke: PAL.gold, size: 26 }));
+    this.lessonHold=true;
+    const wall=kind==='wall';
+    const title=wall?'앞이 안 뚫려요!':'뒤 친구가 공격받아요!';
+    const line=wall?'날쌘 친구가 돌아서 적 뒷줄을 노려요':'브루저가 지키고 딜러가 막아 줘요';
+    const objs=[];
+    this.combatLesson={x:667,y:163,w:686,h:98,objs};
+    // 전투는 잠시 정지한다. 안내 단추를 누를 때 뒤쪽 적이나 기술이 함께 눌리지 않게 한다.
+    objs.push(this.add.zone(640,360,1280,720).setInteractive().setDepth(2900));
+    const g=this.add.graphics().setDepth(2901);
+    g.fillStyle(0x17152d,.98).fillRoundedRect(324,114,686,98,16)
+      .lineStyle(BORDER.outline,wall?PAL.success:PAL.gold,1).strokeRoundedRect(324,114,686,98,16);
+    const text=(y,str,size,color)=>fitLine(this.add.text(558,y,str,style(size,color,{
+      fontStyle:'bold',stroke:'#000',strokeThickness:3
+    })).setOrigin(.5).setDepth(2902),442);
+    objs.push(g,text(141,'⏸ '+title,32,'#fff1b2'),text(183,line,25,'#ffffff'));
+    objs.push(button(this,901,163,194,74,wall?'🎯 뒤를 노려!':'🛡 지켜!',()=>{
+      setPlan(this.state,this.D,wall?'hunt':'guard');
+      sfx('click');
+      for(const o of objs)o.destroy();
+      this.combatLesson=null;this.lessonHold=false;
+      if(!wall&&this.save){this.save.hints??={};this.save.hints.lessonDone=true;}
+      this.toast(wall?'🎯 날쌘 친구들이 뒤를 노려요':'🛡 브루저 지키기 · ✋ 딜러 요격','#9cff6b');
+    },{depth:2903,variant:'jade',size:30}));
     sfx('boss');
   }
 

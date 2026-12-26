@@ -21,15 +21,38 @@ function protectUnits(sc,busy){
   }
 }
 
+// 지휘창·미터·윗길이 모두 붐비면 남은 가로 공간까지 확인한다.
+// 빈 구간의 시작점은 화면의 왼쪽 끝이거나 이미 차지한 판의 오른쪽 끝이다.
+function freeStrip(busy,w,h,preferred){
+  for(const y of [245,158,195,270,571]){
+    if(y-h/2<110||y+h/2>600)continue;
+    const left=12+w/2,right=1268-w/2;
+    let best=null;
+    for(const b of [null,...busy]){
+      const x=b?b.x1+6+w/2:left;
+      if(x<left||x>right||!fits(box(x,y,w,h),busy))continue;
+      if(best==null||Math.abs(x-preferred)<Math.abs(best-preferred))best=x;
+    }
+    if(best!=null)return [best,y];
+  }
+  return null;
+}
+
 // 한 번 고른 자리는 비어 있는 동안 유지해 글자가 튀지 않게 한다.
-function dock(o,busy,spots){
+function dock(o,busy,spots,search=false){
   const w=o.displayWidth,h=o.displayHeight;
   const free=([x,y])=>fits(box(x,y,w,h),busy);
   const previous=spots[o.battleSlot];
   const i=previous&&free(previous)?o.battleSlot:spots.findIndex(free);
-  if(i<0)return false;
+  let pos=spots[i];
+  if(!pos&&search){
+    const last=o.extraSpot;
+    pos=last&&last[0]+w/2<=1268&&last[0]-w/2>=12&&free(last)?last:freeStrip(busy,w,h,spots[0][0]);
+  }
+  if(!pos)return false;
+  o.extraSpot=i<0?pos:null;
   o.battleSlot=i;
-  o.setPosition(...spots[i]);
+  o.setPosition(...pos);
   busy.push(bounds(o));return true;
 }
 
@@ -119,15 +142,15 @@ export function reserveHud(sc) {
     const under=!!(sc.state?.bossWarn||sc.raidFx?.castRects?.length);
     word.setScale(Math.min(1,672/word.width,70/word.height)*word.pulse);
     const y=under?263:159;
-    word.setVisible(dock(word,busy,[[665,y],[665,under?264:201],[479,y],[850,y]]));
+    word.setVisible(dock(word,busy,[[665,y],[665,under?264:201],[479,y],[850,y]],true));
   }
   if(important&&active(lane?.note)){
     const n=lane.note;
-    if(!dock(n,busy,[[n.x,n.y],[504,243],[504,194],[665,139]]))busy.push(bounds(n));
+    if(!dock(n,busy,[[n.x,n.y],[504,243],[504,194],[665,139]],true))busy.push(bounds(n));
   }
   if(active(lane?.change)){
     const t=lane.change;
-    if(!dock(t,busy,[[866,t.y],[866,192],[504,t.y],[665,139],[504,190],[665,245]]))busy.push(bounds(t));
+    if(!dock(t,busy,[[866,t.y],[866,192],[504,t.y],[665,139],[504,190],[665,245]],true))busy.push(bounds(t));
   }
   if(active(lane?.queue))lane.queue.setVisible(dock(lane.queue,busy,[[640,573],[407,573],[856,573],[667,193]]));
   const enr=sc.raidFx?.labels?.get('enr');

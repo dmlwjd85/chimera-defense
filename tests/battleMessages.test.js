@@ -226,3 +226,19 @@ test('튜토리얼과 상단 필살기 안내가 함께 생겨도 조작 안내�
   sc.state.bossWarn=null;sc.combatLesson=null;reserveHud(sc);
   assert.equal(band.visible,true);
 });
+
+test('4스테이지에서 한타 지휘와 윗길 비행 적이 추천 자리를 전부 차지해도 모래바람을 예고한다',()=>{
+  const sc=scene();
+  sc.inRally=true;
+  sc.liveMeter={shown:true,rect:{x:8,y:112,w:304,h:108}};
+  sc.minimapRect=box(1150,157,248,100);
+  sc.state.fronts.ground.warn=2;
+  sc.laneMessages.note.visible=false;
+  const change=sc.laneMessages.change=label(866,245,176,46);
+  sc.eViews=new Map([503,665,807].map(x=>[x,unit(x,282)]));
+  const busy=reserveHud(sc);
+  assert.ok(change.visible&&change.extraSpot);
+  const b=area(change);
+  assert.ok(b.y0>=110&&b.y1<=600&&b.x0>=12&&b.x1<=1268);
+  assert.ok(busy.slice(0,-1).every(r=>!overlaps(r,b)));
+});

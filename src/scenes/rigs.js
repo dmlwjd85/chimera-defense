@@ -10,17 +10,15 @@ import { lookDot } from '../rig/alive/look.js';
 import { LINE } from '../rig/alive/AliveGL.js';
 import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
+import { noteOld } from './artWatch.js';
+import { artName, stillDot } from './stillArt.js';
 import { raidSummonIds } from '../logic/raid.js';
 import { gradeOf, slimeTier } from '../logic/slime.js';   // 슬라임 등급 몸 색(slime.json grades[].body)
 
 /** Queue every rig JSON in Boot's preload. */
 export function preloadRigs(scene) {
-  scene.load.json('rigIndex', 'data/rig/index.json');
-  scene.load.once('filecomplete-json-rigIndex', (k, t, idx) => {
-    for (const tp of [...idx.templates, 'sprite']) scene.load.json('rigT-' + tp, `data/rig/${tp}.template.json`);
-    for (const a of idx.anims) scene.load.json('rigA-' + a, `data/rig/${a}.anims.json`);
-    for (const id of idx.rigs) scene.load.json('rigR-' + id, `data/rig/${id}.rig.json`);
-  });
+  // 예전 조각 그림(동물·키메라 40종)은 이제 안 부름. 적 한 장 그림이 쓰는 'sprite' 틀만 남김(2026-12-26)
+  scene.load.json('rigT-sprite', 'data/rig/sprite.template.json'); scene.load.json('rigA-sprite', 'data/rig/sprite.anims.json');
   // 도트 그림이 있는 종: 설정 파일만 여기서 읽음(시트 그림은 manifest/art-pack에 dot-<종> 키로 들어 있음)
   scene.load.json('dotIndex', 'data/dot/index.json');
   scene.load.json('dotmIndex', 'data/dotm/index.json');
@@ -79,20 +77,23 @@ export function dotDataFor(scene, speciesId, stage) {
   // 동작 시트가 불러와져 있으면 그걸 먼저(전투), 없으면 정지 그림 시트(덱·지도·초상화)
   const al = scene.cache.json.get('alive-' + speciesId + (stage === 'spirit' ? '_spirit' : stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
   if (al && aliveOn(scene)) { const d = aliveDot(al, stage); if (ensureDotFrames(scene, d)) return d; }
-  const mv = scene.cache.json.get('dotM-' + speciesId + (stage === 'spirit' ? '_spirit' : ''));
+  const key = speciesId + (stage === 'spirit' ? '_spirit' : ''), newer = (scene.cache.json.get('aliveIndex')?.ids?.[key] ?? []).includes(artName(speciesId, stage)), calm = () => stillDot(scene, speciesId, stage);
+  const mv = scene.cache.json.get('dotM-' + key);
+  if (newer && (aliveOn(scene) || !mv || !scene.textures.exists(mv.sheet))) { const d = calm(); if (d) return d; }      // 새 그림이 있는데 아직 안 올라옴: 예전 그림 대신 새 그림의 멈춘 모습
   if (mv && mv.stages?.[stage] && !dotBad.has(mv.species + 'm') && scene.textures.exists(mv.sheet)) {
     if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); } else mv._checked = true; }
-    if (mv._checked && ensureDotFrames(scene, mv)) return mv;
+    if (mv._checked && ensureDotFrames(scene, mv)) { if (newer) noteOld('옛 도트', key + ':' + stage); return mv; }
   }
   const d = (stage === 'spirit' && scene.cache.json.get('dotD-' + speciesId + '_spirit')) || scene.cache.json.get('dotD-' + speciesId);
-  if (!d || dotBad.has(d.species)) return null;
-  if (stage === 'spirit' && !d.stages.spirit) return null;
+  if (!d || dotBad.has(d.species)) return calm();
+  if (stage === 'spirit' && !d.stages.spirit) return calm();
   if (!d._checked) {
     const errs = validateDot(d);
-    if (errs.length) { console.warn(`dot ${d.species}:`, errs); dotBad.add(d.species); return null; }
+    if (errs.length) { console.warn(`dot ${d.species}:`, errs); dotBad.add(d.species); return calm(); }
     d._checked = true;
   }
-  if (!scene.textures.exists(d.sheet) || !ensureDotFrames(scene, d)) return null;
+  if (!scene.textures.exists(d.sheet) || !ensureDotFrames(scene, d)) return calm();
+  if (newer) noteOld('옛 정지 도트', key + ':' + stage);
   return d;
 }
 
@@ -132,7 +133,19 @@ export function playAttack(inst, move = null) {
   inst._atk = ((inst._atk ?? -1) + 1) % list.length;
   return inst.play(list[inst._atk]);
 }
-const ART_SPIRITS = new Set([]); // 리코스 그림 한 장으로 움직일 신화급(지금은 없음: 케르베로스는 개 리그에 머리 둘을 더한 것)
+/** 도트 설정 하나로 몸을 만듦. 아직 멈춘 그림이면 움직이는 그림을 받아 두었다가 도착하는 대로 그 자리에서 갈아입힘 */
+function wear(scene, dot, speciesId, stage, parent, scale) {
+  const inst = new DotInstance(dot, { stage, scale }), view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) });
+  if (dot.still && aliveOn(scene)) lateArt(scene, artName(speciesId, stage), (al) => view.adopt(aliveDot(al, stage)));
+  return { inst, view, dot: true };
+}
+/** 빠졌거나 받다가 끊긴 그림 하나를 뒤늦게 받음(같은 화면에서 세 번까지) */
+function lateArt(scene, name, done) {
+  const key = 'alive-' + name, tries = (scene._lateArt ??= (scene.events.once('shutdown', () => { scene._lateArt = null; }), {})); if ((tries[name] = (tries[name] ?? 0) + 1) > 3 || !scene.load) return;
+  noteOld('늦게 받음', name);
+  const ev = 'filecomplete-json-' + key; scene.load.once(ev, (k, t, d) => { if (scene.sys?.isActive?.() && d) done(d); });
+  scene.load.json(key, `data/alive/${name}.json`); if (!scene.load.isLoading()) scene.load.start();
+}
 
 /** Rig instance + view for a unit, inside `parent` container; null when there is no rig (weak chimera). */
 export function unitRig(scene, unit, parent, scale = 0.17) {
@@ -143,59 +156,12 @@ export function unitRig(scene, unit, parent, scale = 0.17) {
     const inst = new DotInstance(sd, { stage: 'adult', scale });
     return { inst, view: new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }), dot: true };
   }
-  // 자동 키메라 정식 그림(PixelLab, 한 몸으로 섞인 성체)이 있으면 그걸로
-  if (unit.kind === 'chimera') {
-    const own = dotDataFor(scene, unit.speciesId, 'adult');
-    if (own) {
-      const inst = new DotInstance(own, { stage: 'adult', scale });
-      return { inst, view: new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }), dot: true };
-    }
-  }
-  // 자동 키메라(같은 강 짝, 전용 그림 전): 힘센 쪽 성체 도트에 다른 쪽 색을 입힘 — 이미지 작업창 주문서에 정식 그림 올림
-  if (unit.kind === 'chimera' && unit.stats?.look) {
-    const ld = dotDataFor(scene, unit.stats.look, 'adult');
-    if (ld) {
-      const inst = new DotInstance(ld, { stage: 'adult', scale: scale * 1.08 });
-      const view = new DotView(scene, inst, { parent, px: DOT_PX * ((scale * 1.08) / 0.22) });
-      view.tint = unit.stats.lookTint;
-      return { inst, view, dot: true };
-    }
-  }
-  // 도트 그림이 있는 종은 도트로(전투 기본 배율 0.22일 때 도트 1칸 = 3px). 없는 종은 아래 기존 리그 그대로.
-  const dot = dotDataFor(scene, unit.speciesId, unit.stage);
-  if (dot) {
-    const inst = new DotInstance(dot, { stage: unit.stage, scale });
-    return { inst, view: new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }), dot: true };
-  }
-  // 리코스 그림을 통째로 쓰는 신화급(케르베로스): 한 장짜리 스프라이트 리그로 움직임
-  const artKey = unit.stage === 'spirit' && ART_SPIRITS.has(unit.speciesId) ? `unit-${unit.speciesId}-spirit` : null;
-  if (artKey && scene.textures.exists(artKey)) {
-    const template = json(scene, 'rigT-sprite'), anims = json(scene, 'rigA-sprite');
-    if (template && anims) {
-      const w = scene.textures.get(artKey).getSourceImage().width || 256;
-      const rig = { species: unit.speciesId, template: 'sprite', textures: { body: artKey }, artScale: 256 / w, stages: { spirit: { scale: 1, speed: 1 } } };
-      const inst = new RigInstance(template, anims, rig, { stage: 'spirit', x: 0, y: 0, scale: 0.5, seed: unit.uid });
-      return { inst, view: new RigView(scene, inst, { parent }) };
-    }
-  }
-  const rig = (unit.stage === 'spirit' && json(scene, 'rigR-' + unit.speciesId + '_spirit')) || json(scene, 'rigR-' + unit.speciesId);
-  if (!rig) return null;
-  const template = json(scene, 'rigT-' + rig.template), anims = json(scene, 'rigA-' + (rig.anims ?? rig.template));
-  if (!template || !anims) return null;
-  const stage = rig.stages[unit.stage] ? unit.stage : 'adult';
-  const inst = new RigInstance(template, anims, rig, { stage, x: 0, y: 0, scale, seed: unit.uid });
-  return { inst, view: new RigView(scene, inst, { parent }) };
+  const stage = unit.kind === 'chimera' ? 'adult' : unit.stage, dot = dotDataFor(scene, unit.speciesId, stage);
+  if (dot) return wear(scene, dot, unit.speciesId, stage, parent, scale);
+  noteOld('그림 없음', unit.speciesId + ':' + stage); return null;
 }
 
-/** 슬라임·자동 키메라 동작 시트 이름: 덱(pool)에 든 종끼리 짝이 되는 자동 키메라 + 슬라임. */
-export function poolExtraIds(pool, recipes = []) {
-  const ids = ['slime', 'slime_king'], u = [...new Set(pool)].sort(), has = new Set(u);
-  for (let i = 0; i < u.length; i++) for (let j = i + 1; j < u.length; j++) ids.push(`auto_${u[i]}_${u[j]}`);
-  // 이야기 키메라(recipes.json): 두 재료가 다 덱에 있으면 그 시트도
-  for (const r of recipes ?? []) if (r.parts?.every((p) => has.has(p))) ids.push(r.id);
-  return ids;
-}
-
+export { poolExtraIds, mixArtIds } from '../logic/mixArt.js';
 /** 슬라임 시트를 두 부모 색으로 물들인 복사본(회색 얼룩: 그림 왼쪽 반 = 첫 부모, 오른쪽 반 = 둘째 부모). 없으면 null. */
 export function slimeDot(scene, unit) {
   // 왕 슬라임 이상(등급 1·2): 왕관 쓴 근엄한 왕슬라임 시트(tools/gen_king_slime.py), 없으면 보통 슬라임 시트
@@ -277,6 +243,7 @@ function enemyDot(scene, enemy, parent, scale) {
   if (!mv || dotBad.has(mv.species + 'm') || !scene.textures.exists(mv.sheet)) return null;
   if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); return null; } mv._checked = true; }
   if (!ensureDotFrames(scene, mv)) return null;
+  if (scene.cache.json.get('aliveIndex')?.ids?.['en_' + (enemy.skin ?? enemy.id)]) noteOld('적 옛 도트', enemy.id);
   // 적 등급(푸른·붉은·검은): 몸 색은 그대로 두고 외곽선만 등급 색으로 바꾼 시트를 씀(몸 전체 물들이기 대신)
   const rk = enemy.rankTint ? rankDot(scene, mv, enemy.rankTint) : null;
   const inst = new DotInstance(rk ?? mv, { stage: 'adult', scale, motion: 'move' });
@@ -325,7 +292,7 @@ export function rankDot(scene, mv, tint) {
 export function enemyRig(scene, enemy, parent, px, dotScale = 0.22) {
   const dot = enemyDot(scene, enemy, parent, dotScale);   // dotScale = 그 화면의 동물 배율(전투 0.22, 연전 0.34)과 같게
   if (dot) return dot;
-  const key = 'enemy-' + enemy.id;
+  const key = 'enemy-' + enemy.id; noteOld('적 한 장 그림', enemy.id + (enemy.lookTier ? '_t' + enemy.lookTier : ''));
   if (!scene.textures.exists(key)) return null;
   const template = json(scene, 'rigT-sprite'), anims = json(scene, 'rigA-sprite');
   if (!template || !anims) return null;

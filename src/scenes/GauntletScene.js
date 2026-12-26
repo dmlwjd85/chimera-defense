@@ -73,7 +73,7 @@ import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(�
 import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurrent, endGlobeSpinSession } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, myDuelBench, duelCompanion, DUEL } from '../logic/duel.js';
 import { duelPanel, duelPlanButtons, planHintLine, planReveal, shoutUi, shoutTick, shoutFx, dropShout, heatFx, dropHeat, redraw as duelRedraw } from './duelUi.js';
-import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, queueBossSkin, dropMotionSheets, stageEnemyIds, poolExtraIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
+import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, queueBossSkin, dropMotionSheets, stageEnemyIds, mixArtIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { showGrowthCard, xpBar } from './growthUi.js';   // 싸우며 크기
 import { jobOf, JOBS, xpCfg } from '../logic/growth.js';
@@ -246,7 +246,7 @@ export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
 
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
-  init(d) { this.bootData = d ?? {}; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : null) ?? d?.stageId ?? 'forest-1'; }
+  init(d) { this._dressed = null; this.bootData = d ?? {}; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
@@ -257,10 +257,10 @@ export default class GauntletScene extends Phaser.Scene {
       { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
-      if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, poolExtraIds([...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)], data.recipes?.filter((r) => !r.auto))); }
+      if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, mixArtIds(data, [...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)])); }
       else {
       sheets(this, pool);
-      sheets(this, poolExtraIds(pool, data.recipes?.filter((r) => !r.auto)));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
+      sheets(this, mixArtIds(data, pool));   // 돌연변이 슬라임 + 덱 종끼리의 자동 키메라(PixelLab 동작)
       const far = new Set(this.farBosses(data, d?.resume));   // 보스 그림은 커서(몸 25~67MB) 그 교전이 가까워지면(dressBoss)
       sheets(this, stageEnemyIds(data.stageById[this.bootStage], data, 'normal').filter((k) => !far.has(k.slice(3))));      // 어려운 난이도의 새 졸개는 난이도를 고른 뒤에(dressFoes)
       }   // 그 판 적의 PixelLab 동작
@@ -588,6 +588,12 @@ export default class GauntletScene extends Phaser.Scene {
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow(this.phone ? '출발을 눌러요!' : '따라 해 봐요! ▶ 출발', 1170, this.phone ? 650 : 690, this.phone ? '친구들이 알아서 싸워요' : '처음 판은 하나씩 배워요'); });
   }
 
+  /** 덱에 없다가 끼어든 친구(첫 판의 역할 채우기·전설 카드·손님)와 그 친구로 만들 키메라 그림을 받아 둠. 빠진 것이 없으면 아무것도 안 함 */
+  dressFriends() {
+    const s = this.state; if (!s || s.duel) return;
+    const own = [...(s.field ?? []), ...(s.bench ?? [])].map((u) => u?.speciesId).filter(Boolean), base = [...new Set([...(s.pool ?? []), ...own])].filter((id) => this.D.unitById[id]), key = base.join() + own.join(); if (key === this._dressed) return; this._dressed = key;
+    const ids = [...base, ...own.filter((id) => !this.D.unitById[id]), ...mixArtIds(this.D, base)]; queueMotionSheets(this, ids); queueUltFx(this, ids); this.load.start();
+  }
   /** 이 판에 나올 졸개 가운데 아직 안 불러온 그림을 받아 둠(난이도마다 새 졸개가 다름). 첫 교전 다음부터 나오므로 그 전에 다 받음 */
   dressFoes() {
     const ids = [...new Set((this.state?.plan ?? []).flatMap((q) => q.ids ?? []))].filter((id) => this.D.enemyById[id] && !this.D.enemyById[id].boss && !this.D.enemyById[id].animal && !this.cache.json.exists('alive-en_' + id) && !this.cache.json.exists('dotM-en_' + id));
@@ -601,7 +607,7 @@ export default class GauntletScene extends Phaser.Scene {
    * 보스 하나가 기억을 40~110MB 쓰므로 한 판에 다 올려 두면 휴대폰이 버티지 못함
    */
   dressBoss() {
-    this.dressFoes(); const s = this.state, D = this.D; if (!s?.plan || s.duel) return;
+    this.dressFoes(); this.dressFriends(); const s = this.state, D = this.D; if (!s?.plan || s.duel) return;
     const boss = (id) => !!D.enemyById[id]?.boss, skins = (id) => D.enemyById[id]?.skin ?? null, look = s.tier ? 2 : s.hard ? 1 : 0;
     const worn = [...(s.field ?? []), ...(s.bench ?? [])].map((u) => u?.copy?.id).filter((id) => id && boss(id));   // 슬라임이 따라 하는 보스
     const near = bossesAhead(s.plan, s.enc, boss);

@@ -4,7 +4,7 @@
 //  ② 한타 clash: 돌격! 하면 모두 한꺼번에 덮침. 좋은 때(뭉침·빈틈·우리가 앞섬)가 많이 겹칠수록 셈
 //  ③ 보물: 한타에서 앞선 쪽이 차지해 그 땅의 힘을 한 번 씀(5스테이지 = 얼음 심장, 상대 발이 얼어붙음)
 // 숫자만 다룸(Phaser 없음, 시험 tests/hanta.test.js). 값은 config.gauntlet.hanta. 그림은 scenes/hantaStage.js
-import { sneaking } from './siege.js';   // 몰래 가는 적은 한타에 없으므로 돌격·보물에 안 맞음
+import { sneaking, eyedBy } from './siege.js';   // 문을 털러 간 적은 한타에 없으므로 돌격·보물에 안 맞음
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const up = (x) => x.hp > 0 && !x.down && !x.resting;
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -31,8 +31,8 @@ export function gatherAt(t, G) {
 
 /** 지금이 얼마나 좋은 때인가: { crowd 적이 뭉침, spent 적이 방금 힘을 씀, ahead 우리 탱커가 밀어붙임 } */
 export function hantaSigns(s) {
-  const h = s.hanta, H = h.H, foes = s.enemies.filter(up), fresh = foes.filter((e) => e.style !== 'skirm' || h.beat !== 'face');
-  const tired = fresh.filter((e) => (e.gauge ?? 0) < H.spent.gauge || e.stunLeft > 0).length;
+  const h = s.hanta, H = h.H, foes = s.enemies.filter(up), fresh = foes.filter((e) => e.style !== 'skirm' || h.beat !== 'face'), eyed = eyedBy(s, 'u');
+  const tired = fresh.filter((e) => (e.gauge ?? 0) < H.spent.gauge || e.stunLeft > 0 || eyed && !(s.clashes ?? []).some((c) => c.eid === e.eid)).length;      // 빈집털이에 한눈판 적도 빈틈
   const push = (s.clashes ?? []).reduce((a, c) => a + c.push, 0);
   return { crowd: h.gather > 0.6, spent: (h.slamT ?? 0) > s.time || (s.encTime > (H.spent.after ?? 0) && fresh.length > 0 && tired / fresh.length >= H.spent.share), ahead: (s.clashes ?? []).length > 0 && push > H.ahead };
 }

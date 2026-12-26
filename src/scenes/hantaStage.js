@@ -5,8 +5,8 @@ import { button, titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './hantaMeta.js';
-import { siegeOn, sieging, sneaking } from '../logic/siege.js';
-import { SiegeStage, queueGates, gateKey, siegeSpot, sneakSpot, lineShiftX } from './siegeStage.js';
+import { siegeOn, sieging, sneaking, guarding, sneakOpen } from '../logic/siege.js';
+import { SiegeStage, queueGates, gateKey, siegeSpot, sneakSpot, guardSpot, lineShiftX } from './siegeStage.js';
 
 export const bgKey = (id) => 'bg-hanta-' + id, artKey = (id) => 'hanta-' + id;
 export function queueHanta(sc, id) {
@@ -39,6 +39,7 @@ export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
   const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash';
   if (siegeOn(s) && sneaking(s, x)) { const p = sneakSpot(s, side, x); if (p) return p; }
+  if (guarding(s, x)) return guardSpot(s, side);
   if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st);
   let d, y;
   if (q.st === 'skirm') {
@@ -69,7 +70,7 @@ export class HantaStage {
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
     this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.key = sc.input.keyboard?.addKey('SPACE'); this.onKey = () => this.press(); this.key?.on('down', this.onKey);
-    this.siege = new SiegeStage(sc, this.id, (t, c, n) => this.call(t, c, n));
+    this.siege = new SiegeStage(sc, this.id, (t, c, n, y) => this.call(t, c, n, y));
     sc.events.once('shutdown', () => { this.key?.off('down', this.onKey); sc.hantaStage = null; });
   }
   get h() { return this.sc.state?.hanta ?? null; }
@@ -90,14 +91,14 @@ export class HantaStage {
     } else if (ev.type === 'rushReady') sfx('drum', -4);
   }
   /** 한타의 큰 외침: 다른 말풍선에 밀려 사라지지 않게 따로 띄움(한 번에 하나) */
-  call(text, color, size) {
-    const sc = this.sc; this.word?.destroy(); sc.mid?.clearKind?.('guide'); const t = this.word = sc.add.text(640, 244, text, titleStyle(size, color, { strokeThickness: 12 })).setOrigin(0.5).setDepth(1765).setScale(2.1).setAlpha(0).setAngle(-3);
-    sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 150, ease: 'Back.out' }); sc.tweens.add({ targets: t, alpha: 0, y: 222, delay: 900, duration: 240, onComplete: () => { t.destroy(); if (this.word === t) this.word = null; } });
+  call(text, color, size, y = 244) {
+    const sc = this.sc; this.word?.destroy(); sc.mid?.clearKind?.('guide'); const t = this.word = sc.add.text(640, y, text, titleStyle(size, color, { strokeThickness: 12 })).setOrigin(0.5).setDepth(1765).setScale(2.1).setAlpha(0).setAngle(-3);
+    sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 150, ease: 'Back.out' }); sc.tweens.add({ targets: t, alpha: 0, y: y - 22, delay: 900, duration: 240, onComplete: () => { t.destroy(); if (this.word === t) this.word = null; } });
   }
   /** 빈집털이 단추: 보낼 수 있으면 비취색, 아니면 남은 시간 */
   drawSneak(show) {
     if (!this.sneak) return; const s = this.sc.state, why = show ? this.siege.sneakWhy() : 'off', on = show && why !== 'off' && why !== 'boss'; if (on !== this.sneakOn) { this.sneakOn = on; this.sneak.setVisible(on); this.sneakT = null; } if (!on) return;
-    const left = Math.max(0, s.hanta.sneakAt.u - s.time), t = why === 'cd' ? '빈집 ' + Math.ceil(left) : why === 'going' ? '살금살금' : '빈집털이', v = why ? 'ghost' : 'jade', key = t + v; if (key === this.sneakT) return; this.sneakT = key; this.sneak.setVariant(v); this.sneak.set(t);
+    const left = Math.max(0, s.hanta.sneakAt.u - s.time), t = why === 'cd' ? '빈집 ' + Math.ceil(left) : why === 'going' ? '터는 중' : '빈집털이', v = why ? 'ghost' : sneakOpen(s) ? 'jade' : 'secondary', key = t + v; if (key === this.sneakT) return; this.sneakT = key; this.sneak.setVariant(v); this.sneak.set(t); if (v === 'jade') this.sc.hintOnce?.('sneakOpen', '💡 힘싸움에서 밀고 있으면 적 탱커가 못 막아요. 초록일 때 빈집털이!');
   }
   /** 발밑 얼음 */
   freeze(v) {

@@ -70,7 +70,7 @@ export class HantaStage {
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
     this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.key = sc.input.keyboard?.addKey('SPACE'); this.onKey = () => this.press(); this.key?.on('down', this.onKey);
-    this.siege = new SiegeStage(sc, this.id, (t, c, n, y) => this.call(t, c, n, y));
+    this.siege = new SiegeStage(sc, this.id, (t, c, n) => this.call(t, c, n));
     sc.events.once('shutdown', () => { this.key?.off('down', this.onKey); sc.hantaStage = null; });
   }
   get h() { return this.sc.state?.hanta ?? null; }
@@ -90,10 +90,19 @@ export class HantaStage {
       const L = mine ? sc.eViews : sc.uViews; for (const id of ev.ids) { const v = L.get(id); if (v?.c?.scene) this.freeze(v); }
     } else if (ev.type === 'rushReady') sfx('drum', -4);
   }
-  /** 한타의 큰 외침: 다른 말풍선에 밀려 사라지지 않게 따로 띄움(한 번에 하나) */
-  call(text, color, size, y = 244) {
-    const sc = this.sc; this.word?.destroy(); sc.mid?.clearKind?.('guide'); const t = this.word = sc.add.text(640, y, text, titleStyle(size, color, { strokeThickness: 12 })).setOrigin(0.5).setDepth(1765).setScale(2.1).setAlpha(0).setAngle(-3);
-    sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 150, ease: 'Back.out' }); sc.tweens.add({ targets: t, alpha: 0, y: y - 22, delay: 900, duration: 240, onComplete: () => { t.destroy(); if (this.word === t) this.word = null; } });
+  /** 돌격·성문 알림은 전투 화면 위쪽에 둔다. 실제 위치는 다른 안내와 함께 정한다. */
+  call(text, color, size) {
+    const sc=this.sc;
+    this.word?.destroy();
+    sc.mid?.clearKind?.('guide');
+    const t=this.word=sc.add.text(665,159,text,titleStyle(Math.min(46,size),color,{
+      strokeThickness:6,backgroundColor:'#201631ed',padding:{x:14,y:4}
+    })).setOrigin(.5).setDepth(1810).setAlpha(0);
+    t.pulse=.88;
+    sc.tweens.add({targets:t,pulse:1,alpha:1,duration:140,ease:'Cubic.out'});
+    sc.tweens.add({targets:t,alpha:0,delay:1160,duration:180,onComplete:()=>{
+      t.destroy();if(this.word===t)this.word=null;
+    }});
   }
   /** 빈집털이 단추: 보낼 수 있으면 비취색, 아니면 남은 시간 */
   drawSneak(show) {

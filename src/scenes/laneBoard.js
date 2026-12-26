@@ -265,12 +265,12 @@ export function laneHud(sc,ys) {
     }
   },{depth:1811,variant:'jade',size:29}).setVisible(false);
   const queue=text(25,1795).setPosition(640,573).setBackgroundColor('#212035').setPadding(12,4,12,4).setColor(gold).setVisible(false);
-  sc.laneMessages={note,change,queue,seal};
   const tags=ys.map((y,i)=>{
     const hit=sc.add.zone(81,y,152,70).setInteractive({useHandCursor:true}).setDepth(1794);
     hit.on('pointerdown',(p,x,y,e)=>{e.stopPropagation();openBoard(sc,i);});
     return {hit,txt:text(24,1793).setPosition(81,y-6)};
   });
+  sc.laneMessages={note,change,queue,seal,tags:tags.map(t=>t.hit)};
   const btn=button(sc,293,661,186,62,'길 지휘',()=>openBoard(sc,sc.state.fronts?.warning?.lanes[0]??1),{depth:1802,variant:'jade',size:29});
   let shown;
   const show=on=>{
@@ -301,6 +301,8 @@ export function laneHud(sc,ys) {
       !s.charging&&commandLeft(s,sc.D)>0&&s.time>=(s.cmdAt??-99)+gcfg(sc.D).command.cd;
     seal.setVisible(!!ready);
     if(ready){
+      const sealY=casting?264:235;
+      if(seal.zone.y!==sealY)seal.moveTo(867,sealY);
       const prompt='샛굴 봉쇄 · 1회 ('+Math.ceil(cut.left)+'초)';
       if(seal.text.text!==prompt)seal.set(prompt);
     }
@@ -369,8 +371,8 @@ export function laneHud(sc,ys) {
 // 첫 안내보다 우선하지 않는다. 지휘를 하지 않아도, 별도의 확인 없이 계속 진행한다.
 export function rallyChoice(sc) {
   const plate=sc.add.graphics().setDepth(1813);
-  const title=sc.add.text(414,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
-  const hint=sc.add.text(414,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
+  const title=sc.add.text(426,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
+  const hint=sc.add.text(426,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
   let old, offered=false, pick, remaining=0;
   const actions=[0,1].map(j=>button(sc,650+j*249,161,234,77,'',()=>{
     if (!pick||sc.state.fronts!==old||sc.state.phase!=='fight') return;
@@ -405,7 +407,7 @@ export function rallyChoice(sc) {
       if (pick) {
         offered=true;sc.inRally=true;
         remaining=3.4;
-        fitLine(title.setText(pick.title).setVisible(true),210);
+        fitLine(title.setText(pick.title).setVisible(true),194);
         hint.setVisible(true);
         actions.forEach((b,j)=>b.set(pick.choices[j].label).setVisible(true));
       }
@@ -413,8 +415,8 @@ export function rallyChoice(sc) {
     if (!pick) return 1;
     remaining-=dt;
     if (remaining<=0) {hide();return 1;}
-    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(296,114,725,98,20);
-    plate.fillStyle(0x81f9cd).fillRoundedRect(314,204,689*remaining/3.4,4,2);
+    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(322,114,699,98,20);
+    plate.fillStyle(0x81f9cd).fillRoundedRect(339,204,664*remaining/3.4,4,2);
     return Math.min(1,.76/sc.speed);
   };
 }

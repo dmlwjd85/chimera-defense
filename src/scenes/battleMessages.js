@@ -1,3 +1,5 @@
+import { bodyPxOf } from '../logic/gait.js';
+
 // 전투 화면 좌표(1280×720). 경고 → 지휘·전황 → 말풍선 순으로 한 프레임의 자리를 정한다.
 export const box = (x,y,w,h) => ({x,y,x0:x-w/2,x1:x+w/2,y0:y-h/2,y1:y+h/2});
 export const overlaps = (a,b,gap=4) =>
@@ -6,34 +8,130 @@ const fits = (area,busy) => !busy.some(b=>overlaps(area,b));
 const bounds = o => box(o.x,o.y,o.displayWidth,o.displayHeight);
 const active = o => o?.active && o.visible && o.alpha>0;
 
+// 얼굴과 몸통, 탭해야 하는 적·아군을 비운다. 이펙트와 그림자를 포함하는 getBounds는 쓰지 않는다.
+function protectUnits(sc,busy){
+  for(const views of [sc.uViews,sc.eViews]){
+    if(!views)continue;
+    for(const v of views.values()){
+      if(!active(v.c)||v.c.alpha<.3||v.onBench||v.dying)continue;
+      const boss=v.eRef?.boss;
+      const h=Math.max(boss?102:58,Math.min(boss?174:112,bodyPxOf(v)));
+      busy.push(box(v.c.x,v.c.y+23-h/2,Math.max(boss?106:54,h*.83),h));
+    }
+  }
+}
+
+// 한 번 고른 자리는 비어 있는 동안 유지해 글자가 튀지 않게 한다.
+function dock(o,busy,spots){
+  const w=o.displayWidth,h=o.displayHeight;
+  const free=([x,y])=>fits(box(x,y,w,h),busy);
+  const previous=spots[o.battleSlot];
+  const i=previous&&free(previous)?o.battleSlot:spots.findIndex(free);
+  if(i<0)return false;
+  o.battleSlot=i;
+  o.setPosition(...spots[i]);
+  busy.push(bounds(o));return true;
+}
+
+// 연속 공격 수는 미니맵이 오른쪽으로 옮겨지면 안쪽에 표시한다.
+function combo(sc,busy){
+  const n=sc.comboT,sub=sc.comboS;
+  if(!n?.active||n.alpha<=0)return;
+  const x=sc.minimapRect?.x0>640?1016:1240;
+  const w=Math.max(n.width*1.35,sub.width);
+  const r=box(x-w/2,156,w,90);
+  const show=fits(r,busy);
+  n.setPosition(x,142).setVisible(show);
+  sub.setPosition(x,185).setVisible(show);
+  if(show)busy.push(r);
+}
+
+// 고정 안내와 말풍선부터 배치한 뒤 짧은 전투 효과 문구를 처리한다.
+// 상승 애니메이션과 자리 보정은 분리해서 프레임마다 위치가 누적되지 않게 한다.
+export function captionRise(sc,t,rise){
+  if(!sc.mid||sc.state?.phase!=='fight')return {y:t.y-rise};
+  (sc.combatCaptions??=[]).push({t,x:t.x,y:t.y});
+  t.floatRise=0;
+  return {floatRise:rise};
+}
+
+const captionSlots=[[0,0],[0,-48],[-58,0],[58,0],[0,-92],[-64,-48],[64,-48]];
+export function layoutCaptions(sc,busy){
+  if(!sc.combatCaptions?.length)return;
+  sc.combatCaptions=sc.combatCaptions.filter(item=>item.t.active);
+  for(const item of sc.combatCaptions){
+    const {t,x,y}=item;
+    if(t.alpha<=0)continue;
+    const sin=Math.abs(Math.sin(t.rotation||0));
+    const w=t.displayWidth+t.displayHeight*sin+6,h=t.displayHeight+t.displayWidth*sin+6;
+    const cy=y-t.floatRise;
+    const slot=i=>{
+      const [dx,dy]=captionSlots[i];
+      const r=box(Math.max(w/2+12,Math.min(1268-w/2,x+dx)),cy+dy,w,h);
+      return r.y0>=109&&r.y1<601&&fits(r,busy)?r:null;
+    };
+    let r=item.slot==null?null:slot(item.slot);
+    if(!r&&t.alpha>.45)for(let i=0;i<captionSlots.length;i++){
+      r=slot(i);if(r){item.slot=i;break;}
+    }
+    t.setVisible(!!r);
+    if(r){t.setPosition(r.x,r.y);busy.push(r);}
+  }
+}
+
 export function urgent(sc) {
   const s=sc.state,f=s?.fronts;
   return !!(s?.bossWarn||f?.warning||f?.map?.warn!=null||f?.ground?.warn||
-    sc.raidFx?.castRects?.length||sc.inRally||sc.laneMessages?.seal?.zone?.visible);
+    sc.raidFx?.castRects?.length||sc.hantaStage?.word?.active||sc.inRally||sc.laneMessages?.seal?.zone?.visible);
 }
 
 // 각 표시가 자기 수명만큼만 자리를 사용한다. 알림보다 먼저 나타난 대사도 매 프레임 다시 검사한다.
 export function reserveHud(sc) {
   const busy=[];
   const lane=sc.laneMessages;
-  const danger=urgent(sc);
+  const warning=urgent(sc),lesson=sc.combatLesson;
+  const showLesson=!!lesson&&(!warning||sc.lessonHold);
+  if(lesson){
+    for(const o of lesson.objs)o.setVisible(showLesson);
+    if(showLesson)busy.push(box(lesson.x,lesson.y,lesson.w,lesson.h));
+  }
+  const danger=warning||showLesson;
   const meter=sc.liveMeter?.shown&&sc.liveMeter.rect;
   if(meter)busy.push(box(meter.x+meter.w/2,meter.y+meter.h/2,meter.w,meter.h));
   if(sc.minimapRect)busy.push(sc.minimapRect);
+  for(const hit of lane?.tags??[])if(hit.visible)busy.push(bounds(hit));
+  for(const b of sc.ultBtns??[])busy.push(box(b.x,b.y,2*b.r,2*b.r));
+  for(const p of sc.hantaStage?.pills??[])if(active(p.tx))busy.push(box(p.x,p.tx.y,sc.hantaStage.W,sc.hantaStage.H));
   for(const b of sc.clashBars??[])busy.push(box(b.x,b.y,2*(b.hw??80),2*(b.hh??34)));
   for(const r of sc.raidFx?.castRects??[])busy.push(box(r.x+r.w/2,r.y+r.h/2,r.w+12,r.h+12));
   if(sc.state?.bossWarn)busy.push(box(565,161,560,86));
-  if(sc.inRally)busy.push(box(659,163,731,104));
+  if(sc.inRally)busy.push(box(670,163,702,104));
   if(lane?.seal?.zone?.visible)busy.push(bounds(lane.seal.zone));
-  if(active(lane?.change))busy.push(bounds(lane.change));
-  if(active(lane?.queue))busy.push(bounds(lane.queue));
-  const important=sc.state?.fronts?.warning||sc.state?.fronts?.map?.warn!=null;
-  if(important&&active(lane?.note))busy.push(bounds(lane.note));
-
+  protectUnits(sc,busy);
   const banner=sc.fx?._banner,cut=sc.fx?.cutBand;
   for(const o of banner??[])if(o.active)o.setVisible(!danger);
   if(cut?.active)cut.setVisible(!danger);
-  if(!danger&&(banner||cut?.active))busy.push(box(640,191,1280,170));
+  if(!danger&&(banner||cut?.active))busy.push(box(667,162,686,96));
+
+  const important=sc.state?.fronts?.warning||sc.state?.fronts?.map?.warn!=null;
+  const word=sc.hantaStage?.word;
+  if(word?.active){
+    const under=!!(sc.state?.bossWarn||sc.raidFx?.castRects?.length);
+    word.setScale(Math.min(1,672/word.width,70/word.height)*word.pulse);
+    const y=under?263:159;
+    word.setVisible(dock(word,busy,[[665,y],[665,under?264:201],[479,y],[850,y]]));
+  }
+  if(important&&active(lane?.note)){
+    const n=lane.note;
+    if(!dock(n,busy,[[n.x,n.y],[504,243],[504,194],[665,139]]))busy.push(bounds(n));
+  }
+  if(active(lane?.change)){
+    const t=lane.change;
+    if(!dock(t,busy,[[866,t.y],[866,192],[504,t.y],[665,139],[504,190],[665,245]]))busy.push(bounds(t));
+  }
+  if(active(lane?.queue))lane.queue.setVisible(dock(lane.queue,busy,[[640,573],[407,573],[856,573],[667,193]]));
+  const enr=sc.raidFx?.labels?.get('enr');
+  if(enr?.active)enr.setVisible(dock(enr,busy,[[640,197],[456,139],[864,140],[457,235]]));
 
   // 위치가 같은 알림은 겹쳐 쌓지 않는다. 가려진 동안에도 타이머는 흘러간다.
   function optional(o,allowed){
@@ -46,7 +144,9 @@ export function reserveHud(sc) {
   const calm=!danger&&!sc.stageFx?.busy;
   optional(sc.toastT,calm);
   optional(sc.battleTicker,calm);
-  if(!important&&active(lane?.note))optional(lane.note,true);
+  if(!important&&active(lane?.note))optional(lane.note,!showLesson);
+  if(!danger)combo(sc,busy);
+  else if(sc.comboT?.active){sc.comboT.setVisible(false);sc.comboS.setVisible(false);}
   return busy;
 }
 
@@ -60,10 +160,31 @@ export function scheduleCall(calls,next) {
   calls.push(next);
 }
 
+// 기술 외침은 나타날 때 가까운 빈 줄을 고른다. 한 번 보인 뒤에는 발동자와 멀어지지 않는다.
+export function layoutShout(slot,busy){
+  const {bubble:o,w,h}=slot;
+  if(!o?.active)return;
+  const width=w*1.35+16,height=h*1.35+36;
+  const top=y=>box(o.x,y+6,width,height);
+  const free=r=>r.x0>=4&&r.x1<=1276&&r.y0>=109&&r.y1<=600&&fits(r,busy);
+  if(!slot.placed){
+    for(const lift of [0,46,86]){
+      if(!free(top(slot.y-lift)))continue;
+      o.setY(slot.y-lift);
+      slot.placed=true;
+      break;
+    }
+  }
+  const r=top(o.y);
+  const show=!!slot.placed&&free(r);
+  o.setVisible(show);
+  if(show)busy.push(r);
+}
+
 // 동물과 연결이 끊기지 않는 가까운 자리만 사용한다. 빈자리가 없으면 다음 프레임에 다시 본다.
 export function nearSpeaker(x,y,width,busy,badge=false) {
   const h=badge?34:54;
-  const offsets=badge?[0,-39,39,-73,73]:[0,-28,28];
+  const offsets=badge?[0,-39,39,-73,73]:[0,-28,28,-52,52];
   for(const dy of badge?[0,-50]:[0,-59]){
     const cy=y+dy;
     if(cy-h/2<110||cy+h/2>600)continue;

@@ -1,3 +1,4 @@
+import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
 import { groundPose, groundLayer } from './livingGround.js';
 import { pathIndex, routeOffset } from '../logic/routes.js';
@@ -326,6 +327,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.cinema = new SignatureCut(this);
     this.stageFx = new UltStage(this);
     this.events.once('shutdown', () => { this.time.paused = false; });
+    this.combatLesson=null;
+    this.combatCaptions=[];
     this.mid = new MidStage(this, this.BF, this.art);
     this.input.on('pointerdown', unlockAudio);
     // 힘싸움 누르고 있기(2026-12-05): 폰은 손가락 둘(한 손가락은 막대를 누르고 다른 손가락으로 필살기), 컴퓨터는 스페이스바
@@ -748,11 +751,14 @@ export default class GauntletScene extends Phaser.Scene {
   tutShow(text, px = null, py = null, sub = '') {
     this.tutObjs?.forEach((o) => o.destroy());
     this.tutObjs = [];
+    this.combatLesson=null;
     if (!text) return;
-    // 위쪽 한 판(따라 하기): 큰 한 줄 · 작은 한 줄 · 배운 것 줄. 다른 안내와 겹치지 않게 맨 위를 가림
-    const tt = this.state.phase === 'regroup' || this.phone ? null : this.tut;
-    const W = this.phone ? 782 : 720, H = this.phone ? 76 : tt ? 112 : 68;
-    const cx = this.phone ? 496 : 640, x = cx - W/2, y = this.phone ? 1 : 6;
+    // 전투 중에는 시간과 일시정지 단추 아래, 기록판과 미니맵 사이에 둔다.
+    const fight=this.state.phase==='fight';
+    const tt=fight&&!this.phone?this.tut:null;
+    const W=fight?686:this.phone?782:720, H=this.phone?80:tt?112:68;
+    const cx=fight?667:this.phone?496:640,x=cx-W/2,y=fight?114:this.phone?1:6;
+    if(fight)this.combatLesson={x:cx,y:y+H/2,w:W,h:H,objs:this.tutObjs};
     const g = this.add.graphics().setDepth(2799);
     g.fillStyle(0x0d1530, this.phone ? 1 : .96).fillRoundedRect(x,y,W,H,16).lineStyle(BORDER.outline,PAL.gold,.9).strokeRoundedRect(x,y,W,H,16);
     this.tutObjs.push(g);
@@ -763,12 +769,12 @@ export default class GauntletScene extends Phaser.Scene {
       this.tutObjs.push(button(this, x + W - 88, y + (tt ? 40 : H/2), 158, 62, '건너뛰기',
         () => skipCombatLesson(this), { depth: 2803, variant: 'secondary', size: this.phone ? 28 : 21 }));
     }
-    const top = sub ? (tt ? 28 : 20) : H/2;
+    const top = sub ? (tt ? 28 : this.phone?23:20) : H/2;
     const t = this.add.text(labelX,y+top,text,style(this.phone ? 36 : 27,TXT.main,{ stroke:'#000',strokeThickness:3 })).setOrigin(.5).setDepth(2800);
     this.tutObjs.push(t);
     if (this.phone || canSkip) fitLine(t,labelW);
     if (sub) {
-      const info = this.add.text(labelX,y+(this.phone ? 57 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
+      const info = this.add.text(labelX,y+(this.phone ? 60 : tt ? 60 : 50),sub,style(this.phone ? 28 : 16,'#ffe9a8')).setOrigin(.5).setDepth(2800);
       this.tutObjs.push(this.phone || canSkip ? fitLine(info,labelW) : info);
     }
     if (tt) {
@@ -3229,7 +3235,7 @@ export default class GauntletScene extends Phaser.Scene {
   pop(x, y, msg, color = '#ffffff', size = 16, rise = 26, hold = 520) {
     const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1710).setScale(Math.max(0.6, 14 / Math.max(14, size)));
     this.tweens.add({ targets: t, scale: 1, duration: 140, ease: 'Back.out' });
-    this.tweens.add({ targets: t, y: y - rise, alpha: 0, delay: hold, duration: 380, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, ...captionRise(this,t,rise), alpha: 0, delay: hold, duration: 380, onComplete: () => t.destroy() });
     return t;
   }
 
@@ -3399,7 +3405,7 @@ export default class GauntletScene extends Phaser.Scene {
   floatAt(x, y, msg, color = '#ffffff', size = 15, pri = null) {
     if (!this.textGate(pri ?? this.evPri ?? 1, 900)) return;
     const t = this.add.text(x, y, msg, style(size, color, { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(1700);
-    this.tweens.add({ targets: t, y: y - 24, alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, ...captionRise(this,t,24), alpha: 0, delay: 500, duration: 400, onComplete: () => t.destroy() });
   }
 
   /** 차분한 전투(2026-11-28 "전투가 좀 난잡"): gauntlet.calm.on이면 교전 중 글자·이펙트·쉬는 동작을 줄임 */

@@ -99,7 +99,7 @@ export class SiegeStage {
     const sc = this.sc, mine = ev.side === 'u', v = this.viewOf(ev.side, mine ? ev.uid : ev.eid), foes = [...(mine ? sc.eViews : sc.uViews).values()].filter((w) => w.c?.scene && w.c.visible && !w.dying && !w.onBench && !((mine ? w.eRef?.hp : w.uRef?.hp) <= 0) && !w.uRef?.down); if (!v?.c?.scene) return;
     this.gazeAt = sc.time.now; this.gazers = foes.map((w, i) => ({ w, late: i * 55 })); sfx('weak'); vibe([20, 30, 20]); sc.cameras.main.shake(140, 0.004);
     foes.forEach((w, i) => sc.time.delayedCall(i * 55, () => { if (!w.c?.scene) return; w.glance = sc.time.now + 750; const o = sc.add.text(w.c.x, w.c.y - 86, '!', titleStyle(sc.phone ? 56 : 46, mine ? '#ff7a5c' : '#ffe066', { stroke: '#140c22', strokeThickness: 9 })).setOrigin(0.5, 1).setDepth(1702).setScale(0.2); sc.tweens.add({ targets: o, scale: 1.15, duration: 130, ease: 'Back.out' }); sc.tweens.add({ targets: o, alpha: 0, y: o.y - 18, delay: 620, duration: 240, onComplete: () => o.destroy() }); }));
-    this.call(mine ? '모두 쳐다봐요!' : '저기 성문을 털러 와요!', mine ? '#ffb4a0' : '#ff9ad8', 50, v.c.y < 420 ? 512 : 236);      // 그 친구를 가리지 않게 반대쪽에
+    this.call(mine ? '모두 쳐다봐요!' : '저기 성문을 털러 와요!', mine ? '#ffb4a0' : '#ff9ad8', 50);
     if (!mine) sc.hintOnce?.('guard', '💡 성문을 터는 적을 톡! 탱커가 달려가 막아요');
   }
   /** 막으러 나선 탱커 */
@@ -173,7 +173,7 @@ export class SiegeStage {
   words() {
     const s = this.s, h = s.hanta, pc = (k) => Math.ceil(gateFrac(s, k) * 100), foes = s.enemies.some((e) => e.hp > 0);
     const mid = h.siegers.e.size || h.sneak?.e?.phase === 'hit' ? '막아요!' : h.siegers.u.size ? '쳐요!' : h.bossEid != null ? '보스!' : h.beat === 'face' ? '대치' : foes ? '한타!' : '돌진!';
-    return [`성문 ${pc('u')}%`, mid, h.bossEid != null ? '차원문 · 보스가 지켜요' : `차원문 ${pc('e')}%`];
+    return [`성문 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체
   layout(n) { const wide = n > 3, x0 = wide ? 24 : 200, room = wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }

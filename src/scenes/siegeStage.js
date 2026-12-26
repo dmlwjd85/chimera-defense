@@ -1,5 +1,6 @@
 // 성문 대 차원문의 그림(2026-12-26). 규칙은 logic/siege.js. 문 그림 네 단계 · 문 때리기 · 두 문 체력 막대 · 싸우며 교체하는 대기열.
 import { stepGait, lockClip } from '../logic/gait.js';
+import { aimAt } from '../logic/aim.js';
 import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, sneakBlock, sneakOpen } from '../logic/siege.js';
 import { swapBench, sneakOut, guardGate, styleOf } from '../logic/gauntlet.js';
 import { speciesImage, style, titleStyle } from './ui.js';
@@ -80,13 +81,15 @@ export class SiegeStage {
     const who = mine ? this.s.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = P.y + ((turn * 37) % 90) - 40;
     const land = () => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); this.pop(P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); };
     // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)
+    if (v.dash) sc.landDash(v);
     if (!far && Math.hypot((v.baseX ?? v.c.x) - (v.bx ?? v.c.x), (v.baseY ?? v.c.y) - (v.by ?? v.c.y)) > 56) return land();
+    aimAt(v, { c: P }, sc.time.now); v.goFace = 0;      // 문을 보고 침
     if (far) {
       const clip = shotClip(r, 'a1'); if (r) { r.timeScale = 1; r.play(clip ?? 'attack'); }
       sc.syncHit(v, () => { if (!v.c?.scene) return land(); sfx('shoot', -4); if (!flyShot(sc, shotOf(who), muzzle(v, clip, dir), [P.x - dir * 24, y], { onHit: land })) land(); }, 180);
     } else {
       const st = strikeFor(who ?? {}, turn, { move: turn % 3 === 0 ? 'a2' : 'a1', melee: true, style: ev.style }); if (r) { r.timeScale = 1; r.play(r.set ? attackClip(r, st, turn % 3 === 0) : 'attack'); }
-      v.lunge = { t: 0, dur: 0.3, reach: 30, dir }; sc.syncHit(v, land, 170);
+      v.lunge = { t: 0, dur: 0.3, reach: 30 * dir }; sc.syncHit(v, land, 170);
     }
   }
   pop(x, y, n, mine) { const sc = this.sc, t = sc.add.text(x, y, '-' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), style(26, mine ? '#f0c8ff' : '#ff8a7a', { stroke: '#140c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(1690).setScale(1.4); sc.tweens.add({ targets: t, scale: 1, duration: 110 }); sc.tweens.add({ targets: t, y: y - 40, alpha: 0, delay: 360, duration: 380, onComplete: () => t.destroy() }); }

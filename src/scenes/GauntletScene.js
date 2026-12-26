@@ -1769,10 +1769,10 @@ export default class GauntletScene extends Phaser.Scene {
     const cap = RUN_MAX * Math.min(1.22, Math.sqrt(this.speed || 1)), far = Math.hypot(hx - v.bx, hy - v.by);
     // 힘싸움으로 맞붙은 둘은 서로 밀며 버티므로 발이 끌림: 가까우면 그대로 밀림
     if (clash && far < 44) { v.goal = null; v.going = false; v.goFace = 0; const k = Math.min(far, 150 * dt) / Math.max(far, .001); v.bx += (hx - v.bx) * k; v.by += (hy - v.by) * k; return far * k; }
-    const urgent = !!this.state.charging || !!v.teamRun || clash, goal = footing(v, hx, hy, { hold: fight && this.planted(v), off: !fight ? 0.75 : urgent ? 10 : STEP_OFF });
+    const urgent = !!this.state.charging || !!v.teamRun || clash, goal = footing(v, hx, hy, { hold: fight && this.planted(v), off: !fight ? 0.75 : v.tiptoe ? 4 : urgent ? 10 : STEP_OFF });
     if (!goal) { v.going = false; v.goFace = 0; v.goGait = null; v.vx = v.vy = 0; return 0; }
     const dx = goal[0] - v.bx, dy = goal[1] - v.by, dist = Math.hypot(dx, dy);
-    const run = !v.tiptoe && (dist >= RUN_DIST || v.goGait === GAIT_RUN || (fight && urgent && dist > 60));
+    const run = v.tiptoe ? dist > (v.goGait === GAIT_RUN ? 30 : 90) : dist >= RUN_DIST || v.goGait === GAIT_RUN || (fight && urgent && dist > 60);      // 몰래 가는 친구는 살금살금 걷되, 늦어지면 뜀
     const want = Math.min(cap, Math.max(HOME_WALK * .5, dist * Math.max(2.2, rate)));
     const plan = this.planGait(v, run ? 999 : 0, run ? want : Math.min(want, RUN_SPEED - 1), run);
     if (!plan) { v.going = true; const m = walkTo(v, goal[0], goal[1], dt, rate, cap); if (m > 0.35) v.walkDir = dx < 0 ? -1 : 1; return m; }

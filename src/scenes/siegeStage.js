@@ -75,6 +75,8 @@ export class SiegeStage {
     const sc = this.sc, mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[ev.side], g = this.gates[ev.side]; if (!v?.c?.scene) return;
     const who = mine ? this.s.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = P.y + ((turn * 37) % 90) - 40;
     const land = () => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); this.pop(P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); };
+    // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)
+    if (!far && Math.hypot((v.baseX ?? v.c.x) - (v.bx ?? v.c.x), (v.baseY ?? v.c.y) - (v.by ?? v.c.y)) > 56) return land();
     if (far) {
       const clip = shotClip(r, 'a1'); if (r) { r.timeScale = 1; r.play(clip ?? 'attack'); }
       sc.syncHit(v, () => { if (!v.c?.scene) return land(); sfx('shoot', -4); if (!flyShot(sc, shotOf(who), muzzle(v, clip, dir), [P.x - dir * 24, y], { onHit: land })) land(); }, 180);

@@ -289,6 +289,7 @@ export class TeamPlay {
       if(mark.until<t||!alive(v)||!alive(q)){
         icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
       }
+      if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
       const head=v.c.y-86*v.c.scaleY;
       const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);

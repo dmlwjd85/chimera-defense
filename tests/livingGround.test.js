@@ -6,13 +6,13 @@ import {tunnelHint, opening, finishTactics, tacticLines} from '../src/logic/tact
 import {restoreRun, snapshotRun} from '../src/logic/runSave.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadData} from './helpers.js';
+import {loadLaneData} from './helpers.js';
 import {createGauntlet, nextEncounter, startEncounter, tickGauntlet, commandLane, commandLeft, styleOf} from '../src/logic/gauntlet.js';
 import {post,key} from '../src/logic/lineup.js';
 import {groundAt, groundWarning, initGround, feet, route, placeOnGround, walkable,
   narrow, beginTrip, roadTick, clearLine, sight, visible, canStrike, strikeTarget, haltTrip, contact,canSoar} from '../src/logic/terrain.js';
 
-const D=loadData();
+const D=loadLaneData();
 function scene(id,t=0){
   const s=createGauntlet(D,id,351,{pool:['dog','fox','eagle','monkey','rabbit','bear'],startUnits:5});
   s.clashes=[];s.charging=false;s.encTime=s.time=t;

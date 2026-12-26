@@ -18,6 +18,7 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
+import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -321,7 +322,7 @@ export function dailyOf(ms, data, open = 12) {
  * 지휘: 표적 찍기(2026-11-28 "교전 중 지휘 버튼 하나"). 적 하나를 찍으면 dur초 동안 힘싸움 중이 아닌 우리 동물이 그 적부터 치고,
  * 그 적이 받는 피해 +bonus%. 교전마다 uses번, 한 번 쓰면 cd초 뒤에 다시.
  */
-export const commandLeft = (state, data) => { const C = gcfg(data).command; return C?.on && !state.duel ? Math.max(0, C.uses + (eco(state, data, 'cmdPlus') ?? 0) - (state.cmdUsed ?? 0)) : 0; };
+export const commandLeft = (state, data) => { const C = gcfg(data).command; return C?.on && !state.duel && !state.hanta ? Math.max(0, C.uses + (eco(state, data, 'cmdPlus') ?? 0) - (state.cmdUsed ?? 0)) : 0; };
 export const commandTarget = (state) => { const c = state.cmd; if (!c || state.time >= c.until) return null; const e = findE(state, c.eid); return aliveE(e) && !isAway(e) ? e : null; };
 // The preview and the attack chooser use the same targeting constraints.
 function forcedTarget(state, u) {
@@ -367,7 +368,7 @@ export function commandPreview(state, e) {
 
 export function commandBlockG(state, data, eid) {
   const C = gcfg(data).command;
-  if (!C?.on || state.duel) return 'off';
+  if (!C?.on || state.duel || state.hanta) return 'off';   // 한타 전장의 지휘는 돌격 하나(hanta.js)
   if (state.phase !== 'fight' || state.charging) return 'notFight';
   const e = findE(state, eid);
   if (!aliveE(e) || isAway(e)) return 'noTarget';
@@ -858,6 +859,7 @@ export function startEncounter(state, data) {
   }
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
+  beginHanta(state,g);
   beginFronts(state,data);
   beginLinks(state);
   beginWard(state);
@@ -1176,6 +1178,7 @@ function sub(state, data, d, g) {
   if (state.fronts) tickFronts(state,d,fighters(state),state.enemies.filter(e=>aliveE(e)&&!isAway(e)),{
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
+  tickHanta(state,d,styleOf);
   tickTeamwork(state,g);
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
@@ -1204,7 +1207,7 @@ function sub(state, data, d, g) {
     if (e.raid) inSeq(state, () => raidTick(state, data, e, d));   // 돌진 피해가 들이받는 순간에 보이게 번호로 묶음
     if (e.pressure) beginCounter(state,e,e.pressure);
     if (e.stunLeft > 0) { e.stunLeft -= d; continue; }
-    e.gauge = Math.min(1, e.gauge + d * laneSpeed(state,e) / eInterval(e));
+    e.gauge = Math.min(1, e.gauge + d * laneSpeed(state,e) * hantaPace(state,e) / eInterval(e));
     inSeq(state, () => bossTimers(state, data, e, d));
   }
   for (const u of fighters(state)) {
@@ -1214,7 +1217,7 @@ function sub(state, data, d, g) {
     }
     if (u.elCd > 0) u.elCd -= d;
     if (u.stunLeft > 0) { u.stunLeft -= d; continue; }
-    u.gauge = Math.min(1, u.gauge + d * laneSpeed(state,u) / uInterval(state, u));
+    u.gauge = Math.min(1, u.gauge + d * laneSpeed(state,u) * hantaPace(state,u) / uInterval(state, u));
     inSeq(state, () => timerSkills(state, data, u, d));
     inSeq(state, () => sigTick(state, data, u, d, g));
   }
@@ -1265,7 +1268,8 @@ function sub(state, data, d, g) {
   state.diveAt ??= { u: -99, e: -99 };
   // 수업: 앞이 안 뚫리는 교전 5초째 → '후열을 노려 봐' 안내
   if (state.lesson === 'wall' && !state.lessonShown && state.encTime > 5) { state.lessonShown = true; state.events.push({ type: 'lesson', kind: 'wall' }); }
-  if (state.tLevel > 0) for (const u of fighters(state)) {
+  const facing = state.hanta?.beat === 'face';   // 한타 전장의 대치: 아직 아무도 뛰어들지 않음
+  if (state.tLevel > 0 && !facing) for (const u of fighters(state)) {
     if (state.time - state.diveAt.u < g.diveGap) break;
     if (u.diveMark || u.pinnedBy != null || (u.gauge ?? 0) < g.diveMarkAt || !divesU(u, g)) continue;
     const back = state.enemies.filter((e) => aliveE(e) && (e.style === 'ranged' || e.style === 'support') && (!e.flying || u.stats.canHitFlying || u.stats.flyer));
@@ -1273,7 +1277,7 @@ function sub(state, data, d, g) {
     const t = lowest(back); u.diveMark = { eid: t.eid }; state.diveAt.u = state.time;
     dstat(state, 'uMark'); state.events.push({ type: 'diveMark', side: 'u', from: u.uid, to: t.eid });
   }
-  if (state.tLevel > 0) for (const e of state.enemies) {
+  if (state.tLevel > 0 && !facing) for (const e of state.enemies) {
     if (state.time - state.diveAt.e < (state.lesson === 'dive' || rule(state, 'swarm') ? 2.5 : g.diveGap)) break;
     if (!aliveE(e) || e.chase || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
     if (state.rng() > (state.temper?.diveChance ?? 0.65)) { e.diveMark = { skip: true }; state.diveAt.e = state.time - g.diveGap / 2; continue; }
@@ -1285,8 +1289,8 @@ function sub(state, data, d, g) {
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
   if (state.actGap <= 0) {
     const ready = [
-      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
-      ...state.enemies.filter(e => aliveE(e) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+      ...fighters(state).filter(u => u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...state.enemies.filter(e => aliveE(e) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
@@ -1365,9 +1369,9 @@ function pairUp(state, g) {
   const room = (u) => { const c = clashOfU(state, u.uid); return clashCap(u) - (c ? 1 + c.helpers.length : 0); };
   for (const e of freeE().sort((a, b) => lane(state,a) - lane(state,b))) {
     // 옆 라인까지만 막을 수 있음(lineup.reach): 두 칸 떨어진 라인이 비면 적 브루저가 그 틈으로 밀고 들어옴
-    const reach = g.lineup?.reach ?? 2;
+    const reach = state.hanta ? 2 : g.lineup?.reach ?? 2, facing = state.hanta?.beat === 'face';   // 한타 전장은 한 덩어리라 어느 줄이든 막으러 감
     const cand = walls.filter((u) => room(u) > 0 && contact(state,u,e,200) && Math.abs(lane(state,u)-lane(state,e)) <= reach).sort((a, b) => Math.abs(lane(state,a)-lane(state,e)) - Math.abs(lane(state,b)-lane(state,e)) || colOf(a.seat) - colOf(b.seat))[0];
-    if (!cand) { e.advance = true; continue; }
+    if (!cand) { e.advance = !facing; continue; }
     e.advance = false;
     const c = clashOfU(state, cand.uid);
     if (c) { c.helpers.push(e.eid); state.events.push({ type: 'gang', uid: c.uid, eid: e.eid }); }
@@ -1376,7 +1380,7 @@ function pairUp(state, g) {
   }
   // 힘싸움이 끝났거나 상대가 없는 우리 브루저: 적 후열로 전진
   for (const u of walls) if (!clashOfU(state, u.uid)) {
-    if (isBraceU(state, u)) { u.advance = false; continue; }   // 받침은 앞 브루저 뒤에서 버티며 뒤를 막음(전진 안 함)
+    if (isBraceU(state, u) || state.hanta?.beat === 'face') { u.advance = false; continue; }   // 받침은 앞 브루저 뒤에서 버티며 뒤를 막음(전진 안 함)
     const any = state.enemies.some((e) => aliveE(e) && e.style === 'bruiser' && !e.flying && e.advance === false && clashOfE(state, e.eid));
     if (!u.advance) { u.advance = true; if (!state.charging) state.events.push({ type: 'advance', side: 'u', uid: u.uid, any }); }
   }
@@ -1746,6 +1750,7 @@ function openingRaid(state,e) {
 }
 function updatePins(state, g) {
   for (const x of [...state.field, ...state.enemies]) if (x.pinUntil && x.pinUntil <= state.time) { x.pinUntil = 0; x.pinnedBy = null; }
+  if (state.hanta?.beat === 'face') { for (const x of [...state.field, ...state.enemies]) if (!x.pinUntil) x.pinnedBy = null; return; }   // 한타 전장의 대치: 옆구리에서 기다리는 중이라 붙잡을 일이 없음
   // 우리 탱커 → 적 딜러
   const uWalls = fighters(state).filter((u) => styleOf(u) === 'bruiser');
   const uLoad = new Map(uWalls.map((u) => { const c = clashOfU(state, u.uid); return [u.uid, c ? 1 + c.helpers.length : 0]; }));
@@ -1776,6 +1781,7 @@ function updatePins(state, g) {
 
 /** 제압: 전진한 브루저가 들어온 라인에 그 편 브루저가 없으면, 그 라인의 후열(브루저가 아닌 동물)이 제압됨(능력치 ↓) */
 function updateSuppress(state, g) {
+  if (state.hanta) { for (const x of [...state.field, ...state.enemies]) x.suppressed = false; return; }   // 한타 전장에는 줄이 없어 '그 줄이 비었다'는 벌도 없음
   const wallLanes = (list, styleFn) => new Set(list.filter((x) => styleFn(x) === 'bruiser').map((x) => lane(state,x)));
   const uw = wallLanes(fighters(state), styleOf), ew = wallLanes(state.enemies.filter(aliveE), (e) => e.style);
   const eAdv = state.enemies.filter((e) => aliveE(e) && e.style === 'bruiser' && e.advance && !(e.stunLeft > 0));
@@ -1917,7 +1923,7 @@ function reviveTick(state, data, g) {
 const lowest = (list) => list.reduce((a, b) => (b.hp / b.maxHp < a.hp / a.maxHp ? b : a), list[0]);
 
 function pickUnitTarget(state, u) {
-  const es = state.enemies.filter((e) => aliveE(e) && !isAway(e));   // 화면 밖으로 날아간 적은 못 노림
+  const es = inReach(state, state.enemies.filter((e) => aliveE(e) && !isAway(e)), (e) => e.style);   // 화면 밖으로 날아간 적은 못 노림
   if (!es.length) return null;
   const st = styleOf(u);
   const fixed = forcedTarget(state,u);
@@ -1975,7 +1981,7 @@ function pickUnitTarget(state, u) {
 }
 
 function pickEnemyTarget(state, e, g) {
-  const us = fighters(state);
+  const us = inReach(state, fighters(state), styleOf);
   if (e.chase?.result) {
     const target = us.find(u=>u.uid===(e.chase.result==='success'?e.chase.uid:e.chase.victim));
     e.chase=null;
@@ -2071,6 +2077,7 @@ export function bigTaken(state, data, u) {
 }
 function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
+  if (state.hanta) amount *= hantaCalm(state);
   if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (state.duel) amount *= duelHit(state, data, 'u', who, e) * (state.hasCompanion && who && !who.companion ? 1 + (companionDeckCut(data, state.hasCompanion)?.dmg ?? 0) / 100 : 1);
@@ -2107,7 +2114,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
 
 function hurtUnit(state, data, u, amount, src, info = null) {
   if (!aliveU(u)) return 0;
-  if (src?.eid!=null) amount=defendLane(state,u,amount);
+  if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state);
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
   const cb = cbCfg(state);
   if (src && src.eid != null) amount *= (state.form?.adv < 0 ? 1 + (cbForm(state)?.adv ?? 0) / 100 : 1) * (state.routed?.e ? 1 - (state.dataRef?.config?.gauntlet?.rout?.teamDmg ?? 0) / 100 : 1) * (1 + (state.grit?.e ?? 0) / 100) * ((state.eRallyBuff ?? 0) > state.time ? 1 + (cb?.rally?.eDmg ?? 0) / 100 : 1);
@@ -3315,7 +3322,7 @@ export function formOfField(state) { return shapeOf(state.seats.map((uid) => { c
 /** 칸마다 역할(우리): 쉬는 동물·빈칸은 null — 줄 대결·받침·선봉 셈에 씀 */
 export function seatStyles(state, seats = state.seats) { return seats.map((uid) => { const u = uid != null && state.field.find((x) => x.uid === uid); return u && !u.resting ? styleOf(u) : null; }); }
 function bossSlam(state, data, g) {
-  const w = state.bossWarn, bs = g.bossSkill; state.bossWarn = null;
+  const w = state.bossWarn, bs = g.bossSkill; state.bossWarn = null; if (state.hanta) state.hanta.slamT = state.time + 2.5;   // 큰 기술 뒤의 빈틈
   const e = findE(state, w.eid);
   if (!e || !aliveE(e)) return;
   const hits = [];

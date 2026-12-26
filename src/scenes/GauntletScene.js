@@ -18,7 +18,9 @@ import { slimeWorkshop, onSlimeCover, onSlimeEcho } from './SlimePaths.js';
 import { catastrophe } from './lineageFX.js';
 import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
-import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
+import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
+import { HantaStage, queueHanta, dropHanta, hantaSpot, frontFeet, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
+import { hantaOn } from '../logic/hanta.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
 import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
 import { bossMoveBook } from '../logic/bossMoves.js';
 import { marked, shapeNames, bossArts } from '../logic/bossArts.js';
@@ -171,7 +173,10 @@ const rangeOf = (side, o) => {
   const st = styleOf(o), r = Math.max(1, Math.min(4, o.stats?.range ?? 1));
   return st === 'support' ? 5 : st === 'bruiser' ? 1 : r;
 };
+/** 한타 전장에서는 줄 싸움 말풍선을 띄우지 않음(돌격·보물·필살기·보스만 크게) */
+const HANTA_QUIET = new Set(['pin', 'slip', 'suppress', 'rout', 'openRun', 'vanguard', 'flank', 'isolate', 'gang', 'focus', 'formation', 'diveMark', 'advance', 'grit']);
 const fightHome = (side, o, state) => {
+  if (state?.hanta) { const p = hantaSpot(state, side, o, styleOf, standOff(reachPx(tilesOf(side, o), REACH_D))), y = p.y - (FORM_BF?.foot ?? 34); return { x: p.x, y, s: scaleAtY(y) }; }
   const seat = o.seat ?? 1, c = Math.floor(seat / 3), l = state ? activeLane(state,o) : seat % 3;
   let y=FIGHT_LANE_Y[l];
   const p=state&&post(state,o);
@@ -269,6 +274,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
     for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
     queueBossFx(this); queueShots(this); queueBoarFx(this);
+    if (hantaOn(gcfg(buildData(this.registry.get('raw'))), this.bootStage) && !this.bootData?.duel) queueHanta(this, this.bootStage);
     try {   // 직접 그린 보스의 이펙트 그림(그 판 보스 것만)
       const data = buildData(this.registry.get('raw')), d = this.bootData ?? {}; if (d.resume) queueBossKit(this, bossesAhead(d.resume.plan, d.resume.enc, (id) => !!data.enemyById[id]?.boss));   // 나머지는 가까워지면(dressBoss). 예전엔 무제한·일일 도전에서 모든 보스 것을 한꺼번에 올려 400MB나 됨
     } catch (e) { console.warn('boss fx', e); }
@@ -276,7 +282,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   create(d) {
     this.phone = phoneLayout();
-    this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
+    this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); dropHanta(this); this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
     this.runKept = false;
@@ -297,6 +303,7 @@ export default class GauntletScene extends Phaser.Scene {
     Object.assign(this, { cheerBound: false, cheerFn: null, clashG: null, clashBars: [], clashTexts: new Map(), clashSlots: new Map(), clashGhostT: new Map(), brawls: new Map(), cheerZones: new Map(), cheerNow: null, cheerFxAt: null, clashFinger: null, cheerNowT: null, spotShade: null, tickOn: false, tickQ: [], lessonHold: false, detailHold: false, paused: 0 });
     this.cameras.main.setBackgroundColor('#0b0d12');
     this.fx = new FX(this);
+    this.hantaStage = null;
     new StageLoad(this, () => this.state?.phase === 'fight');   // 화면 관리: 기기가 버거우면 되풀이되는 이펙트만 덜 냄
     this.skfx = new SkillFX(this, this.cache.json.get('skillfx'), this.D.unitById);   // 신화급·키메라 스킬 이펙트(public/data/skillfx.json)
     this.ultField = new UltField(this);
@@ -305,6 +312,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.BF = bfOf(this.D.battlefield);
     this.art = this.stage.art ?? this.stage.id;
     setFightLanes(this.BF, this.art); REACH_D = this.D;
+    this.hantaHere = !this.duelIn && hantaOn(gcfg(this.D), this.stageId);
     this.drawStage();
     this.sangun = this.lastUlt = null;
     this.lastUltCut = -99999;
@@ -326,7 +334,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
   drawStage() {
-    const key = backdrop(this);
+    const hk = hantaBg(this.stageId), key = this.hantaHere && this.textures.exists(hk) ? hk : backdrop(this);
     const putBg = () => { const bg = this.fieldBackdrop = this.add.image(640, 360, key).setDisplaySize(1280, 720).setDepth(-20); if (dotOn()) dotify(this, bg, false); };
     if (this.textures.exists(key)) putBg();
     else if (hasLazyArt(key)) {   // 미리 올린 배경과 다른 판이면(드묾) 지금 불러와 깔기
@@ -944,6 +952,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
     this.updateLanes=laneHud(this,FIGHT_LANE_Y);
+    this.hantaStage = this.hantaHere ? new HantaStage(this) : null;
     if(!this.duelIn)this.updateGround=groundLayer(this);
     this.chooseRally=rallyChoice(this);
     this.cmdBtn = button(this, BAR.cmd, BAR.y, 160, BAR.h, '🎯 표적', () => this.armCommand(), { depth: 1802, size: TYPE.body, variant: 'primary', tip: '공격 가능한 친구 수를 보고 적을 찍어요' });
@@ -1082,9 +1091,10 @@ export default class GauntletScene extends Phaser.Scene {
     this.speedBtn.setVisible(fight);
     this.updateGround?.();
     this.updateLanes?.();
+    if (this.hantaStage) { this.hantaStage.update(this.realDt || 0.016); if (s.hanta && this.speedBtn.x !== 566) this.speedBtn.moveTo(566, BAR.y); }
     if (this.cmdBtn) {
       const left = commandLeft(s, this.D), show = fight && !!g.command?.on;
-      this.cmdBtn.setVisible(show && !s.duel);   // 덱 대결: 표적 자리에 📣 함성 단추(duelUi.js)
+      this.cmdBtn.setVisible(show && !s.duel && !s.hanta);   // 덱 대결: 표적 자리에 📣 함성 단추(duelUi.js)
       if (show && !s.duel) { const lab = this.phone ? (this.cmdArmed ? '적을 톡!' : '표적 '+left+'회') : this.cmdArmed ? '🎯 누구부터?' : `🎯 표적 ${'●'.repeat(left)}${'○'.repeat(Math.max(0, (g.command.uses ?? 2) - left))}`; if (this.cmdLab !== lab) { this.cmdLab = lab; this.cmdBtn.set(lab); } this.cmdBtn.setEnabled(left > 0); }
       if (!fight || left <= 0) this.cmdArmed = false;
     }
@@ -1610,7 +1620,7 @@ export default class GauntletScene extends Phaser.Scene {
     groups.forEach((c, i) => {
       // 힘싸움은 그 라인 가운데에서(같은 라인에 둘이면 위아래로 벌림). 대열 공통 이동에 각 줄의 밀고 당김을 더함
       const u = s.field.find((x) => x.uid === c.uid), lane = c.lane ?? (u?.seat ?? 1) % 3, k = perLane[lane]++;
-      const y = FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0) + Math.sin(t * 0.9 + i * 2.1) * 3;
+      const y = (s.hanta ? frontFeet(i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
       const x = 640 + c.push * CLASH_PUSH_PX;
       const jig = (q) => Math.sin(t * 7 + q) * 3.5;
       out.u.set(c.uid, { x: x - CLASH_GAP + jig(c.uid), y, s: scaleAtY(y) });
@@ -1624,17 +1634,18 @@ export default class GauntletScene extends Phaser.Scene {
     const at = (a, dx, dy) => { const y = Math.max(LANE_B.min, Math.min(LANE_B.max, a.y + dy)); return { x: a.x + dx, y, s: scaleAtY(y) }; };
     const nearOf = (list, x) => [...list].sort((a, b) => Math.abs(activeLane(s,a)-activeLane(s,x))-Math.abs(activeLane(s,b)-activeLane(s,x)))[0];
     const stack = new Map(); const spread = (key, p) => { const n = stack.get(key) ?? 0; stack.set(key, n + 1); return n ? { ...p, y: Math.max(LANE_B.min, Math.min(LANE_B.max, p.y + (n % 2 ? SP : -SP) * Math.ceil(n / 2))), x: p.x - 18 * n } : p; };
+    const grips = new Map(), held = (key, a, dx) => { const n = grips.get(key) ?? 0; grips.set(key, n + 1); return at(a, dx + (s.hanta ? Math.sign(dx) * 34 * n : 0), s.hanta ? (n % 2 ? -56 : 40) : 34); };   // 한 탱커가 여럿을 붙잡으면 부채꼴로(한타 전장)
     for (const u of s.field) {
       if (u.down || baseU.has(u.uid)) continue;
       if ((u.deepT ?? 0) > s.time && u.deepEid != null && styleOf(u) !== 'ranged') { const e = s.enemies.find((x) => x.eid === u.deepEid && x.hp > 0); if (e) { out.u.set(u.uid, at(anchorE(e), -56 - this.bulk(e.eid), -10)); continue; } }
       if (u.advance && styleOf(u) === 'bruiser') { const t0 = nearOf(s.enemies.filter((e) => e.hp > 0 && e.style !== 'bruiser'), u); if (t0) out.u.set(u.uid, spread('e' + t0.eid, at(anchorE(t0), -64 - this.bulk(t0.eid), 8))); }
-      else if (u.pinnedBy != null) { const e = s.enemies.find((x) => x.eid === u.pinnedBy && x.hp > 0); if (e) out.u.set(u.uid, at(anchorE(e), -58 - this.bulk(e.eid), 34)); }
+      else if (u.pinnedBy != null) { const e = s.enemies.find((x) => x.eid === u.pinnedBy && x.hp > 0); if (e) out.u.set(u.uid, held('e' + e.eid, anchorE(e), -58 - this.bulk(e.eid))); }
     }
     for (const e of s.enemies) {
       if (e.hp <= 0 || baseE.has(e.eid)) continue;
       if ((e.deepT ?? 0) > s.time && e.deepUid != null) { const u = s.field.find((x) => x.uid === e.deepUid && !x.down); if (u) { out.e.set(e.eid, at(anchorU(u), 56, -10)); continue; } }
       if (e.advance && e.style === 'bruiser') { const t0 = nearOf(s.field.filter((u) => !u.down && (u.suppressed || styleOf(u) !== 'bruiser')), e); if (t0) out.e.set(e.eid, spread('u' + t0.uid, at(anchorU(t0), 64, 8))); }
-      else if (e.pinnedBy != null) { const u = s.field.find((x) => x.uid === e.pinnedBy && !x.down); if (u) out.e.set(e.eid, at(anchorU(u), 58, 34)); }
+      else if (e.pinnedBy != null) { const u = s.field.find((x) => x.uid === e.pinnedBy && !x.down); if (u) out.e.set(e.eid, held('u' + u.uid, anchorU(u), 58)); }
     }
     return out;
   }
@@ -1670,9 +1681,12 @@ export default class GauntletScene extends Phaser.Scene {
     // Resolve spacing in projected coordinates, so compression near a gate
     // can't shrink a gap that was just made for a large animal.
     const shift = this.lineShift ?? 0;
-    for (const q of items) q.x = lineX(q.x, shift);
-    followBreakthrough(items,'u',shift);
-    followBreakthrough(items,'e',shift);
+    if (s.hanta) for (const q of items) q.x += shift * (s.hanta.beat === 'face' ? 0.35 : 0.8);   // 한타 전장: 무리 전체가 밀고 밀림
+    else {
+      for (const q of items) q.x = lineX(q.x, shift);
+      followBreakthrough(items,'u',shift);
+      followBreakthrough(items,'e',shift);
+    }
     if (s.fronts) for (const q of items) {
       const p=s.fronts.posts[q.side+q.id];
       if (!p) continue;
@@ -1686,8 +1700,8 @@ export default class GauntletScene extends Phaser.Scene {
       const dy=routeOffset(s,i,q.x);
       q.y+=p.to!=null&&!q.special?dy+(routeOffset(s,p.to,q.x)-dy)*t:dy;
     }
-    const MY = 44;
-    const rows = gcfg(this.D).calm?.on && gcfg(this.D).calm.lanes !== false;
+    const MY = s.hanta ? 60 : 44;   // 한타 전장은 자리가 넓어 더 벌려 섬
+    const rows = !s.hanta && gcfg(this.D).calm?.on && gcfg(this.D).calm.lanes !== false;
     for (const q of items) q.y0 = q.y;
     for (let it = 0; it < 7; it++) {
       for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
@@ -1720,7 +1734,7 @@ export default class GauntletScene extends Phaser.Scene {
     for (const c of s.clashes ?? []) {
       const a = items.find((q) => q.side === 'u' && q.id === c.uid), b = items.find((q) => q.side === 'e' && q.id === c.eid);
       if (!a || !b) continue;
-      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
+      const big = this.bulk(c.eid), gap = big ? 102 + big : Math.max(84, Math.min(140, (a.w + b.w) * 0.42)), mid = 640 + shift * (s.hanta ? 0.6 : 1) + (s.fronts?.rows[c.lane]?.shift??0) + c.push * CLASH_PUSH_PX;
       a.x = mid - gap / 2 + big * 0.15; b.x = mid + gap / 2 + big * 0.15; b.y = a.y;
     }
     const crowdScale = 1 - Math.min(.12, Math.max(0, items.length - 8) * .024);
@@ -2609,6 +2623,7 @@ export default class GauntletScene extends Phaser.Scene {
   onEvent(ev, presented = false) {
     if (ev.type==='lanePlay' && ev.uid!=null) this.teamPlay.speak(this.uViews.get(ev.uid),ev.text,0x78efcf,0,.92);
     if (!presented && this.state.phase === 'fight') this.teamPlay.event(ev);
+    if (this.hantaStage && this.state?.hanta) { this.hantaStage.on(ev); if (HANTA_QUIET.has(ev.type)) return; }
     if (ev.type?.startsWith('raid')) this.boarRaid(ev);
     if (ev.type?.startsWith('raid') && this.raidFx) return this.raidFx.onEvent(ev);
     const s = this.state;
@@ -2646,6 +2661,7 @@ export default class GauntletScene extends Phaser.Scene {
       case 'diveMark': return this.diveArrow(ev);
       case 'breach': { const far = ev.side === 'u' && styleOf(s.field.find((x) => x.uid === ev.uid) ?? {}) === 'ranged';      // 원거리 딜러의 사냥 = 제자리에서 뒷줄 저격
         if (ev.deep && !far) { const dv = ev.side === 'u' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid); if (dv) { const dd = this.diveIn(dv, ev.mv ?? 'dash', ev.side === 'u' ? this.eViews.get(ev.eid) : this.uViews.get(ev.uid), ev.side === 'u' ? 1 : -1); if (ev.side === 'u') this.time.delayedCall(Math.round(dd * 1000), () => this.spot([dv, this.eViews.get(ev.eid)], 420)); this.time.delayedCall(650, () => this.say(dv.c.x, dv.c.y - 140, '⚠ 깊숙이 들어감!', 0xffb27a, { size: 15, hold: 700 })); } }
+        if (s.hanta) { const t = ev.side === 'e' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid); if (t) { this.fx.impact(t.c.x, t.c.y - 20, ev.side === 'e' ? 0xff6b5a : 0x9cff6b, 1.2); this.cameras.main.shake(110, 0.004); } sfx('slam'); break; }   // 한타 전장: 모두 뛰어드는 싸움이라 말은 빼고 타격만
         this.ticker(ev.side === 'e' ? '💥 우리 뒷줄이 뚫림!' : far ? '🎯 뒷줄 저격!' : '🎯 적 뒷줄을 뚫었다!', ev.side === 'e' ? '#ff8a7a' : '#9cff6b');
         const t = ev.side === 'e' ? this.uViews.get(ev.uid) : this.eViews.get(ev.eid);
         if (t) { this.say(t.c.x, t.c.y - 130, ev.side === 'e' ? '뚫렸다!' : far ? '저격!' : '뚫었다!', ev.side === 'e' ? 0xff6b5a : 0x9cff6b, { size: 24, force: true }); this.fx.impact(t.c.x, t.c.y - 20, ev.side === 'e' ? 0xff6b5a : 0x9cff6b, 1.4); this.cameras.main.shake(160, 0.006); }

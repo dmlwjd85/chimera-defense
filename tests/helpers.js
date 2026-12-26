@@ -8,6 +8,8 @@ export function loadRaw() {
   return raw;
 }
 export function loadData() { return buildData(loadRaw()); }
+/** 길 셋 규칙을 모든 스테이지에서 시험할 때: 한타 전장 시험판(config.gauntlet.hanta)을 끈 데이터 */
+export function loadLaneData() { const raw = loadRaw(); raw.config.gauntlet.hanta.on = false; return buildData(raw); }
 /** Data without the 2026-11-20 balance proposals (damageBoost, sameSpecies), for formula tests written against plan numbers. */
 export function loadPlanData() {
   const raw = loadRaw();

@@ -1,5 +1,5 @@
 """5 얼어붙은 호수: 하늘을 찌르는 눈 덮인 봉우리와 눈꽃 핀 전나무로 둘러싸인 넓은 얼음판. 눈이 다져진 길 셋이 얼음 위를 건너감"""
-from epic import *; from floor import lines, shift
+from epic import *; from floor import lines, shift, OPEN
 s = Epic('stage-5', 178, 55, sun=(-.55, .62, .22), sunc=(3.2, 2.9, 2.5), amb=(.50, .72, 1.05), tone=(.60, 1.16, 1.08), haze=(.52, .70, .95), cast=(.90, -.36, .46)); L, q = s.L, s.q; s.fab = dict(cool=(.18, .24, .72), warm=(1.0, .93, .80), a=.30, b=.12, sat=1.18); s.tint = (.42, .56, .84)
 a, z = vista(seed=5, foc=760, hy=188, cam=60, y1=200, ss=3, L=(-.62, .42, .12), Lc=(3.8, 2.9, 2.2), Ac=(.26, .42, .78), Bc=(.24, .30, .44), pk=[(-3100, 10200, 1700, .92), (-900, 12200, 1700, .74), (1300, 9900, 1400, .88), (3300, 10800, 1900, 1.02), (5600, 9800, 1500, .8), (-5400, 9400, 1500, .8)], amp=2350, flat=.06, snow=300, snowd=420, fogd=21000, fogp=1.5, fogc=(.40, .58, .92), fogh=.35, foghd=120, sk0=(.040, .13, .46), sk1=(.13, .33, .74), sk2=(.78, .84, .92), skp=.42, sung=.9, m0=(.070, .085, .145), m1=(.21, .23, .32), m2=(.05, .08, .06), cld=1, ccov=-.15, cfr=.00030, c0=2300, c1=4700, cabs=.009, cz0=9000, cz1=42000, cst=150, cL=(3.4, 2.9, 2.5), cA=(.42, .60, .95), ext={0: -500, 1: -300, 2: 7.2, 17: .42, 18: 7, 10: 3000, 11: 6400, 12: 90}); s.back(a, z, brush=1)
 # ---- 눈밭과 얼음판
@@ -9,11 +9,20 @@ s.base = v = .66 + .10 * s.pool + .12 * s.n1 + .10 * s.n2 + .05 * s.n3 - s.shade
 lake = s.gm & (np.hypot((X - 490) / 424, (Y - 334) / 134) + .10 * s.n1 + .06 * s.n2 + .02 * s.n4 < 1); ice = lake & ~s.pm; L.put(dil(lake, 5, 5) & s.gm & ~lake, pick(v - .22, SG))
 i, ed, dx, dy = s.G.cells(3, 74, 44, warp=(16 * s.n2 + 5 * s.n3, 12 * s.n2 + 4 * s.n4)); hs = lambda a, k: np.mod(np.sin(a * 12.9898 + k) * 43758.5453, 1); sw = fbm(71, 90, 9); s2 = fbm(72, 34, 5)
 iv = .34 + .22 * sw + .16 * s2 + .12 * (hs(i, 3) - .5) + .14 * s.pool + .07 * s.n3 - s.shade; L.put(ice, pick(iv, IC)); crk = ice & (s.arena < .5) & (ed < .9 + .4 * s.n3) & (hs(np.floor(s.G.U / 26) + 7 * np.floor(s.G.V / 26), 4) > .30); L.put(ice & np.roll(crk, 1, 0), pick(iv - .16, IC)); L.put(crk, IC[-2]); L.put(crk & (s.n3 > .2), IC[-1])
+if OPEN:      # 한타 전장: 가운데 얼음 심장에서 뻗어 나간 금(가늘고 옅게) → 물이 아니라 단단한 얼음으로 읽힘
+    r = np.random.default_rng(505)
+    for k in range(13):
+        t = k / 13 * 2 * np.pi + r.uniform(-.2, .2); x, y = 480 + 30 * np.cos(t), 306 + 10 * np.sin(t); far = r.uniform(120, 330)
+        P = [(x, y)]
+        while np.hypot(x - 480, (y - 306) * 2.2) < far: t += r.normal(0, .22); st = r.uniform(9, 26); x += st * np.cos(t); y += st * np.sin(t) * .42; P.append((x, y))
+        for (x0, y0), (x1, y1) in zip(P, P[1:]):
+            n = int(max(abs(x1 - x0), abs(y1 - y0))) + 1; xs, ys = np.linspace(x0, x1, n).round().astype(int), np.linspace(y0, y1, n).round().astype(int); g = np.zeros_like(ice); ok = (xs > 0) & (xs < W - 1) & (ys > 0) & (ys < H - 2); g[ys[ok], xs[ok]] = 1
+            f = max(0., 1 - np.hypot(x1 - 480, (y1 - 306) * 2.2) / far); L.put(shift(g, 0, 1) & ice, pick(iv - .14, IC)); L.put(g & ice, pick(iv + .16 + .22 * f, IC))
 for _ in range(46):      # 얼음 속에 갇힌 물방울과 반짝이는 줄
     x, y = q.uniform(120, 880), q.uniform(214, 452); m = ice & (s.arena < .6) & (np.abs(Y - y + (X - x) * .06) < .8) & (np.abs(X - x) < q.uniform(8, 30)); L.put(m, pick(iv + .22, IC))
 sh = lake & (dil(s.pm, 1, 5) & ~s.pm) & np.roll(s.pm, 3, 0); L.put(sh, pick(iv - .20, IC)); s.pv = pv = .60 + .13 * s.n2 + .12 * s.n3 + .10 * s.n4 + .10 * s.pool - s.shade - .22 * sm(.30 - s.e, 0, .30); L.put(s.pm, pick(pv, PT)); u = s.pm & ~np.roll(s.pm, -1, 0); L.put(u, pick(pv - .34, PT)); L.put(outline(s.pm) & s.gm & ~lake, pick(v - .24, SG))
 for k in range(64):      # 눈길의 발자국
-    P = lines(s.art)[k % 3]; c = curve(P, 24); j = q.integers(2, len(c) - 3); x, y = c[j] + (0, q.uniform(-4, 4)); m = np.hypot((X - x) / (2.6 * s.G.k[int(y)]), (Y - y) / (1.3 * s.G.k[int(y)])) < 1; L.put(m & s.inside, pick(pv - .30, PT)); L.put(np.roll(m, 1, 0) & ~m & s.inside, pick(pv + .16, PT))
+    P = lines(s.art)[k % len(lines(s.art))]; c = curve(P, 24); j = q.integers(2, len(c) - 3); x, y = c[j] + (0, q.uniform(-4, 4)); m = np.hypot((X - x) / (2.6 * s.G.k[int(y)]), (Y - y) / (1.3 * s.G.k[int(y)])) < 1; L.put(m & s.inside, pick(pv - .30, PT)); L.put(np.roll(m, 1, 0) & ~m & s.inside, pick(pv + .16, PT))
 s.grit(420, s.inside, PT, pv, .2, .2)
 s.wood = fine(['#241a1c', '#3e2c28', '#5e4436', '#806048', '#a58264', '#ccaa86'], 2); s.rope = ('#4a3c34', '#9a866a', '#dccaa4'); s.stone_ = fine(['#4a86b8', '#6aa6d0', '#92c6e2', '#bce0f0', '#e2f4fa', '#ffffff'], 2); s.peb_ = SG
 WT = fine(['#163e6c', '#1a4a7c', '#20588c', '#28689a', '#347aaa'], 2)

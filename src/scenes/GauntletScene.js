@@ -246,7 +246,7 @@ export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
 
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
-  init(d) { this._dressed = null; this.bootData = d ?? {}; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : null) ?? d?.stageId ?? 'forest-1'; }
+  init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');

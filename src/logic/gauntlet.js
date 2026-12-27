@@ -5,8 +5,8 @@ import { chooseCast, marked } from './bossArts.js';
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
 import { pressureAt, campPressure, beginCounter } from './campaignPressure.js';
-import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion } from './fusionForge.js';
-import { arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
+import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion, fused } from './fusionForge.js';
+import { campaign, arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
 import { xpCfg, xpOf, xpNeed, xpGain, jobOf } from './growth.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
@@ -782,6 +782,22 @@ export function starterChoices(state, data) {
   if (!swappable.length || !rest.length) return null;
   return { field: swappable.map((u) => ({ uid: u.uid, speciesId: u.speciesId })), rest };
 }
+// 사연 친구와 전설이 겹치면 막기 역할이 하나도 없을 수 있다. 실제 교체는 플레이어가 고른다.
+export function frontSuggestion(state, data) {
+  const choices = starterChoices(state, data);
+  if (!choices || !campaign(state) || state.field.some(u => styleOf(u) === 'bruiser')) return null;
+  const id = choices.rest.find(speciesId => baseStyle({
+    kind: 'base', speciesId, stats: data.unitById[speciesId], build: state.builds?.[speciesId],
+  }) === 'bruiser');
+  if (!id) return null;
+  const field = state.field;
+  const role = u => styleOf(u) === 'support' ? 'support' : 'attack';
+  const free = field.filter(u => choices.field.some(q => q.uid === u.uid));
+  const duplicate = free.find(u => field.some(v => v !== u && v.speciesId === u.speciesId));
+  const out = duplicate ?? free.find(u => field.some(v => v !== u && role(v) === role(u)));
+  return out ? { uid: out.uid, from: out.speciesId, to: id } : null;
+}
+
 export function swapStarter(state, data, uid, speciesId) {
   const ch = starterChoices(state, data);
   if (!ch) return fail('notPrelude');
@@ -797,7 +813,8 @@ export function swapStarter(state, data, uid, speciesId) {
   if (untouched) state.seats = autoSeat(state, state.field);
   else if (k >= 0) state.seats[k] = u.uid;
   // 덱 순서도 출전 동물이 앞에 오게(지구본·저장이 덱 앞을 출전으로 봄)
-  state.pool = [...state.field.filter((x) => x.kind === 'base').map((x) => x.speciesId).filter((id) => state.pool.includes(id)), ...state.pool.filter((id) => !state.field.some((x) => x.speciesId === id))];
+  const starters = state.field.filter(x => x.kind === 'base' && state.pool.includes(x.speciesId)).map(x => x.speciesId);
+  state.pool = [...new Set([...starters, ...state.pool])];
   state.formation = null; refreshMods(state, data);
   return { ok: true, uid: u.uid, out: old.speciesId };
 }
@@ -2563,7 +2580,11 @@ function bossTimers(state, data, e, d) {
   // 보스 필살 패턴: 한 라인을 예고(warn초) → 그 라인 동물 모두 큰 피해. 예고된 라인의 동물은 눌러서 🧿 막기
   const bs = g.bossSkill;
   if (e.boss && bs && !state.bossWarn && !state.fronts?.warning && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
-    e.slamT = (e.slamT ?? bs.every[stageTier(state)]) - d;
+    // 강한 조합이 첫 예고 전에 결계를 깨면 바로 대응한다. 예고 시간과 다음 주기는 그대로 둔다.
+    const from = e.pressure?.wardResponseFrom;
+    const respond = from != null && !e.castCount && state.encTime >= from &&
+      state.ward?.eid === e.eid && state.ward.left === 0;
+    e.slamT = respond ? 0 : (e.slamT ?? bs.every[stageTier(state)]) - d;
     if (e.slamT <= 0) {
       e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1) * (e.pressure?.skillDelay ?? 1);
       const live = fighters(state);
@@ -3542,6 +3563,27 @@ export function treatCost(state, data, u) {
   if (!inj) return reviveCost(state, data);
   return Math.max(1, Math.round((inj.treat[STAGE_KEY(u)] ?? 10) * (1 + inj.treatUp * state.revives) * (state.tier ? 2 : 1) * (1 - Math.min(60, eco(state, data, 'treatCut') ?? 0) / 100)));
 }
+// 출전 칸 순서로 한 마리씩 일으키는 것과 같은 견적. 깃털은 부활 횟수를 올리지 않는다.
+export function recoveryPlan(state, data) {
+  if (state.phase !== 'regroup' || !campaign(state) || state.prelude) return null;
+  const injured = unitsIn(state).filter(u => u?.resting);
+  if (!injured.length) return null;
+  const feathers = Math.min(state.feathers ?? 0, injured.length);
+  const cost = injured.slice(feathers).reduce((sum, u, i) =>
+    sum + treatCost({ ...state, revives: state.revives + i }, data, u), 0);
+  const ready = fighters(state).length;
+  const forgeReturn = needsFusion(state) && [...state.field, ...state.bench].some(fused);
+  return { injured, ready, emergency: ready < 2, cost, feathers, forgeReturn };
+}
+
+export function recoverLineup(state, data) {
+  const plan = recoveryPlan(state, data);
+  if (!plan) return fail('notDown');
+  if (state.gold < plan.cost) return fail('gold');
+  for (const u of plan.injured) reviveUnit(state, data, u.uid);
+  return { ok: true, n: plan.injured.length, cost: plan.cost, feathers: plan.feathers };
+}
+
 /** 치료(체력): 정비 때 금화로 체력을 채움. 다친 만큼 값(단계마다 가득 채우는 값 × 잃은 비율) */
 export function healCost(state, data, list) {
   const inj = gcfg(data).comeback?.injury;

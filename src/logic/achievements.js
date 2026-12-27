@@ -1,6 +1,7 @@
 // 업적(2026-12-09 사용자 "업적로 늘리고 안내까지"): 정의는 public/data/achievements.json.
 // 업적마다 metric(무엇을 세는지)과 target(몇까지)이 있고, 지금 값은 저장(save)에서 바로 셈 → 안내 화면에 진행 막대로 보임.
 // flag 업적(첫 소환·첫 영물·무결점 보스)은 판 중에 직접 줌(meta.settleRun).
+import { boughtTotal } from './playPacks.js';
 import { levelInfo, totalStars } from './meta.js';
 import { gardenOf } from './garden.js';
 
@@ -38,7 +39,7 @@ export function statFloor(save, data) {
     encWins: wins + endless,
     bosses: clears,
     flawless: flawlessFlag,
-    essence: Math.max(0, save.essence ?? 0) + (Number.isFinite(spent) ? spent : 0),
+    essence: Math.max(0, (save.essence ?? 0) + (Number.isFinite(spent) ? spent : 0) - boughtTotal(save, 'essence')),   // 돈으로 산 것은 '모은 에센스'가 아님
     daily: save.dailyStreak?.n ?? 0,
   };
 }

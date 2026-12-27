@@ -10,8 +10,11 @@ android {
         applicationId 'com.jjaem.chimeradefense'
         minSdk 26
         targetSdk 36
-        versionCode 5
-        versionName '1.0.3'
+        versionCode 6
+        versionName '1.0.4'
+        // Play Console의 라이선스 공개 키(비밀 아님). 파일이 없으면 앱은 구매 서명을 확인하지 않는다.
+        def licenseKey = file('license-key.txt')
+        resValue 'string', 'play_license_key', licenseKey.exists() ? licenseKey.text.replaceAll(/\s+/, '') : ''
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'

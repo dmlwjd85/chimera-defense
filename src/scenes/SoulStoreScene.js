@@ -1,5 +1,6 @@
 import { android, selectedTheme, play } from '../logic/playThemes.js';
 import { paintThemes, loadThemes, previewVictory } from './PlayThemes.js';
+import { paintPacks, collectPacks, loadPacks } from './playPackUi.js';
 import Phaser from 'phaser';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
@@ -15,7 +16,7 @@ const unit = { soul: '영혼석', seal: '신계 인장' };
 export default class SoulStoreScene extends Phaser.Scene {
   constructor() { super('SoulStore'); }
 
-  preload() { loadThemes(this); queueArt(this, [...COVERS, FINALE].map(p => p.art)); }
+  preload() { loadThemes(this); loadPacks(this); queueArt(this, [...COVERS, FINALE].map(p => p.art)); }
 
   create({ back = 'Title' } = {}) {
     this.save = this.registry.get('save');
@@ -25,10 +26,13 @@ export default class SoulStoreScene extends Phaser.Scene {
     this.page = 'soul';
     this.bossFrame = selectedTheme(this.save)?.frame ?? 0;
     if (android) {
-      const stop = play.watch(() => { if (this.page === 'play') this.paint(); });
-      this.events.once('shutdown', stop);
-    }
-    this.paint();
+      // 받았다는 알림은 다음 결제를 시작하거나 상점을 나갈 때까지 남김(Play 상태가 이어서 몇 번 더 와도 안 지워지게)
+      this.packNote = '';
+      const onPlay = (now) => { const got = collectPacks(this); this.packNote = got || (now.packStatus === 'paying' ? '' : this.packNote); if (got || this.page === 'play' || this.page === 'pack') this.paint(got); };
+      this.events.once('shutdown', play.watch(onPlay));
+      this.packNote = collectPacks(this);
+      this.paint(this.packNote);
+    } else this.paint();
   }
 
   label(x, y, str, size, color = TXT.main) {
@@ -64,11 +68,14 @@ export default class SoulStoreScene extends Phaser.Scene {
       this.scene.start('Garden', { shop: true }), { size: 17, variant: 'jade' });
 
     if (android) {
-      button(this, 475, 48, 242, 50, '✦ 보스 테마  ·  3종', () => {
-        this.page = 'play';
+      const shelf = (x, page, name) => button(this, x, 48, 142, 50, name, () => {
+        this.page = page;
         this.paint();
         play.refresh();
-      }, { size: 19, variant: this.page === 'play' ? 'primary' : 'jade' });
+      }, { size: 19, variant: this.page === page ? 'primary' : 'jade' });
+      shelf(392, 'pack', '재화 충전');
+      shelf(542, 'play', '보스 테마');
+      if (this.page === 'pack') { paintPacks(this, this.packNote); return; }
       if (this.page === 'play') { paintThemes(this, message); return; }
     }
     const info = owned ? '첫 화면과 승리 화면을 자유롭게 바꿀 수 있어요. 전투 능력은 그대로예요.'

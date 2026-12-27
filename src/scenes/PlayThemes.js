@@ -2,6 +2,7 @@ import { android, play, THEMES, applyTheme } from '../logic/playThemes.js';
 import { writeSave } from '../logic/meta.js';
 import { panel, button, title, style } from './ui.js';
 import { PAL, TXT } from './tokens.js';
+import { askGrownUp } from './playPackUi.js';
 
 const art = 'play-boss-covers';
 export function loadThemes(scene) {
@@ -106,7 +107,7 @@ export function paintThemes(s, notice) {
     : current.canBuy ? current.price + '  ·  3종 구매' : current.status === 'pending' ? '결제 대기 중'
       : current.status === 'checking' ? '가격 확인 중' : '구매 불가';
   button(s, x, 433, 378, 68, caption, () => {
-    if (!current.owned) { play.buy(); return; }
+    if (!current.owned) { askGrownUp(s, '보스 대결 테마 3종  ·  ' + current.price, () => play.buy()); return; }
     const ok = applyTheme(s.save, p.id, next => writeSave(s.storage, next));
     s.paint(ok ? '첫 화면과 승리 화면에 적용했어요.' : '저장하지 못했어요. 다시 시도해 주세요.');
   }, { size: 22, variant: current.owned ? 'jade' : 'primary' }).setEnabled(!active && (current.canBuy || current.owned));

@@ -3,7 +3,9 @@ import { helpButton } from './systemGuideUi.js';
 import { resourceZone } from './resourceUi.js';
 import { play, android, selectedTheme } from '../logic/playThemes.js';
 import { loadThemes, renderTheme } from './PlayThemes.js';
-import { accountButton, restoreButton } from './accountUi.js';
+import { collectPacks, recordReady } from './playPackUi.js';
+import { carryBought } from '../logic/playPacks.js';
+import { accountButton, restoreButton, queueToast } from './accountUi.js';
 import { activeCover } from '../logic/soulStore.js';
 import { coverSparks } from './SoulStoreScene.js';
 import { queueArt } from './lazyArt.js';
@@ -49,6 +51,8 @@ export default class TitleScene extends Phaser.Scene {
         if (this.scene.isActive() && selectedTheme(save) !== theme) this.scene.restart();
       });
       this.events.once('shutdown', stop);
+      // 앱이 꺼진 사이 끝난 결제: 이어 할 기록이 정해지면 넣고 알려 줌
+      this.time.addEvent({ delay: 700, loop: true, callback: () => { if (!recordReady(this)) return; const got = collectPacks(this); if (got) { queueToast(got); this.scene.restart(); } } });
     }
     if (theme) renderTheme(this, theme, 640, 360, 1440, 720);
     else if (bgKey) this.add.image(640, 360, bgKey).setDisplaySize(1280, 720);
@@ -104,7 +108,7 @@ export default class TitleScene extends Phaser.Scene {
     accountButton(this, 838, 28);
     restoreButton(this, 654, 28);   // 💾 기록 되살리기(더 진행한 남은 기록이 있을 때만 보임)   // 🔑 로그인(설정값이 있을 때만 보임)
     const reset = button(this, 1198, 28, 164, 42, '진행 초기화', () => {
-      if (this.confirmReset) { this.registry.set('save', defaultSave()); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
+      if (this.confirmReset) { const fresh = defaultSave(); carryBought(fresh, this.registry.get('save')); this.registry.set('save', fresh); writeSave(this.registry.get('storage'), this.registry.get('save')); this.scene.restart(); }
       else { this.confirmReset = true; reset.set('정말? 한 번 더'); }
     }, { size: TYPE.body, variant: 'danger' });
     if (!phoneLayout()) badge(this, 16, 62, this.sys.game.device.input.touch ? '정비는 끌어서 배치 · 꾹 눌러 상세 보기' : '⌨ 스페이스 소환 · 1/2 배속 · P 일시정지', { color: TXT.sub, size: TYPE.caption, depth: 7 });

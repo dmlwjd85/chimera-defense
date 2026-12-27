@@ -1,6 +1,7 @@
 import { gradeOf, slimeTier } from './slime.js';
 import { autoTint } from './genes.js';
 import { chimeraGradeMult } from './chimeraGrade.js';
+import { parentJobs } from './hybrid.js';
 const STATUS_FIELD = { slow: 'percent', aura: 'percent', haste: 'percent', poison: 'dps' };
 const MODIFIERS = new Set(['confuseTargets', 'petrifyTargets', 'aoeRadiusSet', 'knockbackStun', 'respawnHalf', 'hasteRadiusSet', 'text']);
 
@@ -132,6 +133,7 @@ function chimeraStats(inst, data) {
     effects: scaleEffects(r.effects, m), skills: [r.desc], skillTales: [{ name: r.name, tale: data.tales?.recipes?.[r.id] ?? r.codex ?? '', desc: r.desc }],
     element: r.element ?? null, continents: uniq([a.continent, b.continent]), habitats: uniq([a.habitat, b.habitat]), color: r.color, image: r.image ?? null, role: r.role, flyer: !!r.flyer,
     look: r.auto ? r.look : null, lookTint: r.auto ? autoTint(r, data) : null, cross: !!r.cross,
+    jobs: parentJobs(inst.parts, data),   // 하이브리드: 두 부모의 일(hybrid.js)
     ...(gr ? { grade: gr.g, gradeName: gr.name, gradeColor: gr.color, ultCharge: gr.ult ?? 1, gradeKind: 'chimera' } : {}),
   };
 }

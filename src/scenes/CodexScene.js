@@ -8,9 +8,10 @@ import { debutOf } from '../logic/enemyKin.js';
 import { makePagedView } from './pagedView.js';
 import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
-import { ULTS, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
+import { ULTS, nativeStance, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
 import { mcfg } from '../logic/matchup.js';
 import { ultInfo } from '../logic/ultimates.js';
+import { hybridText, parentJobs } from '../logic/hybrid.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { gradeDef, gradePips, gradeCollection, gradeCfg, GRADE_MAX } from '../logic/spiritGrade.js';   // 신화급 등급 도감
@@ -413,6 +414,10 @@ export default class CodexScene extends Phaser.Scene {
     add(this.add.text(670, 164, r.parts.map((p) => D.unitById[p]?.name ?? p).join(' + '), style(18, '#9cff6b')));
     let y = 204;
     const line = (t, size, col, gap = 18) => { if (!t) return; const o = add(this.add.text(670, y, t, style(size, col, { wordWrap: { width: 390 }, lineSpacing: 5 }))); y += o.height + gap; };
+    // 하이브리드(2026-12-27): 두 부모의 역할과 필살기
+    { const hu = { kind: 'chimera', speciesId: r.id, parts: r.parts, stats: { role: r.role, range: r.range, jobs: parentJobs(r.parts, D) } }, ht = hybridText(hu, nativeStance(hu)), us = r.parts.map((p) => ultInfo(D, p) ?? ULTS[p]).filter(Boolean);
+      if (ht) line(`🧬 ${ht.title}`, 19, '#ffd84d', 6);
+      if (ht && us.length) line(us.map((x) => `✨ ${x.name}`).join('\n'), 17, '#9cff6b', 16); }
     line(r.desc ?? '', 16, '#f4f1e8'); line(r.codex ? `"${r.codex}"` : '', 15, '#cfd8dc'); line(r.source ? `📜 ${r.source}` : '', 14, '#d4b06a');
     const best = S.codex.chimeraGrades?.[r.id] ?? 0, bd = best ? gradeDef(D, best) : null;
     if (chimeraCfg(D)) add(this.add.text(670, Math.max(y + 6, 520), bd ? `가장 높은 등급: 🧬 ${bd.name} ${gradePips(best)}` : '아직 등급 기록이 없어요', style(15, bd ? bd.color : '#8fa1b3', { stroke: '#000', strokeThickness: 3 })));

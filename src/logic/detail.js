@@ -1,7 +1,9 @@
 // 동물 상세보기 내용(2026-11-29): 누르면 그 동물이 가진 기술·필살기·고유 스킬·패시브·특성과 능력치를 쉬운 말로 보여 줌.
 // 화면(그림)과 따로 둔 순수 함수라 시험할 수 있음. 숫자는 모두 데이터(config·units·lore·traits)에서 읽음 — 여기서 지어내지 않음.
+import { ultInfo } from './ultimates.js';
+import { hybridText, dutyOf, JOB_ICON } from './hybrid.js';
 import { reachOf } from './reach.js';
-import { statLine, styleOf, tuneOf, gcfg, ULTS } from './gauntlet.js';
+import { statLine, styleOf, nativeStance, tuneOf, gcfg, ULTS } from './gauntlet.js';
 import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
 import { gradeOfUnit, gradeDef, gradePips, gradeCfg } from './spiritGrade.js';
@@ -66,9 +68,11 @@ export function animalDetail(u, data) {
   // ── 탭 1: 기술(싸울 때 쓰는 공격)
   const skills = [];
   skills.push({ name: '기본 공격', desc: `${st.range > 1 ? `멀리서 쏴요(사정거리 ${reachOf(u, data)}칸)` : `가까이서 때려요(사정거리 ${reachOf(u, data)}칸)`} · 공격력 ${sl.atk} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
-  const a2 = a2Of(u, cfg);
+  const hy = kind === 'chimera' ? dutyOf(u, nativeStance(u)) : null;
+  const a2 = a2Of(u, cfg, hy?.mainPart);
   if (kind !== 'weak') {
-    if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
+    if (hy) { skills.push({ name: `${partName(data, hy.mainPart)}의 기술`, desc: a2Text(a2) }); skills.push({ name: `${partName(data, hy.sidePart)}의 기술`, desc: a2Text(a2Of(u, cfg, hy.sidePart)) + ' · 세 번째 공격마다' }); }
+    else if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
     else skills.push({ name: '기본 기술', desc: `${a2?.name ?? ''} : 성장기가 되면 써요`.trim(), locked: true });
     if (st.element) {
       if (moves.includes('el')) skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elementText(elDef)}`.trim() });
@@ -80,12 +84,12 @@ export function animalDetail(u, data) {
     const gauge = cfg.moves?.ult?.gauge ?? 100;
     if (moves.includes('ult')) {
       const ids = kind === 'chimera' ? (u.parts ?? []) : [u.speciesId];
-      const lines = ids.map((id) => ({ id, U: ULTS[id] })).filter((x) => x.U);
+      const lines = ids.map((id) => ({ id, U: ultInfo(data, id) ?? ULTS[id] })).filter((x) => x.U);
       if (kind === 'chimera') {
-        ultRows.push({ name: ultName(u, cfg), desc: `싸울 때마다 부위 동물의 기술을 번갈아 써요 · 게이지가 차면 머리 위 ⚡ — 톡 누르면 바로(안 누르면 잠시 뒤 저절로)` });
-        for (const x of lines) ultRows.push({ name: `  ↳ ${partName(data, x.id)}의 ${x.U.name}`, desc: x.U.desc });
+        ultRows.push({ name: '두 부모의 필살기', desc: `지금 더 필요한 쪽부터, 다음엔 꼭 다른 쪽을 써요 · 게이지가 차면 머리 위 ⚡ — 톡 누르면 바로(안 누르면 잠시 뒤 저절로)` });
+        for (const x of lines) ultRows.push({ name: `  ↳ ${data.unitById[x.id]?.stageNames?.spirit ?? partName(data, x.id)}의 ${x.U.name}`, desc: x.U.desc });
       } else {
-        const U = ULTS[u.speciesId];
+        const U = ultInfo(data, u.speciesId) ?? ULTS[u.speciesId];
         ultRows.push({ name: U?.name ?? ultName(u, cfg), desc: `${U?.desc ?? '큰 피해를 줘요'} · 때리고 맞고 처치할수록 게이지가 차요. 차면 머리 위 ⚡ — 톡 누르면 바로(안 누르면 잠시 뒤 저절로)` });
       }
     } else {
@@ -93,7 +97,9 @@ export function animalDetail(u, data) {
       ultRows.push({ name: U?.name ?? '필살기', desc: `${U?.desc ?? '큰 피해를 줘요'} · ${ST[u.stage] ?? '약하게'} — 게이지가 차면 머리 위 ⚡, 톡 누르면 바로. 신화급이 되면 온전한 힘으로` });
     }
   }
-  const tab1 = { key: 'moves', title: '⚔ 기술', sections: [{ icon: '⚔', title: '싸울 때 쓰는 기술', rows: skills }, ...(ultRows.length ? [{ icon: '💥', title: '필살기', rows: ultRows }] : [])] };
+  const ht = hy ? hybridText(u, nativeStance(u)) : null;   // 하이브리드: 두 부모의 역할
+  const hyRows = ht ? ht.jobs.map((j) => ({ name: `${JOB_ICON[j.job]} ${j.part ? partName(data, j.part) + '의 역할' : '역할'}`, desc: j.text })) : [];
+  const tab1 = { key: 'moves', title: '⚔ 기술', sections: [...(ht ? [{ icon: '🧬', title: `하이브리드 · ${ht.title}`, rows: hyRows }] : []), { icon: '⚔', title: '싸울 때 쓰는 기술', rows: skills }, ...(ultRows.length ? [{ icon: '💥', title: '필살기', rows: ultRows }] : [])] };
 
   // ── 탭 2: 타고난 힘(고유 스킬·패시브·특성·특색)
   const born = [];

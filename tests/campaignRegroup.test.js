@@ -87,3 +87,24 @@ test('다음 판에 똑같은 카드를 중복 표시하지 않고 특성이 다
   const withTrait = { ...c, traits:[{id:'brave'}] };
   assert.deepEqual(legendShown([c,{ ...c },withTrait]),[c,withTrait]);
 });
+
+test('9스테이지 보스 재도전은 부상자 전원 치료를 못 해도 공방 복귀를 안내한다', async () => {
+  const { forgeOptions } = await import('../src/logic/fusionForge.js');
+  const { forgeFusion } = await import('../src/logic/gauntlet.js');
+  const s = createGauntlet(D,'stage-9',17,{prelude:true,pool,legend});
+  s.prelude=false;
+  s.enc=s.plan.length-1;
+  s.gold=0;
+  for (const u of s.field) Object.assign(u,{resting:true,injured:1,hp:1});
+  assert.equal(recoveryPlan(s,D).forgeReturn,false);
+  const u=s.field.find(u=>!u.legend);
+  u.stage='spirit';
+  assert.equal(recoveryPlan(s,D).forgeReturn,true);
+  const plan=forgeOptions(s,D).find(p=>p.deploy);
+  assert.equal(plan.a.uid,u.uid);
+  assert.ok(forgeFusion(s,D,plan.key).ok);
+  assert.equal(s.gold,0);
+  assert.equal(recoveryPlan(s,D).forgeReturn,false);
+  assert.equal(recoveryPlan(s,D).emergency,true);
+  assert.equal(recoveryPlan(s,D).ready,1);
+});

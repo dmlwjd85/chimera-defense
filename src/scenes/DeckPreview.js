@@ -215,7 +215,7 @@ export function forgeBook(sc,page=0,selected=-1) {
     label(cx,223,phone ? parent.replace(/(어린|성장기|성체) /g,'') : parent,18,'#c6daf3',310);
     showPortrait(sc,card,p.art,cx,322,3202);
     label(cx,424,p.name,23,'#ffdc87',303);
-    label(cx,459,p.deploy?'체력과 배치를 확인하세요':p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
+    label(cx,459,p.deploy?(p.a.resting||p.a.down||p.a.hp<=0?'무료 복귀 · 체력 50%':'대기석에서 무료 출전'):p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
       p.odds.first?'첫 키메라 확정':p.odds.stone?'연성석 1개 사용':p.ready?'확정 합성':'다음 연성석을 기다리세요',17,p.ready?'#90f5cd':'#ffbc98',307);
     label(cx,495,p.links?.length?'출전 연계   '+p.links.join(' · '):p.art.stage==='spirit'?'영물   ·   같은 종 합성':'키메라   ·   서로 다른 종',16,'#b9d6f7',308);
     put(sc.add.zone(cx,360,342,334).setDepth(3205).setInteractive({useHandCursor:true}))
@@ -236,7 +236,7 @@ export function forgeBook(sc,page=0,selected=-1) {
     label(314,633,(page+1)+' / '+pages,18);
     btn(1090,633,132,'다음 ▶',()=>refresh((page+1)%pages));
   }
-  if(p?.ready)btn(640,633,422,p.deploy?'전열에 배치':p.name+'  ·  확정 합성',()=>{
+  if(p?.ready)btn(640,633,422,p.deploy?'무료로 전열 복귀':p.name+'  ·  확정 합성',()=>{
     close();
     const r=forgeFusion(s,d,p.key);
     if(!r.ok){sc.toast('재료가 바뀌었어요. 다시 선택하세요.');return;}

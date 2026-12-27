@@ -108,3 +108,29 @@ test('the 40% phase transition keeps the counter and a short ally shield can be 
   assert.equal(boss.raid.phase,2);
   assert.equal(s.bossWarn,w);
 });
+
+test('노멀 호수와 늪에서만 이른 결계 파괴에 첫 예고로 대응하고 방어 시간과 다음 주기를 지킨다',()=>{
+  for (const id of ['stage-5','stage-8']) {
+    const s = fight(data,id,1);
+    const boss = s.enemies.find(e=>e.id===s.stage.boss);
+    const start = boss.pressure.wardResponseFrom;
+    assert.equal(start,2.5);
+    assert.equal(fight(data,id,1,{hard:true}).enemies.find(e=>e.id===s.stage.boss).pressure.wardResponseFrom,undefined);
+    s.charging=false;
+    s.ward.left=0;
+    s.encTime=start-.2;
+    tickGauntlet(s,data,.05);
+    assert.ok(!s.bossWarn);
+    s.encTime=start;
+    tickGauntlet(s,data,.05);
+    assert.equal(s.bossWarn?.eid,boss.eid);
+    assert.ok(Math.abs(s.bossWarn.at-s.time-gcfg(data).bossSkill.warn)<.001);
+    assert.equal(boss.castCount,1);
+    const next=boss.slamT;
+    s.bossWarn=null;
+    tickGauntlet(s,data,.05);
+    assert.equal(boss.castCount,1);
+    assert.ok(boss.slamT>0 && boss.slamT<next);
+  }
+  assert.equal(pressureAt(fight(data,'stage-9',1),data).wardResponseFrom,undefined);
+});

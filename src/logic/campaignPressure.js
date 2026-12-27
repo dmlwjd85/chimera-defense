@@ -20,6 +20,7 @@ export function pressureAt(s, data, index = s.enc) {
     bossHp: hp * tuning.bossHp * (s.hard && s.stage.id === 'forest-1' ? cfg.openingHard : 1),
     bossAttack: tuning.bossAttack,
     skillDelay: tuning.skillDelay,
+    wardResponseFrom: boss && key === 'normal' ? cfg.wardResponseFrom?.[s.stage.id] : undefined,
     counter: cfg.counter,
     recovery: Math.round(tuning.recovery * (1 - weight * cfg.healCut)),
     gold: 1 - weight * cfg.goldCut,

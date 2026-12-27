@@ -5,7 +5,7 @@ import { chooseCast, marked } from './bossArts.js';
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
 import { pressureAt, campPressure, beginCounter } from './campaignPressure.js';
-import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion } from './fusionForge.js';
+import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion, fused } from './fusionForge.js';
 import { campaign, arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
 import { xpCfg, xpOf, xpNeed, xpGain, jobOf } from './growth.js';
@@ -2538,7 +2538,11 @@ function bossTimers(state, data, e, d) {
   // 보스 필살 패턴: 한 라인을 예고(warn초) → 그 라인 동물 모두 큰 피해. 예고된 라인의 동물은 눌러서 🧿 막기
   const bs = g.bossSkill;
   if (e.boss && bs && !state.bossWarn && !state.fronts?.warning && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
-    e.slamT = (e.slamT ?? bs.every[stageTier(state)]) - d;
+    // 강한 조합이 첫 예고 전에 결계를 깨면 바로 대응한다. 예고 시간과 다음 주기는 그대로 둔다.
+    const from = e.pressure?.wardResponseFrom;
+    const respond = from != null && !e.castCount && state.encTime >= from &&
+      state.ward?.eid === e.eid && state.ward.left === 0;
+    e.slamT = respond ? 0 : (e.slamT ?? bs.every[stageTier(state)]) - d;
     if (e.slamT <= 0) {
       e.slamT = bs.every[stageTier(state)] * (e.raid ? [1, 0.85, 0.7][e.raid.phase] ?? 0.7 : e.phase3 ? 0.6 : e.phase2 ? 0.8 : 1) * (e.godFinal ? g.godFinal?.skill ?? 1 : 1) * (e.pressure?.skillDelay ?? 1);
       const live = fighters(state);
@@ -3526,7 +3530,8 @@ export function recoveryPlan(state, data) {
   const cost = injured.slice(feathers).reduce((sum, u, i) =>
     sum + treatCost({ ...state, revives: state.revives + i }, data, u), 0);
   const ready = fighters(state).length;
-  return { injured, ready, emergency: ready < 2, cost, feathers };
+  const forgeReturn = needsFusion(state) && [...state.field, ...state.bench].some(fused);
+  return { injured, ready, emergency: ready < 2, cost, feathers, forgeReturn };
 }
 
 export function recoverLineup(state, data) {

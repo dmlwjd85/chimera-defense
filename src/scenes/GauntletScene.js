@@ -5722,7 +5722,7 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state, plan = recoveryPlan(s, this.D);
     if (!plan || this.modalOpen) return;
     this.modalOpen = true;
-    const { injured, ready, cost, feathers, emergency } = plan;
+    const { injured, ready, cost, feathers, emergency, forgeReturn } = plan;
     const rows = [], add = o => { rows.push(o); return o; };
     const close = () => {
       this.input.keyboard?.off('keydown-ESC', close);
@@ -5734,10 +5734,14 @@ export default class GauntletScene extends Phaser.Scene {
     add(panel(this,184,82,912,556,{ depth:3101, tone:'dark', alpha:1 }));
     add(this.add.zone(640,360,912,556).setInteractive().setDepth(3102));
     const line = (y, str, size, color) => fitLine(add(this.add.text(640,y,str,style(size,color)).setOrigin(.5).setDepth(3103)),844);
-    line(139, `부상 ${injured.length}마리 · ${emergency ? '긴급 출전' : '지금 출전 '+ready+'마리'}`, 39, TXT.gold);
+    line(139, `부상 ${injured.length}마리 · ${forgeReturn ? '보스전 복귀 지원' : emergency ? '긴급 출전' : '지금 출전 '+ready+'마리'}`, 39, TXT.gold);
     line(198, injured.map(u => u.stats.name).join(' · '), 28, '#ffae90');
-    line(254, emergency ? '둘 미만이라 쉬던 친구도 체력 30% 이상으로 출전해요' : '쉬는 친구는 이번 전투에 나갈 수 없어요', 28, TXT.main);
-    line(299, '한 마리씩 치료하거나 후보와 바꾸려면 정비로 돌아가세요', 25, TXT.info);
+    const advice = forgeReturn ? '합성 공방에서 이번 판에 합성한 친구 한 마리를 무료로 복귀시켜요'
+      : emergency ? '한 마리 이하로 출발하면 쉬는 친구도 체력 30% 이상으로 나와요'
+      : '쉬는 친구는 이번 전투에 나갈 수 없어요';
+    line(254, advice, 28, TXT.main);
+    line(299, emergency && !forgeReturn ? '출전 가능한 친구가 두 마리 이상이면 긴급 출전이 끝나요'
+      : '한 마리씩 치료하거나 후보와 바꾸려면 정비로 돌아가세요', 25, TXT.info);
     const btn = (x,y,w,label,fn,variant) => add(button(this,x,y,w,76,label,()=>{
       close();
       if (this.state===s && s.phase==='regroup') fn();
@@ -5751,9 +5755,14 @@ export default class GauntletScene extends Phaser.Scene {
     pay.setEnabled(s.gold >= cost);
     btn(429,550,370,'정비로 돌아가기',()=>{},'secondary');
     if (departing) btn(851,550,370,emergency?'긴급 출전':ready+'마리로 출발',()=>this.goNext(true),'primary');
-    else {
+    else if (forgeReturn || (!ready && needsFusion(s))) {
+      btn(851,550,370,forgeReturn ? '공방에서 무료 복귀' : '합성 공방 열기',()=>{
+        if(this.rewardActive){this.dropMeat();this.rewardActive=null;this.drawRewards();}
+        forgeBook(this);
+      },'primary');
+    } else {
       const hp = healCost(s,this.D,s.field);
-      btn(851,550,370,hp ? '출전 중만 회복 · 금화 '+hp : '출전 중 체력 가득',()=>{
+      btn(851,550,370,hp ? '출전 중만 회복 · 금화 '+hp : ready ? '출전 중 체력 가득' : '지금 출전 0마리',()=>{
         if (healUnits(s,this.D).ok) { sfx('heal'); this.showRegroup(); }
       },'secondary').setEnabled(hp > 0 && s.gold >= hp);
     }

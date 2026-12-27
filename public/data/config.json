@@ -1574,7 +1574,6 @@
       "hardcore": {"hp":0.48, "attack":0.31, "recovery":10, "bossHp":1.12, "bossAttack":1.45, "skillDelay":0.64},
       "god":      {"hp":0.54, "attack":0.36, "recovery":8,  "bossHp":1.20, "bossAttack":1.54, "skillDelay":0.59},
       "defaultBossHp": 1.5,
-      "wardResponseFrom": {"stage-5": 2.5, "stage-8": 2.5},
       "bossHp": {"forest-1":1.32, "forest-2":1.65, "forest-3":1.6, "stage-4":1.04, "stage-5":1.95, "stage-6":2.1, "stage-7":1.65, "stage-8":2.2, "stage-9":2.65, "stage-10":2.2, "stage-11":1.07, "stage-12":2.35, "stage-13":2.50},
       "counter": {"at":0.40, "layers":2, "power":1.35, "stun":1.5}
     },

@@ -22,7 +22,7 @@ export function xpBar(scene, w = 84, h = 16, size = 14) {
 }
 
 /** 성장 카드. rows = state.xpLast, more() = 자세한 기록 열기. 닫는 함수를 돌려줌 */
-export function showGrowthCard(sc, rows, { win = true, depth = 3300, more = null, onClose = null } = {}) {
+export function showGrowthCard(sc, rows, { win = true, depth = 3300, auto = null, more = null, onClose = null } = {}) {
   const list = rows.slice(0, 7); if (!list.length) return null;
   const objs = [], tws = [], add = (o) => { objs.push(o); return o; }; let open = true;
   const ph = phoneLayout(), RH = Math.min(ph ? 84 : 76, 470 / list.length), W = 820, H = 176 + RH * list.length, X = 640 - W / 2, Y = Math.max(20, 360 - H / 2);
@@ -31,6 +31,13 @@ export function showGrowthCard(sc, rows, { win = true, depth = 3300, more = null
   add(sc.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.62).setDepth(depth).setInteractive()).on('pointerup', close);
   add(panel(sc, X, Y, W, H, { depth: depth + 1, alpha: 1 })); add(sc.add.zone(640, Y + H / 2, W, H).setDepth(depth + 1).setInteractive());
   add(sc.add.text(640, Y + 42, win ? '싸우며 자랐어요!' : '졌지만 배운 게 있어요', titleStyle(ph ? 36 : 32, win ? TXT.gold : '#ffca8b')).setOrigin(0.5).setDepth(depth + 3));
+  if (auto) {
+    const label = () => auto.get() ? '자동 열기 켬' : '자동 열기 끔';
+    const toggle = add(button(sc, X + W - 118, Y + 41, 190, 54, label(), () => {
+      auto.set(!auto.get());
+      toggle.set(label());
+    }, { depth: depth + 4, size: 23, variant: 'secondary' }));
+  }
   const D = sc.D, C = xpCfg(D), done = list.filter((r) => r.done).length;
   list.forEach((r, i) => {
     const y = Y + 78 + RH * i, cy = y + RH / 2, col = JOB_COL[r.job], J = JOBS[r.job], d = depth + 3, big = ph ? 24 : 21, sm = ph ? 20 : 17, t0 = 260 + i * 170;

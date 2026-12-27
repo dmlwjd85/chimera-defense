@@ -25,7 +25,9 @@ export function updateFormationUi(scene, seatXY) {
   const on = s && s.phase === 'regroup' && !scene.leaving && !scene.finaleOn?.() && fm?.on && !s.duel;
   if (!on) { clear(scene); return; }
   const mis = fm.misplaced.map((uid) => `${uid}:${s.field.find((u) => u.uid === uid)?.seat}`).join(',');
-  const sig = `${fm.lines.map((l) => l.text).join('|')}#${mis}`;
+  // 휴대폰 정비 알림이 같은 띠에 떠 있는 동안에는 배치 문구만 접고 느낌표는 유지한다.
+  const notice = scene.phone && scene.toastT?.visible && scene.toastT.alpha > 0;
+  const sig = `${notice ? 1 : 0}#${fm.lines.map((l) => l.text).join('|')}#${mis}`;
   if (scene._fmUi?.sig === sig) return;
   clear(scene);
   const objs = [];
@@ -33,7 +35,7 @@ export function updateFormationUi(scene, seatXY) {
   objs.push(g);
   // 감소 먼저, 그다음 이점(3마리), 줄 버프. 두 줄에 안 들어가면 나머지는 "+n"
   const order = { misplace: 0, vanguard: 1, brace: 1, trio: 2, lane: 3 };
-  const lines = [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
+  const lines = notice ? [] : [...fm.lines].sort((a, b) => order[a.kind] - order[b.kind]);
   let x = START_X, row = 0, shown = 0, ex = START_X, er = 0;
   for (const l of lines) {
     const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '14px', color: l.good ? '#c8f5a0' : '#ffc0a8', stroke: '#1c1024', strokeThickness: 3 }).setDepth(64);

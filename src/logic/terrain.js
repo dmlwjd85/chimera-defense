@@ -446,23 +446,29 @@ export function strikeTarget(s,x,wanted,choices,forced) {
     a.seek=null; a.blockedCycle=false;
     return wanted;
   }
-  if(!clearLine(s,x,wanted,lob(x))){
-    f.report.blocked++;
-    // 한 번 채운 게이지마다 한 건. 이동·사거리 부족·안개 탐색·적의 재시도는 제외한다.
-    const b=post(s,wanted);
-    if(x.uid!=null&&a.ranged&&!a.bridge&&!a.blockedCycle&&b&&distance(a,b)<=a.range+24&&visible(s,x,wanted)){
-      f.tactics.denied++;
-      a.blockedCycle=true;
-    }
-    if((f.coverUntil??0)<s.encTime){
-      f.coverUntil=s.encTime+1.8;
-      f.message={i:a.at,text:'엄폐! 사선 변경',until:s.encTime+1};
-    }
-  }
+  const blocked = !clearLine(s,x,wanted,lob(x));
+  if (blocked) f.report.blocked++;
+  const b = post(s,wanted);
+  // 같은 행동에서 바로 표적을 바꿔 공격한 경우에는 지연도 엄폐 경고도 없다.
+  const shot = blocked && x.uid!=null && a.ranged && !a.bridge && !a.blockedCycle &&
+    b && distance(a,b)<=a.range+24 && visible(s,x,wanted);
   if(!forced||a.locked&&!x.diveMark&&!x.chase){
     const alt=choices.find(v=>v!==wanted && v.hp>0 && canStrike(s,x,v) &&
       (x.uid==null||!v.flying||x.stats.canHitFlying||a.ranged));
-    if(alt){a.seek=null;a.blockedCycle=false;return alt}
+    if(alt){
+      if (shot) f.tactics.retargeted = (f.tactics.retargeted ?? 0) + 1;
+      a.seek=null; a.blockedCycle=false;
+      return alt;
+    }
+  }
+  // 한 번 채운 게이지마다 한 건. 이동·사거리 부족·안개 탐색·적의 재시도는 제외한다.
+  if (shot) {
+    f.tactics.denied++;
+    a.blockedCycle=true;
+    if ((f.coverUntil??0)<s.encTime) {
+      f.coverUntil=s.encTime+1.8;
+      f.message={i:a.at,text:'엄폐! 사선 변경',until:s.encTime+1};
+    }
   }
   a.seek=key(wanted);a.seekUntil=s.encTime+2.5;
   a.retry=s.encTime+.16;

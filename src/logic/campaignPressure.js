@@ -1,3 +1,7 @@
+// 첫 결계 대응은 보스 행동 코드와 같은 버전으로 배포한다.
+// 서비스 워커를 쓰지 않는 브라우저가 이전 config.json을 재사용해도 빠지지 않는다.
+const WARD_RESPONSE_FROM = { 'stage-5': 2.5, 'stage-8': 2.5 };
+
 // Normalize the approach to the final encounter, including the eight-fight
 // opening stage. Other modes have their own economy, scaling and raid clocks.
 export function pressureAt(s, data, index = s.enc) {
@@ -20,6 +24,7 @@ export function pressureAt(s, data, index = s.enc) {
     bossHp: hp * tuning.bossHp * (s.hard && s.stage.id === 'forest-1' ? cfg.openingHard : 1),
     bossAttack: tuning.bossAttack,
     skillDelay: tuning.skillDelay,
+    wardResponseFrom: boss && key === 'normal' ? WARD_RESPONSE_FROM[s.stage.id] : undefined,
     counter: cfg.counter,
     recovery: Math.round(tuning.recovery * (1 - weight * cfg.healCut)),
     gold: 1 - weight * cfg.goldCut,

@@ -200,7 +200,8 @@ export function forgeBook(sc,page=0,selected=-1) {
   label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
   put(helpButton(sc, 144, 68, 'forge', {depth:3207}));
   btn(1136,68,118,'닫기',close);
-  label(640,116,phone ? '영물과 키메라가 움직이면 보스의 결계가 한 겹씩 깨져요' : '결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
+  const carried = [...s.field,...s.bench].some(u=>u?.legend);
+  label(640,116,carried ? '★ 지난 판 친구는 결계를 깰 수 없어요. 이번 판에 합성한 친구를 출전시켜요.' : phone ? '영물과 키메라가 움직이면 보스의 결계가 한 겹씩 깨져요' : '결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
   const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';
   label(640,154,phone ? status+'  ·  연성석 '+(s.stones??0)+'개' : status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
   if(!plans.length)label(640,364,'합성할 짝을 영입하거나 이미 만든 영물·키메라를 출전시키세요.',21);
@@ -214,7 +215,7 @@ export function forgeBook(sc,page=0,selected=-1) {
     label(cx,223,phone ? parent.replace(/(어린|성장기|성체) /g,'') : parent,18,'#c6daf3',310);
     showPortrait(sc,card,p.art,cx,322,3202);
     label(cx,424,p.name,23,'#ffdc87',303);
-    label(cx,459,p.deploy?'체력과 배치를 확인하세요':p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
+    label(cx,459,p.deploy?(p.a.resting||p.a.down||p.a.hp<=0?'무료 복귀 · 체력 50%':'대기석에서 무료 출전'):p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
       p.odds.first?'첫 키메라 확정':p.odds.stone?'연성석 1개 사용':p.ready?'확정 합성':'다음 연성석을 기다리세요',17,p.ready?'#90f5cd':'#ffbc98',307);
     label(cx,495,p.links?.length?'출전 연계   '+p.links.join(' · '):p.art.stage==='spirit'?'영물   ·   같은 종 합성':'키메라   ·   서로 다른 종',16,'#b9d6f7',308);
     put(sc.add.zone(cx,360,342,334).setDepth(3205).setInteractive({useHandCursor:true}))
@@ -235,7 +236,7 @@ export function forgeBook(sc,page=0,selected=-1) {
     label(314,633,(page+1)+' / '+pages,18);
     btn(1090,633,132,'다음 ▶',()=>refresh((page+1)%pages));
   }
-  if(p?.ready)btn(640,633,422,p.deploy?'전열에 배치':p.name+'  ·  확정 합성',()=>{
+  if(p?.ready)btn(640,633,422,p.deploy?'무료로 전열 복귀':p.name+'  ·  확정 합성',()=>{
     close();
     const r=forgeFusion(s,d,p.key);
     if(!r.ok){sc.toast('재료가 바뀌었어요. 다시 선택하세요.');return;}

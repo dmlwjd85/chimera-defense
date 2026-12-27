@@ -1,0 +1,60 @@
+# 구글 플레이에 올리는 앱(com.jjaem.chimeradefense)의 AAB 만들기. android-play/README.md
+# - android-play 를 고친 PR: 만들어지는지만 확인
+# - Actions 화면에서 직접 실행(Run workflow): 올릴 파일을 만듦. 서명은 하지 않는다(업로드 키는 저장소 밖에 있음).
+name: Android Play
+on:
+  workflow_dispatch:
+    inputs:
+      license_key:
+        description: '플레이 콘솔의 라이선스 공개 키(Base64, MII로 시작). 비밀 값이 아님'
+        required: true
+      version_code:
+        description: '버전 코드. 플레이 콘솔에 올린 것 가운데 가장 큰 수 + 1. 비우면 build.gradle의 값'
+        required: false
+  pull_request:
+    paths:
+      - 'android-play/**'
+      - '.github/workflows/android-play.yml'
+permissions:
+  contents: read
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    env:
+      PLAY_VERSION_CODE: ${{ inputs.version_code }}
+      BUNDLETOOL_JAR: ${{ github.workspace }}/../bundletool.jar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.13' }
+      - name: 라이선스 공개 키 확인
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LICENSE_KEY: ${{ inputs.license_key }}
+        run: |
+          printf '%s' "$LICENSE_KEY" | tr -d '[:space:]' > android-play/license-key.txt
+          base64 -d android-play/license-key.txt | openssl pkey -pubin -inform DER -noout || { echo '::error::라이선스 공개 키가 잘렸거나 다른 값입니다. 플레이 콘솔에서 다시 복사해 주세요.'; exit 1; }
+      - name: 도구 준비
+        run: |
+          curl -fsSL -o "$BUNDLETOOL_JAR" https://github.com/google/bundletool/releases/download/1.18.2/bundletool-all-1.18.2.jar
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0' > /dev/null
+      - run: npm ci
+      - run: bash android-play/build.sh
+      - name: 버전과 크기
+        run: |
+          f=android-play/out/com.jjaem.chimeradefense-unsigned.aab
+          { echo "버전 코드: $(java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$f" --xpath=/manifest/@android:versionCode)"
+            echo "버전 이름: $(java -jar "$BUNDLETOOL_JAR" dump manifest --bundle="$f" --xpath=/manifest/@android:versionName)"
+            echo "크기: $(( $(stat -c %s "$f") / 1000000 ))MB (한도 200MB)"
+            echo "SHA-256: $(sha256sum "$f" | cut -d' ' -f1)"; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: chimera-play-unsigned-aab
+          path: android-play/out/com.jjaem.chimeradefense-unsigned.aab
+          retention-days: 14
+          compression-level: 0

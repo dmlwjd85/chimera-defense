@@ -173,7 +173,7 @@ export class SiegeStage {
   words() {
     const s = this.s, h = s.hanta, pc = (k) => Math.ceil(gateFrac(s, k) * 100), foes = s.enemies.some((e) => e.hp > 0);
     const mid = h.siegers.e.size || h.sneak?.e?.phase === 'hit' ? '막아요!' : h.siegers.u.size ? '쳐요!' : h.bossEid != null ? '보스!' : h.beat === 'face' ? '대치' : foes ? '한타!' : '돌진!';
-    return [`성문 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
+    return [`성벽 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체
   layout(n) { const wide = n > 3, x0 = wide ? 24 : 200, room = wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }

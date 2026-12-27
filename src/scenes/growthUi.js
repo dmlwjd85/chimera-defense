@@ -22,7 +22,7 @@ export function xpBar(scene, w = 84, h = 16, size = 14) {
 }
 
 /** 성장 카드. rows = state.xpLast, more() = 자세한 기록 열기. 닫는 함수를 돌려줌 */
-export function showGrowthCard(sc, rows, { win = true, depth = 3300, auto = null, more = null, onClose = null } = {}) {
+export function showGrowthCard(sc, rows, { win = true, depth = 3300, auto = null, more = null, onClose = null, seen = false } = {}) {
   const list = rows.slice(0, 7); if (!list.length) return null;
   const objs = [], tws = [], add = (o) => { objs.push(o); return o; }; let open = true;
   const ph = phoneLayout(), RH = Math.min(ph ? 84 : 76, 470 / list.length), W = 820, H = 176 + RH * list.length, X = 640 - W / 2, Y = Math.max(20, 360 - H / 2);
@@ -42,13 +42,15 @@ export function showGrowthCard(sc, rows, { win = true, depth = 3300, auto = null
   list.forEach((r, i) => {
     const y = Y + 78 + RH * i, cy = y + RH / 2, col = JOB_COL[r.job], J = JOBS[r.job], d = depth + 3, big = ph ? 24 : 21, sm = ph ? 20 : 17, t0 = 260 + i * 170;
     add(cardImage(sc, X + 26, y + 3, W - 52, RH - 8, { rim: i === 0 && !r.done ? PAL.gold : null, on: !r.done })).setDepth(depth + 2);
-    const base = !r.done || ['young', 'teen', 'adult'].includes(r.stage), im = (st) => speciesImage(sc, r.sp, st, X + 74, cy - 2, Math.min(66, RH - 14)); let pic = base ? im(r.stage) : null; if (pic) add(pic).setDepth(d);
-    const nm = add(sc.add.text(X + 118, cy, r.from, style(big, '#ffffff')).setOrigin(0, 0.5).setDepth(d)); if (nm.width > 168) nm.setScale(168 / nm.width);
+    const base = !r.done || ['young', 'teen', 'adult'].includes(r.stage), im = (st) => speciesImage(sc, r.sp, st, X + 74, cy - 2, Math.min(66, RH - 14)); const grown = seen && r.grew; let pic = base ? im(grown ? r.now : r.stage) : null; if (pic) add(pic).setDepth(d);
+    const nm = add(sc.add.text(X + 118, cy, grown ? r.to : r.from, style(big, grown ? '#ffe27a' : '#ffffff')).setOrigin(0, 0.5).setDepth(d)); if (nm.width > 168) nm.setScale(168 / nm.width);
     add(sc.add.text(X + 300, cy, `${J.icon} ${J.unit} ${fmt(r.amount)}`, style(sm, JOB_TXT[r.job])).setOrigin(0, 0.5).setDepth(d));
     if (r.done) { add(sc.add.text(X + W - 48, cy, r.stage === 'adult' ? '다 자랐어요 · 이제 합쳐 봐요' : '다 자랐어요', style(sm, '#c9b8e8')).setOrigin(1, 0.5).setDepth(d)); return; }
-    const bar = add(xpBar(sc, 196, ph ? 26 : 22, ph ? 17 : 15)); bar.setPosition(X + W - 204, cy).setDepth(d); bar.set(r.before / r.need, `${r.before}/${r.need}`, col);
+    const bar = add(xpBar(sc, 196, ph ? 26 : 22, ph ? 17 : 15)); bar.setPosition(X + W - 204, cy).setDepth(d); if (grown) bar.set(0, '', 0xffe27a); else bar.set(r.before / r.need, `${r.before}/${r.need}`, col);
     const plus = add(sc.add.text(X + W - 42, cy, `+${r.gain}`, style(big, '#ffe27a')).setOrigin(1, 0.5).setDepth(d).setAlpha(0).setScale(0.6));
     later(t0, () => { tws.push(sc.tweens.add({ targets: plus, alpha: 1, scale: 1, duration: 200, ease: 'Back.out' })); sfx('coin', -8); });
+    // 자라는 장면을 이미 본 친구: 자란 모습 그대로, 다음 단계 막대만 채움
+    if (grown) { if (!r.needNow) bar.set(1, '성체가 됐어요!', 0xffe27a); else { const w = { v: 0 }; tws.push(sc.tweens.add({ targets: w, v: r.after, duration: 520, delay: t0, onUpdate: () => bar.scene && bar.set(w.v / r.needNow, `${NEXT_NAME[r.now]}! ${Math.round(w.v)}/${r.needNow}`, 0xffe27a) })); if (!r.after) bar.set(0, `${NEXT_NAME[r.now]}! 0/${r.needNow}`, 0xffe27a); } return; }
     // 막대: 지금 → 다 참(자람) → 남은 만큼
     const q = { v: r.before }, end = r.grew ? r.need : r.after; tws.push(sc.tweens.add({ targets: q, v: end, duration: 620, delay: t0, ease: 'Cubic.out', onUpdate: () => bar.scene && bar.set(q.v / r.need, `${Math.round(q.v)}/${r.need}`, col), onComplete: () => {
       if (!open || !r.grew) return; sfx('evolve');

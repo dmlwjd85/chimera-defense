@@ -1,4 +1,4 @@
-import { clearLine, contact, visible, strikeTarget, lob } from './terrain.js';
+import { clearLine, contact, visible, strikeTarget, canStrike, canCharge, stepBefore, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
@@ -29,6 +29,7 @@ import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';  
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
+import { guardCfg, beginGuard, tickGuard, coverFor, partClash, tiredClash, resting, staysHome } from './bodyguard.js';   // 서로 지키기(2026-12-27)
 import { beatOf, beatMove, countBeat, powOf, ultTurn } from './beat.js';   // 평타·강타·스킬·필살기의 박자와 위력
 import { hyOf, isHybrid, jobsOf, hybridStyle, dutyOf, sideTurn, wantJob, ultNeedOf, pickUltPart, parentJobs } from './hybrid.js';   // 하이브리드 키메라: 두 부모의 일과 필살기
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
@@ -883,6 +884,7 @@ export function startEncounter(state, data) {
   state.lessonShown = false;
   // 배우는 단계(0·1)에서는 모두 앞라인 작전으로 시작(직접 바꾸거나 수업 버튼을 누르기 전까지)
   if (state.tLevel < 2) for (const u of state.field) if (u.tactic == null) u.tactic = TACTICS[styleOf(u)]?.[0] ?? null;
+  beginGuard(state, data);
   {
     const es = state.enemies.filter(aliveE), dv = es.filter((e) => isDiverE(e, g)).length, br = es.filter((e) => e.style === 'bruiser').length;
     let k = dv >= 2 ? 'dive' : br >= 2 && dv <= 1 ? 'wall' : 'mixed';
@@ -1129,6 +1131,8 @@ export function tickGauntlet(state, data, dt) {
 
 // A rescue is earned by taking an actual hit. One enemy keeps its next
 // target through the wind-up, even when the attempt fails.
+/** 서로 지키기(bodyguard.js)가 전장을 보는 눈: 싸움 방식 · 문 일로 자리를 비웠나 · 닿나 · 지켜 줄 수 있나 */
+const guardView = (s, g) => ({ style: styleOf, away: (x) => siegeOn(s) && (sneaking(s, x) || guarding(s, x)), can: (e, u) => canCharge(s, e, u), near: (t, u) => contact(s, t, u, guardCfg(s.dataRef).reach) && clearLine(s, t, u), guard: (u) => tacticOf(u, g) === 'guard' });
 export function rollTaunt(rng, chance = .8, immunity = .2) {
   if (rng() < immunity) return 'immune';
   return rng() < chance ? 'success' : 'miss';
@@ -1222,6 +1226,7 @@ function sub(state, data, d, g) {
   tickHanta(state,d,styleOf);
   tickSiege(state,d,{ style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
   tickTeamwork(state,g);
+  tickGuard(state,data,d,guardView(state,g));
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
   if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
@@ -1321,7 +1326,7 @@ function sub(state, data, d, g) {
   }
   if (state.tLevel > 0 && !facing) for (const e of state.enemies) {
     if (state.time - state.diveAt.e < (state.lesson === 'dive' || rule(state, 'swarm') ? 2.5 : g.diveGap)) break;
-    if (!aliveE(e) || e.chase || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
+    if (!aliveE(e) || e.chase || e.raidFor != null || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
     if (state.rng() > (state.temper?.diveChance ?? 0.65)) { e.diveMark = { skip: true }; state.diveAt.e = state.time - g.diveGap / 2; continue; }
     const back = fighters(state).filter(isBack);
     if (!back.length) continue;
@@ -1333,7 +1338,7 @@ function sub(state, data, d, g) {
     const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
       ...fighters(state).filter(u => !(gate && (sneaking(state,u) || guarding(state,u))) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
-      ...state.enemies.filter(e => aliveE(e) && !(gate && (sneaking(state,e) || guarding(state,e))) && (pals || sieging(state,e)) && !holdsBack(state,e,e.style) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
+      ...state.enemies.filter(e => aliveE(e) && !(gate && (sneaking(state,e) || guarding(state,e))) && (pals || sieging(state,e)) && (e.raidFor != null ? state.time >= e.raidAt : !holdsBack(state,e,e.style)) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (ready.length) {
@@ -1436,8 +1441,8 @@ function isBraceU(state, u) { if (colOf(u.seat) !== 1 || styleOf(u) !== 'bruiser
  *  정원이 차거나 막을 브루저가 없으면 적 브루저는 우리 후열로 밀고 들어옴(advance → 제압).
  *  맞붙을 적 브루저가 없는 우리 브루저는 적 후열로 전진. */
 function pairUp(state, g) {
-  const freeE = () => state.enemies.filter((e) => aliveE(e) && !isAway(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid) && !guarding(state, e));
-  const walls = fighters(state).filter((u) => styleOf(u) === 'bruiser' && !guarding(state, u));
+  const freeE = () => state.enemies.filter((e) => aliveE(e) && !isAway(e) && e.style === 'bruiser' && !e.flying && !clashOfE(state, e.eid) && !guarding(state, e) && !resting(state, e) && e.raidFor == null);
+  const walls = fighters(state).filter((u) => styleOf(u) === 'bruiser' && !guarding(state, u) && !resting(state, u)), home = staysHome(state, guardView(state, g));
   const room = (u) => { const c = clashOfU(state, u.uid); return clashCap(u) - (c ? 1 + c.helpers.length : 0); };
   for (const e of freeE().sort((a, b) => lane(state,a) - lane(state,b))) {
     // 옆 라인까지만 막을 수 있음(lineup.reach): 두 칸 떨어진 라인이 비면 적 브루저가 그 틈으로 밀고 들어옴
@@ -1447,12 +1452,12 @@ function pairUp(state, g) {
     e.advance = false;
     const c = clashOfU(state, cand.uid);
     if (c) { c.helpers.push(e.eid); state.events.push({ type: 'gang', uid: c.uid, eid: e.eid }); }
-    else { state.clashes.push({ uid: cand.uid, eid: e.eid, push: 0, helpers: [], lane: lane(state,cand) }); state.events.push({ type: 'clashStart', uid: cand.uid, eid: e.eid }); }
+    else { state.clashes.push({ uid: cand.uid, eid: e.eid, push: 0, ult: cand.clashKeep || 0, helpers: [], lane: lane(state,cand) }); state.events.push({ type: 'clashStart', uid: cand.uid, eid: e.eid }); }
     cand.advance = false;
   }
   // 힘싸움이 끝났거나 상대가 없는 우리 브루저: 적 후열로 전진
   for (const u of walls) if (!clashOfU(state, u.uid)) {
-    if (isBraceU(state, u) || state.hanta?.beat === 'face') { u.advance = false; continue; }   // 받침은 앞 브루저 뒤에서 버티며 뒤를 막음(전진 안 함)
+    if (isBraceU(state, u) || state.hanta?.beat === 'face' || home) { u.advance = false; continue; }   // 받침은 앞 브루저 뒤에서 버티며 뒤를 막음(전진 안 함)
     const any = state.enemies.some((e) => aliveE(e) && e.style === 'bruiser' && !e.flying && e.advance === false && clashOfE(state, e.eid));
     if (!u.advance) { u.advance = true; if (!state.charging) state.events.push({ type: 'advance', side: 'u', uid: u.uid, any }); }
   }
@@ -1829,7 +1834,7 @@ function updatePins(state, g) {
   // 이미 붙어 있으면 그대로(탱커가 쓰러지거나 기절할 때까지)
   for (const e of state.enemies) if (aliveE(e) && e.pinnedBy != null) { if (uLoad.has(e.pinnedBy) && !clashOfE(state, e.eid)) uLoad.set(e.pinnedBy, uLoad.get(e.pinnedBy) + 1); else e.pinnedBy = null; }
   for (const e of state.enemies) {
-    if (e.pinnedBy != null || e.chase || openingRaid(state,e)) continue;
+    if (e.pinnedBy != null || e.chase || e.raidFor != null || openingRaid(state,e)) continue;
     if (!aliveE(e) || !(e.style === 'skirm' || g.enemyDivers.includes(e.like ?? e.id)) || clashOfE(state, e.eid)) { e.pinnedBy = null; continue; }
     const slip = g.eSlippery.includes(e.like ?? e.id) || e.boss;
     const t = slip ? null : uWalls.filter((u) => uLoad.get(u.uid) < clashCap(u)).sort((a, b) => Math.abs(lane(state,a)-lane(state,e)) - Math.abs(lane(state,b)-lane(state,e)))[0];
@@ -1894,6 +1899,7 @@ function updateClashes(state, data, d, g) {
     if (!ok) state.events.push({ type: 'clashEnd', uid: c.uid, eid: c.eid });
     return ok;
   });
+  for (const c of state.clashes.filter((x) => tiredClash(state, data, x))) partClash(state, c, guardCfg(data).clash.rest, 'time');
   pairUp(state, g);
   for (const c of state.clashes) {
     const u = findU(state, c.uid), e = findE(state, c.eid);
@@ -2000,6 +2006,7 @@ function pickUnitTarget(state, u) {
   const st = styleOf(u);
   const fixed = forcedTarget(state,u);
   if (fixed) return fixed;
+  if (u.payTo != null) { const e = state.time < (u.payUntil ?? 0) ? es.find((x) => x.eid === u.payTo) : null; if (e && (!e.flying || u.stats.canHitFlying || u.stats.range > 1)) return e; u.payTo = null; }      // 지켜 준 친구의 되갚기
   if (!(st === 'bruiser' && clashOfU(state, u.uid))) { const eyed = eyeTarget(state, u, (e) => !e.flying || u.stats.canHitFlying || u.stats.range > 1); if (eyed) return eyed; }      // 문을 터는 적: 모두 그쪽을 봄
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
   { const cm = commandTarget(state); if (cm && !focusBlock(state,u,cm)) return cm; }
@@ -2061,6 +2068,7 @@ function pickEnemyTarget(state, e, g) {
     if (target) return target;
   }
   if (!us.length) return null;
+  if (e.raidFor != null) { const u = us.find((x) => x.uid === e.raidFor); if (u) return u; }      // 콕 집어 노린 친구
   { const c = clashOfE(state, e.eid); const u = c && findU(state, c.uid); if (u && aliveU(u)) return u; }
   { const eyed = eyeTarget(state, e); if (eyed) return eyed; }      // 문을 터는 우리 친구: 모두 그쪽을 봄
   // Let the first free attacker threaten the starter back line once.
@@ -2268,6 +2276,7 @@ function unitAct(state, data, u, g) {
   else if (st === 'ranged' && !melee) mult *= g.rangedDmg ?? 0.8;
   // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
   if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
+  const pay = u.payTo === t.eid; u.payTo = null; if (pay) mult *= 1 + guardCfg(data).pay / 100;      // 지켜 준 보답(서로 지키기)
   mult = Math.min(mult, g.multCap ?? 1.85);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 1.85배까지 — 피해 부풀기 막기)
   const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' ? H.deal : 1) * powOf(BT, ultTier(u), move);   // 곁일 때리기: 센 한 방
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
@@ -2441,7 +2450,7 @@ function unitAct(state, data, u, g) {
   }
   const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}) });
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
@@ -2450,21 +2459,22 @@ function unitAct(state, data, u, g) {
 /** 보스 기본 공격(2026-12-25): 단일·범위 기술을 번갈아 씀. 맞는 규칙(막아서기·피하기·상성)은 단일 공격과 같고, 범위는 둘레 친구에게 나눠 줌 */
 function enemyAct(state, data, e, g) {
   if (e.charmLeft>0) return enemyActOne(state,data,e,g);
-  const target=strikeTarget(state,e,pickEnemyTarget(state,e,g),fighters(state),!!(e.chase?.result||e.diveMark?.uid));
+  const target=strikeTarget(state,e,pickEnemyTarget(state,e,g),fighters(state),!!(e.chase?.result||e.diveMark?.uid||e.raidFor!=null));
   if (!target) return;
-  const mv = e.boss ? nextBossMove(data, e) : null;
+  const mv = e.boss ? nextBossMove(data, e) : null, raid = e.raidFor === target.uid; e.raidFor = null;
+  const hero = mv?.area ? null : coverFor(state, data, e, target, guardView(state, g), raid), one = () => (hero ? coverHit(state, data, e, g, target, hero, raid) : repayTank(state, data, e, g, target) || enemyActOne(state, data, e, g, target));
   if (!mv) {
-    const B = beatOf(data); if (!B.on || e.boss) return enemyActOne(state, data, e, g, target);
+    const B = beatOf(data); if (!B.on || e.boss) return one();
     // 졸개도 툭, 툭, 쾅: 셋째 공격은 강타(평타를 그만큼 낮춰 넣는 피해의 합은 같음)
     e.beatN = (e.beatN ?? (e.eid ?? 0) % 3) + 1; const heavy = e.beatN % 3 === 0, k0 = state.events.length;
-    e.mvK = heavy ? B.foe.heavy : B.foe.basic;
-    try { enemyActOne(state, data, e, g, target); } finally { e.mvK = 1; }
+    e.mvK = (heavy ? B.foe.heavy : B.foe.basic) * (raid ? guardCfg(data).raid.power : 1);      // 콕 집어 노린 한 방은 더 아픔
+    try { one(); } finally { e.mvK = 1; }
     if (heavy) for (const x of state.events.slice(k0)) if (x?.type === 'act' && x.side === 'e' && x.eid === e.eid) x.heavy = true;
     return;
   }
   const n0 = state.events.length;
   e.mvK = mv.dmg ?? 1;
-  try { enemyActOne(state, data, e, g, target); } finally { e.mvK = 1; }
+  try { one(); } finally { e.mvK = 1; }
   const ev = state.events.slice(n0).find((x) => x?.type === 'act' && x.side === 'e' && x.eid === e.eid);
   if (!ev) return;
   ev.bm = mv.id; ev.bmName = mv.name;
@@ -2479,6 +2489,29 @@ function enemyAct(state, data, e, g) {
     ev.splash.push({ uid: u.uid, dmg: Math.round(state.lastLost ?? 0) });
   }
   dstat(state, 'bossArea');
+}
+/** 대신 맞기(서로 지키기): 탱커 u가 t 앞으로 뛰어들어 막음 → 온 적은 튕기고 다음 한 방은 탱커에게, t는 바로 되갚을 채비 */
+function coverHit(state, data, e, g, t, u, raid) {
+  const B = guardCfg(data), m = mcfg(data), c = clashOfU(state, u.uid), close = t.hp / t.maxHp < B.close || t.hp <= e.attack * (e.mvK ?? 1) * 1.1;
+  if (c) partClash(state, c, B.clash.part, 'cover');
+  e.gauge = 0; u.coverAt = state.time; u.advance = false; u.pinnedBy = null; stepBefore(state, u, t, e);
+  hurtUnit(state, data, u, e.attack * (e.mvK ?? 1) * (e.style === 'support' ? 0.6 : 1) * (e.suppressed ? 1 - g.supDmg / 100 : 1) * elemMult(e.element, u.stats.element, m, m.eStrong, m.eWeak) * B.taken, e, { big: true, cause: 'cover' });
+  const dmg = Math.round(state.lastLost ?? 0);
+  if (!e.ranged && aliveE(e)) e.stunLeft = Math.max(e.stunLeft ?? 0, e.boss ? B.bossBounce : B.bounce);
+  if (state.teamwork && aliveE(e) && !e.boss && !g.phasers.includes(e.like ?? e.id)) e.chase = { uid: u.uid, victim: t.uid, at: state.time - 1, until: state.time + B.hold, result: 'success' };
+  t.guarded = (t.guarded ?? 0) + 1; t.payTo = e.eid; t.payUntil = state.time + 4; t.gauge = Math.min(1, (t.gauge ?? 0) + B.payGauge); state.bg.saved++;
+  dstat(state, 'cover'); say(state, `${u.stats.name} → ${t.stats.name} 지킴!`);
+  state.events.push({ type: 'act', side: 'e', eid: e.eid, uid: u.uid, dmg, melee: !e.ranged, boss: e.boss, clash: false, style: e.style, cover: t.uid, raid, close });
+}
+/** 이번엔 내가(서로 지키기): 지친 탱커를 때리려는 적을, 지켜진 적 있는 딜러가 달려들어 떼어 냄 */
+function repayTank(state, data, e, g, t) {
+  const R = guardCfg(data).repay; if (!state.bg || e.boss || styleOf(t) !== 'bruiser' || t.hp / t.maxHp > R.hp || (e.charmLeft ?? 0) > 0) return false;
+  const u = fighters(state).find((x) => x !== t && x.guarded > 0 && ['skirm', 'ranged'].includes(styleOf(x)) && !(x.stunLeft > 0) && !(siegeOn(state) && sneaking(state, x)) && state.time - (x.repayAt ?? -99) >= R.cd && canStrike(state, x, e) && (!e.flying || x.stats.canHitFlying || x.stats.range > 1));
+  if (!u || state.rng() >= R.chance) return false;
+  u.repayAt = state.time; u.gauge = 0; const hit = hurtEnemy(state, data, e, effDamage(u) * R.dmg, u, false, { big: true, cause: 'repay' });
+  if (aliveE(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, R.stun); e.gauge = 0; e.chase = null; }
+  dstat(state, 'repay'); state.events.push({ type: 'peel', uid: u.uid, for: t.uid, eid: e.eid, dmg: Math.round(hit), hurt: 0, repay: true, melee: u.stats.range <= 1 }); say(state, `${u.stats.name} → ${t.stats.name} 도움!`);
+  return true;
 }
 function enemyActOne(state, data, e, g, t) {
   // 홀림(여우 '홀리기'): 이번 한 번은 제 편을 침(없으면 멍하니 넘김). 피해는 홀린 여우 몫
@@ -3060,9 +3093,9 @@ function settleXp(state, data, win) {
   const enemyHp = Object.values(B).reduce((a, b) => a + b.dmg, 0), allyHp = team.reduce((a, u) => a + u.maxHp, 0) / team.length, rows = [];
   for (const u of team) {
     const book = B[u.uid] ?? {}, r = xpGain(book, jobOf(styleOf(u)), { enemyHp, allyHp, maxHp: u.maxHp, win, level: state.levels?.[u.speciesId] ?? 1 }, C);
-    const need = xpNeed(u, data), before = xpOf(u, data), from = u.stats.name, name = data.unitById[u.speciesId]?.name ?? from;
+    const need = xpNeed(u, data), before = xpOf(u, data), from = u.stats.name, name = data.unitById[u.speciesId]?.name ?? from, old = statLine(u, data);
     const n = need ? addXp(state, data, u, r.gain) : u;   // 다 자란 동물은 더 크지 않음(그 몫은 버려짐)
-    rows.push({ uid: n.uid, was: u.uid, sp: u.speciesId, from, to: n.stats.name, name, stage: u.stage, now: n.stage, job: r.job, amount: r.amount, score: r.own, gain: need ? r.gain : 0, before, after: xpNeed(n, data) ? xpOf(n, data) : 0, need, needNow: xpNeed(n, data), grew: n !== u, done: !need });
+    rows.push({ uid: n.uid, was: u.uid, sp: u.speciesId, from, to: n.stats.name, name, stage: u.stage, now: n.stage, job: r.job, amount: r.amount, score: r.own, gain: need ? r.gain : 0, before, after: xpNeed(n, data) ? xpOf(n, data) : 0, need, needNow: xpNeed(n, data), grew: n !== u, done: !need, ...(n !== u && { old }) });
   }
   state.xpLast = rows.sort((a, b) => b.gain - a.gain || b.score - a.score);
   const top = rows[0];

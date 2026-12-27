@@ -419,6 +419,11 @@ export function roadTick(s,dt,us,es,move,arrive,style) {
     }
     if(!clash&&!job&&rank)goal-=sign*Math.min(130,rank*43)*(target?.at===i ? .18 : 1);
     if(warning&&g.future.closed===i&&Math.abs(p.x-640)<GAP+25)goal=640+(Math.sign(p.x-640)||-sign)*(GAP+18);
+    // 손이 빈 탱커는 맡은 친구 앞에 선다(bodyguard.js). 이미 상대가 더 가까이 와 있으면 그 사이로.
+    if(ally&&role==='bruiser'&&!clash&&!job&&!order&&x.wardUid!=null&&s.bg){
+      const w=us.find(u=>u.uid===x.wardUid),q=w&&post(s,w);
+      if(q&&q.at===i&&!q.bridge)goal=Math.min(goal,q.x+104);
+    }
     const pace=role==='skirm'?273:role==='bruiser'?190:222;
     march(g,p,goal,dt*(job?282:pace));
   }
@@ -437,6 +442,24 @@ export function canStrike(s,x,y) {
   if(a.bridge||!visible(s,x,y))return false;
   if(!a.ranged)return contact(s,x,y,Math.max(a.range+28,x.boss||y.boss?158:119))&&clearLine(s,x,y);
   return distance(a,b)<=a.range+24 && clearLine(s,x,y,lob(x));
+}
+/** 서로 지키기: 이 적이 저 친구에게 달려들 수 있나(지금 닿거나, 같은 길에서 달려갈 만한 거리) */
+export function canCharge(s,x,y,far=430) {
+  const a=post(s,x),b=post(s,y);
+  if(!s.fronts?.ground||!a||!b)return true;
+  return canStrike(s,x,y)||a.at===b.at&&a.to==null&&b.to==null&&!a.bridge&&!b.bridge&&!a.locked&&distance(a,b)<=far&&clearLine(s,x,y);
+}
+/** 서로 지키기: 탱커가 노려진 친구 앞(적 쪽)으로 뛰어든 자리로 옮겨 섬. 길이 없는 전장이면 아무것도 안 함 */
+export function stepBefore(s,tank,ward,foe,gap=78) {
+  const g=s.fronts?.ground,a=post(s,tank),b=post(s,ward),c=post(s,foe);
+  if(!g||!a||!b||a.bridge||b.bridge||a.at!==b.at)return;
+  const side=Math.sign((c?.x??b.x+1)-b.x)||1;
+  for(const k of [gap,gap*.6,gap*.3])if(onRoad(g,b.at,b.x+side*k)){
+    a.x=b.x+side*k;a.y=feet(g,b.at,a.x);a.seek=null;
+    // 막아선 몸에 부딪힌 적은 그 앞까지 밀려남
+    if(c&&!c.bridge&&c.at===b.at&&!foe.boss&&!c.ranged&&(c.x-a.x)*side<86&&onRoad(g,b.at,a.x+side*86)){c.x=a.x+side*86;c.y=feet(g,b.at,c.x);}
+    return;
+  }
 }
 // 행동할 수 없다면 게이지·필살기·보스 순서를 보존하고 다음 틱에 접근한다.
 export function strikeTarget(s,x,wanted,choices,forced) {

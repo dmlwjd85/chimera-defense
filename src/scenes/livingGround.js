@@ -78,6 +78,7 @@ export function groundPose(sc,v,x) {
   const s=sc.state,p=post(s,x),g=s.fronts?.ground;
   if(!g||s.phase!=='fight'||!p||!Number.isFinite(p.x)||x.down||x.hp<=0||x.resting||v.dying||v.dragging){v.onRoad=false;return;}
   const foot=sc.BF.foot;
+  if(v.dive?.hero){v.bx=v.c.x;v.by=v.c.y;v.onRoad=true;v.going=false;return;}      // 친구 앞으로 뛰어드는 탱커(guardActs.js)는 뛰는 길 그대로
   const t=s.encTime;
   if(v.sortie){
     const e=v.sortie;

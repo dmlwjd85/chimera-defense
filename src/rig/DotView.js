@@ -10,6 +10,7 @@ export function ensureDotFrames(scene, dot) {
   if (dot.alive) return aliveStill(scene, dot);
   const tex = scene.textures.get(dot.sheet);
   if (!tex || tex.key === '__MISSING') return false;
+  if (dot.still) return tex.has(dot.frames[0]);      // 멈춘 그림(stillArt.js): 여러 종이 한 장에 모여 있고 칸은 이미 등록됨
   if (!tex._dotReady) {
     // 동작 시트(rects)는 장마다 그림만 잘라 촘촘히 묶음: [x, y, w, h, 왼쪽, 위](왼쪽·위 = 기준점(가운데·발밑) 대비)
     if (dot.rects) for (const [name, r] of Object.entries(dot.rects)) { if (!tex.has(name)) tex.add(name, 0, r[0], r[1], r[2], r[3]); }
@@ -27,13 +28,25 @@ export class DotView {
     ensureDotFrames(scene, this.dot);
     this.container = opts.parent ?? scene.add.container(0, 0);
     this.px = opts.px ?? DOT_PX;
-    const d = this.dot, ax = d.anchorX ?? d.frameW / 2;
+    this.container.add(this.body());
+    this.objs = { body: this.sprite };   // RigView와 같은 이름(전투 코드가 objs를 훑는 곳 대비)
+    this.sync();
+  }
+
+  /** 몸 그림 하나를 만듦 */
+  body() {
+    const scene = this.scene, d = this.dot, ax = d.anchorX ?? d.frameW / 2;
     if (d.alive) { this.pad = new AlivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key, 'now'); }      // 살아 있는 도트: 제 그림판을 가짐
     else this.sprite = scene.add.image(0, 0, d.sheet, d.frames[0]).setOrigin(ax / d.frameW, (d.foot + 1) / d.frameH);
     if (!this.pad) { const r = d.rects?.[d.frames[0]]; if (r) this.sprite.setOrigin(-r[4] / r[2], -r[5] / r[3]); }
-    this.container.add(this.sprite);
-    this.objs = { body: this.sprite };   // RigView와 같은 이름(전투 코드가 objs를 훑는 곳 대비)
-    this.sync();
+    return this.sprite;
+  }
+
+  /** 멈춘 그림으로 서 있다가 움직이는 그림이 도착하면 그 자리에서 갈아입음(rigs.js wear) */
+  adopt(dot) {
+    if (this.gone || !this.sprite?.scene || !ensureDotFrames(this.scene, dot)) return false;
+    const old = this.sprite, at = this.container.getIndex(old); this.dot = dot; this.inst.adopt(dot); this.frameName = this._face = null;
+    this.container.addAt(this.body(), Math.max(0, at)); this.sprite.setVisible(old.visible); this.objs.body = this.sprite; old.destroy(); this.sync(); return true;
   }
 
   /** 지금 화면에서 도트 1칸이 몇 픽셀인지(정수)와, 그걸 위해 그림에 줄 배율. 부모 크기·카메라 확대까지 계산. */
@@ -106,5 +119,5 @@ export class DotView {
     }
   }
   update(dt) { const ev = this.inst.update(dt); this.sync(); return ev; }
-  destroy() { this.flames?.destroy(); this.pad?.destroy(); if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
+  destroy() { this.gone = true; this.flames?.destroy(); this.pad?.destroy(); if (!this.opts?.parent) this.container.destroy(); else this.sprite.destroy(); }
 }

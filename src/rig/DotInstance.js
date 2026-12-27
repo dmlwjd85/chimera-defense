@@ -59,6 +59,8 @@ export class DotInstance {
   get motion() { return this.cur?.name; }
   get finished() { return !!this.cur?.done; }
 
+  /** 같은 캐릭터의 다른 그림 자료로 갈아입음(하던 동작은 그대로 이어 감) */
+  adopt(dot) { this.dot = dot; this.rig = { species: dot.species, attacks: [...(dot.attacks || [])], stages: dot.stages }; this.setStage(this.stage); }
   setStage(stage) {
     const st = this.dot.stages;
     const key = st[stage] ? stage : st.adult ? 'adult' : Object.keys(st)[0];

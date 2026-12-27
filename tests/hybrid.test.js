@@ -61,7 +61,7 @@ test('실제 싸움에서 두 부모의 필살기가 번갈아 나오고 첫 번
   assert.ok(left >= G.ultNeed(st, u, data) * hyOf(data).carry * 0.99, '첫 필살기 뒤 게이지');
 });
 
-test('곁일: 막는 곰토끼도 세 번째 공격마다 친구를 채워 주고 제자리를 안 떠남', () => {
+test('곁일: 막는 곰토끼도 센 공격(세 번째마다) 차례를 두 부모가 번갈아 — 곁일 차례엔 친구를 채워 주고 제자리를 안 떠남', () => {
   const { st, u } = field('auto_bear_rabbit');
   let acts = 0, side = 0, cheer = 0; const stance = new Set();
   for (let i = 0; i < 600 && st.phase === 'fight'; i++) {
@@ -69,7 +69,7 @@ test('곁일: 막는 곰토끼도 세 번째 공격마다 친구를 채워 주�
     for (const ev of st.events) { if (ev.type === 'act' && ev.uid === u.uid && ev.side === 'u' && ev.move !== 'ult' && ev.move !== 'skill') { acts++; if (ev.hy) { side++; assert.equal(ev.hy.job, 'support'); assert.equal(ev.hy.part, 'rabbit'); assert.equal(ev.name, data.config.moves.a2BySpecies.rabbit.name); } } if (ev.type === 'cheer' && ev.uid === u.uid) { cheer++; assert.ok(ev.side); } }
     st.events.length = 0;
   }
-  assert.ok(acts >= 3 && side >= 1, `${acts}/${side}`); assert.ok(cheer >= 1 && cheer <= side); assert.ok(Math.abs(side - Math.floor(acts / 3)) <= 1);
+  assert.ok(acts >= 3 && side >= 1, `${acts}/${side}`); assert.ok(cheer >= 1 && cheer <= side); assert.ok(Math.abs(side - acts / 6) <= 1.5, `${acts}/${side}`);
   assert.deepEqual([...stance], ['tank']);
 });
 

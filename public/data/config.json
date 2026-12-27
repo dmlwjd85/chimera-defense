@@ -270,12 +270,14 @@
   "defs": {
    "fire": {
     "name": "불",
+    "skill": "불꽃 터뜨리기",
     "icon": "🔥",
     "burnPct": 19,
     "dur": 3
    },
    "water": {
     "name": "물",
+    "skill": "물보라 치기",
     "icon": "💧",
     "slow": 30,
     "dur": 2,
@@ -284,17 +286,20 @@
    },
    "wind": {
     "name": "바람",
+    "skill": "회오리 가르기",
     "icon": "🌪",
     "push": 0.45
    },
    "earth": {
     "name": "땅",
+    "skill": "땅울림 찍기",
     "icon": "⛰",
     "stun": 0.6,
     "radius": 0.7
    },
    "thunder": {
     "name": "번개",
+    "skill": "벼락치기",
     "icon": "⚡",
     "chain": 2,
     "range": 1.6,
@@ -302,17 +307,20 @@
    },
    "moon": {
     "name": "달",
+    "skill": "달빛 가르기",
     "icon": "🌙",
     "curse": 20,
     "dur": 3
    },
    "grass": {
     "name": "풀",
+    "skill": "덩굴 후리기",
     "icon": "🌿",
     "root": 0.8
    },
    "light": {
     "name": "빛",
+    "skill": "빛살 꽂기",
     "icon": "☀",
     "delay": 0.7
    }

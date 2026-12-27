@@ -3,7 +3,8 @@
 import { ultInfo } from './ultimates.js';
 import { hybridText, dutyOf, JOB_ICON } from './hybrid.js';
 import { reachOf } from './reach.js';
-import { statLine, styleOf, nativeStance, tuneOf, gcfg, ULTS } from './gauntlet.js';
+import { statLine, styleOf, nativeStance, tuneOf, gcfg, ULTS, ultTier } from './gauntlet.js';
+import { beatOf, powOf } from './beat.js';
 import { movesOf, a2Of, ultName } from './moves.js';
 import { traitView } from './traits.js';
 import { gradeOfUnit, gradeDef, gradePips, gradeCfg } from './spiritGrade.js';
@@ -20,7 +21,7 @@ export const STYLE_LABEL = {
 const ROLE_LABEL = { bruiser: '맷집', dealer: '딜러', technician: '기술', buffer: '응원', weak: '슬라임' };
 
 /** 기본2(성장기부터) 한 줄 설명 — config.moves.a2ByRole / a2BySpecies 의 수치를 풀어 씀 */
-export function a2Text(a2) {
+export function a2Text(a2, k = 1) {
   if (!a2) return '';
   const p = [];
   if (a2.hits) p.push(`${a2.hits}번 연달아 때림`);
@@ -32,7 +33,7 @@ export function a2Text(a2) {
   if (a2.mark) p.push(`${a2.mark.dur}초 동안 받는 피해 +${a2.mark.percent}%`);
   if (a2.slow) p.push(`${a2.slow.dur}초 동안 ${a2.slow.percent}% 느려짐`);
   if (a2.buff) p.push(`${a2.buff.dur}초 동안 동료들이 빨라짐`);
-  return `${a2.name ?? '기본2'}: 공격력 ×${a2.mult}${p.length ? ' · ' + p.join(' · ') : ''}`;
+  return `${a2.name ?? '기본2'}: 공격력 ×${+(a2.mult * k).toFixed(2)}${p.length ? ' · ' + p.join(' · ') : ''}`;
 }
 
 /** 속성 기술 설명(불·물·바람…) */
@@ -67,16 +68,17 @@ export function animalDetail(u, data) {
 
   // ── 탭 1: 기술(싸울 때 쓰는 공격)
   const skills = [];
-  skills.push({ name: '기본 공격', desc: `${st.range > 1 ? `멀리서 쏴요(사정거리 ${reachOf(u, data)}칸)` : `가까이서 때려요(사정거리 ${reachOf(u, data)}칸)`} · 공격력 ${sl.atk} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
+  const PB = beatOf(data), PT = ultTier(u), pk = (m) => powOf(PB, PT, m), every = kind === 'chimera' ? '세 번째 공격마다' : '평타 두세 번 뒤에';
+  skills.push({ name: '👊 평타', desc: `${st.range > 1 ? `멀리서 쏴요(사정거리 ${reachOf(u, data)}칸)` : `가까이서 때려요(사정거리 ${reachOf(u, data)}칸)`} · 공격력 ${Math.round(sl.atk * pk('a1'))} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
   const hy = kind === 'chimera' ? dutyOf(u, nativeStance(u)) : null;
   const a2 = a2Of(u, cfg, hy?.mainPart);
   if (kind !== 'weak') {
-    if (hy) { skills.push({ name: `${partName(data, hy.mainPart)}의 기술`, desc: a2Text(a2) }); skills.push({ name: `${partName(data, hy.sidePart)}의 기술`, desc: a2Text(a2Of(u, cfg, hy.sidePart)) + ' · 세 번째 공격마다' }); }
-    else if (moves.includes('a2')) skills.push({ name: '기본 기술', desc: a2Text(a2) });
-    else skills.push({ name: '기본 기술', desc: `${a2?.name ?? ''} : 성장기가 되면 써요`.trim(), locked: true });
+    if (hy) { skills.push({ name: `💥 강타 · ${partName(data, hy.mainPart)}`, desc: a2Text(a2, pk('a2')) + ` · ${every}` }); skills.push({ name: `💥 강타 · ${partName(data, hy.sidePart)}`, desc: a2Text(a2Of(u, cfg, hy.sidePart), pk('a2')) + ' · 두 부모가 번갈아' }); }
+    else if (moves.includes('a2')) skills.push({ name: '💥 강타', desc: a2Text(a2, pk('a2')) + ` · ${every}` });
+    else skills.push({ name: '💥 강타', desc: `${a2?.name ?? ''} : 성장기가 되면 써요`.trim(), locked: true });
     if (st.element) {
-      if (moves.includes('el')) skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elementText(elDef)}`.trim() });
-      else skills.push({ name: '속성 기술', desc: `${elDef?.icon ?? ''} ${elDef?.name ?? ''} 속성: 성체가 되면 써요`.trim(), locked: true });
+      if (moves.includes('el')) skills.push({ name: '✨ 스킬', desc: `${elDef?.icon ?? ''} ${elDef?.skill ?? ''}: 공격력 ×${+((cfg.moves?.el?.mult ?? 1) * pk('el')).toFixed(2)} · ${elementText(elDef)} · 기를 모았다가 터뜨려요`.trim() });
+      else skills.push({ name: '✨ 스킬', desc: `${elDef?.icon ?? ''} ${elDef?.name ?? ''} 속성: 성체가 되면 써요`.trim(), locked: true });
     }
   }
   const ultRows = [];

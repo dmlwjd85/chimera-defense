@@ -29,6 +29,7 @@ import { roleUlt, tickUlt, ultDmgMul, ultInfo, isAway } from './ultimates.js';  
 import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
+import { beatOf, beatMove, countBeat, powOf, ultTurn } from './beat.js';   // 평타·강타·스킬·필살기의 박자와 위력
 import { hyOf, isHybrid, jobsOf, hybridStyle, dutyOf, sideTurn, wantJob, ultNeedOf, pickUltPart, parentJobs } from './hybrid.js';   // 하이브리드 키메라: 두 부모의 일과 필살기
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
@@ -426,7 +427,8 @@ export function hasUltG(u, data) {
 export function ultNeed(state, u, data) {
   const m = data.config.moves; if (!m) return Infinity;
   const t = ultTier(u), k = AU(data).on ? AU(data).need?.[t] ?? 1 : 1;
-  return m.ult.gauge * (state.ultSlow ?? 1) * k;
+  const B = beatOf(data);
+  return m.ult.gauge * (state.ultSlow ?? 1) * k * (B.on ? B.ultNeed?.[t] ?? 1 : 1);
 }
 export const ultMaxOf = (state, u, data) => (AU(data).on ? Math.min(state.ultMax ?? 99, AU(data).max?.[ultTier(u)] ?? 99) : state.ultMax ?? 99);
 /** 필살기 준비됐나(게이지 가득 + 이번 교전 횟수 남음) */
@@ -829,7 +831,7 @@ function newAnimal(state, data, speciesId, stage = 'young') {
 const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge ?? ((u.uid ?? 0) * 0.6180339887 % 1) * 0.3,   /* 무작위 대신 번호로(실시간 대결에서 두 기기가 같게) */ ultGauge: u.ultGauge ?? 0, elCd: 0, skillT: {}, statusT: {} });
 
 /** 교전마다 처음으로 돌리는 것 */
-function resetFight(u) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultPick = null; u.ultLast = null; u.hyN = 0; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
+function resetFight(u) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultPick = null; u.ultLast = null; u.hyN = 0; delete u.beatN; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
 /** 싸우는 중에 대기열에서 나온 친구(성문 대 차원문, siege.js) */
 function joinFight(state, data, u) {
   u.firstClashUsed = false; u.lastHitAt = state.time; u.skillT = {}; u.temp = []; u.stunLeft = 0; u.deepT = 0; u.pinUntil = 0; u.diveMark = null; u.stance = startStance(u); u.stanceT = 0.5; u.maxHp ??= u.stats.hp;
@@ -2102,9 +2104,12 @@ function pickMoveG(state, u, target, cfg) {
   if (m && D0 && ultReady(state, u, D0)) {   // 2026-12-06 모든 동물: 준비되면 톡(ultGo)으로 바로, 안 누르면 allUlt.auto초 뒤 저절로
     u.ultReadyAt ??= state.time;
     const au = AU(D0);
-    if (!au.on || u.ultGo || state.time - u.ultReadyAt >= (au.auto ?? 5)) return 'ult';
+    const BU = beatOf(D0);
+    if ((!au.on || u.ultGo || state.time - u.ultReadyAt >= (au.auto ?? 5)) && (!BU.on || ultTurn(state, u, BU))) { state.ultLastAt = state.encTime ?? 0; return 'ult'; }
   }
   if (!m || have.length === 1) return 'a1';
+  const B = D0 ? beatOf(D0) : null;
+  if (B?.on) return beatMove(u, have, state.rng, B, { hybrid: isHybrid(u), low: target.hp / target.maxHp < m.rules.a2.lowHp, el: !((u.elCd ?? 0) > 0), bonus: u.mods?.elemChance ?? 0, boss: target.boss, bossMult: m.rules.el.bossMult });
   const w = {};
   for (const k of have) if (k !== 'ult') w[k] = m.weights[k] ?? 0;
   if (w.a2 != null && target.hp / target.maxHp < m.rules.a2.lowHp) w.a2 *= m.rules.a2.lowHpMult;
@@ -2247,8 +2252,9 @@ function unitAct(state, data, u, g) {
   strikeWard(state,u);
   let move = pickMoveG(state, u, t, cfg);
   // 하이브리드: every번째 공격은 곁일 차례 — 다른 부모의 기술을 쓰고 그 부모의 일을 함
-  const H = isHybrid(u) ? hyOf(data) : null, duty = H ? dutyOf(u, u.stance ?? nativeStance(u)) : null, sideNow = !!duty && move !== 'ult' && sideTurn(u, H);
+  const H = isHybrid(u) ? hyOf(data) : null, duty = H ? dutyOf(u, u.stance ?? nativeStance(u)) : null, BT = beatOf(data), sideNow = !!duty && (BT.on ? (move === 'a2' || move === 'el') && (u.hyN = (u.hyN ?? 0) + 1) % 2 === 1 : move !== 'ult' && sideTurn(u, H));   // 박자가 켜져 있으면 센 공격 차례를 두 부모가 번갈아
   if (sideNow) move = 'a2';
+  countBeat(u, move);
   const part = duty ? (sideNow ? duty.sidePart : duty.mainPart) : null, sideJob = sideNow ? duty.side : null;
   const melee = u.stats.range <= 1;
   const st = styleOf(u);
@@ -2263,7 +2269,7 @@ function unitAct(state, data, u, g) {
   // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
   if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
   mult = Math.min(mult, g.multCap ?? 1.85);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 1.85배까지 — 피해 부풀기 막기)
-  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' ? H.deal : 1);   // 곁일 때리기: 센 한 방
+  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' ? H.deal : 1) * powOf(BT, ultTier(u), move);   // 곁일 때리기: 센 한 방
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
   const hits = [];
@@ -2294,7 +2300,7 @@ function unitAct(state, data, u, g) {
     if (a2.slow) { t.slowPct = Math.max(t.slowLeft > 0 ? t.slowPct : 0, a2.slow.percent); t.slowLeft = a2.slow.dur; }
     if (a2.buff) { state.allyBuffs.push({ stat: a2.buff.stat, percent: a2.buff.percent, left: a2.buff.dur, by: u.uid }); noteStatus(state, 'buff', u, fighters(state), a2.buff.stat === 'dmg' ? 'atk' : 'haste', a2.name, a2.buff.dur); }
   } else if (move === 'el') {
-    el = u.stats.element; const def = cfg.elements.defs[el] ?? {}; name = `${def.icon ?? ''} ${def.name ?? ''} 공격`.trim(); big = true;
+    el = u.stats.element; const def = cfg.elements.defs[el] ?? {}; name = `${def.icon ?? ''} ${def.skill ?? `${def.name ?? ''} 공격`}`.trim(); big = true;
     u.elCd = cfg.moves.rules.el.cooldown;
     hits.push([t, base * (cfg.moves.el?.mult ?? 1)]);
     if (el === 'fire') { t.burnDps = base * (def.burnPct ?? 19) / 100; t.burnLeft = def.dur ?? 3; t.burnBy = u.uid; }
@@ -2311,7 +2317,7 @@ function unitAct(state, data, u, g) {
     big = true; u.ultGauge = 0;
     if (isHybrid(u)) { u.ultLast = planUlt(state, data, u); u.ultPick = null; if ((u.ultUsed ?? 0) % 2 === 0) u.ultGauge = ultNeed(state, u, data) * hyOf(data).carry; }
     u.ultUsed = (u.ultUsed ?? 0) + 1; u.ultGo = false; u.ultReadyAt = null;
-    u.lastUltBase = base;
+    const uM = BT.on ? BT.ultMulti : 1; u.lastUltBase = base * uM;
     const pw = AU(data).on ? AU(data).pow?.[ultTier(u)] ?? 1 : 1;
     const gU = pw === 1 ? g : { ...g, ultDmg: g.ultDmg * pw, ultPow: (g.ultPow ?? 1) * pw };
     const before = beforeUlt(state);
@@ -2320,9 +2326,9 @@ function unitAct(state, data, u, g) {
     name = sk.name;
     const shape = { beam: 'lane', whirl: 'all', thunder: 'chain' }[sk.fx?.kind];
     if (shape) area = attackArea(shape, sk.hits.map(([e]) => e));
-    hits.push([t, base * gU.ultDmg * sk.dmgMul]);
+    hits.push([t, base * (BT.on ? (BT.ult[ultTier(u)] ?? 1) * Math.max(sk.dmgMul, BT.ultHelp) : gU.ultDmg * sk.dmgMul)]);
     ultAfter = sk.after;   // 날려 보내기는 피해를 준 다음에 적용(맞는 순간엔 그 자리에 있어야 함)
-    for (const [e2, m2] of sk.hits) hits.push([e2, base * m2]);   // 딜러 필살기: 연속 베기·낙뢰·광선·회오리 피해
+    for (const [e2, m2] of sk.hits) hits.push([e2, base * uM * m2]);   // 딜러 필살기: 연속 베기·낙뢰·광선·회오리 피해
     state.events.push({ type: 'ultFx', uid: u.uid, kind: sk.kind, name: sk.name, desc: sk.desc, fx: sk.fx });
   }
   // 기본기 상태 효과(독·둔화·밀치기·묶기)
@@ -2447,7 +2453,15 @@ function enemyAct(state, data, e, g) {
   const target=strikeTarget(state,e,pickEnemyTarget(state,e,g),fighters(state),!!(e.chase?.result||e.diveMark?.uid));
   if (!target) return;
   const mv = e.boss ? nextBossMove(data, e) : null;
-  if (!mv) return enemyActOne(state, data, e, g, target);
+  if (!mv) {
+    const B = beatOf(data); if (!B.on || e.boss) return enemyActOne(state, data, e, g, target);
+    // 졸개도 툭, 툭, 쾅: 셋째 공격은 강타(평타를 그만큼 낮춰 넣는 피해의 합은 같음)
+    e.beatN = (e.beatN ?? (e.eid ?? 0) % 3) + 1; const heavy = e.beatN % 3 === 0, k0 = state.events.length;
+    e.mvK = heavy ? B.foe.heavy : B.foe.basic;
+    try { enemyActOne(state, data, e, g, target); } finally { e.mvK = 1; }
+    if (heavy) for (const x of state.events.slice(k0)) if (x?.type === 'act' && x.side === 'e' && x.eid === e.eid) x.heavy = true;
+    return;
+  }
   const n0 = state.events.length;
   e.mvK = mv.dmg ?? 1;
   try { enemyActOne(state, data, e, g, target); } finally { e.mvK = 1; }
@@ -2715,6 +2729,7 @@ function timerSkills(state, data, u, d) {
     const k = 'ts:' + fx.name;
     u.skillT[k] = (u.skillT[k] ?? fx.every * (0.4 + state.rng() * 0.4)) - d;
     if (u.skillT[k] > 0) continue;
+    countBeat(u, 'skill');
     const CC = u.companion ? data.config.companion ?? {} : {};   // 동행: 시간 기술은 더 드물게(skillEvery배), 얼리기·기절은 짧게(ccDur배)
     u.skillT[k] = fx.every * (CC.skillEvery ?? 1);
     const es = state.enemies.filter(aliveE), front = frontTargets(es);

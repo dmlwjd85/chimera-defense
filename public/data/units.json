@@ -30,13 +30,13 @@
   ],
   "adultSkill": {
    "name": "앞발 후려치기",
-   "desc": "6초마다 앞줄 적 모두를 후려침",
+   "desc": "9초마다 앞줄 적 모두를 크게 후려침",
    "effects": [
     {
      "type": "timerSkill",
-     "every": 6,
+     "every": 9,
      "action": "damageHeld",
-     "amount": 20,
+     "amount": 44,
      "name": "앞발 후려치기"
     }
    ]

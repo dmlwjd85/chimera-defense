@@ -64,7 +64,7 @@ def bake(n):
             k = len(M); M.append(np.concatenate([np.round(mt[:, :4] * 8192), np.round(mt[:, 4:] * 16)], 1).astype('<i2')); X.append((int(round(hd[0] * 1000)), int(round(hd[1] * 1000)), ex, fn.index(f), -1 if gy is None else int(gy), int(ph * 1000), int(q.get('blaze', 0) * 100), 0)); R.append((x0, y0, x1 - x0, y1 - y0)); ids.append(k)
         C[m] = dict(f=ids[0], n=len(ids), d=[round(d, 4) for _, d in fr], **({'hit': int(h)} if h is not None else {}), **({'hold': hold} if hold else {}), **({'loop': 1} if m in L else {}))
     mz = {}      # 쏘는 동작에서 투사체가 떠나는 곳(입·손·무기 끝): 가운데 줄·발밑에서 잰 칸 수
-    for m in ('shot', 'shot2'):
+    for m in ('shot', 'shot2', 'pop', 'shot3'):
         if m not in C: continue
         q = clips.frames(n, m)[0][C[m]['hit']][0]; T = r.solve(q); J = r.J; two = J['kind'] == 'biped'; hold = next((l for l, v in r.inhand.items() if v == 'fn'), None)
         if two and hold: a = T[f'{hold}_{len(J[hold]) - 2}'](J[hold][-1])

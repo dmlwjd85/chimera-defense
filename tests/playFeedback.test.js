@@ -53,7 +53,7 @@ test('같은 개 도발을 써도 영물과 키메라가 자신의 이름으로 
       aid:()=>{},lowest:xs=>xs[0],healA:()=>0});
     assert.ok(skill.desc.startsWith(name));
     assert.equal(s.focus,u.uid);
-    assert.equal(s.focusUntil,8);
+    assert.equal(s.focusUntil,9);
     if(name==='슬쩍멍') assert.doesNotMatch(skill.desc,/케르베로스/);
   }
 });

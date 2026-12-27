@@ -7,9 +7,9 @@
 
 export const HYBRID = {
   on: true,
-  every: 3,          // 몇 번째 공격마다 곁일 차례인가
-  cheer: 0.9,        // 곁일 응원 세기(타고난 서포터의 응원 = 1)
-  deal: 2,           // 곁일 때리기 배수
+  every: 3,          // 몇 번째 공격마다 곁일 차례인가(박자 beat.js가 꺼져 있을 때만. 켜져 있으면 센 공격 차례를 두 부모가 번갈아)
+  cheer: 1.5,        // 곁일 응원 세기(타고난 서포터의 응원 = 1). 박자를 켠 뒤로 차례가 절반으로 줄어 그만큼 세게
+  deal: 1.5,         // 곁일 때리기 배수(강타 배수에 더 곱함)
   taken: -10,        // 곁일 막기: 늘 받는 피해 %
   hold: 3,           // 막으러 나가거나 돌아온 뒤 이만큼(초)은 안 바꿈
   minHp: 0.35,       // 체력이 이보다 낮으면 막으러 안 나감
@@ -74,7 +74,7 @@ export function pickUltPart(u, score, mainPart) {
 /** 화면 글: 일 이름과 아이콘 */
 export const JOB_LABEL = { tank: '🛡 막기', deal: '⚔ 때리기', support: '✚ 응원하기' };
 export const JOB_ICON = { tank: '🛡', deal: '⚔', support: '✚' };
-const SIDE_TEXT = { tank: '때리는 중에도 덜 아프고, 앞이 비면 달려 나가 막아요', deal: '막거나 응원하다가 세 번째마다 센 한 방을 때려요', support: '싸우면서 세 번째마다 가장 아픈 친구를 채워 줘요' };
+const SIDE_TEXT = { tank: '때리는 중에도 덜 아프고, 앞이 비면 달려 나가 막아요', deal: '막거나 응원하다가 센 공격 차례가 오면 번갈아 한 방을 때려요', support: '싸우다가 센 공격 차례가 오면 번갈아 가장 아픈 친구를 채워 줘요' };
 const SAME_TEXT = { tank: '두 부모가 모두 막는 동물이라 막기에 집중해요', deal: '두 부모가 모두 때리는 동물이라 때리기에 집중해요', support: '두 부모가 모두 응원하는 동물이라 응원에 집중해요' };
 /** 도감·상세 글: 두 부모의 일. main = 타고난 태세(tank·deal·support). 돌려주는 값 = { title, jobs: [{ job, part, text }] } */
 export function hybridText(u, main) {

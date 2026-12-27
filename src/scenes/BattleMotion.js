@@ -67,6 +67,8 @@ export class BattleMotion {
     // Sample the real projectile so the tail can't arrive before the hit.
     this.add('comet', 850, {sprite, points:[], ink:signature({speciesId:species}).ink});
   }
+  /** 기 모으기(2026-12-27): level 1 강타 = 짧은 고리와 흙먼지, 2 스킬 = 고리 둘과 몸으로 빨려 드는 빛 알갱이 */
+  gather(v, ms, ink, level = 2) { if (ms > 90) this.add('gather', ms, { v, ink, level }); }
   windUp(a,b,drive) {
     this.add('load', drive.windup*1000+150, {a,b,drive,ink:roleInk.bruiser});
   }
@@ -79,7 +81,7 @@ export class BattleMotion {
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
     if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
-      const plan=ev.alpha, col=ev.strike?.ink ?? ink;
+      const plan=ev.alpha, col=ev.ink ?? ev.strike?.ink ?? ink;
       this.zoom=Math.max(this.zoom,plan.zoom);
       this.add('alpha',plan.life,{x:x+dir*10,y:y-14,dir,ink:col,plan,seed:Math.floor(x+y)%97});
       return;
@@ -274,6 +276,30 @@ export class BattleMotion {
           edge(this.ground,X-dx,Y+dy,X-dx*.63,Y+dy*.63,i%3?ink:warm,3,k);
         }
         this.ground.lineStyle(3,ink,.82).strokeEllipse(A.x,A.y+32,133-63*k,29-14*k,24);
+        break;
+      }
+      case 'gather': {
+        if(!visible(f.v))break;
+        const o=f.v.c, m=f.v.rig?.view?.sprite?.getWorldTransformMatrix?.(), c={x:(m?mix(o.x,m.tx,.8):o.x)-13*facing(f.v),y:o.y}, big=f.level>1, k=ease(p), b=c.y+34, sz=o.scaleX||1, R=(big?86:58)*sz;      // 뒤로 움츠린 몸을 따라감
+        for(let i=0;i<(big?2:1);i++){      // 바닥 고리가 발밑으로 조여 듦(도트처럼 굵은 두 겹)
+          const q=clamp(p*(big?1.5:1.15)-i*.42); if(q<=0)continue;
+          this.ground.lineStyle(big?6:5,0x291a1f,.5*q).strokeEllipse(c.x,b,R*(2.3-1.35*q),R*(.62-.36*q),28);
+          this.ground.lineStyle(big?3:2,ink,.35+.6*q).strokeEllipse(c.x,b,R*(2.3-1.35*q),R*(.62-.36*q),28);
+        }
+        if(big){
+          this.ground.fillStyle(ink,.16+.16*k).fillEllipse(c.x,b,R*1.5,R*.42,24);
+          for(let i=0;i<6;i++){      // 바닥에서 솟는 빛줄기: 모일수록 높아짐
+            const u=i/6*2*PI+p*1.6, X=Math.round(c.x+R*.62*cos(u)), Y=b+R*.16*sin(u), h=(26+74*k)*sz*(.55+.45*sin(p*15+i*2.1)**2), w=Math.max(3,Math.round(4*sz));
+            const lay=sin(u)<0?this.ground:g; lay.fillStyle(ink,.2+.4*k).fillRect(X-w,Y-h,w*2,h).fillStyle(warm,.3+.5*k).fillRect(X-w/2,Y-h*.72,w,h*.72);
+          }
+          for(let i=0;i<20;i++){      // 네모 알갱이: 둘레에서 소용돌이치며 가슴으로
+            const q=(p*2.4+i/20)%1, r=R*1.75*(1-q)**1.4, u=i*2.4+q*2.6, s=Math.max(4,Math.round((4+6*q)*sz));
+            const X=Math.round(c.x+r*cos(u)), Y=Math.round(c.y-18*sz+r*.72*sin(u));
+            g.fillStyle(0x291a1f,.55*q).fillRect(X-s/2-1,Y-s/2-1,s+2,s+2);
+            g.fillStyle(i%3?ink:warm,.35+.65*q).fillRect(X-s/2,Y-s/2,s,s);
+          }
+          if(p>.86){const q=(p-.86)/.14; g.lineStyle(4,warm,1-q).strokeCircle(c.x,c.y-18*sz,R*(.25+.8*q));}      // 다 모였다: 짧은 번쩍 고리
+        }
         break;
       }
       case 'lock': case 'crash': {

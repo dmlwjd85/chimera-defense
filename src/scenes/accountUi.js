@@ -2,6 +2,7 @@
 import { button, panel, style, modal, hideTip } from './ui.js';
 import { warmup, loadConfig, signIn, signInEmail, signUpEmail, resetPassword, signOutNow, deleteAccountNow, watchUser, resume, readCloud, uploadNow, startSync, syncedUser, shortName, currentUser, lastUpload, authErrorKo, ID_LOGIN, isIdAccount } from '../net/account.js';
 import { isNativeApp } from '../logic/nativeApp.js';
+import { inPlayground } from '../logic/playTurn.js';
 import { nativeGoogleAvailable } from '../native/googleSignIn.js';
 import { newerOf, pickSource, readBeforeDeadline } from '../logic/cloud.js';
 import { buildData } from '../logic/data.js';
@@ -83,6 +84,13 @@ const fmt = (p) => `⭐ ${p.stars}  ·  깬 판 ${p.cleared}  ·  에센스 ${p.
 export const when = (at) => { if (!at) return '날짜 모름'; const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export function accountButton(scene, x, y) {
+  // 비춤 놀이터: 기록은 비춤이 맡으므로 게임 로그인 대신 어디에 저장되는지만 알림
+  if (inPlayground()) {
+    scene.choosingSave = false;
+    const guest = globalThis.bichumGuest === true;
+    const tip = guest ? '비춤에 가입하면 이 기록이 그대로 이어져요' : '깬 스테이지와 동물이 모두 비춤 내 계정에 저장돼요';
+    return button(scene, x, y, 164, 42, guest ? '💾 맛보기 기록' : '💾 비춤에 저장', () => toast(scene, tip), { size: 16, variant: 'secondary' });
+  }
   const b = button(scene, x, y, 164, 42, '🔑 로그인', () => onTap(), { size: 16, variant: 'secondary', tip: '들어가면 다른 기기에서도 이어서 해요' });
   let alive = true;
   scene.choosingSave=false;

@@ -27,7 +27,8 @@
     if (!active || (!dirty && !finished)) return;
     clearTimeout(timer);
     dirty = false;
-    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail });
+    // rest: keep the result and upgrades open; the playground asks again at the next stage.
+    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail, rest: finished });
   }
   function changed() {
     dirty = true;
@@ -39,6 +40,14 @@
   function mount(data) {
     const allowed = new Set(data.keys);
     const transient = new Map();
+    // Light graphics belong to this device, not to the child: a slow tablet stays light for everyone.
+    const device = 'chimera-light';
+    let disk;
+    try { disk = window.localStorage; const kept = disk.getItem(device); if (kept) transient.set(device, kept); } catch { disk = null; }
+    const keep = (key, value) => {
+      if (key !== device) return;
+      try { value === null ? disk?.removeItem(key) : disk?.setItem(key, value); } catch { /* blocked storage */ }
+    };
     const values = key => allowed.has(key) ? slots : transient;
     for (const [key, value] of Object.entries(data.slots)) {
       if (allowed.has(key) && typeof value === 'string') slots.set(key, value);
@@ -51,15 +60,20 @@
         value = String(value);
         if (values(key).get(key) === value) return;
         values(key).set(key, value);
+        keep(key, value);
         if (allowed.has(key)) changed();
       },
       removeItem(key) {
+        keep(key, null);
         if (values(key).delete(key) && allowed.has(key)) changed();
       },
       clear() { transient.clear(); if (slots.size) { slots.clear(); changed(); } },
     };
     Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
     window.bichumGuest = data.guest === true;
+    window.bichumStars = data.stars === true;
+    // The playground keeps this record, so the game's own account must stay out of it.
+    window.bichumOwned = data.owned === true;
   }
   addEventListener('message', event => {
     const data = event.data;
@@ -86,6 +100,11 @@
   addEventListener('bichum:finish', event => {
     // Settlement may write rewards synchronously after announcing the result.
     queueMicrotask(() => publish(true, event.detail));
+  });
+  addEventListener('bichum:next', () => {
+    if (!active) return;
+    publish();
+    send('bichum:next');
   });
   if (parent === top) send('bichum:ready');
 })();

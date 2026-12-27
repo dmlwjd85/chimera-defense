@@ -2,6 +2,7 @@
 // 밴픽(proDraft) → 다리 세 갈래 → 윗길·아랫길이 차례로 무너짐 → 가운데 한타 → 수정. 싸움은 logic/pro/sim.js가 0.05초씩 정하고, 여기는 보여 주기만 함.
 // start 자료: { duel: { code, foe, name, ladder?: { id, target }, live?: { code, role, seed, host, names } } } (연전 장면이 받던 것과 같음)
 import Phaser from 'phaser';
+import { turnEnd, turnStart } from '../../logic/playTurn.js';
 import { buildData, pairKey } from '../../logic/data.js';
 import { writeSave } from '../../logic/meta.js';
 import { bfOf } from '../../logic/battlefield.js';
@@ -39,6 +40,7 @@ export default class ProScene extends Phaser.Scene {
   }
 
   create() {
+    turnStart();
     const D = (this.D = buildData(this.registry.get('raw'))), save = (this.save = this.registry.get('save')), L = this.live, foe = this.duel.foe; this.BF = bfOf(D.battlefield); save.duel ??= { wins: 0, losses: 0, foes: {}, plan: 'front' };
     this.events.once('shutdown', () => this.bye()); this.cameras.main.setBackgroundColor('#2a2348'); this.me = L ? (L.role === 'host' ? 0 : 1) : 0;
     this.names = L ? L.names.map((n, i) => `${n}${i === this.me ? ' (나)' : ''}`) : [save.ladderName || '우리 팀', this.duel.name ?? '친구 팀']; const mine = L ? L.host : null;
@@ -219,7 +221,7 @@ export default class ProScene extends Phaser.Scene {
   /** 전적 적기(연전 장면의 finish와 같은 자리): 친구 덱 = 전적과 친구 기록, 서버 등수 = 하루 한 번 결과, 실시간 = 실시간 전적 */
   record(win) {
     if (this.recorded) return; this.recorded = true; this.win = win; const save = this.save, d = this.duel; if (this.live) { const r = (save.live ??= { wins: 0, losses: 0 }); if (win) r.wins += 1; else r.losses += 1; } else { const r = (save.duel ??= { wins: 0, losses: 0, foes: {} }); if (win) r.wins += 1; else r.losses += 1; if (d.ladder) this.sent = reportFight(d.ladder.id, d.ladder.target, win); else { const f = ((r.foes ??= {})[d.code] ??= { w: 0, l: 0, name: d.name ?? null }); if (win) f.w += 1; else f.l += 1; } }
-    writeSave(this.registry.get('storage'), save); globalThis.dispatchEvent?.(new Event('bichum:finish'));
+    writeSave(this.registry.get('storage'), save); turnEnd();
   }
   exit(last = null) { if (this.leaving) return; this.leaving = true; const t = this.S?.team, score = t ? [t[this.me].kills, t[1 - this.me].kills] : null, L = last ?? { win: this.win, score, name: this.duel.name, code: this.duel.code }; if (this.live) this.scene.start('LiveDuel', { last: L }); else if (this.duel.ladder) Promise.race([this.sent ?? true, new Promise((r) => setTimeout(r, 2500))]).then(() => this.scene.start('Ladder', { last: L })); else this.scene.start('Duel', { last: L }); }
   again() { if (this.live || this.duel.ladder || this.leaving) return; this.leaving = true; this.scene.restart({ duel: this.duel }); }

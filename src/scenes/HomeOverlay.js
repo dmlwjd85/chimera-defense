@@ -3,6 +3,7 @@
 // ⏸ 잠시 멈춤(2026-12-02 "잠시 멈춤 기능 넣어줘"): 교전 중 🏠 옆 ⏸(또는 P·Esc) → 연전 장면을 통째로 멈춤(규칙·그림·시간 모두).
 //   앱이 가려졌다 돌아오면 저절로 멈춘 채로 기다림. 멈춘 동안에는 아무것도 누를 수 없어 난이도에 영향 없음.
 import { showSystemGuide } from './systemGuideUi.js';
+import { leaveCosts } from '../logic/playTurn.js';
 import Phaser from 'phaser';
 import { button, panel, style, hideTip } from './ui.js';
 import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayPos, fsOverlayPos } from '../logic/homeBtn.js';
@@ -154,7 +155,7 @@ export default class HomeOverlay extends Phaser.Scene {
     objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.7).setInteractive().setDepth(20));
     const p = panel(this, 390, 250, 500, 210, { depth: 21, alpha: 1 }); objs.push(p);
     objs.push(this.add.text(640, 300, '🏠 처음 화면으로 갈까요?', style(24, '#ffe6b0')).setOrigin(0.5).setDepth(22));
-    objs.push(this.add.text(640, 342, g.state.duel ? '이번 대결은 진 것으로 쳐요.' : '이번 판은 여기서 끝나요. 찾은 동물·도감은 남아요.', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
+    objs.push(this.add.text(640, 342, g.state.duel ? '이번 대결은 진 것으로 쳐요.' : leaveCosts(g.state) ? '비춤 별 1개를 써요. 찾은 동물·도감은 남아요.' : '이번 판은 여기서 끝나요. 찾은 동물·도감은 남아요.', style(leaveCosts(g.state) ? 21 : 15, leaveCosts(g.state) ? '#ffd84d' : '#d8d2c2')).setOrigin(0.5).setDepth(22));
     const yes = button(this, 540, 410, 170, 48, '🏠 나가기', () => { this.closeAsk(); if (this.scene.isPaused(this.fightKey)) this.scene.resume(this.fightKey); this.leave(g); }, { depth: 23, size: 18, fill: 0x8a3a14 });
     const no = button(this, 740, 410, 170, 48, fromPause ? '돌아가기' : '계속하기', back, { depth: 23, size: 18, fill: 0x2f4f6f });
     this.ask = [...objs, yes, no];

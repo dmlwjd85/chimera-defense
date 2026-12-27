@@ -1,4 +1,5 @@
 import { queueArt } from './lazyArt.js';
+import { turnEnd, turnStart } from '../logic/playTurn.js';
 import Phaser from 'phaser';
 import { attachInput } from './BattleInput.js';
 import { buildData } from '../logic/data.js';
@@ -67,6 +68,7 @@ export default class BattleScene extends Phaser.Scene {
   }
 
   create(d) {
+    turnStart();
     this.events.once('shutdown', () => dropMotionSheets(this));
     this.T = this.registry.get('T');
     this.data2 = buildData(this.registry.get('raw'));
@@ -1041,7 +1043,7 @@ export default class BattleScene extends Phaser.Scene {
   finish() {
     this.leaving = true;
     const s = this.state;
-    if (!s.quit) globalThis.dispatchEvent?.(new Event('bichum:finish'));
+    if (!s.quit) turnEnd();
     if (s.result === 'clear') { this.fx.confetti(); this.fx.banner('스테이지 클리어!', '#7CFC9A'); sfx('clear'); } else sfx('lose');
     const report = settleRun(this.save, s, this.data2);
     const candidates = s.result === 'clear' ? carryCandidates(s, this.data2) : [];

@@ -4425,8 +4425,9 @@ export default class GauntletScene extends Phaser.Scene {
     this.meterRoot = meterLink(this.meterAlias, this.meterPrev ?? [], this.meterRoster());
     const list = this.meterUnits();
     for (const u of list) {
-      const name = u.stats?.name ?? this.D?.unitById?.[u.speciesId]?.name;
-      if (!name || u.uid == null) continue;
+      const raw = u.stats?.name ?? this.D?.unitById?.[u.speciesId]?.name;
+      if (!raw || u.uid == null) continue;
+      const name = u.legend ? "★ "+raw : raw;
       this.meterNames.set(+u.uid, name);
       const root = this.meterRoot(+u.uid);
       this.meterRunNames.set(root, name);

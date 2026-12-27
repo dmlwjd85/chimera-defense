@@ -67,6 +67,7 @@ import { storeAction, training, SOUL_REWARD, FIRST_SEALS, REPEAT_SEALS } from '.
 import { buildData } from '../logic/data.js';
 import { battleOptions, settleRun, writeSave, carryCandidates, setCarry, takeOutForRun, talentPoints } from '../logic/meta.js';
 import { storyPool, storyPending, storyReward } from '../logic/stageStory.js';
+import { turnEnd, turnStart, turnUsed } from '../logic/playTurn.js';
 import { RUN_SAVE_AT, runSaveDue, keepRun, clearRun, savedRunOf, savedRegroup, savedRunKinds } from '../logic/runSave.js';
 import { VIEW, fieldTrainView, unitTrainView, trainHintText, healAllView, goldSpendHint, isShown, doneLabel } from '../logic/doneState.js';
 import { DONE_TEXT } from './doneUi.js';
@@ -568,6 +569,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 덱 대결: 내 대표 덱(해금한 동물·레벨 단계) vs 친구 덱(컴퓨터). 3판 2선승, 마법·유물·금화 없음 */
   beginDuel() {
+    turnStart();
     this.bindCheer();
     const mine = this.live ? this.live.host.deck : myDuelDeck(this.save, this.D);   // 실시간: 두 기기 모두 왼쪽은 방장 덱
     const adultAt = gcfg(this.D).growLv?.adult ?? 99, bench = this.live ? this.live.host.bench ?? [] : myDuelBench(this.save, this.D);
@@ -586,6 +588,7 @@ export default class GauntletScene extends Phaser.Scene {
   seatXYe(k) { return seatXY('e', k); }
 
   begin(hard, tier = null, extra = {}) {
+    turnStart();   // 비춤 놀이터: 난이도까지 고르고 나서 새 도전(무제한 도전에서 다음 스테이지로 넘어가는 것은 같은 도전이라 여기를 안 지남)
     this.bindCheer();
     const daily = extra.daily ?? null, endless = !!extra.endless;
     // 일일 도전: 날짜로 정한 시드(모두 같은 적) · 주머니와 준비물은 두고 감(같은 조건)
@@ -652,6 +655,7 @@ export default class GauntletScene extends Phaser.Scene {
   resumeSaved() {
     const rs = savedRunOf(this.save, this.stageId), st = rs ? savedRegroup(this.save,this.D) : null;
     if (!st) { this.toast('저장한 판을 읽지 못했어요', '#ff8a7a'); this.chooseDifficulty(); return; }
+    turnStart();
     this.bindCheer();
     this.state = st;
     this.runKept = true;
@@ -6026,6 +6030,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.leaving = true;
     if (s && s.phase !== 'ended') {
       s.phase = 'ended'; s.result = 'lose'; s.quit = true;
+      if (turnUsed(s)) turnEnd();
       if (this.live) liveQuit(this);
       else if (this.duelIn?.ladder) reportFight(this.duelIn.ladder.id, this.duelIn.ladder.target, false);   // 서버 등수: 나가면 진 것
       else if (s.duel) { const rec = (this.save.duel ??= { wins: 0, losses: 0, foes: {} }); rec.losses += 1; }
@@ -6038,7 +6043,7 @@ export default class GauntletScene extends Phaser.Scene {
   finish() {
     this.leaving = true;
     const s = this.state;
-    if (!s.quit) globalThis.dispatchEvent?.(new Event('bichum:finish'));
+    if (!s.quit) turnEnd();
     if (s.duel) { dropShout(this); dropHeat(this); }
     if (!s.endless && !s.daily && !s.duel) clearRun(this.save);   // 판이 끝나면 저장한 판은 지움
     if (this.live) { liveFinish(this); return; }

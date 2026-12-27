@@ -27,7 +27,8 @@
     if (!active || (!dirty && !finished)) return;
     clearTimeout(timer);
     dirty = false;
-    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail });
+    // rest: keep the result and upgrades open; the playground asks again at the next stage.
+    send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail, rest: finished });
   }
   function changed() {
     dirty = true;
@@ -60,6 +61,7 @@
     };
     Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
     window.bichumGuest = data.guest === true;
+    window.bichumStars = data.stars === true;
   }
   addEventListener('message', event => {
     const data = event.data;
@@ -86,6 +88,11 @@
   addEventListener('bichum:finish', event => {
     // Settlement may write rewards synchronously after announcing the result.
     queueMicrotask(() => publish(true, event.detail));
+  });
+  addEventListener('bichum:next', () => {
+    if (!active) return;
+    publish();
+    send('bichum:next');
   });
   if (parent === top) send('bichum:ready');
 })();

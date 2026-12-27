@@ -4,7 +4,7 @@
 | --- | --- |
 | 앱 이름 | 키메라 디펜스 |
 | Google Play 및 결제에 사용할 패키지명 | `com.jjaem.chimeradefense` |
-| 버전 | 1.0.4 (6) |
+| 버전 | 1.0.5 (7) |
 | 형식 | Android App Bundle (.aab), 업로드 키 서명 전 |
 | 지원 환경 | Android 8.0 이상, 최신 Android System WebView 권장 |
 | 대상 SDK | 36 |
@@ -21,6 +21,8 @@ bash android-play/build.sh
 ```
 
 빌드가 끝나면 bundletool이 번들과 패키지명을 검사한다. 출력은 `android-play/out/com.jjaem.chimeradefense-unsigned.aab`다. 다음 출시에는 android-play/build.gradle의 versionCode를 올린다.
+
+컴퓨터에 도구를 깔지 않으려면 GitHub → Actions → **Android Play** → Run workflow에 라이선스 공개 키를 넣고 실행한다. 끝나면 서명 전 AAB를 결과물로 받는다.
 
 ## 출시 전에
 

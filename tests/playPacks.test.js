@@ -22,7 +22,7 @@ test('상품 이름은 게임 · Android · Play Console 목록이 모두 같고
   const inJava = java.match(/PACKS = [^;]+;/)[0].match(/chimera\.[a-z0-9.]+/g);
   assert.deepEqual(inJava, PACKS.map((p) => p.id));
   for (const p of PACKS) { const row = list.products.find((x) => x.productId === p.id); assert.ok(row.name.includes(p.n.toLocaleString('ko-KR')), p.id); assert.ok(p.id.includes(`.${p.kind}.${p.n}.`)); }
-  assert.match(file('android-play/build.gradle'), new RegExp(`versionCode ${list.versionCode}\\b`));
+  assert.match(file('android-play/build.gradle'), new RegExp(`versionCode.*'${list.versionCode}'`));
 });
 
 test('살 수 있을 때만, 정해진 상품만 결제를 부름', () => {

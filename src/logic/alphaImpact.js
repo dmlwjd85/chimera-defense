@@ -2,6 +2,7 @@
 // 큰 동작 그림이 있는 동물만: 동작 시트의 공격 클립에 alpha { fx, power, weight }가 붙어 있음
 //   (표 tools/pixellab/alpha_habits.py → tools/build_pixellab_motions.py가 넣음. 새 동물은 그림을 넣으면 저절로 켜짐)
 // 여기는 숫자만(Phaser 없음, 시험 tests/alphaImpact.test.js). 그리기는 src/scenes/alphaFx.js. 피해·판정은 건드리지 않음.
+import { tierPlan } from './blowTiers.js';
 export const ALPHA_FX = ['claw', 'bite', 'horn', 'kick', 'peck', 'slam', 'grab'];
 /** 화면 어둡게·집중선은 이 간격(ms)보다 자주 나오지 않음(번쩍임이 잦으면 눈이 아픔) */
 export const BIG_GAP = 700;
@@ -15,10 +16,12 @@ export const alphaClip = (inst, name) => (inst?.anims?.[name]?.alpha ?? null);
 /**
  * 한 방의 연출 수치. since = 지난 큰 연출 뒤 지난 ms
  *  size 이펙트 크기(px) · freeze 둘이 맞붙은 채 멈추는 ms · shake [ms, 세기] · knock/hop 맞은 쪽이 밀리고 뜨는 px
+ *  tier 평타·강타·스킬이 정해져 있으면 수치는 blowTiers.js에서(클립의 power는 안 봄)
  *  dim 배경 어둡게(0~1) · rays 집중선 · zoom 배경 당기기 · rocks 튀는 돌 수 · crack 땅 갈라짐
  */
-export function alphaPlan(alpha, { kill = false, heavy = false, since = Infinity } = {}) {
+export function alphaPlan(alpha, { kill = false, heavy = false, since = Infinity, tier = null } = {}) {
   if (!alpha) return null;
+  if (tier) return tierPlan(tier, { fx: ALPHA_FX.includes(alpha.fx) ? alpha.fx : 'claw', weight: alpha.weight ?? 1, kill, show: since >= BIG_GAP });
   const w = alpha.weight ?? 1, p = (alpha.power ?? 1) * (kill ? 1.2 : 1), big = p > 1.1 || heavy;
   const show = since >= BIG_GAP;
   return {

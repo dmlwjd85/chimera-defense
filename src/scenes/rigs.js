@@ -121,7 +121,7 @@ export const BOSS_CLIPS = ['gore', 'rip', 'toss', 'stomp', 'sweep', 'charge', 'q
   'chop', 'devour', 'feast', 'decree'].map((k) => 'bm_' + k);
 export const ATTACK_MOTIONS = ['attack', 'attack2', 'strike_sweep', 'strike_push',
   ...['push','slam','dive','sweep','claw','bite','shot'].flatMap(k=>['boss_'+k,'boss_'+k+'_alt']),
-  'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop', 'shot', 'shot2'];
+  'boss_spell_a','boss_spell_b',...BOSS_CLIPS,'claw', 'butt', 'bite', 'pounce', 'peck', 'swoop', 'shot', 'shot2', 'shot3'];
 export function playAttack(inst, move = null) {
   inst.timeScale = 1;   // 쉬는 동작(fidget)·달리기에서 바꾼 빠르기를 되돌림
   const list = (inst.rig.attacks || []).filter((n) => inst.anims[n]);

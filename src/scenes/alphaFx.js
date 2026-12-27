@@ -98,7 +98,7 @@ const shapes = {
 /** 몸 앞에 그리는 것: 번쩍 별 → 종 모양 이펙트 → 튀는 돌·불티 */
 export function drawAlpha(g, f, p, dust) {
   const { x, y, dir: d, plan: q, ink } = f, r = q.size;
-  if (p < 0.19) burst(g, x, y, r * (0.62 + 0.75 * ease(p / 0.08)) * (1 - ease((p - 0.1) / 0.09)), q.big ? 11 : 9, ink, 1, f.seed);   // 흐려지지 않고 오그라들며 사라짐
+  if (p < 0.19) burst(g, x, y, r * (q.tier === 'basic' ? 0.56 : 1) * (0.62 + 0.75 * ease(p / 0.08)) * (1 - ease((p - 0.1) / 0.09)), q.big ? 11 : 9, ink, 1, f.seed);   // 흐려지지 않고 오그라들며 사라짐
   shapes[q.fx](g, x, y, d, r, ink, p);
   const t = p * f.life / 1000;
   for (let i = 0; i < q.rocks; i++) {   // 돌·불티: 맞은 쪽으로 더 많이, 포물선

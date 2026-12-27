@@ -170,7 +170,7 @@ export function attackClip(inst, s, second = false) {
   if (!inst?.set) return 'attack';
   if (s.boss && drawnBoss(inst)) { const all = BM(inst); return s.clip && inst.set[s.clip] ? s.clip : all[(s.turn ?? 0) % all.length]; }
   if (s.k === 'shot' && inst.set.shot) return second ? 'shot2' : 'shot';      // 원거리: 쏘는 동작
-  if (inst.form) return second?'attack2':'attack';
+  if (inst.form || inst.dot?.alive?.clips?.b1) return second?'attack2':'attack';      // 살아 있는 도트: 평타 묶음 · 강타 묶음이 차례로 돎
   if (s.boss && inst.set.move && (inst.set.skill || inst.set.attack)) {
     // Preload with claws on the ground, bound off the moving frames, then
     // use the actual contact and recoil frames of this boss and difficulty.

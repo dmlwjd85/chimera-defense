@@ -188,11 +188,16 @@ export function layoutShout(slot,busy){
   const {bubble:o,w,h}=slot;
   if(!o?.active)return;
   const width=w*1.35+16,height=h*1.35+36;
-  const top=y=>box(o.x,y+6,width,height);
+  const top=(y,x=o.x)=>box(x,y+6,width,height);
   const free=r=>r.x0>=4&&r.x1<=1276&&r.y0>=109&&r.y1<=600&&fits(r,busy);
   if(!slot.placed){
-    for(const lift of [0,46,86]){
-      if(!free(top(slot.y-lift)))continue;
+    // 스킬 이름(wide)은 머리 위가 막히면 제 뒤쪽 옆자리와 발밑까지 찾아봄: 꼭 읽혀야 하는 말
+    const spots=[0,46,86].map(lift=>[0,lift]);
+    if(slot.wide)for(const dx of [-70,-130,-195,70,130,195])for(const lift of [0,40,80,-60,-170])spots.push([dx,lift]);
+    for(const [dx,lift] of spots){
+      const x=dx?slot.x+dx:o.x;
+      if(!free(top(slot.y-lift,x)))continue;
+      if(dx)o.setX(x);
       o.setY(slot.y-lift);
       slot.placed=true;
       break;

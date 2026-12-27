@@ -611,7 +611,7 @@ export class FX {
     const c = sc.add.container(x, yy).setDepth(1750);
     const t = sc.add.text(0, 0, text, { fontFamily: FONT, fontSize: `${opts.size ?? 22}px`, fontStyle: 'bold', color: opts.ink ?? '#2a1606', stroke: '#ffffff', strokeThickness: 5 }).setOrigin(0.5);
     const w = t.width + 28, h = t.height + 14;
-    sc.shoutSlots.push({x,y:yy,until:now+(opts.hold??720)+240,text,bubble:c,w,h});
+    sc.shoutSlots.push({x,y:yy,until:now+(opts.hold??720)+240,text,bubble:c,w,h,wide:!!opts.wide});
     const g = sc.add.graphics();
     const pts = [];
     for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; const sp = i % 2 ? 1 : 1.16; pts.push({ x: Math.cos(a) * w / 2 * sp, y: Math.sin(a) * h / 2 * sp }); }
@@ -623,7 +623,7 @@ export class FX {
     c.add([g, t]).setScale(0.2).setAngle(Phaser.Math.Between(-10, 10));
     if (opts.label) { const lb = sc.add.text(0, h / 2 + 18, opts.label, { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5); c.add(lb); }
     sc.tweens.add({ targets: c, scale: 1.12, duration: 130, ease: 'Back.out', onComplete: () => sc.tweens.add({ targets: c, scale: 1, duration: 90 }) });
-    sc.tweens.add({ targets: c, x: { from: x - 2, to: x + 2 }, duration: 40, yoyo: true, repeat: 3 });
+    sc.tweens.add({ targets: [g, t], x: { from: -2, to: 2 }, duration: 40, yoyo: true, repeat: 3, onComplete: () => { g.x = t.x = 0; } });      // 통은 가만히(자리는 layoutShout가 정함)
     sc.tweens.add({ targets: c, y: '-=16', alpha: 0, delay: opts.hold ?? 720, duration: 240, onComplete: () => c.destroy() });
   }
 

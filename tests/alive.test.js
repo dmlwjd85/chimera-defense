@@ -23,8 +23,19 @@ test('목차에 적힌 자료가 모두 있고 온전함', () => {
     if (stage === 'spirit' || n.startsWith('auto_')) assert.ok(d.sets[stage].ult, n + ' 필살기');
   }
 });
-test('영물·키메라는 같은 기술도 번갈아 다른 동작', () => {
-  const n = all.find((x) => x.endsWith('_spirit')), i = new DotInstance(aliveDot(read(n), 'spirit'), { stage: 'spirit' });
-  const f = () => { i.play('attack'); return i.getPose().frame; }, a = f(), b = f(), c = f();
-  assert.notEqual(a, b); assert.equal(a, c);
+test('네 단계 공격: 평타는 짧게 번갈아, 강타와 스킬은 크게, 스킬은 기를 모았다가', () => {
+  const hitOf = (c) => c.events.find((e) => e[1] === 'hit')[0], len = (c) => c.durs.reduce((x, y) => x + y, 0), ring = (c) => { const L = [c]; while (L.at(-1).next !== c) L.push(L.at(-1).next); return L; };
+  for (const n of all) {
+    const st = n.endsWith('_spirit') ? 'spirit' : 'adult', set = aliveDot(read(n), st).sets[st], basic = ring(set.attack), heavy = ring(set.attack2), skill = ring(set.skill);
+    assert.ok(basic.length >= 2 && heavy.length >= 2 && skill.length >= 2, n);
+    for (const c of basic) assert.ok(len(c) < .62 && hitOf(c) < .24, `${n} 평타 ${len(c)}`);
+    for (const c of heavy) assert.ok(len(c) > .95, `${n} 강타 ${len(c)}`);
+    for (const c of skill) assert.ok(len(c) > 1.2, `${n} 스킬 ${len(c)}`);
+    assert.ok(hitOf(skill[0]) > .7 && set.toss && set.hit.next, n);
+    if (set.shot) assert.ok(len(set.shot) < .6 && len(set.shot3) > len(set.shot2), `${n} 쏘기`);
+  }
+});
+test('같은 공격도 부를 때마다 다음 동작으로 돌아감', () => {
+  const n = all.find((x) => x.endsWith('_spirit')), i = new DotInstance(aliveDot(read(n), 'spirit'), { stage: 'spirit' }), f = () => { i.play('attack'); return i.getPose().frame; }, L = Array.from({ length: 4 }, f);
+  assert.equal(new Set(L.slice(0, 3)).size, 3); assert.equal(L[0], L[3]);
 });

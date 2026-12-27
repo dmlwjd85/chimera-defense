@@ -22,7 +22,11 @@ for (const [id, [mul, dmg = 0]] of Object.entries(oldDamage)) Object.assign(oldT
 // 새 졸개 섞기(stages.json의 cast, 2026-12-25)도 뺌.
 // 레이드 도입 당시의 정비와 전투 시간을 비교하므로 새 후반 강화·배치 인연·특별 보상·연계도 제외한다.
 // 2026-12-18 난이도 올림(적 공격·보스 몫·첫 스테이지 덜 올림·상성 배수·진형 맞수 덤)도 예전 값으로
-const noAll = (r) => ({ ...r, stages: r.stages.map(({ cast, ...s }) => s), config: { ...r.config, matchup: null, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45, enemyAttack: 1, bossHp: 1, bossAttack: 1, firstStage: null }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), formation: { ...(r.config.gauntlet?.formation ?? {}), adv: 20 }, pressure: null, formationBonds: false, deckChoices: false, teamwork: false, balance: oldBalance, speciesTune: oldTune, allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
+// 2026-12-27 네 단계 공격(박자·위력 beat.js, 필살기 효과 1.6배, 곰 앞발 후려치기)도 예전 값으로
+const OLD_ULT = { bear: { taunt: 3, wall: 4, teamTaken: -20, teamDur: 4 }, dog: { taunt: 3, wall: 4, healWeak: 25 }, bison: { away: 3, landStun: .6, clashPush: .4 }, bighorn: { wall: 4, stopAdvance: 1.5 }, ant: { stun: 2, slow: 40, slowDur: 4, pin: 4 }, frog: { stun: 1.5, heal: 5 }, rabbit: { stun: 1.6, slowDur: 3, gauge: .25 }, monkey: { dur: 5, slow: 45 }, rooster: { heal: 5 }, grasshopper: { dur: 5, dmg: 18, interval: -12, mana: 20 } };
+const oldUlts = (u) => u && ({ ...u, species: Object.fromEntries(Object.entries(u.species).map(([k, v]) => [k, { ...v, ...(OLD_ULT[k] ?? {}) }])) });
+const oldUnits = (L) => L.map((u) => (u.id === 'bear' ? { ...u, adultSkill: { ...u.adultSkill, effects: u.adultSkill.effects.map((e) => ({ ...e, every: 6, amount: 20 })) } } : u));
+const noAll = (r) => ({ ...r, units: oldUnits(r.units), ultimates: oldUlts(r.ultimates), stages: r.stages.map(({ cast, ...s }) => s), config: { ...r.config, matchup: null, difficulty: { ...(r.config.difficulty ?? {}), enemyHp: 1.45, enemyAttack: 1, bossHp: 1, bossAttack: 1, firstStage: null }, stageMult: OLD_STAGE, speciesSpread: { k: 1 }, gauntlet: { ...(r.config.gauntlet ?? {}), beat: { on: false }, formation: { ...(r.config.gauntlet?.formation ?? {}), adv: 20 }, pressure: null, formationBonds: false, deckChoices: false, teamwork: false, balance: oldBalance, speciesTune: oldTune, allUlt: { on: false }, supportDmg: 1, rangedDmg: 1, multCap: 99 } } });   // 2026-12-13 역할별 화력도 예전 값으로
 const OFF = buildData(noAll({ ...loadRaw(), raid: {}, formation: null }));
 
 function fp(D, id, seed, hard) {

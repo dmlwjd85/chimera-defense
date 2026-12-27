@@ -19,11 +19,11 @@ import { SHOT_ROWS, SHOT_N } from './shotRows.js';
 const gold='#ffdb8c', white='#fff3d8', grey='#acb9cd';
 const PAGE=7;
 const baseFrames=[
-  ['idle','대기'],['move','이동'],['combo','연속 공격'],['strong','강타'],
-  ['skill','기술'],['ult','필살기'],['hit','피격'],['victory','승리'],
+  ['idle','대기'],['move','이동'],['combo','평타'],['strong','강타'],
+  ['skill','스킬'],['ult','필살기'],['hit','피격'],['victory','승리'],
 ];
 /** 서포터는 버프·응원·시그니처 포즈를, 원거리는 쏘는 공격을 보여 줌(2026-12-25) */
-const helpFrames=[['idle','대기'],['move','이동'],['combo','원거리'],['strong','강타'],['buff','버프'],['ult','필살기'],['cheer','응원'],['sig','시그니처']];
+const helpFrames=[['idle','대기'],['move','이동'],['combo','평타'],['strong','강타'],['buff','버프'],['ult','필살기'],['cheer','응원'],['sig','시그니처']];
 /** 대기 단추: 숨쉬기 사이에 몸짓을 하나씩(2026-12-25 "기본 모션들 풍부하게") */
 const idleBits=[['idle','대기'],['look','두리번'],['itch','몸 털기'],['taunt','으름장'],['jab','툭 치기'],['block','막기'],['dodge','피하기'],['leap','깡충'],['sweep','다리 걸기'],['grab','덥석']];
 const step=(t,start,end)=>ease((t-start)/(end-start));
@@ -246,9 +246,9 @@ export class MotionBook {
     this.strike=strikeFor(u,strong?1:this.turn);
     this.sig=signature(u);
     this.spell=u.boss && (k==='skill'||ult) ? bossArts[u.id][ult?4:3] : null;
-    const shoot=this.far && (combo || strong || k==='form');
+    const shoot=this.far && (combo || strong || k==='form' || k==='skill' && !!r.set?.shot3), tiered=!!r.dot?.alive?.clips?.b1;      // 네 단계 공격이 든 그림: 평타 단추는 평타만
     const bit=k==='idle' && r.anims.look ? idleBits[this.turn%idleBits.length] : null;
-    const name=bit?bit[0]:shoot?(strong?'shot2':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || this.turn%2):
+    const name=bit?bit[0]:shoot?(strong?'shot2':k==='skill'?'shot3':'shot'):this.spell?bossCast(r,u.id,ult?1:0):combo || strong || k==='form'?attackClip(r,this.strike,strong || !tiered && this.turn%2):
       ult && !r.anims.ult?'skill':k;
     r.play(name,{loop:['idle','move','victory'].includes(k) && (!bit || name==='idle')});
     const kinds=ult ? this.ultKinds() : [],kind=kinds[this.turn%Math.max(1,kinds.length)];
@@ -262,7 +262,7 @@ export class MotionBook {
     if(this.ultNow){this.hitAt=ACTS[kind].hit;this.cycle=ACTS[kind].T+.35;}
     this.landed=false;
     this.label=this.ultNow?(this.sc.data2.ultimates?.species?.[kind]?.name ?? '필살기'):this.spell?this.spell[0]+'  ·  '+shapeNames[this.spell[1]]:
-      ult && r.form?r.form.ultimate:bit?bit[1]:shoot?(strong?'강타':'원거리 공격'):k==='form'?this.strike.label:combo?'연속 공격  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
+      ult && r.form?r.form.ultimate:bit?bit[1]:shoot?(strong?'강타':k==='skill'?'스킬  ·  모아 쏘기':'평타'):k==='form'?this.strike.label:combo?'평타  ·  '+this.strike.label:strong?'강타  ·  '+this.strike.label:
       ult && this.row.actor.boss ? (this.sc.data2.config.gauntlet.bossSkill.names[this.row.id] ?? '필살기') :
       [...baseFrames,...helpFrames].find(([key])=>key===k)[1];
     this.caption.setText(this.versions.length?'':this.label);
@@ -347,7 +347,7 @@ export class MotionBook {
     }
     if(this.shoot)this.fly(p,X,Y);
     else if(this.attack && p>=0 && p<.48 && !this.spell)drawContact(f,s,X,Y,1,p/.48,k!=='combo');
-    if(ranged && !this.spell && !(ult && r.form) && p>=0 && p<.8){
+    if(ranged && !this.shoot && !this.spell && !(ult && r.form) && p>=0 && p<.8){
       const progress=p/.8;
       if(!this.row.enemy){
         const {echo,accent,motion,ink}=this.sig;

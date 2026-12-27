@@ -3,7 +3,7 @@ import os, sys, importlib; import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'sculpt'), os.path.join(ROOT, 'tools', 'carddot')]
 from moves import framer
 import extra, biped, hop, specs, role, serpent, signa
-import base, tiger_moves, moves
+import base, tiers, tiger_moves, moves
 TAU = 2 * np.pi
 SWIPE = set('auto_bear_snake auto_snake_tiger tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
 BUTT = set('auto_bison_snake auto_bighorn_snake en_zombie bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
@@ -47,26 +47,26 @@ def lib(n):
         if 'aid' in k: C.update(serpent.AID)
         if 'grasshopper' in n: C['sig'] = (serpent.sing, role.T3(1.9), 1.33, 0)
         if show: C.update(serpent.SHOW); C.update({m: (serpent.ulti(*serpent.HIT[p]), signa.T(serpent.HIT[p][1], (serpent.HIT[p][0] * .85, serpent.HIT[p][0] + .3)), serpent.HIT[p][0], 0) for p, m in signa.ults(n).items() if p in serpent.HIT})
-        return L, C
+        C.update(tiers.clips(n, 'serp', C, 0, 0, 0)); return L, C
     J = specs.SPEC[n]; two = J.startswith('biped'); m = biped if two else tiger_moves if n in SWIPE else moves; L = dict(m.LOOP); C = {**m.CLIPS, 'down': extra.FALL, 'fall': extra.TRIP}
     if '| hop' in J: L.update(hop.LOOP)
     L.update(base.LOOPS(two)); C.update(base.clips(two, n in SWIPE)); k = roles(n)
     if 'shot' in k: C.update(role.SET['throw' if two else 'wing' if '| wn ' in J and n not in SING else 'toss' if n in TOSS else 'mouth'])
     if 'aid' in k: C.update({**role.AID(two), **role.sig(n, two)})
     if n.endswith('_spirit') or n.startswith('auto_') or n in ('bear_tiger', 'phoenix', 'jackalope', 'cheese_thief', 'thunderbird', 'wolf_in_sheep', 'bullfrog'): C.update({k: ((biped.witharm(k, v[0]),) + tuple(v[1:]) if two else v) for k, v in extra.CLIPS.items()})
-    C.update(signa.clips(n, two)); return L, C      # 시그니처 필살기: ult(첫 부위) · ult2(둘째 부위)
+    C.update(signa.clips(n, two)); C.update(tiers.clips(n, 'biped' if two else 'quad', C, n in SWIPE, n in BUTT, '| wn ' in J)); return L, C      # 시그니처 필살기: ult(첫 부위) · ult2(둘째 부위)
 def frames(n, name):
     """[(자세, 초)…], 닿는 장, 멈칫 초"""
     L, C = lib(n); J = specs.SPEC[n]; fr, h = framer(L, C)(name); air, wings, butt = '| air' in J, '| wn ' in J, n in BUTT; loop = name in L; t = 0; o = []; f = (L[name][0] if loop else C[name][0]); D = sum(d for _, d in fr)
     for i, (q, d) in enumerate(fr):
-        q = dict(q); tt = i / len(fr) if loop else t + d * .35; q['ph'] = TAU * tt if loop else TAU * 1.5 * tt; q['blaze'] = 1.2 if name in ('ult', 'ult2', 'quake', 'flip', 'shot2', 'buff', 'sig') else 0
+        q = dict(q); tt = i / len(fr) if loop else t + d * .35; q['ph'] = TAU * tt if loop else TAU * 1.5 * tt; q['blaze'] = 1.2 if name in ('ult', 'ult2', 'quake', 'flip', 'shot2', 'buff', 'sig', 'el2', 's1', 'shot3') else 0
         if wings:
             e = .02; y = lambda s: f(s).get('y', 0); vy = (y(tt + e) - y(tt - e)) / (2 * e * (D if loop else 1)); down = name == 'down' or (name == 'fall' and t < .62); amp = (0 if down and t > .2 else 26 if air else 5) * (1.25 if name in ('run', 'walk') else 1); ph = q['ph'] * (2 if name == 'idle' and air and 0 else 1)
             q['wing'] = float(np.clip(amp * np.sin(ph) - .085 * np.clip(vy, -500, 500), -52, 46)) + (38 if down and t > .2 else 0); q['wing2'] = float(np.clip(amp * np.sin(ph - .9) - .06 * np.clip(vy, -500, 500), -50, 46)) + (30 if down and t > .2 else 0)
             if air and not (down and t > .2): q['y'] = q.get('y', 0) * (.75 if not loop else 1) + (5 if loop else 3) * np.sin(ph - 1.5 + np.pi) + (6 if not down else 0)
         if 'wg' in q: g = f(max(0, tt - .035)).get('wg', 0); c = WUP(J); q['wing'], q['wing2'] = (a * (c[0] if a > 0 else c[1]) for a in (q['wg'], g + .5 * (g - q['wg'])))
-        if butt and name in ('a1', 'a2', 'flip', 'rush', 'quake'): z = float(np.clip(q.get('zoom', 0) / .1, 0, 1)); hd = list(q.get('head', [0, 0, 0])) + [0, 0]; q['head'] = [hd[0] - 26 * z, hd[1], hd[2]]; q['jaw'] = q.get('jaw', 0) * .3
+        if butt and name in ('a1', 'a2', 'flip', 'rush', 'quake', 'b1', 's1'): z = float(np.clip(q.get('zoom', 0) / .1, 0, 1)); hd = list(q.get('head', [0, 0, 0])) + [0, 0]; q['head'] = [hd[0] - 26 * z, hd[1], hd[2]]; q['jaw'] = q.get('jaw', 0) * .3
         if 'sway' not in q: q['sway'] = 2.5 * np.sin(q['ph'] - .8)
         o.append((q, d)); t += d
     return o, h, (0 if loop else C[name][3])
-ALLCLIPS = ('idle', 'walk', 'run', 'a1', 'a2', 'el', 'hit', 'stagger', 'down', 'fall', 'flip', 'rush', 'quake', 'ult', 'ult2', 'shot', 'shot2', 'buff', 'cheer', 'sig', *base.NAMES)
+ALLCLIPS = ('idle', 'walk', 'run', 'a1', 'a2', 'el', 'hit', 'stagger', 'down', 'fall', 'flip', 'rush', 'quake', 'ult', 'ult2', 'shot', 'shot2', 'buff', 'cheer', 'sig', *base.NAMES, *tiers.NAMES)

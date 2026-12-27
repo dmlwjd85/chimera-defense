@@ -19,8 +19,9 @@ export function movesOf(u, cfg, ownUlt = false) {
 }
 
 /** Role-shaped second basic attack. */
-export function a2Of(u, cfg) {
-  const sp = u.kind === 'base' ? M(cfg)?.a2BySpecies?.[u.speciesId] : null;   // 종 특기(독수리 급강하 등)
+export function a2Of(u, cfg, part = null) {
+  // 하이브리드 키메라: 두 부모의 특기를 다 씀(part = 이번에 쓸 부모, 연전에서 정해 줌)
+  const sp = u.kind === 'base' ? M(cfg)?.a2BySpecies?.[u.speciesId] : part ? M(cfg)?.a2BySpecies?.[part] : null;   // 종 특기(독수리 급강하 등)
   if (sp) return sp;
   const role = u.stats.range > 1 ? 'ranged' : u.stats.role;
   return M(cfg)?.a2ByRole?.[role] ?? M(cfg)?.a2ByRole?.dealer;

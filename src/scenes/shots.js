@@ -48,7 +48,7 @@ export function flyShot(scene, row, from, to, { big = false, n = 1, onHit = null
   return true;
 }
 /** 쏘는 동작 이름(그 그림이 있을 때만): 기본 shot · 강타와 속성은 shot2 */
-export const shotClip = (inst, move) => (!inst?.set?.shot ? null : move === 'a1' ? 'shot' : ['a2', 'el'].includes(move) ? 'shot2' : null);
+export const shotClip = (inst, move) => (!inst?.set?.shot ? null : move === 'a1' ? 'shot' : move === 'el' && inst.set.shot3 ? 'shot3' : ['a2', 'el'].includes(move) ? 'shot2' : null);
 
 // ── 서포터: 버프·응원·시그니처
 /** 시그니처 포즈의 한마디(키메라는 섞인 서포터 부모의 것) */

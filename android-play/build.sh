@@ -12,7 +12,8 @@ node_modules/.bin/vite build --mode android --outDir android-play/out/web --empt
 game="$out/generated/assets/game"
 if [[ -d "$game" ]]; then node -e 'require("node:fs").rmSync("android-play/out/generated/assets/game", { recursive: true })'; fi
 node android-play/package-game.mjs "$out/web" "$game"
-cp android-play/media/boss-themes.png "$game/"
+cp android-play/media/{boss-themes,packs}.png "$game/"
+[[ -s android-play/license-key.txt ]] || echo "알림: android-play/license-key.txt 가 없어 구매 서명을 확인하지 않는 앱이 만들어집니다."
 gradle -p android-play bundleRelease
 aab=$(find android-play/build/outputs/bundle/release -name '*.aab' -print -quit)
 java -jar "$bundletool" validate --bundle="$aab"

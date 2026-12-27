@@ -6,7 +6,8 @@ import { nativeGoogleAvailable } from '../native/googleSignIn.js';
 import { newerOf, pickSource, readBeforeDeadline } from '../logic/cloud.js';
 import { buildData } from '../logic/data.js';
 import { savedRegroup } from '../logic/runSave.js';
-import { defaultSave, hasSaveData, keepSyncBackup, loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, saveProgress as curProgress } from '../logic/meta.js';
+import { defaultSave, hasSaveData, keepSyncBackup, loadSave, replaceSaveRaw, listBackups, restoreBackup, saveHealth, writeSave, saveProgress as curProgress } from '../logic/meta.js';
+import { carryBought } from '../logic/playPacks.js';
 import { openLoginOverlay, closeLoginOverlay } from './loginOverlay.js';
 
 // 스토어 앱 안에서 '구글로 들어가기'를 보여 줄지(설정이 켜져 있고, 어린이 포함 앱이면 나이 확인을 지난 뒤에만). 웹에서는 늘 보임
@@ -17,6 +18,8 @@ const AUTO_KEY = 'chimera-autoRecent';
 const OWNER_KEY = 'chimera-save-owner';
 export const autoRecent = () => { try { return localStorage.getItem(AUTO_KEY)!=='0'; } catch { return true; } };
 export const setAutoRecent = on => { try { localStorage.setItem(AUTO_KEY,on?'1':'0'); } catch { /* optional */ } };
+/** 다음에 제목 화면이 열릴 때 보여 줄 알림 */
+export const queueToast = msg => { pendingToast=msg; };
 let pendingToast=null, pendingChoice=null, skipInitialRetry=false;
 
 // Start the server read during the loading animation, before any title-screen
@@ -42,13 +45,17 @@ function selectRecord(registry,r,act) {
   // The other version is recoverable even if the two have identical star counts.
   const other=act==='download'?local:r.cloud;
   if (act!=='same' && other && !keepSyncBackup(storage,other)) return false;
+  // 돈으로 산 재화는 어느 기록을 골라도 남는다. 이 기기 기록이 다른 계정 것이면 이 계정으로 옮기지 않는다.
+  let moved=0;
   if (act==='download') {
-    if (!replaceSaveRaw(storage,JSON.stringify(r.cloud??defaultSave()))) return false;
+    const next=r.cloud??defaultSave();
+    if (!r.differentOwner) moved=carryBought(next,local);
+    if (!replaceSaveRaw(storage,JSON.stringify(next))) return false;
     registry.set('save',loadSave(storage));
-  }
+  } else if (act==='upload' && carryBought(local,r.cloud) && !writeSave(storage,local,{preserveTime:true})) return false;
   try { storage.setItem(OWNER_KEY,r.uid); } catch { /* optional */ }
   startSync(r);
-  if (act==='upload' && hasSaveData(local)) uploadNow(local).catch(()=>{});
+  if (moved || (act==='upload' && hasSaveData(local))) uploadNow(registry.get('save')).catch(()=>{});
   return true;
 }
 
@@ -260,6 +267,7 @@ export function restoreButton(scene, x, y) {
       close();
       if (restoreBackup(storage, b.key)) {
         const restored=loadSave(storage);
+        carryBought(restored,cur);
         scene.registry.set('save',restored);
         writeSave(storage,restored);
         scene.scene.restart();

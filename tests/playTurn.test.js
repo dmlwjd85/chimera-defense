@@ -3,17 +3,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { turnUsed, leaveCosts, turnEnd, turnStart } from '../src/logic/playTurn.js';
+import { turnUsed, leaveCosts, turnEnd, turnStart, inPlayground } from '../src/logic/playTurn.js';
 
 const code = readFileSync(new URL('../public/bichum-trial.js', import.meta.url), 'utf8');
 
 /** 게임 쪽 틀만 떼어 돌림: 부모 창(비춤 놀이터)으로 보낸 글을 모음 */
-function open(hostname) {
+function open(hostname, disk = null) {
   const win = new EventTarget(), sent = [], style = { removeProperty() {} };
   const parent = { postMessage: (m, to) => sent.push({ ...m, to }) };
   Object.assign(win, { parent, top: parent, location: { hostname }, crypto: globalThis.crypto, URL, Event, Map, Set, Object, JSON, Promise, queueMicrotask, setTimeout, clearTimeout, console });
   win.document = Object.assign(new EventTarget(), { documentElement: { style }, hidden: false });
   win.window = win; win.globalThis = win;
+  if (disk) win.localStorage = { getItem: (k) => disk.get(k) ?? null, setItem: (k, v) => disk.set(k, v), removeItem: (k) => disk.delete(k) };
   for (const k of ['addEventListener', 'dispatchEvent']) win[k] = win[k].bind(win);
   vm.runInNewContext(code, win);
   const enter = (extra = {}) => {
@@ -65,4 +66,38 @@ test('앱과 다른 주소에서는 신호를 보내도 듣는 곳이 없다', a
   assert.deepEqual(app.sent, []);
   assert.equal(app.win.bichumStars, undefined);
   assert.doesNotThrow(() => { turnEnd(); turnStart(); });
+});
+
+test('놀이터가 기록을 맡는 동안에만 게임의 자체 로그인을 끈다', () => {
+  const g = open('dmlwjd85.github.io');
+  assert.equal(inPlayground(g.win), false);
+  g.enter({ owned: true });
+  assert.equal(inPlayground(g.win), true);
+  const master = open('dmlwjd85.github.io');
+  master.enter({ owned: false });   // 마스터 · 설치한 웹앱
+  assert.equal(inPlayground(master.win), false);
+  assert.equal(inPlayground({}), false);   // 앱
+  const account = readFileSync(new URL('../src/net/account.js', import.meta.url), 'utf8');
+  assert.match(account, /inPlayground\(\) \? initializeApp\(cfg, 'bichum'\)/);
+  assert.match(account, /export async function resume\(\) \{\s+if \(inPlayground\(\)\) return null;/);
+});
+
+test('기록과 소리 설정은 아이 계정으로, 가벼운 화면은 이 기기에만 남는다', async () => {
+  const disk = new Map([['chimera-light', '111'], ['chimera-defense-save-v1', '이 기기에 남은 다른 아이 기록']]);
+  const g = open('dmlwjd85.github.io', disk);
+  g.enter({ keys: ['chimera-defense-save-v1', 'chimera-mute'], slots: { 'chimera-mute': '1' } });
+  const st = g.win.localStorage;
+  assert.equal(st.getItem('chimera-defense-save-v1'), null);   // 새 아이는 처음부터
+  assert.equal(st.getItem('chimera-mute'), '1');
+  assert.equal(st.getItem('chimera-light'), '111');
+  st.setItem('chimera-light', '222');
+  st.setItem('chimera-mute', '0');
+  st.setItem('chimera-defense-save-v1', '내 기록');
+  g.win.dispatchEvent(new Event('bichum:next'));
+  const saved = g.sent.findLast((m) => m.type === 'bichum:save').slots;
+  assert.deepEqual({ ...saved }, { 'chimera-mute': '0', 'chimera-defense-save-v1': '내 기록' });
+  assert.equal(disk.get('chimera-light'), '222');
+  assert.equal(disk.get('chimera-defense-save-v1'), '이 기기에 남은 다른 아이 기록');
+  st.removeItem('chimera-light');
+  assert.equal(disk.has('chimera-light'), false);
 });

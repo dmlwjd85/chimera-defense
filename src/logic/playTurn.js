@@ -14,3 +14,8 @@ export const turnStart = () => tell('bichum:next');
 export const turnUsed = (state) => !!state && ((state.enc ?? 0) > 0 || (state.wins ?? 0) > 0);
 /** 지금 나가면 별을 쓰는지: 놀이터에서 별로 놀고 있을 때만(앱·비회원·마스터는 아님) */
 export const leaveCosts = (state, win = globalThis) => win.bichumStars === true && turnUsed(state);
+
+/** 이 기록을 비춤 놀이터가 맡고 있는지(로그인한 아이의 우주, 또는 비회원 맛보기). 그동안은 게임의 자체 로그인을 쓰지 않는다:
+ *  같은 태블릿에 남은 다른 아이의 로그인이 이 아이 기록과 바뀌지 않게(2026-12-28 "본인이 깨서 열린 것 중에 · 본인 계정에 다 저장").
+ *  앱·설치한 웹앱·마스터 계정에서는 false → 예전 그대로 */
+export const inPlayground = (win = globalThis) => win.bichumOwned === true;

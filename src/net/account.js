@@ -4,6 +4,7 @@
 import { setSaveListener } from '../logic/meta.js';
 import { decodeCloud, progressOf } from '../logic/cloud.js';
 import { isNativeApp } from '../logic/nativeApp.js';
+import { inPlayground } from '../logic/playTurn.js';
 
 const UPLOAD_DELAY = 8000;   // 저장이 몰릴 때 8초에 한 번만 올림
 let cfgP = null, fb = null, user = null, timer = null, pending = null, uploadedAt = 0, sync = null;
@@ -22,7 +23,7 @@ async function boot() {
   if (!cfg) return null;
   // 로그인에는 app·auth만 기다림. 계정 저장(firestore)은 필요할 때 따로(storeOf) — 첫 로그인이 9초 걸리던 것(2026-12-04)
   bootP ??= Promise.all([import('firebase/app'), import('firebase/auth')]).then(([{ initializeApp }, auth]) => {
-    const app = initializeApp(cfg);
+    const app = inPlayground() ? initializeApp(cfg, 'bichum') : initializeApp(cfg);   // 놀이터: 이 기기에 남은 키메라 로그인을 읽지 않는 따로 된 자리(실시간 대결·등수의 익명 접속만 씀)
     fb = { auth, app, a: auth.getAuth(app), store: null, db: null };
     auth.onAuthStateChanged(fb.a, (u) => {
       const next = u && !u.isAnonymous ? u : null;
@@ -126,6 +127,7 @@ export function watchUser(fn) { watchers.add(fn); fn(user); return () => watcher
 
 /** 예전에 로그인한 적이 있으면 조용히 이어 붙임(버튼을 누르지 않아도) */
 export async function resume() {
+  if (inPlayground()) return null;
   let known=false;
   try { known=localStorage.getItem('chimera-login')==='1' || sessionStorage.getItem('chimera-redirect')==='1'; } catch { /* guest */ }
   if (!known) return null;

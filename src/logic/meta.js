@@ -275,7 +275,24 @@ export function legendCandidates(state) {
 }
 /** 데려가기 목록에 한 번에 보이는 최대 마릿수(2026-11-29: 3 → 6, 출전 최대와 같게) */
 export const LEGEND_SHOW_MAX = 6;
-export const legendShown = (list) => (list ?? []).slice(0, LEGEND_SHOW_MAX);
+export function legendShown(list) {
+  // 같은 친구라도 물려받는 특성이 다르면 선택지를 유지한다.
+  const seen = new Set();
+  const shown = [];
+  for (const c of list ?? []) {
+    const key = JSON.stringify([c.kind, c.speciesId, c.parts, c.traits, c.name]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    shown.push(c);
+    if (shown.length === LEGEND_SHOW_MAX) break;
+  }
+  return shown;
+}
+export function legendDeparture(card, data) {
+  if (card.kind === 'chimera') return card.name;
+  const unit = data.unitById[card.speciesId];
+  return unit?.stageNames?.adult ?? unit?.name ?? card.name;
+}
 export function setLegend(save, card) { save.legend = card ? { ...card } : null; return true; }
 
 // Only campaign clears count. A stage cleared on several difficulties

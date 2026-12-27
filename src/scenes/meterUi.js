@@ -61,7 +61,7 @@ export class MeterHud {
  * 기록 카드(교전이 끝난 뒤 · 결과 화면): 항목별 막대그래프 + 숫자 + 항목별 1등 👑.
  * tabs = [{ label, meter }], nameOf(uid). 닫는 함수 돌려줌
  */
-export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose = null, auto = null, tactics = null }) {
+export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose = null, auto = null, growth = null, tactics = null }) {
   const T = Tof(sc), col = meterColors(sc);
   const parts = [];
   const add = (o) => { parts.push(o); return o; };
@@ -117,6 +117,10 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
     b(sc.add.text(X + 24, Y + H - 72, foot.join('   ·   '), tf(13, '#9aa7b8', { wordWrap: { width: W - 260 } })));
   };
   draw(0);
+  if (growth) add(button(sc, 590, Y + H - 30, 130, 46, '성장 기록', () => {
+    close();
+    growth();
+  }, { depth: depth + 2, size: 21, variant: 'jade' }));
   if (auto) {
     const label = () => `${auto.get() ? '☑' : '☐'} ${T('meter.auto')}`;
     const ab = add(button(sc, X + 150, Y + H - 26, 260, 30, label(), () => { auto.set(!auto.get()); ab.set(label()); }, { depth: depth + 2, size: 13, fill: 0x1c2a3a }));

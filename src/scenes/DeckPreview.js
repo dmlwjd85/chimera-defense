@@ -200,7 +200,8 @@ export function forgeBook(sc,page=0,selected=-1) {
   label(640,69,rescue?'보스 결계  ·  이번 판에 합성한 친구를 출전시키세요':'합성 공방    ·    보스 결계 준비',29,'#ffe09c',860);
   put(helpButton(sc, 144, 68, 'forge', {depth:3207}));
   btn(1136,68,118,'닫기',close);
-  label(640,116,phone ? '영물과 키메라가 움직이면 보스의 결계가 한 겹씩 깨져요' : '결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
+  const carried = [...s.field,...s.bench].some(u=>u?.legend);
+  label(640,116,carried ? '★ 지난 판 친구는 결계를 깰 수 없어요. 이번 판에 합성한 친구를 출전시켜요.' : phone ? '영물과 키메라가 움직이면 보스의 결계가 한 겹씩 깨져요' : '결계로 받는 피해 55% 감소   ·   영물·키메라 행동마다 한 겹 파괴   ·   보스 체력 40%에 두 겹 복구',18,'#c5d9fa');
   const status=s.field.some(deployed)?'출전 준비 완료   ·   남은 결계 '+wardLayers(s)+'겹':'결계 3겹   ·   합성 전력 필요';
   label(640,154,phone ? status+'  ·  연성석 '+(s.stones??0)+'개' : status+'       |       '+(s.firstFusion?'첫 키메라 확정    ·    ':'')+'연성석 '+(s.stones??0)+'개    ·    3교전마다 1개',18,'#9af0da');
   if(!plans.length)label(640,364,'합성할 짝을 영입하거나 이미 만든 영물·키메라를 출전시키세요.',21);

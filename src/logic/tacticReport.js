@@ -2,7 +2,7 @@
 import { LANES } from './lineup.js';
 
 export function newTactics() {
-  return { waits:0, seconds:0, denied:0, bypass:0, cuts:0, tunnel:0, aid:0, cover:0 };
+  return { waits:0, seconds:0, denied:0, retargeted:0, bypass:0, cuts:0, tunnel:0, aid:0, cover:0 };
 }
 
 export function supportEvent(f, who, ally, kind) {
@@ -28,10 +28,14 @@ export function finishTactics(s, win) {
   }
 }
 
+const waitTime = seconds => seconds < .1 ? '0.1초 미만' : seconds.toFixed(1)+'초';
+// 여러 마리의 누적 대기. 잠깐 양보한 한두 번 때문에 매번 다리 조언으로 바뀌지 않게 한다.
+const congestion = r => r.waits > 0 && r.seconds >= Math.max(1, r.fights || 1);
+
 export function tacticLines(r) {
   if(!r)return [];
-  const wait=r.seconds<.1?'0.1초 미만':r.seconds.toFixed(1)+'초';
-  const issue=r.denied && r.denied>=r.waits?'cover':r.waits?'queue':r.misses?'boss':null;
+  const wait=waitTime(r.seconds ?? 0);
+  const issue=r.misses?'boss':r.denied && (!congestion(r) || r.denied>=r.waits)?'cover':congestion(r)?'queue':null;
   const advice=issue==='cover'?(r.stage==='stage-11'?
     '윗샛굴은 7초, 아랫샛굴은 14초에 열려요. 옆길로 합류해요.':
     '궁수를 적과 같은 길로 옮기거나 원숭이로 바위 너머를 노려요.'):
@@ -44,6 +48,7 @@ export function tacticLines(r) {
     r.cuts && '샛굴 봉쇄로 보스 잠복 해제 '+r.cuts+'번',
     r.waits && '다리 대기 '+r.waits+'번 · 아군 합계 '+wait,
     r.denied && '엄폐물에 막힌 아군 사격 기회 '+r.denied+'번',
+    r.retargeted && '엄폐를 피해 바로 표적 변경 '+r.retargeted+'번',
     r.bypass && '덜 붐비는 다리로 우회 완료 '+r.bypass+'번',
     r.tunnel && '샛굴로 옆길과 가운데를 오간 횟수 '+r.tunnel+'번',
     r.support,
@@ -68,7 +73,8 @@ export function opening(g) {
 
 export function tacticHeadline(r) {
   if(r.cuts)return '샛굴 봉쇄 '+r.cuts+'번';
-  if(r.waits)return '다리 대기 '+r.waits+'번';
+  if(r.bypass)return '다리 우회 '+r.bypass+'번';
+  if(congestion(r))return '대기 합계 '+waitTime(r.seconds);
   if(r.denied)return '사격 막힘 '+r.denied+'번';
   if(r.tunnel)return '샛굴 통과 '+r.tunnel+'번';
   if(r.aid)return '응급처치 '+r.aid+'번';

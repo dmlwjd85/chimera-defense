@@ -14,7 +14,8 @@ import { achName, journeyGoal } from '../logic/achievements.js';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { writeSave, unlockGauge, setLegend, legendShown } from '../logic/meta.js';
+import { writeSave, unlockGauge, setLegend, legendDeparture, legendShown } from '../logic/meta.js';
+import { traitView } from '../logic/traits.js';
 import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';
@@ -133,15 +134,26 @@ export default class ResultScene extends Phaser.Scene {
     // 전설 새기기(1장): 이번 판에 만든 신화급·키메라
     let y = 318;
     if (r.legends?.length) {
-      const cur = save.legend;
-      this.add.text(640, y, phone ? '다음 판에 데려갈 친구를 골라요' : `⭐ 이 친구를 다음 스테이지에도 데려갈까요? (한 마리만, 어른으로 출전)${cur ? `  · 지금: ${cur.name}` : ''}`, style(phone ? 28 : 16, '#ffd84d')).setOrigin(0.5);
+      const title = this.add.text(640, y - 6, '다음 판에 한 마리 데려가기', style(phone ? 27 : 20, '#ffd84d')).setOrigin(.5);
       const list = legendShown(r.legends), perRow = 3;   // 6마리까지(한 줄 3개, 두 줄)
+      const variants = c => list.filter(v => v.name === c.name && v !== c);
+      const traits = c => (c.traits ?? []).map(t => traitView(t,D).name);
+      const label = c => {
+        const rivals = variants(c);
+        const departure = legendDeparture(c,D);
+        if (!rivals.length) return c.kind === 'chimera' ? c.name : c.name+' → '+departure;
+        const distinct = traits(c).find(name => rivals.every(v => !traits(v).includes(name)));
+        return departure+' · '+(distinct || (traits(c).length ? (list.indexOf(c)+1)+'번' : '기본'));
+      };
       const pos = (i) => { const row = Math.floor(i / perRow), inRow = Math.min(perRow, list.length - row * perRow); return [640 - (inRow - 1) * 110 + (i % perRow) * 220, y + 40 + row * 48]; };
-      const btns = list.map((c, i) => button(this, ...pos(i), 200, 40, `데려가기: ${c.name}`, () => {
+      const btns = list.map((c, i) => button(this, ...pos(i), 200, 44, label(c), () => {
         setLegend(save, c); writeSave(storage, save);
-        btns.forEach((b, k) => b.set(k === i ? `✔ ${list[k].name} 함께 감` : `데려가기: ${list[k].name}`));
+        const info = variants(c).length ? traits(c).join(' · ') : '';
+        title.setText('다음 판 · '+legendDeparture(c,D)+' 출전'+(info ? '  /  '+info : ''));
+        fitLine(title, 640);
+        btns.forEach((b, k) => b.set(k === i ? '✔ '+legendDeparture(c,D) : label(list[k])));
         this.cameras.main.flash(200, 255, 230, 150);
-      }, { size: 15, fill: 0x4a3d14, stroke: 0xffd84d }));
+      }, { size: 21, fill: 0x4a3d14, stroke: 0xffd84d }));
       y += 96 + (list.length > perRow ? 48 : 0);
     }
 

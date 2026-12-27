@@ -64,8 +64,10 @@ export class HantaStage {
       this.halo = sc.add.image(640, F.prize - 52, 'fx-flare').setDepth(65 + F.prize).setBlendMode('ADD').setVisible(false);
     }
     // 돌격 단추: 좋은 때가 겹칠수록 색이 뜨거워짐
-    const two = !!sc.D.config.gauntlet?.hanta?.siege?.on, X = two ? 816 : 772;      // 성문 대 차원문이면 옆에 빈집털이 단추
-    this.sneak = two ? button(sc, 664, 675, 118, 74, '빈집털이', () => this.siege.sendSneak(), { depth: 1812, size: 25, variant: 'jade' }).setVisible(false) : null;
+    this.shift = sc.phone ? 126 : 0;
+    this.speedX = 566 - this.shift;
+    const two = !!sc.D.config.gauntlet?.hanta?.siege?.on, X = (two ? 816 : 772) - this.shift;      // 성문 대 차원문이면 옆에 빈집털이 단추
+    this.sneak = two ? button(sc, 664 - this.shift, 675, 118, 74, '빈집털이', () => this.siege.sendSneak(), { depth: 1812, size: 25, variant: 'jade' }).setVisible(false) : null;
     this.btn = button(sc, X, 675, two ? 172 : 252, 74, '돌격!', () => this.press(), { depth: 1812, size: two ? 36 : 40, variant: 'ghost' }).setVisible(false);
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
     this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });

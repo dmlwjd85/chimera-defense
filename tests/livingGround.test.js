@@ -2,7 +2,7 @@ import {queueInfo} from '../src/logic/terrain.js';
 import {mapUnits} from '../src/scenes/fieldMap.js';
 import {raidHitMult} from '../src/logic/raid.js';
 import {turningPoint,sealStatus} from '../src/logic/lanes.js';
-import {tunnelHint, opening, finishTactics, tacticLines} from '../src/logic/tacticReport.js';
+import {tunnelHint, opening, finishTactics, tacticLines, tacticHeadline} from '../src/logic/tacticReport.js';
 import {restoreRun, snapshotRun} from '../src/logic/runSave.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -440,4 +440,32 @@ test('두더지의 두 번째 잠복은 아랫샛굴로만 끊을 수 있고 이
   assert.ok(commandLane(s,D,2,'seal').ok);
   assert.equal(boss.raid.hide,0);
   assert.equal(commandLeft(s,D),before-1);
+});
+
+test('엄폐 때 즉시 다른 적에게 쏜 것은 사격 지연이나 경고에 넣지 않는다', () => {
+  const s = scene('forest-3', 2), [,fox] = s.field, [target,alt] = s.enemies;
+  put(s,fox,0,640);
+  put(s,target,1,640);
+  put(s,alt,0,700);
+  assert.equal(strikeTarget(s,fox,target,[target,alt],false),alt);
+  assert.equal(s.fronts.tactics.denied,0);
+  assert.equal(s.fronts.tactics.retargeted,1);
+  assert.ok(!s.fronts.coverUntil);
+  // 강제 표적은 지연된 뒤 다른 표적을 찾아도 두 번 세지 않는다.
+  assert.ok(!strikeTarget(s,fox,target,[target,alt],true));
+  assert.equal(strikeTarget(s,fox,target,[target,alt],false),alt);
+  assert.equal(s.fronts.tactics.denied,1);
+  assert.equal(s.fronts.tactics.retargeted,1);
+  finishTactics(s,true);
+  assert.match(tacticLines(s.lastTactics).join(' '), /바로 표적 변경 1번/);
+  assert.equal(s.tacticTotals.retargeted,1);
+});
+
+test('다리 앞에서 짧게 양보한 기록이 보스 대응 조언과 우회 성과를 가리지 않는다',()=>{
+  const r={fights:12,wins:12,waits:18,seconds:3.6,aid:9,misses:1,blocks:2};
+  assert.equal(tacticHeadline(r),'응급처치 9번');
+  assert.match(tacticLines(r).join(' '),/대기 18번 · 아군 합계 3.6초/);
+  assert.match(tacticLines(r).at(-1),/보스/);
+  assert.equal(tacticHeadline({...r,seconds:16.12}),'대기 합계 16.1초');
+  assert.equal(tacticHeadline({...r,seconds:16.12,bypass:3}),'다리 우회 3번');
 });

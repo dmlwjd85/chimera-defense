@@ -2,6 +2,8 @@
 성문에서 차원문까지 위·가운데·아래 세 갈래 길 — 전투의 세 줄(뒷줄·가운데·앞줄)이 이 길 위에 섬(public/data/battlefield.json ground·feetBottom)"""
 from paint import *
 from floor import Floor, arena, MODE
+import os
+GATES = os.environ.get('GATES', '1') != '0'      # 0 = 성문·차원문을 그리지 않은 땅(깨질 수 있는 문을 따로 얹는 한타 전장용)
 PATH = [(60, 334), (150, 328), (262, 339), (384, 323), (500, 333), (620, 321), (730, 335), (850, 329), (940, 333)]
 UP = [(170, 326), (226, 282), (316, 248), (460, 236), (596, 246), (708, 274), (790, 316)]; DN = [(176, 336), (236, 380), (330, 414), (470, 428), (612, 418), (716, 386), (800, 344)]
 CASTLE = {'forest-2': [(0, 396), (285, 398), (285, 470), (268, 482), (268, 690), (262, 705), (220, 742), (110, 762), (60, 742), (0, 712)], 'forest-3': [(0, 346), (302, 344), (302, 455), (288, 472), (290, 736), (262, 740), (215, 742), (98, 782), (70, 770), (0, 752)],
@@ -53,7 +55,7 @@ class Scene(Floor):
     def gates(s, cy=342, py=366, dx=(0, 3), colors=52):
         for P, y, r in ((CASTLE, cy, 0), (PORTAL, py, 1)):
             o, m, _ = carve(s.art, P[s.art], colors); s.add(y + r * .5, lambda o=o, m=m, y=y, r=r: s.stamp(o, m, W - m.shape[1] + dx[1] if r else dx[0], y - m.shape[0]))
-    def stamp(s, o, m, x, y): z = Layer(); h, w = m.shape; X0, Y0 = max(0, x), max(0, y); z.a[Y0:min(H, y + h), X0:min(W, x + w)] = o[Y0 - y:min(H, y + h) - y, X0 - x:min(W, x + w) - x]; s.L.over(z); s.solid.append(z.m)
+    def stamp(s, o, m, x, y): z = Layer(); h, w = m.shape; X0, Y0 = max(0, x), max(0, y); z.a[Y0:min(H, y + h), X0:min(W, x + w)] = o[Y0 - y:min(H, y + h) - y, X0 - x:min(W, x + w) - x]; s.L.over(z) if GATES else None; s.solid.append(z.m)
     def rock(s, x, y, w, h, R, seed, line='#1c1a22', moss=None, ground=None): s.add(y, lambda: (s.L.put(s.gm & (np.hypot((X - x - w * .18) / (w * .66), (Y - y + .5) / (h * .34)) < 1), ground if isinstance(ground, str) else pick(s.base - .26, ground)) if ground is not None else None, stone(s.L, x, y, w, h, R, seed, line, moss)))
     def draw(s, below=210):
         for y, f in sorted(s.items, key=lambda t: t[0]): b0 = s.L.a.copy(); f(); s.occ |= (b0 != s.L.a).any(-1) if y > below else False
@@ -70,7 +72,7 @@ class Scene(Floor):
         t = np.round(cl(t) * steps) / steps
         for z in s.solid: t = t * ~z
         s.L.a[:] = (s.L.a * (1 - t[..., None]) + hx(c)[None, None] * t[..., None]).astype(np.uint8)
-    def save(s): save(s.L, s.art.replace('-', '_') + ('@' + MODE if MODE != 'base' else ''), s.solid[0], s.solid[1])
+    def save(s): save(s.L, s.art.replace('-', '_') + ('@' + MODE if MODE != 'base' else '') + ('' if GATES else '-bare'), s.solid[0], s.solid[1])
 def scells(seed, size, sv=None, jit=.42, warp=(0, 0)):
     """서 있는 벽(동굴 벽)의 돌 조각: 번호, 틈까지 거리, 조각 안 자리"""
     z = np.random.default_rng(seed); sv = sv or size; P = np.array([(x + (size / 2 if j % 2 else 0) + z.uniform(-jit, jit) * size, (y + z.uniform(-jit, jit) * sv) * size / sv) for j, y in enumerate(np.arange(-3 * sv, H + 3 * sv, sv)) for x in np.arange(-3 * size, W + 3 * size, size)], np.float32); U, V = np.ascontiguousarray(X + warp[0], np.float32), np.ascontiguousarray((Y + warp[1]) * size / sv, np.float32); i = np.zeros((H, W), np.int32); a, b = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32); LIB.voro(W, H, ptr(U), ptr(V), len(P), ptr(P), ctypes.c_float(size), ptr(i), ptr(a), ptr(b)); return i, (b - a) / 2, (U - P[i, 0]) / size, (V - P[i, 1]) / size

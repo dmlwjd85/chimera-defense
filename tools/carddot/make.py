@@ -7,11 +7,11 @@ C = {'V': (0xd9, 0xa8, 0xff), 'R': (0xb0, 0x38, 0x40), 'h': (0xff, 0xf6, 0xe0), 
 W, H = 116, 92            # 가장 큰 칸 수(외곽선 뺀 크기)
 SW, SH = 130, 106         # 영물은 조금 더 큼(옛 영물 도트 키 105칸에 맞춤)
 WIDE = {'grasshopper': 130}      # 더듬이·뒷다리 때문에 몸이 작아지는 종은 가로를 더 줌
-KEY = {'bighorn': 'mag', 'bighorn_spirit': 'mag', 'frog': 'magenta', 'grasshopper': 'magenta', 'grasshopper_spirit': 'magenta', 'frog_spirit': 'red'}      # 원화 배경색(없으면 초록)
+KEY = {'snake': 'mag', 'snake_spirit': 'mag', 'bighorn': 'mag', 'bighorn_spirit': 'mag', 'frog': 'magenta', 'grasshopper': 'magenta', 'grasshopper_spirit': 'magenta', 'frog_spirit': 'red'}      # 원화 배경색(없으면 초록)
 TOL = {'rabbit_spirit': 60, 'bear_spirit': 60, 'frog_spirit': 110}      # 배경과 닮은 색이 있는 원화(초록 띠·쑥·금장식)
 EDGE = {'fox_spirit': 5}
 THIN = ('ant', 'grasshopper')      # 다리·더듬이가 가는 종
-POP = {'crow_spirit': .8, 'dog_spirit': .7, 'monkey': .35, 'frog': .5, 'ant': .3, 'grasshopper': .5, 'dog': .3, 'crow': .25, 'eagle': .4, 'rabbit': .4, 'rooster': .5, 'tiger': 0, 'bear': .2, 'bighorn': .3, 'bison': .15}      # 명암 넓히기(기본 .6). 원화가 이미 또렷하면 낮게
+POP = {'snake': .35, 'snake_spirit': .3, 'crow_spirit': .8, 'dog_spirit': .7, 'monkey': .35, 'frog': .5, 'ant': .3, 'grasshopper': .5, 'dog': .3, 'crow': .25, 'eagle': .4, 'rabbit': .4, 'rooster': .5, 'tiger': 0, 'bear': .2, 'bighorn': .3, 'bison': .15}      # 명암 넓히기(기본 .6). 원화가 이미 또렷하면 낮게
 MUST = {'bison': ((0x62, 0x5a, 0x66),), 'wolf_spirit': (C['V'], (0x8c, 0x2e, 0x2e), (0xe0, 0x78, 0x78)), 'rooster': ((0x1d, 0x4a, 0x40), (0x3c, 0x7a, 0x62)), 'eagle': ((0xf2, 0xb0, 0x20),),
         'tiger': ((0xb0, 0x58, 0x50), (0xd4, 0x50, 0x58), (0x7a, 0x1c, 0x28))}      # 코·혀·입속처럼 좁지만 꼭 있어야 하는 색
 EYES = {

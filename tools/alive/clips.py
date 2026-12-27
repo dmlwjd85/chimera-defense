@@ -2,11 +2,11 @@
 import os, sys, importlib; import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..'); sys.path[:0] = [HERE, os.path.join(HERE, '..', 'sculpt'), os.path.join(ROOT, 'tools', 'carddot')]
 from moves import framer
-import extra, biped, hop, specs, role, signa
+import extra, biped, hop, specs, role, serpent, signa
 import base, tiger_moves, moves
 TAU = 2 * np.pi
-SWIPE = set('tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
-BUTT = set('en_zombie bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
+SWIPE = set('auto_bear_snake auto_snake_tiger tiger bear monkey tiger_spirit bear_spirit bear_tiger auto_fox_tiger auto_ant_tiger auto_ant_bear auto_bear_bighorn auto_bear_rabbit auto_bear_bison auto_bison_tiger auto_dog_tiger auto_frog_tiger auto_rabbit_tiger auto_rooster_tiger auto_eagle_tiger auto_crow_tiger auto_tiger_wolf auto_frog_monkey auto_bison_monkey auto_grasshopper_tiger auto_bighorn_tiger auto_bear_dog'.split())      # 앞발로 후려치는 종(나머지는 무는 종)
+BUTT = set('auto_bison_snake auto_bighorn_snake en_zombie bison bighorn bison_spirit bighorn_spirit auto_bighorn_bison auto_bison_dog auto_bison_fox auto_bison_rabbit auto_bison_rooster auto_bison_grasshopper auto_bison_crow auto_bighorn_eagle auto_bison_eagle auto_bighorn_grasshopper auto_bighorn_crow auto_bighorn_dog auto_bighorn_frog auto_ant_bighorn auto_bison_wolf'.split())      # 머리로 들이받는 종
 for _S in (SWIPE, BUTT): _S |= {f'{q}_{w}' for q in list(_S) if '_' not in q for w in ('baby', 'teen')}      # 어린·성장기도 어른처럼 싸움
 def faces(n):
     """표정 그림을 만들어 둠(art-src/card_art/fine/face). 원화가 바뀌면 저절로 다시. 눈·입 자리만 바꿨으면 지우고 다시"""
@@ -27,7 +27,7 @@ def fx(n):
     J = specs.SPEC[n]; k = 'claw' if n in SWIPE else 'horn' if n in BUTT else 'peck' if 'teeth beak' in J else 'slam' if J.startswith('biped') or '| hop' in J else 'kick' if n.split('_')[0] in ('rabbit', 'grasshopper') else 'bite'; return k, 1.1 if n.endswith('_spirit') or n in ('en_tough', 'en_mud', 'en_miniboss', 'en_zombie') else .8 if n.startswith('en_') else 1.0 if n.startswith('auto_') or n in ('bear', 'bison', 'tiger', 'bighorn') else .9
 TOSS = {'monkey', 'rabbit', 'rabbit_baby', 'rabbit_teen', 'monkey_baby', 'monkey_teen'}      # 앞발로 던지는 종
 SING = {'rooster_spirit', 'grasshopper_spirit', 'auto_crow_grasshopper'}      # 날개가 있어도 입(노래)으로 쏨
-FAR, HELP = ('fox', 'crow', 'eagle', 'monkey'), ('rabbit', 'rooster', 'grasshopper')
+FAR, HELP = ('fox', 'crow', 'eagle', 'monkey', 'snake'), ('rabbit', 'rooster', 'grasshopper')
 FOEFAR, FOEHELP = {'en_' + k for k in 'flying bat wisp pinecone toad cactus imp gargoyle'.split()}, {'en_healer', 'en_pumpkin'}      # 졸개: 뒷줄에서 쏘는 것 · 거드는 것
 def WUP(J):
     """쉴 때 이미 날개를 치켜든 종은 덜 들어 올림(먼 쪽 날개가 얼굴을 가리지 않게), 내릴 때는 더 크게"""
@@ -41,6 +41,13 @@ def roles(n):
     b = n.replace('_baby', '').replace('_teen', ''); return ('shot',) if b in FAR else ('shot', 'aid') if b in HELP or '_' in b or b in ('phoenix', 'thunderbird', 'jackalope', 'bullfrog') else ()
 def lib(n):
     """동작 이름 → (자세 함수, 장마다 초, 닿는 때, 멈칫), 한 바퀴 도는 동작"""
+    if specs.SPEC[n].startswith('serp'):      # 다리 없는 몸
+        k = roles(n); L, C = dict(serpent.LOOP), dict(serpent.CLIPS); show = n.endswith('_spirit') or n.startswith('auto_')
+        if 'shot' in k: C.update(serpent.SHOT)
+        if 'aid' in k: C.update(serpent.AID)
+        if 'grasshopper' in n: C['sig'] = (serpent.sing, role.T3(1.9), 1.33, 0)
+        if show: C.update(serpent.SHOW); C.update({m: (serpent.ulti(*serpent.HIT[p]), signa.T(serpent.HIT[p][1], (serpent.HIT[p][0] * .85, serpent.HIT[p][0] + .3)), serpent.HIT[p][0], 0) for p, m in signa.ults(n).items() if p in serpent.HIT})
+        return L, C
     J = specs.SPEC[n]; two = J.startswith('biped'); m = biped if two else tiger_moves if n in SWIPE else moves; L = dict(m.LOOP); C = {**m.CLIPS, 'down': extra.FALL, 'fall': extra.TRIP}
     if '| hop' in J: L.update(hop.LOOP)
     L.update(base.LOOPS(two)); C.update(base.clips(two, n in SWIPE)); k = roles(n)

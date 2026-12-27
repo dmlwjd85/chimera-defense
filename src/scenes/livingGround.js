@@ -76,7 +76,7 @@ export function groundLayer(sc) {
 // 구르기와 반동은 허용하되 실제 발은 강둑과 통로에서 벗어나지 않는다.
 export function groundPose(sc,v,x) {
   const s=sc.state,p=post(s,x),g=s.fronts?.ground;
-  if(!g||s.phase!=='fight'||!p||!Number.isFinite(p.x)||x.down||x.hp<=0||x.resting||v.dying||v.dragging)return;
+  if(!g||s.phase!=='fight'||!p||!Number.isFinite(p.x)||x.down||x.hp<=0||x.resting||v.dying||v.dragging){v.onRoad=false;return;}
   const foot=sc.BF.foot;
   const t=s.encTime;
   if(v.sortie){
@@ -88,24 +88,23 @@ export function groundPose(sc,v,x) {
     v.c.y=e.y+(yy-e.y)*Math.min(1,Math.abs(xx-e.x)/76);
     return;
   }
-  const walk=Math.hypot(p.x-(v.roadX??p.x),p.y-(v.roadY??p.y));
-  const dx=p.x-(v.roadX??p.x);
-  v.roadX=p.x;v.roadY=p.y;
-  if(walk>0.1){
-    v.marchUntil=t+.085;
-    if(Math.abs(dx)>.05)v.walkDir=Math.sign(dx);
-    sc.markGait(v,walk,Math.max(walk,54),false);
-  }
-  const inMotion=t<v.marchUntil;
+  // 규칙이 정한 자리로 발걸음만큼 다가간다(2026-12-26: 자리를 바로 옮기면 때리거나 맞는 동안 미끄러졌음).
+  if(!v.onRoad&&t<.2){v.bx=p.x;v.by=p.y-foot;}
+  v.onRoad=true;
+  // 상대와 겹치면 길을 따라 앞뒤로 걸어서 비켜선다.
+  const room=Math.max(-44,Math.min(44,v.room||0)), px=!p.bridge&&room&&onRoad(g,p.at,p.x+room)?p.x+room:p.x;
+  sc.roadStep(v,px,p.y-foot);
+  const inMotion=!!v.going;
   v.walking=inMotion&&!v.hop;
   const bias=p.bridge||inMotion?0:Math.max(-26,Math.min(26,v.ox||0));
   // 다리·샛길은 비스듬히 굽어 있으므로 걷는 모습도 그 곡선을 따라간다(판정 자리는 그대로).
   const j=p.bridge&&!p.bridge.air?p.bridge.j:null;
   const sway=j==null?0:lean(g.id,j,Math.round(p.bridge.x),(p.y-feet(g,j,p.x))/(feet(g,j+1,p.x)-feet(g,j,p.x)));
-  const xx=onRoad(g,p.at,p.x+bias)?p.x+bias+sway:p.x+sway;
-  const y=p.bridge?p.y:feet(g,p.at,xx);
+  const at=v.bx, off=Math.hypot(px-at,p.y-foot-v.by);
+  const xx=onRoad(g,p.at,at+bias)?at+bias+sway:at+sway;
+  // 길 위에서는 길의 굽이를, 다리·샛길에서 따라붙는 동안에는 걸어온 자리를 따른다.
+  const y=p.bridge?v.by+foot:Math.abs(v.by+foot-feet(g,p.at,at))>14&&off>1?v.by+foot:feet(g,p.at,xx);
   const lift=airborne(x)?(p.bridge?.air?30:10)+Math.sin(t*6)*4:0;
-  v.bx=p.x;v.by=p.y-foot;
   v.c.setPosition(xx,y-foot-lift+(p.bridge?0:Math.max(-12,Math.min(12,v.oy||0))));
   if(x.uid==null){
     const hidden=g.effect==='mist'&&!visible(s,s.field.find(u=>!u.down&&!u.resting)??x,x);

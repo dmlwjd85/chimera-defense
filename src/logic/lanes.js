@@ -13,7 +13,7 @@ const rowOf = (s,x)=>s.fronts?.rows[lane(s,x)];
 const sides = [0,1,2];
 
 export function beginFronts(s,D) {
-  if (s.duel || !s.teamwork) { s.fronts=null; return; }
+  if (s.duel || !s.teamwork || s.hanta) { s.fronts=null; return; }   // 한타 전장(hanta.js)에는 길이 없음
   const perks={};
   for (const k of ['boots','snare','oath','feather','pack','bastion']) perks[k]=!!eco(s,D,'lane_'+k);
   s.fronts={

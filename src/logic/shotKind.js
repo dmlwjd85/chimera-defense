@@ -2,6 +2,7 @@
 const OWN = {
   fox: 'foxfire', fox_spirit: 'violet', crow: 'crow', crow_spirit: 'sunfire', eagle: 'eagle', eagle_spirit: 'bolt', monkey: 'peach', monkey_spirit: 'slash',
   rabbit: 'carrot', rabbit_spirit: 'moon', rooster: 'note', rooster_spirit: 'song', grasshopper: 'duet', grasshopper_spirit: 'chirp', frog: 'water', frog_spirit: 'water',
+  snake: 'venom', snake_spirit: 'pearl',
   phoenix: 'fire', thunderbird: 'bolt', cheese_thief: 'cheese', jackalope: 'carrot', bullfrog: 'water',
 };
 // 졸개들이 쏘는 것(2026-12-25)
@@ -16,4 +17,4 @@ export function shotOf(u) {
   return EL[u?.stats?.element ?? u?.element] ?? (u?.speciesId ? 'star' : 'dusk');
 }
 /** 한 번에 몇 발: 까마귀·독수리는 깃털 세 발, 원숭이·토끼는 두 발(강타일 때) */
-export const shotCount = (row, strong) => (!strong ? 1 : ['crow', 'eagle', 'sunfire', 'note', 'duet', 'needle', 'pollen'].includes(row) ? 3 : ['peach', 'carrot', 'cheese', 'cone', 'potion'].includes(row) ? 2 : 1);
+export const shotCount = (row, strong) => (!strong ? 1 : ['crow', 'eagle', 'sunfire', 'note', 'duet', 'needle', 'pollen', 'venom'].includes(row) ? 3 : ['peach', 'carrot', 'cheese', 'cone', 'potion'].includes(row) ? 2 : 1);

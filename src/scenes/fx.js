@@ -1,3 +1,4 @@
+import { captionRise } from './battleMessages.js';
 import { dotOn, dotify } from './dotfx.js';
 import { DOT_PX } from '../rig/dotData.js';
 
@@ -521,6 +522,40 @@ export class FX {
     }
   }
 
+  // 전투 중에는 양옆의 지도와 기록판, 윗길을 비우고 같은 상단 공간만 사용한다.
+  fightBand(title,sub,color,cut){
+    const sc=this.scene, c=sc.add.container(667,162).setDepth(cut?1900:2400);
+    sc.mid.clearBand(114,210);
+    const ink=cut?color:0xffd783;
+    const bg=sc.add.graphics();
+    bg.fillStyle(0x090918,.9).fillRoundedRect(-342,-46,684,92,15)
+      .lineStyle(2,ink,.9).strokeRoundedRect(-342,-46,684,92,15);
+    c.add(bg);
+    if(cut)for(let i=0;i<10;i++){
+      const l=sc.add.rectangle(Phaser.Math.Between(-126,274),Phaser.Math.Between(-38,38),
+        Phaser.Math.Between(40,110),2,0xffffff,.34).setAngle(-3);
+      c.add(l);sc.tweens.add({targets:l,x:l.x-156,duration:420,repeat:1});
+    }
+    const t=sc.add.text(0,sub?-15:0,title,{fontFamily:FONT,fontSize:'38px',fontStyle:'bold',
+      color:cut?'#ffffff':color,stroke:cut?'#'+ink.toString(16).padStart(6,'0'):'#000000',strokeThickness:5}).setOrigin(.5);
+    const scale=Math.min(1,550/t.width,52/t.height);
+    t.setScale(scale);c.add(t);
+    if(sub){
+      const hint=sc.add.text(0,25,sub,{fontFamily:FONT,fontSize:'24px',color:'#ffeac3'}).setOrigin(.5);
+      hint.setScale(Math.min(1,642/hint.width,33/hint.height));c.add(hint);
+    }
+    c.setAlpha(0);
+    sc.tweens.add({targets:c,alpha:1,duration:100});
+    sc.tweens.add({targets:t,x:{from:cut?48:-36,to:0},scale:{from:scale*.85,to:scale},duration:180,ease:'Back.out'});
+    if(cut)sc.cameras.main.shake(120,.004);
+    sc.tweens.add({targets:c,alpha:0,delay:cut?950:1300,duration:200,onComplete:()=>{
+      if(this._banner?.[0]===c)this._banner=null;
+      if(this.cutBand===c)this.cutBand=null;
+      c.destroy();
+    }});
+    return c;
+  }
+
   /** 무협 RPG풍 기술 컷인: 화면을 가르는 띠, 속도선, 붓글씨 같은 기술 이름. */
   cutIn(name, color = 0xffe066, sub = '') {
     const sc = this.scene, now = sc.time.now;
@@ -528,6 +563,9 @@ export class FX {
     if (now - (sc.lastCutIn ?? -9999) < 3500) return false;
     sc.lastCutIn = now;
     this._banner?.forEach((o) => { sc.tweens.killTweensOf(o); o.destroy(); }); this._banner = null;   // 앞에 떠 있던 큰 글자 띠는 치움(겹침 방지)
+    if(sc.mid&&sc.state?.phase==='fight'){
+      this.cutBand=this.fightBand(name,sub,color,true);return true;
+    }
     sc.mid?.clearBand?.(105, 275);
     const c = this.cutBand = sc.add.container(0, 0).setDepth(1900);
     const band = sc.add.graphics();
@@ -556,7 +594,7 @@ export class FX {
     const t = sc.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: 'bold', color, stroke: '#2a1606', strokeThickness: 6 }).setOrigin(0.5).setDepth(1720).setAngle(Phaser.Math.Between(-14, 14)).setScale(1.8).setAlpha(0.2);
     t.setShadow(3, 3, '#000000', 0, true, true);
     sc.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 110, ease: 'Back.out' });
-    sc.tweens.add({ targets: t, y: y - 18, alpha: 0, delay: 420, duration: 260, onComplete: () => t.destroy() });
+    sc.tweens.add({ targets: t, ...captionRise(sc,t,18), alpha: 0, delay: 420, duration: 260, onComplete: () => t.destroy() });
   }
 
   /** Comic shout bubble with the skill name over the caster. */
@@ -586,7 +624,7 @@ export class FX {
     if (opts.label) { const lb = sc.add.text(0, h / 2 + 18, opts.label, { fontFamily: FONT, fontSize: '12px', color: '#ffffff', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5); c.add(lb); }
     sc.tweens.add({ targets: c, scale: 1.12, duration: 130, ease: 'Back.out', onComplete: () => sc.tweens.add({ targets: c, scale: 1, duration: 90 }) });
     sc.tweens.add({ targets: c, x: { from: x - 2, to: x + 2 }, duration: 40, yoyo: true, repeat: 3 });
-    sc.tweens.add({ targets: c, y: yy - 16, alpha: 0, delay: opts.hold ?? 720, duration: 240, onComplete: () => c.destroy() });
+    sc.tweens.add({ targets: c, y: '-=16', alpha: 0, delay: opts.hold ?? 720, duration: 240, onComplete: () => c.destroy() });
   }
 
   /** Dispatch a skill event to its effect. at = [x,y] of the caster; targets = [[x,y]...]. */
@@ -630,6 +668,9 @@ export class FX {
     const wait = (s.lastCutIn ?? -1e9) + 1180 - s.time.now;
     if (wait > 0) { s.time.delayedCall(wait, () => this.banner(text, color, sub)); return; }
     this._banner?.forEach((o) => { s.tweens.killTweensOf(o); o.destroy(); });
+    if(s.mid&&s.state?.phase==='fight'){
+      this._banner=[this.fightBand(text,sub,color,false)];return;
+    }
     s.mid?.clearBand?.(150, 250 + (sub ? 6 : 0));   // 같은 높이에 떠 있던 말풍선·안내는 치움
     const bg = s.add.rectangle(640, 200, 1280, 92, 0x000000, 0.45).setDepth(2400).setScale(1, 0);
     const t = s.add.text(640, 194, text, { fontFamily: FONT, fontSize: '46px', color, stroke: '#000000', strokeThickness: 8 }).setOrigin(0.5).setDepth(2401).setAlpha(0).setX(500);

@@ -1,9 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { box, overlaps, reserveHud, urgent, enqueue, layoutPanels, nearSpeaker, scheduleCall } from '../src/scenes/battleMessages.js';
+import { box, overlaps, reserveHud, urgent, enqueue, layoutPanels, nearSpeaker, scheduleCall, captionRise, layoutCaptions, layoutShout } from '../src/scenes/battleMessages.js';
 
 function label(x=640,y=139,displayWidth=380,displayHeight=42) {
-  return {x,y,displayWidth,displayHeight,active:true,visible:true,alpha:1,setVisible(on){this.visible=on;}};
+  return {
+    x,y,width:displayWidth,height:displayHeight,displayWidth,displayHeight,active:true,visible:true,alpha:1,
+    setPosition(x,y){this.x=x;this.y=y;return this;},
+    setScale(s){this.displayWidth=this.width*s;this.displayHeight=this.height*s;return this;},
+    setVisible(on){this.visible=on;return this;}
+  };
 }
 function scene(){
   return {
@@ -125,4 +130,115 @@ test('필살기 무대에서는 일반 자막이 쉬고 긴급한 길 경고는 
   reserveHud(sc);assert.equal(sc.battleTicker.visible,false);
   sc.stageFx.busy=false;
   reserveHud(sc);assert.equal(sc.battleTicker.visible,true);
+});
+
+const area=o=>box(o.x,o.y,o.displayWidth,o.displayHeight);
+const unit=(x,y,boss=false)=>({c:label(x,y),eRef:{boss}});
+
+test('한타 돌격과 성문 경고를 상단에 표시하고 치료 대사와 동물 얼굴을 비운다',()=>{
+  const sc=scene(),word=label(640,512,890,76);
+  sc.state.fronts=null;sc.minimapRect=null;sc.laneMessages={};
+  sc.liveMeter={shown:true,rect:{x:8,y:112,w:304,h:100}};
+  sc.hantaStage={word,pills:[]};word.pulse=1;
+  sc.toastT=label();
+  sc.eViews=new Map([[1,unit(628,369,true)]]);
+  const busy=reserveHud(sc);
+  assert.ok(word.visible&&area(word).x0>312&&area(word).y1<=210);
+  assert.ok(urgent(sc)&&!sc.toastT.visible);
+  const q=nearSpeaker(638,349,148,busy);
+  assert.ok(q===null||!busy.some(b=>overlaps(q,b)));
+  assert.ok(busy.some(b=>b.x===628&&b.y0<300&&b.y1>369));
+  word.active=false;
+  reserveHud(sc);assert.ok(sc.toastT.visible);
+});
+
+test('전투 기록을 켜도 한타 지휘와 미니맵, 연속 공격 숫자가 서로 침범하지 않는다',()=>{
+  const sc=scene();
+  sc.liveMeter={shown:true,rect:{x:8,y:112,w:304,h:110}};
+  sc.minimapRect=box(1150,157,248,100);
+  sc.comboT=label(1236,150,110,40);sc.comboS=label(1236,178,65,20);
+  sc.inRally=true;
+  const hud=reserveHud(sc);
+  assert.ok(!sc.comboT.visible&&!sc.comboS.visible);
+  const rally=hud.find(r=>r.x===670);
+  assert.ok(!overlaps(hud[0],rally)&&!overlaps(sc.minimapRect,rally));
+  sc.inRally=false;sc.laneMessages.note.visible=false;
+  reserveHud(sc);
+  assert.ok(sc.comboT.visible&&sc.comboT.x<sc.minimapRect.x0);
+  assert.ok(sc.comboT.y+sc.comboT.displayHeight/2<sc.comboS.y-sc.comboS.displayHeight/2);
+});
+
+test('윗길을 지나는 적 위로 지형 안내가 내려오면 빈자리로 옮기고 그대로 유지한다',()=>{
+  const sc=scene();
+  sc.laneMessages.change=label(866,235,250,46);
+  sc.state.fronts.ground.warn=2;
+  sc.eViews=new Map([[1,unit(858,268)]]);
+  reserveHud(sc);
+  const r=area(sc.laneMessages.change);
+  assert.ok(!overlaps(r,box(858,255,66,66)));
+  sc.eViews.clear();sc.laneMessages.change.setPosition(866,235);
+  reserveHud(sc);
+  assert.deepEqual(area(sc.laneMessages.change),r);
+});
+
+test('전투 효과 글자는 동물·버튼·기존 대사를 피하고 애니메이션을 누적하지 않는다',()=>{
+  const sc=scene();sc.mid={};
+  sc.ultBtns=[{x:1068,y:256,r:30}];
+  sc.laneMessages.tags=[label(81,296,152,70)];
+  const busy=reserveHud(sc);
+  assert.ok(busy.some(r=>r.x===1068)&&busy.some(r=>r.x===81));
+  const a=label(640,350,154,28),b=label(640,350,144,28);
+  const fixed=box(640,355,145,52);
+  for(const t of [a,b])assert.deepEqual(captionRise(sc,t,24),{floatRise:24});
+  layoutCaptions(sc,[...busy,fixed]);
+  assert.ok(a.visible&&b.visible&&!overlaps(area(a),area(b)));
+  assert.ok(!overlaps(area(a),fixed)&&!overlaps(area(b),fixed));
+  a.floatRise=8; b.active=false;
+  layoutCaptions(sc,[...busy,fixed]);const y=a.y;
+  layoutCaptions(sc,[...busy,fixed]);assert.equal(a.y,y);
+  assert.equal(sc.combatCaptions.length,1);
+  layoutCaptions(sc,[box(640,360,1280,720)]);assert.ok(!a.visible);
+  assert.deepEqual(captionRise({},label(42,80),20),{y:60});
+});
+
+test('보스 얼굴에 겹친 기술명은 한 줄 위로 옮기고 다음 프레임에도 그 위치를 유지한다',()=>{
+  const bubble=label(620,320,108,45);
+  bubble.setY=y=>{bubble.y=y;};
+  const slot={bubble,w:108,h:45,y:320};
+  const boss=box(640,377,106,102);
+  const busy=[boss];
+  layoutShout(slot,busy);
+  assert.ok(bubble.visible&&bubble.y<320&&!overlaps(boss,busy[1]));
+  const y=bubble.y;
+  layoutShout(slot,[]);assert.equal(bubble.y,y);
+  layoutShout(slot,[box(650,y,430,112)]);assert.equal(bubble.visible,false);
+});
+
+test('튜토리얼과 상단 필살기 안내가 함께 생겨도 조작 안내와 보스 경고를 먼저 표시한다',()=>{
+  const sc=scene(),btn=label(),band=label();
+  sc.fx={cutBand:band};
+  sc.combatLesson={x:667,y:154,w:686,h:80,objs:[btn]};
+  const busy=reserveHud(sc);
+  assert.ok(btn.visible&&!band.visible&&!sc.laneMessages.note.visible);
+  assert.ok(busy[0].y0>106&&!overlaps(busy[0],sc.minimapRect));
+  sc.state.bossWarn={};
+  reserveHud(sc);assert.ok(!btn.visible&&!band.visible);
+  sc.state.bossWarn=null;sc.combatLesson=null;reserveHud(sc);
+  assert.equal(band.visible,true);
+});
+
+test('4스테이지에서 한타 지휘와 윗길 비행 적이 추천 자리를 전부 차지해도 모래바람을 예고한다',()=>{
+  const sc=scene();
+  sc.inRally=true;
+  sc.liveMeter={shown:true,rect:{x:8,y:112,w:304,h:108}};
+  sc.minimapRect=box(1150,157,248,100);
+  sc.state.fronts.ground.warn=2;
+  sc.laneMessages.note.visible=false;
+  const change=sc.laneMessages.change=label(866,245,176,46);
+  sc.eViews=new Map([503,665,807].map(x=>[x,unit(x,282)]));
+  const busy=reserveHud(sc);
+  assert.ok(change.visible&&change.extraSpot);
+  const b=area(change);
+  assert.ok(b.y0>=110&&b.y1<=600&&b.x0>=12&&b.x1<=1268);
+  assert.ok(busy.slice(0,-1).every(r=>!overlaps(r,b)));
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadData} from './helpers.js';
+import {loadLaneData} from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
 import {PLANS,PAIRS,DUTIES,duty,lane,post} from '../src/logic/lineup.js';
 import {defendLane,mobilize,beginFronts,laneTarget} from '../src/logic/lanes.js';
@@ -10,7 +10,7 @@ import {FLOOR} from '../src/scenes/floorMeta.js';
 import {groundAt,permanentGate} from '../src/logic/terrain.js';
 
 
-const D=loadData();
+const D=loadLaneData();
 function camp(id='forest-1',size=3) {
   return G.createGauntlet(D,id,351,{prelude:true,pool:['dog','fox','rooster','rabbit','bear','eagle'],startUnits:size});
 }

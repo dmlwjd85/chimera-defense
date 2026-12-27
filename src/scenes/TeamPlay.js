@@ -1,8 +1,9 @@
-import { nearSpeaker, box, overlaps, scheduleCall } from './battleMessages.js';
+import { nearSpeaker, layoutShout, scheduleCall, layoutCaptions } from './battleMessages.js';
 import { careRoute, besidePatient } from './battleLine.js';
 import { guardChange } from './animalMotion.js';
 import { style } from './ui.js';
 
+const BADGE_MS=1000;      // 노리는 상대 표시를 띄워 두는 시간
 const gold=0xffd669, blue=0x7deaff, green=0x76ffc1, red=0xff7381;
 const alive=v=>v?.c?.scene && v.c.visible && !v.dying && !v.onBench && v.c.alpha>.3;
 const bound=(x,l,h)=>Math.max(l,Math.min(h,x));
@@ -26,9 +27,14 @@ export class TeamPlay {
     this.calls=[];
     this.rescue=this.care=this.song=this.visit=null;
     this.targets=new Map();
+    this.aims=new Map();
   }
   mark(a,b,color=red,seconds=2.6){
-    if(a&&b)this.targets.set(a,{b,color,until:this.now+seconds});
+    if(!a||!b)return;
+    this.targets.set(a,{b,color,until:this.now+seconds});
+    // 머리 위 표시는 노리는 상대가 바뀌는 순간에만 띄우고 1초 뒤 거둠(2026-12-26)
+    const t=this.sc.time.now;
+    if(this.aims.get(a)?.b!==b)this.aims.set(a,{b,color,until:t+BADGE_MS});
   }
   speak(v,line,color,delay=0,duration=.67){
     if(!v||this.sc.stageFx?.busy)return;   // 필살기 무대가 벌어지는 동안은 말풍선을 쉼
@@ -149,7 +155,7 @@ export class TeamPlay {
     const dir=enemy?-1:1;
     const k=t*1.72+(v.uid??v.eRef?.eid??1)*2.41;
     const target=this.targets.get(v)?.b;
-    const lane=alive(target)?bound(target.c.y-y,-68,68):0;
+    const lane=alive(target)&&!s.hanta?bound(target.c.y-y,-68,68):0, sway=s.hanta?.4:1;      // 한타 전장: 같은 상대 쪽으로 쏠려 겹치지 않게 제자리를 지킴
     if(locked){
       x+=dir*6*Math.sin(k);
       y+=5*Math.sin(k*.7);
@@ -158,12 +164,12 @@ export class TeamPlay {
       y+=lane*.23;
     }else if(role==='support'){
       x+=dir*(4+Math.sin(k)*12);
-      y+=Math.sin(k*.72)*14;
+      y+=Math.sin(k*.72)*14*sway;
     }else{
       // Flank the current target. Ranged units keep more room to shoot.
       const advance=role==='skirm'?16:4;
       x+=dir*(advance+Math.sin(k)*18);
-      y+=lane*.31+Math.sin(k*.75)*14;
+      y+=lane*.31+Math.sin(k*.75)*14*sway;
     }
     if(r&&t<r.until&&alive(r.tank)&&alive(r.victim)&&alive(r.enemy)){
       const fleeing=r.roll==null||!r.ok;
@@ -264,13 +270,7 @@ export class TeamPlay {
     });
 
     // 기술 이름과 동물 대사도 HUD 및 같은 프레임의 다른 말풍선을 피한다.
-    for(const {bubble,w,h} of this.sc.shoutSlots??[]){
-      if(!bubble?.active)continue;
-      const r=box(bubble.x,bubble.y+6,w*1.35+12,h*1.35+36);
-      const visible=r.y0>=106&&!occupied.some(b=>overlaps(b,r));
-      bubble.setVisible(visible);
-      if(visible)occupied.push(r);
-    }
+    for(const slot of this.sc.shoutSlots??[])layoutShout(slot,occupied);
     for(const c of this.calls){
       c.label.setVisible(false);
       if(t<c.start)continue;
@@ -283,12 +283,16 @@ export class TeamPlay {
       ink.fillStyle(c.color).fillRoundedRect(x-w/2,y-20,w,40,10).fillTriangle(x-9,y+17,x+9,y+17,bound(v.c.x,x-17,x+17),y+30);
       c.label.setPosition(x,y).setVisible(true);
     }
+    layoutCaptions(this.sc,occupied);
     for(const [v,mark] of this.targets){
       const q=mark.b,sprite=q.rig?.view?.sprite;
       let icon=this.badges.get(v);
       if(mark.until<t||!alive(v)||!alive(q)){
         icon?.destroy();this.badges.delete(v);this.targets.delete(v);continue;
       }
+      const left=(this.aims.get(v)?.until??0)-this.sc.time.now;
+      if(left<=0){if(icon){icon.destroy();this.badges.delete(v);}continue;}
+      if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
       const head=v.c.y-86*v.c.scaleY;
       const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);

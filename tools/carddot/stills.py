@@ -2,7 +2,7 @@
 쓰는 법: python3 tools/carddot/stills.py → public/assets/units/stills.webp(동물·영물) · stills-mix.webp(키메라) + src/scenes/stillRows.js. 이름 = wolf · wolf_baby · wolf_teen · wolf_spirit · auto_… · cheese_thief"""
 import json, os, sys; import numpy as np, cv2; from PIL import Image
 R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')); F = os.path.join(R, 'art-src', 'card_art', 'fine'); P = 2
-SP = 'ant bear bighorn bison crow dog eagle fox frog grasshopper monkey rabbit rooster tiger wolf'.split()
+SP = 'ant bear bighorn bison crow dog eagle fox frog grasshopper monkey rabbit rooster snake tiger wolf'.split()
 base = [s + t for s in SP for t in ('', '_spirit', '_teen', '_baby')]; mix = sorted(f[:-4] for f in os.listdir(F) if f.endswith('.png') and not f.startswith('en_') and f[:-4] not in base); out = {}
 def sheet(names, file, page, W):
     L = []; at = {}; rows = []; x = y = P; row = 0

@@ -45,5 +45,12 @@ export function contactGap(a, t, { clip = 'idle', ka = 1, kt = 1, code = 0, old 
 export function pushShare(aHits, bHits) { return aHits === bHits ? [0.5, 0.5] : aHits ? [0.3, 0.7] : [0.7, 0.3]; }
 /** 둘이 겹쳐도 되는 깊이(px): 때리는 순간에는 입·발톱이 닿을 만큼, 평소에는 거의 안 겹치게 */
 export const allowed = (hits) => (hits ? BITE + 2 : 4);
+/** 그림만 살짝 비키는 몫(px). 나머지는 자리를 옮겨 걸어서 비킴(2026-12-26: 예전에는 84px까지 발을 디딘 채 밀려 미끄러져 보였고, 앞뒤로 적이 있으면 양쪽으로 번갈아 튀었음) */
+export const LEAN = 14;
+/** 겹친 몫 w(px, 앞뒤 적이 미는 것을 더한 값)를 자리에 쌓음: 걸어서 비킨 만큼 w가 줄어 멈추고, 넉넉해지면 천천히 돌아옴 */
+export function easeRoom(room, w, dt, rate = 6, home = 16) {
+  if (Math.abs(w) > 4) return clamp(room + (w - Math.sign(w) * 4) * (1 - Math.exp(-dt * rate)), -96, 96);
+  const back = home * dt; return Math.abs(room) <= back ? 0 : room - Math.sign(room) * back;
+}
 /** 비켜선 거리를 부드럽게: 겹치면 빨리 비키고, 풀릴 때는 천천히(장마다 떨지 않게) */
 export function easeSep(now, want, dt) { const grow = Math.abs(want) > Math.abs(now) || want * now < 0; return now + (want - now) * (1 - Math.exp(-dt * (grow ? 24 : 5))); }

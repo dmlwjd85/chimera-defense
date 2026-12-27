@@ -14,6 +14,7 @@ const FLY = {
   note: ['wob', .16, 0xffe066, 'note'], duet: ['wob', .16, 0x9cff6b, 'note'], song: ['aim', 0, 0xffe066, 'note'], chirp: ['aim', 0, 0x9cff6b, 'note'], slash: ['aim', 0, 0xffe9a0, 'spark'], gale: ['aim', 0, 0xa8ffe0, 'leaf'],
   leaf: ['aim', .12, 0x9cff6b, 'leaf'], water: ['aim', .12, 0x8fdcff, 'bubble'], rock: ['spin', .28, 0xd9c49a, 'puff'], star: ['spin', .14, 0xfff0a0, 'star'], cheese: ['spin', .28, 0xffdf7a, 'puff'],
   cone: ['spin', .3, 0xd9a35c, 'leaf'], needle: ['aim', .04, 0x9cff6b, 'leaf'], potion: ['spin', .34, 0x9be34a, 'bubble'], hex: ['wob', .12, 0xc79bff, 'star'], pollen: ['spin', .16, 0xf08ad0, 'star'], sonic: ['aim', 0, 0xa77bea, 'puff'],
+  venom: ['aim', .1, 0x9be34a, 'bubble'], pearl: ['slow', .1, 0x7ff0e0, 'star'],
 };
 /** 쏘는 그림에서 투사체가 떠나는 곳(화면 좌표). 자료가 없으면 몸 앞쪽 */
 export function muzzle(v, clip, dir = 1) {

@@ -1,6 +1,6 @@
 """싸우는 바닥(2026-12-26 "길을 가로지르는 지형이 도형으로 보여서 이질감이 심해. 전투가 돋보이도록 난잡하지 않게, 보기 편안하게").
 길 셋·길 사이의 강/용암/바위/수풀·건널목을 배경과 같은 붓으로 한 번에 그림. 자리는 규칙과 같은 숫자를 읽음(src/logic/routes.js 굽이, src/logic/terrain.js 건널목).
-FLOOR=base(늘 있는 건널목만) · 0·1·2(그 단계에 잠깐 열리는 건널목과 막힌 길까지) — tools/scenery/floor_pack.py가 네 장을 비교해 바뀌는 자리를 떼어 냄
+FLOOR=open(강·다리 없는 한타 전장) · base(늘 있는 건널목만) · 0·1·2(그 단계에 잠깐 열리는 건널목과 막힌 길까지) — tools/scenery/floor_pack.py가 네 장을 비교해 바뀌는 자리를 떼어 냄
 가로지르는 길은 곧은 세로줄이 아니라 비스듬히 굽어 갈라졌다 합쳐짐(routes.js의 lean과 같은 곡선 — 동물도 그 곡선으로 걸음)"""
 import os, re, numpy as np
 from paint import *
@@ -32,8 +32,12 @@ def cross(art, j, x, y=None):
 def deck(art, j, x, y=None, k=.86):
     """다리 가운데 줄: 같은 비탈을 끝에서 되감기지 않게 편 완만한 줄"""
     a, b = float(lane(art, j, x)), float(lane(art, j + 1, x)); t = ((Y if y is None else np.asarray(y, float)) - a) / (b - a); B = (float(lean(art, j, x, .25)) - float(lean(art, j, x, .75))) / 2; A = float(lean(art, j, x, .5)); return x + k * B * 2 * np.tanh(2.1 * (.5 - t)) / np.tanh(1.05) * .72 + A * np.sin(np.pi * np.clip(t, 0, 1))
+OPEN = MODE == 'open'; YARD = (480, 340, 142, 60)      # 한타 전장(src/logic/hanta.js): 강·다리·길 없이 탁 트인 바닥. YARD = 마당 가운데 x·y와 반지름(칸)
+DRIFT = float(os.environ.get('DRIFT', .40))
 def lines(art):
     """길 셋의 줄(성문 → 차원문)"""
+    if OPEN:
+        return [[(60, 335), (190, 339), (350, 342), (480, 340), (600, 343), (780, 338), (940, 334)]]      # 발자국이 이어지는 줄(그려지는 길은 없음)
     f = lambda i, xs: [(float(x), float(lane(art, i, x))) for x in xs]
     return [[(156, 334), (186, 306), (212, 272)] + f(0, range(240, 725, 11)) + [(748, 262), (776, 292), (806, 318)], [(60, 335), (110, 332)] + f(1, range(140, 830, 11)) + [(860, 331), (940, 334)], [(156, 336), (188, 364), (214, 394)] + f(2, range(240, 725, 11)) + [(748, 398), (776, 368), (806, 344)]]
 def arena(): return cl(sm(X, 150, 205) * (1 - sm(X, 745, 800)) * sm(Y, 214, 240) * (1 - sm(Y, 446, 470)))      # 싸우는 자리(가장자리는 서서히)
@@ -54,8 +58,13 @@ class Floor:
     def trails(s, wide=None, ragged=1., drop=.62):
         """실제로 걷는 자리와 같은 세 길 + 땅으로 건너는 곳. e = 가장자리 0 → 가운데 1"""
         G = s.G; g = [(j, x) for j, x, on in gates_of(s.art) if kind(s.art) in PATHY]; n = 3 * s.n1 + 3.4 * s.n2 + 1.8 * s.n4; s.e = np.full((H, W), -9, np.float32); s.pd = np.full((H, W), 1e9, np.float32); s.wp = np.full((H, W), 1., np.float32)
-        for i, P in enumerate(lines(s.art)): d, _ = near_line(P); w = 23 * (.52 + .58 * G.S) + ragged * n; e = 1 - d / np.maximum(w, .1); k = e > s.e; s.e[k], s.pd[k], s.wp[k] = e[k], d[k], w[k]
-        for j, x in g: a, b = float(lane(s.art, j, x)), float(lane(s.art, j + 1, x)); ys = np.linspace(a, b, 9); d, _ = near_line([(float(cross(s.art, j, x, y)), y) for y in ys]); e = 1 - d / np.maximum(10.5 + ragged * 1.25 * n + 3.2 * s.n5 + 17 * sm(np.abs(Y - (a + b) / 2) / (b - a), .15, .50) ** 1.6, .1); s.e = np.maximum(s.e, e)
+        if OPEN:      # 한타 전장: 길을 긋지 않고 탁 트인 바닥에 바람에 쓸린 눈·흙이 가로로 길게 쌓임. 성문·차원문 앞과 가운데는 조금 더 두텁게
+            x, y, a_, b_ = YARD; dr = .62 * fbm(171 + s.seed, 150, 15) + .34 * fbm(172 + s.seed, 58, 8) + .14 * fbm(173 + s.seed, 20, 4)
+            bump = lambda x, y, a, b, k: k * np.exp(-((X - x) / a) ** 2 - ((Y - y) / b) ** 2)
+            s.e = (dr - DRIFT + bump(x, y, a_, b_, .62) + bump(130, 340, 130, 30, .9) + bump(850, 338, 130, 30, .8) - bump(300, 268, 90, 26, .3) - bump(690, 404, 110, 26, .3)) * 1.5; s.pd = np.clip(1 - s.e, 0, 1) * 30; s.wp = np.full((H, W), 40., np.float32)
+        else:
+            for i, P in enumerate(lines(s.art)): d, _ = near_line(P); w = 23 * (.52 + .58 * G.S) + ragged * n; e = 1 - d / np.maximum(w, .1); k = e > s.e; s.e[k], s.pd[k], s.wp[k] = e[k], d[k], w[k]
+            for j, x in g: a, b = float(lane(s.art, j, x)), float(lane(s.art, j + 1, x)); ys = np.linspace(a, b, 9); d, _ = near_line([(float(cross(s.art, j, x, y)), y) for y in ys]); e = 1 - d / np.maximum(10.5 + ragged * 1.25 * n + 3.2 * s.n5 + 17 * sm(np.abs(Y - (a + b) / 2) / (b - a), .15, .50) ** 1.6, .1); s.e = np.maximum(s.e, e)
         s.pm = s.gm & (s.e > 0); s.inside = cv2.erode(s.pm.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; return s.pm
     # ---- 길 사이의 띠
     def field(s, j, margin=16., slim=1., cut=True, wob=1.):
@@ -68,7 +77,9 @@ class Floor:
         return f
     def band(s, R, line='#141018', **k):
         """길 사이를 채움. R = 색판 묶음(종류마다 다름)"""
-        s.R, s.edge_line = R, line; s.bm = np.zeros((H, W), bool); getattr(s, 'b_' + dict(water='fluid', bog='fluid', ice='fluid', lava='fluid', chasm='deep', void='deep', rift='deep', brush='brush', sand='gully', rock='ridge', grave='ridge', wall='ridge', crystal='ridge')[kind(s.art)])(**k); s.block |= s.bm
+        s.R, s.edge_line = R, line; s.bm = np.zeros((H, W), bool)
+        if OPEN: return
+        getattr(s, 'b_' + dict(water='fluid', bog='fluid', ice='fluid', lava='fluid', chasm='deep', void='deep', rift='deep', brush='brush', sand='gully', rock='ridge', grave='ridge', wall='ridge', crystal='ridge')[kind(s.art)])(**k); s.block |= s.bm
     def pit(s, m, cliff, top, face, lip=None):
         """움푹한 자리: 위쪽 둑의 옆면(보는 쪽)과 턱. → 옆면을 뺀 바닥 자리, 위에서부터의 칸"""
         d = slant(run(m), m); c = cliff * (1 + .35 * fbm(41 + s.seed, 9, 60) + .20 * fbm(43 + s.seed, 3, 40)); w = m & (d <= c); v = .74 - .62 * d / np.maximum(c, 1) + .16 * fbm(44 + s.seed, 3, 26) + .10 * s.n4; s.L.put(w, pick(v, face)); s.L.put(m & (d <= 1), pick(.86 + .2 * s.n4, top)); u = outline(m) & s.gm

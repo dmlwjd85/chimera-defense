@@ -21,7 +21,7 @@ test('덱에서 만들 수 있는 키메라는 그림을 모두 미리 받음(�
 test('새 그림이 있는 모든 동물·영물·키메라는 멈춘 그림도 있음(못 받았을 때 예전 그림 대신)', () => {
   for (const [id, stages] of Object.entries(alive)) if (!id.startsWith('en_')) for (const n of stages) assert.ok(STILLS[n], n + ': python3 tools/carddot/stills.py');
   const old = [...D.units.map((u) => u.id), ...all.map((r) => r.id)].filter((id) => !alive[id]);
-  assert.ok(old.every((id) => id === 'snake' || id.includes('snake')), '새 그림이 없는 종: ' + old.join());      // 뱀 식구만 아직 예전 도트
+  assert.deepEqual(old, [], '새 그림이 없는 종: ' + old.join());
 });
 
 test('예전 조각 그림·한 장 그림은 묶음과 화면 코드에 없음', () => {

@@ -1,4 +1,4 @@
-// 새 도트의 멈춘 그림(tools/carddot/stills.py: 동물·영물 60장, 키메라 105장). 동작 자료를 안 불러온 화면이나 아직 받는 중인 전투에서도
+// 새 도트의 멈춘 그림(tools/carddot/stills.py: 동물·영물 64장, 키메라 120장). 동작 자료를 안 불러온 화면이나 아직 받는 중인 전투에서도
 // 예전 그림 대신 늘 새 그림이 보이게 함(2026-12-26 "치즈도둑이 완전 옛날 시안으로 나왔어").
 import { STILLS } from './stillRows.js';
 const SHEETS = ['stills', 'stills-mix'], END = { spirit: '_spirit', young: '_baby', teen: '_teen' }, made = {};

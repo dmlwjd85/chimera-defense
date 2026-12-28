@@ -32,11 +32,11 @@ export function openGuideHelp(scene, page = 0) {
   const add = (o) => { pageObjs.push(o); return o; };
   const txt = (x, y, str, size, color = '#f4f1e8', extra = {}) => add(scene.add.text(x, y, str, style(size, color, { lineSpacing: 8, ...extra })).setDepth(DEPTH + 3));
   // 글을 위에서부터 차례로 쌓음: 앞 글이 두 줄이면 다음 글이 그만큼 내려감(칸을 정해 두니 두 줄짜리가 다음 글과 겹쳤음, 2026-12-28).
-  // 그래도 bottom을 넘으면 넘지 않을 때까지 한 번에 줄임. 돌려줌 = 끝난 y
+  // 그래도 bottom을 넘으면 줄 사이를 먼저 좁히고, 그다음에 글씨를 조금씩 줄임. 돌려줌 = 끝난 y
   const flow = (list, y, bottom, gap = 12) => {
-    const fit = (k) => { let at = y; for (const o of list) { o.setY(at).setFontSize(Math.round(o.guideSize * k)); at += o.height + gap * k; } return at - gap * k; };
+    const fit = (k, g) => { let at = y; for (const o of list) { o.setY(at).setFontSize(Math.round(o.guideSize * k)); at += o.height + g; } return at - g; };
     list.forEach((o) => { o.guideSize = parseFloat(o.style.fontSize); });
-    let k = 1, end = fit(1); while (end > bottom && k > 0.7) end = fit(k -= 0.04);
+    let k = 1, g = gap, end = fit(k, g); while (end > bottom && k > 0.7) { if (g > gap * 0.4) g -= 2; else k -= 0.04; end = fit(k, g); }
     return end;
   };
   const sprite = (id, stage, x, y, size) => {

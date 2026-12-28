@@ -10,7 +10,7 @@ import { lightReady } from '../rig/alive/alive.js';
 const MAX_HITS = 4, rgb = (c) => { const q = Phaser.Display.Color.IntegerToColor(c); return [Math.max(0.5, q.redGL), Math.max(0.5, q.greenGL), Math.max(0.45, q.blueGL)]; };
 export function stageLight(sc) {
   const L = sc.D?.config?.gauntlet?.light?.[sc.stageId]; if (!L || window.__light || !sc.renderer?.gl) return null;
-  try { if (new URLSearchParams(location.search).get('light') === '0') return null; } catch { /* */ }
+  try { if (new URLSearchParams(location.search).get('glow') === '0') return null; } catch { /* */ }
   return lightReady(sc) ? new StageLight(sc, L) : null;
 }
 export class StageLight {

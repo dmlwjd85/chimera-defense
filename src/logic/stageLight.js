@@ -5,7 +5,7 @@ const dir = (x, y) => { const l = Math.hypot(x, y); return l > 1e-6 ? [x / l, y 
 
 /** 맞는 순간의 빛은 세 단계로 뚝뚝 줄어듦: 도트답고, 다시 칠하는 일도 세 번뿐 */
 export const STEPS = 3;
-export const stepOf = (left) => Math.ceil(clamp(left) * STEPS - 1e-9);
+export const stepOf = (left) => Math.max(0, Math.ceil(clamp(left) * STEPS - 1e-9));
 
 /**
  * (x, y)에 선 몸이 받는 빛. face = 바라보는 쪽(왼쪽이면 그림이 뒤집혀 있어 빛의 좌우도 뒤집음), ally = 우리 동물(한 단 밝게), hits = [{ x, y, r 닿는 거리, p 세기, col, left(1→0) }]

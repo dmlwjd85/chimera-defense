@@ -42,3 +42,7 @@ test('첫 판에도 자라는 장면과 문 체력이 나옴', () => {
   assert.ok(!feed.includes('!this.tut'));
   assert.ok(!read('../src/scenes/gateBars.js').includes('sc.tut'));
 });
+
+test('싸울 때 비어 있는 체력·공격 글자 칸은 숨김(동물 옆 검은 막대)', () => {
+  assert.match(G, /v\.stat\.setVisible\(!!v\.stat\.text && /);
+});

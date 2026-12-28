@@ -26,6 +26,11 @@ test('적을 다 물리쳐도 끝이 아니라 차원문으로 몰려가 침 →
   go(s, 60, (x) => { ev.push(...x.events); x.events.length = 0; return false; }); assert.notEqual(s.phase, 'fight'); assert.equal(s.lastWin, true); const hits = ev.filter((e) => e.type === 'gateHit'); assert.ok(hits.length > 2 && hits.every((e) => e.side === 'e')); assert.deepEqual(ev.filter((e) => e.type === 'gateCrack').map((e) => e.stage), [1, 2]);
 });
 
+test('돌격 전(대치 중)에 적을 다 물리쳐도 서 있지 않고 차원문으로 몰려감', () => {
+  const s = run(6); go(s, 20, (x) => !x.charging); assert.equal(s.hanta.beat, 'face'); wipe(s); tickGauntlet(s, D, 0.05); assert.equal(s.phase, 'fight'); assert.equal(s.hanta.beat, 'clash');
+  const ev = []; go(s, 4, (x) => { ev.push(...x.events); x.events.length = 0; return false; }); assert.ok(ev.some((e) => e.type === 'gateHit' && e.side === 'e'), '4초 안에 차원문을 침');
+});
+
 test('우리 편이 모두 쓰러지면 적이 성문을 치고, 깨지면 짐', () => {
   const s = fight(run(4, 0)); s.bench.fill(null); for (const u of s.field) { u.hp = 0; u.down = true; u.downAt = s.time; } const ev = []; go(s, 60, (x) => { ev.push(...x.events); x.events.length = 0; return false; });
   assert.ok(ev.some((e) => e.type === 'gateHit' && e.side === 'u')); assert.equal(s.lastWin, false); assert.equal(s.why.key === 'gate' || !!s.why.why, true); assert.equal(s.life, 1);

@@ -13,8 +13,8 @@ const LINES = {
 const alive = (v) => !!v?.c?.scene && v.c.visible && !v.dying && !v.onBench;
 
 export class GuardActs {
-  constructor(sc) { this.sc = sc; this.ink = sc.add.graphics().setDepth(1455); this.reset(); }
-  reset() { this.prey = []; this.n = {}; this.ink?.clear(); }
+  constructor(sc) { this.sc = sc; this.ink = sc.add.graphics().setDepth(1455); this.top = sc.add.graphics().setDepth(1456); this.reset(); }      // ink = 바닥 고리·점선, top = 머리 위 땀방울
+  reset() { this.prey = []; this.n = {}; this.ink?.clear(); this.top?.clear(); }
   /** 같은 말이 이어지지 않게 돌아가며. every = 몇 번에 한 번 말하나 */
   word(kind, every = 1) { const k = (this.n[kind] = (this.n[kind] ?? -1) + 1); return k % every ? null : LINES[kind][Math.floor(k / every) % LINES[kind].length]; }
   say(v, kind, col, late = 0, dur = 0.62, every = 1) { const w = this.word(kind, every); if (w && alive(v)) this.sc.teamPlay.speak(v, w, col, late, dur); }
@@ -77,14 +77,14 @@ export class GuardActs {
 
   /** 노리는 동안: 적 → 친구로 붉은 점선이 달려가고 친구 발밑에 고리(닿을 때까지만) */
   update() {
-    const g = this.ink.clear(), sc = this.sc, t = sc.state.time; if (sc.state.phase !== 'fight') { if (this.prey.length) this.prey = []; return; }
+    const g = this.ink.clear(), h = this.top.clear(), sc = this.sc, t = sc.state.time; if (sc.state.phase !== 'fight') { if (this.prey.length) this.prey = []; return; }
     this.prey = this.prey.filter((p) => t - p.at < 1.1 && alive(p.a) && alive(p.b));
     for (const { a, b, at } of this.prey) {
       const k = Math.min(1, (t - at) / 0.3), x0 = a.c.x, y0 = a.c.y + 30, x1 = b.c.x, y1 = b.c.y + 32, d = Math.hypot(x1 - x0, y1 - y0) || 1, p = 0.65 + 0.35 * Math.sin(t * 16);
       g.lineStyle(4, RED, 0.85 * p).strokeEllipse(x1, y1, 100 - 18 * k, 26 - 5 * k);
       for (let q = 26 + (t * 150) % 26; q < (d - 40) * k; q += 26) g.lineBetween(x0 + (x1 - x0) * q / d, y0 + (y1 - y0) * q / d, x0 + (x1 - x0) * (q + 12) / d, y0 + (y1 - y0) * (q + 12) / d);
       // 노려진 친구 머리 위 땀방울
-      const dy = ((t - at) * 2.2) % 1; g.fillStyle(0x9fe0ff, 0.95 - dy * 0.6).fillCircle(x1 - 22, b.c.y - 58 + dy * 18, 4).fillTriangle(x1 - 26, b.c.y - 59 + dy * 18, x1 - 18, b.c.y - 59 + dy * 18, x1 - 22, b.c.y - 69 + dy * 18);
+      const dy = ((t - at) * 2.2) % 1; h.fillStyle(0x9fe0ff, 0.95 - dy * 0.6).fillCircle(x1 - 22, b.c.y - 58 + dy * 18, 4).fillTriangle(x1 - 26, b.c.y - 59 + dy * 18, x1 - 18, b.c.y - 59 + dy * 18, x1 - 22, b.c.y - 69 + dy * 18);
     }
   }
 }

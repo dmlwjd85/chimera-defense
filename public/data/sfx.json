@@ -27,6 +27,35 @@
       "db": 0,
       "ko": "근접 강한 타격"
     },
+    "aweBoom": {
+      "files": [
+        "real/aweBoom_1",
+        "real/aweBoom_2"
+      ],
+      "db": 0,
+      "ko": "보스가 땅을 울림(직접 합성)"
+    },
+    "aweRise": {
+      "files": [
+        "real/aweRise_1"
+      ],
+      "db": 0,
+      "ko": "보스가 기를 모음(직접 합성)"
+    },
+    "aweRoar": {
+      "files": [
+        "real/aweRoar_1"
+      ],
+      "db": 0,
+      "ko": "보스의 포효(직접 합성)"
+    },
+    "aweAsh": {
+      "files": [
+        "real/aweAsh_1"
+      ],
+      "db": 0,
+      "ko": "보스가 부서져 흩어짐(직접 합성)"
+    },
     "slash": {
       "files": [
         "real/slash_1",

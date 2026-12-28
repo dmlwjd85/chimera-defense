@@ -1,3 +1,4 @@
+import { josa } from '../logic/josa.js';
 import { queueArt } from './lazyArt.js';
 import { turnEnd, turnStart } from '../logic/playTurn.js';
 import Phaser from 'phaser';
@@ -1830,7 +1831,7 @@ export default class BattleScene extends Phaser.Scene {
         case 'mvp': this.showMvp(ev); break;
         case 'revive': { const ve = this.enemyViews.get(ev.eid); if (ve) { this.floatText(ve.lastX, ve.lastY - 40, '벌떡!', '#9cff6b'); this.fx.ring(ve.lastX, ve.lastY, 'purple', 1.2); this.fx.burst('puff', ve.lastX, ve.lastY, 8, 0x6f8f5a); } sfx('bossSummon'); break; }
         case 'bossCharge': { const ve = this.enemyViews.get(ev.eid); if (ve?.rig?.dot) ve.rig.inst.play('skill'); if (ve) { this.fx.burst('puff', ve.lastX + 20, ve.lastY + 20, 6, 0xc9a26a); this.fx.shout(ve.lastX, ve.lastY - 90, '돌진!', 0xff8a65, { size: 18, hold: 500 }); } sfx('slam'); break; }
-        case 'bossSummon': { const ve = this.enemyViews.get(ev.eid); if (ve?.rig?.dot) ve.rig.inst.play('skill'); this.floatText(640, PATH_Y - 110, `${data.enemyById[this.state.enemies.find((x) => x.eid === ev.eid)?.id]?.name ?? '보스'}이(가) 졸개를 불렀다`, '#aab7b8'); if (ve) { this.fx.burst('puff', ve.lastX, ve.lastY, 10, 0x6c5a8a); this.fx.ring(ve.lastX, ve.lastY, 'purple', 1.5); } sfx('bossSummon'); break; }
+        case 'bossSummon': { const ve = this.enemyViews.get(ev.eid); if (ve?.rig?.dot) ve.rig.inst.play('skill'); this.floatText(640, PATH_Y - 110, josa(`${data.enemyById[this.state.enemies.find((x) => x.eid === ev.eid)?.id]?.name ?? '보스'}이(가) 졸개를 불렀다`), '#aab7b8'); if (ve) { this.fx.burst('puff', ve.lastX, ve.lastY, 10, 0x6c5a8a); this.fx.ring(ve.lastX, ve.lastY, 'purple', 1.5); } sfx('bossSummon'); break; }
         case 'merge': {
           const [mx, my] = unitPos(ev.uid);
           if (ev.kind === 'weak') { this.toast('🧬 돌연변이 슬라임 탄생… 적들이 멈춰서 구경함', '#c9f27a'); this.fx.weak(mx, my); sfx('weak'); }

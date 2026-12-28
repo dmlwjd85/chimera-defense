@@ -81,6 +81,7 @@ export function groundPose(sc,v,x) {
   if(v.dive?.hero){v.bx=v.c.x;v.by=v.c.y;v.onRoad=true;v.going=false;return;}      // 친구 앞으로 뛰어드는 탱커(guardActs.js)는 뛰는 길 그대로
   const t=s.encTime;
   if(v.sortie){
+    if(sc.awe?.q)return;      // 보스가 나오는 장면의 자리는 bossAwe.place가 정함
     const e=v.sortie;
     const pct=Math.max(0,Math.min(1,(sc.opening?.progress??1)-e.delay)/(1-e.delay));
     const xx=e.x+(p.x-e.x)*pct;

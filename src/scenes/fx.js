@@ -1,9 +1,12 @@
 import { captionRise } from './battleMessages.js';
 import { dotOn, dotify } from './dotfx.js';
 import { DOT_PX } from '../rig/dotData.js';
+import { dotWave, dotPuff } from './dotShapes.js';
+import { titleStyle } from './ui.js';
 
 /** pixelfx 시트 이름(assets/fx/pfx/<이름>.png + .json)과 기준점(시트 JSON의 pivot ÷ 칸 크기). */
 export const PFX = ['hit-spark', 'blunt-hit', 'crit-hit', 'claw-swipe', 'poof'];
+const HIT_LIGHT = { 'hit-spark': 0.7, 'blunt-hit': 1, 'crit-hit': 1.1 };      // 터질 때 둘레를 밝히는 세기
 const PFX_PIVOT = { 'hit-spark': [0.43, 0.56], 'blunt-hit': [0.5, 0.53], 'crit-hit': [0.39, 0.51], 'claw-swipe': [0.53, 0.68], poof: [0.5, 0.6] };   // 처음 8장의 그림 한가운데
 // Battle effects: hit sparks, projectiles, area rings, status particles, evolution beams, kills, banners, ambient weather.
 // Uses textures fx-* (tools/gen_bg.py). Every call is cheap: emitters are created once and `explode`d.
@@ -56,6 +59,7 @@ export class FX {
   pfx(name, x, y, opts = {}) {
     const sc = this.scene, key = 'pfx-' + name;
     if (!sc.textures.exists(key)) return false;
+    if (this.onHit && HIT_LIGHT[name]) this.onHit(x, y, opts.tint ?? 0xffe6bc, HIT_LIGHT[name] * ((opts.scale ?? 1) < 0.5 ? 0.65 : 1) * Math.min(1.35, 0.7 + 0.3 * (this.power ?? 1))); this.power = 1;      // 맞는 순간의 빛(stageLight.js)
     sc.pfxLive ??= 0;
     if (sc.pfxLive > Math.min(opts.cap ?? 16, sc.stageLoad?.T.pops ?? 16)) return true;   // 너무 많으면 건너뜀(가림·성능)
     if (!sc.anims.exists(key)) {
@@ -73,6 +77,9 @@ export class FX {
     return true;
   }
 
+  /** 잠깐 그렸다 지우는 도형. 화면을 비운 전투(5스테이지)에서는 도트 층(dotLayer.js)이 대신 그림 */
+  ink(depth) { const g = this.scene.add.graphics().setDepth(depth); return this.scene.dotInk?.(g) ?? g; }
+
   constructor(scene) {
     this.scene = scene;
     this.emitters = {};
@@ -81,7 +88,7 @@ export class FX {
 
   em(name, depth = 1600) {
     if (this.emitters[name]) return this.emitters[name];
-    const p = PRESETS[name];
+    const p = name === 'puff' && this.scene.hantaHere ? { tex: dotPuff(this.scene), speed: { min: 20, max: 60 }, lifespan: 420, scale: { start: 1.5, end: 2.4 }, alpha: { start: 0.85, end: 0 } } : PRESETS[name];      // 화면을 비운 전투(5스테이지)에서는 둥근 연기 대신 도트 먼지
     const e = this.scene.add.particles(0, 0, p.tex, { ...p, tex: undefined, emitting: false });
     e.setDepth(depth);
     if (dotOn()) dotify(this.scene, e, false, true);
@@ -120,6 +127,7 @@ export class FX {
     const tint = TINT[color] ?? color;
     // 초록 회복 고리(2026-11-29 선생님 "초록 타원이 캐릭터를 진하게 가림"): 흐리게·납작하게·몸 뒤(땅 위)로 — 발밑 바닥에만 은은히 번짐(battlefield.json healFx)
     const H = isGreen(tint) ? (this.scene.BF?.healFx ?? { ringAlpha: 0.3, ringFlat: 0.34, ringSize: 0.8, depth: 90 }) : null;
+    if (this.scene.hantaHere) { dotWave(this.scene, x, y, tint, size * (H ? H.ringSize ?? 0.8 : 1), dur, H ? { depth: H.depth ?? 90, alpha: Math.min(0.6, (H.ringAlpha ?? 0.3) * 1.6), flat: (H.ringFlat ?? 0.34) / 0.55 } : {}); return; }
     const r = this.scene.add.image(x, y, 'fx-ring').setDepth(H ? (H.depth ?? 90) : 1590).setBlendMode('ADD').setTint(tint).setScale(0.1).setAlpha(H ? (H.ringAlpha ?? 0.3) : 0.95);
     this.scene.tweens.add({ targets: r, scaleX: size * (H ? H.ringSize ?? 0.8 : 1), scaleY: size * (H ? (H.ringSize ?? 0.8) * (H.ringFlat ?? 0.34) : 0.55), alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
   }
@@ -261,7 +269,7 @@ export class FX {
 
   // ---------- skill effects (one per skill kind) ----------
   line(x1, y1, x2, y2, color, width = 8, dur = 220) {
-    const g = this.scene.add.graphics().setDepth(1595);
+    const g = this.ink(1595);
     const t = { k: 0 };
     this.scene.tweens.add({ targets: t, k: 1, duration: dur, yoyo: true, onUpdate: () => {
       g.clear(); g.lineStyle(width + 4, 0x2b1d16, 1).lineBetween(x1, y1, x1 + (x2 - x1) * t.k, y1 + (y2 - y1) * t.k);
@@ -304,7 +312,7 @@ export class FX {
   scratch(x, y, color = 0xffffff, dir = 1) {
     const sc = this.scene;
     for (let i = 0; i < 3; i++) {
-      const g = sc.add.graphics().setDepth(1606);
+      const g = this.ink(1606);
       const ox = (i - 1) * 13 * dir, len = 46 - Math.abs(i - 1) * 6;
       const x1 = x + ox - dir * len * 0.4, y1 = y - len * 0.55, x2 = x + ox + dir * len * 0.4, y2 = y + len * 0.45;
       const t = { k: 0 };
@@ -322,7 +330,7 @@ export class FX {
   /** Jaws snapping shut. */
   bite(x, y, color = 0xffffff) {
     const sc = this.scene;
-    const g = sc.add.graphics().setDepth(1606);
+    const g = this.ink(1606);
     const t = { k: 0 };
     sc.tweens.add({ targets: t, k: 1, duration: 130, ease: 'Cubic.in', onUpdate: () => {
       g.clear();
@@ -337,7 +345,7 @@ export class FX {
   /** Heavy paw slamming down: a paw print stamp, dust and a short quake. */
   paw(x, y, color = 0xffe0b0) {
     const sc = this.scene;
-    const g = sc.add.graphics().setDepth(1606).setPosition(x, y - 70).setScale(1.4).setAlpha(0.9);
+    const g = this.ink(1606).setPosition(x, y - 70).setScale(1.4).setAlpha(0.9);
     g.fillStyle(0x3a2412, 0.85).fillEllipse(0, 8, 34, 26);
     for (const [dx, dy] of [[-15, -12], [-5, -18], [6, -18], [16, -12]]) g.fillEllipse(dx, dy, 11, 13);
     g.lineStyle(2.5, color, 1).strokeEllipse(0, 8, 34, 26);
@@ -381,7 +389,7 @@ export class FX {
   gust(x, y, dir = 1, color = 0xe0f7ff, n = 5) {
     const sc = this.scene;
     for (let i = 0; i < n; i++) {
-      const g = sc.add.graphics().setDepth(1604).setBlendMode('ADD').setPosition(x - dir * 50, y - 30 + i * 13);
+      const g = this.ink(1604).setBlendMode('ADD').setPosition(x - dir * 50, y - 30 + i * 13);
       g.lineStyle(3, color, 0.9); g.beginPath(); g.arc(0, 0, 16 + (i % 3) * 5, dir > 0 ? -2.4 : 0.7, dir > 0 ? 0.7 : 3.8); g.strokePath();
       g.lineStyle(2, color, 0.6).lineBetween(-dir * 30, 6, dir * 4, 6);
       sc.tweens.add({ targets: g, x: x + dir * 40, alpha: 0, duration: 320, delay: i * 25, onComplete: () => g.destroy() });
@@ -393,7 +401,7 @@ export class FX {
   meleeArc(x1, y1, x2, y2, color = 0xffffff, big = false) {
     const sc = this.scene;
     const dir = Math.sign(x2 - x1) || 1;
-    const g = sc.add.graphics().setDepth(1605).setBlendMode('ADD');
+    const g = this.ink(1605).setBlendMode('ADD');
     const R = big ? 58 : 44;
     const cx = x2 - dir * R * 0.55, cy = y2 - 4;
     const a0 = dir > 0 ? -2.2 : Math.PI + 2.2, a1 = dir > 0 ? 0.9 : Math.PI - 0.9;
@@ -419,9 +427,10 @@ export class FX {
 
   /** Impact star (cartoon "pow") on a heavy hit. */
   impact(x, y, color = 0xffe066, size = 1) {
+    this.power = size;
     if (this.pfx('crit-hit', x, y, { scale: 0.75, fps: 40, alpha: 0.9 })) return;
     const sc = this.scene;
-    const g = sc.add.graphics().setDepth(1606);
+    const g = this.ink(1606);
     size *= 0.65;
     const pts = []; for (let i = 0; i < 16; i++) { const r = (i % 2 ? 9 : 22) * size; const a = i / 16 * Math.PI * 2 + 0.2; pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
     g.setAlpha(0.75);
@@ -435,7 +444,7 @@ export class FX {
   groundAoe(x, y, r = 90, color = 0xffb35c, opts = {}) {
     const sc = this.scene;
     const flat = 0.34;
-    const g = sc.add.graphics().setDepth(opts.depth ?? 30).setPosition(x, y);
+    const g = this.ink(opts.depth ?? 30).setPosition(x, y);
     const t = { k: 0 };
     const cracks = Array.from({ length: 9 }, (_, i) => ({ a: i / 9 * Math.PI * 2 + Math.random() * 0.4, l: 0.55 + Math.random() * 0.4 }));
     sc.tweens.add({
@@ -458,7 +467,7 @@ export class FX {
 
   /** Zigzag bolt between two points. */
   bolt(x1, y1, x2, y2, color = 0xfff6a0) {
-    const g = this.scene.add.graphics().setDepth(1606).setBlendMode('ADD');
+    const g = this.ink(1606).setBlendMode('ADD');
     const pts = [{ x: x1, y: y1 }];
     for (let i = 1; i < 7; i++) { const k = i / 7; pts.push({ x: x1 + (x2 - x1) * k + Phaser.Math.Between(-10, 10), y: y1 + (y2 - y1) * k + Phaser.Math.Between(-14, 14) }); }
     pts.push({ x: x2, y: y2 });
@@ -482,7 +491,7 @@ export class FX {
       case 'wind': {
         const dir = Math.sign(tx - ux) || 1;
         for (let i = 0; i < 4; i++) {
-          const g = sc.add.graphics().setDepth(1604).setBlendMode('ADD');
+          const g = this.ink(1604).setBlendMode('ADD');
           const yy = ty - 24 + i * 14;
           g.lineStyle(3, 0xe0f7ff, 0.9); g.beginPath(); g.arc(tx - dir * 30, yy, 18 + i * 3, dir > 0 ? -2.6 : 0.5, dir > 0 ? 0.5 : 3.6); g.strokePath();
           sc.tweens.add({ targets: g, x: dir * 46, alpha: 0, duration: 300, delay: i * 30, onComplete: () => g.destroy() });
@@ -508,7 +517,7 @@ export class FX {
         break;
       }
       case 'grass': {
-        const g = sc.add.graphics().setDepth(1603);
+        const g = this.ink(1603);
         const vines = Array.from({ length: 5 }, (_, i) => ({ a: -Math.PI / 2 + (i - 2) * 0.45, h: 30 + Math.random() * 20 }));
         const t = { k: 0 };
         sc.tweens.add({ targets: t, k: 1, duration: 260, onUpdate: () => { g.clear(); for (const v of vines) { g.lineStyle(4, 0x4caf50, 1); g.beginPath(); g.moveTo(tx + Math.cos(v.a) * 8, ty + 24); g.lineTo(tx + Math.cos(v.a) * 18 * t.k + Math.sin(t.k * 6) * 4, ty + 24 - v.h * t.k); g.strokePath(); g.fillStyle(0x8bc34a, 1).fillCircle(tx + Math.cos(v.a) * 18 * t.k, ty + 24 - v.h * t.k, 4); } }, onComplete: () => sc.tweens.add({ targets: g, alpha: 0, delay: 500, duration: 300, onComplete: () => g.destroy() }) });
@@ -526,9 +535,10 @@ export class FX {
   fightBand(title,sub,color,cut){
     const sc=this.scene, c=sc.add.container(667,162).setDepth(cut?1900:2400);
     sc.mid.clearBand(114,210);
+    const slim=!!sc.fightHud?.on&&!cut; if(slim)c.setPosition(640,sc.phone?138:126);      // 화면을 비운 전투: 판 없이 굵은 글자만
     const ink=cut?color:0xffd783;
     const bg=sc.add.graphics();
-    bg.fillStyle(0x090918,.9).fillRoundedRect(-342,-46,684,92,15)
+    if(!slim)bg.fillStyle(0x090918,.9).fillRoundedRect(-342,-46,684,92,15)
       .lineStyle(2,ink,.9).strokeRoundedRect(-342,-46,684,92,15);
     c.add(bg);
     if(cut)for(let i=0;i<10;i++){
@@ -536,12 +546,12 @@ export class FX {
         Phaser.Math.Between(40,110),2,0xffffff,.34).setAngle(-3);
       c.add(l);sc.tweens.add({targets:l,x:l.x-156,duration:420,repeat:1});
     }
-    const t=sc.add.text(0,sub?-15:0,title,{fontFamily:FONT,fontSize:'38px',fontStyle:'bold',
+    const t=slim?sc.add.text(0,sub?-15:0,title,titleStyle(sc.phone?50:46,color,{stroke:'#0b0814',strokeThickness:10,padding:{x:8,y:6}})).setOrigin(.5):sc.add.text(0,sub?-15:0,title,{fontFamily:FONT,fontSize:'38px',fontStyle:'bold',
       color:cut?'#ffffff':color,stroke:cut?'#'+ink.toString(16).padStart(6,'0'):'#000000',strokeThickness:5}).setOrigin(.5);
-    const scale=Math.min(1,550/t.width,52/t.height);
+    const scale=slim?Math.min(1,860/t.width):Math.min(1,550/t.width,52/t.height);
     t.setScale(scale);c.add(t);
     if(sub){
-      const hint=sc.add.text(0,25,sub,{fontFamily:FONT,fontSize:'24px',color:'#ffeac3'}).setOrigin(.5);
+      const hint=sc.add.text(0,slim?24:25,sub,{fontFamily:FONT,fontSize:slim&&!sc.phone?'21px':'24px',color:'#ffeac3',...(slim?{stroke:'#0b0814',strokeThickness:6}:{})}).setOrigin(.5);
       hint.setScale(Math.min(1,642/hint.width,33/hint.height));c.add(hint);
     }
     c.setAlpha(0);

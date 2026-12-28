@@ -8,6 +8,7 @@ import { climates, roleInk, signature } from './combatStyle.js';
 import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
 import { styleOf } from '../logic/gauntlet.js';
 import { style } from './ui.js';
+import { DotLayer, dotLayerOk } from './dotLayer.js';
 
 const visible = v => v?.c?.scene && v.c.visible && v.c.alpha > .06;
 const { sin, cos, PI } = Math;
@@ -21,7 +22,10 @@ export class BattleMotion {
     Object.assign(this, { theme, color, dust, x, y });
     this.wet = ['rain', 'storm', 'mist'].includes(theme);
     this.ground = sc.add.graphics().setDepth(-1);
-    this.front = sc.add.graphics().setDepth(1170);
+    this.front = sc.add.graphics().setDepth(1170); this.clean = !!sc.hantaHere;      // clean = 화면을 비운 전투(5스테이지): 잇는 선·화살표는 안 그리고, 남은 것은 도트로
+    if (this.clean && dotLayerOk(sc)) { this.layer = new DotLayer(sc, 1170); this.layer.add(this.front); this.floor = new DotLayer(sc, -1); this.floor.add(this.ground); }      // floor = 발밑 그늘·고리·바닥에 긋는 줄
+    // 다른 곳에서 만드는 잠깐짜리 그림(skillfx·fx·areaFx)도 도트로: 땅에 깔리는 것(깊이 100 아래)은 바닥 층, 나머지는 앞 층
+    sc.dotInk = this.layer ? (g, r = 260) => { (g.depth <= 100 ? this.floor : this.layer).add(g, r); return g; } : null;
     this.bossBar = sc.add.graphics().setDepth(1802);
     this.name = sc.add.text(24, 620, '', style(17, '#ffe7ba')).setOrigin(0,.5).setDepth(1803);
     this.hp = sc.add.text(913, 620, '', style(17, '#fff1dd')).setOrigin(1,.5).setDepth(1803);
@@ -56,7 +60,7 @@ export class BattleMotion {
     this.effects.push({ kind, life, at: this.sc.time.now, ...fields });
   }
   launch(a, b, ev, u, kind) {
-    if (!a || !b || a === b) return;
+    if (!a || !b || a === b || this.clean) return;
     const enemy = ev.side === 'e';
     const role = enemy ? 'enemy' : styleOf(u);
     const ink = enemy ? roleInk.enemy : ev.move === 'ult' ? signature(u, kind).ink : roleInk[role];
@@ -80,6 +84,7 @@ export class BattleMotion {
     const dir = (a?.c?.x ?? 0) < b.c.x ? 1 : -1;
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
+    if (ev.alpha || drive || heavy || ev.melee) this.sc.fx.onHit?.(x, y, ev.ink ?? ev.strike?.ink ?? ink, { heavy: .95, skill: 1.2, ult: 1.4 }[ev.alpha?.tier ?? (drive || heavy ? 'heavy' : '')] ?? .5);      // 맞는 순간의 빛(stageLight.js): 평타는 은은하게, 셀수록 넓게
     if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
       const plan=ev.alpha, col=ev.ink ?? ev.strike?.ink ?? ink;
       this.zoom=Math.max(this.zoom,plan.zoom);
@@ -184,16 +189,16 @@ export class BattleMotion {
     const { c }=v, old=this.history.get(v);
     const lift = (v.arcHeight || 0) + (unit.flying ? this.sc.BF.flyLift : 0);
     const x=c.x, y=c.y+34*c.scaleY+lift;
-    const w=(unit.boss ? 121 : 77)*c.scaleX;
+    const lamp=this.sc.stageLight,w=(unit.boss ? 121 : 77)*c.scaleX*(enemy ? 1 : .55+.45*(this.sc.big ?? 1));
     const ink=roleInk[enemy ? 'enemy' : styleOf(unit)] ?? warm;
     const g=this.ground;
     g.fillStyle(0x060817,.43*clamp(1-lift/155)).fillEllipse(x,y,w,14,16);
-    if (!enemy && !unit.down) {
+    if (!enemy && !unit.down && !this.sc.fightHud?.on) {
       // The stance tint follows changes made during regroup, including a hybrid.
       g.lineStyle(2,ink,.71).lineBetween(x-15,y,x+15,y);
     }
     const sprite=v.rig?.view?.sprite;
-    if ((this.wet || this.theme==='ice') && sprite?.visible && y<585 && !v.dying) {
+    if (!lamp && (this.wet || this.theme==='ice') && sprite?.visible && y<585 && !v.dying) {      // 몸 모양 그림자가 있으면 반사는 안 그림(같은 자리에 겹쳐 지저분)
       let o=this.mirrors[this.used++];
       if (!o) {
         o=this.sc.add.image(0,0,sprite.texture.key).setDepth(-3).setFlipY(true);
@@ -445,19 +450,46 @@ export class BattleMotion {
       }
     }
   }
+  /** 동물과 적이 서 있는 바닥 네모 */
+  field() {
+    const b=[1e9,1e9,-1e9,-1e9];for(const L of [this.sc.uViews,this.sc.eViews])for(const v of L.values()){if(!v.c?.visible||v.onBench)continue;const {x,y}=v.c,r=v.eRef?.boss?230:130;b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-60);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+(v.eRef?.boss?130:96));}
+    // 우두머리 한 방은 배경을 어둡게 하고 집중선을 화면 끝까지 그음(잘라 내면 어두운 네모의 가장자리가 보임)
+    if(this.effects.some(f=>f.kind==='phase'||f.kind==='wind'||f.kind==='alpha'&&(f.plan?.dim||f.plan?.rays)))return [0,0,1280,720];
+    return b[2]>b[0]?b:null;
+  }
+  /** 지금 그려진 이펙트가 차지하는 네모(넉넉히). 없으면 null */
+  bounds() {
+    const b=[1e9,1e9,-1e9,-1e9], put=(x,y,r)=>{b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-r);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+r);};
+    for(const f of this.effects){
+      if(f.kind==='ghost')continue;
+      if(f.kind==='wind'||f.kind==='phase')return [0,0,1280,720];
+      if(f.x!=null)put(f.x,f.y,f.kind==='step'?70:230);
+      for(const v of [f.a,f.b,f.v,f.ally,f.origin])if(v?.c?.scene)put(v.c.x,v.c.y,190);
+      if(f.points)for(const q of f.points)put(q.x,q.y,30);
+    }
+    for(const q of this.sc.guardActs?.prey??[])if(q.b?.c?.scene)put(q.b.c.x,q.b.c.y-50,44);
+    const w=this.sc.state?.ward;if(w){const v=this.sc.eViews.get(w.eid);if(v?.c?.scene)put(v.c.x,v.c.y,130);}
+    return b[2]>b[0]?b:null;
+  }
   drawBoss(boss, dt) {
     const show=!!boss && !this.sc.logText?.visible;
     const g=this.bossBar.clear();
     this.name.setVisible(show);this.hp.setVisible(show);
     if(!show)return;
-    const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss));
+    const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss))*(this.sc.awe?.fill??1);
     if(this.boss!==boss){this.hpTrail=pct;this.boss=boss;}
     this.hpTrail=Math.max(pct,this.hpTrail-dt*.24);
     const body=this.sc.eViews.get(boss.eid), warning=this.sc.state.bossWarn;
     const charge=warning?.eid===boss.eid?clamp(1-(warning.at-this.sc.state.time)/this.sc.D.config.gauntlet.bossSkill.warn):0;
-    if (visible(body)) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
+    if (visible(body) && !this.sc.awe?.q) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
     const ward=this.sc.state.ward;
-    const layers=ward?.eid===boss.eid?ward.left:0;
+    const layers=ward?.eid===boss.eid&&!this.sc.awe?.q?ward.left:0;
+    const top=!!this.sc.fightHud?.on, ph=this.sc.phone;      // 판이 없는 전투에서는 시간 아래 가운데에
+    if(this.onTop!==top){
+      this.onTop=top;
+      this.name.setPosition(...(top?[ph?390:380,ph?62:50]:[24,620])).setFontSize(top&&ph?25:17);
+      this.hp.setPosition(...(top?[ph?890:900,ph?62:50]:[913,620])).setFontSize(top&&ph?25:17);
+    }
     this.name.setText(`${boss.name}   ·   ${phase(boss)}단계`+(layers?'   ◆ 결계 '+layers+'겹':''));
     if(layers){
       const v=this.sc.eViews.get(boss.eid);
@@ -467,12 +499,13 @@ export class BattleMotion {
       }
     }
     this.hp.setText(`${Math.ceil(pct*boss.maxHp-1e-8)} / ${Math.ceil(boss.maxHp)}`);
-    const x=this.name.x+this.name.width+18,w=this.hp.x-this.hp.width-x-18;
-    g.fillStyle(0x140d17).fillRoundedRect(x-2,613,w+4,15,4);
-    g.fillStyle(0xffbd66).fillRect(x,615,w*this.hpTrail,11);
-    g.fillStyle(0xd9324a).fillRect(x,615,w*pct,11);
-    g.fillStyle(0xff9182).fillRect(x,615,w*pct,3);
-    for(let i=1;i<10;i++)g.fillStyle(0x350921,.65).fillRect(x+w*i/10,615,1,11);
+    const x=top?this.name.x:this.name.x+this.name.width+18,w=top?this.hp.x-x:this.hp.x-this.hp.width-x-18,y=top?(ph?84:67):615;
+    if(top)g.fillStyle(0x140c22,.92).fillRect(x-4,y-2,w+8,15).fillRect(x-2,y-4,w+4,19);
+    else g.fillStyle(0x140d17).fillRoundedRect(x-2,y-2,w+4,15,4);
+    g.fillStyle(0xffbd66).fillRect(x,y,w*this.hpTrail,11);
+    g.fillStyle(0xd9324a).fillRect(x,y,w*pct,11);
+    g.fillStyle(0xff9182).fillRect(x,y,w*pct,3);
+    for(let i=1;i<10;i++)g.fillStyle(0x350921,.65).fillRect(x+w*i/10,y,1,11);
   }
   update(dt) {
     const {sc}=this,s=sc.state, time=sc.time.now;
@@ -507,11 +540,12 @@ export class BattleMotion {
     // Parallax stays behind the actors. The playing field and input camera
     // never move, even when the player taps a unit during the impact.
     if(sc.fieldBackdrop?.scene){
-      const k=1+Math.max(.054*this.zoom,sc.finale?.done?0:(sc.finale?.backdropZoom??0));
+      const k=1+Math.max(.054*this.zoom,sc.awe?.push??0,sc.finale?.done?0:(sc.finale?.backdropZoom??0));
       sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
     for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
+    if(this.layer){this.layer.flush(fight?this.bounds():null);this.floor.flush(fight?this.field():null);}
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);
   }
 }

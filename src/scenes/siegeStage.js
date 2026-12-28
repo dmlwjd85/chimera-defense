@@ -6,6 +6,7 @@ import { swapBench, sneakOut, guardGate, styleOf } from '../logic/gauntlet.js';
 import { speciesImage, style, titleStyle } from './ui.js';
 import { strikeFor, attackClip } from './animalMotion.js';
 import { flyShot, muzzle, shotClip, shotOf } from './shots.js';
+import { FALL } from '../logic/bossAwe.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './siegeMeta.js';
@@ -13,10 +14,14 @@ import META from './siegeMeta.js';
 const CELL = 4 / 3, SPAN = 300;
 /** 전선이 밀린 만큼 무리 전체가 옮겨 가는 폭(px) */
 export const lineShiftX = (s) => (siegeOn(s) ? s.hanta.line * SPAN : 0);
-/** 문을 치는 자리(발 높이). 근접은 문 앞에 부채꼴로, 쏘는 친구는 조금 떨어져서 */
-export function siegeSpot(s, side, x, st) {
+/** 문을 치는 자리(발 높이). 근접은 문 앞에 부채꼴로, 쏘는 친구는 조금 떨어져서. room = 크게 보이는 만큼 두 겹으로 벌림(0~1) */
+const FRONT = [[0, 474], [-44, 556], [-30, 396], [-128, 520], [-118, 432], [-196, 560]], BACK = [[0, 440], [-34, 548], [-96, 378], [-112, 500], [-190, 430], [-200, 566]];
+export function siegeSpot(s, side, x, st, room = 0) {
   const ids = [...s.hanta.siegers[side]], i = Math.max(0, ids.indexOf(x.uid ?? x.eid)), far = st === 'ranged' || st === 'support', row = [470, 530, 412, 556, 380, 500][i % 6];
-  return side === 'u' ? { x: (far ? 812 : 968) - (i % 2) * 34, y: far ? row - 14 : row } : { x: (far ? 452 : 286) + (i % 2) * 34, y: far ? row - 14 : row };
+  const x0 = far ? 812 - (i % 2) * 34 : 968 - (i % 2) * 34, y0 = far ? row - 14 : row; if (side === 'e') return { x: 1254 - x0, y: y0 };
+  // 근접과 원거리를 따로 세어 앞뒤 두 겹으로(크게 보일 때 한 줄에 몰려 겹치지 않게)
+  const k = ids.slice(0, i).filter((id) => { const u = s.field.find((q) => q.uid === id), r = u?.stats?.range ?? 1; return (r > 1) === far; }).length % 6, [dx, y1] = (far ? BACK : FRONT)[k];
+  return { x: x0 + ((far ? 742 : 960) + dx - x0) * room, y: y0 + (y1 - y0) * room };
 }
 /** 문을 막아설 자리: 문과 털러 온 친구 사이 */
 export function guardSpot(s, side) { const q = s.hanta.sneak[side === 'u' ? 'e' : 'u']; return { x: side === 'u' ? 236 : 1040, y: (q?.top ? 398 : 540) + 2 }; }
@@ -42,7 +47,7 @@ export class SiegeStage {
     this.bars = sc.add.graphics().setDepth(1803);
     // 몰래 오는 적을 누르는 자리(적을 따라다님)와 작은 글
     this.spy = sc.add.zone(0, 0, 130, 140).setDepth(1795).setInteractive({ useHandCursor: true }).setVisible(false); this.spy.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.callTank(); });
-    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698); this.beam = sc.add.graphics().setDepth(1697).setBlendMode('ADD');
+    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698); sc.motionFX?.floor?.add(this.ring); this.beam = sc.add.graphics().setDepth(1697).setBlendMode('ADD');
   }
   get s() { return this.sc.state; }
   whisper(col) { const sc = this.sc; return sc.add.text(0, 0, '살금살금…', style(sc.phone ? 24 : 18, col, { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1699).setVisible(false); }
@@ -53,9 +58,14 @@ export class SiegeStage {
     for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 90, () => { sc.fx.burst?.('shard', P.x + (k - 1) * 40, P.y - 90 + k * 50, 4, side === 'u' ? 0xb9c4d6 : 0xc07aff); sc.fx.burst?.('puff', P.x + (1 - k) * 46, P.y + 60, 6, side === 'u' ? 0xd8dde8 : 0x6a4aa0); });
     sc.cameras.main.shake(220, 0.006); sfx('slam'); sfx('shatter', -3);
   }
+  /** 보스전에서는 보스가 부서져 흩어진 다음에 차원문이 무너짐(마지막 한 방이 닿기를 기다림, 길어도 4.8초) */
+  afterBoss(fn) {
+    const sc = this.sc, v = [...sc.eViews.values()].find((x) => x.eRef?.boss); if (!v || !sc.awe?.on) return fn(); this.focus = [v.c.x, v.c.y - 70]; let n = 0;
+    const t = sc.time.addEvent({ delay: 60, loop: true, callback: () => { const q = sc.awe.out; if (++n < 80 && v.c?.scene && (!v.dying || q && q.t < FALL.gate)) return; t.remove(); if (sc.sys?.isActive()) fn(); } });
+  }
   /** 문이 무너짐 */
   fall(side) {
-    const sc = this.sc, P = AT[side]; this.setStage(side, 3); sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
+    const sc = this.sc, P = AT[side]; this.setStage(side, 3); if (!sc.awe?.fell) sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
     for (let k = 0; k < 7; k++) sc.time.delayedCall(k * 80, () => { const x = P.x + (Math.random() - 0.5) * 190, y = P.y + (Math.random() - 0.6) * 210; sc.fx.impact?.(x, y, side === 'u' ? 0xffb45a : 0xd78aff, 1.6); sc.fx.burst?.('shard', x, y, 5, side === 'u' ? 0xaab4c6 : 0xb06cff); sc.fx.burst?.('puff', x, y + 40, 8, 0xe6ecf6); });
     sc.fx.ring?.(P.x, P.y, side === 'u' ? 'gold' : 'purple', 4.5, 620);
   }
@@ -72,7 +82,7 @@ export class SiegeStage {
     else if (ev.type === 'guard') this.guard(ev);
     else if (ev.type === 'sneakIn') { if (ev.side === 'e') { if (!s.hanta.sneak.e?.guard) this.call('성문이 털려요! 톡 눌러 탱커를!', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('차원문을 털어요!', '#a8ffcf', 56); sfx('coin'); } }
     else if (ev.type === 'sneakSeen') this.seen(ev);
-    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.fall('e'); }
+    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.afterBoss(() => this.fall('e')); }
     else if (ev.type === 'encLose') { if (s.hanta.gate.u.hp <= 0) this.fall('u'); }
   }
   /** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */
@@ -176,10 +186,10 @@ export class SiegeStage {
     return [`성벽 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체
-  layout(n) { const wide = n > 3, x0 = wide ? 24 : 200, room = wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }
+  layout(n) { const slim = !!this.sc.fightHud, wide = n > 3, x0 = slim ? 88 : wide ? 24 : 200, room = slim ? (this.sc.phone ? 300 : 420) : wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }
   drawTray(on) {
     const sc = this.sc, s = this.s, g = this.tray.clear(), list = on ? s.bench.map((u, i) => [u, i]).filter(([u]) => u) : [];
-    if (sc.meterHud && on) sc.meterHud.setVisible(list.length <= 3);
+    if (sc.meterHud && on) sc.meterHud.setVisible(!!sc.fightHud || list.length <= 3);
     const key = list.map(([u]) => u.uid + ':' + u.stage + ':' + (u.kind === 'chimera' ? u.id : u.speciesId)).join();
     if (key !== this.trayKey) { this.trayKey = key; for (const c of this.cards) for (const o of c.objs) o.destroy(); const L = this.layout(Math.max(1, list.length)); this.cards = list.map(([u, i], k) => { const x = L.x0 + L.w / 2 + k * (L.w + L.gap), y = 667, im = speciesImage(sc, u.kind === 'chimera' ? u.id : u.speciesId, u.stage, x, y - 5, L.w - 12)?.setDepth?.(1802), t = sc.add.text(x, y - 4, '', style(sc.phone ? 24 : 18, '#ffffff', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1804); const z = sc.add.zone(x, y, L.w + 4, L.h + 6).setDepth(1805).setInteractive({ useHandCursor: true }); z.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.tap(i); }); return { u, i, x, y, w: L.w, h: L.h, im, t, objs: [im, t, z].filter(Boolean) }; }); }
     if (!on) return;

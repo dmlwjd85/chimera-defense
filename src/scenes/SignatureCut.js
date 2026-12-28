@@ -165,11 +165,12 @@ export class SignatureCut {
     q.root.setVisible(true).setAlpha(alpha);
     g.clear();f.clear();
     const blue=0x54e9ff, gold=0xffad39;
-    const y0=83, y1=582;
+    const y0=83, y1=582, big=!!q.pair.foe.boss, cut=big?-168*ease((progress-.10)/.2):0;      // 보스와 맞설 때는 가르는 줄이 우리 쪽으로 밀려와 보스가 화면을 더 차지함(2026-12-28)
+    const L0=733+cut, L1=548+cut;
     q.bg?.setDisplaySize(1480+270*push,840+153*push);
     g.fillStyle(steel,.68).fillRect(0,0,1280,720);
-    g.fillStyle(0x005a92,.55).fillPoints([{x:0,y:y0},{x:733,y:y0},{x:548,y:y1},{x:0,y:y1}],true);
-    g.fillStyle(0x943020,.54).fillPoints([{x:733,y:y0},{x:1280,y:y0},{x:1280,y:y1},{x:548,y:y1}],true);
+    g.fillStyle(0x005a92,.55).fillPoints([{x:0,y:y0},{x:L0,y:y0},{x:L1,y:y1},{x:0,y:y1}],true);
+    g.fillStyle(0x943020,.54).fillPoints([{x:L0,y:y0},{x:1280,y:y0},{x:1280,y:y1},{x:L1,y:y1}],true);
     // Converging streaks recede behind the two animated faces.
     for(let i=0;i<54;i++){
       const sign=i%2?1:-1, col=sign>0?gold:blue;
@@ -178,21 +179,21 @@ export class SignatureCut {
       edge(g,x,y,x+sign*(120+i%8*31),y+(y-345)*.45,col,i%5+1,.22+.26*push);
     }
     for(const [a,dir] of [[hero,1],[foe,-1]]){
-      const crop=a.crop, scale=crop.scale*(1.12+.32*push+.06*exit);
+      const crop=a.crop, boss=big&&dir<0, scale=crop.scale*(1.12+.32*push+.06*exit)*(boss?1.34:big?.86:1);
       // Anchor the inward edge so the camera can crop tails and shoulders
       // without pushing a snout through the diagonal split.
       const overhang=Math.max(0,crop.width*scale-584)/2;
-      const x=640-dir*(356-32*push+overhang+142*(1-enter));
-      const y=92-100*push+5*sin(progress*16);
+      const x=640+(boss?cut*.42:cut)-dir*(356-32*push+overhang+142*(1-enter))+(boss?2.4*sin(progress*160)*push:0);
+      const y=(big&&!boss?150:92)-100*push+5*sin(progress*16);
       a.box.setScale(scale).setPosition(x-crop.cx*scale,y-crop.top*scale);
       a.rig.view.update(dt*.82);
     }
     // A split of gold light leads straight into the actual contact.
-    const t=ease((progress-.18)/.31), X=733-185*t,Y=y0+(y1-y0)*t;
-    edge(f,733,y0,548,y1,steel,23,1);
-    edge(f,725,y0,540,y1,blue,5,.96);
-    edge(f,741,y0,556,y1,gold,5,.96);
-    edge(f,733,y0,548,y1,warm,5,1);
+    const t=ease((progress-.18)/.31), X=L0-185*t,Y=y0+(y1-y0)*t;
+    edge(f,L0,y0,L1,y1,steel,23,1);
+    edge(f,L0-8,y0,L1-8,y1,blue,5,.96);
+    edge(f,L0+8,y0,L1+8,y1,gold,5,.96);
+    edge(f,L0,y0,L1,y1,warm,5,1);
     sparks(f,X,Y,warm,(progress*4)%1,112,16);
     f.fillStyle(0xffffff,.96).fillTriangle(X-115,Y+8,X+5,Y-6,X+126,Y-7);
     f.fillStyle(steel,1).fillRect(0,0,1280,y0).fillRect(0,y1,1280,720-y1);

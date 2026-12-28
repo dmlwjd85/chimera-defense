@@ -31,6 +31,14 @@ export function openGuideHelp(scene, page = 0) {
   const frame = [], pageObjs = [];
   const add = (o) => { pageObjs.push(o); return o; };
   const txt = (x, y, str, size, color = '#f4f1e8', extra = {}) => add(scene.add.text(x, y, str, style(size, color, { lineSpacing: 8, ...extra })).setDepth(DEPTH + 3));
+  // 글을 위에서부터 차례로 쌓음: 앞 글이 두 줄이면 다음 글이 그만큼 내려감(칸을 정해 두니 두 줄짜리가 다음 글과 겹쳤음, 2026-12-28).
+  // 그래도 bottom을 넘으면 줄 사이를 먼저 좁히고, 그다음에 글씨를 조금씩 줄임. 돌려줌 = 끝난 y
+  const flow = (list, y, bottom, gap = 12) => {
+    const fit = (k, g) => { let at = y; for (const o of list) { o.setY(at).setFontSize(Math.round(o.guideSize * k)); at += o.height + g; } return at - g; };
+    list.forEach((o) => { o.guideSize = parseFloat(o.style.fontSize); });
+    let k = 1, g = gap, end = fit(k, g); while (end > bottom && k > 0.7) { if (g > gap * 0.4) g -= 2; else k -= 0.04; end = fit(k, g); }
+    return end;
+  };
   const sprite = (id, stage, x, y, size) => {
     const img = speciesImage(scene, id, stage, x, y, size);
     if (img) { img.setDepth(DEPTH + 3); return add(img); }
@@ -53,7 +61,7 @@ export function openGuideHelp(scene, page = 0) {
         txt(x, 330, T(`p1.s${i + 1}`), 24, i === 3 ? GOLD : '#ffffff', { fontStyle: 'bold' }).setOrigin(0.5);
       });
       [0, 1, 2].forEach((i) => { big((xs[i] + xs[i + 1]) / 2, 245, '➜', '#d4b06a'); arrowLabel((xs[i] + xs[i + 1]) / 2, 292, T(`p1.a${i + 1}`)); });
-      ['p1.l1', 'p1.l2', 'p1.l3', 'p1.l4'].forEach((k, i) => txt(170, 384 + i * 58, T(k), 22, i === 3 ? GOLD : '#f4f1e8', { wordWrap: { width: 940 } }));
+      flow(['p1.l1', 'p1.l2', 'p1.l3', 'p1.l4'].map((k, i) => txt(170, 0, T(k), 22, i === 3 ? GOLD : '#f4f1e8', { wordWrap: { width: 940 } })), 376, 604, 16);
     },
     // 2쪽: 영물 만들기
     () => {
@@ -62,7 +70,7 @@ export function openGuideHelp(scene, page = 0) {
       txt(250, 300, T('p2.mat', { name: nm(exA) }), 20, '#ffffff').setOrigin(0.5);
       txt(520, 300, T('p2.mat', { name: nm(exA) }), 20, '#ffffff').setOrigin(0.5);
       txt(860, 306, T('p2.res', { name: D.unitById[exA].stageNames.spirit }), 22, GOLD, { fontStyle: 'bold' }).setOrigin(0.5);
-      ['p2.l1', 'p2.l2', 'p2.l3', 'p2.l4', 'p2.l5', 'p2.l6'].forEach((k, i) => txt(170, 350 + i * 45, T(k), 22, i === 4 ? WARN : i === 5 ? '#cfe8ff' : '#f4f1e8', { wordWrap: { width: 940 } }));
+      flow(['p2.l1', 'p2.l2', 'p2.l3', 'p2.l4', 'p2.l5', 'p2.l6'].map((k, i) => txt(170, 0, T(k), 22, i === 4 ? WARN : i === 5 ? '#cfe8ff' : '#f4f1e8', { wordWrap: { width: 940 } })), 342, 604, 14);
     },
     // 3쪽: 키메라 합성
     () => {
@@ -76,11 +84,11 @@ export function openGuideHelp(scene, page = 0) {
       txt(450, 272, T('p3.mat', { name: nm(exB) }), 18, '#ffffff').setOrigin(0.5);
       const W = { wordWrap: { width: 470 } };
       txt(150, 300, T('p3.h1'), 22, GOLD, { fontStyle: 'bold' });
-      txt(150, 332, T('p3.c1'), 19, '#9fe0a0', W); txt(150, 424, T('p3.c2'), 19, '#e8a0ff', W);
+      flow([txt(150, 332, T('p3.c1'), 19, '#9fe0a0', W), txt(150, 424, T('p3.c2'), 19, '#e8a0ff', W)], 332, 492, 8);
       txt(670, 300, T('p3.h2'), 22, GOLD, { fontStyle: 'bold' });
-      txt(670, 332, T('p3.c3'), 19, '#cfe8ff', W); txt(670, 424, T('p3.c4'), 19, '#ffe6b0', W);
+      flow([txt(670, 332, T('p3.c3'), 19, '#cfe8ff', W), txt(670, 424, T('p3.c4'), 19, '#ffe6b0', W)], 332, 492, 8);
       txt(150, 498, T('p3.h3'), 22, GOLD, { fontStyle: 'bold' });
-      txt(150, 530, T('p3.c5'), 18, '#f4f1e8', { wordWrap: { width: 980 } });
+      flow([txt(150, 530, T('p3.c5'), 18, '#f4f1e8', { wordWrap: { width: 980 } })], 530, 608);
     },
     // 4쪽: 조합 미리보기 (동물 둘을 누르면 확률·결과·모자란 것)
     () => previewPage(),
@@ -110,8 +118,8 @@ export function openGuideHelp(scene, page = 0) {
       chipRefs.forEach((c) => {
         c.ring.clear();
         const k = picks.indexOf(c.id), k2 = picks.lastIndexOf(c.id);
-        if (k >= 0) { c.ring.fillStyle(k === 0 ? PAL.gold : PAL.info, 0.18).fillRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10).lineStyle(BORDER.outline, k2 > k ? PAL.success : k === 0 ? PAL.gold : PAL.info, 1).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10); }
-        else c.ring.lineStyle(BORDER.inner, 0x3b4b5e, 0.8).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 92, 10);
+        if (k >= 0) { c.ring.fillStyle(k === 0 ? PAL.gold : PAL.info, 0.18).fillRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 97, 10).lineStyle(BORDER.outline, k2 > k ? PAL.success : k === 0 ? PAL.gold : PAL.info, 1).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 97, 10); }
+        else c.ring.lineStyle(BORDER.inner, 0x3b4b5e, 0.8).strokeRoundedRect(c.x - stepX / 2 + 2, c.y - 44, stepX - 4, 97, 10);
       });
       clearPreview(); drawResult();
     };
@@ -128,13 +136,15 @@ export function openGuideHelp(scene, page = 0) {
       } else {
         const [a, b] = picks, p = previewPair(s, D, a, b);
         const kindKey = p.kind === 'spirit' ? 'p4.kindSpirit' : p.cross ? 'p4.kindCross' : 'p4.kindChimera';
-        ptxt(170, 296, `${nm(a)} ＋ ${nm(b)}`, 26, '#ffffff', { fontStyle: 'bold' });
-        ptxt(170, 336, T(kindKey), 20, p.kind === 'spirit' ? GOLD : p.cross ? '#e8a0ff' : '#9fe0a0');
-        ptxt(170, 368, p.sure ? T('p4.chanceSure') : T('p4.chance', { chance: p.chance }), 24, p.sure || p.chance >= 70 ? GOOD : p.chance >= 45 ? GOLD : '#ff9f6b', { fontStyle: 'bold' });
-        ptxt(170, 406, p.resultName ? T('p4.result', { name: p.resultName }) : T('p4.resultUnknown'), 18, p.resultName ? '#ffe6b0' : '#c4a6ff', { wordWrap: { width: 440 } });
-        [a, ...(a === b ? [] : [b])].forEach((id, i) => ptxt(170, 446 + i * 20, T('p4.chromo', { name: nm(id), cls: className(classOf(id, D), D).join(' '), n: chromoOf(id, D) ?? '-' }), 14, SOFT));
-        p.needs.forEach((nl, i) => ptxt(670, 330 + i * 70, T(nl.key, nl.vars), 19, nl.ok ? GOOD : WARN, { wordWrap: { width: 440 } }));
-        if (p.ready) ptxt(670, 330 + p.needs.length * 70 + 4, '👆 ' + T('p3.c6'), 15, '#8fd3ff', { wordWrap: { width: 440 } });
+        const L = [], ltxt = (...q) => { const o = ptxt(...q); L.push(o); return o; }, R = [];
+        ltxt(170, 296, `${nm(a)} ＋ ${nm(b)}`, 26, '#ffffff', { fontStyle: 'bold' });
+        ltxt(170, 336, T(kindKey), 20, p.kind === 'spirit' ? GOLD : p.cross ? '#e8a0ff' : '#9fe0a0');
+        ltxt(170, 368, p.sure ? T('p4.chanceSure') : T('p4.chance', { chance: p.chance }), 24, p.sure || p.chance >= 70 ? GOOD : p.chance >= 45 ? GOLD : '#ff9f6b', { fontStyle: 'bold' });
+        ltxt(170, 406, p.resultName ? T('p4.result', { name: p.resultName }) : T('p4.resultUnknown'), 18, p.resultName ? '#ffe6b0' : '#c4a6ff', { wordWrap: { width: 440 } });
+        [a, ...(a === b ? [] : [b])].forEach((id, i) => ltxt(170, 446 + i * 20, T('p4.chromo', { name: nm(id), cls: className(classOf(id, D), D).join(' '), n: chromoOf(id, D) ?? '-' }), 14, SOFT));
+        p.needs.forEach((nl, i) => R.push(ptxt(670, 330 + i * 70, T(nl.key, nl.vars), 19, nl.ok ? GOOD : WARN, { wordWrap: { width: 440 } })));
+        if (p.ready) R.push(ptxt(670, 330 + p.needs.length * 70 + 4, '👆 ' + T('p3.c6'), 15, '#8fd3ff', { wordWrap: { width: 440 } }));
+        flow(L, 294, 480, 6); flow(R, 330, 480, 8);
       }
       // 지금 가진 동물로 할 수 있는 것
       ptxt(150, 498, T('p4.can'), 19, GOLD, { fontStyle: 'bold' });
@@ -150,8 +160,8 @@ export function openGuideHelp(scene, page = 0) {
         else if (o.kind === 'evolve') lines.push(T('p4.canEvolve', { name: nameOf(A, D) }));
         if (lines.length >= 3) break;
       }
-      if (!lines.length) ptxt(150, 526, T('p4.canNone'), 17, SOFT, { wordWrap: { width: 980 } });
-      else lines.forEach((l, i) => ptxt(150, 526 + i * 26, '• ' + l, 18, '#f4f1e8', { wordWrap: { width: 980 } }));
+      flow(!lines.length ? [ptxt(150, 526, T('p4.canNone'), 17, SOFT, { wordWrap: { width: 980 } })]
+        : lines.map((l, i) => ptxt(150, 526 + i * 26, '• ' + l, 18, '#f4f1e8', { wordWrap: { width: 980 } })), 526, 606, 4);
     }
     redraw();
   }

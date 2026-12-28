@@ -271,7 +271,8 @@ export class CombatClarity {
       v.clBuff = mk('#b6ff9c'); v.clDebuff = mk('#ff9d8f');
     }
     const I = this.cfg.icons ?? {};
-    const fmt = (arr) => arr.slice(0, 4).map((x) => `${I[x.k] ?? '•'}${x.mark ?? ''}${x.left >= 1 ? Math.ceil(x.left) : ''}`).join(' ');
+    const slim = !!this.sc.fightHud?.on;      // 화면을 비운 전투: 무엇이 걸렸는지만(초마다 바뀌는 숫자는 뺌)
+    const fmt = (arr) => arr.slice(0, 4).map((x) => `${I[x.k] ?? '•'}${x.mark ?? ''}${x.left >= 1 && !slim ? Math.ceil(x.left) : ''}`).join(' ');
     const on = list.filter((x) => x.left > 0.05), a = fmt(on.filter((x) => !x.bad)), b = fmt(on.filter((x) => x.bad));
     if (v.clBuff.text !== a) v.clBuff.setText(a);
     if (v.clDebuff.text !== b) v.clDebuff.setText(b);

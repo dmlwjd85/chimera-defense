@@ -38,13 +38,14 @@ const touch = window.matchMedia?.('(pointer: coarse)').matches;
 const asked = new URLSearchParams(location.search).get('light'); if (asked != null) writeLight(safeStore(), asked === '1');
 const light = window.__light = readLight(safeStore());
 const software = window.__gpu = gpuName();
-const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory });
+const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory, software: !software || softwareGpu(software) });   // 이름이 비면 그래픽 장치를 아예 못 쓰는 브라우저
 window.__K = K;
 // 이펙트 그림: 기억이 작은 기기는 넓이 1/4인 반쪽 그림(?fx=half·full로 바꿔 봄)
 const qf = new URLSearchParams(location.search).get('fx'); window.__smallFx = qf ? qf === 'half' : smallMemory({ memory: navigator.deviceMemory ?? null, touch, light });
 if (K > 1) {
   const addText = Phaser.GameObjects.GameObjectFactory.prototype.text;
-  Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, t, s) { return addText.call(this, x, y, t, s).setResolution(K); };
+  // 캔버스 방식(그래픽 가속 없음)은 글자 배수를 그림 원본(source)에서 읽음. 거기에도 안 적으면 글자만 K배로 커지고 오른쪽 아래로 밀림(2026-12-28 "화면이 이상해졌어")
+  Phaser.GameObjects.GameObjectFactory.prototype.text = function (x, y, t, s) { const o = addText.call(this, x, y, t, s).setResolution(K); o.frame.source.resolution = K; return o; };
 }
 
 // UI 2차: 모든 글자를 디자인 토큰(글자 단계·색·테두리)에 맞춤 + 글꼴 미리 받기

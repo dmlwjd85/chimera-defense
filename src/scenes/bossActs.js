@@ -139,7 +139,7 @@ export const ACTS = {
     raid: {
       raidMark: (k, T) => T.forEach((t) => k.fx('snow', t.x, t.y + 46, { s: 0.7, oy: 1 })),
       raidMarkHit: (k, T) => T.forEach((t) => { k.fx('block', t.x, t.y + 48, { s: 1.1, oy: 0.9, depth: t.d + 0.5 }); k.fx('hit', t.x, t.y - 8, { s: 0.9, delay: 60 }); }),
-      raidBlizzard: (k) => { const s = k.streaks(0xffffff, 70, { ang: k.dir < 0 ? 2.7 : 0.45, len: 34, a: 0.6, v: 760 }), h = k.shade(0xbfe0ff, 0.28, 600); s.stop(3600); h.stop(900, 2400); },
+      raidBlizzard: (k) => { const s = k.streaks(0xffffff, 70, { ang: k.dir < 0 ? 2.7 : 0.45, len: 34, a: 0.6, v: 760 }), h = k.shade(k.scene.awe?.on ? 0x10306a : 0xbfe0ff, k.scene.awe?.on ? 0.36 : 0.28, 600); s.stop(3600); h.stop(900, 2400); },
       raidPhase: (k) => { k.tint(0x1b4a86, 0.42, 900); k.fx('quake', k.b.x, k.ground + 6, { s: 1.4, oy: 0.685, depth: 98.5 }); for (const s of [-2, -1, 1, 2]) k.fx('spike', k.b.x + s * 62, k.ground + 10, { s: 0.55 + Math.abs(s) * 0.14, oy: 0.9, delay: Math.abs(s) * 80, depth: 99 }); k.shake(560, 0.012); },
     },
   },

@@ -13,7 +13,7 @@ export function areaFx(scene, area, views = scene.eViews) {
   const y = (Math.min(...ys) + Math.max(...ys)) / 2;
   const calm = scene.calm?.();
   const life = calm ? 430 : 540;
-  const layer = () => scene.add.graphics().setDepth(1190).setAlpha(calm ? 0.73 : 0.95);
+  const layer = () => { const g = scene.add.graphics().setDepth(1190).setAlpha(calm ? 0.73 : 0.95); return scene.dotInk?.(g, 620) ?? g; };
   const fade = g => scene.tweens.add({ targets: g, alpha: 0, delay: life * 0.42,
     duration: life * 0.58, onComplete: () => g.destroy() });
   const g = layer();

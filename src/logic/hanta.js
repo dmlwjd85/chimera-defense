@@ -22,6 +22,15 @@ export function beginHanta(s, g) {
     phase: s.rng() * H.gather.every * 0.5, gather: 0, reach: 0, grab: 0, owner: null, signs: { crowd: false, spent: false, ahead: false }, H };
 }
 
+/**
+ * 우리 동물을 화면에서 몇 배로 키우나(2026-12-28 "우리 동물을 1.6배쯤 크게"). 규칙에는 영향 없음.
+ * sizes = 싸우는 친구들의 몸 크기(config.gauntlet.bodySize, 화면 px). 몸 넓이를 다 더해서 마당(room)이 넉넉하면 k배, 붐비면 겹치지 않을 만큼만, 적어도 min배
+ */
+export function bigOf(H, sizes) {
+  const B = H?.big; if (!B || !sizes.length) return 1;
+  return Math.max(B.min, Math.min(B.k, Math.sqrt(B.room / sizes.reduce((a, x) => a + x * x, 0))));
+}
+
 /** 적이 보물 곁에 얼마나 모였나 0~1: 흩어져 있다가 모여들고, 잠깐 머문 뒤 물러남 */
 export function gatherAt(t, G) {
   const c = ((t % G.every) + G.every) % G.every, a = G.every - G.hold - 2 * G.walk;
@@ -73,7 +82,9 @@ export const hantaTaken = (s) => (s.hanta && s.time < s.hanta.hurtT ? 1 + s.hant
 
 export function tickHanta(s, dt, style) {
   const h = s.hanta; if (!h || s.phase !== 'fight' || s.charging) return;
-  const H = h.H, us = s.field.filter(up), es = s.enemies.filter(up); if (!us.length || !es.length) return;
+  const H = h.H, us = s.field.filter(up), es = s.enemies.filter(up);
+  // 대치 중에 한쪽이 다 쓰러지면 기다릴 상대가 없음 → 바로 몰려감(2026-12-28: 돌격 전에 적을 다 잡으면 아무도 차원문을 안 치고 90초를 서 있다가 졌음)
+  if (!us.length || !es.length) { if (h.beat === 'face' && (us.length || es.length)) open(s, us.length ? 'u' : 'e'); return; }
   h.phase += dt; h.solo = { u: us.every((x) => style(x) === 'skirm'), e: es.every((x) => x.style === 'skirm') };   // 앞에 설 친구가 없으면 기다리지 않음
   const want = h.beat === 'face' ? gatherAt(h.phase, H.gather) : 0.55 + 0.45 * gatherAt(h.phase, H.gather); h.gather += (want - h.gather) * Math.min(1, dt * 6);
   // 적이 모일 때마다 보물이 조금씩 적 쪽으로: 마냥 기다리면 손해

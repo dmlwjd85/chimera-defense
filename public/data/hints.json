@@ -43,16 +43,16 @@
     },
     {
       "id": "mergeAvail", "pri": 76,
-      "text": "{a}와(과) {b}를 합치면 {what}이(가) 될 수 있었어요. 정비 때 끌어다 겹쳐 보세요",
+      "text": "{a}와(과) {b}을(를) 합치면 {what}이(가) 될 수 있었어요. 정비 때 끌어다 겹쳐 보세요",
       "btn": null
     },
     {
       "id": "spellUnused", "pri": 72, "boostWhy": { "boss": 10, "time": 8, "wall": 6, "collapse": 6 },
-      "text": "마법을 한 번도 안 썼어요. {spell}은 {when} 눌러요"
+      "text": "마법을 한 번도 안 썼어요. {spell}은(는) {when} 눌러요"
     },
     {
       "id": "spellMana", "pri": 66, "boostWhy": { "boss": 10, "time": 8, "wall": 6, "collapse": 6 },
-      "text": "마력 {mana}을 남기고 졌어요. {spell}은 {when} 써요"
+      "text": "마력 {mana}을 남기고 졌어요. {spell}은(는) {when} 써요"
     },
     {
       "id": "young", "pri": 64,

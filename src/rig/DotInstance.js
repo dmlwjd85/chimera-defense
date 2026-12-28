@@ -74,11 +74,17 @@ export class DotInstance {
     if (this.cur) this.play(this.cur.name, { loop: this.cur.loop });
   }
 
+  /**
+   * 서 있는 자세를 바꿈: 이름은 그대로 'idle'이고 그림만 달라짐(싸울 때 'rdy', 기절 'dz', 평소 null). 'idle'을 부르는 곳은 고치지 않아도 됨.
+   * 그 그림이 없는 예전 도트는 보통 대기 그대로
+   */
+  stand(name) { const n = name && this.set?.[name] ? name : null; if (n === (this.home ?? null)) return; this.home = n; if (this.motion === 'idle') this.play('idle', { loop: true }); }
+
   /** play(이름, { loop, then }) — 없는 동작 이름은 대기로(멈추지 않게). 한 번짜리 동작이 끝나면 then(기본 대기)으로. */
   play(name, opts = {}) {
     if (!this.anims[name]) name = 'idle';
     if (this.gaitLock) { this.gaitLock = false; this.timeScale = 1; }      // 걸음에 묶여 멈춰 둔 시계를 풀고 시작(안 풀면 걷다가 맞은 그림이 그대로 굳음)
-    const clip = this.anims[name];
+    const clip = name === 'idle' && this.home && this.set?.[this.home] || this.anims[name];
     if (clip.next) this.anims[name] = clip.next;      // 살아 있는 영물·키메라: 같은 기술도 다음번에는 다른 동작(번개 돌진·공중제비·땅울림)으로
     const loop = opts.loop ?? clip.loop ?? false;
     this.cur = { name, clip, t: 0, loop, dur: clipDuration(clip), then: opts.then ?? (clip.stay ? null : 'idle'), done: false };
@@ -88,7 +94,7 @@ export class DotInstance {
   /** 이번 갱신에 동작 시간을 얼마나 넘길지. steady 동작(한 바퀴로 이어 그린 걷기)은 모든 장이 같은 갱신 횟수만큼 보이게 가까운 정수로 맞춤 —
    *  전투 빠르기·걷는 빠르기가 곱해지면 한 장이 2.5칸이 되어 2칸·3칸이 섞이고 드르륵거림(2026-12-25). 살짝 흔들리는 갱신 간격에는 칸 수를 바꾸지 않음. */
   stepOf(dt) {
-    const c = this.cur, s = dt * this.timeScale * (this.stageDef.speed || 1);
+    const c = this.cur, s = dt * this.timeScale * (this.stageDef.speed || 1) * (c.clip.rate || 1);
     if (!c.clip.steady || !c.loop || !(s > 0)) return s;
     const d = c.clip.durs[0], want = d / s;
     if (!c.ticks || Math.abs(want - c.ticks) > .55) { c.ticks = Math.max(1, Math.round(want)); const k = Math.floor(c.t / d + 1e-6), at = Math.min(c.ticks - 1, Math.floor((c.t / d - k) * c.ticks + 1e-6)); c.t = (k + (at + .5) / c.ticks) * d; }   // 장 경계에서 반 칸 떨어뜨려 둠

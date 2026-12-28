@@ -1,3 +1,4 @@
+import { josa } from '../logic/josa.js';
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
@@ -46,7 +47,7 @@ export default class UnlockScene extends Phaser.Scene {
     { const hv = hintUnlockView(save, D), hintDone = hv === VIEW.DONE;
       button(this, 920, y, 180, 50, hintDone ? doneLabel() : `${U.hint.cost} 에센스`, () => {
         const r = buyUnlock(save, D, 'hint');
-        if (r.ok) { writeSave(this.registry.get('storage'), save); const rc = D.recipeById[r.hint.recipe]; this.scene.restart({ msg: `힌트: ??? 의 재료에 ${D.unitById[r.hint.part].name}이(가) 들어간다 (출처: ${rc.source})` }); }
+        if (r.ok) { writeSave(this.registry.get('storage'), save); const rc = D.recipeById[r.hint.recipe]; this.scene.restart({ msg: josa(`힌트: ??? 의 재료에 ${D.unitById[r.hint.part].name}이(가) 들어간다 (출처: ${rc.source})`) }); }
         else this.scene.restart({ msg: r.reason === 'essence' ? '에센스 부족' : '공개할 힌트 없음' });
       }, hintDone ? DONE_BTN : {}).setEnabled(!hintDone && save.essence >= U.hint.cost); }
     { const all = achList(save, D), n = all.filter((a) => a.done).length;

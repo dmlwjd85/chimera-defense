@@ -38,3 +38,12 @@ test('바뀌지 않은 글자는 다시 그리지 않는다: 글·색·크기·�
   t._text = '나'; t.updateText(); t.style.color = '#f00'; t.updateText(); t.style._font = '20px a'; t.updateText(); assert.equal(n, 4); t.updateText(); assert.equal(n, 4); refreshAllText(); t.updateText(); assert.equal(n, 5);
   t.style.color = { addColorStop() {} }; assert.equal(textSignature(t), null); t.updateText(); t.updateText(); assert.equal(n, 7);
 });
+
+test('그래픽 가속이 없는 큰 화면: 선명도는 1.5까지, 글자 배수를 그림 원본에도 적음(글자만 커져 밀리던 것 2026-12-28)', async () => {
+  assert.equal(sharpness({ fit: 1.77, touch: false, memory: 8, software: true }), 1.5);
+  assert.equal(sharpness({ fit: 1.77, touch: false, memory: 8, software: false }), 2);
+  assert.equal(sharpness({ fit: 1, touch: false, software: true }), 1);
+  const { readFileSync } = await import('node:fs');
+  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(main, /setResolution\(K\); o\.frame\.source\.resolution = K;/);
+});

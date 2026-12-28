@@ -49,7 +49,7 @@ export function minGapFor(name) {
 export function isSfxCapException(name) {
   if (typeof name !== 'string') return false;
   if (name.endsWith('_appear')) return true;
-  if (name === 'roar' || name === 'boss' || name === 'mon_boss' || name === 'bossEnter') return true;
+  if (name === 'roar' || name === 'boss' || name === 'mon_boss' || name === 'bossEnter' || name === 'aweBoom' || name === 'aweRoar') return true;
   if (name === 'skill' || name === 'bigKill') return true;
   if (/^voice_[a-z]+$/.test(name)) return true;
   return false;
@@ -329,6 +329,11 @@ const SOUNDS = {
   alphaHit: () => { tone('sine', jit(150), 40, 0.34, 0.5); tone('triangle', jit(92), 46, 0.2, 0.26, 0.015); noise(0.14, 0.34, 0, { type: 'lowpass', f: 1100, q: 1 }); noise(0.05, 0.24, 0, { type: 'highpass', f: 2600, q: 1 }); },
   alphaSwing: () => { noise(0.2, 0.12, 0, { type: 'bandpass', f: 620, q: 1.4 }); },
   slam: () => { tone('sine', jit(260), jit(520), 0.14, 0.32); noise(0.08, 0.16, 0, { type: 'bandpass', f: 1600, q: 1 }); tone('triangle', N(84), N(84), 0.1, 0.06, 0.05); },
+  // 보스의 무거운 소리(2026-12-28, 파일은 tools/build_awe_sfx.py): 쿵 · 기가 모임 · 포효 · 부서져 흩어짐
+  aweBoom: () => { tone('sine', 150, 38, 0.6, 0.5); tone('triangle', 92, 44, 0.3, 0.3, 0.01); noise(0.35, 0.3, 0, { type: 'lowpass', f: 700, q: 1 }); },
+  aweRise: () => { tone('sine', 60, 190, 1.4, 0.16); noise(1.3, 0.08, 0, { type: 'bandpass', f: 500, q: 1 }, 2600); },
+  aweRoar: () => { tone('sawtooth', 110, 66, 1.0, 0.2, 0, { lp: 900, vib: 28, vibDepth: 14 }); noise(0.8, 0.12, 0, { type: 'bandpass', f: 700, q: 1 }); },
+  aweAsh: () => { noise(1.5, 0.1, 0, { type: 'bandpass', f: 900, q: 0.8 }, 4200); for (let i = 0; i < 9; i++) tone('sine', [1568, 1976, 2349, 2637, 3136][i % 5], null, 0.12, 0.05, 0.12 + i * 0.13); },
   stampede: () => { for (let i = 0; i < 5; i++) { tone('sine', 280 + i * 40, 520 + i * 60, 0.1, 0.18, i * 0.08); noise(0.05, 0.08, i * 0.08, { type: 'bandpass', f: 1800 }); } },
   howl: () => tone('sine', 520, 980, 0.8, 0.16, 0, { glide: 0.4, vib: 5, vibDepth: 18, attack: 0.12 }),
   tongue: () => tone('sine', 300, 1300, 0.14, 0.2),

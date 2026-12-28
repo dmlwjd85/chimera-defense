@@ -13,14 +13,15 @@ const bound=(x,l,h)=>Math.max(l,Math.min(h,x));
 export class TeamPlay {
   constructor(scene) {
     this.sc=scene;
-    this.ink=scene.add.graphics().setDepth(1460);
+    this.flat=scene.add.graphics().setDepth(1459);      // 발밑 고리와 바닥에 긋는 줄(5스테이지에서는 도트 층이 대신 그림)
+    this.ink=scene.add.graphics().setDepth(1460);      // 말풍선
     this.badges=new Map();
     this.calls=[];
     this.reset();
   }
   get now(){return this.sc.state.time;}
   reset(){
-    this.ink.clear();
+    this.ink.clear();this.flat.clear();
     for(const o of this.badges.values())o.destroy();
     this.badges.clear();
     for(const c of this.calls)c.label.destroy();
@@ -217,7 +218,7 @@ export class TeamPlay {
     body.angle+=Math.sin(a)*15;body.y-=Math.abs(Math.sin(a))*10;
   }
   update(){
-    const sc=this.sc,t=this.now,g=this.ink.clear();
+    const sc=this.sc,t=this.now,g=this.flat.clear();this.ink.clear();
     if(sc.state.phase!=='fight'){if(this.calls.length||this.targets.size||this.song||this.visit||this.care||this.rescue)this.reset();return;}
     const r=this.rescue;
     if(r && (t>=r.until||!alive(r.enemy)||!alive(r.victim)||!alive(r.tank)))this.rescue=null;
@@ -262,6 +263,8 @@ export class TeamPlay {
     }
     this.labels();
   }
+  /** 말풍선을 띄울 머리 높이: 크게 보이는 전투에서는 실제 키만큼 */
+  tall(v){return this.sc.big>1&&v.tok?Math.max(86,-(this.sc.headY(v))):86;}
   labels(){
     const t=this.now, ink=this.ink, occupied=this.sc.mid?.busy()??[];
     this.calls=this.calls.filter(c=>{
@@ -275,7 +278,7 @@ export class TeamPlay {
       c.label.setVisible(false);
       if(t<c.start)continue;
       const v=c.v,w=c.label.width+26;
-      const r=nearSpeaker(v.c.x,Math.max(140,v.c.y-86*v.c.scaleY-52),w+6,occupied);
+      const r=nearSpeaker(v.c.x,Math.max(140,v.c.y-this.tall(v)*v.c.scaleY-52),w+6,occupied);
       if(!r)continue;
       occupied.push(r);
       const {x,y}=r;
@@ -294,7 +297,7 @@ export class TeamPlay {
       if(left<=0){if(icon){icon.destroy();this.badges.delete(v);}continue;}
       if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
-      const head=v.c.y-86*v.c.scaleY;
+      const head=v.c.y-this.tall(v)*v.c.scaleY;
       const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);
       if(!r){icon?.setVisible(false);continue;}
       occupied.push(r);

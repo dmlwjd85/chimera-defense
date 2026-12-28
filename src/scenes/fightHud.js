@@ -27,9 +27,11 @@ export class FightHud {
   }
   /** 한 장면마다(updateHud의 맨 끝). dt = 실제 초 */
   update(dt) {
-    const s = this.sc, st = s.state, h = st?.hanta, on = st?.phase === 'fight' && !!h && !s.finaleOn?.(); if (on !== this.on) this.flip(on); if (!on) return;
-    for (const o of this.hidden()) if (o?.visible) o.setVisible(false);
-    const g = this.g.clear(), boss = h.bossEid != null, show = !boss && !s.opening; for (const o of [...this.icons, this.word]) if (o && o.visible !== show) o.setVisible(show); if (!show) return;
+    const s = this.sc, st = s.state, h = st?.hanta, fin = this.on && st?.phase !== 'fight' && !!s.finaleOn?.(), on = fin || (st?.phase === 'fight' && !!h); if (on !== this.on) this.flip(on);
+    if (fin !== !!this.fin) { this.fin = fin; for (const o of [s.hudEnc, s.hudMode, s.modeBg]) o?.setVisible(!fin); if (fin && s.fx?._banner) { for (const o of s.fx._banner) { s.tweens.killTweensOf(o); o.destroy(); } s.fx._banner = null; } }      // 이긴 순간의 느린 장면: 글자까지 다 비움(다음 교전 이름은 정비 화면에서)
+    if (fin) { s.tickQ = []; for (const o of [s.toastT, s.battleTicker]) if (o?.active) o.setVisible(false); }
+    if (!on) return; for (const o of this.hidden()) if (o?.visible) o.setVisible(false);
+    const g = this.g.clear(), boss = !fin && st.enemies.some((e) => e.hp > 0 && (e.boss || e.eid === st.raidBoss)), show = !fin && !boss && !s.opening; for (const o of [...this.icons, this.word]) if (o && o.visible !== show) o.setVisible(show); if (!show) return;      // 우두머리·보스가 살아 있으면 그 체력 막대가 이 자리에 옴(BattleMotion.drawBoss)
     // 바늘: 전선이 어디까지 밀렸나(−1 성문 ~ 1 차원문) + 지금 힘싸움에서 미는 쪽으로 조금 더
     const L = st.clashes ?? [], push = L.reduce((a, c) => a + c.push, 0) / Math.max(1, L.length), want = Math.max(.04, Math.min(.96, .5 + .43 * (h.line ?? 0) + (L.length ? .07 * push : 0))), was = this.k;
     this.k = ease(this.k, want, 1 - Math.exp(-dt * 5)); this.pace = ease(this.pace, (this.k - was) / Math.max(.001, dt) + push * .02, 1 - Math.exp(-dt * 3));

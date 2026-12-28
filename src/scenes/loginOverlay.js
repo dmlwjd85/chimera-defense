@@ -55,7 +55,7 @@ export function isLoginOverlayOpen() { return !!root; }
  * onGoogle / onEmail / onSignUp / onReset 은 Promise를 돌려줘도 됨({ok, msg, why, code}).
  * google: false 면 '구글로 들어가기' 단추를 숨김(스토어 앱 — 앱 안 웹뷰에서는 구글 로그인 창이 막힘).
  */
-export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose, idLogin = false, google = true } = {}) {
+export function openLoginOverlay({ onBichum, onGoogle, onEmail, onSignUp, onReset, onClose, idLogin = false, google = true } = {}) {
   if (root) return root;
   ensureCss();
   onClosed = onClose;
@@ -102,6 +102,17 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
   const pass = root.querySelector('#chimera-pass');
   const nick = root.querySelector('#chimera-nick');
   const msg = $('msg');
+  let primary;
+  if (onBichum) {
+    primary = document.createElement('button');
+    primary.type = 'button';
+    primary.className = 'go';
+    primary.dataset.role = 'bichum';
+    primary.textContent = '비춤넷으로 로그인 · 기본';
+    primary.style.cssText = 'width:100%;margin-bottom:16px';
+    primary.onclick = onBichum;
+    $('sub').after(primary);
+  }
   let mode = 'login'; // login | signup | reset
   let busy = false;
 
@@ -110,12 +121,18 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
     const login = mode === 'login', signup = mode === 'signup', reset = mode === 'reset';
     $('title').textContent = signup ? '계정 만들기' : reset ? '비밀번호 찾기' : '로그인';
     $('sub').textContent = signup ? (idLogin ? '별명과 아이디(또는 이메일)로 계정을 만들어요' : '별명과 이메일로 계정을 만들어요') : reset ? '비밀번호를 바꾸는 메일을 보내 드려요' : '다른 기기에서도 이어서 하려면 들어가 주세요';
+    if (primary) {
+      primary.hidden = !login;
+      if (login) {
+        $('sub').textContent = '비춤넷은 아이별로 이어져요. 키메라 아이디와 구글 기록은 따로 저장돼요.';
+      }
+    }
     $('nick-wrap').hidden = !signup;
     $('id-hint').hidden = !(idLogin && signup);
     $('pass-wrap').hidden = reset;
     pass.required = !reset;
     pass.autocomplete = signup ? 'new-password' : 'current-password';
-    $('submit').textContent = signup ? '계정 만들기' : reset ? '메일 보내기' : '들어가기';
+    $('submit').textContent = signup ? '계정 만들기' : reset ? '메일 보내기' : primary ? '키메라 로그인' : '들어가기';
     $('signup').hidden = !login;
     $('or').hidden = reset || !google;
     $('google').hidden = reset || !google;   // 스토어 앱에서는 구글 창을 열 수 없어 숨김(google: false)
@@ -172,6 +189,6 @@ export function openLoginOverlay({ onGoogle, onEmail, onSignUp, onReset, onClose
   });
 
   paint();
-  setTimeout(() => email.focus(), 50);
+  setTimeout(() => (primary ?? email).focus(), 50);
   return root;
 }

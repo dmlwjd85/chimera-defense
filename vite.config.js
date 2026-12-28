@@ -11,7 +11,10 @@ const BUILD = { at: `${kst.slice(2, 4)}.${kst.slice(5, 7)}.${kst.slice(8, 10)} $
 export default ({ mode }) => {
   const app = mode === 'app';
   const input = { main: resolve(import.meta.dirname, 'index.html') };
-  if (!app) input.rig = resolve(import.meta.dirname, 'rig.html');
+  if (!app) {
+    input.rig = resolve(import.meta.dirname, 'rig.html');
+    input.transfer = resolve(import.meta.dirname, 'transfer.html');
+  }
   return {
     base: './',
     plugins: app ? [] : [{

@@ -74,8 +74,9 @@ test('놀이터가 기록을 맡는 동안에만 게임의 자체 로그인을 �
   g.enter({ owned: true });
   assert.equal(inPlayground(g.win), true);
   const master = open('dmlwjd85.github.io');
-  master.enter({ owned: false });   // 마스터 · 설치한 웹앱
-  assert.equal(inPlayground(master.win), false);
+  master.enter({ guest: false, stars: false, owned: false });   // 마스터 · 설치한 웹앱
+  assert.equal(inPlayground(master.win), true);
+  assert.equal(master.win.bichumGuestAccount, undefined);
   assert.equal(inPlayground({}), false);   // 앱
   const account = readFileSync(new URL('../src/net/account.js', import.meta.url), 'utf8');
   assert.match(account, /inPlayground\(\) \? initializeApp\(cfg, 'bichum'\)/);
@@ -100,4 +101,36 @@ test('기록과 소리 설정은 아이 계정으로, 가벼운 화면은 이 �
   assert.equal(disk.get('chimera-defense-save-v1'), '이 기기에 남은 다른 아이 기록');
   st.removeItem('chimera-light');
   assert.equal(disk.has('chimera-light'), false);
+});
+
+test('계정 기록이 올 때까지 기다리고 익명 저장으로 시작하지 않는다', () => {
+  const game = open('dmlwjd85.github.io');
+  for (const packet of [{ channel: '' }, { channel: 'stale' }, { keys: [] }, { slots: null }]) {
+    game.enter(packet);
+    assert.equal(game.win.bichumOwned, undefined);
+    assert.equal(game.win.document.documentElement.inert, true);
+  }
+  game.enter({ guest: false, owned: true, stars: false });
+  assert.ok(inPlayground(game.win));
+  assert.equal(game.win.document.documentElement.inert, false);
+});
+
+test('비회원의 별도 키메라 로그인은 맛보기와 분리하고 종료 신호만 보낸다', async () => {
+  const game = open('dmlwjd85.github.io');
+  const key = 'chimera-defense-save-v1';
+  game.enter({ guest: true, owned: false, slots: { [key]: 'guest' } });
+  const account = game.win.bichumGuestAccount;
+  assert.ok(inPlayground(game.win));
+  account.login();
+  assert.equal(game.sent.at(-1).type, 'bichum:login');
+  assert.equal(game.sent.at(-1).to, 'https://bichum.net');
+  assert.equal(account.separate(), true);
+  assert.equal(game.win.localStorage.getItem(key), null);
+  game.win.localStorage.setItem(key, 'private-record');
+  game.win.dispatchEvent(new Event('bichum:finish'));
+  await null;
+  assert.equal(game.sent.at(-1).type, 'bichum:finish');
+  assert.equal(game.sent.at(-1).slots, undefined);
+  assert.equal(game.sent.at(-1).separate, true);
+  assert.ok(!JSON.stringify(game.sent).includes('private-record'));
 });

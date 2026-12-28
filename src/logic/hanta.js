@@ -73,7 +73,9 @@ export const hantaTaken = (s) => (s.hanta && s.time < s.hanta.hurtT ? 1 + s.hant
 
 export function tickHanta(s, dt, style) {
   const h = s.hanta; if (!h || s.phase !== 'fight' || s.charging) return;
-  const H = h.H, us = s.field.filter(up), es = s.enemies.filter(up); if (!us.length || !es.length) return;
+  const H = h.H, us = s.field.filter(up), es = s.enemies.filter(up);
+  // 대치 중에 한쪽이 다 쓰러지면 기다릴 상대가 없음 → 바로 몰려감(2026-12-28: 돌격 전에 적을 다 잡으면 아무도 차원문을 안 치고 90초를 서 있다가 졌음)
+  if (!us.length || !es.length) { if (h.beat === 'face' && (us.length || es.length)) open(s, us.length ? 'u' : 'e'); return; }
   h.phase += dt; h.solo = { u: us.every((x) => style(x) === 'skirm'), e: es.every((x) => x.style === 'skirm') };   // 앞에 설 친구가 없으면 기다리지 않음
   const want = h.beat === 'face' ? gatherAt(h.phase, H.gather) : 0.55 + 0.45 * gatherAt(h.phase, H.gather); h.gather += (want - h.gather) * Math.min(1, dt * 6);
   // 적이 모일 때마다 보물이 조금씩 적 쪽으로: 마냥 기다리면 손해

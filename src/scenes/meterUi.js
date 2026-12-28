@@ -46,12 +46,12 @@ export class MeterHud {
     g.clear();
     const lead = m ? meterLeaders(m) : {};
     // UI 2차: 아래 띠 단추 줄(높이 48, 가운데 y = top)에 다른 단추와 같은 입체 단추로
-    const hw = 168, hh = 48, y0 = top - hh / 2;
+    const slim = !!this.sc.fightHud?.on, hw = slim ? 52 : 168, hh = 48, y0 = top - hh / 2;      // 화면을 비운 전투: 아이콘만
     const m2 = drawButton(g, x0, y0, hw, hh, 'secondary', {});
-    this.head.setText(this.sc.phone ? (live ? '기록 닫기' : '기록 보기') : `📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
+    this.head.setText(slim ? '📊' : this.sc.phone ? (live ? '기록 닫기' : '기록 보기') : `📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
     this.zone.setPosition(x0, y0).setSize(hw, hh);
     if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, hh);
-    if (live || this.sc.phone) { this.line.setText(''); return; }
+    if (live || slim || this.sc.phone) { this.line.setText(''); return; }
     const parts = METER_KEYS.filter((k) => lead[k] != null).map((k) => `${ICON[k]} ${nameOf(lead[k])} ${fmt(m.units[lead[k]][k])}`);
     this.line.setText(parts.length ? parts.slice(0, 3).join('   ') : T('meter.empty')).setPosition(x0 + hw + 14, top - 9);
   }

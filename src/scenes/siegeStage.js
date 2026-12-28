@@ -180,10 +180,10 @@ export class SiegeStage {
     return [`성벽 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체
-  layout(n) { const wide = n > 3, x0 = wide ? 24 : 200, room = wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }
+  layout(n) { const slim = !!this.sc.fightHud, wide = n > 3, x0 = slim ? 88 : wide ? 24 : 200, room = slim ? (this.sc.phone ? 300 : 420) : wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }
   drawTray(on) {
     const sc = this.sc, s = this.s, g = this.tray.clear(), list = on ? s.bench.map((u, i) => [u, i]).filter(([u]) => u) : [];
-    if (sc.meterHud && on) sc.meterHud.setVisible(list.length <= 3);
+    if (sc.meterHud && on) sc.meterHud.setVisible(!!sc.fightHud || list.length <= 3);
     const key = list.map(([u]) => u.uid + ':' + u.stage + ':' + (u.kind === 'chimera' ? u.id : u.speciesId)).join();
     if (key !== this.trayKey) { this.trayKey = key; for (const c of this.cards) for (const o of c.objs) o.destroy(); const L = this.layout(Math.max(1, list.length)); this.cards = list.map(([u, i], k) => { const x = L.x0 + L.w / 2 + k * (L.w + L.gap), y = 667, im = speciesImage(sc, u.kind === 'chimera' ? u.id : u.speciesId, u.stage, x, y - 5, L.w - 12)?.setDepth?.(1802), t = sc.add.text(x, y - 4, '', style(sc.phone ? 24 : 18, '#ffffff', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1804); const z = sc.add.zone(x, y, L.w + 4, L.h + 6).setDepth(1805).setInteractive({ useHandCursor: true }); z.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.tap(i); }); return { u, i, x, y, w: L.w, h: L.h, im, t, objs: [im, t, z].filter(Boolean) }; }); }
     if (!on) return;

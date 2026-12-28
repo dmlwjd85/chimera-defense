@@ -458,6 +458,12 @@ export class BattleMotion {
     if (visible(body)) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
     const ward=this.sc.state.ward;
     const layers=ward?.eid===boss.eid?ward.left:0;
+    const top=!!this.sc.fightHud?.on, ph=this.sc.phone;      // 판이 없는 전투에서는 시간 아래 가운데에
+    if(this.onTop!==top){
+      this.onTop=top;
+      this.name.setPosition(...(top?[ph?390:380,ph?62:50]:[24,620])).setFontSize(top&&ph?25:17);
+      this.hp.setPosition(...(top?[ph?890:900,ph?62:50]:[913,620])).setFontSize(top&&ph?25:17);
+    }
     this.name.setText(`${boss.name}   ·   ${phase(boss)}단계`+(layers?'   ◆ 결계 '+layers+'겹':''));
     if(layers){
       const v=this.sc.eViews.get(boss.eid);
@@ -467,12 +473,13 @@ export class BattleMotion {
       }
     }
     this.hp.setText(`${Math.ceil(pct*boss.maxHp-1e-8)} / ${Math.ceil(boss.maxHp)}`);
-    const x=this.name.x+this.name.width+18,w=this.hp.x-this.hp.width-x-18;
-    g.fillStyle(0x140d17).fillRoundedRect(x-2,613,w+4,15,4);
-    g.fillStyle(0xffbd66).fillRect(x,615,w*this.hpTrail,11);
-    g.fillStyle(0xd9324a).fillRect(x,615,w*pct,11);
-    g.fillStyle(0xff9182).fillRect(x,615,w*pct,3);
-    for(let i=1;i<10;i++)g.fillStyle(0x350921,.65).fillRect(x+w*i/10,615,1,11);
+    const x=top?this.name.x:this.name.x+this.name.width+18,w=top?this.hp.x-x:this.hp.x-this.hp.width-x-18,y=top?(ph?84:67):615;
+    if(top)g.fillStyle(0x140c22,.92).fillRect(x-4,y-2,w+8,15).fillRect(x-2,y-4,w+4,19);
+    else g.fillStyle(0x140d17).fillRoundedRect(x-2,y-2,w+4,15,4);
+    g.fillStyle(0xffbd66).fillRect(x,y,w*this.hpTrail,11);
+    g.fillStyle(0xd9324a).fillRect(x,y,w*pct,11);
+    g.fillStyle(0xff9182).fillRect(x,y,w*pct,3);
+    for(let i=1;i<10;i++)g.fillStyle(0x350921,.65).fillRect(x+w*i/10,y,1,11);
   }
   update(dt) {
     const {sc}=this,s=sc.state, time=sc.time.now;

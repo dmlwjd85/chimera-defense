@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="origin">
+<title>키메라 디펜스 · 예전 기록 확인</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;color:#20395e;word-break:keep-all}
+form{display:grid;gap:10px;margin:2px 4px}
+label{display:grid;gap:4px;font-size:14px;font-weight:650}
+input,button{font:inherit;font-size:16px;border:1px solid #beccdf;border-radius:13px;padding:10px 13px;min-width:0;width:100%;min-height:45px}
+input{background:#f6f9ff;color:#12294a}
+button{cursor:pointer;background:#203c69;color:white;font-weight:700}
+#google{background:#fff;color:#1d355a}
+button:disabled{opacity:.56;cursor:wait}
+:focus-visible{outline:3px solid #388cf1;outline-offset:1px}
+p{margin:0;color:#435879;font-size:14px;text-align:center}
+p.error{color:#a52c33}
+</style>
+</head>
+<body>
+<form id="account" method="post">
+  <label>키메라 아이디 또는 이메일
+    <input name="account" disabled required autocomplete="username" autocapitalize="none" spellcheck="false">
+  </label>
+  <label>키메라 비밀번호
+    <input name="pass" disabled required type="password" autocomplete="current-password">
+  </label>
+  <button type="submit" disabled>키메라 아이디로 기록 확인</button>
+  <button type="button" id="google" disabled>Google로 기록 확인</button>
+  <p role="status" aria-live="polite">키메라에 연결하는 중…</p>
+</form>
+<script type="module" src="./src/transfer.js"></script>
+</body>
+</html>

@@ -83,6 +83,13 @@
     // A signed-in child's record belongs to Bichum regardless of billing.
     // Older hosts passed owned:false for masters and installed web apps.
     window.bichumOwned = data.guest === false || data.owned === true || window.bichumGuest;
+    if (data.guest === false && data.records === true) {
+      window.bichumRecords = () => {
+        if (!active) return;
+        publish();
+        send('bichum:records');
+      };
+    }
     if (window.bichumGuest) {
       window.bichumGuestAccount = {
         login() {

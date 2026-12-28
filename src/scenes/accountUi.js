@@ -88,7 +88,7 @@ export function accountButton(scene, x, y) {
   if (inPlayground() && !guest) {
     scene.choosingSave = false;
     const tip = '스테이지와 동물 도감이 비춤넷에서 선택한 아이의 우주에 자동 저장돼요.';
-    return button(scene, x, y, 164, 42, '✓ 비춤넷 연결됨', () => toast(scene, tip), { size: 16, variant: 'secondary' });
+    return button(scene, x, y, 164, 42, '✓ 비춤넷 연결됨', globalThis.bichumRecords ?? (() => toast(scene, tip)), { size: 16, variant: 'secondary', tip: globalThis.bichumRecords ? '예전 키메라 기록 가져오기' : tip });
   }
   const b = button(scene, x, y, 164, 42, '🔑 로그인', () => onTap(), { size: 16, variant: 'secondary', tip: '들어가면 다른 기기에서도 이어서 해요' });
   let alive = true;

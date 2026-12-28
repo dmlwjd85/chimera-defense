@@ -1,3 +1,4 @@
+import { josa } from '../logic/josa.js';
 import { phoneLayout } from '../logic/reading.js';
 // 스테이지 사연 컷신(2026-11-30): 판을 시작할 때 궁지에 몰린 사연 동물(3장), 이기면 바로잡힌 끝(2장).
 // 새 그림 없이 지금 있는 배경·도트 그림·말 띠·표정 딱지를 코드로 움직임. 글과 배정은 public/data/story.json의 stages.
@@ -167,7 +168,7 @@ export default class StoryScene extends Phaser.Scene {
     }
     // 마지막 장(승리): 정이 든 친구
     if (k === 'joke' && this.d.favor?.length) {
-      const t = this.add.text(640, 120, `♥ ${this.d.favor.map((id) => this.D.unitById[id]?.name ?? '').join(' · ')}와(과) 정이 들었어요`, style(18, '#0d1222', { backgroundColor: '#ffb3c7ee', padding: { x: 14, y: 8 } })).setOrigin(0.5).setDepth(52);
+      const t = this.add.text(640, 120, josa(`♥ ${this.d.favor.map((id) => this.D.unitById[id]?.name ?? '').join(' · ')}와(과) 정이 들었어요`), style(18, '#0d1222', { backgroundColor: '#ffb3c7ee', padding: { x: 14, y: 8 } })).setOrigin(0.5).setDepth(52);
       this.extra.push(t);
     }
   }

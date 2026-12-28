@@ -18,7 +18,7 @@ export class GateBars {
   reset() { const v = gateValues(this.sc.state); if (v) for (const k of ['u', 'e']) { this.side[k].lag = this.side[k].f = v[k].f; this.side[k].shake = 0; } }
   update(dt) {
     const sc = this.sc, s = sc.state, v = gateValues(s), fight = s?.phase === 'fight'; if (fight) this.end = sc.time.now + 1500;
-    const on = !!v && !sc.tut && (fight || sc.time.now < this.end && !!sc.closing) && !sc.opening; if (on !== this.on) { if (on && !this.on) this.reset(); this.show(on); } if (!on) return;
+    const on = !!v && (fight || sc.time.now < this.end && !!sc.closing) && !sc.opening; if (on !== this.on) { if (on && !this.on) this.reset(); this.show(on); } if (!on) return;
     const g = this.g.clear(), siege = siegeOn(s), t = sc.time.now / 1000;
     for (const k of ['u', 'e']) {
       const q = this.side[k], d = v[k]; if (d.f < q.f - 0.0005) q.shake = 1; q.f = d.f; q.lag = Math.max(d.f, q.lag - dt * 0.32); q.shake = Math.max(0, q.shake - dt * 2.6);

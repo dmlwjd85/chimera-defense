@@ -1,5 +1,6 @@
 // 염색체 합성(2026-11-27): 같은 강(포유류·조류·곤충·양서류·파충류)끼리만 키메라가 되고,
 // 성공 확률은 두 동물의 염색체 수(2n) 차이로 정해짐. 실패하거나 강이 다르면 돌연변이 슬라임.
+import { josa } from './josa.js';
 import { eco } from './relics.js';
 
 const pairKey = (a, b) => (a < b ? `${a}+${b}` : `${b}+${a}`);
@@ -52,7 +53,7 @@ export function autoRecipes(units, recipes, config) {
       const cross = g.cls[a.id] !== g.cls[b.id];
       const [lead, side] = power(a) >= power(b) ? [a, b] : [b, a];
       // 강이 다른 짝 = 기적의 키메라(이종). 전설 이름이 있으면 그 이름, 없으면 두 이름을 붙임
-      let nm = cross ? (g.legends?.[key] ?? g.names?.[key] ?? [lead.name + side.name, `기적처럼 태어난 ${lead.name}와 ${side.name}.`]) : (g.names?.[key] ?? [lead.name + side.name, '두 동물이 섞인 모습.']);
+      let nm = cross ? (g.legends?.[key] ?? g.names?.[key] ?? [lead.name + side.name, josa(`기적처럼 태어난 ${lead.name}와(과) ${side.name}.`)]) : (g.names?.[key] ?? [lead.name + side.name, '두 동물이 섞인 모습.']);
       const kid = g.kids?.[key];   // 아이들 키메라(2026-12-02): 이름·도감 글·출처, 기술까지 바꿀 수 있음
       if (kid) nm = [kid[0], kid[1], kid[2]];
       out.push({

@@ -1,3 +1,4 @@
+import { josa } from '../logic/josa.js';
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
@@ -198,7 +199,7 @@ export default class CodexScene extends Phaser.Scene {
     for (const b of rel.slice(0, 5)) {
       const other = D.unitById[b.pair.find((p) => p !== u.id)]?.name ?? '';
       const clash = b.kind === 'clash';
-      add(this.add.text(240, y, `${clash ? '⚡' : '♥'} ${b.name} — ${other}와(과)  ·  ${T.bonds?.[b.id] ?? b.desc}`, style(13, clash ? '#ffb27a' : '#ff9fbf', { wordWrap: { width: 800 } }))); y += 20;
+      add(this.add.text(240, y, josa(`${clash ? '⚡' : '♥'} ${b.name} — ${other}와(과)  ·  ${T.bonds?.[b.id] ?? b.desc}`), style(13, clash ? '#ffb27a' : '#ff9fbf', { wordWrap: { width: 800 } }))); y += 20;
       if (b.flip && (b.flip.by ?? b.pair).includes(u.id)) { add(this.add.text(262, y, `✨ 신화급이 되면 → ${b.flip.name}: ${T.flips?.[b.id] ?? ''}`, style(12, '#ffd84d', { wordWrap: { width: 780 } }))); y += 20; }
     }
     y += 6; add(this.add.text(230, y, '🧬 타고나는 특성 (둘을 갖고 태어나요)', style(15, '#ffe6b0'))); y += 24;

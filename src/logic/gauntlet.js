@@ -1,3 +1,4 @@
+import { josa } from './josa.js';
 import { clearLine, contact, visible, strikeTarget, canStrike, canCharge, stepBefore, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
@@ -1085,7 +1086,7 @@ export function refreshMods(state, data) {
 }
 
 // ---------- the fight ----------
-const say = (state, line) => { state.log.push(line); if (state.log.length > 6) state.log.shift(); };
+const say = (state, line) => { state.log.push(josa(line)); if (state.log.length > 6) state.log.shift(); };
 
 /** 앞줄이 비면 뒷줄 근접이 한 칸 앞으로(다키스트 던전처럼 줄이 당겨짐). 적도 같음. */
 export function closeRanks(state) {
@@ -1796,7 +1797,7 @@ export function recommendReward(state, data) {
   const ok = (k) => o[k] && o.dropped !== k;
   const g = gcfg(data);
   const half = state.field.filter((u) => u.kind === 'base' && u.stage === 'teen' && mealInfo(u, data)?.left === 1).sort((a, b) => xpOf(b, data) - xpOf(a, data))[0];
-  if (half && ok('food')) return { kind: 'food', uid: half.uid, why: `${half.stats.name}이(가) 고기 하나만 더 먹으면 어른이 돼요` };
+  if (half && ok('food')) return { kind: 'food', uid: half.uid, why: josa(`${half.stats.name}이(가) 고기 하나만 더 먹으면 어른이 돼요`) };
   const lanes = new Set(fighters(state).filter((u) => styleOf(u) === 'bruiser').map((u) => laneOf(u.seat)));
   if (lanes.size < 2 && ok('globe') && (state.bench.includes(null) || state.seats.includes(null))) {
     const idx = (o.globe ?? []).findIndex((c) => baseStyle({ kind: 'base', speciesId: c.speciesId, stats: data.unitById[c.speciesId] }) === 'bruiser');
@@ -1810,7 +1811,7 @@ export function recommendReward(state, data) {
     if (idx >= 0) return { kind: 'globe', index: idx, tag: 'bossFit', why: '', whyKey: 'raid.reward.bossFitWhy', whyVars: { name: data.unitById[o.globe[idx].speciesId]?.name ?? '', boss: data.enemyById[state.stage.boss]?.name ?? '' } };
   }
   const top = Object.entries(state.dmgLast ?? {}).sort((a, b) => b[1].dmg - a[1].dmg).map(([uid]) => state.field.find((u) => u.uid === +uid)).find((u) => u && u.kind === 'base' && NEXT[u.stage]);
-  if (top && ok('food')) return { kind: 'food', uid: top.uid, why: `가장 잘 싸운 ${top.stats.name}을(를) 키워요` };
+  if (top && ok('food')) return { kind: 'food', uid: top.uid, why: josa(`가장 잘 싸운 ${top.stats.name}을(를) 키워요`) };
   if (ok('relic') && (state.relics ?? []).length < Math.ceil((state.enc + 1) / 3)) return { kind: 'relic', why: '유물은 이번 판 내내 효과가 있어요' };
   if (ok('globe') && (state.bench.includes(null) || state.seats.includes(null))) return { kind: 'globe', index: 0, why: '같은 동물을 모아 겹치면 진화해요' };
   return ok('relic') ? { kind: 'relic', why: '유물로 팀 전체를 강하게' } : ok('food') ? { kind: 'food', why: '한 마리를 키워요' } : null;
@@ -2965,7 +2966,7 @@ export function lossWhy(state, data) {
   if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
     const want = counterOf(state.form.e, fc.beats), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = fc.how?.[want];
-    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? `${nm(want)}이 이겨요${need ? `: ${need}` : ''}` : '진형을 바꿔 봐요');
+    return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? josa(`${nm(want)}이(가) 이겨요${need ? `: ${need}` : ''}`) : '진형을 바꿔 봐요');
   }
   if (state.routed?.u) return W('rout', '적 브루저가 빈 줄로 들어와 뒷줄이 무너졌어요', '브루저가 없는 줄을 막거나, 브루저를 가운데 줄에');
   if (spec?.boss && (state.dstat?.bossSlam ?? 0) > (state.encStat?.bossSlam ?? 0) && (state.taps ?? 0) === 0) return W('boss', '보스 필살기를 그대로 맞았어요', '빨간 고리가 뜨면 그 줄 친구를 톡 눌러 🧿 막아요');

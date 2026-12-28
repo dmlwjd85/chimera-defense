@@ -22,15 +22,23 @@
   const send = (type, extra) => parent.postMessage({ type, game, play, channel, ...extra }, site);
   const slots = new Map();
   let dirty = false;
+  let privateSession = false;
   let timer;
   function publish(finished = false, detail = '') {
     if (!active || (!dirty && !finished)) return;
     clearTimeout(timer);
     dirty = false;
     // rest: keep the result and upgrades open; the playground asks again at the next stage.
+    // A guest may explicitly open an independent Chimera account. Only the
+    // end of the trial is reported then, never any fields from that account.
+    if (privateSession) {
+      if (finished) send('bichum:finish', { rest: true, separate: true });
+      return;
+    }
     send(finished ? 'bichum:finish' : 'bichum:save', { slots: Object.fromEntries(slots), detail, rest: finished });
   }
   function changed() {
+    if (privateSession) return;
     dirty = true;
     clearTimeout(timer);
     timer = setTimeout(publish, 160);
@@ -72,19 +80,37 @@
     Object.defineProperty(window, 'localStorage', { configurable: true, value: storage });
     window.bichumGuest = data.guest === true;
     window.bichumStars = data.stars === true;
-    // The playground keeps this record, so the game's own account must stay out of it.
-    window.bichumOwned = data.owned === true;
+    // A signed-in child's record belongs to Bichum regardless of billing.
+    // Older hosts passed owned:false for masters and installed web apps.
+    window.bichumOwned = data.guest === false || data.owned === true || window.bichumGuest;
+    if (window.bichumGuest) {
+      window.bichumGuestAccount = {
+        login() {
+          if (!active || privateSession) return;
+          publish();
+          send('bichum:login');
+        },
+        separate() {
+          if (!active || privateSession) return false;
+          publish();
+          privateSession = true;
+          slots.clear();
+          transient.clear();
+          return true;
+        },
+        get separateActive() { return privateSession; },
+      };
+    }
   }
   addEventListener('message', event => {
     const data = event.data;
     if (event.source !== parent || parent !== top || event.origin !== site) return;
     if (data?.type !== 'bichum:enter' || data.game !== game || data.play !== play || active) return;
-    if (data.channel && data.channel !== channel) return;
-    if (start) {
-      if (data.channel && Array.isArray(data.keys) && data.slots) mount(data);
-      start();
-      start = null;
-    }
+    if (!start || data.channel !== channel || !Array.isArray(data.keys) ||
+        !data.keys.includes('chimera-defense-save-v1') || !data.slots || typeof data.slots !== 'object' || Array.isArray(data.slots)) return;
+    mount(data);
+    start();
+    start = null;
     active = true;
     root.inert = false;
     root.style.removeProperty('visibility');

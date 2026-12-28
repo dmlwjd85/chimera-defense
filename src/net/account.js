@@ -24,7 +24,12 @@ async function boot() {
   // 로그인에는 app·auth만 기다림. 계정 저장(firestore)은 필요할 때 따로(storeOf) — 첫 로그인이 9초 걸리던 것(2026-12-04)
   bootP ??= Promise.all([import('firebase/app'), import('firebase/auth')]).then(([{ initializeApp }, auth]) => {
     const app = inPlayground() ? initializeApp(cfg, 'bichum') : initializeApp(cfg);   // 놀이터: 이 기기에 남은 키메라 로그인을 읽지 않는 따로 된 자리(실시간 대결·등수의 익명 접속만 씀)
-    fb = { auth, app, a: auth.getAuth(app), store: null, db: null };
+    // A guest's optional ID/Google session ends with this game frame. It
+    // must not silently log in a sibling or replace the standalone session.
+    const a = globalThis.bichumGuestAccount
+      ? auth.initializeAuth(app, { persistence: auth.inMemoryPersistence, popupRedirectResolver: auth.browserPopupRedirectResolver })
+      : auth.getAuth(app);
+    fb = { auth, app, a, store: null, db: null };
     auth.onAuthStateChanged(fb.a, (u) => {
       const next = u && !u.isAnonymous ? u : null;
       if (user?.uid!==next?.uid) { stopSync(); uploadedAt=0; }
@@ -34,7 +39,7 @@ async function boot() {
     });   // 실시간 대결용 익명 로그인은 '로그인'으로 치지 않음(계정 저장 안 함)
     // 리다이렉트 로그인으로 돌아왔을 때만 결과를 받음(평소엔 이 확인이 몇 초씩 걸려 기다리지 않음)
     let redir = false; try { redir = sessionStorage.getItem('chimera-redirect') === '1'; sessionStorage.removeItem('chimera-redirect'); } catch { /* */ }
-    if (redir) fb.redirect = auth.getRedirectResult(fb.a).catch(() => null);
+    if (redir && !inPlayground()) fb.redirect = auth.getRedirectResult(fb.a).catch(() => null);
     return fb;
   });
   return bootP;
@@ -78,6 +83,7 @@ export function nickFrom(email, given) {
 
 /** Firebase Auth 오류 코드를 화면에 보여줄 한국어로 */
 export const AUTH_ERR = {
+  'auth/popup-blocked': '팝업을 허용하고 다시 눌러 주세요',
   'auth/invalid-email': '이메일 주소를 다시 확인해 주세요',
   'auth/invalid-id': '아이디는 영어 소문자·숫자로 3~20자예요',
   'auth/id-no-reset': '아이디 계정은 비밀번호 찾기가 안 돼요. 선생님께 말해 주세요',
@@ -159,6 +165,8 @@ export async function signIn() {
   try {
     await f.auth.signInWithPopup(f.a, p);
   } catch (e) {
+    if (globalThis.bichumGuestAccount && e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request')
+      return { ok: false, why: 'error', code: e?.code };
     if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') { try { sessionStorage.setItem('chimera-redirect', '1'); } catch { /* */ } await f.auth.signInWithRedirect(f.a, p); return { ok: false, why: 'redirect' }; }
     return { ok: false, why: e?.code === 'auth/popup-closed-by-user' || e?.code === 'auth/cancelled-popup-request' ? 'cancel' : 'error', code: e?.code };
   }

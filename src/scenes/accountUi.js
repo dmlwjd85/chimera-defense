@@ -84,23 +84,46 @@ const fmt = (p) => `⭐ ${p.stars}  ·  깬 판 ${p.cleared}  ·  에센스 ${p.
 export const when = (at) => { if (!at) return '날짜 모름'; const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 export function accountButton(scene, x, y) {
-  // 비춤 놀이터: 기록은 비춤이 맡으므로 게임 로그인 대신 어디에 저장되는지만 알림
-  if (inPlayground()) {
+  const guest = globalThis.bichumGuestAccount;
+  if (inPlayground() && !guest) {
     scene.choosingSave = false;
-    const guest = globalThis.bichumGuest === true;
-    const tip = guest ? '비춤에 가입하면 이 기록이 그대로 이어져요' : '깬 스테이지와 동물이 모두 비춤 내 계정에 저장돼요';
-    return button(scene, x, y, 164, 42, guest ? '💾 맛보기 기록' : '💾 비춤에 저장', () => toast(scene, tip), { size: 16, variant: 'secondary' });
+    const tip = '스테이지와 동물 도감이 비춤넷에서 선택한 아이의 우주에 자동 저장돼요.';
+    return button(scene, x, y, 164, 42, '✓ 비춤넷 연결됨', () => toast(scene, tip), { size: 16, variant: 'secondary' });
   }
   const b = button(scene, x, y, 164, 42, '🔑 로그인', () => onTap(), { size: 16, variant: 'secondary', tip: '들어가면 다른 기기에서도 이어서 해요' });
   let alive = true;
   scene.choosingSave=false;
   if (pendingToast) { const m = pendingToast; pendingToast = null; scene.time.delayedCall(400, () => toast(scene, m)); }
-  b.setVisible(false);
+  b.setVisible(!!guest);
   loadConfig().then((c) => { if (c && alive) { b.setVisible(true); warmup(); } });   // 쉬는 틈에 로그인 코드 미리 받기
   let reading=false;
   const check = async u => {
     if (!alive || !u || syncedUser()===u.uid || reading || scene.choosingSave) return;
     reading=true;
+    if (guest) {
+      // Do not compare a family tablet's guest save with a private account
+      // or let the timestamp picker overwrite an older personal record.
+      scene.input.enabled = false;
+      scene.choosingSave = true;
+      const record = await readBeforeDeadline(() => readCloud(u.uid));
+      if (!alive) return;
+      reading = scene.choosingSave = false;
+      scene.input.enabled = true;
+      if (u.uid !== currentUser()?.uid) return;
+      if (record.offline || (record.cloud?.runSave && !savedRegroup(record.cloud, buildData(scene.registry.get('raw'))))) {
+        await signOutNow();
+        if (alive) toast(scene, '키메라 계정 기록을 열지 못했어요. 다시 로그인해 주세요.');
+        return;
+      }
+      if (!guest.separate()) return;
+      const storage = scene.registry.get('storage');
+      replaceSaveRaw(storage, JSON.stringify(record.cloud ?? defaultSave()));
+      scene.registry.set('save', loadSave(storage));
+      startSync(record);
+      pendingToast = '키메라 계정에 따로 저장해요. 비춤넷 기록은 그대로예요.';
+      scene.scene.restart();
+      return;
+    }
     const local=scene.registry.get('save'), at=local.savedAt;
     const result=await readBeforeDeadline(()=>readCloud(u.uid));
     reading=false;
@@ -114,6 +137,7 @@ export function accountButton(scene, x, y) {
   const online=()=>check(currentUser());
   const off = watchUser(u=>{
     if (!alive) return;
+    if (!u && guest?.separateActive) return location.reload();
     b.set(u ? `👤 ${shortName(u)}` : '🔑 로그인');
     if (u) closeLoginOverlay();
     if (skipInitialRetry) { skipInitialRetry=false; return; }
@@ -134,6 +158,7 @@ export function accountButton(scene, x, y) {
     hideTip(scene);
     warmup(true);   // 창을 여는 동안 준비
     openLoginOverlay({
+      onBichum: guest?.login,
       onGoogle: async () => {
         const r = await signIn();
         if (!r.ok && r.why === 'error') return { ...r, msg: authErrorKo(r.code) };

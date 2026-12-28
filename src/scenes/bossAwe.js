@@ -194,6 +194,11 @@ export class BossAwe {
     if (!this.on || !v) return; this.quietTo = this.sc.time.now + 1100; this.stage = Math.max(this.stage, n ?? this.stage + 1); this.rage = 1; this.show = 1; const s = this.sc, z = this.base(v), foot = v.c.y + 34 * z; s.paused = Math.max(s.paused ?? 0, 0.72); this.flash = 1; this.ink(v, [], 46); this.quake(1.05, v.c.x, foot, { v, side: -1, stop: false }); if (this.tier < 2) this.crack(clamp(v.c.x - 130, 420, 860), clamp(foot + 6, 400, 500), 1, v.eRef.id, true); sfx('aweRoar'); vibe(160);
     for (const w of s.uViews.values()) if (!w.onBench && !w.dying && w.c?.visible) { w.kick = { t: 0, dur: 0.5, px: (v.facing || -1) * (w.role === 'bruiser' ? 22 : 44), hop: 12 }; this.flinchBit(w, w.role === 'bruiser' ? 'block' : 'stagger', 0.9); }
   }
+  /** 함성(적이 다시 일어섬): 단계가 바뀔 때보다 작은 포효. 보스가 없으면 false */
+  shout(v = this.boss()) {
+    if (!this.on || !v) return false; const z = this.base(v), c = 'bm_' + this.theme(v.eRef.id).roar, r = v.rig?.inst; this.rage = Math.max(this.rage, 0.85); this.show = Math.max(this.show, 0.8); this.flash = Math.max(this.flash, 0.7); this.quake(0.6, v.c.x, v.c.y + 34 * z, { v, side: -1, stop: false }); sfx('aweRoar');
+    if (r?.set?.[c] && !this.sc.state.bossWarn && (r.motion === 'idle' || r.motion === 'move' || r.cur?.loop)) { r.timeScale = 1.1; r.play(c); } return true;
+  }
   /** 보스가 쓰러짐. 마지막 모습까지 맡았으면 true. 이긴 순간의 보스면 띠와 마지막 말까지, 싸우는 도중의 우두머리면 무너져 부서지는 것만 */
   fall(v) {
     if (!this.on || !v?.c?.scene) return false; const s = this.sc, r = v.rig?.inst; if (this.out || !r?.anims?.down) { this.quake(1.1, v.c.x, v.c.y + 34 * this.base(v), { v, stop: false }); this.cheer(1200); return false; }
@@ -274,7 +279,8 @@ export class BossAwe {
     const total = s.D.config.gauntlet.bossSkill?.warn ?? 2.2, p = w ? clamp(1 - (w.at - st.time) / total) : 0; this.charge = w ? Math.min(1, this.charge + dt * 2.2, 0.25 + p * 1.1) : Math.max(0, this.charge - dt * 4);
     if (w && !this.told) { this.told = true; sfx('aweRise'); } else if (!w) this.told = false; if (w && p > 0.3) s.cameras.main.shake(60, 0.0006 + 0.0026 * p * p, false);
     if (this.rage > 0) { this.rage = Math.max(0, this.rage - dt / 0.95); if (v) { this.blow(v, Math.min(1, this.rage * 1.6), dt); s.cameras.main.shake(60, 0.004 * this.rage, false); } } if (!(b?.roar > 0.05) && !(this.rage > 0) && this.wind) this.wind.clear();
-    const want = b ? b.dark : this.out?.full ? this.out.b.dark : v ? moodOf(this.stage, Math.max(this.charge, this.rage)) : 0; this.dark += (want - this.dark) * (1 - Math.exp(-dt * (want > this.dark ? 6 : 2.4))); if (this.dark < 0.003 && !want) this.dark = 0; this.flash = Math.max(0, this.flash - dt * 6.5);
+    const F = s.finaleOn() ? s.finale : null, last = !!F?.boss && !!F.target?.c?.scene && !F.target.dying;      // 이겼지만 마지막 한 방이 아직 닿지 않음: 어둠을 그대로 둠
+    const want = b ? b.dark : this.out?.full ? this.out.b.dark : v ? moodOf(this.stage, Math.max(this.charge, this.rage)) : last ? moodOf(this.stage) : 0; this.dark += (want - this.dark) * (1 - Math.exp(-dt * (want > this.dark ? 6 : 2.4))); if (this.dark < 0.003 && !want) this.dark = 0; this.flash = Math.max(0, this.flash - dt * 6.5);
     this.paint(); this.drawFace(v, dt); this.gather(v, dt);
     if (this.live.length) this.live = this.live.filter((q) => { if (!q.o.scene) return false; if (!stepChunk(q, dt)) { q.o.destroy(); return false; } q.o.setPosition(Math.round(q.x), Math.round(q.y - q.z)).setAngle(Math.round(q.rot / 22.5) * 22.5).setAlpha(Math.min(1, (q.life - q.age) * 4)); return true; });
   }

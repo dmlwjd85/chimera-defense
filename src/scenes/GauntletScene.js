@@ -1297,7 +1297,8 @@ export default class GauntletScene extends Phaser.Scene {
     const it = this.tickQ?.shift();
     if (!it) { this.tickOn = false; return; }
     this.tickOn = true;
-    const t = this.add.text(640, 139, it[0], style(22, it[1], { stroke: '#000', strokeThickness: 6, backgroundColor: '#0d1222aa', padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
+    const slim = !!this.fightHud?.on;      // 화면을 비운 전투: 판 없이 체력 막대 바로 아래에 작게(보스 얼굴을 가리지 않게)
+    const t = this.add.text(640, slim ? (this.phone ? 124 : 108) : 139, it[0], style(slim && !this.phone ? 20 : 22, it[1], { stroke: slim ? '#0b0814' : '#000', strokeThickness: slim ? 7 : 6, ...(slim ? {} : { backgroundColor: '#0d1222aa' }), padding: { x: 16, y: 6 }, wordWrap: { width: 1000 }, align: 'center' })).setOrigin(0.5).setDepth(1850).setScale(0.6).setAlpha(0);
     this.battleTicker=t;
     this.tweens.add({ targets: t, scale: Math.min(1,480/t.width), alpha: 1, duration: 160, ease: 'Back.out' });
     this.time.delayedCall(1100, () => this.tweens.add({ targets: t, alpha: 0, duration: 180, onComplete: () => { t.destroy(); this.nextTick(); } }));
@@ -2975,7 +2976,7 @@ export default class GauntletScene extends Phaser.Scene {
         sfx('evolve'); break;
       }
       case 'reinforce': { this.ticker('👿 적 증원! 문에서 하나 더 나옴', '#c4a6ff'); const v = this.eViews.get(ev.eid); if (v) this.fx.ring(v.c.x, v.c.y + 20, 0x9b6cf0, 1.4, 420); this.cameras.main.shake(160, 0.006); sfx('hold'); break; }
-      case 'eRally': { this.ticker('👿 적 대장의 함성! 적이 다시 일어섬', '#c4a6ff'); for (const v of this.eViews.values()) { this.fx.ring(v.c.x, v.c.y + 20, 0x9b6cf0, 1.2, 380); } this.cameras.main.flash(160, 120, 60, 200); sfx('hold'); break; }
+      case 'eRally': { this.ticker('👿 적 대장의 함성! 적이 다시 일어섬', '#c4a6ff'); for (const v of this.eViews.values()) { this.fx.ring(v.c.x, v.c.y + 20, 0x9b6cf0, 1.2, 380); } if (!this.awe.shout()) this.cameras.main.flash(160, 120, 60, 200); sfx('hold'); break; }
       case 'trained': { const v = this.uViews.get(ev.uid); if (v) { this.fx.ring(v.c.x, v.c.y + 20, 0xffd84d, 1, 320); this.floatAt(v.c.x, v.c.y - 120, `🔨 단련 ${ev.n}`, '#ffd84d', 18); } sfx('train'); if (fieldTrainView(this.state, this.D) === VIEW.DONE) sfx('done'); break; }
       case 'clashUlt': {
         const v = this.uViews.get(ev.uid), e = this.eViews.get(ev.eid), u = s.field.find((x) => x.uid === ev.uid);

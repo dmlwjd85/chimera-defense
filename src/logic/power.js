@@ -12,10 +12,10 @@ export function gpuName(doc = globalThis.document) {
     gl.getExtension('WEBGL_lose_context')?.loseContext(); return String(n ?? '');
   } catch { return ''; }
 }
-/** 선명도 배수: 폰·태블릿 1.5, 큰 화면 2. 힘이 약한 기기는 1 */
-export function sharpness({ fit, touch, light, memory }) {
+/** 선명도 배수: 폰·태블릿 1.5, 큰 화면 2. 힘이 약한 기기는 1. 그래픽 가속 없이 도는 큰 화면은 1.5(같은 컴퓨터 전투에서 2배 27장면 → 1.5배 57장면, 2026-12-28) */
+export function sharpness({ fit, touch, light, memory, software }) {
   if (fit <= 1.15 || light || (memory && memory <= 3)) return 1;
-  return touch ? 1.5 : 2;
+  return touch || software ? 1.5 : 2;
 }
 // 잠깐 느렸던 기기가 영영 가벼운 화면에 머물지 않게 두 주 뒤에는 다시 재 봄
 const KEEP = 14 * 864e5;

@@ -80,6 +80,7 @@ export class BattleMotion {
     const dir = (a?.c?.x ?? 0) < b.c.x ? 1 : -1;
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
+    if (ev.alpha || drive || heavy || ev.melee) this.sc.fx.onHit?.(x, y, ev.ink ?? ev.strike?.ink ?? ink, { heavy: .95, skill: 1.2, ult: 1.4 }[ev.alpha?.tier ?? (drive || heavy ? 'heavy' : '')] ?? .5);      // 맞는 순간의 빛(stageLight.js): 평타는 은은하게, 셀수록 넓게
     if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
       const plan=ev.alpha, col=ev.ink ?? ev.strike?.ink ?? ink;
       this.zoom=Math.max(this.zoom,plan.zoom);
@@ -184,16 +185,16 @@ export class BattleMotion {
     const { c }=v, old=this.history.get(v);
     const lift = (v.arcHeight || 0) + (unit.flying ? this.sc.BF.flyLift : 0);
     const x=c.x, y=c.y+34*c.scaleY+lift;
-    const w=(unit.boss ? 121 : 77)*c.scaleX;
+    const lamp=this.sc.stageLight,w=(unit.boss ? 121 : 77)*c.scaleX*(enemy ? 1 : .55+.45*(this.sc.big ?? 1));
     const ink=roleInk[enemy ? 'enemy' : styleOf(unit)] ?? warm;
     const g=this.ground;
     g.fillStyle(0x060817,.43*clamp(1-lift/155)).fillEllipse(x,y,w,14,16);
-    if (!enemy && !unit.down) {
+    if (!enemy && !unit.down && !this.sc.fightHud?.on) {
       // The stance tint follows changes made during regroup, including a hybrid.
       g.lineStyle(2,ink,.71).lineBetween(x-15,y,x+15,y);
     }
     const sprite=v.rig?.view?.sprite;
-    if ((this.wet || this.theme==='ice') && sprite?.visible && y<585 && !v.dying) {
+    if (!lamp && (this.wet || this.theme==='ice') && sprite?.visible && y<585 && !v.dying) {      // 몸 모양 그림자가 있으면 반사는 안 그림(같은 자리에 겹쳐 지저분)
       let o=this.mirrors[this.used++];
       if (!o) {
         o=this.sc.add.image(0,0,sprite.texture.key).setDepth(-3).setFlipY(true);

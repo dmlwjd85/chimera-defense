@@ -4,6 +4,7 @@ import { DOT_PX } from '../rig/dotData.js';
 
 /** pixelfx 시트 이름(assets/fx/pfx/<이름>.png + .json)과 기준점(시트 JSON의 pivot ÷ 칸 크기). */
 export const PFX = ['hit-spark', 'blunt-hit', 'crit-hit', 'claw-swipe', 'poof'];
+const HIT_LIGHT = { 'hit-spark': 0.7, 'blunt-hit': 1, 'crit-hit': 1.1 };      // 터질 때 둘레를 밝히는 세기
 const PFX_PIVOT = { 'hit-spark': [0.43, 0.56], 'blunt-hit': [0.5, 0.53], 'crit-hit': [0.39, 0.51], 'claw-swipe': [0.53, 0.68], poof: [0.5, 0.6] };   // 처음 8장의 그림 한가운데
 // Battle effects: hit sparks, projectiles, area rings, status particles, evolution beams, kills, banners, ambient weather.
 // Uses textures fx-* (tools/gen_bg.py). Every call is cheap: emitters are created once and `explode`d.
@@ -56,6 +57,7 @@ export class FX {
   pfx(name, x, y, opts = {}) {
     const sc = this.scene, key = 'pfx-' + name;
     if (!sc.textures.exists(key)) return false;
+    if (this.onHit && HIT_LIGHT[name]) this.onHit(x, y, opts.tint ?? 0xffe6bc, HIT_LIGHT[name] * ((opts.scale ?? 1) < 0.5 ? 0.65 : 1) * Math.min(1.35, 0.7 + 0.3 * (this.power ?? 1))); this.power = 1;      // 맞는 순간의 빛(stageLight.js)
     sc.pfxLive ??= 0;
     if (sc.pfxLive > Math.min(opts.cap ?? 16, sc.stageLoad?.T.pops ?? 16)) return true;   // 너무 많으면 건너뜀(가림·성능)
     if (!sc.anims.exists(key)) {
@@ -419,6 +421,7 @@ export class FX {
 
   /** Impact star (cartoon "pow") on a heavy hit. */
   impact(x, y, color = 0xffe066, size = 1) {
+    this.power = size;
     if (this.pfx('crit-hit', x, y, { scale: 0.75, fps: 40, alpha: 0.9 })) return;
     const sc = this.scene;
     const g = sc.add.graphics().setDepth(1606);

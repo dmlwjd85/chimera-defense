@@ -31,7 +31,8 @@ export function aliveStill(scene, dot) {
 /** 캐릭터 하나의 그림판 */
 export class AlivePad {
   constructor(scene, dot) {
-    this.e = engine(scene); this.dot = dot; this.k = -1; this.s = this.px = 1; this.key = 'alive-pad-' + (++seq); const r = this.e.r; this.scene = scene;
+    this.e = engine(scene); this.dot = dot; this.light = null;      // light() = 지금 받는 빛(scenes/stageLight.js가 걸어 줌). 찍을 때마다 물어봄
+    this.k = -1; this.s = this.px = 1; this.key = 'alive-pad-' + (++seq); const r = this.e.r; this.scene = scene;
     this.w = dot.mw; this.h = dot.mh; this.rt = new Phaser.Renderer.WebGL.RenderTarget(r, this.w, this.h, 1, 1, false, false); this.out = { f: this.rt.framebuffer.webGLFramebuffer, w: this.w, h: this.h };
     this.tex = scene.textures.addGLTexture(this.key, this.rt.texture); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST); this.fr = this.tex.add('now', 0, 0, 0, this.w, this.h);
   }
@@ -41,8 +42,15 @@ export class AlivePad {
   fit(px) { this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k >= 0 && Math.abs(this.px / this.s - 1) > .04) this.e.wait.add(this); }
   /** 칸 크기는 늘 원화 칸으로 적어 두고(거리 재기·반사·잔상이 그대로 맞음), 그림판에서 읽을 자리만 찍은 크기에 맞춤 */
   size() { const p = this.dot.alive.pad ?? 0, o = this.tex.source[0]; o.width = this.w / this.s; o.height = this.h / this.s; this.fr.setSize(this.r[2], this.r[3], p, p); }
-  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); if (this.s !== this.px) { this.s = this.px; this.size(); } gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0, this.dot.line, this.s); }
+  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); if (this.s !== this.px) { this.s = this.px; this.size(); } gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0, this.dot.line, this.s, this.light?.() ?? null); }
+  /** 빛이 바뀌었으니 같은 장이라도 다시 찍기 */
+  relight() { if (this.k >= 0 && this.rt) this.e.wait.add(this); }
   /** 잔상·흰 그림자가 같은 그림판을 잠깐 더 쓸 수 있어 조금 뒤에 치움 */
   destroy() { const sc = this.scene, kill = () => { if (!this.rt) return; this.e.wait.delete(this); const t = sc.sys?.textures; if (t?.exists(this.key)) t.remove(this.key); const rt = this.rt; this.rt = null; try { rt.destroy(); } catch { /* 이미 치워짐 */ } }; if (this.gone) return; this.gone = true; if (sc.sys?.isActive?.() && sc.time) { sc.time.delayedCall(2500, kill); sc.events.once('shutdown', kill); } else kill(); }
+}
+/** 스테이지 빛을 쓸 수 있는가. 쓸 수 있으면 칠하는 코드를 미리 만들어 둠(전투 중에 만들면 느린 기기가 멈칫함) */
+export function lightReady(scene) {
+  const E0 = engine(scene); if (!E0) return false; if (E0.g.lit) return true; const r = E0.r;
+  try { r.pipelines.clear(); E0.g.lightUp(); return true; } catch (e) { console.warn('스테이지 빛', e); return false; } finally { r.gl.bindFramebuffer(r.gl.FRAMEBUFFER, null); r.currentFramebuffer = null; uncut(r); r.pipelines.rebind(); }
 }
 export function dropAlive(ids) { if (!E) return; for (const id of ids ?? [...E.g.data.keys()]) E.g.drop(id); }

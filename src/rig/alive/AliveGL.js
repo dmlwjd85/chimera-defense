@@ -46,12 +46,35 @@ void main(){ vec2 q = floor(gl_FragCoord.xy - at) + .5; vec4 z = g(q); vec4 a[4]
   float s = a[0].g + a[1].g + a[2].g + a[3].g; if (unit > 1.5) s += g(q + vec2(0., 2.)).g + g(q - vec2(0., 2.)).g + g(q + vec2(2., 0.)).g + g(q - vec2(2., 0.)).g + g(q + vec2(1., 1.)).g + g(q - vec2(1., 1.)).g + g(q + vec2(1., -1.)).g + g(q + vec2(-1., 1.)).g;
   gl_FragColor = s > 0. ? vec4(line, 1.) : vec4(0.); }`;
 
+// ③-2 스테이지 빛을 받는 몸(2026-12-28 그래픽 A급 ③): 주변빛으로 물들이고, 빛 오는 쪽 가장자리를 밝히고, 반대쪽은 그늘지게. 색을 섞어 번지게 하지 않고 단계로 끊어 도트 느낌을 지킴.
+// 폭은 화면 점 수. amb 주변빛(색 곱, 채도) · k1·c1 주광(오는 쪽, 폭, 세기 · 색) · k2·c2 둘째 빛(바닥·등불·타격) · sh 그늘(폭, 세기, 푸르기) · glow 타격 빛이 온몸에 번지는 만큼 · ink 외곽선에 빛 색이 드는 만큼
+const LIT = `precision highp float; uniform sampler2D tex; uniform sampler2D pal; uniform vec2 sz; uniform vec2 at; uniform vec2 rs; uniform float unit; uniform float seam; uniform vec3 line;
+uniform vec4 amb; uniform vec4 k1; uniform vec3 c1; uniform vec4 k2; uniform vec3 c2; uniform vec3 sh; uniform vec2 gi;
+vec4 g(vec2 q){ return q.x < 0. || q.y < 0. || q.x > rs.x || q.y > rs.y ? vec4(0.) : texture2D(tex, q / sz); }
+float edge(vec2 q, vec2 d, float w){ for (int i = 1; i <= 9; i++) { float f = float(i); if (f > w + .5) break; if (g(q + d * f).g == 0.) return f <= max(1., w * .5) ? 1. : .5; } return 0.; }
+void main(){ vec2 q = floor(gl_FragCoord.xy - at) + .5; vec4 z = g(q); vec4 a[4]; a[0] = g(q + vec2(0., 1.)); a[1] = g(q - vec2(0., 1.)); a[2] = g(q + vec2(1., 0.)); a[3] = g(q - vec2(1., 0.));
+  if (z.g > 0.) { float d = 0.; for (int i = 0; i < 4; i++) if (a[i].g > z.g + .001 && distance(a[i].ba, z.ba) * 510. > seam) d = 1.; vec3 c = texture2D(pal, vec2((floor(z.r * 255. + .5) + .5) / 32., d > 0. ? .75 : .25)).rgb;
+    float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), l = dot(c, vec3(.3, .59, .11));
+    if (mx - mn > .42 && c.b > .72 && c.r > .4) { gl_FragColor = vec4(c, 1.); return; }      // 스스로 빛나는 눈·보석은 그대로
+    vec3 o = mix(vec3(l), c, amb.a) * amb.rgb; o += c2 * (.10 + .55 * l) * gi.x;
+    float dk = edge(q, -k1.xy, sh.x) * (1. - gi.x); o *= 1. - sh.y * dk; o = mix(o, o * vec3(.78, .84, 1.12), sh.z * dk);
+    float e2 = edge(q, k2.xy, k2.z) * k2.w; o = mix(o, c2 * (.42 + .95 * l), e2);
+    float e1 = edge(q, k1.xy, k1.z) * k1.w; o = mix(o, c1 * (.50 + .85 * l), e1);
+    gl_FragColor = vec4(min(o, 1.), 1.); return; }
+  float s = a[0].g + a[1].g + a[2].g + a[3].g; if (unit > 1.5) s += g(q + vec2(0., 2.)).g + g(q - vec2(0., 2.)).g + g(q + vec2(2., 0.)).g + g(q - vec2(2., 0.)).g + g(q + vec2(1., 1.)).g + g(q - vec2(1., 1.)).g + g(q + vec2(1., -1.)).g + g(q + vec2(-1., 1.)).g;
+  if (s <= 0.) { gl_FragColor = vec4(0.); return; }
+  vec3 ln = line * amb.rgb * .86; float t = max(g(q - k1.xy * 1.6).g, g(q - k1.xy * 2.6).g) > 0. && g(q + k1.xy * 1.6).g == 0. ? 1. : 0.; ln = mix(ln, c1 * .5, t * k1.w * gi.y);
+  float t2 = max(g(q - k2.xy * 1.6).g, g(q - k2.xy * 2.6).g) > 0. && g(q + k2.xy * 1.6).g == 0. ? 1. : 0.; ln = mix(ln, c2 * .42, t2 * k2.w * gi.y);
+  gl_FragColor = vec4(ln, 1.); }`;
+
 /** 외곽선 색(#291a1f). 적 등급은 여기에 등급 색을 살짝 섞어 씀 */
 export const LINE = [0x29, 0x1a, 0x1f];
 export class AliveGL {
   constructor(gl) { this.gl = gl; this.data = new Map(); if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < MAX_BONES * 2 + 8) throw new Error('alive 뼈 자리가 모자람');
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     this.a = this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = this.prog(QS, VOTE); this.ink = this.prog(QS, INK); this.skin = this.prog(VS(MAX_BONES), FS); this.warm(); }
+  /** 스테이지 빛 코드: 빛이 있는 스테이지에 들어갈 때 한 번만 만들고 미리 한 점 그려 둠 */
+  lightUp() { if (this.lit) return; const gl = this.gl; this.lit = this.prog(QS, LIT); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.useProgram(this.lit.p); this.full(this.lit, 0, 0, 1, 1, this.b.w, this.b.h); }
   /** 코드를 만들어 두기만 하면 그래픽 칩은 처음 그릴 때 번역을 시작함(느린 기기에서 몇 초) → 아무것도 안 보이는 한 점을 미리 그려 로딩 중에 끝냄 */
   warm() {
     const gl = this.gl; gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex);
@@ -81,8 +104,9 @@ export class AliveGL {
    * 종 d의 k번째 자세를 out(target)의 (ox, oy) 자리에 그림. 그린 네모 [x, y, w, h](원화 칸 기준) 돌려줌.
    * s(1 이하) = 화면에서 원화 한 칸이 차지하는 화소. 그 크기에 맞춰 바로 찍으므로 찍은 점 하나가 화면 점 하나가 됨(2026-12-28).
    * 예전에는 원화 크기로 찍은 그림을 줄여 보여서, 줄마다 점이 빠져 외곽선이 끊기고 눈이 뭉개졌음. 작게 찍는 만큼 일도 줄어듦
+   * L = 받는 빛(logic/stageLight.js lightAt, 폭은 원화 점 단위). 없으면 예전 그대로
    */
-  draw(d, k, out, ox, oy, line = LINE, s = 1) {
+  draw(d, k, out, ox, oy, line = LINE, s = 1, L = null) {
     const gl = this.gl, o = d.o, u = o.u, R = d.rect.subarray(k * 4, k * 4 + 4), w = Math.min(Math.ceil(R[2] * s), CELL_W), h = Math.min(Math.ceil(R[3] * s), CELL_H), E = d.ext.subarray(k * 8, k * 8 + 8), M = d.mat, U = d.U, P = d.prog, hb = o.headb;
     for (let i = 0, j = k * o.nb * 6; i < o.nb; i++, j += 6) { const q = i * 8; U[q] = M[j] / 8192; U[q + 1] = M[j + 1] / 8192; U[q + 2] = M[j + 4] / 16; U[q + 4] = M[j + 2] / 8192; U[q + 5] = M[j + 3] / 8192; U[q + 6] = M[j + 5] / 16; }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
@@ -92,7 +116,9 @@ export class AliveGL {
     at('p', 2, gl.SHORT, false, 0); at('uv', 2, gl.SHORT, false, 4); at('bi', 4, gl.UNSIGNED_BYTE, false, 8); at('bw', 4, gl.UNSIGNED_BYTE, true, 12); at('ly', 1, gl.UNSIGNED_BYTE, false, 16); at('fw', 1, gl.UNSIGNED_BYTE, false, 17);
     gl.drawElements(gl.TRIANGLES, d.n, gl.UNSIGNED_SHORT, 0); for (const i of on) gl.disableVertexAttribArray(i);
     let Q = this.vote; gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.uniform1i(Q.u.tex, 0); gl.uniform2f(Q.u.sz, this.a.w, this.a.h); gl.uniform2f(Q.u.at, 0, 0); this.full(Q, 0, 0, w, h, this.b.w, this.b.h);
-    Q = this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, u * s); gl.uniform1f(Q.u.seam, 3.2 * u / s); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255); this.full(Q, ox, oy, w, h, out.w, out.h);
+    if (L) this.lightUp(); Q = L ? this.lit : this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, u * s); gl.uniform1f(Q.u.seam, 3.2 * u / s); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255);
+    if (L) { const w1 = u * s; gl.uniform4f(Q.u.amb, ...L.amb); gl.uniform4f(Q.u.k1, L.k1[0], L.k1[1], L.k1[2] * w1, L.k1[3]); gl.uniform3f(Q.u.c1, ...L.c1); gl.uniform4f(Q.u.k2, L.k2[0], L.k2[1], L.k2[2] * w1, L.k2[3]); gl.uniform3f(Q.u.c2, ...L.c2); gl.uniform3f(Q.u.sh, L.sh[0] * w1, L.sh[1], L.sh[2]); gl.uniform2f(Q.u.gi, L.glow, L.ink); }
+    this.full(Q, ox, oy, w, h, out.w, out.h);
     return R;
   }
 }

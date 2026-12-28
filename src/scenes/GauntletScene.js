@@ -22,6 +22,7 @@ import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
 import { FightHud } from './fightHud.js';   // 싸울 때 화면 비우기(2026-12-28)
+import { stageLight } from './stageLight.js';   // 스테이지 빛·몸 모양 그림자·맞는 순간의 빛(2026-12-28)
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, setRoom, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn, bigOf } from '../logic/hanta.js';
 import { siegeOn, sieging, sneaking, guarding, eyedBy } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
@@ -338,6 +339,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.sangun = this.lastUlt = null;
     this.lastUltCut = -99999;
     this.motionFX = new BattleMotion(this);
+    this.stageLight = stageLight(this);
     this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
     this.cinema = new SignatureCut(this);
     this.stageFx = new UltStage(this);
@@ -2115,7 +2117,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
   /** 전투가 계속 느린 기기: 꾸밈을 빼고, 다음에 켤 때는 선명도도 낮춤. 규칙과 속도는 그대로 */
   goLight() {
-    window.__light = true; this.watch = null; try { writeLight(window.localStorage, true); } catch { /* */ }
+    window.__light = true; this.watch = null; this.stageLight?.off(); this.stageLight = null; try { writeLight(window.localStorage, true); } catch { /* */ }
     for (const o of this.deco ?? []) if (o?.scene) { this.tweens.killTweensOf(o); o.stop?.(); o.setActive(false).setVisible(false); }
   }
   frame(time, delta) {
@@ -2172,7 +2174,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (dt > 0) { this.guideT = (this.guideT ?? 0) - dt; if (this.guideT <= 0) { this.guideT = 0.6; this.guideFight(); } }
     this.updateHud();
     this.stageShade.setAlpha(this.state.phase === 'fight' ? .38 : 1);
-    this.motionFX.update(real); this.gateBars.update(real);
+    this.stageLight?.update(real); this.motionFX.update(real); this.gateBars.update(real);
     this.followWarning();
     if (this.meterHud) this.meterHud.update(real, this.meterEnc, this.meterName, BAR.y);
     if (this.liveMeter?.shown && this.state.phase === 'fight') {

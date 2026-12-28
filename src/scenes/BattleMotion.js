@@ -453,7 +453,8 @@ export class BattleMotion {
   /** 동물과 적이 서 있는 바닥 네모 */
   field() {
     const b=[1e9,1e9,-1e9,-1e9];for(const L of [this.sc.uViews,this.sc.eViews])for(const v of L.values()){if(!v.c?.visible||v.onBench)continue;const {x,y}=v.c,r=v.eRef?.boss?230:130;b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-60);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+(v.eRef?.boss?130:96));}
-    if(this.effects.some(f=>f.kind==='phase'||f.kind==='wind'))return [0,0,1280,720];
+    // 우두머리 한 방은 배경을 어둡게 하고 집중선을 화면 끝까지 그음(잘라 내면 어두운 네모의 가장자리가 보임)
+    if(this.effects.some(f=>f.kind==='phase'||f.kind==='wind'||f.kind==='alpha'&&(f.plan?.dim||f.plan?.rays)))return [0,0,1280,720];
     return b[2]>b[0]?b:null;
   }
   /** 지금 그려진 이펙트가 차지하는 네모(넉넉히). 없으면 null */

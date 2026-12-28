@@ -6,11 +6,12 @@ import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './hantaMeta.js';
 import { siegeOn, sieging, sneaking, guarding, sneakOpen } from '../logic/siege.js';
+import { queueFront } from './stageDepth.js';
 import { SiegeStage, queueGates, gateKey, siegeSpot, sneakSpot, guardSpot, lineShiftX } from './siegeStage.js';
 
 export const bgKey = (id) => 'bg-hanta-' + id, artKey = (id) => 'hanta-' + id;
 export function queueHanta(sc, id) {
-  queueGates(sc, id);
+  queueGates(sc, id); queueFront(sc, id);
   if (!META[id]) return; const m = globalThis.__artHalf ? 'm/' : '';
   if (!sc.textures.exists(bgKey(id))) sc.load.image(bgKey(id), `assets/hanta/${m}bg-${id}.webp`); if (!sc.textures.exists(artKey(id))) sc.load.image(artKey(id), `assets/hanta/${id}.webp`);
 }

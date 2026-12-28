@@ -22,6 +22,8 @@ import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
 import { FightHud } from './fightHud.js';   // 싸울 때 화면 비우기(2026-12-28)
+import { ellipse as oval } from './dotShapes.js';   // 발밑 고리·거품을 도트로(5스테이지)
+import { StageDepth } from './stageDepth.js';   // 화면 바로 앞에 서는 것(2026-12-28)
 import { stageLight } from './stageLight.js';   // 스테이지 빛·몸 모양 그림자·맞는 순간의 빛(2026-12-28)
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, setRoom, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn, bigOf } from '../logic/hanta.js';
@@ -339,7 +341,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.sangun = this.lastUlt = null;
     this.lastUltCut = -99999;
     this.motionFX = new BattleMotion(this);
-    this.stageLight = stageLight(this);
+    this.stageLight = stageLight(this); this.stageDepth = this.hantaHere ? new StageDepth(this) : null;
     this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
     this.cinema = new SignatureCut(this);
     this.stageFx = new UltStage(this);
@@ -1349,8 +1351,8 @@ export default class GauntletScene extends Phaser.Scene {
     const bodyH = rig?.dot ? Math.abs(rig.view.topY()) : 80;
     const rk = Math.max(0.58, Math.min(1.22, bodyH / 96));   // 발밑 원·고리를 몸 키에 맞춰 어린이는 작게, 영물·키메라는 조금 넓게
     const shadow = this.add.ellipse(0, 34, 70 * rk, 16 * rk, 0x000000, 0.35).setVisible(!!this.BF.unitShadows);   // 발밑 반투명 타원: 기본 끔(2026-11-27)
-    const ring = this.add.ellipse(0, 34, 86 * rk, 22 * rk).setStrokeStyle(3, COLORS.gold, 0).setFillStyle(0, 0);
-    const aura = canStance(u) ? this.add.ellipse(0, 34, 96 * rk, 26 * rk, 0xffffff, 0.0).setStrokeStyle(3, 0xffffff, 0) : null;
+    const ring = oval(this, 0, 34, 86 * rk, 22 * rk).setStrokeStyle(3, COLORS.gold, 0).setFillStyle(0, 0);
+    const aura = canStance(u) ? oval(this, 0, 34, 96 * rk, 26 * rk, 0xffffff, 0.0).setStrokeStyle(3, 0xffffff, 0) : null;
     const pref = canStance(u) ? this.add.text(0, 82, '', style(11, '#ffd84d', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5) : null;
     // 주인공 왕관: 머리 끝에 얹음(예전엔 머리 위 46px에 떠서 윗칸 동물 몸을 가렸음, 2026-11-29). 위치·크기는 battlefield.json crown
     const CR = this.BF.crown ?? {}, headY = rig?.dot ? 30 + Math.round(rig.view.topY()) : top;
@@ -1458,10 +1460,10 @@ export default class GauntletScene extends Phaser.Scene {
     if (body) holder.add(body);
     const c = this.add.container(0, 0);
     const shadow = this.add.ellipse(0, 34, size * 2, 16, 0x000000, e.flying ? 0.15 : 0.35).setVisible(!!this.BF.unitShadows);
-    const ring = this.add.ellipse(0, 34, size * 2.4, 24).setStrokeStyle(3, 0xff6b5a, 0);
+    const ring = oval(this, 0, 34, size * 2.4, 24).setStrokeStyle(3, 0xff6b5a, 0);
     const top = -(px * 0.7) - 6;
     const EL = this.BF.enemyLook ?? {};   // 겉모습 설정(battlefield.json enemyLook): 테두리는 얇고 연하게
-    const rankRing = e.rank ? this.add.ellipse(0, 36, size * 2.2, 20).setStrokeStyle(EL.ringWidth ?? 1, gcfg(this.D).ranks[e.rank].tint, EL.ringAlpha ?? 0.45).setFillStyle(gcfg(this.D).ranks[e.rank].tint, EL.ringFill ?? 0.06) : null;
+    const rankRing = e.rank ? oval(this, 0, 36, size * 2.2, 20).setStrokeStyle(EL.ringWidth ?? 1, gcfg(this.D).ranks[e.rank].tint, EL.ringAlpha ?? 0.45).setFillStyle(gcfg(this.D).ranks[e.rank].tint, EL.ringFill ?? 0.06) : null;
     const bw = e.boss ? 110 : 66;
     const barBg = this.add.rectangle(0, 48, bw, 8, PAL.shade);
     const bar = this.add.rectangle(-bw / 2, 48, bw, 8, e.boss ? PAL.danger : 0x9b6cf0).setOrigin(0, 0.5);
@@ -1480,7 +1482,7 @@ export default class GauntletScene extends Phaser.Scene {
     const HA = EL.haloAlpha ?? [0.06, 0.16];
     const halo = TIER ? this.add.ellipse(0, -px * 0.32, px * (e.boss ? 1.25 : 1.0), px * (e.boss ? 1.25 : 1.0), TIER.glow, HA[0]).setBlendMode(Phaser.BlendModes.ADD) : null;
     if (halo) this.tweens.add({ targets: halo, alpha: { from: HA[0], to: HA[1] }, scale: { from: 0.92, to: 1.08 }, duration: 900 + (e.eid % 5) * 90, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    const tierRing = TIER ? this.add.ellipse(0, 36, size * 2.3, 20).setStrokeStyle(EL.ringWidth ?? 1, TIER.c, EL.ringAlpha ?? 0.45) : null;
+    const tierRing = TIER ? oval(this, 0, 36, size * 2.3, 20).setStrokeStyle(EL.ringWidth ?? 1, TIER.c, EL.ringAlpha ?? 0.45) : null;
     // 크기·색: 등급·정예·난이도·체력이 높을수록 조금 크고 붉게(강한 적이 한눈에). 보스는 크기 변화가 아주 작음
     const alive = this.state.enemies.filter((x) => !x.boss && x.hp > 0).map((x) => x.maxHp).sort((a, b) => a - b), median = alive.length ? alive[alive.length >> 1] : e.maxHp;
     const look = enemyLookOf(EL, { rank: e.rank ?? 0, elite: e.elite ?? null, tier: this.state.tier ?? null, hard: !!this.state.hard, maxHp: e.maxHp, medianHp: median, boss: !!e.boss });
@@ -2117,7 +2119,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
   /** 전투가 계속 느린 기기: 꾸밈을 빼고, 다음에 켤 때는 선명도도 낮춤. 규칙과 속도는 그대로 */
   goLight() {
-    window.__light = true; this.watch = null; this.stageLight?.off(); this.stageLight = null; try { writeLight(window.localStorage, true); } catch { /* */ }
+    window.__light = true; this.watch = null; this.stageLight?.off(); this.stageLight = null; this.stageDepth?.off(); this.stageDepth = null; try { writeLight(window.localStorage, true); } catch { /* */ }
     for (const o of this.deco ?? []) if (o?.scene) { this.tweens.killTweensOf(o); o.stop?.(); o.setActive(false).setVisible(false); }
   }
   frame(time, delta) {
@@ -2174,7 +2176,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (dt > 0) { this.guideT = (this.guideT ?? 0) - dt; if (this.guideT <= 0) { this.guideT = 0.6; this.guideFight(); } }
     this.updateHud();
     this.stageShade.setAlpha(this.state.phase === 'fight' ? .38 : 1);
-    this.stageLight?.update(real); this.motionFX.update(real); this.gateBars.update(real);
+    this.stageLight?.update(real); this.stageDepth?.update(real); this.motionFX.update(real); this.gateBars.update(real);
     this.followWarning();
     if (this.meterHud) this.meterHud.update(real, this.meterEnc, this.meterName, BAR.y);
     if (this.liveMeter?.shown && this.state.phase === 'fight') {
@@ -2334,7 +2336,7 @@ export default class GauntletScene extends Phaser.Scene {
       { const hide = u.resting && s.phase !== 'regroup'; if (hide && !v.hidRest) { v.hidRest = true; v.c.setVisible(false); } else if (!hide && v.hidRest) { v.hidRest = false; v.c.setVisible(true); } }   // 필살기 연출이 잠깐 숨기는 것과 겹치지 않게 바뀔 때만
       if (v.aura) {
         const st = s.phase === 'fight' ? u.stance : null, col = STANCE_COL[st] ?? 0xffffff;
-        v.aura.setStrokeStyle(3, col, st ? 0.9 : 0).setFillStyle(col, st ? 0.18 + 0.08 * Math.sin(this.time.now / 160) : 0);
+        v.aura.setStrokeStyle(3, col, st ? 0.9 : 0).setAlpha(this.fightHud ? 0.55 : 1).setFillStyle(col, st ? 0.18 + 0.08 * Math.sin(this.time.now / 160) : 0);
         v.pref.setText(rgUi ? `${STANCE_NAME[u.prefStance] ?? '자동'}` : st ? STANCE_NAME[st] + (isHybrid(u) && dutyOf(u, st)?.side ? ' ' + JOB_ICON[dutyOf(u, st).side] : '') : '');
       }
       // 자세를 바꿀 수 없는 어린 동물도 대기석에서는 이름과 먹이 수치를 보여 준다.
@@ -3358,11 +3360,11 @@ export default class GauntletScene extends Phaser.Scene {
     const big = false;
     // 버프가 걸린 동안 발밑이 빛남(공격 ▲ 금빛 · 빨라짐 하늘빛) — 걸렸는지 한눈에
     { const col = ic.includes('⚔') ? 0xffd84d : ic.includes('💨') ? 0x7fe3ff : 0;
-      if (col && !v.buffGlow) { v.buffGlow = this.add.ellipse(0, 40, 92, 26, col, 0.3).setStrokeStyle(3, col, 0.9).setBlendMode('ADD'); v.c.addAt(v.buffGlow, 0); }
+      if (col && !v.buffGlow) { v.buffGlow = oval(this, 0, this.big > 1 ? 34 : 40, 92 * this.big, 26 * this.big, col, 0.3).setStrokeStyle(3, col, 0.9).setBlendMode('ADD'); v.c.addAt(v.buffGlow, 0); }
       if (v.buffGlow) { v.buffGlow.setVisible(!!col); if (col) { v.buffGlow.setFillStyle(col, 0.3).setStrokeStyle(3, col, 0.9); const k = 0.5 + 0.5 * Math.sin(this.time.now / 160); v.buffGlow.setAlpha(0.45 + 0.5 * k).setScale(0.95 + 0.12 * k); } } }
     if (v.tagBig !== big) { v.tagBig = big; v.tag.setFontSize(big ? 17 : 12); }
     const shield = fight && (u.shieldT ?? 0) > s.time;
-    if (shield && !v.bubble) { v.bubble = this.add.ellipse(0, -26, 96, 104, 0x8fd3ff, 0.12).setStrokeStyle(3, 0x8fd3ff, 0.85); v.c.add(v.bubble); }
+    if (shield && !v.bubble) { v.bubble = oval(this, 0, 26 - 52 * this.big, 96 * this.big * (this.big > 1 ? 1.1 : 1), 104 * this.big, 0x8fd3ff, 0.12, 'bubble').setStrokeStyle(3, 0x8fd3ff, 0.85); v.c.add(v.bubble); }
     if (v.bubble) { v.bubble.setVisible(shield); if (shield) v.bubble.setAlpha(0.75 + 0.25 * Math.sin(this.time.now / 130)); }
   }
 

@@ -8,6 +8,7 @@ import { climates, roleInk, signature } from './combatStyle.js';
 import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
 import { styleOf } from '../logic/gauntlet.js';
 import { style } from './ui.js';
+import { DotLayer } from './dotLayer.js';
 
 const visible = v => v?.c?.scene && v.c.visible && v.c.alpha > .06;
 const { sin, cos, PI } = Math;
@@ -21,7 +22,8 @@ export class BattleMotion {
     Object.assign(this, { theme, color, dust, x, y });
     this.wet = ['rain', 'storm', 'mist'].includes(theme);
     this.ground = sc.add.graphics().setDepth(-1);
-    this.front = sc.add.graphics().setDepth(1170);
+    this.front = sc.add.graphics().setDepth(1170); this.clean = !!sc.hantaHere;      // clean = 화면을 비운 전투(5스테이지): 잇는 선·화살표는 안 그리고, 남은 것은 도트로
+    if (this.clean && sc.renderer?.gl && !window.__light) this.layer = new DotLayer(sc, this.front);
     this.bossBar = sc.add.graphics().setDepth(1802);
     this.name = sc.add.text(24, 620, '', style(17, '#ffe7ba')).setOrigin(0,.5).setDepth(1803);
     this.hp = sc.add.text(913, 620, '', style(17, '#fff1dd')).setOrigin(1,.5).setDepth(1803);
@@ -56,7 +58,7 @@ export class BattleMotion {
     this.effects.push({ kind, life, at: this.sc.time.now, ...fields });
   }
   launch(a, b, ev, u, kind) {
-    if (!a || !b || a === b) return;
+    if (!a || !b || a === b || this.clean) return;
     const enemy = ev.side === 'e';
     const role = enemy ? 'enemy' : styleOf(u);
     const ink = enemy ? roleInk.enemy : ev.move === 'ult' ? signature(u, kind).ink : roleInk[role];
@@ -446,6 +448,19 @@ export class BattleMotion {
       }
     }
   }
+  /** 지금 그려진 이펙트가 차지하는 네모(넉넉히). 없으면 null */
+  bounds() {
+    const b=[1e9,1e9,-1e9,-1e9], put=(x,y,r)=>{b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-r);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+r);};
+    for(const f of this.effects){
+      if(f.kind==='ghost')continue;
+      if(f.kind==='wind'||f.kind==='phase')return [0,0,1280,720];
+      if(f.x!=null)put(f.x,f.y,f.kind==='step'?70:230);
+      for(const v of [f.a,f.b,f.v,f.ally,f.origin])if(v?.c?.scene)put(v.c.x,v.c.y,190);
+      if(f.points)for(const q of f.points)put(q.x,q.y,30);
+    }
+    const w=this.sc.state?.ward;if(w){const v=this.sc.eViews.get(w.eid);if(v?.c?.scene)put(v.c.x,v.c.y,130);}
+    return b[2]>b[0]?b:null;
+  }
   drawBoss(boss, dt) {
     const show=!!boss && !this.sc.logText?.visible;
     const g=this.bossBar.clear();
@@ -520,6 +535,7 @@ export class BattleMotion {
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
     for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
+    if(this.layer)this.layer.flush(fight?this.bounds():null);
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);
   }
 }

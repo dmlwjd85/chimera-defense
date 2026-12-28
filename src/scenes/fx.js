@@ -1,6 +1,7 @@
 import { captionRise } from './battleMessages.js';
 import { dotOn, dotify } from './dotfx.js';
 import { DOT_PX } from '../rig/dotData.js';
+import { dotWave, dotPuff } from './dotShapes.js';
 
 /** pixelfx 시트 이름(assets/fx/pfx/<이름>.png + .json)과 기준점(시트 JSON의 pivot ÷ 칸 크기). */
 export const PFX = ['hit-spark', 'blunt-hit', 'crit-hit', 'claw-swipe', 'poof'];
@@ -83,7 +84,7 @@ export class FX {
 
   em(name, depth = 1600) {
     if (this.emitters[name]) return this.emitters[name];
-    const p = PRESETS[name];
+    const p = name === 'puff' && this.scene.hantaHere ? { tex: dotPuff(this.scene), speed: { min: 20, max: 60 }, lifespan: 420, scale: { start: 1.5, end: 2.4 }, alpha: { start: 0.85, end: 0 } } : PRESETS[name];      // 화면을 비운 전투(5스테이지)에서는 둥근 연기 대신 도트 먼지
     const e = this.scene.add.particles(0, 0, p.tex, { ...p, tex: undefined, emitting: false });
     e.setDepth(depth);
     if (dotOn()) dotify(this.scene, e, false, true);
@@ -122,6 +123,7 @@ export class FX {
     const tint = TINT[color] ?? color;
     // 초록 회복 고리(2026-11-29 선생님 "초록 타원이 캐릭터를 진하게 가림"): 흐리게·납작하게·몸 뒤(땅 위)로 — 발밑 바닥에만 은은히 번짐(battlefield.json healFx)
     const H = isGreen(tint) ? (this.scene.BF?.healFx ?? { ringAlpha: 0.3, ringFlat: 0.34, ringSize: 0.8, depth: 90 }) : null;
+    if (this.scene.hantaHere) { dotWave(this.scene, x, y, tint, size * (H ? H.ringSize ?? 0.8 : 1), dur, H ? { depth: H.depth ?? 90, alpha: Math.min(0.6, (H.ringAlpha ?? 0.3) * 1.6), flat: (H.ringFlat ?? 0.34) / 0.55 } : {}); return; }
     const r = this.scene.add.image(x, y, 'fx-ring').setDepth(H ? (H.depth ?? 90) : 1590).setBlendMode('ADD').setTint(tint).setScale(0.1).setAlpha(H ? (H.ringAlpha ?? 0.3) : 0.95);
     this.scene.tweens.add({ targets: r, scaleX: size * (H ? H.ringSize ?? 0.8 : 1), scaleY: size * (H ? (H.ringSize ?? 0.8) * (H.ringFlat ?? 0.34) : 0.55), alpha: 0, duration: dur, ease: 'Cubic.out', onComplete: () => r.destroy() });
   }

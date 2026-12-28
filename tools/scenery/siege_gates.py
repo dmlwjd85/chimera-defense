@@ -1,5 +1,5 @@
 """깨지는 성문과 차원문(2026-12-26 "성문과 차원문을 서로 공격해서 먼저 깨면 이기는 걸로"). 배경에 있던 그림 그대로에서 금 → 무너짐 → 폐허 네 단계.
-쓰는 법: FLOOR=open python3 tools/scenery/stage_5.py; FLOOR=open GATES=0 python3 tools/scenery/stage_5.py; python3 tools/scenery/hanta_prize.py; python3 tools/scenery/siege_gates.py
+쓰는 법: FLOOR=open DEPTH=0 python3 tools/scenery/stage_5.py; FLOOR=open DEPTH=0 GATES=0 python3 tools/scenery/stage_5.py(문은 가장자리 그늘 없이 오려 냄); python3 tools/scenery/hanta_prize.py; python3 tools/scenery/siege_gates.py
 → public/assets/hanta/gates-stage-5.webp(칸 그림의 2배) + src/scenes/siegeMeta.js"""
 from hanta_prize import *
 from scipy import ndimage as ndi

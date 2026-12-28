@@ -29,7 +29,7 @@ export function fallBeat(t) {
 export const ashOrder = (x, y, n) => clamp(0.60 * y + 0.10 * (1 - x) + 0.30 * n);
 /** 부서진 알갱이 한 걸음: 떠오르다가 (gx, gy)로 빨려 듦. 살아 있으면 true */
 export function stepAsh(q, dt, gx, gy) {
-  q.age += dt; if (q.age > q.life) return false; const k = q.age / q.life, pull = 2600 * k * k, dx = gx - q.x, dy = gy - q.y, d = Math.hypot(dx, dy) || 1; if (d < 26 && k > 0.3) return false;
+  q.age += dt; if (q.age > q.life) return false; const k = q.age / q.life, pull = 5200 * k * k, dx = gx - q.x, dy = gy - q.y, d = Math.hypot(dx, dy) || 1; if (d < 26 && k > 0.3) return false;
   q.vx += (dx / d * pull - q.vx * 1.6) * dt; q.vy += (dy / d * pull - q.vy * 1.6) * dt; q.x += q.vx * dt; q.y += q.vy * dt; return true;
 }
 

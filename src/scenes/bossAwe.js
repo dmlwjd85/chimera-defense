@@ -56,7 +56,9 @@ export class BossAwe {
   get tier() { return globalThis.__light ? 2 : this.sc.stageLoad?.tier ?? 0; }
   theme(id) { return this.cfg.bosses?.[id] ?? this.cfg.bosses?.base ?? {}; }
   glow(id) { return hex(this.theme(id).glow ?? '#ffb060'); }
-  ground(id) { return GROUND[this.theme(id).ground] ?? GROUND.rock; }
+  /** 땅의 재료. 어느 스테이지에나 나오는 우두머리는 그 스테이지 마지막 보스의 땅을 따름(얼음 위에서는 얼음이 깨짐) */
+  kind(id) { const B = this.cfg.bosses ?? {}, end = id === 'miniboss' || !B[id] ? this.sc.state?.plan?.at?.(-1)?.ids?.find((x) => B[x]) : null, k = this.theme(end ?? id).ground; return GROUND[k] ? k : 'rock'; }
+  ground(id) { return GROUND[this.kind(id)]; }
   /** 지금 살아서 싸우는 보스(우두머리 포함) */
   boss() { const s = this.sc; if (!this.on || s.state?.phase !== 'fight') return null; for (const v of s.eViews.values()) if (v.eRef?.boss && v.eRef.hp > 0 && !v.dying && v.c?.scene) return v; return null; }
   /** 보스의 몸집 배율: 스테이지에 적힌 배율 × 등장하며 다가오는 만큼 × 기를 모으며 부푸는 만큼 */
@@ -82,13 +84,13 @@ export class BossAwe {
     if (pow >= 0.5) { const P = dotPuff(s); for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1, o = s.add.image(x + d * (20 + 14 * i), y + 4, P).setScale(2.2 + 0.5 * this.r()).setDepth(101 + y).setAlpha(0.9).setFlipX(d < 0); s.tweens.add({ targets: o, x: o.x + d * (90 + 150 * pow * this.r()), y: o.y - 16 - 26 * this.r(), scale: o.scale * 1.7, alpha: 0, duration: 520 + 260 * this.r(), ease: 'Cubic.out', onComplete: () => o.destroy() }); } }
   }
   crack(x, y, pow, id, keep = false) {
-    if (this.tier > 1) return; const s = this.sc, th = this.theme(id), [, [core, edge]] = this.ground(id), R = keep ? 250 : 130, key = crackTex(s, th.ground ?? 'rock', keep ? 20 + this.stage : 1 + Math.floor(this.r() * 3), R, core, edge);
+    if (this.tier > 1) return; const s = this.sc, [, [core, edge]] = this.ground(id), R = keep ? 250 : 130, key = crackTex(s, this.kind(id), keep ? 20 + this.stage : 1 + Math.floor(this.r() * 3), R, core, edge);
     const o = s.add.image(x, y + 10, key).setScale((keep ? 1.9 : 0.8 + 1.15 * pow)).setDepth(-2.9).setAlpha(keep ? 0.88 : 0.95).setFlipX(this.r() < 0.5), k = o.scale; o.setScale(k * 0.35); s.tweens.add({ targets: o, scale: k, duration: 130, ease: 'Cubic.out' });
     if (keep) { s.tweens.add({ targets: o, alpha: 0.5, delay: 1300, duration: 1600 }); this.scars.push(o); if (this.scars.length > 3) this.scars.shift().destroy(); return; }
     this.fadeList.push(o); while (this.fadeList.length > 5) this.fadeList.shift()?.destroy(); s.tweens.add({ targets: o, alpha: 0, delay: 1500 + 700 * pow, duration: 900, onComplete: () => o.destroy() });
   }
   scatter(x, y, pow, id, side = 0) {
-    const s = this.sc, th = this.theme(id), key = chunkTex(s, th.ground ?? 'rock', this.ground(id)[0]); if (this.live.length > 44) return;
+    const s = this.sc, key = chunkTex(s, this.kind(id), this.ground(id)[0]); if (this.live.length > 44) return;
     for (const q of spill(this.r, x, y, pow * (this.tier ? 0.5 : 1), side)) { q.o = s.add.image(q.x, q.y - q.z, key, q.n).setScale(1.9 * q.k).setDepth(104 + q.y); this.live.push(q); }
   }
 
@@ -100,12 +102,12 @@ export class BossAwe {
     const th = this.theme(v.eRef.id), rate = Math.max(1, Math.sqrt(s.speed || 1)), name = v.eRef.name ?? s.D.enemyById[v.eRef.id]?.name ?? '', D = 3100, g = this.glow(v.eRef.id), objs = [];
     const [top, low] = this.letterbox(objs);
     // 이름: 한 글자씩 내려찍힘
-    const units = [...name].reduce((n, ch) => n + (ch === ' ' ? 0.32 : 0.94), 0), size = Math.round(Math.min(150, 860 / units)), letters = [...name].map((ch) => s.add.text(0, 0, ch, titleStyle(size, '#ffffff', { stroke: '#07060f', strokeThickness: Math.round(size * 0.16), padding: { x: 10, y: 10 } })).setOrigin(0.5).setDepth(D + 6).setVisible(false)); let X = 84; for (const t of letters) { const w = t.text === ' ' ? size * 0.32 : t.width - 20 - size * 0.13; t.homeX = X + w / 2; X += w; if (s.renderer?.gl) t.setTint(0xffffff, 0xffffff, g, g); } objs.push(...letters);
+    const units = [...name].reduce((n, ch) => n + (ch === ' ' ? 0.32 : 0.94), 0), size = Math.round(Math.min(150, 820 / units)), letters = [...name].map((ch) => s.add.text(0, 0, ch, titleStyle(size, '#ffffff', { stroke: '#07060f', strokeThickness: Math.round(size * 0.16), padding: { x: 10, y: 10 } })).setOrigin(0.5).setDepth(D + 6).setVisible(false)); let X = 84; for (const t of letters) { const w = t.text === ' ' ? size * 0.32 : t.width - 20 - size * 0.055; t.homeX = X + w / 2; X += w; if (s.renderer?.gl) t.setTint(0xffffff, 0xffffff, g, g); } objs.push(...letters);
     const base = 588, line = s.add.text(X + 22, base + size * 0.20, th.line ?? '', style(29, '#ffffff', { stroke: '#07060f', strokeThickness: 9, letterSpacing: 5 })).setOrigin(0, 0.5).setDepth(D + 5).setAlpha(0); if (line.x + line.width > 1230) line.setPosition(88, base - size * 0.5 - 22); objs.push(line); const lx = line.x;
     const sub = this.subtitle(v.eRef.id, 'enter', objs);
-    objs.push(s.add.text(1240, 42, '눌러서 건너뛰기  〉', style(21, '#c9d6ed')).setOrigin(1, 0.5).setDepth(D + 7).setAlpha(0.85));
+    const skip = s.add.text(1240, 42, '눌러서 건너뛰기  〉', style(21, '#c9d6ed')).setOrigin(1, 0.5).setDepth(D + 7).setAlpha(0.85); objs.push(skip);
     const tap = s.add.rectangle(640, 360, 1280, 720, 0, 0).setDepth(D + 8).setInteractive(); objs.push(tap); const eat = (_p, _x, _y, e) => e?.stopPropagation?.(); tap.on('pointerdown', eat); tap.on('pointerup', (...a) => { eat(...a); if (this.q && this.q.t > 0.25) this.q.skip = true; });
-    this.met = true; this.q = { v, th, t: 0, rate, objs, top, low, letters, line, lx, sub, base, hid: new Map(), done: new Set(), look: new Map(), b: enterBeat(0), glow: g }; this.fill = 0; v.rig.inst.silhouette = true; return ENTER.T / rate;
+    this.met = true; this.q = { v, th, t: 0, rate, objs, skipT: skip, mute: [], top, low, letters, line, lx, sub, base, hid: new Map(), done: new Set(), look: new Map(), b: enterBeat(0), glow: g }; this.fill = 0; v.rig.inst.silhouette = true; return ENTER.T / rate;
   }
   /** 위아래 검은 띠(영화처럼) */
   letterbox(objs) { const bar = (y, o) => { const r = this.sc.add.rectangle(640, y, 1400, 220, 0x07060f, 1).setOrigin(0.5, o).setDepth(3100); objs.push(r); return r; }; return [bar(0, 1), bar(720, 0)]; }
@@ -139,17 +141,21 @@ export class BossAwe {
       q.letters.forEach((t, i) => { s.time.delayedCall(i * 62 / q.rate, () => { if (!t.scene) return; t.setVisible(true).setPosition(t.homeX, q.base).setScale(2.5).setAlpha(0.2); s.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 110, ease: 'Cubic.in', onComplete: () => { if (t.text.trim()) s.cameras.main.shake(60, 0.0045, true); } }); }); });
       s.tweens.add({ targets: q.line, alpha: 1, x: { from: q.lx + 40, to: q.lx }, delay: (q.letters.length * 62 + 90) / q.rate, duration: 240, ease: 'Cubic.out' });
     });
-    if (b.away > 0) { for (const t of q.letters) if (t.visible) t.setAlpha(1 - b.away).setY(q.base - 46 * b.away); q.line.setAlpha(1 - b.away); q.sub?.setAlpha(Math.min(q.sub.alpha, 1 - b.away)); }
+    if (b.away > 0) { q.skipT.setVisible(false); for (const t of q.letters) if (t.visible) t.setAlpha(1 - b.away).setY(q.base - 46 * b.away); q.line.setAlpha(1 - b.away); q.sub?.setAlpha(Math.min(q.sub.alpha, 1 - b.away)); }
     this.bare(q);
     this.fill = b.fill; if (q.t >= E.T) this.endEnter(true);
   }
   endEnter(keep) {
-    const q = this.q; if (!q) return; for (const o of q.objs) { this.sc.tweens.killTweensOf(o); o.destroy(); } q.v.rig?.inst && (q.v.rig.inst.silhouette = false); for (const o of q.hid.keys()) if (o.scene) o.setVisible(true); this.q = null; this.fill = 1; if (!keep) return;
+    const q = this.q; if (!q) return; for (const o of q.objs) { this.sc.tweens.killTweensOf(o); o.destroy(); } q.v.rig?.inst && (q.v.rig.inst.silhouette = false); for (const o of q.hid.keys()) if (o.scene) o.setVisible(true); this.unmute(q); this.q = null; this.fill = 1; if (!keep) return;
     for (const v of [...this.sc.uViews.values(), q.v]) { const S = v.sortie; if (!S?.at) continue; [S.x, S.y] = S.at; if (v === q.v && q.t < ENTER.land) S.x += 0; S.seen = true; v.arcHeight = 0; v.c.setAlpha(1).setPosition(S.x, S.y); }      // 여기서부터는 늘 하던 돌격
     this.peek = 1;
   }
   /** 등장하는 동안에는 체력 막대·이름·발밑 고리를 안 보임. 끝나면 숨긴 것만 되돌림 */
-  bare(q) { for (const L of [this.sc.uViews, this.sc.eViews]) for (const v of L.values()) for (const o of v.c?.list ?? []) if (o.visible && (o.type === 'Text' || o.type === 'Rectangle' || o === v.ring || o === v.aura || o === v.buffGlow)) { o.setVisible(false); q.hid.set(o, 1); } }
+  bare(q) { for (const L of [this.sc.uViews, this.sc.eViews]) for (const v of L.values()) for (const o of v.c?.list ?? []) if (o.visible && (o.type === 'Text' || o.type === 'Rectangle' || o === v.ring || o === v.aura || o === v.buffGlow)) { o.setVisible(false); q.hid.set(o, 1); }
+    // 조작부와 정보판도 이 장면 동안에는 안 그림(보이고 안 보임은 저마다 정하므로 카메라가 안 보게만 함). 띠가 걷힐 때 되돌림
+    if (q.t >= ENTER.hush + 0.28) return this.unmute(q); const cam = this.sc.cameras.main.id; for (const o of this.sc.children.list) if (o.depth >= 1700 && o.depth < 2890 && !(o.cameraFilter & cam)) { o.cameraFilter |= cam; q.mute.push(o); }
+  }
+  unmute(q) { if (!q.mute.length) return; const cam = this.sc.cameras.main?.id; for (const o of q.mute) if (o.scene) o.cameraFilter &= ~cam; q.mute.length = 0; }
   flinchBit(v, n, rate = 1) { const r = v?.rig?.inst; if (!r || v.dying || !r.anims) return; const m = r.set?.[n] ? n : r.anims.hit ? 'hit' : null; if (!m) return; r.play(m); r.timeScale = rate; }
   /** 포효의 바람: 보스 앞으로 부채꼴로 퍼지는 줄 */
   blow(v, k, dt) {
@@ -212,7 +218,7 @@ export class BossAwe {
   seat(sp) { const f = sp.frame, m = sp.getWorldTransformMatrix(), k = Math.hypot(m.a, m.b), flip = sp.flipX, ox = f.realWidth * (flip ? 1 - sp.originX : sp.originX) - f.x, oy = f.realHeight * sp.originY - f.y, w = f.cutWidth, h = f.cutHeight; return { X: m.tx, Y: m.ty, k, flip, ox, oy, w, h, left: m.tx - (flip ? w - ox : ox) * k, right: m.tx + (flip ? ox : w - ox) * k }; }
   /** 쓰러진 몸 앞에 솟은 땅 조각(몸이 땅을 깨고 박힌 모양). 부서져 흩어질 때 함께 가라앉음 */
   rubble(v, y) {
-    if (this.tier > 1) return; const s = this.sc, id = v.eRef.id, key = chunkTex(s, this.theme(id).ground ?? 'rock', this.ground(id)[0]), sp = v.rig?.view?.sprite, q = sp?.frame ? this.seat(sp) : { left: v.c.x - 100, right: v.c.x + 100 }, W = clamp((q.right - q.left) * 0.44, 70, 230), cx = (q.left + q.right) / 2, n = Math.round(W / 11);
+    if (this.tier > 1) return; const s = this.sc, id = v.eRef.id, key = chunkTex(s, this.kind(id), this.ground(id)[0]), sp = v.rig?.view?.sprite, q = sp?.frame ? this.seat(sp) : { left: v.c.x - 100, right: v.c.x + 100 }, W = clamp((q.right - q.left) * 0.44, 70, 230), cx = (q.left + q.right) / 2, n = Math.round(W / 11);
     for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, k = 2.1 + 1.7 * this.r() * (1 - 0.5 * u * u), o = s.add.image(cx + u * W + (this.r() - 0.5) * 12, y + 4 + (1 - u * u) * 7 + this.r() * 5, key, Math.floor(this.r() * 6)).setOrigin(0.5, 0.72).setScale(k).setFlipX(this.r() < 0.5).setDepth(v.c.depth + 1 + i * 0.01); const Y = o.y; o.y += 16; s.tweens.add({ targets: o, y: Y, duration: 90 + 70 * this.r(), ease: 'Back.out' }); s.tweens.add({ targets: o, alpha: 0, y: Y + 9, delay: 900 + 500 * this.r(), duration: 420, onComplete: () => o.destroy() }); }
   }
   endLeave() { const q = this.out; if (!q) return; this.out = null; if (q.t > 0.2) this.cheer(700); else this.then = null; for (const o of q.objs) if (o.scene) o.destroy(); if (q.im) { q.im.o.destroy(); this.sc.textures.remove('awe-ash'); } if (q.v.c?.scene) q.v.c.destroy(); this.sc.eViews.delete(q.v.eRef?.eid); }
@@ -230,7 +236,7 @@ export class BossAwe {
     const m = q.im, s = this.sc, want = Math.min(m.N + 2, Math.floor(p * (m.N + 3))); if (m.n > want) return; const d = m.im.data, g = this.glow(q.v.eRef.id), [gr, gg, gb] = [g >> 16, (g >> 8) & 255, g & 255], max = this.tier ? 3 : 9;
     for (; m.n <= want; m.n++) {
       for (const i of m.bins[m.n - 2] ?? []) d[i * 4 + 3] = 0; for (const i of m.bins[m.n - 1] ?? []) { d[i * 4] = gr; d[i * 4 + 1] = gg; d[i * 4 + 2] = gb; } for (const i of m.bins[m.n] ?? []) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255; }
-      const B = m.bins[m.n] ?? []; for (let j = 0; j < Math.min(max, B.length / 12); j++) { const i = B[Math.floor(this.r() * B.length)], x = i % m.w, y = i / m.w | 0; this.ash.push({ x: m.o.x + (m.flip ? m.ox - x : x - m.ox) * m.k, y: m.o.y + (y - m.oy) * m.k, vx: -30 + 110 * this.r(), vy: -60 - 150 * this.r(), age: 0, life: 1.0 + 0.5 * this.r(), s: 2 + Math.floor(3 * this.r()), w: this.r() < 0.45 }); }
+      const B = m.bins[m.n] ?? []; for (let j = 0; j < Math.min(max, B.length / 12); j++) { const i = B[Math.floor(this.r() * B.length)], x = i % m.w, y = i / m.w | 0; this.ash.push({ x: m.o.x + (m.flip ? m.ox - x : x - m.ox) * m.k, y: m.o.y + (y - m.oy) * m.k, vx: -30 + 110 * this.r(), vy: -60 - 150 * this.r(), age: 0, life: 1.1 + 0.5 * this.r(), s: 2 + Math.floor(3 * this.r()), w: this.r() < 0.45 }); }
     }
     m.c.putImageData(m.im, 0, 0); m.t.refresh(); m.o.setPosition(m.o.x + (s.time.now % 40 < 20 ? 1 : -1), m.o.y);
   }

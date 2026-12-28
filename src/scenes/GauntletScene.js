@@ -1226,16 +1226,16 @@ export default class GauntletScene extends Phaser.Scene {
       ring.setFillStyle(ink,.2).setStrokeStyle(now?6:4,ink);
     }
     const remaining=raidTapMax(s,this.D,3)-(s.taps??0);
+    if (this.warnHint) {      // 화면을 비운 전투: 기술 이름만 크게, 할 일은 막대 아래 한 줄로. 글자는 바뀔 때만 다시 그림
+      const X = 440, W = 400, y = this.phone ? 142 : 130, say = !available ? '막고 있어요' : remaining <= 0 ? '보호막을 다 썼어요' : now ? '지금 눌러서 막아요!  ×' + remaining : '고리 안 친구를 누르면 막아요  ×' + remaining, key = w.name + say + !!now;
+      if (this.warnSaid !== key) { this.warnSaid = key; this.warnText.setText(w.name).setColor(now ? '#ffe575' : '#ff9a7a').setScale(1); this.warnHint.setText(say).setColor(now ? '#ffe575' : '#ffffff'); }
+      g.fillStyle(0x140c22, .92).fillRect(X - 4, y - 4, W + 8, 14); g.fillStyle(now ? 0xffdc54 : 0xff5a4a).fillRect(X, y, Math.round(W * left / total), 6); g.fillStyle(0xffe67c).fillRect(X + Math.round(W * .55 / total), y - 6, 4, 18); return;
+    }
     const hint=!available?'방어 중':remaining<=0?'보호막 소진':w.counter?(now?'지금 눌러 보스 기절!  ×':'금빛에 방어하면 보스 기절  ×')+remaining:now?'지금 눌러 기절 방어!  ×'+remaining:'아군 터치  ·  금빛에 기절 방어  ×'+remaining;
     this.warnText.setText(w.name+' · '+(w.cover?'슬라임 대리 방어':shapeNames[w.shape]??'')+'  '+left.toFixed(1)+'초   '+hint).setColor(now?'#ffe575':'#fff3e3');
     if (this.phone) {
       const action = !available ? '막고 있어요' : remaining<=0 ? '보호막을 다 썼어요' : now ? '지금 눌러 막아요!' : '고리 안 친구를 눌러요';
       this.warnText.setText(action+'  '+left.toFixed(1)+'초');
-    }
-    if (this.warnHint) {      // 화면을 비운 전투: 기술 이름만 크게, 할 일은 막대 아래 한 줄로
-      const X = 440, W = 400, y = this.phone ? 142 : 130; this.warnText.setText(w.name).setColor(now ? '#ffe575' : '#ff9a7a').setScale(1);
-      this.warnHint.setText(!available ? '막고 있어요' : remaining <= 0 ? '보호막을 다 썼어요' : now ? '지금 눌러서 막아요!  ×' + remaining : '고리 안 친구를 누르면 막아요  ×' + remaining).setColor(now ? '#ffe575' : '#ffffff');
-      g.fillStyle(0x140c22, .92).fillRect(X - 4, y - 4, W + 8, 14); g.fillStyle(now ? 0xffdc54 : 0xff5a4a).fillRect(X, y, Math.round(W * left / total), 6); g.fillStyle(0xffe67c).fillRect(X + Math.round(W * .55 / total), y - 6, 4, 18); return;
     }
     fitLine(this.warnText,this.liveMeter?.shown?480:550);
     g.fillStyle(0x21121e).fillRoundedRect(361,188,408,10,4);
@@ -1245,7 +1245,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   bossWarnFx(ev) {
     this.clearWarning();
-    this.warnUi = [];
+    this.warnUi = []; this.warnSaid = null;
     this.warnTargets=[];
     this.warnBoss=ev.eid;
     if(ev.cover)onSlimeCover(this,ev.cover);

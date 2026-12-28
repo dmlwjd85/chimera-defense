@@ -187,8 +187,9 @@ export class BattleMotion {
     const w=(unit.boss ? 121 : 77)*c.scaleX;
     const ink=roleInk[enemy ? 'enemy' : styleOf(unit)] ?? warm;
     const g=this.ground;
+    if (window.__lab?.shadow) { const q=clamp(1-lift/155), W=w*(enemy?.86:1.12), y=c.y+(enemy?33:28)*c.scaleY+lift; g.fillStyle(0x050812,.22*q).fillEllipse(x,y-1,W,11,16).fillStyle(0x050812,.40*q).fillEllipse(x,y-1,W*.66,6,14); } else
     g.fillStyle(0x060817,.43*clamp(1-lift/155)).fillEllipse(x,y,w,14,16);
-    if (!enemy && !unit.down) {
+    if (!enemy && !unit.down && !window.__lab?.clean) {
       // The stance tint follows changes made during regroup, including a hybrid.
       g.lineStyle(2,ink,.71).lineBetween(x-15,y,x+15,y);
     }

@@ -76,6 +76,7 @@ export class DotView {
       const r = this.dot.rects?.[p.frame];
       if (r) { const ox = -r[4] / r[2]; o.setOrigin(p.facing < 0 ? 1 - ox : ox, -r[5] / r[3]); }
     }
+    if (this.pad && window.__look && this.pad.face !== p.facing) { this.pad.face = p.facing; this.pad.view = this; if (this.pad.k >= 0) this.pad.e.wait.add(this.pad); }
     const { local } = this.dotScale();
     // Fox-fire is emissive and independent of the original 16-colour sprite.
     // Positions use the same nine tail angles as the hand-drawn fan.
@@ -89,10 +90,10 @@ export class DotView {
       this.soul.render(this,p,local);
     }
     // 화면을 크게 차지하는 보스는 통째로 하얘지면 그림이 사라져 보임 → 제 그림 위에 같은 장을 밝게 한 겹만 얹음(2026-12-25)
-    const lit = p.white && !p.silhouette && !!this.inst.set?.bm_stagger;
+    const lit = p.white && !p.silhouette && (!!this.inst.set?.bm_stagger || !!window.__lab?.clean);
     if (lit || this.glow) {
-      if (!this.glow) { this.glow = this.scene.add.image(0, 0, this.dot.sheet, p.frame).setBlendMode(Phaser.BlendModes.ADD); this.container.addAt(this.glow, this.container.getIndex(o) + 1); }
-      this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(0x5c4c40);
+      if (!this.glow) { this.glow = (window.__lab?.clean ? this.scene.add.image(0, 0, o.texture.key, o.frame.name) : this.scene.add.image(0, 0, this.dot.sheet, p.frame)).setBlendMode(Phaser.BlendModes.ADD); this.container.addAt(this.glow, this.container.getIndex(o) + 1); }
+      this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(window.__lab?.clean ? 0x86745c : 0x5c4c40);
     }
     if (p.silhouette) o.setTintFill(0x0b0e12); else if (p.white && !lit) o.setTintFill(0xffffff); else if (this.tint) o.setTint(this.tint); else o.clearTint();   // tint: 적 등급 색
     if (!this.opts?.parent) this.container.setDepth(this.inst.y ?? 0);

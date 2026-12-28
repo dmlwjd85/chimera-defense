@@ -1,3 +1,4 @@
+import { installLook } from './lookLab.js';
 import { josa } from '../logic/josa.js';
 import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
@@ -396,6 +397,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     this.deco = [v, ...this.children.list.slice(from)]; if (window.__light) v.setVisible(false);
     this.watch = window.__light ? null : new FrameWatch();
+    installLook(this);
     this.dim = this.add.rectangle(640, 360, 1280, 720, PAL.shade, 1).setAlpha(0).setDepth(900);
   }
 

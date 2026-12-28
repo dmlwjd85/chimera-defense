@@ -1,0 +1,3 @@
+const f = (await import(process.env.CHI + '/vite.config.js')).default
+const map = { 'firebase/app': 'chi_app', 'firebase/auth': 'chi_auth', 'firebase/firestore': 'chi_store' }
+export default env => { const c = f(env); return { ...c, plugins: [{ name: 'fk', enforce: 'pre', resolveId: id => map[id] && '/tmp/hn/fake/' + map[id] + '.js' }, ...(c.plugins ?? [])], optimizeDeps: { exclude: ['firebase/app', 'firebase/auth', 'firebase/firestore'] }, configFile: false, root: process.env.CHI, cacheDir: '/tmp/hn/cache' + process.env.PORT, server: { port: Number(process.env.PORT), strictPort: true, host: '127.0.0.1', hmr: false, watch: null, fs: { strict: false }, allowedHosts: true } } }

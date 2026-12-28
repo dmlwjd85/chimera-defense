@@ -5,6 +5,7 @@ import { DOT, fxKey as key, queueFxSheet, fxFrames as frames } from './fxSheet.j
 import { ACTS } from './bossActs.js';
 import { TERRAIN } from './terrainUlts.js';
 import { bossArts } from '../logic/bossArts.js';
+import { queueAwe } from './bossAwe.js';
 import { boarWind, boarHit, boarHit2, boarCast, boarRunDust, boarSprite } from './boarFx.js';
 
 /** 그 보스의 지형 필살기 그림 이름들 */
@@ -12,13 +13,23 @@ export const terOf = (id) => (bossArts[id] ?? []).filter((a) => TERRAIN[a?.[2]])
 export function queueBossKit(scene, ids) {
   const all = [...ids, ...ids.flatMap(terOf)];
   for (const id of all) queueFxSheet(scene, id);
+  queueAwe(scene, ids);
 }
+const FAR = 1e6;
 /** 장면을 짜는 손. dir 1 = 보스가 오른쪽을 봄. x·y는 화면 자리 */
 export class Kit {
-  constructor(scene, id, v, dir) { this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; }
+  constructor(scene, id, v, dir) {
+    this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; this.z = id.startsWith('ter_') ? 1 : scene.awe?.base(v) ?? 1;
+    // 보스가 커진 스테이지(config.gauntlet.awe.size): 몸에서 잰 자리(k.b.x + 104처럼)에는 FAR를 더해 두었다가 그릴 때 알아보고 배율만큼 벌림. 친구에게서 잰 자리는 그대로
+    if (this.z !== 1) { const c = v.c; this.b = { get x() { return c.x + FAR; }, get y() { return c.y + FAR; }, get depth() { return c.depth; } }; this.ground += FAR; }
+  }
+  /** 자리 풀기: [실제 자리, 몸에서 잰 자리인가]. 몸과 친구 사이를 3등분한 자리도 알아봄 */
+  at(q, base) { if (this.z === 1) return [q, false]; const f = Math.round(q / FAR * 12) / 12; if (!f) return [q, false]; q -= f * FAR; return f === 1 ? [base + (q - base) * this.z, true] : [q, false]; }
+  put(x, y) { const [X, a] = this.at(x, this.v.c.x), [Y, b] = this.at(y, this.v.c.y); return [X, Y, a && b ? this.z : 1]; }
   /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이. must = 기기가 버거워도 꼭 냄(예고·보호막처럼 알아야 하는 것) */
   fx(k, x, y, { s = 1, depth = 1300, ox: ax, oy: ay, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null, out = 0, tint = null, must = !!on } = {}) {
     const { scene, id } = this, L = scene.stageLoad;
+    if (!on) { const p = this.put(x, y); x = p[0]; y = p[1]; s *= p[2]; }
     const go = () => {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) return; const ox = ax ?? m.ox, oy = ay ?? m.oy, name = id + '/' + k, px = m.px * (DOT * s * (m.z / m.g)) ** 2; let end = 0;
       if (L && !L.take(name, px, must)) return;      // 화면 관리: 버거운 기기에서는 되풀이되는 것만 덜 냄
@@ -31,7 +42,7 @@ export class Kit {
   }
   /** 날아가는 것: from → to(화면 자리), ms 동안. arc = 위로 휘는 높이, spin = 도는 빠르기, hit = 닿을 때 */
   fly(k, from, to, ms, { s = 1, depth = 1310, arc = 0, spin = 0, delay = 0, aim = false, fade = false, wave = 0, hit } = {}) {
-    const { scene, id } = this;
+    const { scene, id } = this, A = this.put(from.x, from.y), B = this.put(to.x, to.y); from = { x: A[0], y: A[1] }; to = { x: B[0], y: B[1] }; s *= A[2];
     scene.time.delayedCall(Math.max(1, delay), () => {
       const m = scene.sys?.isActive() && frames(scene, id, k); if (!m) { hit?.(); return; }
       const o = scene.add.image(from.x, from.y, key(id), k + 0).setScale(DOT * s * m.z).setDepth(depth).setFlipX(!aim && to.x < from.x), q = { u: 0 }, t0 = scene.time.now;
@@ -41,7 +52,7 @@ export class Kit {
   }
   /** 보스와 똑같은 그림자 하나가 그 자리에서 달려듦(지금 그림 장을 한 색으로) */
   ghost(x0, y0, x1, y1, ms, { color = 0x4a2496, alpha = 0.75, delay = 0, hit } = {}) {
-    const { scene, v } = this;
+    const { scene, v } = this; [x0, y0] = this.put(x0, y0); [x1, y1] = this.put(x1, y1);
     this.later(Math.max(1, delay), () => {
       const s = v.rig?.view?.sprite; if (!s?.scene) return hit?.();
       const m = s.getWorldTransformMatrix(), o = scene.add.image(x0, y0, s.texture.key, s.frame.name).setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX), Math.abs(m.scaleY)).setFlipX(x1 < x0 ? s.flipX === (this.dir < 0) : s.flipX !== (this.dir < 0)).setTintFill(color).setAlpha(alpha).setDepth(100 + y1);
@@ -52,7 +63,7 @@ export class Kit {
   on(id) { return new Kit(this.scene, id, this.v, this.dir); }
   /** 스스로 움직이지 않는 그림(지형 필살기: 나무·파도…). o.show(i) = i번째 장 */
   sprite(k, x, y, { s = 1, depth = 1290, ox: ax, oy: ay, dir = this.dir, alpha = 1 } = {}) {
-    const m = frames(this.scene, this.id, k); if (!m) return null; const ox = ax ?? m.ox, oy = ay ?? m.oy;
+    const m = frames(this.scene, this.id, k); if (!m) return null; const ox = ax ?? m.ox, oy = ay ?? m.oy, p = this.put(x, y); x = p[0]; y = p[1]; s *= p[2];
     const o = this.scene.add.image(x, y, key(this.id), k + 0).setOrigin(dir < 0 ? 1 - ox : ox, oy).setScale(DOT * s * m.z).setFlipX(dir < 0).setDepth(depth).setAlpha(alpha);
     o.show = (i) => o.scene && o.setFrame(k + Math.max(0, Math.min(m.n - 1, i))); return o;
   }
@@ -71,7 +82,7 @@ export class Kit {
     const done = () => { if (end++) return; scene.events.off('update', tick); g.destroy(); };
     scene.events.on('update', tick); scene.events.once('shutdown', done); return { stop: (ms = 400) => { stop = ms; } };
   }
-  dust(x, y, s = 0.8, delay = 0, dir = 1) { boarSprite(this.scene, 'dust', x, y + 8, { s, oy: 1, depth: 101 + y, delay, dir }); }
+  dust(x, y, s = 0.8, delay = 0, dir = 1) { const p = this.put(x, y); x = p[0]; y = p[1]; s *= p[2]; boarSprite(this.scene, 'dust', x, y + 8, { s, oy: 1, depth: 101 + y, delay, dir }); }
   shake(ms, k) { this.scene.cameras.main.shake(ms, k); }
   sfx(k) { sfx(k); }
   later(ms, fn) { this.scene.time.delayedCall(ms, () => this.scene.sys?.isActive() && fn()); }

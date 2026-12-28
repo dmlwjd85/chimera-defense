@@ -6,6 +6,7 @@ import { swapBench, sneakOut, guardGate, styleOf } from '../logic/gauntlet.js';
 import { speciesImage, style, titleStyle } from './ui.js';
 import { strikeFor, attackClip } from './animalMotion.js';
 import { flyShot, muzzle, shotClip, shotOf } from './shots.js';
+import { FALL } from '../logic/bossAwe.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './siegeMeta.js';
@@ -57,9 +58,14 @@ export class SiegeStage {
     for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 90, () => { sc.fx.burst?.('shard', P.x + (k - 1) * 40, P.y - 90 + k * 50, 4, side === 'u' ? 0xb9c4d6 : 0xc07aff); sc.fx.burst?.('puff', P.x + (1 - k) * 46, P.y + 60, 6, side === 'u' ? 0xd8dde8 : 0x6a4aa0); });
     sc.cameras.main.shake(220, 0.006); sfx('slam'); sfx('shatter', -3);
   }
+  /** 보스전에서는 보스가 부서져 흩어진 다음에 차원문이 무너짐(마지막 한 방이 닿기를 기다림, 길어도 4.8초) */
+  afterBoss(fn) {
+    const sc = this.sc, v = [...sc.eViews.values()].find((x) => x.eRef?.boss); if (!v || !sc.awe?.on) return fn(); this.focus = [v.c.x, v.c.y - 70]; let n = 0;
+    const t = sc.time.addEvent({ delay: 60, loop: true, callback: () => { const q = sc.awe.out; if (++n < 80 && v.c?.scene && (!v.dying || q && q.t < FALL.gate)) return; t.remove(); if (sc.sys?.isActive()) fn(); } });
+  }
   /** 문이 무너짐 */
   fall(side) {
-    const sc = this.sc, P = AT[side]; this.setStage(side, 3); sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
+    const sc = this.sc, P = AT[side]; this.setStage(side, 3); if (!sc.awe?.fell) sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
     for (let k = 0; k < 7; k++) sc.time.delayedCall(k * 80, () => { const x = P.x + (Math.random() - 0.5) * 190, y = P.y + (Math.random() - 0.6) * 210; sc.fx.impact?.(x, y, side === 'u' ? 0xffb45a : 0xd78aff, 1.6); sc.fx.burst?.('shard', x, y, 5, side === 'u' ? 0xaab4c6 : 0xb06cff); sc.fx.burst?.('puff', x, y + 40, 8, 0xe6ecf6); });
     sc.fx.ring?.(P.x, P.y, side === 'u' ? 'gold' : 'purple', 4.5, 620);
   }
@@ -76,7 +82,7 @@ export class SiegeStage {
     else if (ev.type === 'guard') this.guard(ev);
     else if (ev.type === 'sneakIn') { if (ev.side === 'e') { if (!s.hanta.sneak.e?.guard) this.call('성문이 털려요! 톡 눌러 탱커를!', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('차원문을 털어요!', '#a8ffcf', 56); sfx('coin'); } }
     else if (ev.type === 'sneakSeen') this.seen(ev);
-    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.fall('e'); }
+    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.afterBoss(() => this.fall('e')); }
     else if (ev.type === 'encLose') { if (s.hanta.gate.u.hp <= 0) this.fall('u'); }
   }
   /** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */

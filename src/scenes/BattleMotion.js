@@ -475,14 +475,14 @@ export class BattleMotion {
     const g=this.bossBar.clear();
     this.name.setVisible(show);this.hp.setVisible(show);
     if(!show)return;
-    const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss));
+    const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss))*(this.sc.awe?.fill??1);
     if(this.boss!==boss){this.hpTrail=pct;this.boss=boss;}
     this.hpTrail=Math.max(pct,this.hpTrail-dt*.24);
     const body=this.sc.eViews.get(boss.eid), warning=this.sc.state.bossWarn;
     const charge=warning?.eid===boss.eid?clamp(1-(warning.at-this.sc.state.time)/this.sc.D.config.gauntlet.bossSkill.warn):0;
-    if (visible(body)) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
+    if (visible(body) && !this.sc.awe?.q) bossAura(this.ground,boss.id,body.c.x,body.c.y+30,phase(boss),charge,this.sc.time.now);
     const ward=this.sc.state.ward;
-    const layers=ward?.eid===boss.eid?ward.left:0;
+    const layers=ward?.eid===boss.eid&&!this.sc.awe?.q?ward.left:0;
     const top=!!this.sc.fightHud?.on, ph=this.sc.phone;      // 판이 없는 전투에서는 시간 아래 가운데에
     if(this.onTop!==top){
       this.onTop=top;
@@ -539,7 +539,7 @@ export class BattleMotion {
     // Parallax stays behind the actors. The playing field and input camera
     // never move, even when the player taps a unit during the impact.
     if(sc.fieldBackdrop?.scene){
-      const k=1+Math.max(.054*this.zoom,sc.finale?.done?0:(sc.finale?.backdropZoom??0));
+      const k=1+Math.max(.054*this.zoom,sc.awe?.push??0,sc.finale?.done?0:(sc.finale?.backdropZoom??0));
       sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);

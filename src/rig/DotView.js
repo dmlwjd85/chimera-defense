@@ -92,7 +92,7 @@ export class DotView {
     const lit = p.white && !p.silhouette && !!this.inst.set?.bm_stagger;
     if (lit || this.glow) {
       if (!this.glow) { this.glow = this.scene.add.image(0, 0, this.dot.sheet, p.frame).setBlendMode(Phaser.BlendModes.ADD); this.container.addAt(this.glow, this.container.getIndex(o) + 1); }
-      this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(0x5c4c40);
+      this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(0x5c4c40).setAlpha(this.inst.flashK ?? 1);      // flashK = 보스가 맞은 세기(logic/bossAwe.js flinch)
     }
     if (p.silhouette) o.setTintFill(0x0b0e12); else if (p.white && !lit) o.setTintFill(0xffffff); else if (this.tint) o.setTint(this.tint); else o.clearTint();   // tint: 적 등급 색
     if (!this.opts?.parent) this.container.setDepth(this.inst.y ?? 0);

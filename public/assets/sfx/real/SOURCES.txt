@@ -74,3 +74,9 @@ train_1.ogg  ← OGA hammer_02
 heal_1.ogg  ← BSB #2084 Chimes "dream" #6
 wave_1.ogg  ← BSB #2406 Drum roll 3 S
 shield_1.ogg  ← OGA metal_02
+
+# 직접 합성(2026-12-28, tools/build_awe_sfx.py): 녹음을 쓰지 않고 셈으로 만든 소리
+aweBoom_1.ogg, aweBoom_2.ogg  ← 보스가 땅을 울림
+aweRise_1.ogg  ← 보스가 기를 모음
+aweRoar_1.ogg  ← 보스의 포효
+aweAsh_1.ogg  ← 보스가 부서져 흩어짐

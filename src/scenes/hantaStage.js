@@ -100,8 +100,9 @@ export class HantaStage {
     const sc=this.sc;
     this.word?.destroy();
     sc.mid?.clearKind?.('guide');
-    const t=this.word=sc.add.text(665,159,text,titleStyle(Math.min(46,size),color,{
-      strokeThickness:6,backgroundColor:'#201631ed',padding:{x:14,y:4}
+    const slim=!!sc.fightHud?.on;      // 화면을 비운 전투: 판 없이 굵은 글자만
+    const t=this.word=sc.add.text(slim?640:665,slim?138:159,text,titleStyle(Math.min(46,size),color,{
+      ...(slim?{stroke:'#0b0814',strokeThickness:10}:{strokeThickness:6,backgroundColor:'#201631ed'}),padding:{x:14,y:4}
     })).setOrigin(.5).setDepth(1810).setAlpha(0);
     t.pulse=.88;
     sc.tweens.add({targets:t,pulse:1,alpha:1,duration:140,ease:'Cubic.out'});

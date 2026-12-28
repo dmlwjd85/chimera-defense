@@ -262,6 +262,8 @@ export class TeamPlay {
     }
     this.labels();
   }
+  /** 말풍선을 띄울 머리 높이: 크게 보이는 전투에서는 실제 키만큼 */
+  tall(v){return this.sc.big>1&&v.tok?Math.max(86,-(this.sc.headY(v))):86;}
   labels(){
     const t=this.now, ink=this.ink, occupied=this.sc.mid?.busy()??[];
     this.calls=this.calls.filter(c=>{
@@ -275,7 +277,7 @@ export class TeamPlay {
       c.label.setVisible(false);
       if(t<c.start)continue;
       const v=c.v,w=c.label.width+26;
-      const r=nearSpeaker(v.c.x,Math.max(140,v.c.y-86*v.c.scaleY-52),w+6,occupied);
+      const r=nearSpeaker(v.c.x,Math.max(140,v.c.y-this.tall(v)*v.c.scaleY-52),w+6,occupied);
       if(!r)continue;
       occupied.push(r);
       const {x,y}=r;
@@ -294,7 +296,7 @@ export class TeamPlay {
       if(left<=0){if(icon){icon.destroy();this.badges.delete(v);}continue;}
       if(this.sc.state.hanta){icon?.setVisible(false);continue;}      // 한타 전장: 누가 누구를 노리는지 표시는 띄우지 않음(모두 한꺼번에 뒤엉켜 화면이 어지러움)
       const color=mark.color;
-      const head=v.c.y-86*v.c.scaleY;
+      const head=v.c.y-this.tall(v)*v.c.scaleY;
       const r=nearSpeaker(v.c.x,Math.max(128,head),58,occupied,true);
       if(!r){icon?.setVisible(false);continue;}
       occupied.push(r);

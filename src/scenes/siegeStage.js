@@ -13,10 +13,14 @@ import META from './siegeMeta.js';
 const CELL = 4 / 3, SPAN = 300;
 /** 전선이 밀린 만큼 무리 전체가 옮겨 가는 폭(px) */
 export const lineShiftX = (s) => (siegeOn(s) ? s.hanta.line * SPAN : 0);
-/** 문을 치는 자리(발 높이). 근접은 문 앞에 부채꼴로, 쏘는 친구는 조금 떨어져서 */
-export function siegeSpot(s, side, x, st) {
+/** 문을 치는 자리(발 높이). 근접은 문 앞에 부채꼴로, 쏘는 친구는 조금 떨어져서. room = 크게 보이는 만큼 두 겹으로 벌림(0~1) */
+const FRONT = [[0, 474], [-44, 556], [-30, 396], [-128, 520], [-118, 432], [-196, 560]], BACK = [[0, 440], [-34, 548], [-96, 378], [-112, 500], [-190, 430], [-200, 566]];
+export function siegeSpot(s, side, x, st, room = 0) {
   const ids = [...s.hanta.siegers[side]], i = Math.max(0, ids.indexOf(x.uid ?? x.eid)), far = st === 'ranged' || st === 'support', row = [470, 530, 412, 556, 380, 500][i % 6];
-  return side === 'u' ? { x: (far ? 812 : 968) - (i % 2) * 34, y: far ? row - 14 : row } : { x: (far ? 452 : 286) + (i % 2) * 34, y: far ? row - 14 : row };
+  const x0 = far ? 812 - (i % 2) * 34 : 968 - (i % 2) * 34, y0 = far ? row - 14 : row; if (side === 'e') return { x: 1254 - x0, y: y0 };
+  // 근접과 원거리를 따로 세어 앞뒤 두 겹으로(크게 보일 때 한 줄에 몰려 겹치지 않게)
+  const k = ids.slice(0, i).filter((id) => { const u = s.field.find((q) => q.uid === id), r = u?.stats?.range ?? 1; return (r > 1) === far; }).length % 6, [dx, y1] = (far ? BACK : FRONT)[k];
+  return { x: x0 + ((far ? 742 : 960) + dx - x0) * room, y: y0 + (y1 - y0) * room };
 }
 /** 문을 막아설 자리: 문과 털러 온 친구 사이 */
 export function guardSpot(s, side) { const q = s.hanta.sneak[side === 'u' ? 'e' : 'u']; return { x: side === 'u' ? 236 : 1040, y: (q?.top ? 398 : 540) + 2 }; }

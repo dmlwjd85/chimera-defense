@@ -15,7 +15,7 @@ function protectUnits(sc,busy){
     for(const v of views.values()){
       if(!active(v.c)||v.c.alpha<.3||v.onBench||v.dying)continue;
       const boss=v.eRef?.boss;
-      const h=Math.max(boss?102:58,Math.min(boss?174:112,bodyPxOf(v)));
+      const h=Math.max(boss?102:58,Math.min(boss?174:sc.big>1?176:112,bodyPxOf(v)));
       busy.push(box(v.c.x,v.c.y+23-h/2,Math.max(boss?106:54,h*.83),h));
     }
   }

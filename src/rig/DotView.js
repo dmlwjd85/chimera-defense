@@ -76,7 +76,7 @@ export class DotView {
       const r = this.dot.rects?.[p.frame];
       if (r) { const ox = -r[4] / r[2]; o.setOrigin(p.facing < 0 ? 1 - ox : ox, -r[5] / r[3]); }
     }
-    const { local } = this.dotScale();
+    const { local, device } = this.dotScale(); this.pad?.fit(device);
     // Fox-fire is emissive and independent of the original 16-colour sprite.
     // Positions use the same nine tail angles as the hand-drawn fan.
     if (this.dot.species==='fox_spirit' && !this.pad) this.foxFire(p,local);

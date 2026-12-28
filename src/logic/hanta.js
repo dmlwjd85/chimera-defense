@@ -22,6 +22,15 @@ export function beginHanta(s, g) {
     phase: s.rng() * H.gather.every * 0.5, gather: 0, reach: 0, grab: 0, owner: null, signs: { crowd: false, spent: false, ahead: false }, H };
 }
 
+/**
+ * 우리 동물을 화면에서 몇 배로 키우나(2026-12-28 "우리 동물을 1.6배쯤 크게"). 규칙에는 영향 없음.
+ * sizes = 싸우는 친구들의 몸 크기(config.gauntlet.bodySize, 화면 px). 몸 넓이를 다 더해서 마당(room)이 넉넉하면 k배, 붐비면 겹치지 않을 만큼만, 적어도 min배
+ */
+export function bigOf(H, sizes) {
+  const B = H?.big; if (!B || !sizes.length) return 1;
+  return Math.max(B.min, Math.min(B.k, Math.sqrt(B.room / sizes.reduce((a, x) => a + x * x, 0))));
+}
+
 /** 적이 보물 곁에 얼마나 모였나 0~1: 흩어져 있다가 모여들고, 잠깐 머문 뒤 물러남 */
 export function gatherAt(t, G) {
   const c = ((t % G.every) + G.every) % G.every, a = G.every - G.hold - 2 * G.walk;

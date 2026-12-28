@@ -31,26 +31,28 @@ export function groups(s, styleOf) {
   h.slotAt = s.time; h.slots = out; return out;
 }
 const FAN = [0, -1, 1, -2, 2, -3, 3];
+/** 우리 동물이 크게 보이는 만큼 자리를 벌리는 몫 0~1(1.6배에서 1). 장면이 매번 알려 줌 */
+let ROOM = 0; export const setRoom = (big) => { ROOM = Math.max(0, Math.min(1, (big - 1) / 0.6)); };
 /** 앞줄 i번째 탱커의 발 높이 */
-export const frontFeet = (i) => F.mid + FAN[i % 7] * 46 + (i > 2 ? 14 : 0);
+export const frontFeet = (i, R = 0) => F.mid + FAN[i % 7] * (46 + 12 * R) + (i > 2 ? 14 : 0);
 /** 힘싸움하는 탱커의 발 높이: 옆에 선 다른 탱커와 같은 줄에 서지 않게 제 차례 그대로 */
-export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u' + uid]?.i ?? i);
+export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u' + uid]?.i ?? i, ROOM);
 /** 설 자리(발 높이 기준). reach = 쏘는 친구가 물러서는 거리 */
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
-  const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash';
+  const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash', W = side === 'u' ? ROOM : ROOM * 0.4;      // W = 우리 동물이 크게 보이는 만큼 더 벌려 섬(적은 조금만)
   if (siegeOn(s) && sneaking(s, x)) { const p = sneakSpot(s, side, x); if (p) return p; }
   if (guarding(s, x)) return guardSpot(s, side);
-  if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st);
+  if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st, side === 'u' ? ROOM : 0);
   let d, y;
   if (q.st === 'skirm') {
-    const top = q.w === 0; d = 232 + q.i * 62 + Math.sin(t * 0.9 + id) * 16; y = top ? F.top - q.i * 4 : F.bot + q.i * 2;
+    const top = q.w === 0; d = 232 + 26 * W + q.i * (62 + 26 * W) + Math.sin(t * 0.9 + id) * 16; y = top ? F.top - q.i * 4 : F.bot + q.i * 2;
     if (side === 'e') { d = mix(d, 128 + q.i * 40, g); y = mix(y, top ? F.mid - 88 : F.mid + 62, g); }
-    if (on) { d = side === 'u' ? -(132 + q.i * 44) : mix(96, 70, g) + q.i * 46; y = top ? F.mid - 98 - q.i * 6 : F.mid + 70; }      // 돌격: 적의 옆구리로
+    if (on) { d = side === 'u' ? -(132 + 16 * W + q.i * (44 + 26 * W)) : mix(96, 70, g) + q.i * 46; y = top ? F.mid - 98 - 10 * W - q.i * 6 : F.mid + 70 + 8 * W; }      // 돌격: 적의 옆구리로
     if (side === 'e' && s.enemies.some((e) => e.boss && e.hp > 0)) { d = top ? 338 + q.i * 48 : 76 + q.i * 74; y = top ? F.top + 26 : F.bot; }      // 큰 보스 뒤에 숨지 않게: 위는 보스 오른쪽, 아래는 보스 앞
-  } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * 40 - 8; if (side === 'e') { d = mix(d, d * 0.88, g); y = mix(y, F.mid + FAN[q.i % 7] * 34, g); } }
-  else if (q.st === 'support') { d = 352 + (q.i > 1 ? 40 : 0) - (on ? 60 : 0); y = F.mid + (q.i ? FAN[q.i] * 44 : 14); if (side === 'e') { d = mix(d, 236, g); y = mix(y, F.mid - 12 + FAN[q.i % 7] * 30, g); } }
-  else { d = 118 + (q.i > 0 ? 24 : 0); y = frontFeet(q.i); }
-  return { x: Math.max(236, Math.min(1066, 640 + lineShiftX(s) + sg * d)), y: Math.max(F.min, Math.min(F.max, y)) };
+  } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + 34 * W + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * (40 + 16 * W) - 8; if (side === 'e') { d = mix(d, d * 0.88, g); y = mix(y, F.mid + FAN[q.i % 7] * 34, g); } }
+  else if (q.st === 'support') { d = 352 + 40 * W + (q.i > 1 ? 40 : 0) - (on ? 60 : 0); y = F.mid + (q.i ? FAN[q.i] * (44 + 12 * W) : 14); if (side === 'e') { d = mix(d, 236, g); y = mix(y, F.mid - 12 + FAN[q.i % 7] * 30, g); } }
+  else { d = 118 + 8 * W + (q.i > 0 ? 24 + 18 * W : 0); y = frontFeet(q.i, W); }
+  return { x: Math.max(236 + 24 * W, Math.min(1066, 640 + lineShiftX(s) + sg * d)), y: Math.max(F.min, Math.min(F.max, y)) };
 }
 
 const SIGNS = [['crowd', '뭉침'], ['spent', '빈틈'], ['ahead', '앞섬']], LOOKS = ['ghost', 'secondary', 'primary', 'danger'];

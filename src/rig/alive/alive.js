@@ -5,6 +5,7 @@ import { AliveGL } from './AliveGL.js';
 import { aliveDot, bytes } from './aliveData.js';
 export { aliveDot };
 let E = null, dead = false, seq = 0;
+const MIN_PX = .3;      // 아주 작게 보일 때도 이보다 더 줄여 찍지는 않음
 /** 그림판에 찍느라 좁혀 둔 '자르기 네모'를 화면 전체로 되돌림. Phaser는 작은 화면을 가진 카메라가 하나도 없다고 셀 때 이걸 안 되돌려서, 화면 왼쪽 아래만 그려지는 일이 있었음(2026-12-25) */
 const uncut = (r) => r.gl.scissor(0, r.drawingBufferHeight - r.height, r.width, r.height);
 /** 그래픽 칩을 쓸 수 있으면 그리는 기계(게임에 하나). 못 쓰면 null → 예전 도트 그림으로 */
@@ -30,13 +31,17 @@ export function aliveStill(scene, dot) {
 /** 캐릭터 하나의 그림판 */
 export class AlivePad {
   constructor(scene, dot) {
-    this.e = engine(scene); this.dot = dot; this.k = -1; this.key = 'alive-pad-' + (++seq); const r = this.e.r; this.scene = scene;
+    this.e = engine(scene); this.dot = dot; this.k = -1; this.s = this.px = 1; this.key = 'alive-pad-' + (++seq); const r = this.e.r; this.scene = scene;
     this.w = dot.mw; this.h = dot.mh; this.rt = new Phaser.Renderer.WebGL.RenderTarget(r, this.w, this.h, 1, 1, false, false); this.out = { f: this.rt.framebuffer.webGLFramebuffer, w: this.w, h: this.h };
     this.tex = scene.textures.addGLTexture(this.key, this.rt.texture); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST); this.fr = this.tex.add('now', 0, 0, 0, this.w, this.h);
   }
   /** 보여 줄 장을 고름: 다음 화면을 그리기 직전에 찍고, 칸(frame)은 그 장의 크기로 */
-  show(name) { const k = this.dot.no[name], r = this.dot.rects[name], p = this.dot.alive.pad ?? 0; if (k == null || k === this.k) return; this.k = k; this.fr.setSize(r[2], r[3], p, p); this.e.wait.add(this); }
-  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0, this.dot.line); }
+  show(name) { const k = this.dot.no[name], r = this.dot.rects[name]; if (k == null || k === this.k) return; this.k = k; this.r = r; this.size(); this.e.wait.add(this); }
+  /** 화면에서 원화 한 칸이 몇 화소인지. 찍어 둔 크기와 어긋나면 다시 찍음(걸어서 앞뒤로 갈 때 조금씩 커지고 작아지므로 4%까지는 그대로 둠) */
+  fit(px) { this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k >= 0 && Math.abs(this.px / this.s - 1) > .04) this.e.wait.add(this); }
+  /** 칸 크기는 늘 원화 칸으로 적어 두고(거리 재기·반사·잔상이 그대로 맞음), 그림판에서 읽을 자리만 찍은 크기에 맞춤 */
+  size() { const p = this.dot.alive.pad ?? 0, o = this.tex.source[0]; o.width = this.w / this.s; o.height = this.h / this.s; this.fr.setSize(this.r[2], this.r[3], p, p); }
+  paint(g) { if (!this.rt) return; const gl = g.gl, d = g.add(this.dot.alive); if (this.s !== this.px) { this.s = this.px; this.size(); } gl.bindFramebuffer(gl.FRAMEBUFFER, this.out.f); gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.w, this.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); g.draw(d, this.k, this.out, 0, 0, this.dot.line, this.s); }
   /** 잔상·흰 그림자가 같은 그림판을 잠깐 더 쓸 수 있어 조금 뒤에 치움 */
   destroy() { const sc = this.scene, kill = () => { if (!this.rt) return; this.e.wait.delete(this); const t = sc.sys?.textures; if (t?.exists(this.key)) t.remove(this.key); const rt = this.rt; this.rt = null; try { rt.destroy(); } catch { /* 이미 치워짐 */ } }; if (this.gone) return; this.gone = true; if (sc.sys?.isActive?.() && sc.time) { sc.time.delayedCall(2500, kill); sc.events.once('shutdown', kill); } else kill(); }
 }

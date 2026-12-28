@@ -39,10 +39,10 @@ void main(){ vec2 b = floor(gl_FragCoord.xy - at) * ${SS}.; float f = 0.; int q 
   float l = z.g, lb = m(l); for (int i = 0; i < 9; i += 2) if (c[i].g > 0.) { float s = m(c[i].g); if (s > lb) { lb = s; l = c[i].g; z.ba = c[i].ba; } }
   gl_FragColor = vec4(z.r, l, z.ba); }`;
 // ③ 겹침 선과 외곽선
-const INK = `precision highp float; uniform sampler2D tex; uniform sampler2D pal; uniform vec2 sz; uniform vec2 at; uniform vec2 rs; uniform float unit; uniform vec3 line;
+const INK = `precision highp float; uniform sampler2D tex; uniform sampler2D pal; uniform vec2 sz; uniform vec2 at; uniform vec2 rs; uniform float unit; uniform float seam; uniform vec3 line;
 vec4 g(vec2 q){ return q.x < 0. || q.y < 0. || q.x > rs.x || q.y > rs.y ? vec4(0.) : texture2D(tex, q / sz); }
 void main(){ vec2 q = floor(gl_FragCoord.xy - at) + .5; vec4 z = g(q); vec4 a[4]; a[0] = g(q + vec2(0., 1.)); a[1] = g(q - vec2(0., 1.)); a[2] = g(q + vec2(1., 0.)); a[3] = g(q - vec2(1., 0.));
-  if (z.g > 0.) { float d = 0.; for (int i = 0; i < 4; i++) if (a[i].g > z.g + .001 && distance(a[i].ba, z.ba) * 510. > 3.2 * unit) d = 1.; gl_FragColor = vec4(texture2D(pal, vec2((floor(z.r * 255. + .5) + .5) / 32., d > 0. ? .75 : .25)).rgb, 1.); return; }
+  if (z.g > 0.) { float d = 0.; for (int i = 0; i < 4; i++) if (a[i].g > z.g + .001 && distance(a[i].ba, z.ba) * 510. > seam) d = 1.; gl_FragColor = vec4(texture2D(pal, vec2((floor(z.r * 255. + .5) + .5) / 32., d > 0. ? .75 : .25)).rgb, 1.); return; }
   float s = a[0].g + a[1].g + a[2].g + a[3].g; if (unit > 1.5) s += g(q + vec2(0., 2.)).g + g(q - vec2(0., 2.)).g + g(q + vec2(2., 0.)).g + g(q - vec2(2., 0.)).g + g(q + vec2(1., 1.)).g + g(q - vec2(1., 1.)).g + g(q + vec2(1., -1.)).g + g(q + vec2(-1., 1.)).g;
   gl_FragColor = s > 0. ? vec4(line, 1.) : vec4(0.); }`;
 
@@ -77,18 +77,22 @@ export class AliveGL {
   }
   drop(id) { const d = this.data.get(id), gl = this.gl; if (!d) return; if (d.of) { gl.deleteTexture(d.pal); this.data.delete(id); return; } for (const [k, q] of [...this.data]) if (q.of === id) this.drop(k); gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); gl.deleteTexture(d.tex); gl.deleteTexture(d.pal); this.data.delete(id); }
   full(P, ox, oy, w, h, W, H) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(P.a.p); gl.vertexAttribPointer(P.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniform4f(P.u.o, 2 * w / W, 2 * h / H, 2 * ox / W - 1, 2 * oy / H - 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(P.a.p); }
-  /** 종 d의 k번째 자세를 out(target)의 (ox, oy) 자리에 그림. 그린 네모 [x, y, w, h](원화 칸 기준) 돌려줌 */
-  draw(d, k, out, ox, oy, line = LINE) {
-    const gl = this.gl, o = d.o, u = o.u, R = d.rect.subarray(k * 4, k * 4 + 4), w = Math.min(R[2], CELL_W), h = Math.min(R[3], CELL_H), E = d.ext.subarray(k * 8, k * 8 + 8), M = d.mat, U = d.U, P = d.prog, hb = o.headb;
+  /**
+   * 종 d의 k번째 자세를 out(target)의 (ox, oy) 자리에 그림. 그린 네모 [x, y, w, h](원화 칸 기준) 돌려줌.
+   * s(1 이하) = 화면에서 원화 한 칸이 차지하는 화소. 그 크기에 맞춰 바로 찍으므로 찍은 점 하나가 화면 점 하나가 됨(2026-12-28).
+   * 예전에는 원화 크기로 찍은 그림을 줄여 보여서, 줄마다 점이 빠져 외곽선이 끊기고 눈이 뭉개졌음. 작게 찍는 만큼 일도 줄어듦
+   */
+  draw(d, k, out, ox, oy, line = LINE, s = 1) {
+    const gl = this.gl, o = d.o, u = o.u, R = d.rect.subarray(k * 4, k * 4 + 4), w = Math.min(Math.ceil(R[2] * s), CELL_W), h = Math.min(Math.ceil(R[3] * s), CELL_H), E = d.ext.subarray(k * 8, k * 8 + 8), M = d.mat, U = d.U, P = d.prog, hb = o.headb;
     for (let i = 0, j = k * o.nb * 6; i < o.nb; i++, j += 6) { const q = i * 8; U[q] = M[j] / 8192; U[q + 1] = M[j + 1] / 8192; U[q + 2] = M[j + 4] / 16; U[q + 4] = M[j + 2] / 8192; U[q + 5] = M[j + 3] / 8192; U[q + 6] = M[j + 5] / 16; }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.a.f); gl.viewport(0, 0, w * SS, h * SS); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w * SS, h * SS); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
-    gl.useProgram(P.p); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1i(P.u.tex, 0); gl.uniform4fv(P.u.B, U); gl.uniform4f(P.u.view, R[0], R[1], w, h); gl.uniform4f(P.u.head, E[0] / 1000, E[1] / 1000, E[2], hb); gl.uniform4f(P.u.fuv, o.faces[E[3]][0], o.faces[E[3]][1], o.head, 0); gl.uniform4f(P.u.fx, E[4], E[5] / 1000, E[6] / 100, u); gl.uniform2f(P.u.aw, o.aw, o.ah);
+    gl.useProgram(P.p); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1i(P.u.tex, 0); gl.uniform4fv(P.u.B, U); gl.uniform4f(P.u.view, R[0], R[1], w / s, h / s); gl.uniform4f(P.u.head, E[0] / 1000, E[1] / 1000, E[2], hb); gl.uniform4f(P.u.fuv, o.faces[E[3]][0], o.faces[E[3]][1], o.head, 0); gl.uniform4f(P.u.fx, E[4], E[5] / 1000, E[6] / 100, u); gl.uniform2f(P.u.aw, o.aw, o.ah);
     gl.bindBuffer(gl.ARRAY_BUFFER, d.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, d.ib); const A = P.a, on = []; const at = (n, c, t, nz, of) => { if (A[n] == null) return; gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], c, t, nz, 20, of); on.push(A[n]); };
     at('p', 2, gl.SHORT, false, 0); at('uv', 2, gl.SHORT, false, 4); at('bi', 4, gl.UNSIGNED_BYTE, false, 8); at('bw', 4, gl.UNSIGNED_BYTE, true, 12); at('ly', 1, gl.UNSIGNED_BYTE, false, 16); at('fw', 1, gl.UNSIGNED_BYTE, false, 17);
     gl.drawElements(gl.TRIANGLES, d.n, gl.UNSIGNED_SHORT, 0); for (const i of on) gl.disableVertexAttribArray(i);
     let Q = this.vote; gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.uniform1i(Q.u.tex, 0); gl.uniform2f(Q.u.sz, this.a.w, this.a.h); gl.uniform2f(Q.u.at, 0, 0); this.full(Q, 0, 0, w, h, this.b.w, this.b.h);
-    Q = this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, u); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255); this.full(Q, ox, oy, w, h, out.w, out.h);
+    Q = this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, u * s); gl.uniform1f(Q.u.seam, 3.2 * u / s); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255); this.full(Q, ox, oy, w, h, out.w, out.h);
     return R;
   }
 }

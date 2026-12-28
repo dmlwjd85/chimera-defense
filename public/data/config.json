@@ -1589,6 +1589,7 @@
     "reviveCapNote": "2026-11-29 선생님 \"스킬 부활이 전투에서 2번 이상은 나오지 않게\": 한 교전에서 기술 되살리기(지원 동물 되살리기·수탉 필살기·보호 마법)는 모두 합쳐 이 횟수까지. 슬라임(본체·조각)은 기술로 못 살림",
     "relicBan": ["earth_bless", "golden_acorn", "interest", "coupon", "feed_bag", "lucky_star", "twin_egg", "phoenix_down", "continent_oath", "harmony", "rampart", "herald"],
     "hanta": {"on": true, "stages": ["stage-5"], "wait": 9, "calm": 0.5, "ahead": 0.12,
+      "big": {"k": 1.6, "min": 1.22, "room": 72000, "note": "2026-12-28 우리 동물을 화면에서만 크게(규칙은 그대로). 싸우는 친구들의 몸 넓이(bodySize²)를 더해 room에 맞춤: 자리가 넉넉하면 k배, 붐비면 덜, 적어도 min배. 자리 간격도 따라 벌어짐(hantaStage.js)"},
       "gather": {"every": 4.6, "hold": 1.1, "walk": 0.55, "take": 0.09},
       "spent": {"after": 2.5, "gauge": 0.4, "share": 0.6},
       "rush": {"stun": [0, 0.4, 1.1, 1.8], "drain": [0, 0.2, 0.5, 0.8], "dmg": [0, 10, 30, 55], "grab": [0, 0.1, 0.3, 0.5], "dur": 6, "boss": 0.4, "again": 16, "hurt": 25},

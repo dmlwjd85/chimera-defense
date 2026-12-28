@@ -13,14 +13,15 @@ const bound=(x,l,h)=>Math.max(l,Math.min(h,x));
 export class TeamPlay {
   constructor(scene) {
     this.sc=scene;
-    this.ink=scene.add.graphics().setDepth(1460);
+    this.flat=scene.add.graphics().setDepth(1459);      // 발밑 고리와 바닥에 긋는 줄(5스테이지에서는 도트 층이 대신 그림)
+    this.ink=scene.add.graphics().setDepth(1460);      // 말풍선
     this.badges=new Map();
     this.calls=[];
     this.reset();
   }
   get now(){return this.sc.state.time;}
   reset(){
-    this.ink.clear();
+    this.ink.clear();this.flat.clear();
     for(const o of this.badges.values())o.destroy();
     this.badges.clear();
     for(const c of this.calls)c.label.destroy();
@@ -217,7 +218,7 @@ export class TeamPlay {
     body.angle+=Math.sin(a)*15;body.y-=Math.abs(Math.sin(a))*10;
   }
   update(){
-    const sc=this.sc,t=this.now,g=this.ink.clear();
+    const sc=this.sc,t=this.now,g=this.flat.clear();this.ink.clear();
     if(sc.state.phase!=='fight'){if(this.calls.length||this.targets.size||this.song||this.visit||this.care||this.rescue)this.reset();return;}
     const r=this.rescue;
     if(r && (t>=r.until||!alive(r.enemy)||!alive(r.victim)||!alive(r.tank)))this.rescue=null;

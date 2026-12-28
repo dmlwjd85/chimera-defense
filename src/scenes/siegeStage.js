@@ -46,7 +46,7 @@ export class SiegeStage {
     this.bars = sc.add.graphics().setDepth(1803);
     // 몰래 오는 적을 누르는 자리(적을 따라다님)와 작은 글
     this.spy = sc.add.zone(0, 0, 130, 140).setDepth(1795).setInteractive({ useHandCursor: true }).setVisible(false); this.spy.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.callTank(); });
-    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698); this.beam = sc.add.graphics().setDepth(1697).setBlendMode('ADD');
+    this.hush = { u: this.whisper('#bfffd6'), e: this.whisper('#ffc9f2') }; this.ring = sc.add.graphics().setDepth(1698); sc.motionFX?.floor?.add(this.ring); this.beam = sc.add.graphics().setDepth(1697).setBlendMode('ADD');
   }
   get s() { return this.sc.state; }
   whisper(col) { const sc = this.sc; return sc.add.text(0, 0, '살금살금…', style(sc.phone ? 24 : 18, col, { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1699).setVisible(false); }

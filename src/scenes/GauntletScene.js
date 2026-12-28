@@ -23,7 +23,7 @@ import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
 import { Alert } from './alert.js';   // 싸우는 동안의 서 있는 자세·잔걸음·움찔(2026-12-28)
 import { FightHud } from './fightHud.js';   // 싸울 때 화면 비우기(2026-12-28)
-import { ellipse as oval } from './dotShapes.js';   // 발밑 고리·거품을 도트로(5스테이지)
+import { ellipse as oval, dotWave } from './dotShapes.js';   // 발밑 고리·거품을 도트로(5스테이지)
 import { StageDepth } from './stageDepth.js';   // 화면 바로 앞에 서는 것(2026-12-28)
 import { stageLight } from './stageLight.js';   // 스테이지 빛·몸 모양 그림자·맞는 순간의 빛(2026-12-28)
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, setRoom, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
@@ -343,7 +343,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.lastUltCut = -99999;
     this.motionFX = new BattleMotion(this); this.alert = new Alert(this);
     this.stageLight = stageLight(this); this.stageDepth = this.hantaHere ? new StageDepth(this) : null;
-    this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
+    this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); for (const g of [this.teamPlay.flat, this.guardActs.ink]) this.motionFX.floor?.add(g); this.motionFX.layer?.add(this.guardActs.top); for (const g of [this.ultfx?.gz, this.ultfx?.gt]) if (g?.scene) this.dotInk?.(g, 900); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
     this.cinema = new SignatureCut(this);
     this.stageFx = new UltStage(this);
     this.events.once('shutdown', () => { this.time.paused = false; });
@@ -1881,6 +1881,7 @@ export default class GauntletScene extends Phaser.Scene {
   roadStep(v, tx, ty) {
     const dt = Math.min(.05, this.freezeDt(v, this.realDt || 0.016)), r = v.rig?.inst; if (v.bx == null) { v.bx = tx; v.by = ty; }
     if (dt > 0) { const sp = v.roadX == null ? 0 : Math.min(420, Math.hypot(tx - v.roadX, ty - v.roadY) / dt); v.roadV = (v.roadV ?? 0) + (sp - (v.roadV ?? 0)) * (1 - Math.exp(-dt * 8)); v.roadX = tx; v.roadY = ty; }
+    v.wantX = tx; v.wantY = ty; if (v.pw) { if (v.roadV > 26 || v.sumo || v.teamRun || v.tiptoe) v.pw = null; else { tx += v.pw[0]; ty += v.pw[1]; } }      // 규칙이 자리를 옮기지 않는 동안의 잔걸음(alert.js)
     const dx = tx - v.bx, dy = ty - v.by, dist = Math.hypot(dx, dy), stop = () => { v.going = false; v.goFace = 0; };
     if (!(dt > 0)) return; if (!r?.anims || v.sumo) { const k = Math.min(1, 260 * dt / Math.max(1, dist)); v.bx += dx * k; v.by += dy * k; return stop(); }
     if (this.planted(v)) return stop();
@@ -3440,7 +3441,7 @@ export default class GauntletScene extends Phaser.Scene {
   /** 이상 해제: 하얀 빛이 몸을 훑고(안으로 모였다 퍼짐) 별이 깨져 흩어짐 */
   cleanseFx(v, what = []) {
     if (!v?.c?.scene) return;
-    const ring = this.add.circle(v.c.x, v.c.y - 30, 58, 0xffffff, 0).setStrokeStyle(4, 0xffffff, 0.95).setDepth(1550).setBlendMode('ADD');
+    const ring = (this.hantaHere ? oval(this, v.c.x, v.c.y - 30, 116, 116) : this.add.circle(v.c.x, v.c.y - 30, 58, 0xffffff, 0)).setStrokeStyle(4, 0xffffff, 0.95).setDepth(1550).setBlendMode('ADD');
     this.tweens.add({ targets: ring, scale: { from: 1.1, to: 0.25 }, duration: 200, ease: 'Quad.in', onComplete: () => this.tweens.add({ targets: ring, scale: 1.5, alpha: 0, duration: 260, onComplete: () => ring.destroy() }) });
     this.time.delayedCall(200, () => { if (!v.c.scene) return; this.fx.burst?.('star', v.c.x, v.c.y - 70, 8, 0xffffff); this.fx.burst?.('shard', v.c.x, v.c.y - 60, 4, 0xbfe9ff); v.rig?.inst?.hitFlash?.(0.08); });
     this.pop(v.c.x, v.c.y - 118, what.includes('pin') && !what.includes('stun') ? '✨ 풀려남!' : '✨ 정신 번쩍!', '#e8fbff', 18, 24, 700);
@@ -3470,7 +3471,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (tos.length <= 2) this.aidLink(from, v, K.col, land, kind==='heal'); else this.time.delayedCall(80 + i * 70, land);
     });
     this.aidCast(from, K.col, ev.song ? 'cheer' : 'buff', give, s0(this, ev.from));
-    if (from && tos.length > 2 && !this.stageFx?.busy) { const w = this.add.circle(from.c.x, from.c.y - 20, 30, K.col, 0).setStrokeStyle(BORDER.outline, K.col, 0.8).setDepth(1540).setBlendMode('ADD'); this.tweens.add({ targets: w, scale: 9, alpha: 0, duration: 520, ease: 'Quad.out', onComplete: () => w.destroy() }); }
+    if (from && tos.length > 2 && !this.stageFx?.busy && this.hantaHere) dotWave(this, from.c.x, from.c.y + 28, K.col, 2.1, 560, { depth: 60, alpha: 0.8 });
+    else if (from && tos.length > 2 && !this.stageFx?.busy) { const w = this.add.circle(from.c.x, from.c.y - 20, 30, K.col, 0).setStrokeStyle(BORDER.outline, K.col, 0.8).setDepth(1540).setBlendMode('ADD'); this.tweens.add({ targets: w, scale: 9, alpha: 0, duration: 520, ease: 'Quad.out', onComplete: () => w.destroy() }); }
     sfx(ev.kind === 'heal' ? 'heal' : ev.kind === 'cleanse' ? 'charm' : 'stance');
   }
 
@@ -3511,7 +3513,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   flashShield(x, y, color, ms = 550) {
-    const b = this.add.circle(x, y, 42, color, 0.18).setStrokeStyle(BORDER.outline, color, 0.9).setDepth(1500).setScale(0.7);
+    const b = (this.hantaHere ? oval(this, x, y, 92, 92, color, 0.18, 'bubble') : this.add.circle(x, y, 42, color, 0.18)).setStrokeStyle(BORDER.outline, color, 0.9).setDepth(1500).setScale(0.7);
     this.tweens.add({ targets: b, scale: 1.08, duration: 140, ease: 'Back.out' });
     this.tweens.add({ targets: b, alpha: 0, scale: 1.2, delay: ms - 200, duration: 200, onComplete: () => b.destroy() });
   }

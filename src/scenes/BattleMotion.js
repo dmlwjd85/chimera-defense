@@ -8,7 +8,7 @@ import { climates, roleInk, signature } from './combatStyle.js';
 import { clamp, ease, crescent, mix, edge, slash, sparks, shield, bolt, warm } from './stormInk.js';
 import { styleOf } from '../logic/gauntlet.js';
 import { style } from './ui.js';
-import { DotLayer } from './dotLayer.js';
+import { DotLayer, dotLayerOk } from './dotLayer.js';
 
 const visible = v => v?.c?.scene && v.c.visible && v.c.alpha > .06;
 const { sin, cos, PI } = Math;
@@ -23,7 +23,9 @@ export class BattleMotion {
     this.wet = ['rain', 'storm', 'mist'].includes(theme);
     this.ground = sc.add.graphics().setDepth(-1);
     this.front = sc.add.graphics().setDepth(1170); this.clean = !!sc.hantaHere;      // clean = 화면을 비운 전투(5스테이지): 잇는 선·화살표는 안 그리고, 남은 것은 도트로
-    if (this.clean && sc.renderer?.gl && !window.__light) this.layer = new DotLayer(sc, this.front);
+    if (this.clean && dotLayerOk(sc)) { this.layer = new DotLayer(sc, 1170); this.layer.add(this.front); this.floor = new DotLayer(sc, -1); this.floor.add(this.ground); }      // floor = 발밑 그늘·고리·바닥에 긋는 줄
+    // 다른 곳에서 만드는 잠깐짜리 그림(skillfx·fx·areaFx)도 도트로: 땅에 깔리는 것(깊이 100 아래)은 바닥 층, 나머지는 앞 층
+    sc.dotInk = this.layer ? (g, r = 260) => { (g.depth <= 100 ? this.floor : this.layer).add(g, r); return g; } : null;
     this.bossBar = sc.add.graphics().setDepth(1802);
     this.name = sc.add.text(24, 620, '', style(17, '#ffe7ba')).setOrigin(0,.5).setDepth(1803);
     this.hp = sc.add.text(913, 620, '', style(17, '#fff1dd')).setOrigin(1,.5).setDepth(1803);
@@ -448,6 +450,12 @@ export class BattleMotion {
       }
     }
   }
+  /** 동물과 적이 서 있는 바닥 네모 */
+  field() {
+    const b=[1e9,1e9,-1e9,-1e9];for(const L of [this.sc.uViews,this.sc.eViews])for(const v of L.values()){if(!v.c?.visible||v.onBench)continue;const {x,y}=v.c,r=v.eRef?.boss?230:130;b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-60);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+(v.eRef?.boss?130:96));}
+    if(this.effects.some(f=>f.kind==='phase'||f.kind==='wind'))return [0,0,1280,720];
+    return b[2]>b[0]?b:null;
+  }
   /** 지금 그려진 이펙트가 차지하는 네모(넉넉히). 없으면 null */
   bounds() {
     const b=[1e9,1e9,-1e9,-1e9], put=(x,y,r)=>{b[0]=Math.min(b[0],x-r);b[1]=Math.min(b[1],y-r);b[2]=Math.max(b[2],x+r);b[3]=Math.max(b[3],y+r);};
@@ -458,6 +466,7 @@ export class BattleMotion {
       for(const v of [f.a,f.b,f.v,f.ally,f.origin])if(v?.c?.scene)put(v.c.x,v.c.y,190);
       if(f.points)for(const q of f.points)put(q.x,q.y,30);
     }
+    for(const q of this.sc.guardActs?.prey??[])if(q.b?.c?.scene)put(q.b.c.x,q.b.c.y-50,44);
     const w=this.sc.state?.ward;if(w){const v=this.sc.eViews.get(w.eid);if(v?.c?.scene)put(v.c.x,v.c.y,130);}
     return b[2]>b[0]?b:null;
   }
@@ -535,7 +544,7 @@ export class BattleMotion {
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
     for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
-    if(this.layer)this.layer.flush(fight?this.bounds():null);
+    if(this.layer){this.layer.flush(fight?this.bounds():null);this.floor.flush(fight?this.field():null);}
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);
   }
 }

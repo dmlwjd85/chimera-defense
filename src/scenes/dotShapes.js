@@ -21,6 +21,8 @@ export class DotEllipse extends Phaser.GameObjects.Image {
   }
   /** 다른 곳에서 크기를 1 둘레로 주무르므로 점 크기를 곱해 받음 */
   setScale(x, y = x) { return super.setScale(x * PX, y * PX); }
+  get scale() { return this.scaleX / PX; }
+  set scale(v) { this.scaleX = this.scaleY = v * PX; }
   setStrokeStyle(w, c, a = 1) { this.sa = a; if (c != null && a > 0) this.setTint(c); return this.show(); }
   setFillStyle(c, a = 1) { this.fa = a; if (c != null && a > 0 && !(this.sa > 0)) this.setTint(c); return this.show(); }
   show() { return this.setVisible(this.sa > 0 || this.fa > 0); }

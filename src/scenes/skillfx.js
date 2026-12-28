@@ -153,7 +153,7 @@ export class SkillFX {
     let g = this.shapes.pop();
     if (!g) { if (this.shapesOut >= this.shapeMax) return null; g = this.sc.add.graphics(); }
     this.shapesOut++;
-    g.clear().setVisible(true).setAlpha(1).setScale(1).setAngle(0).setPosition(0, 0).setDepth(depth).setBlendMode(Phaser.BlendModes.NORMAL);
+    g.clear().setVisible(true).setAlpha(1).setScale(1).setAngle(0).setPosition(0, 0).setDepth(depth).setBlendMode(Phaser.BlendModes.NORMAL); this.sc.dotInk?.(g, 420);      // 화면을 비운 전투(5스테이지)에서는 도트 층으로
     return g;
   }
   give(g) { if (!g || !g.scene) return; this.sc.tweens.killTweensOf(g); g.clear().setVisible(false); this.shapesOut--; this.shapes.push(g); }

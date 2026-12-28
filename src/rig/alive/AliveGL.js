@@ -95,7 +95,7 @@ export class AliveGL {
     const gl = this.gl, nb = Math.max(8, o.nb), v = bytes(o.vert), nv = o.nv, ly = bytes(o.layer), fw = o.flame ? bytes(o.flame) : null, V = new Uint8Array(nv * 20);
     for (let i = 0; i < nv; i++) { V.set(v.subarray(i * 16, i * 16 + 16), i * 20); V[i * 20 + 16] = ly[i]; V[i * 20 + 17] = fw ? fw[i] : 0; }
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, V, gl.STATIC_DRAW); const ib = gl.createBuffer(), ix = bytes(o.idx); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
-    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: bake(), mat: new Int16Array(bytes(o.mat).buffer), ext: new Int16Array(bytes(o.ext).buffer), rect: new Int16Array(bytes(o.rect).buffer), prog: this.skin, U: new Float32Array(nb * 8) };
+    const d = { id: o.id, o, nb, n: ix.length / 2, vb, ib, tex: this.tex(o.aw, o.ah, bytes(o.atlas), gl.LUMINANCE), pal: bake(), mat: o._mat ?? new Int16Array(bytes(o.mat).buffer), ext: o._ext ?? new Int16Array(bytes(o.ext).buffer), rect: o._rect ?? new Int16Array(bytes(o.rect).buffer), prog: this.skin, U: new Float32Array(nb * 8) };
     this.data.set(o.id, d); return d;
   }
   drop(id) { const d = this.data.get(id), gl = this.gl; if (!d) return; if (d.of) { gl.deleteTexture(d.pal); this.data.delete(id); return; } for (const [k, q] of [...this.data]) if (q.of === id) this.drop(k); gl.deleteBuffer(d.vb); gl.deleteBuffer(d.ib); gl.deleteTexture(d.tex); gl.deleteTexture(d.pal); this.data.delete(id); }

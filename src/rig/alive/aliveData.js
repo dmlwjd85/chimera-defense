@@ -1,9 +1,10 @@
 // 구운 자료(public/data/alive/<종>.json)를 예전 도트 설정(dot.json)과 같은 모양으로. Phaser 없는 순수 코드(시험 tests/alive.test.js)
+import { addPoses } from './poses.js';
 export const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 /** 구운 자료(json) → dot.json과 같은 모양. alive 칸에 원래 자료를 달아 둠 */
 export function aliveDot(o, stage, scale = 1) {
   if (o._dot) return o._dot;
-  const R = new Int16Array(bytes(o.rect).buffer), frames = [], rects = {}, at0 = {}, no = {}, pad = o.pad ?? 4; let mw = 1, mh = 1, top = o.h;
+  addPoses(o); const R = o._rect ?? new Int16Array(bytes(o.rect).buffer), frames = [], rects = {}, at0 = {}, no = {}, pad = o.pad ?? 4; let mw = 1, mh = 1, top = o.h;
   const ax = o.ax ?? Math.round(o.w / 2), foot = o.foot;
   for (let k = 0; k < o.nf; k++) { const n = `${o.id}#${k}`, [x, y, w, h] = R.subarray(k * 4, k * 4 + 4); frames.push(n); no[n] = k; at0[n] = [x - ax, y - foot - 1]; rects[n] = [0, 0, w - 2 * pad, h - 2 * pad, x + pad - ax, y + pad - foot - 1]; mw = Math.max(mw, w); mh = Math.max(mh, h); }      // rects = 그림이 있는 곳(전투의 거리 재기용), at0 = 찍는 네모
   const set = {}, c = o.clips, fr = (m) => frames.slice(c[m].f, c[m].f + c[m].n);
@@ -22,6 +23,8 @@ export function aliveDot(o, stage, scale = 1) {
   for (const m of ['block', 'leap', 'dodge', 'look', 'itch', 'taunt']) if (c[m]) set[m] = clip(m);
   for (const m of ['jab', 'sweep', 'grab']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });
   for (const m of ['push', 'victory']) if (c[m]) set[m] = clip(m, { loop: true });
+  // 싸우는 동안의 서 있는 자세(poses.js). rate = 제 빠르기의 배: 전투 시계가 절반 빠르기라 몸짓이 굼떠 보이지 않게
+  if (c.rdy) Object.assign(set, { rdy: clip('rdy', { loop: true, rate: 1.7 }), dz: clip('dz', { loop: true, rate: 1.5 }), rdy2: clip('rdy2', { rate: 1.7 }), sh: clip('sh', { rate: 2 }) });
   for (const m of ['shot', 'shot2', 'buff', 'cheer', 'sig']) if (c[m]) set[m] = clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] });
   if (c.pop) { const e = (m) => clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']] }); loop('shot', [e('pop'), e('shot')]); set.shot3 = e('shot3'); }      // 평타 쏘기 · 스킬 쏘기(모아 쏘기)
   // 역할 동작: 쏘기 · 버프 · 응원 · 시그니처 포즈

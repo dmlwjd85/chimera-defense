@@ -21,6 +21,7 @@ import { catastrophe } from './lineageFX.js';
 import { bossCast, castBeat, drawnBoss, stillStroke } from './animalMotion.js';
 import { queueBoarFx } from './boarFx.js';
 import { StageLoad, bossesAhead, dropFarBosses } from './stageLoad.js';
+import { Alert } from './alert.js';   // 싸우는 동안의 서 있는 자세·잔걸음·움찔(2026-12-28)
 import { FightHud } from './fightHud.js';   // 싸울 때 화면 비우기(2026-12-28)
 import { ellipse as oval } from './dotShapes.js';   // 발밑 고리·거품을 도트로(5스테이지)
 import { StageDepth } from './stageDepth.js';   // 화면 바로 앞에 서는 것(2026-12-28)
@@ -246,7 +247,7 @@ const tumbling = (r) => ['fall', 'toss', 'stagger', 'hit'].includes(r?.motion) &
 const ELEMENT_INK = { fire: 0xff8a3a, water: 0x5cc8ff, wind: 0xa8f0d8, earth: 0xe0a860, thunder: 0xffe14a, moon: 0xb9a2ff, grass: 0x8fe36a, light: 0xfff0a0 };
 const BUSY_MOTIONS = [...ATTACK_MOTIONS, 'buff', 'cheer', 'sig', 'skill', 'ult', 'hit', 'stagger', 'block', 'sweep', 'grab', 'fall', 'toss', 'leap', 'down', 'victory', 'jab', 'dodge'];
 // 쉬는 틈에 하는 몸짓(두리번·몸 털기·으름장): 걷거나 부딪치면 바로 그만둠
-const IDLE_BITS = ['look', 'itch', 'taunt'];
+const IDLE_BITS = ['look', 'itch', 'taunt', 'rdy2', 'sh'];
 const idling = (v, m, r) => IDLE_BITS.includes(m) && !r.finished && !v.walking && !v.dash;
 // 앞으로 튀어나왔다 돌아오는 곡선(0→1→0)
 const bump = (k) => Math.sin(Math.min(1, Math.max(0, k)) * Math.PI);
@@ -340,7 +341,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.drawStage();
     this.sangun = this.lastUlt = null;
     this.lastUltCut = -99999;
-    this.motionFX = new BattleMotion(this);
+    this.motionFX = new BattleMotion(this); this.alert = new Alert(this);
     this.stageLight = stageLight(this); this.stageDepth = this.hantaHere ? new StageDepth(this) : null;
     this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
     this.cinema = new SignatureCut(this);
@@ -1833,6 +1834,9 @@ export default class GauntletScene extends Phaser.Scene {
   /** 머리 꼭대기의 높이(동물 안에서, 발밑 34 기준). 크게 보이는 전투에서는 그만큼 위로 */
   headY(v) { return this.big === 1 || v.top == null ? v.top ?? -70 : 30 + (v.top - 30) * Math.max(1, (v.tok?.scaleY ?? 1)); }
 
+  dropGait(v) { clearGait(v); }
+  /** 싸우는 동안 발을 둘 수 있는 높이(떠 있는 적은 그만큼 위) */
+  laneBounds(v) { const up = v.eRef?.flying ? this.BF.flyLift : 0; return { min: LANE_B.min - up, max: LANE_B.max - up }; }
   /** 발을 땅에 둔 동작(때리기·맞기·막기·응원…) 중인가: 끝날 때까지 자리를 옮기지 않음 */
   planted(v) {
     const r = v.rig?.inst; if (!r) return false; if (v.dash || v.drive || v.lunge || v.rush || ((v.eRef ?? v.uRef)?.stunLeft ?? 0) > 0) return true;
@@ -1849,6 +1853,8 @@ export default class GauntletScene extends Phaser.Scene {
     if (v.bx == null) { v.bx = v.c.x; v.by = v.c.y; }
     if (fight && v.teamRun) rate = 10;
     if (fight) { hx += v.room ?? 0; if (v.roomY && !v.sumo) hy = Math.max(LANE_B.min - 14 + (v.eRef?.flying ? -this.BF.flyLift : 0), Math.min(LANE_B.max + 14, hy + v.roomY)); }
+    v.wantX = hx; v.wantY = hy;      // 잔걸음(alert.js)이 벗어나는 만큼은 여기서 더함: 힘싸움·돌격·몰래 가기·문 치기 때는 제자리로
+    if (v.pw) { const o = v.eRef ?? v.uRef; if (!fight || clash || v.teamRun || v.tiptoe || this.state.charging || (siegeOn(this.state) && o && (sieging(this.state, o) || guarding(this.state, o)))) v.pw = null; else { hx += v.pw[0]; hy += v.pw[1]; } }
     const cap = RUN_MAX * Math.min(1.22, Math.sqrt(this.speed || 1)), far = Math.hypot(hx - v.bx, hy - v.by);
     // 힘싸움으로 맞붙은 둘은 서로 밀며 버티므로 발이 끌림: 가까우면 그대로 밀림
     if (clash && far < 44) { v.goal = null; v.going = false; v.goFace = 0; const k = Math.min(far, 150 * dt) / Math.max(far, .001); v.bx += (hx - v.bx) * k; v.by += (hy - v.by) * k; return far * k; }
@@ -2364,7 +2370,7 @@ export default class GauntletScene extends Phaser.Scene {
       }
       if (held) for (const o of [v.name, v.stat, v.meal, v.xpb]) o?.setVisible(false);      // 자란 이름과 숫자도 장면이 끝난 뒤에
       if (v.rig) {
-        const r = v.rig.inst, m = r.motion;
+        const dazed = this.alert.pose(v, u), r = v.rig.inst, m = r.motion;
         if (v.sumo && (m !== v.sumo || !cl || s.phase !== 'fight')) { v.sumo = null; r.timeScale = 1; }   // 밀기 자세가 풀림(공격·힘싸움 끝)
         const busy = [...ATTACK_MOTIONS, 'buff', 'cheer', 'sig', 'skill', 'ult', 'hit', 'stagger', 'block', 'sweep', 'grab', 'fall', 'toss', 'leap', 'jab', 'dodge'].includes(m) && !r.finished && !v.sumo || idling(v, m, r);
         if (s.result === 'clear') { if (m !== 'victory' && r.anims.victory) r.play('victory', { loop: true }); }
@@ -2395,7 +2401,7 @@ export default class GauntletScene extends Phaser.Scene {
         applyStroke(v,v.tok,this.freezeDt(v,this.realDt || 0),fight && !u.down && !(u.stunLeft>0)); if (v.tilt) v.tok.angle += v.tilt;
         if (v.exchange) v.tok.y-=Math.sin(Math.PI*v.exchange.t/v.exchange.dur)**2*12;
         if (fight && !u.down) this.teamPlay.dance(v,v.tok);
-        v.rig.view.update(u.stunLeft > 0 && !v.dive && !tumbling(r) && !(v.alphaUntil && r.cur?.clip.alpha && !r.finished) ? 0 : this.freezeDt(v, dt));   // 이미 휘두른 큰 공격은 기절해도 끝까지(일어선 채 굳어 있으면 어색함)
+        v.rig.view.update(u.stunLeft > 0 && !dazed && !v.dive && !tumbling(r) && !(v.alphaUntil && r.cur?.clip.alpha && !r.finished) ? 0 : this.freezeDt(v, dt));   // 이미 휘두른 큰 공격은 기절해도 끝까지(일어선 채 굳어 있으면 어색함)
       }
       v.lastHp = u.hp;
     }
@@ -2457,7 +2463,7 @@ export default class GauntletScene extends Phaser.Scene {
       v.tag.setText('');
       this.stunStars(v, this.state.phase === 'fight' && (e.stunLeft ?? 0) > 0.15 && e.hp > 0 && !v.dive, this.realDt || 0.016);   // 기절: 머리 위 별이 빙글빙글(2026-11-27)
       if (v.rig) {
-        const r = v.rig.inst, m = r.motion;
+        const dazed = this.alert.pose(v, e), r = v.rig.inst, m = r.motion;
         if (v.sumo && (m !== v.sumo || !cl || s.phase !== 'fight')) { v.sumo = null; r.timeScale = 1; }
         const eb = ([...ATTACK_MOTIONS, 'hit', 'stagger', 'skill', 'block', 'sweep', 'grab', 'fall', 'toss', 'leap', 'down', 'jab', 'dodge'].includes(m) && !r.finished && !v.sumo) || idling(v, m, r) || !!v.dive;
         const eSumo = !!cl && cl.eid === e.eid && s.phase === 'fight' && !eb && e.hp > 0 && !v.dash && !v.sortie && !s.charging && !((e.stunLeft ?? 0) > 0);
@@ -2486,7 +2492,7 @@ export default class GauntletScene extends Phaser.Scene {
           v.holder.x-=v.facing*lean*17;
           v.holder.y+=lean*12;
         }
-        v.rig.view.update(e.stunLeft > 0 && e.hp > 0 && !v.dying && !v.dive && !tumbling(r) && !(r.motion === 'bm_stagger' && !r.finished) ? 0 : this.freezeDt(v, dt * this.finaleK()));   // 기절한 채 쓰러지면 쓰러짐 그림은 움직여야 함
+        v.rig.view.update(e.stunLeft > 0 && !dazed && e.hp > 0 && !v.dying && !v.dive && !tumbling(r) && !(r.motion === 'bm_stagger' && !r.finished) ? 0 : this.freezeDt(v, dt * this.finaleK()));   // 기절한 채 쓰러지면 쓰러짐 그림은 움직여야 함
       }
       v.lastHp = e.hp;
       if (e.hp <= 0 && !v.dying && !((v.holdDeath ?? 0) > this.time.now)) this.enemyDeath(v, e);
@@ -2697,6 +2703,7 @@ export default class GauntletScene extends Phaser.Scene {
       { t.eu ??= this.add.text(0, 0, '', style(26)).setOrigin(0.5).setDepth(1399); t.ee ??= this.add.text(0, 0, '', style(26)).setOrigin(0.5).setDepth(1399);
         const face = (p) => (p < -0.7 ? '😖' : p < -0.35 ? '💦' : p > 0.35 ? '😤' : '');
         const wob = Math.sin(this.time.now / 70 + c.uid) * 3;
+        t.eu.setVisible(!slim); t.ee.setVisible(!slim);      // 화면을 비운 전투에서는 표정 그림 글자 없이 동물 얼굴로
         t.eu.setText(face(c.push)).setPosition(v.c.x - 34 + (c.push < -0.35 ? wob : 0), (this.big > 1 ? v.c.y + this.headY(v) * v.c.scaleY - 8 : v.c.y - 96) + (c.push > 0.35 ? wob : 0));
         t.ee.setText(face(-c.push)).setPosition(ev.c.x + 34 + (c.push > 0.35 ? wob : 0), ev.c.y - 96 + (c.push < -0.35 ? wob : 0)); }
     }
@@ -2726,7 +2733,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   enemyDeath(v, e) {
-    v.dying = true;
+    v.dying = true; this.alert.shock(v, true);
     v.gBar.setVisible(false); v.hpT?.setVisible(false);
     this.fx.kill?.(v.c.x, v.c.y, 0, e.boss);
     sfx(e.boss ? 'bigKill' : 'kill');
@@ -3625,7 +3632,7 @@ export default class GauntletScene extends Phaser.Scene {
     const now = this.time.now; if (now - (v.hitAt ?? -999) < 260) return;
     const m = r.motion, cur = r.cur;
     if (drawnBoss(r) && (!heavy || (m.startsWith('bm_') && !r.finished))) return;   // 덩치 큰 보스: 기술은 맞아도 끝까지 밀어붙이고, 웬만한 매에는 안 움찔
-    if (['skill', 'ult', 'block', 'sweep', 'grab', 'fall', 'toss', 'leap', 'down', 'victory', 'dodge'].includes(m) && !r.finished) return;
+    if (['skill', 'ult', 'block', 'sweep', 'grab', 'fall', 'toss', 'leap', 'down', 'victory', 'dodge'].includes(m) && !r.finished && v.alBit !== m) return;      // alBit = 틈 몸짓으로 하던 막기·깡충은 맞으면 바로 그만둠
     if (v.sortie || (v.dash && (v.dash.t < v.dash.dur * v.dash.arrive || v.dash.t > v.dash.dur * v.dash.leave) && !heavy)) return;      // 달려가는 중에는 번쩍임만(움찔한 자세로 미끄러지지 않게)
     if (v.dash && v.dash.t > v.dash.dur * v.dash.leave) this.landDash(v);
     if (ATTACK_MOTIONS.includes(m) && !r.finished && cur && cur.t / Math.max(0.01, cur.dur) < 0.55 && !heavy) return;
@@ -3633,7 +3640,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 층마다 다르게(2026-12-27): 스킬에 맞으면 떠서 한 바퀴 돌고 착지, 강타는 젖혀지거나 넘어짐, 평타는 움찔(두 가지가 번갈아)
     if (tier && !drawnBoss(r)) {
       const boss = !!v.eRef?.boss, want = reactOf(tier, Math.random()), huge = !!v.eRef && (r.dot?.alive?.weight ?? 0) > 1.05, n = (want === 'toss' && (boss || huge || !r.set?.toss) ? 'stagger' : want);      // 바위 거인 같은 덩치는 안 날아가고 젖혀짐
-      if (n !== 'hit' && r.anims[n]) { r.timeScale = 1; r.play(n); v.hitAt = now; if (n !== 'stagger') this.fx.burst?.('puff', v.c.x, v.c.y + 32, n === 'toss' ? 5 : 3, 0xc9b48a); return; }
+      if (n !== 'hit' && r.anims[n]) { this.alert.shock(v); r.timeScale = 1; r.play(n); v.hitAt = now; if (n !== 'stagger') this.fx.burst?.('puff', v.c.x, v.c.y + 32, n === 'toss' ? 5 : 3, 0xc9b48a); return; }
       if (r.anims.hit) { r.play('hit'); v.hitAt = now; } return;
     }
     if (lift && r.anims.stagger && Math.random() < 0.6) { r.play('stagger'); v.hitAt = now; return; }
@@ -3666,6 +3673,10 @@ export default class GauntletScene extends Phaser.Scene {
   }
   fidget(v, side, dt, clash) {
     const r = v.rig?.inst; if (!r || v.lunge || v.kick || v.dash || v.cu || v.dying || v.dragging) return;
+    if (!clash && r.set?.rdy) {      // 살아 있는 도트: 전투 자세로 서서 잔걸음·땅 긁기·헛잽(alert.js). 응원은 몇 초에 한 번
+      if (v.role === 'support' && side === 'u' && r.set.cheer) { v.cheerT = (v.cheerT ?? 1.2 + Math.random() * 2) - (this.realDt || 0) * Math.max(1, this.speed || 1); if (v.cheerT <= 0 && r.motion === 'idle' && !((v.castUntil ?? 0) > this.time.now)) { v.cheerT = 3.2 + Math.random() * 2.4; castAid(this, v, 'cheer', PAL.gold, null, v.uRef); return; } }
+      this.alert.fill(v, side === 'u' ? v.uRef : v.eRef, side, dt); return;
+    }
     if (v.fidT == null) v.fidT = 0.15 + Math.random() * 0.5;
     v.fidT -= dt;
     if (v.fidT > 0) return;
@@ -4491,6 +4502,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 친구가 쓰러지면 옆 친구가 한마디(가끔, 너무 자주 말하지 않게 4초에 한 번) */
   midDown(u) {
+    this.alert.shock(this.uViews.get(u.uid), true);
     const s = this.state, now = this.time.now;
     if (!this.mid || now - (this.midDownAt ?? -99999) < 4000 || Math.random() < 0.35) return;
     const near = s.field.filter((x) => x.uid !== u.uid && !x.down && !x.resting && this.uViews.has(x.uid));

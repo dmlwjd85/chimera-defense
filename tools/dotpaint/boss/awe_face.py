@@ -31,7 +31,7 @@ def epx(a):      # 도트 모서리를 살려 두 배
     o[0::2, 0::2] = np.where(eq(C, A) & ~eq(C, D) & ~eq(A, B), A, E); o[0::2, 1::2] = np.where(eq(A, B) & ~eq(A, C) & ~eq(B, D), B, E)
     o[1::2, 0::2] = np.where(eq(D, C) & ~eq(D, B) & ~eq(C, A), C, E); o[1::2, 1::2] = np.where(eq(B, D) & ~eq(B, A) & ~eq(D, C), D, E); return o.astype(np.uint8)
 def bake(name):
-    q = F[name]; im = Image.open(f'{ROOT}/public/assets/units/enemy-{name}.png').convert('RGBA'); im = im.crop(im.getchannel('A').getbbox()); w, h = im.size; q = {**q, 'box': [round(v * UP) for v in q['box']], 'eyes': [[round(v * UP) for v in e] for e in q['eyes']]}; x0, y0, x1, y1 = q['box']; pad = 10
+    q = F[name]; im = Image.open(f'{ROOT}/public/assets/units/enemy-{name}.png').convert('RGBA'); full, bb = im.size, im.getchannel('A').getbbox(); im = im.crop(bb); w, h = im.size; q = {**q, 'box': [round(v * UP) for v in q['box']], 'eyes': [[round(v * UP) for v in e] for e in q['eyes']]}; x0, y0, x1, y1 = q['box']; pad = 10
     c = Image.new('RGBA', (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)); src = im.crop((max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad), min(h, y1 + pad))); c.paste(src, (max(0, pad - x0), max(0, pad - y0)))
     a = np.array(c); a[a[..., 3] < 128] = 0; H0, W0 = a.shape[:2]
     r, g, b = [a[..., i].astype(int) for i in range(3)]; box = np.zeros((H0, W0), bool)
@@ -48,7 +48,7 @@ def bake(name):
     out = np.zeros((H, W * 2, 4), np.uint8); out[..., :W, :3] = col; out[..., :W, 3] = keep * 255
     # 눈빛: 눈은 그대로, 둘레로 점점 성긴 점
     dist = edt(~m) if m.any() else np.full((H, W), 99.); core = m; halo = (dist < 17) & ((1 - dist / 17) * .62 > by) & ~core; ge = np.zeros((H, W, 4), np.uint8); g3 = np.array(q['glow']); ge[halo] = [*(g3 * .62).astype(int), 255]; near = (dist < 4) & ~core; ge[near] = [*g3, 255]; inner = edt(m) > 3.2; ge[core] = [*g3, 255]; ge[inner] = [255, 255, 255, 255]; out[:, W:] = ge
-    p = f'{OUT}/{name}.webp'; Image.fromarray(out).save(p, lossless=True, quality=100, method=6); print(name, (W, H), 'x%d' % k, int(m.sum()), f'{os.path.getsize(p) // 1024}KB'); ys, xs = np.nonzero(m); return [W, H, round(float(xs.mean() / W), 3), round(float(ys.mean() / H), 3)]
+    p = f'{OUT}/{name}.webp'; Image.fromarray(out).save(p, lossless=True, quality=100, method=6); print(name, (W, H), 'x%d' % k, int(m.sum()), f'{os.path.getsize(p) // 1024}KB'); ys, xs = np.nonzero(m); at = lambda v, i: round(min(1, max(0, (bb[i] + v) / full[i])), 3); return [W, H, round(float(xs.mean() / W), 3), round(float(ys.mean() / H), 3), at(x0, 0), at(y0, 1), at(x1, 0), at(y1, 1)]
 if __name__ == '__main__':
     names = sys.argv[1:] or list(F); M = {n: bake(n) for n in names}
-    if not sys.argv[1:]: open(f'{ROOT}/src/scenes/bossAweMeta.js', 'w').write('// tools/dotpaint/boss/awe_face.py가 씀: 보스의 기운 그림 한 칸의 크기와 눈의 가운데[너비, 높이, 눈 x, 눈 y(0~1)]. 파일은 [얼굴 | 눈빛] 두 칸\nexport default ' + json.dumps(M) + ';\n')
+    if not sys.argv[1:]: open(f'{ROOT}/src/scenes/bossAweMeta.js', 'w').write('// tools/dotpaint/boss/awe_face.py가 씀: 보스의 기운 그림 한 칸의 크기와 눈의 가운데, 그리고 초상화(units/enemy-<보스>.png)에서 얼굴 자리[너비, 높이, 눈 x, 눈 y, 얼굴 x0, y0, x1, y1(0~1)]. 파일은 [얼굴 | 눈빛] 두 칸\nexport default ' + json.dumps(M) + ';\n')

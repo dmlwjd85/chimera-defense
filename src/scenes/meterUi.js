@@ -7,6 +7,7 @@ import { FONT } from '../text.js';
 import { button, drawPanel, drawButton } from './ui.js';
 import { PAL, TXT, TYPE, BORDER } from './tokens.js';
 import { METER_KEYS, meterRows, meterLeaders } from '../logic/meter.js';
+import BOSS_FACE from './bossAweMeta.js';
 
 const ICON = { dmg: '⚔', block: '🛡', heal: '💚', taken: '💥', kills: '☠' };
 export function meterColors(sc) {
@@ -177,6 +178,10 @@ export class LiveMeter {
   /** back = 왼쪽을 보는 적(얼굴이 그림의 왼쪽에 있음) */
   portrait(v, size, back = false) {
     const sc = this.sc, sp = v?.rig?.view?.sprite, inst = v?.rig?.inst;
+    const boss = inst?.dot?.alive?.boss && inst.dot.species.slice(3), pic = 'enemy-' + boss; if (sp && boss && sc.textures.exists(pic)) {      // 보스는 멈춘 한 장이 따로 없음 → 초상화의 얼굴 자리만(원화는 오른쪽을 봄)
+      const im = sc.add.image(0, 0, pic).setOrigin(0, 0), W = im.width, H = im.height, F = (BOSS_FACE[boss] ?? BOSS_FACE.boss_boar).slice(4), w = Math.round((F[2] - F[0]) * W), h = Math.round((F[3] - F[1]) * H), x = Math.round(F[0] * W), y = Math.round(F[1] * H), k = Math.min(size / w, size / h), s = back ? -1 : 1;
+      return im.setCrop(x, y, w, h).setScale(k * s, k).setPosition((size - s * w * k) / 2 - s * x * k, (size - h * k) / 2 - y * k);      // 자른 그림을 flipX로 뒤집으면 자리가 어긋나 가로 배율을 음수로
+    }
     const fr = inst?.set?.idle?.frames?.[0] ?? sp?.frame?.name;
     // 살아 있는 도트는 전장 그림이 제 그림판(alive-pad)이라 장 이름이 없음 → 가만히 선 한 장(dot.sheet)에서 자름(2026-12-25 "딜 미터기 초상화가 없던데")
     const key = [sp?.texture?.key, inst?.dot?.sheet].find((k) => k && fr != null && sc.textures.exists(k) && sc.textures.get(k).has(fr));

@@ -95,7 +95,7 @@ class Boss:
             j = b[ch[i]].j; prv = b[ch[i - 1]].j; nxt = b[ch[i + 1]].j if i + 1 < len(ch) else None; d1 = (j - prv)[:2]; d1 = d1 / (np.hypot(*d1) + 1e-6)
             if nxt is not None: d2 = (nxt - j)[:2]; d2 = d2 / (np.hypot(*d2) + 1e-6); d = d2 if i == 1 else d1 + d2
             else: d = l.get('tip', d1)
-            d = np.asarray(d, float); d = d / (np.hypot(*d) + 1e-6); r = l['r'] if np.isscalar(l['r']) else l['r'][i - 1]; t = (q[:, :2] - j[:2]) @ d; w = sm(t, -r, r); m = w > 0
+            d = np.asarray(d, float); d = d / (np.hypot(*d) + 1e-6); r = l['r'] if np.isscalar(l['r']) else l['r'][i - 1]; t = (q[:, :2] - j[:2]) @ d + (l.get('up', 0) if nxt is None else 0); w = sm(t, -r, r); m = w > 0
             if i > 1: m &= reach
             if m.any(): o[m] = mixrot(b[ch[i - 1]], b[ch[i]], w[m], q[m])
             reach = t > -r if i == 1 else reach & (t > -r)

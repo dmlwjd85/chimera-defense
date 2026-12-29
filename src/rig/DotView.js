@@ -57,7 +57,8 @@ export class DotView {
     const z = this.scene.cameras?.main?.zoom || 1;
     const want = this.px * (this.inst.stageDef.scale ?? 1) * ws * z;
     // 정수로 맞추면 앞뒤로 움직일 때 도트 1칸이 1px↔2px로 툭 바뀌어 크기가 튐 → config.art.dotSmooth면 부드럽게(2026-11-25 크기 비교 뒤)
-    const d = ((this.scene.data2 ?? this.scene.D)?.config?.art?.dotSmooth ?? this.scene.registry?.get('dotSmooth')) ? Math.max(0.5, want) : Math.max(1, Math.round(want));
+    // 살아 있는 도트는 크기에 맞춰 새로 찍으므로 반 화소보다 작아도 됨(예전에는 화면이 성긴 기기에서 모두 반 화소로 커져 졸개가 1.6배까지 크게 보였음, 2026-12-29)
+    const d = ((this.scene.data2 ?? this.scene.D)?.config?.art?.dotSmooth ?? this.scene.registry?.get('dotSmooth')) ? Math.max(this.pad ? 0.05 : 0.5, want) : Math.max(1, Math.round(want));
     return { device: d, local: d / (ws * z) };
   }
 

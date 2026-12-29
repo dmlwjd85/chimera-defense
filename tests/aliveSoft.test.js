@@ -3,29 +3,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { AliveSoft } from '../src/rig/alive/AliveSoft.js';
-import { SoftDesk } from '../src/rig/alive/softDesk.js';
+import { COLORS } from '../src/rig/alive/AliveGL.js';
+import { SoftDesk, EASE } from '../src/rig/alive/softDesk.js';
 import { aliveDot } from '../src/rig/alive/aliveData.js';
 import { lookDot } from '../src/rig/alive/look.js';
 import { Kept, step5 } from '../src/logic/paintCache.js';
 
 const DIR = new URL('../public/data/alive/', import.meta.url), read = (n) => JSON.parse(readFileSync(new URL(n + '.json', DIR)));
-const raw = (s) => new Uint8Array(Buffer.from(s, 'base64'));
+const INK = 2 * COLORS + 1, raw = (s) => new Uint8Array(Buffer.from(s, 'base64'));
 
 test('모든 그림: 세모마다 그림판 자리와 원화 자리의 차이가 같음(셈으로 찍는 쪽이 기대는 약속)', () => {
   let bad = 0; for (const f of readdirSync(DIR)) {
     if (f === 'index.json') continue; const o = JSON.parse(readFileSync(new URL(f, DIR))), v = raw(o.vert), S = new Int16Array(v.buffer, 0, v.length >> 1), I = new Uint16Array(raw(o.idx).buffer);
     for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 8, I[i + 1] * 8, I[i + 2] * 8], du = S[a + 2] - S[a], dv = S[a + 3] - S[a + 1]; if (S[b + 2] - S[b] !== du || S[c + 2] - S[c] !== du || S[b + 3] - S[b + 1] !== dv || S[c + 3] - S[c + 1] !== dv) bad++; }
-    if (o.pal.length > 32) bad++;
+    if (o.pal.length > COLORS || !o.pal[0]) bad++;
   }
   assert.equal(bad, 0);
 });
 
 test('찍은 그림: 몸이 꽉 차고, 바깥은 모두 외곽선이 두름', () => {
-  for (const [ss, n] of [[2, 'fox_teen'], [2, 'crow_baby'], [3, 'tiger']]) {
+  for (const [ss, n] of [[2, 'fox_teen'], [2, 'crow_baby'], [3, 'tiger'], [2, 'en_boss_boar'], [2, 'en_boss_gate']]) {
     const o = read(n); aliveDot(o, 'adult'); const g = new AliveSoft(ss), d = g.add(o);
-    for (const m of ['idle', 'a2', 'down', 'rdy']) for (const s of [0.55, 1]) {
+    for (const m of o.boss ? ['idle', 'run', o.main, 'down'] : ['idle', 'a2', 'down', 'rdy']) for (const s of [0.55, 1]) {
       const c = o.clips[m], k = c.f + (c.n >> 1), { w, h, a } = g.draw(d, k, s); let body = 0, open = 0; const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : a[y * w + x]);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = at(x, y); assert.ok(q <= 65); if (!q || q === 65) continue; body++; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!at(x + i, y + j)) open++; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const q = at(x, y); assert.ok(q <= INK); if (!q || q === INK) continue; body++; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!at(x + i, y + j)) open++; }
       assert.ok(body > w * h * 0.12, `${n} ${m} ${s}: ${body}/${w * h}`); assert.equal(open, 0, `${n} ${m} ${s} 외곽선이 끊김`);
     }
   }
@@ -34,7 +35,7 @@ test('찍은 그림: 몸이 꽉 차고, 바깥은 모두 외곽선이 두름', (
 test('색표: 외곽선 색은 등급대로, 한 색으로 칠하면 몸 전체가 그 색', () => {
   const o = read('fox_teen'); aliveDot(o, 'teen'); const g = new AliveSoft(2), d = g.add(o), f = g.draw(d, o.clips.idle.f, 0.6), n = f.w * f.h;
   const plain = AliveSoft.color(f, AliveSoft.table(d), new Uint32Array(n)), red = AliveSoft.color(f, AliveSoft.table(d, [255, 0, 0]), new Uint32Array(n)), white = AliveSoft.color(f, AliveSoft.table(d, undefined, [255, 255, 255]), new Uint32Array(n));
-  for (let i = 0; i < n; i++) { if (!f.a[i]) { assert.equal(plain[i] | red[i] | white[i], 0); continue; } assert.equal(white[i], 0xffffffff); if (f.a[i] === 65) { assert.equal(red[i], 0xff0000ff); assert.equal(plain[i], 0xff1f1a29); } else assert.equal(red[i], plain[i]); }
+  for (let i = 0; i < n; i++) { if (!f.a[i]) { assert.equal(plain[i] | red[i] | white[i], 0); continue; } assert.equal(white[i], 0xffffffff); if (f.a[i] === INK) { assert.equal(red[i], 0xff0000ff); assert.equal(plain[i], 0xff1f1a29); } else assert.equal(red[i], plain[i]); }
 });
 
 // 화면 없이 책상만: 캔버스 대신 색을 받아 보는 흉내
@@ -64,4 +65,13 @@ test('그림 창고: 다시 쓰고, 넘치면 오래된 것부터, 한 장면에
   const K = new Kept(4000, 500); let n = 0; const make = () => ++n; K.turn();
   assert.equal(K.get('a', 100, make), 1); assert.equal(K.get('a', 100, make), 1); assert.equal(K.get('b', 300, make), 2); assert.equal(K.get('c', 200, make), null, '이번 장면 몫을 넘김'); K.turn(); assert.equal(K.get('c', 900, make), 3, '큰 것도 한 장면에 하나는 됨');
   assert.ok(K.held <= 4000); assert.ok(!K.M.has('a')); assert.equal(step5(0xffffff), 0xffffff); assert.equal(step5(0), 0); assert.ok(new Set(Array.from({ length: 256 }, (_, i) => step5(i))).size === 32);
+});
+
+test('책상: 보스가 버거운 기기에서만 보스를 조금 작게 찍음. 졸개와 빠른 기기는 그대로', () => {
+  const boss = aliveDot(read('en_boss_shadow'), 'adult'), fox = aliveDot(read('fox_teen'), 'teen');
+  for (const [ms, want] of [[3, 1], [6.5, 1], [12, EASE[3]], [60, EASE.at(-1)]]) {
+    let t = 0; const D = new SoftDesk({}, { cap: 1, now: () => t }); D.g.draw = (d, k, s) => { t += ms * (d.id === 'en_boss_shadow' ? (s / 0.5) ** 1.6 : 1); return { w: 1, h: 1, a: new Uint8Array(1) }; };
+    for (let i = 0; i < 400; i++) { const v = pad(boss, i % 40, 0.5); D.wait.add(v); D.run(); }
+    assert.equal(D.ease, want, `한 장 ${ms}ms`); const v = pad(fox, 0, 0.5); D.wait.add(v); D.run(); assert.ok(Math.abs(v.s - 0.5) < 0.005);
+  }
 });

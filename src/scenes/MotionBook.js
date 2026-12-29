@@ -36,7 +36,6 @@ export class MotionBook {
     this.rate=1;
     this.paused=false;
     this.choice='combo';
-    this.index=new Set(sc.cache.json.get('dotmIndex')?.species);
     sc.cameras.main.setBackgroundColor('#0d1220');
     this.text(136 + fsGap(28),39,'동작 도감',32,gold,0);
     this.text(320,40,'캐릭터를 발견하면 동작이 열려요',19,grey,0);
@@ -116,7 +115,7 @@ export class MotionBook {
     this.list.add(this.text(36,667,'한 판을 마치면 발견 기록이 반영돼요',17,grey,0));
     const r=this.row;
     this.versions=r.actor.stage==='adult' && r.actor.kind==='base' ? [['young','아기'],['teen','성장기'],['adult','성체']] :
-      this.index.has(r.key+'_t1') ? [['','일반'],['_t1','하드'],['_t2','신계']] :
+      this.sc.data2.enemyById[r.key.slice(3)]?.boss ? [['','일반'],['_t1','하드'],['_t2','신계']] :
       r.key==='slime' ? [['','슬라임'],['_king','왕 슬라임']] : [];
     this.version=r.actor.kind==='base' && r.actor.stage==='adult'?2:0;
     this.request();

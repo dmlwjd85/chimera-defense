@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { loadData } from './helpers.js';
+import { loadData, foeDot } from './helpers.js';
 import { raidSummonIds } from '../src/logic/raid.js';
 import { ENEMY_ART_DIR } from '../src/logic/enemyFace.js';
 
@@ -35,17 +35,13 @@ test('난이도 4단계 모두 설정 칸이 있다(마릿수·보스 마릿수�
   assert.ok(g.squadMaxTier.normal <= g.squadMaxTier.hard && g.squadMaxTier.hard <= g.squadMaxTier.hardcore && g.squadMaxTier.hardcore <= g.squadMaxTier.god, '올라갈수록 많거나 같음');
 });
 
-test('보스마다 하드(_t1)·하드코어/신계(_t2) 그림 시트·방향 표·도감 그림이 있다', () => {
-  const idx = new Set(json('dotm/index.json').species);
-  for (const st of stages) for (const suf of ['', '_t1', '_t2']) {
-    const key = st.boss + suf;
-    assert.ok(idx.has('en_' + key), `동작 시트 목록에 en_${key}`);
-    assert.ok(existsSync(new URL(`../public/data/dotm/en_${key}.dot.json`, import.meta.url)), `en_${key}.dot.json`);
-    assert.ok(ENEMY_ART_DIR[key], `방향 표에 ${key}`);
-    const mv = json(`dotm/en_${key}.dot.json`);
-    assert.ok(existsSync(new URL(`../public/${mv.file}`, import.meta.url)), `${key} 시트 그림 파일 ${mv.file}`);
-    assert.ok(mv.frames.some((f) => /_down_/.test(f)), `${key}: 쓰러짐 장(마지막 적 슬로우모션이 쓰러지는 그림을 쓰려면 필요)`);
-    assert.ok(mv.frames.some((f) => /_idle_/.test(f)) || mv.frames.some((f) => /_walk_/.test(f)), `${key}: 대기·걷기 장`);
+test('보스마다 살아 있는 도트와 하드(t1)·하드코어/신계(t2) 옷·방향 표가 있다', () => {
+  const ids = json('alive/index.json').ids, hue = (d) => d.alive.pal.join();
+  for (const st of stages) {
+    assert.ok(ids['en_' + st.boss], `목차에 en_${st.boss}`); assert.ok(ENEMY_ART_DIR[st.boss], `방향 표에 ${st.boss}`);
+    const [a, b, c] = [0, 1, 2].map((t) => foeDot(st.boss, t)), set = a.sets.adult; assert.equal(new Set([a, b, c].map(hue)).size, 3, `${st.boss}: 옷 셋의 색이 서로 다름`); assert.equal(new Set([a, b, c].map((d) => d.sheet)).size, 3);
+    for (const d of [b, c]) assert.equal(d.alive.pal.length, a.alive.pal.length, st.boss);
+    assert.ok(set.down?.frames.length > 5, `${st.boss}: 쓰러짐 장(마지막 적 슬로우모션이 쓰러지는 그림을 쓰려면 필요)`); assert.ok(set.idle.frames.length > 5 && set.move.frames.length > 5, `${st.boss}: 대기·걷기 장`);
   }
 });
 
@@ -62,9 +58,9 @@ test('레이드 난이도 덮어쓰기(tiers)가 가리키는 기술 이름은 �
 test('보스 하드·하드코어 그림도 규격을 지키고, 전투가 쓰는 모든 동작(걷기·맞기·쓰러짐·필살기)을 에러 없이 돌린다', async () => {
   const { validateDot } = await import('../src/rig/dotData.js');
   const { DotInstance } = await import('../src/rig/DotInstance.js');
-  for (const st of stages) for (const suf of ['', '_t1', '_t2']) {
-    const key = st.boss + suf, mv = json(`dotm/en_${key}.dot.json`);
-    assert.deepEqual(validateDot(mv), [], `en_${key} 규격`);
+  for (const st of stages) for (const suf of [0, 1, 2]) {
+    const key = st.boss + (suf ? '_t' + suf : ''), mv = foeDot(st.boss, suf);
+    assert.deepEqual(validateDot({ ...mv, sheet: 'dot-x' }), [], `en_${key} 규격`);
     const inst = new DotInstance(mv, { stage: 'adult', scale: 1, motion: 'move' });
     for (const m of ['idle', 'move', 'attack', 'skill', 'hit', 'down']) { inst.play(m); for (let i = 0; i < 40; i++) inst.update(0.05); assert.ok(inst.getPose().frame != null, `en_${key} ${m}`); }
   }

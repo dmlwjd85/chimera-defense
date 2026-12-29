@@ -1,5 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { buildData } from '../src/logic/data.js';
+import { aliveDot } from '../src/rig/alive/aliveData.js';
+import { wearDot } from '../src/rig/alive/look.js';
 
 const NAMES = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'hints', 'slime'];
 export function loadRaw() {
@@ -8,6 +10,12 @@ export function loadRaw() {
   return raw;
 }
 export function loadData() { return buildData(loadRaw()); }
+const kept = new Map(), pub = (p) => new URL('../public/data/' + p, import.meta.url);
+/** 적의 움직이는 그림 설정(전투와 같은 길): 살아 있는 도트가 있으면 그것, 없으면 예전 동작 시트. tier = 보스의 난이도 옷(1 하드 · 2 하드코어·신계) */
+export function foeDot(id, tier = 0) {
+  const key = 'en_' + id; if (!existsSync(pub(`alive/${key}.json`))) return JSON.parse(readFileSync(pub(`dotm/${key}${tier ? '_t' + tier : ''}.dot.json`), 'utf8'));
+  if (!kept.has(key)) kept.set(key, aliveDot(JSON.parse(readFileSync(pub(`alive/${key}.json`), 'utf8')), 'adult')); return wearDot(kept.get(key), tier);
+}
 /** 길 셋 규칙을 모든 스테이지에서 시험할 때: 한타 전장 시험판(config.gauntlet.hanta)을 끈 데이터 */
 export function loadLaneData() { const raw = loadRaw(); raw.config.gauntlet.hanta.on = false; return buildData(raw); }
 /** Data without the 2026-11-20 balance proposals (damageBoost, sameSpecies), for formula tests written against plan numbers. */

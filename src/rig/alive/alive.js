@@ -67,7 +67,7 @@ class SoftPad {
     this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 1; this.tex = scene.textures.addCanvas(this.key, this.cv); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST); this.tex._live = true; this.ctx = this.tex.context; this.fr = this.tex.add('now', 0, 0, 0, 1, 1);
   }
   show(name) { const k = this.dot.no[name]; if (k == null || k === this.k) return; this.k = k; this.want = name; this.e.wait.add(this); if (!this.shown) { this.shown = name; this.size(); this.seat?.(name); } }      // 처음에는 찍기 전이라도 크기부터 알려 줌(동작 도감처럼 크기를 재서 맞추는 곳)
-  fit(px) { this.at = px; this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k < 0) return; if (Math.abs(this.px / this.s - 1) > .04) this.e.wait.add(this); this.snap(); }
+  fit(px) { this.at = px; this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k < 0) return; if (Math.abs(this.e.size(this) / this.s - 1) > .04) this.e.wait.add(this); this.snap(); }
   /** 칸 크기는 원화 칸으로(AlivePad와 같음), 캔버스에서 읽을 자리는 화소로 */
   size() {
     const r = this.dot.rects[this.shown]; if (!r) return; const p = this.dot.alive.pad ?? 0, s = this.s, f = this.fr, o = this.tex.source[0]; if (this.e.r.gl) { o.width = this.cv.width / s; o.height = this.cv.height / s; f.setSize(r[2], r[3], p, p); return; }

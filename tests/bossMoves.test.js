@@ -2,13 +2,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { loadData, loadRaw } from './helpers.js';
+import { loadData, loadRaw, foeDot } from './helpers.js';
 import { nextBossMove, splashOf, bossMoveBook } from '../src/logic/bossMoves.js';
 import { bossArts, chooseCast } from '../src/logic/bossArts.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
 
 const D = loadData(), book = bossMoveBook(D, 'boss_boar');
-const dot = (skin) => JSON.parse(readFileSync(new URL(`../public/data/dotm/en_boss_boar${skin}.dot.json`, import.meta.url), 'utf8'));
 const field = [0, 1, 2, 3, 4, 7].map((seat) => ({ uid: seat + 1, seat }));
 
 test('멧돼지는 단일 공격과 범위 공격을 번갈아 쓰고, 화나면 범위가 더 잦다', () => {
@@ -52,8 +51,8 @@ test('직접 그린 보스마다: 단일·범위를 섞어 쓰고, 세 난이도
     for (const m of Object.values(b.moves)) assert.ok((m.dmg ?? 1) + (m.area ? m.side : 0) <= 1.35, id);
     const live = Array.from({ length: 9 }, (_, seat) => ({ uid: seat + 1, seat, hp: 50, maxHp: 100 })), kinds = Array.from({ length: bossArts[id].length - 2 }, (_, n) => n).map((n) => chooseCast({ id }, live, n, () => 'ranged', '기본').fx ?? 'lane');
     for (const k of kinds) assert.ok(b.casts[k], `${id} ${k} 필살기 동작`);
-    for (const t of ['', '_t1', '_t2']) {
-      const d = JSON.parse(readFileSync(new URL(`../public/data/dotm/en_${id}${t}.dot.json`, import.meta.url), 'utf8')), inst = new DotInstance(d);
+    for (const t of [0, 1, 2]) {
+      const d = foeDot(id, t), inst = new DotInstance(d); if (t) assert.notDeepEqual(d.alive.pal, foeDot(id).alive.pal, `${id} 난이도 옷 ${t}`);
       for (const c of new Set(need)) { const a = inst.set[c] && inst.anims[c]; assert.ok(a, `${id}${t} ${c}`); assert.ok(a.frames.length >= 5 && a.frames.every((f) => d.rects[f]) && a.frames.length === a.durs.length, `${id}${t} ${c}`); }
       for (const m of Object.keys(b.moves)) { const a = inst.anims['bm_' + m], sum = a.durs.reduce((x, y) => x + y, 0), at = a.events.find((x) => x[1] === 'hit')?.[0]; assert.ok(at > 0.15 && at < sum - 0.15, `${id} ${m} 준비와 여운`); }
       for (const c of Object.keys(inst.set)) if (c.startsWith('bm_')) assert.ok(list.includes(c), `${c}가 rigs.js BOSS_CLIPS에 없음`);
@@ -95,8 +94,8 @@ test('지형 필살기: 보스마다 하나씩, 모두를 노리고, 예고→�
 
 test('세 난이도 옷 모두 모든 동작이 있고, 타격 장과 그림 칸이 맞다', () => {
   const need = ['idle', 'move', 'run', 'push', 'hit', 'bm_stagger', 'down', ...Object.keys(book.moves).map((k) => 'bm_' + k), ...Object.values(book.casts).map((k) => 'bm_' + k), 'bm_scrape'];
-  for (const skin of ['', '_t1', '_t2']) {
-    const d = dot(skin), inst = new DotInstance(d);
+  for (const skin of [0, 1, 2]) {
+    const d = foeDot('boss_boar', skin), inst = new DotInstance(d);
     for (const c of need) { assert.ok(inst.set[c], skin + ' ' + c); const a = inst.anims[c]; assert.ok(a.frames.length >= 5, c); assert.ok(a.frames.every((f) => d.rects[f]), c); assert.equal(a.frames.length, a.durs.length, c); }
     for (const id of Object.keys(book.moves)) { const a = inst.anims['bm_' + id], sum = a.durs.reduce((x, y) => x + y, 0), at = a.events.find((x) => x[1] === 'hit')?.[0]; assert.ok(at > 0.15 && at < sum - 0.15, id + ' 준비와 여운이 있음'); }
     for (const id of ['rip', 'toss']) assert.ok(inst.anims['bm_' + id].events.some((x) => x[1] === 'hit2'), id + ' 두 번째 타격');

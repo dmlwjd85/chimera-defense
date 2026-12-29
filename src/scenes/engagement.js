@@ -20,7 +20,8 @@ export function openingPair(state) {
     hero:state.field.find(u=>u?.uid===c.uid && u.hp>0 && !u.down && !u.resting),
     foe:state.enemies.find(e=>e.eid===c.eid && e.hp>0),
   })).filter(p=>p.hero && p.foe);
-  return pairs.find(p=>p.foe.boss) ?? pairs[0];
+  const boss = state.enemies.find(e=>e.boss && e.hp>0);      // 보스 교전은 늘 보스의 얼굴(길이 달라 아직 맞붙지 않았어도: 위 글이 「보스 · 이름」, 2026-12-29)
+  return pairs.find(p=>p.foe.boss) ?? (boss && pairs[0] ? {hero:pairs[0].hero,foe:boss} : pairs[0]);
 }
 
 /** 맞붙은 탱커가 없을 때도 매번 얼굴을 맞댐: 양쪽에서 맨 앞에 선 친구(탱커 먼저, 그다음 앞 열) */

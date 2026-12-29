@@ -17,7 +17,7 @@ B.layer('tab', m('tab'), ['pelvis', 't1', 't2'], 8, 3, [D([(850, 880), (1000, 88
 B.layer('tasF', m('tasF'), ['pelvis', 'hF'], 4, 3, r=6)
 B.layer('torso', m('torso'), ['pelvis', 'chest'], 0, 12, [D([(690, 560), (900, 480), (1090, 540), (1100, 720), (1030, 860), (720, 880), (640, 760)])], AR, r=10)
 B.layer('tasN', m('tasN'), ['pelvis', 'hN'], 12, 3, r=6)
-B.layer('horns', m('hornF'), ['head'], 6, 3)
+B.layer('horns', m('hornF'), ['head'], 11, 3)
 skull = m('head', 'crown') & ~jw
 def mouth(a): return a
 B.layer('head', skull, ['head'], 14, 12, [jw | (g.pcov([(905, 560), (1062, 575), (1050, 610), (930, 610)]) >= .5)], [S.O], clean=False)

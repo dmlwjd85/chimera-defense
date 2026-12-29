@@ -72,7 +72,7 @@ export class RaidFx {
         const c = r.cast, k = Math.min(1, Math.max(0, 1 - (c.end - now) / c.len)), gc = this.gc;
         const can = c.need != null, dots = can ? c.need * 14 + 8 : 0;
         const pw = sc.phone ? 320 : 206 + dots, ph = sc.phone ? 112 : 84;
-        const slot=castSlot++, px = (sc.liveMeter?.shown?1018:1092) - pw - (slot%2)*340, py = 112+(ph+12)*Math.floor(slot/2);
+        const slot=castSlot++, foe = sc.roleActs?.frame.foeRect, one = foe && sc.phone, px = (foe ? sc.roleActs.frame.gap()[1] : sc.liveMeter?.shown?1018:1092) - pw - (one ? 0 : slot%2)*(foe ? Math.min(340, pw+12) : 340), py = 112+(ph+12)*(one ? slot : Math.floor(slot/2));   // 체력 창이 떠 있으면 그 왼쪽에(폰은 자리가 좁아 위아래로)
         const bx = sc.phone ? px+(pw-180-dots)/2 : px+10, by = py+(sc.phone ? 42 : 34), col = can ? COL.cast : COL.hard;
         gc.fillStyle(0x0b0816, 0.88).fillRoundedRect(px, py, pw, ph, 12);
         gc.lineStyle(2, col, 0.95).strokeRoundedRect(px, py, pw, ph, 12);

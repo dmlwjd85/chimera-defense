@@ -18,6 +18,8 @@ export class RoleFrame {
   }
   /** n줄이 들어갈 칸 크기(네 줄이면 얇게) */
   box(n = 3) { const ph = this.sc.phone; return { y: ph ? 108 : 110, w: ph ? 176 : 156, h: n > 3 ? 34 : ph ? 50 : 46 }; }
+  /** 두 창 사이의 빈 가로 자리(안내판·끊기 막대가 창을 가리지 않게) */
+  gap() { const { w } = this.box(); return [8 + w * 2 + GAP * 2 + 6, 1280 - 8 - w * 2 - GAP * 2 - 6]; }
   reset() { for (const r of this.rows.values()) this.drop(r); this.rows.clear(); this.g.clear(); this.top.clear(); this.hand.setVisible(false); this.shown = false; this.foes = []; this.foeRect = null; this.rects = []; }
   drop(r) { r.pic?.destroy(); r.ico?.destroy(); r.zone?.destroy(); }
   destroy() { this.reset(); this.g.destroy(); this.top.destroy(); this.hand.destroy(); }

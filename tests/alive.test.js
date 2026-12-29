@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { aliveDot, bytes } from '../src/rig/alive/aliveData.js';
 import { validateDot } from '../src/rig/dotData.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
-import { CELL_W, CELL_H } from '../src/rig/alive/AliveGL.js';
+import { CELL_MAX } from '../src/rig/alive/AliveGL.js';
 const DIR = new URL('../public/data/alive/', import.meta.url);
 const index = JSON.parse(fs.readFileSync(new URL('index.json', DIR), 'utf8'));
 const all = Object.values(index.ids).flat();
@@ -17,8 +17,9 @@ test('목차에 적힌 자료가 모두 있고 온전함', () => {
     assert.deepEqual(validateDot({ ...d, sheet: 'dot-x' }), [], n);
     const v = bytes(o.vert), ix = new Uint16Array(bytes(o.idx).buffer);
     assert.equal(v.length, o.nv * 16, n); assert.ok(Math.max(...ix) < o.nv, n); for (let i = 0; i < o.nv; i++) for (let k = 8; k < 12; k++) assert.ok(v[i * 16 + k] < o.nb, n + ' 뼈 번호');
-    assert.equal(bytes(o.mat).length, baked * o.nb * 12, n); assert.equal(o._mat.length, o.nf * o.nb * 6, n + ' 더한 자세까지'); assert.ok(o.nf > baked, n + ' 전투 자세'); assert.equal(bytes(o.atlas).length, o.aw * o.ah, n); assert.ok(o.pal.length <= 32, n + ' 색 수');
-    assert.ok(d.mw <= CELL_W && d.mh <= CELL_H, `${n} 한 장이 너무 큼 ${d.mw}x${d.mh}`);
+    assert.equal(bytes(o.mat).length, baked * o.nb * 12, n); assert.equal((o._mat ?? new Int16Array(bytes(o.mat).buffer)).length, o.nf * o.nb * 6, n + ' 더한 자세까지'); assert.ok(o.nf > baked || o.clips.rdy.f < baked, n + ' 전투 자세');      // 졸개는 전투 자세도 구워 둠
+    assert.equal(bytes(o.atlas).length, o.aw * o.ah, n); assert.ok(o.pal.length <= 32, n + ' 색 수');
+    assert.ok(d.mw <= CELL_MAX && d.mh <= CELL_MAX, `${n} 한 장이 너무 큼 ${d.mw}x${d.mh}`);
     for (const c of ['idle', 'move', 'run', 'attack', 'attack2', 'skill', 'hit', 'stagger', 'down', 'fall', 'rdy', 'rdy2', 'sh', 'dz']) assert.ok(d.sets[stage][c]?.frames.length > 3, `${n} ${c}`);
     if (stage === 'spirit' || n.startsWith('auto_')) assert.ok(d.sets[stage].ult, n + ' 필살기');
   }

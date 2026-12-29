@@ -3,8 +3,8 @@
 쓰는 법: python3 tools/alive/bake.py <이름…>   (비우면 관절 표가 있는 모든 종)"""
 import base64, json, os, sys; import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import clips, dotimg as D
-OUT = os.path.join(clips.ROOT, 'public', 'data', 'alive'); STEP = 5
+import clips, dotimg as D, fine
+OUT = os.path.join(clips.ROOT, 'public', 'data', 'alive'); STEP = 5      # 그물 한 칸(원화 칸). 더 촘촘히 찍은 졸개는 그만큼 넓게(점 수가 늘지 않게)
 b64 = lambda a: base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 PAD = lambda r: 4 + (8 if 'flame' in r.J else 0)
 def pose(r, q):
@@ -14,9 +14,10 @@ def pose(r, q):
         lo = max(T[n](r.B[n][j])[1] + r.B[n][2 + j] * (r.J['r'].get('rup', [.72])[0] if n != 'headb' else r.J['r'].get('hup', [.8])[0]) for n in ('pelvis', 'chestb', 'headb') for j in (0, 1)); t[:, 1] += (r.H - 2 - q.get('up', 0) * r.u - lo) * q['rest']; gy = r.H - 2 if q['rest'] > .8 else None; A = A.copy(); r.lay(A, t, q)
     c = r.J['head'][0]; hd = np.zeros(2); ex = 0
     if gy is None: d = T['headb'](c) - c; hd = np.round(d) - d; ex = int(abs(np.degrees(np.arctan2(T['headb'].A[0, 1], T['headb'].A[0, 0]))) < 3.5 and abs(T['headb'].A[0, 0] - 1) < .03)
+    if gy is None and q.get('gr', 0) > 1: gy = r.H - 2 + int(10 * r.u)      # 땅을 딛는 졸개: 웅크릴 때 땅 밑으로 내려간 옷자락·털은 바닥에 눌림
     return A, t, gy, hd, ex
 def bake(n):
-    r = clips.rig(n); H, W = r.H, r.W; NB = len(r.names); hi = r.layers.index('head') if 'head' in r.layers else -1; faces = [k for k in r.src if k not in ('rest', '0')]
+    r = clips.rig(n); H, W = r.H, r.W; NB = len(r.names); hi = r.layers.index('head') if 'head' in r.layers else -1; faces = [k for k in r.src if k not in ('rest', '0')]; STEP = max(5, int(round(2.5 * r.u)))
     # 부위 그림 묶기: 부위마다 네모로 잘라 줄지어 놓음. 머리는 표정 수만큼
     box, items = [], []
     for i, l in enumerate(r.layers):
@@ -52,7 +53,9 @@ def bake(n):
     V[:, 0:4] = np.array(P, '<i2').view(np.uint8).reshape(NV, 4); V[:, 4:8] = np.array(U, '<i2').view(np.uint8).reshape(NV, 4); V[:, 8:12] = BIn; V[:, 12:16] = np.array(BW)
     # 자세 굽기
     fn = ['rest'] + faces; M, X, R, C = [], [], [], {}; key = {}
+    only = [q for q in os.environ.get('ALIVE_CLIPS', '').split(',') if q]      # 살펴볼 동작만 빨리 구워 볼 때
     for m in clips.ALLCLIPS:
+        if only and m not in only: continue
         L, CL = clips.lib(n)
         if m not in L and m not in CL: continue
         fr, h, hold = clips.frames(n, m); ids = []
@@ -70,8 +73,8 @@ def bake(n):
         if two and hold: a = T[f'{hold}_{len(J[hold]) - 2}'](J[hold][-1])
         elif (two or n in clips.TOSS) and 'fn' in J and 'fn' not in r.grp: a = T['fn3'](J['fn'][3])
         else: a = T['headb'](J['nose'][0])
-        mz[m] = [int(round(a[0])) + 6, int(round(a[1]))]
-    cols = [list(map(int, c)) for c in r.cols]; o = dict(mz=mz, id=n, w=W, h=H, foot=H - 2, u=r.u, ax=int(round((r.J['hip'][0][0] + r.J['chest'][0][0]) / 2 * .6 + W / 2 * .4)), pad=PAD(r) - 2, fx=clips.fx(n)[0], weight=clips.fx(n)[1], pal=cols, dark=[int(v) for v in r.dark], aw=AW, ah=AH, atlas=b64(at), nv=NV, vert=b64(V), flame=b64(np.array(FW, np.uint8)) if any(FW) else '', layer=b64(np.array(LY, np.uint8)), idx=b64(np.array(IX, '<u2')), rng=rng, nb=NB, head=hi, headb=r.names.index('headb'), ink=0,
+        mz[m] = [int(round(a[0] + 3 * r.u)), int(round(a[1]))]
+    cols = [list(map(int, c)) for c in r.cols]; o = dict(mz=mz, id=n, w=W, h=H, foot=H - 2, u=round(r.u, 3), **({'den': fine.den(n)} if fine.den(n) != 1 else {}), ax=int(round((r.J['hip'][0][0] + r.J['chest'][0][0]) / 2 * .6 + W / 2 * .4)), pad=PAD(r) - 2, fx=clips.fx(n)[0], weight=clips.fx(n)[1], pal=cols, dark=[int(v) for v in r.dark], aw=AW, ah=AH, atlas=b64(at), nv=NV, vert=b64(V), flame=b64(np.array(FW, np.uint8)) if any(FW) else '', layer=b64(np.array(LY, np.uint8)), idx=b64(np.array(IX, '<u2')), rng=rng, nb=NB, head=hi, headb=r.names.index('headb'), ink=0,
         faces=[[pos[hi, f][0] - pos[hi, 'rest'][0], pos[hi, f][1] - pos[hi, 'rest'][1]] for f in fn], nf=len(M), **({'ults': clips.signa.ults(n)} if 'ult' in C and clips.signa.ults(n) else {}), mat=b64(np.stack(M)), ext=b64(np.array(X, '<i2')), rect=b64(np.array(R, '<i2')), clips=C)
     os.makedirs(OUT, exist_ok=True); json.dump(o, open(os.path.join(OUT, n + '.json'), 'w'), separators=(',', ':')); return o
 if __name__ == '__main__':

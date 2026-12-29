@@ -51,7 +51,7 @@ export class MeterHud {
     this.head.setText(slim ? '📊' : this.sc.phone ? (live ? '기록 닫기' : '기록 보기') : `📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
     this.zone.setPosition(x0, y0).setSize(hw, hh);
     if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, hh);
-    if (live || slim || this.sc.phone) { this.line.setText(''); return; }
+    if (live || slim || this.sc.phone || this.sc.state?.rb) { this.line.setText(''); return; }      // 역할 박자: 왼쪽 위에 공격대 창이 있어 1등 줄은 안 적음
     const parts = METER_KEYS.filter((k) => lead[k] != null).map((k) => `${ICON[k]} ${nameOf(lead[k])} ${fmt(m.units[lead[k]][k])}`);
     this.line.setText(parts.length ? parts.slice(0, 3).join('   ') : T('meter.empty')).setPosition(x0 + hw + 14, top - 9);
   }

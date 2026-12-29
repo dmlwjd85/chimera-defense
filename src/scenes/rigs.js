@@ -6,7 +6,7 @@ import { DotView, ensureDotFrames } from '../rig/DotView.js';
 import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
-import { lookDot } from '../rig/alive/look.js';
+import { lookDot, wearDot } from '../rig/alive/look.js';
 import { LINE } from '../rig/alive/AliveGL.js';
 import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
@@ -56,6 +56,7 @@ function loadSheet(scene, d) {
 /** 어려운 난이도: 그 판 보스의 난이도 옷을 받고, 다 받으면 보통 옷은 내림(보스 그림이 커서 하나만 올려 둠) */
 export function queueBossSkin(scene, bossId, look) {
   const key = `en_${bossId}_t${look}`, base = 'dot-m-en_' + bossId; if (!look || !bossId) return;
+  if (aliveOn(scene) && scene.cache.json.get('aliveIndex')?.ids?.['en_' + bossId]) { queueMotionSheets(scene, ['en_' + bossId], false); scene.load.start(); return; }      // 살아 있는 보스는 같은 자료에서 색판만 바꿔 입음
   queueMotionSheets(scene, [key], false);
   scene.load.once('complete', () => { const d = scene.cache.json.get('dotM-' + key); if (d && scene.textures.exists(d.sheet) && scene.textures.exists(base) && !scene.state?.enemies?.some((e) => e.id === bossId && !e.lookTier)) scene.textures.remove(base); });
   scene.load.start();
@@ -230,9 +231,9 @@ function enemyDot(scene, enemy, parent, scale) {
   if (!dotArtOn()) return null;
   // 어려운 난이도 보스: 단계 그림(en_<id>_t1 하드 · _t2 하드코어·신계)이 있으면 그걸로
   const tierMv = enemy.lookTier ? scene.cache.json.get(`dotM-en_${enemy.id}_t${enemy.lookTier}`) ?? (enemy.lookTier === 2 ? scene.cache.json.get(`dotM-en_${enemy.id}_t1`) : null) : null;
-  const al = !enemy.lookTier || !enemy.boss ? scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)) : null;
+  const al0 = scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)), al = !enemy.lookTier || !enemy.boss || al0?.boss ? al0 : null;
   if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어 보여 줌
-    const base = lookDot(aliveDot(al, 'adult'), enemy.look?.el), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
+    const base = al.boss ? wearDot(aliveDot(al, 'adult'), enemy.lookTier) : lookDot(aliveDot(al, 'adult'), enemy.look?.el), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
     if (ensureDotFrames(scene, base)) {
       const inst = new DotInstance(d, { stage: 'adult', scale, motion: 'move' }), faceId = enemy.skin ?? enemy.id; inst.setFacing(enemyFace(faceId));
       const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }); if (enemy.tint && !enemy.rankTint) view.tint = enemy.tint;

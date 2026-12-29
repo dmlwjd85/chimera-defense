@@ -1,11 +1,11 @@
 # 보스의 기운(하늘을 덮는 거대한 얼굴) 굽기: python3 tools/dotpaint/boss/awe_face.py [보스 …]  (2026-12-28 "보스 연출에서도 완전 압도적인 힘")
-# 새로 그리지 않고 전투에 나오는 보스 도트의 얼굴을 따서, 도트의 모서리를 살려 네 배로 키운 뒤(EPX 두 번) 어두운 두세 색으로 눌러 찍고 가장자리를 점으로 흩뜨림.
+# 새로 그리지 않고 보스 도트 한 장(portrait.py가 쓴 units/enemy-<보스>.png, 2026-12-29부터 새 원화)의 얼굴을 따서, 어두운 두세 색으로 눌러 찍고 가장자리를 점으로 흩뜨림.
 # 나오는 것: public/assets/fx/awe/<보스>.webp = [얼굴 | 눈빛] 두 칸. 읽는 쪽 src/scenes/bossAwe.js, 자리 src/scenes/bossAweMeta.js
 import json, sys, os
 import numpy as np
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..', '..'); OUT = os.path.join(ROOT, 'public/assets/fx/awe'); os.makedirs(OUT, exist_ok=True)
-# box 얼굴 자리(서 있는 첫 장 안의 칸 x0, y0, x1, y1) · ink 기운의 색(어두운 곳, 가운데, 밝은 곳) · eyes 눈 자리들 · eye 그 안에서 눈으로 볼 색 · glow 눈빛 색
+# box 얼굴 자리(보스 그림 안의 자리 x0, y0, x1, y1. 옛 도트의 칸으로 적었고 새 도트는 그 2.25배) · ink 기운의 색(어두운 곳, 가운데, 밝은 곳) · eyes 눈 자리들 · eye 그 안에서 눈으로 볼 색 · glow 눈빛 색
 cream = lambda r, g, b: (r > 215) & (g > 200)
 F = {
   'boss_boar':   dict(box=(84, 0, 213, 152), ink=((14, 8, 20), (64, 26, 38), (190, 92, 74)), eyes=[(143, 64, 157, 78), (177, 68, 186, 78)], eye=lambda r, g, b: (r > 170) & (r > b * 1.5), glow=(255, 74, 48)),
@@ -17,12 +17,13 @@ F = {
   'boss_lava':   dict(box=(92, 0, 212, 142), ink=((20, 8, 8), (96, 34, 20), (232, 122, 58)), eyes=[(134, 62, 196, 90)], eye=lambda r, g, b: (r > 220) & (g > 110) & (b < 120), glow=(255, 176, 58)),
   'boss_witch':  dict(box=(92, 0, 210, 122), ink=((8, 18, 12), (34, 70, 36), (170, 214, 120)), eyes=[(152, 71, 166, 85), (181, 78, 190, 86)], eye=lambda r, g, b: ((r > 225) & (g > 225) & (b > 200)) | ((r > 180) & (g > 120) & (b < 80)), glow=(190, 255, 92)),
   'boss_knight': dict(box=(200, 106, 271, 208), ink=((10, 12, 30), (54, 60, 104), (206, 214, 240)), eyes=[(233, 166, 243, 177), (253, 168, 261, 176)], eye=lambda r, g, b: (b > 90) & (b > r * 1.05), glow=(130, 176, 255)),
-  'boss_gate':   dict(box=(236, 26, 322, 112), ink=((16, 6, 20), (76, 26, 58), (188, 120, 150)), eyes=[(275, 67, 289, 80), (294, 74, 305, 84)], eye=lambda r, g, b: (r > 150) & (r > b * 1.4), glow=(255, 58, 74)),
+  'boss_gate':   dict(box=(146, 5, 232, 91), ink=((16, 6, 20), (76, 26, 58), (188, 120, 150)), eyes=[(185, 46, 199, 59), (204, 53, 215, 63)], eye=lambda r, g, b: (r > 150) & (r > b * 1.4), glow=(255, 58, 74)),
   'boss_mole':   dict(box=(78, 0, 208, 146), ink=((18, 10, 10), (92, 52, 34), (224, 164, 110)), eyes=[(112, 40, 148, 66)], eye=lambda r, g, b: (b > 170) & (g > 120) & (r < 130), glow=(96, 214, 255)),
   'overlord':    dict(box=(76, 0, 198, 124), ink=((14, 8, 24), (70, 36, 84), (222, 206, 208)), eyes=[(133, 64, 145, 76), (152, 65, 162, 77)], eye=lambda r, g, b: ((b > 100) & (b > g * 1.5)) | ((r > 235) & (b > 235)), glow=(196, 92, 255)),
   'destroyer':   dict(box=(92, 0, 216, 130), ink=((18, 8, 12), (88, 36, 30), (236, 142, 66)), eyes=[(136, 82, 162, 93), (174, 82, 192, 92)], eye=lambda r, g, b: (r > 215) & (g > 80), glow=(255, 186, 62)),
 }
 from scipy.ndimage import distance_transform_edt as edt, gaussian_filter as gauss
+UP = 3.6 / 1.6      # 새 도트의 칸은 옛 도트의 2.25배
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 + 1 / 32
 def epx(a):      # 도트 모서리를 살려 두 배
     h, w = a.shape[:2]; P = np.pad(a, ((1, 1), (1, 1), (0, 0)), mode='edge').astype(int); E = P[1:-1, 1:-1]; A = P[:-2, 1:-1]; B = P[1:-1, 2:]; C = P[1:-1, :-2]; D = P[2:, 1:-1]
@@ -30,8 +31,7 @@ def epx(a):      # 도트 모서리를 살려 두 배
     o[0::2, 0::2] = np.where(eq(C, A) & ~eq(C, D) & ~eq(A, B), A, E); o[0::2, 1::2] = np.where(eq(A, B) & ~eq(A, C) & ~eq(B, D), B, E)
     o[1::2, 0::2] = np.where(eq(D, C) & ~eq(D, B) & ~eq(C, A), C, E); o[1::2, 1::2] = np.where(eq(B, D) & ~eq(B, A) & ~eq(D, C), D, E); return o.astype(np.uint8)
 def bake(name):
-    q = F[name]; d = json.load(open(f'{ROOT}/public/data/dotm/en_{name}.dot.json')); s = d['sets'][list(d['sets'])[0]]; f = s['idle']['frames'][0]; x, y, w, h = d['rects'][f][:4]
-    im = Image.open(f"{ROOT}/public/{d['file']}").convert('RGBA').crop((x, y, x + w, y + h)); x0, y0, x1, y1 = q['box']; pad = 10
+    q = F[name]; im = Image.open(f'{ROOT}/public/assets/units/enemy-{name}.png').convert('RGBA'); im = im.crop(im.getchannel('A').getbbox()); w, h = im.size; q = {**q, 'box': [round(v * UP) for v in q['box']], 'eyes': [[round(v * UP) for v in e] for e in q['eyes']]}; x0, y0, x1, y1 = q['box']; pad = 10
     c = Image.new('RGBA', (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad)); src = im.crop((max(0, x0 - pad), max(0, y0 - pad), min(w, x1 + pad), min(h, y1 + pad))); c.paste(src, (max(0, pad - x0), max(0, pad - y0)))
     a = np.array(c); a[a[..., 3] < 128] = 0; H0, W0 = a.shape[:2]
     r, g, b = [a[..., i].astype(int) for i in range(3)]; box = np.zeros((H0, W0), bool)

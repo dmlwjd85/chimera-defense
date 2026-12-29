@@ -4,10 +4,11 @@ export const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); f
 /** 구운 자료(json) → dot.json과 같은 모양. alive 칸에 원래 자료를 달아 둠 */
 export function aliveDot(o, stage, scale = 1) {
   if (o._dot) return o._dot;
-  addPoses(o); const R = o._rect ?? new Int16Array(bytes(o.rect).buffer), frames = [], rects = {}, at0 = {}, no = {}, pad = o.pad ?? 4; let mw = 1, mh = 1, top = o.h;
+  if (!o.boss) addPoses(o); const R = o._rect ?? new Int16Array(bytes(o.rect).buffer), frames = [], rects = {}, at0 = {}, no = {}, pad = o.pad ?? 4; let mw = 1, mh = 1, top = o.h;
   const ax = o.ax ?? Math.round(o.w / 2), foot = o.foot;
   for (let k = 0; k < o.nf; k++) { const n = `${o.id}#${k}`, [x, y, w, h] = R.subarray(k * 4, k * 4 + 4); frames.push(n); no[n] = k; at0[n] = [x - ax, y - foot - 1]; rects[n] = [0, 0, w - 2 * pad, h - 2 * pad, x + pad - ax, y + pad - foot - 1]; mw = Math.max(mw, w); mh = Math.max(mh, h); }      // rects = 그림이 있는 곳(전투의 거리 재기용), at0 = 찍는 네모
   const set = {}, c = o.clips, fr = (m) => frames.slice(c[m].f, c[m].f + c[m].n);
+  if (o.boss) return o._dot = bossDot(o, { stage, scale, frames, rects, at0, no, mw, mh, ax, foot, fr });
   const at = (m) => c[m].d.slice(0, c[m].hit).reduce((a, b) => a + b, 0);
   const clip = (m, ex = {}) => c[m] && { frames: fr(m), durs: [...c[m].d], ...(c[m].hold ? { hold: { frame: c[m].hit, sec: c[m].hold } } : {}), ...ex };
   const big = (m, power) => clip(m, { events: [[+(at(m) + .01).toFixed(3), 'hit']], alpha: { fx: o.fx ?? 'bite', power, weight: o.weight ?? 1 } });
@@ -37,4 +38,12 @@ export function aliveDot(o, stage, scale = 1) {
   set.top = Math.max(0, Math.round(top));
   o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale / (o.den ?? 1) } }, alive: o, no, at0, mw, mh, ults: o.ults ?? null, _checked: true };
   return o._dot;
+}
+/** 보스(tools/dotpaint/boss/live.py): 동작 이름과 닿는 때가 예전 시트(dotm)와 같음. 걷기·밀기·맞기 말고는 bm_<기술> */
+function bossDot(o, { stage, scale, frames, rects, at0, no, mw, mh, ax, foot, fr }) {
+  const c = o.clips, set = {}, plain = ['idle', 'move', 'run', 'push', 'hit', 'down']; let top = o.h;
+  for (const m of Object.keys(c)) { const q = c[m]; set[plain.includes(m) ? m : 'bm_' + m] = { frames: fr(m), durs: [...q.d], ...(q.loop ? { loop: true } : {}), ...(q.steady ? { steady: true } : {}), ...(q.stay ? { stay: true } : {}), ...(q.hold ? { hold: { frame: q.hold[0], sec: q.hold[1] }, events: q.ev.map((e) => [...e]), drawn: true } : {}) }; }
+  const g = set['bm_' + o.main], b = set['bm_' + o.skill]; set.attack = g; set.skill = { ...b, events: [[+(b.events[0][0] - .002).toFixed(4), 'cast'], ...b.events] };      // 큰 기술에는 '시전' 신호를 더함
+  for (const n of set.idle.frames) top = Math.min(top, rects[n][5] + foot + 1); set.top = Math.max(0, Math.round(top));
+  return { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [...set.idle.frames], attacks: ['attack', 'skill'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: o.scale * scale } }, alive: o, no, at0, mw, mh, ults: null, _checked: true };
 }

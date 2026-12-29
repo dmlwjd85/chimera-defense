@@ -118,7 +118,8 @@ export class BossAwe {
     const q = this.q; if (!q) return false; const S = v.sortie, b = q.b, t = q.t;
     if (v.eRef) {
       if (v !== q.v) { v.c.setAlpha(0).setPosition(S.x, S.y); v.walking = false; return true; }
-      const X = S.x + (tx - S.x) * 0.60, x = S.x + (X - S.x) * b.path, y = S.y + (ty - S.y) * b.path, up = 150 * b.arc; v.c.setPosition(x, y - up).setAlpha(b.seen); v.arcHeight = up; v.walking = false; v.rig.inst.silhouette = b.shade; S.at = [x, y]; return true;
+      const X = S.x + (tx - S.x) * 0.60, Y = Math.max(ty, q.th.foot ?? 0), x = S.x + (X - S.x) * b.path, y = S.y + (Y - S.y) * b.path, up = 150 * b.arc;      // foot: 키 큰 보스는 조금 앞(아래)에 서야 치켜든 뿔과 주먹이 검은 띠에 안 잘림
+      v.c.setPosition(x, y - up).setAlpha(b.seen); v.arcHeight = up; v.walking = false; v.rig.inst.silhouette = b.shade; S.at = [x, y]; return true;
     }
     let L = q.look.get(v); if (!L) q.look.set(v, L = { i: q.look.size, d: 0.045 * q.look.size, tank: v.role === 'bruiser' });
     const e = clamp((b.run - L.d) / (1 - L.d)), X = S.x + (tx - S.x) * 0.60 * e, Y = S.y + (ty - S.y) * e, hop = [[ENTER.thud[0], 7], [ENTER.thud[1], 12], [ENTER.land, 30]].reduce((n, [at, h]) => { const u = (t - at - 0.02 * L.i) / (0.18 + h / 160); return u > 0 && u < 1 ? n + h * 4 * u * (1 - u) : n; }, 0);

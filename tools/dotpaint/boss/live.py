@@ -47,15 +47,16 @@ def boss(n, art=True):
         if (n, l['name']) in TIP: l['tip'], l['up'] = TIP[n, l['name']][:2], (*TIP[n, l['name']], 0)[2]; l['r'] = l['r'] if len(l['chain']) > 3 else 9
     if art: got['under'] = [(gone, *q, A) for gone, q in zip(up, ps)]; got['like'] = LIKE.get(n, {})
     return got, pal, old, ns
-ART, TUNE = {}, {}
+ART, TUNE = dict(destroyer=dict(colors=54)), {}
 HINT = {k: [('body', [(84, 54), (104, 52), (114, 60), (116, 80), (104, 88), (90, 84), (80, 72)]), ('hn', [(17, 72), (30, 66), (46, 68), (49, 84), (45, 96), (41, 104), (37, 116), (38, 138), (8, 138), (10, 120), (16, 90)], 'only')] for k in ('boar', 'mini')}; HINT['bat'] = [('collar', [(53, 50), (60, 42), (62, 30), (80, 30), (84, 55), (95, 64), (101, 64), (107, 62), (113, 64), (118, 60), (124, 44), (130, 44), (131.5, 50), (131.2, 56.2), (119, 65.5), (112, 78), (101, 78), (92, 70), (84, 66), (72, 58), (64, 52), (55, 52)], 'only'), ('body', [(60, 50), (70, 42), (126, 48), (130, 62), (131, 100), (128, 112), (60, 118), (53, 104), (53, 78)], 'only')]      # 밑그림에서 번지게 두면 엉뚱한 부위로 가는 데: (부위, 테두리) 여기부터 번짐 · (부위, 테두리, 'only') 이 안에만
 MOVE = dict(bat=[('wingF', 'body', [(123.5, 40), (129, 40), (132, 46), (128, 47.5), (124.5, 45)]), ('legF', 'body', [(130.2, 94), (133, 95), (139, 104), (139, 114), (133, 112), (130.5, 103)])], frost=[('armF', 'torso', [(128, 74.5), (134, 78), (141, 77), (152, 71), (154, 86), (148, 88), (142, 100), (139.5, 109), (135, 103), (131, 104), (124.6, 110.5), (120.6, 114), (117, 109.5), (115.7, 107), (115.9, 100), (117.6, 94), (119.2, 88.4), (123.4, 81.6), (127.2, 76)])])      # (붙일 부위, 떼어 올 부위, 테두리)
 LIDS = dict(bat=[([(91.3, 33.2), (96.5, 33.6), (101, 37), (103.3, 39.6), (101.5, 42), (97, 43), (93.5, 41.5), (91.3, 38)], [(91.5, 38), (94, 40.6), (97.5, 41.6), (101, 41), (103, 39.7)], (97, 45)), ([(112.4, 38.3), (114.5, 36.5), (118.9, 33.6), (119.6, 37), (118, 41), (116, 42), (114, 40)], [(113, 38.8), (115, 40.6), (117.2, 40.4), (119.2, 37.6)], (120.5, 43))])
 _b = [([(89.4, 55), (91, 51.6), (94, 50.8), (97, 52), (98.2, 55), (97.4, 58), (94, 59.4), (91, 58.8)], [(89.6, 55.6), (92, 57.8), (95, 58), (97.8, 56.2)], (87, 57)), ([(111.4, 56.6), (112.6, 54.2), (115, 53.4), (117.4, 54.6), (117.8, 57), (116.4, 59.4), (113.6, 59.8), (111.8, 58.6)], [(111.8, 57.4), (113.6, 58.6), (115.8, 58.2), (117.6, 56.2)], (87, 57))]; LIDS.update(boar=_b, mini=_b)
-RAW = {'lava', 'destroyer'}      # 가려진 자리의 바위 무늬(fill)를 색까지 그대로 쓰는 보스
+RAW = {'lava'}      # 가려진 자리의 바위 무늬(fill)를 색까지 그대로 쓰는 보스
 LIKE = dict(knight=dict(fistF='armN'), bat=dict(earN='head', earF='head'), gate=dict(fistN='armN'), overlord=dict(skull='skull'))      # 거의 다 가려져 제 색을 알 수 없는 부위 → 닮은 부위의 색으로
 # 밑그림(<이름>_p1.webp …)에서 치운 부위들: 팔·무기가 움직일 때 뒤에서 드러나는 자리를 밑그림대로 칠함
-UNDERPAINT = dict(frost=[('armN', 'handN')], bat=[('armN', 'armF')], bone=[('sword', 'armN', 'fist', 'armF')], lich=[('fire', 'staff', 'armN', 'fist')], lava=[('armN', 'armF'), ('armN', 'armF', 'padN')], gate=[('shield', 'armN', 'fistN')], boar=[('head', 'jaw', 'earn', 'earf'), ('head', 'jaw', 'earn', 'earf', 'fn', 'hf', 'cape')], mini=[('head', 'jaw', 'earn', 'earf'), ('head', 'jaw', 'earn', 'earf', 'fn', 'hf', 'cape')], mole=[('armN', 'pawN', 'armF', 'pawF')], shadow=[('armN', 'armF')], knight=[('sword', 'armN', 'fistN', 'armF', 'fistF', 'skull', 'jaw')], witch=[('staff', 'skull', 'lamp', 'armN', 'handN', 'armF', 'handF')], overlord=[('scythe', 'armN', 'fistN', 'armF', 'handF', 'soul')], destroyer=[('upN', 'foN', 'fistN', 'upF', 'foF', 'handF')])
+UNDERPAINT = dict(frost=[('armN', 'handN')], bat=[('armN', 'armF')], bone=[('sword', 'armN', 'fist', 'armF')], lich=[('fire', 'staff', 'armN', 'fist')], lava=[('armN', 'armF'), ('armN', 'armF', 'padN')], gate=[('shield', 'armN', 'fistN')], boar=[('head', 'jaw', 'earn', 'earf'), ('head', 'jaw', 'earn', 'earf', 'fn', 'hf', 'cape')], mini=[('head', 'jaw', 'earn', 'earf'), ('head', 'jaw', 'earn', 'earf', 'fn', 'hf', 'cape')], mole=[('armN', 'pawN', 'armF', 'pawF')], shadow=[('armN', 'armF')], knight=[('sword', 'armN', 'fistN', 'armF', 'fistF', 'skull', 'jaw')], witch=[('staff', 'skull', 'lamp', 'armN', 'handN', 'armF', 'handF')], overlord=[('scythe', 'armN', 'fistN', 'armF', 'handF', 'soul')], destroyer=[(_ar := ('upN', 'foN', 'fistN', 'upF', 'foF', 'handF')), (_hd := (*_ar, 'head', 'jaw', 'maw', 'top', 'mane')), (*_hd, 'loin', 'belt'), ('padN', 'padF'), (*_hd, *(_bd := ('loin', 'belt', 'padN', 'padF', 'torso', 'legN', 'shinN', 'footN', 'legF', 'shinF', 'footF'))), (*_ar, *_bd, 'head', 'jaw', 'maw', 'cape', 'capeF')])      # 팔 · 머리까지 · 허리천까지 · 어깨 갑옷만 · 망토만 남김 · 갈기만 남김
+EACH = {'destroyer'}      # 밑그림마다 치운 부위가 다른 보스: 어느 부위든 제가 남아 있는 밑그림에서 가려졌던 자리를 가져옴(어깨 갑옷만 치운 그림에서 맨 어깨를, 머리를 치운 그림에서 목을)
 INFO = {'bat': dict(sid='boss_bat', name='박쥐왕', ax=100, main='claw', skill='belly', channel=('screech', 1, 5)), 'shadow': dict(sid='boss_shadow', name='숲의 그림자', ax=60, main='swipe', skill='spikes', channel=('howl', 1, 5))}      # run_cli를 안 쓰는 두 파일
 INKL = 24      # 이보다 어두운 칸 = 먹선·깊은 그늘
 def inkfront(B, lb, ink):
@@ -95,20 +96,32 @@ def shut(B, t, P, eyes):
 def rounded(C, full, hid, r=22, amp=13):
     """덧칠한 팔다리도 둥글게: 위쪽 테두리는 밝게, 아래쪽 테두리는 어둡게(평평한 판처럼 보이지 않게)"""
     e = cv2.GaussianBlur(np.minimum(edt(full), r).astype(np.float32), (0, 0), 3); gy, gx = np.gradient(e); n = np.maximum(np.hypot(gx, gy), 1e-3); s = (gy * .85 + gx * .35) / n * (1 - e / r) * np.minimum(n * 1.6, 1); C = C.copy(); C[..., 0] += np.where(hid, np.where(s > 0, 6, amp) * s, 0); return C
-def skins(B, pal, n0, under=(), like={}, hint=(), raw=False):
+def peel(see, top, L, t=4.5):
+    """먹선 바깥에 얇게 묻어 온 뒤 부위의 색 테를 걷음(움직이면 다른 색 띠가 부위를 따라다님). top = 그 그림의 부위 지도"""
+    from scipy.ndimage import find_objects
+    d = edt(np.pad(see, 1))[1:-1, 1:-1]; c, n = label(see & (L[..., 0] >= INKL), np.ones((3, 3))); o = see.copy()
+    for k, q in enumerate(find_objects(c)):
+        q = tuple(slice(max(0, w.start - 1), w.stop + 1) for w in q); m = c[q] == k + 1; e = d[q][m]
+        if e.min() > 1.6 or e.max() > t: continue
+        r = binary_dilation(m, np.ones((3, 3))) & ~see[q]
+        if r.any() and (top[q][r] >= 0).mean() >= .6: o[q][m] = False
+    return o
+def skins(B, pal, n0, under=(), like={}, hint=(), raw=False, each=False):
     """부위마다 (보이는 자리, 덧칠한 자리까지, 색 번호판[새 색표]). n0 = 옛 색표의 색 수(그 뒤가 새 원화의 색). 치운 부위의 뒤에 있던 부위는 통째로 밑그림에서 가져옴(드러날 때 이음매가 없게)"""
     allc = np.array([hexrgb(c) for c in B.pal], np.float32); LA = lab(allc); P = lab(pal); to = ((LA[:, None] - P[None]) ** 2 * np.float32((1, 1.3, 1.3))).sum(-1).argmin(1); A = B.A; ins = A >= 0; V = np.where(ins[..., None], LA[np.clip(A, 0, len(LA) - 1)], 0); ink = ins & (V[..., 0] < INKL)
     out = edt(np.pad(ins, 1))[1:-1, 1:-1]; trim = ink & (out <= TRIM); lb = np.full(B.S, -1)
     for i, l in enumerate(B.L): lb[l['vis'] & ~trim] = i
-    lb = inkfront(B, lb, ink); R = []; T0 = np.where(ins, to[np.clip(A, 0, len(LA) - 1)], -1); taken = {k for g in under for k in g[0]}; pages = [reveal(B, lb, *u, P, hint) for u in under]; B.map = (lb, pages, []); cost = lambda C: ((C[:, None] - P[None]) ** 2 * np.float32((1, 1.3, 1.3))).sum(-1).argmin(1)
+    lb = inkfront(B, lb, ink); R = []; T0 = np.where(ins, to[np.clip(A, 0, len(LA) - 1)], -1); taken = {k for g in under for k in g[0]}; pages = [reveal(B, lb, *u, P, hint.get(j, ()) if isinstance(hint, dict) else hint) for j, u in enumerate(under)]; B.map = (lb, pages, []); cost = lambda C: ((C[:, None] - P[None]) ** 2 * np.float32((1, 1.3, 1.3))).sum(-1).argmin(1)
     for i, l in enumerate(B.L):
         see, W, t0, top = lb == i, V, T0, lb
-        if l['name'] not in taken:
+        if each or l['name'] not in taken:
             most = 40
             for j, (Rm, m, op, Lp) in enumerate(pages):      # 가장 많이 드러나는 밑그림에서
+                if l['name'] in under[j][0]: continue
                 c = ((m == i) & Rm & (lb > i)).sum(); top = m if most == 40 else top
                 if c > most: see, W, t0, top, most = m == i, Lp, op, m, c
             if most > 40: B.map[2].append(l['name'])
+        if each: see = peel(see, top, W)
         hid = (l['hid'] | (np.zeros(1, bool) if l['name'] in BAR or not see.any() else edt(~see) <= l.get('ring', UNDER))) & (top > i) & ~see; C = W.copy()
         if hid.any() and see.any(): c, _ = label(hid | see, np.ones((3, 3))); hid &= np.isin(c, np.unique(c[see]))      # 덧칠은 서 있을 때 앞 부위에 가려지는 자리에만. 앞 부위 밑으로 조금씩은 늘 이어 둠(움직일 때 이음매가 벌어지지 않게)
         if hid.any() and l['name'] not in BAR: hid &= cv2.morphologyEx((hid | see).astype(np.uint8), cv2.MORPH_OPEN, BALL) > 0      # 앞 부위의 털·발톱 틈으로 새어 나간 가는 가시는 덧칠하지 않음
@@ -149,7 +162,7 @@ def chain_w(l, q, b):
 def weigh(B, l, q0, ql, b): return B.weights(l, q0, ql) if hasattr(B, 'weights') else chain_w(l, ql, b)
 class Live:
     def __init__(s, n, art=True, half=(), src=None):
-        s.n = n; t0 = time.time(); s.src = src or boss(n, art); s.g, s.pal, s.old, s.ns = s.src[:4]; s.S = s.g['sets']; s.B = B = s.S.b; B.face = '-'; s.skin = src[4] if src else skins(B, s.pal, len(s.old), s.g.get('under', ()), s.g.get('like', {}), HINT.get(n, ()), n in RAW); s.src = (*s.src[:4], s.skin); s.b0 = B.bones({}); s.lt = time.time() - t0; al = lambda k: B.limbs[k[:-1]][0] if k[-1] == '0' and k[:-1] in B.limbs else k
+        s.n = n; t0 = time.time(); s.src = src or boss(n, art); s.g, s.pal, s.old, s.ns = s.src[:4]; s.S = s.g['sets']; s.B = B = s.S.b; B.face = '-'; s.skin = src[4] if src else skins(B, s.pal, len(s.old), s.g.get('under', ()), s.g.get('like', {}), HINT.get(n) or getattr(B, 'hint', ()), n in RAW, n in EACH); s.src = (*s.src[:4], s.skin); s.b0 = B.bones({}); s.lt = time.time() - t0; al = lambda k: B.limbs[k[:-1]][0] if k[-1] == '0' and k[:-1] in B.limbs else k
         s.bn = []; s.jaw = {}; s.wave = {}; s.cloth = set()
         for l in B.L:
             for k in l['chain']:

@@ -7,6 +7,7 @@
 //    금세 들켜 상대 모두의 눈길을 끌고(어그로), 몸으로 막을 수 있는 건 탱커뿐. 우리 탱커가 힘싸움에서 밀어붙이는 동안에는 적 탱커가 못 옴. 적도 똑같이 옴 — 눌러서 우리 탱커를 불러 막음
 //  · 보스 교전은 보스가 곧 차원문의 수호자: 보스가 쓰러지면 차원문도 무너짐
 // 숫자만 다룸(Phaser 없음, 시험 tests/siege.test.js). 값 config.gauntlet.hanta.siege, 그림 scenes/siegeStage.js
+import { makeGates, damageGate, gateLost } from './bases.js';
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const up = (x) => !!x && x.hp > 0 && !x.down && !x.resting;
 const frac = (g) => Math.max(0, g.hp / g.max);
@@ -20,10 +21,9 @@ export const atGate = (s, side) => siegeOn(s) && (side === 'u' ? 1 : -1) * s.han
 const toughen = (e, S, s) => { const T = S.foe.tier?.[s.tier ? 2 : s.hard ? 1 : 0] ?? 1; e.hp = e.maxHp = Math.max(1, Math.round(e.maxHp * S.foe.hp * T)); e.attack = Math.max(1, Math.round(e.attack * S.foe.atk * T)); };
 export function beginSiege(s) {
   const S = cfgOf(s); if (!S?.on) return;
-  const h = s.hanta, spec = s.plan[s.enc], sum = (L) => L.reduce((a, x) => a + x.maxHp, 0), us = s.field.filter(up), boss = spec.boss ? s.enemies.find((e) => e.id === s.stage.boss) ?? null : null;
+  const h = s.hanta, spec = s.plan[s.enc], us = s.field.filter(up), boss = spec.boss ? s.enemies.find((e) => e.id === s.stage.boss) ?? null : null;
   if (!boss) for (const e of s.enemies) toughen(e, S, s);
-  const mine = Math.round(Math.max(1, sum(us)) * S.gate.u), theirs = Math.round(Math.max(1, sum(s.enemies)) * S.gate.e);
-  h.gate = { u: { hp: mine, max: mine }, e: { hp: theirs, max: theirs } }; h.line = 0; h.bossEid = boss?.eid ?? null;
+  h.gate = makeGates(us, s.enemies, S.gate, boss); h.target = null; h.line = 0; h.bossEid = boss?.eid ?? null;
   h.waves = boss ? [] : (S.waves[Math.min(S.waves.length - 1, s.enc)] ?? []).slice(); h.wave = 0; h.siegers = { u: new Set(), e: new Set() }; h.pickAt = -9; h.swapAt = -99; h.moves = 0;
   // 이번 교전의 적 가운데 뒤쪽 몇은 차원문 안에서 기다렸다가 첫 추가 병력으로 나옴(전체 수는 그대로)
   h.hold = []; if (h.waves[0]?.hold) for (const e of s.enemies.filter((e) => !e.boss).sort((a, b) => b.seat - a.seat || b.eid - a.eid).slice(0, Math.min(s.enemies.length - 2, Math.round(s.enemies.length * h.waves[0].hold)))) { h.hold.push(e); s.eSeats[e.seat] = null; }
@@ -39,9 +39,10 @@ export const surging = (s) => siegeOn(s) && s.time < (s.hanta.surge ?? 0) && (s.
 const ORDER = { skirm: 0, ranged: 1, support: 2, bruiser: 3 };
 function pickSiegers(s, side, style) {
   const h = s.hanta, S = cfgOf(s), mine = (side === 'u' ? s.field : s.enemies).filter((x) => up(x) && !sneaking(s, x) && !guarding(s, x)), foes = (side === 'u' ? s.enemies : s.field).filter((x) => up(x) && !sneaking(s, x) && !guarding(s, x)), out = new Set();
-  if (!atGate(s, side) || h.beat === 'face' || (side === 'u' && h.bossEid != null)) return out;
+  if (!atGate(s, side) || h.beat === 'face') return out;
+  if (side==='u' && h.target==='u' && foes.length) return out;
   const id = (x) => x.uid ?? x.eid, busy = new Set((s.clashes ?? []).flatMap((c) => (side === 'u' ? [c.uid] : [c.eid, ...(c.helpers ?? [])]))), load = foes.reduce((a, x) => a + (x.boss ? S.bossLoad : 1), 0);
-  const free = foes.length ? Math.max(0, mine.length - load) + (side === 'e' && surging(s) ? 1 : 0) : mine.length;
+  const free = foes.length ? Math.max(side==='u' && h.target==='e' ? 1 : 0, mine.length - load) + (side === 'e' && surging(s) ? 1 : 0) : mine.length;
   for (const x of mine.filter((x) => !foes.length || (!busy.has(id(x)) && x.pinnedBy == null)).sort((a, b) => ORDER[style(a)] - ORDER[style(b)] || id(a) - id(b)).slice(0, free)) out.add(id(x));
   return out;
 }
@@ -60,7 +61,7 @@ export function sneakPick(s, side, style) {
 }
 /** 빈집털이를 못 보내는 까닭(null = 할 수 있음) */
 export function sneakBlock(s, style) {
-  if (!siegeOn(s)) return 'off'; const h = s.hanta; if (s.phase !== 'fight' || s.charging) return 'notFight'; if (h.bossEid != null) return 'boss'; if (h.beat === 'face') return 'face';
+  if (!siegeOn(s)) return 'off'; const h = s.hanta; if (s.phase !== 'fight' || s.charging) return 'notFight'; if (h.beat === 'face') return 'face';
   if (h.sneak.u) return 'going'; if (s.time < h.sneakAt.u) return 'cd'; return sneakPick(s, 'u', style) ? null : 'none';
 }
 function setOut(s, side, x) {
@@ -108,6 +109,7 @@ export function callTank(s, style) {
 function tickSneak(s, dt, C) {
   const h = s.hanta, K = cfgOf(s).sneak, tier = Math.min(2, C.tier ?? 0);
   for (const side of ['u', 'e']) {
+    if (gateLost(s)) return;
     const q = h.sneak[side]; if (!q) continue; const mine = side === 'u' ? s.field : s.enemies, x = mine.find((o) => idOf(o) === q.id), done = () => { h.sneak[side] = null; h.sneakAt[side] = s.time + (side === 'u' ? K.cd : K.every[tier] * (0.8 + s.rng() * 0.5)); };
     if (!up(x)) { done(); continue; } x.gauge = 0; x.pinnedBy = null; x.diveMark = null; x.advance = false; const t = s.time - q.at;
     if (q.phase === 'back') { if (t >= K.back) { done(); x.gauge = 0.3; s.events.push({ type: 'sneakBack', side, uid: x.uid, eid: x.eid }); } continue; }
@@ -125,11 +127,8 @@ function tickSneak(s, dt, C) {
 
 /** 문 때리기. atk = 그 친구의 한 방 */
 export function hitGate(s, x, atk, style, sneak = false) {
-  const h = s.hanta, S = cfgOf(s), side = x.uid != null ? 'u' : 'e', gate = h.gate[side === 'u' ? 'e' : 'u'], foes = (side === 'u' ? s.enemies : s.field).some(up), empty = !foes && (side === 'u' ? h.wave >= h.waves.length : !s.bench.some(ready));
-  const was = frac(gate), dmg = Math.max(1, Math.round(atk * (S.role[style] ?? 1) * (side === 'u' ? S.hit.u : S.hit.e) * (empty && !sneak ? S.empty : 1)));
-  x.gauge = 0; gate.hp = Math.max(0, gate.hp - dmg); const now = frac(gate);
-  s.events.push({ type: 'gateHit', side: side === 'u' ? 'e' : 'u', uid: x.uid, eid: x.eid, dmg, left: now, style, sneak });
-  for (const k of [2 / 3, 1 / 3]) if (was > k && now <= k && now > 0) s.events.push({ type: 'gateCrack', side: side === 'u' ? 'e' : 'u', stage: k > 0.5 ? 1 : 2 });
+  const h = s.hanta, S = cfgOf(s), side = x.uid != null ? 'u' : 'e', foes = (side === 'u' ? s.enemies : s.field).some(up), empty = !foes && (side === 'u' ? h.wave >= h.waves.length : !s.bench.some(ready));
+  damageGate(s,x,atk * (S.role[style] ?? 1) * S.hit[side] * (empty && !sneak ? S.empty : 1),style,sneak);
 }
 
 /** 대기열에서 나갈 수 있나 */
@@ -173,9 +172,13 @@ export function tickSiege(s, dt, C) {
   if (h.beat !== 'face') {
     const mass = (L) => L.reduce((a, x) => a + (0.3 + 0.7 * x.hp / x.maxHp) * (x.boss ? S.bossLoad : 1), 0), A = mass(us), B = mass(es), push = (s.clashes ?? []).reduce((a, c) => a + c.push, 0) / Math.max(1, (s.clashes ?? []).length);
     const v = !es.length && !us.length ? 0 : !es.length ? S.line.run : !us.length ? -S.line.run : ((A - B) / Math.max(0.5, A + B)) * S.line.rate + push * S.line.push - (surging(s) ? S.surge.v : 0);
-    h.line = cap(h.line + v * dt, h.bossEid != null && us.length ? -S.line.boss : -1, h.bossEid != null ? S.line.boss : 1);
+    h.line = cap(h.line + v * dt);
   }
+  // 대치 중 미리 내린 명령도 한타가 시작되면 실행한다.
+  if (h.target==='e' && h.beat!=='face' && !h.sneak.u && s.time>=h.sneakAt.u) sendSneak(s,C.style);
+  if (h.target==='u' && h.sneak.e?.seen && !h.sneak.e.guard) callTank(s,C.style);
   tickSneak(s, dt, C);
+  if (gateLost(s)) return;
   if (s.time - h.pickAt >= 0.4) { h.pickAt = s.time; for (const side of ['u', 'e']) h.siegers[side] = pickSiegers(s, side, side === 'u' ? C.style : (e) => e.style); }
   if (h.owner && s.time - h.ownAt >= S.prizeAgain) { h.owner = null; h.grab = 0; s.events.push({ type: 'prizeBack' }); }
   // 추가 병력

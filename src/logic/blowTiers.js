@@ -22,6 +22,12 @@ export const GROW_FX = { young: 0.62, teen: 0.82, adult: 1.05, myth: 1.2 };
 export const growStage = (u) => (!u ? null : u.kind === 'chimera' || u.chimera || u.stage === 'spirit' || u.animalStage === 'spirit' ? 'myth' : u.kind === 'weak' ? 'young' : u.animalStage ?? u.stage ?? null);
 /** 동물 u의 배율. 몬스터처럼 성장 단계가 없으면 1 */
 export const growFx = (u, table = null) => { const k = growStage(u); return (k && (table?.[k] ?? GROW_FX[k])) || 1; };
+// 필살기만 한 단계 더 줄인다. 기술과 평타, 영물·키메라에는 적용하지 않는다.
+export const ultPictureScale = u =>
+  u?.kind !== 'weak' && ['young','teen','adult'].includes(growStage(u)) ? 0.5 : 1;
+export function actionFx(u, table, move) {
+  return growFx(u, table) * (move === 'ult' ? ultPictureScale(u) : 1);
+}
 /** 닿은 순간의 수치(alphaImpact.alphaPlan과 같은 모양). weight = 덩치(0.65~1.1), grow = 성장 단계 배율 */
 export function tierPlan(tier, { fx = 'claw', weight = 1, kill = false, show = true, grow = 1 } = {}) {
   const t = TIERS[tier] ?? TIERS.basic, w = weight, k = kill ? 1.15 : 1, big = tier !== 'basic', g = Math.sqrt(grow);      // g = 흔들림·밀림은 크기보다 덜 차이 나게

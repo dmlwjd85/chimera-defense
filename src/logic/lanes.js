@@ -1,4 +1,5 @@
 // 한 교전만 유지되는 전선. 전투 시계로 이동·합류·복귀를 결정하고 렌더러는 결과만 보간한다.
+import { assignRaid, raidingBase } from './laneBases.js';
 import { home, key, post, lane, has, LANES, ORDERS } from './lineup.js';
 import { terrain, fieldTick, laneFactor, bossTick } from './laneMaps.js';
 import { crossing } from './routes.js';
@@ -283,7 +284,7 @@ function rotate(s,us,es,style) {
   const wounded=us.filter(x=>hp(x)<.65).sort((a,b)=>hp(a)-hp(b))[0];
   for (const x of us) {
     const p=post(s,x),r=rows[p.at], tank=style(x)==='bruiser';
-    if (p.locked || p.to!=null || s.teamwork?.aid?.from===x.uid) continue;
+    if (raidingBase(s,x) || p.locked || p.to!=null || s.teamwork?.aid?.from===x.uid) continue;
     const order=f.order;
     if (order?.id==='guard'&&p.at===order.i) continue;
     if (es.some(e=>e.raid?.shield?.mode==='lanes') && !order) {
@@ -335,7 +336,7 @@ function rotate(s,us,es,style) {
   }
   for (const e of es) {
     const p=post(s,e), r=rows[p.at];
-    if (p.locked || e.chase || e.boss || r.allies || r.pressure>-.7) continue;
+    if (raidingBase(s,e) || p.locked || e.chase || e.boss || r.allies || r.pressure>-.7) continue;
     const target=rows.filter(t=>t.allies).sort((a,b)=>Math.abs(a.i-r.i)-Math.abs(b.i-r.i)||a.allies-b.allies)[0];
     if (target) { p.raid=true; move(s,e,target.i); }
   }
@@ -409,6 +410,7 @@ export function tickFronts(s,dt,us,es,api) {
     fieldTick(s,us,es,api,move,announce);
     bossTick(s,us,es,api,teamfight,announce);
     passives(s,us,es);
+    assignRaid(s,us,es,api.styleOf,move);
     rotate(s,us,es,api.styleOf);
   }
   for (const r of f.rows) {

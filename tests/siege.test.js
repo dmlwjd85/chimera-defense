@@ -63,8 +63,8 @@ test('교전이 끝나면 처음 자리로 돌아오고, 쓰러졌던 친구는 
   s.hanta.waves = []; wipe(s); s.hanta.gate.e.hp = 0; tickGauntlet(s, D, 0.05); assert.equal(s.phase, 'regroup'); const uidNow = (uid) => s.field.concat(s.bench).find((u) => u?.uid === uid); for (const [uid, seat] of roster) if (uidNow(uid)) assert.equal(s.seats[seat], uid); assert.ok(uidNow(hurt.uid).resting && uidNow(hurt.uid).injured > 0); assert.equal(s.bench.filter(Boolean).length, bench.filter((x) => x != null).length); assert.equal(new Set(s.field.map((u) => u.uid)).size, s.field.length);
 });
 
-test('보스가 쓰러지면 차원문도 무너짐 · 보스가 있는 동안은 문을 못 침', () => {
-  const N = createGauntlet(D, 'stage-5', 7, {}).plan.length - 1, s = fight(run(N)); assert.ok(s.hanta.bossEid != null); s.hanta.line = 1; s.hanta.pickAt = -9; tickGauntlet(s, D, 0.05); assert.equal(s.hanta.siegers.u.size, 0); s.ward = null; s.enemies.find((e) => e.eid === s.hanta.bossEid).hp = 0; assert.equal(siegeEnd(s), true); assert.equal(s.hanta.gate.e.hp, 0);
+test('보스가 쓰러지면 차원문도 무너짐', () => {
+  const N = createGauntlet(D, 'stage-5', 7, {}).plan.length - 1, s = fight(run(N)); assert.ok(s.hanta.bossEid != null); s.ward = null; s.enemies.find((e) => e.eid === s.hanta.bossEid).hp = 0; assert.equal(siegeEnd(s), true); assert.equal(s.hanta.gate.e.hp, 0);
 });
 
 test('시간이 다 되면 문이 더 남은 쪽이 이김', () => {
@@ -111,7 +111,7 @@ test('적이 우리 문을 털면: 누르면 탱커가 달려가 막음(힘싸�
   const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; for (const u of t.field) if (styleOf(u) === 'bruiser') { u.hp = 0; u.down = true; u.downAt = t.time + 99; } collect(t, 20, (x) => !!x.hanta.sneak.e); if (t.hanta.sneak.e) { assert.equal(guardGate(t).reason, 'noTank'); collect(t, 8, (x) => x.hanta.sneak.e?.phase === 'back'); assert.ok(gateFrac(t, 'u') < 1, '못 막으면 성문이 깎임'); }
 });
 
-test('빈집털이: 대치 중·보스전에는 못 보냄, 몰래 가는 적은 돌격에 안 맞음', () => {
-  const s = go(run(8, 0), 20, (x) => !x.charging); assert.equal(sneakBlock(s, styleOf), 'face'); const b = fight(run(11, 0)); assert.equal(sneakBlock(b, styleOf), 'boss');
+test('빈집털이: 대치 중에는 기다리고 보스전에도 보냄, 몰래 가는 적은 돌격에 안 맞음', () => {
+  const s = go(run(8, 0), 20, (x) => !x.charging); assert.equal(sneakBlock(s, styleOf), 'face'); const b = fight(run(11, 0)); assert.equal(sneakBlock(b,styleOf),null); assert.ok(sneakOut(b).ok);
   const t = mk(); t.clashes = []; t.hanta.sneakAt.e = 0; collect(t, 20, (x) => !!x.hanta.sneak.e); const foe = t.enemies.find((e) => sneaking(t, e)), was = foe.hp; t.hanta.ready = true; t.hanta.readyAt = 0; assert.ok(rush(t)); assert.equal(foe.hp, was);
 });

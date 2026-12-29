@@ -19,6 +19,9 @@ export function pressureAt(s, data, index = s.enc) {
   const hp = cfg.bossHp[s.stage.id] ?? cfg.defaultBossHp;
   return {
     boss, ramp, weight,
+    finalHp: tuning.finalHp ?? 1,
+    benchHeal: cfg.benchHeal,
+    lossFloor: cfg.lossFloor,
     hp: 1 + tuning.hp * weight,
     attack: 1 + tuning.attack * weight,
     bossHp: hp * tuning.bossHp * (s.hard && s.stage.id === 'forest-1' ? cfg.openingHard : 1),
@@ -28,7 +31,7 @@ export function pressureAt(s, data, index = s.enc) {
     counter: cfg.counter,
     recovery: Math.round(tuning.recovery * (1 - weight * cfg.healCut)),
     gold: 1 - weight * cfg.goldCut,
-    medicine: 1 + weight * cfg.medicineUp,
+    medicine: (cfg.medicineBase ?? 1) * (1 + weight * cfg.medicineUp),
     extra: 1 + weight * cfg.extraUp,
   };
 }

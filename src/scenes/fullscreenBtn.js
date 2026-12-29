@@ -4,7 +4,7 @@ import { button, pixIcon, panel, style } from './ui.js';
 import { PAL, TXT, TYPE } from './tokens.js';
 import { fullscreenState, canToggle, everywhere, toggleFullscreen } from '../logic/fullscreen.js';
 
-const FALLBACK = { 'fs.on': '전체화면', 'fs.off': '전체화면 끄기' };
+const FALLBACK = { 'fs.on': '전체화면', 'fs.off': '전체화면 해제' };
 const say = (scene, k) => scene.registry?.get('T')?.(k) ?? FALLBACK[k] ?? '';
 
 /** 메뉴 화면 윗줄에서 전체화면 단추 자리만큼 옆 것을 비킴. 단추가 없는 기기(앱·아이폰)는 0 */
@@ -49,7 +49,7 @@ export function fullscreenButton(scene, x, y, w, h, opts = {}) {
   });
   // Esc · 뒤로 밀기로 꺼도 아이콘이 따라감
   const sync = () => { if (btn.zone.scene && fullscreenState() !== at) paint(); };
-  const EV = ['fullscreenchange', 'webkitfullscreenchange'];
+  const EV = ['fullscreenchange', 'webkitfullscreenchange', 'bichum:screenchange'];
   EV.forEach((e) => document.addEventListener(e, sync));
   const off = () => EV.forEach((e) => document.removeEventListener(e, sync));
   scene.events?.once?.('shutdown', off);

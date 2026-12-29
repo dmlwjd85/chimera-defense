@@ -4,7 +4,7 @@
 | --- | --- |
 | 앱 이름 | 키메라 디펜스 |
 | Google Play 및 결제에 사용할 패키지명 | `com.jjaem.chimeradefense` |
-| 버전 | 1.0.5 (7) |
+| 버전 | 1.0.6 (8) |
 | 형식 | Android App Bundle (.aab), 업로드 키 서명 전 |
 | 지원 환경 | Android 8.0 이상, 최신 Android System WebView 권장 |
 | 대상 SDK | 36 |
@@ -26,6 +26,7 @@ bash android-play/build.sh
 
 ## 출시 전에
 
+- 서명은 `android-play/sign/sign.sh`로 준비하고 마무리한다. 앱 파일은 그대로 두고, 노트북에서는 `SIGN.bat`가 작은 서명 조각(`UPLOAD.RSA`)만 만든다. 키 파일과 비밀번호는 노트북 밖으로 나가지 않는다.
 - Google Play에 제출할 때 해당 앱의 업로드 키로 AAB에 서명한다. 키와 암호는 저장소나 배포 폴더에 넣지 않는다. AAB는 휴대폰에 직접 설치하는 형식이 아니다.
 - Play 내부 테스트에서 가로 화면, 소리, 백그라운드 복귀, 이메일 로그인과 저장 복원을 확인한다. 웹 브라우저와 앱의 기기 저장 공간은 분리된다.
 - 웹 게임은 앱 안에 포함된다. 웹 업데이트와 구글 로그인 팝업은 Android 빌드에서 숨긴다.

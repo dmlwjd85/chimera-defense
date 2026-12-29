@@ -993,7 +993,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.bottom.fillStyle(PAL.s1, 0.94).fillRect(0, 604, 1280, 116).fillStyle(PAL.ink, 1).fillRect(0, 602, 1280, 2).fillStyle(PAL.rim, 0.35).fillRect(0, 605, 1280, 1);
     this.logText = this.add.text(206, 616, '', style(TYPE.caption, TXT.sub, { lineSpacing: 4, wordWrap: { width: 190 }, maxLines: 3 })).setDepth(1801);
     // 딜 미터기: 왼쪽 위 실시간 판(초상화·이름·넣은 피해, 기본 보이기) + 아래 띠 왼쪽 '📊 딜 미터' 단추(판 숨기기/보이기, 저장)
-    const livePref = { get: () => this.state?.rb ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere), set: (v) => { if (this.state?.rb) { this.rbMeter = !!v; return; } if (!this.save) return; this.save.meterLive = !!v; writeSave(this.registry.get('storage'), this.save); } };
+    const livePref = { get: () => this.hpFrames ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere), set: (v) => { if (this.hpFrames) { this.rbMeter = !!v; return; } if (!this.save) return; this.save.meterLive = !!v; writeSave(this.registry.get('storage'), this.save); } };
     this.meterHud?.destroy(); this.meterHud = new MeterHud(this, 1803, livePref);
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
@@ -1112,7 +1112,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.timeText.setVisible(fight).setText((this.phone ? '' : '⏱ ')+`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`).setColor(warn ? '#ff8a7a' : mid ? '#ffe066' : '#ffffff').setScale(warn && blink ? 1.12 : 1); }
     this.logText.setVisible(!s.fronts && !this.phone && fight && !this.calm() && !this.meterHud?.open && this.save?.meterLive !== false).setText(s.log.slice(-3).join('\n'));   // 차분한 전투: 아래 전투 기록 줄은 숨김 · 딜 미터를 펼치면 그 자리
     this.meterHud?.setVisible(fight);
-    this.liveMeter?.setVisible(fight && (s.rb ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere)));
+    this.liveMeter?.setVisible(fight && (this.hpFrames ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere)));
     const max = this.D.config.spells?.max ?? 100;
     this.manaText.setText(this.phone ? '마력 '+Math.floor(s.mana) : `🔮 마력 ${Math.floor(s.mana)}/${max}`);
     { const mb = this.manaBar, bx = SPELL.x + 150, bw = SPELL.w - 164, by = SPELL.y + 12; mb.clear();
@@ -1238,7 +1238,7 @@ export default class GauntletScene extends Phaser.Scene {
       const action = !available ? '막고 있어요' : remaining<=0 ? '보호막을 다 썼어요' : now ? '지금 눌러 막아요!' : '고리 안 친구를 눌러요';
       this.warnText.setText(action+'  '+left.toFixed(1)+'초');
     }
-    fitLine(this.warnText,this.liveMeter?.shown?480:550);
+    fitLine(this.warnText,this.roleActs?.frame.shown?2*(565-this.roleActs.frame.gap()[0]):this.liveMeter?.shown?480:550);
     g.fillStyle(0x21121e).fillRoundedRect(361,188,408,10,4);
     g.fillStyle(now?0xffdc54:0xff5654).fillRect(365,190,400*left/total,6);
     g.fillStyle(0xffe67c,.8).fillRect(365+400*.55/total,185,4,16);
@@ -2132,6 +2132,8 @@ export default class GauntletScene extends Phaser.Scene {
   offOf(v) { return v.ox ?? 0; }
 
   // ---------- frame ----------
+  /** 양쪽 위 체력 창을 쓰는 판: 모험 전체(2026-12-29 "적 상태바까지 오른쪽에 … 배포가 되어 있어야지"). 덱 대결은 두 덱이라 따로 */
+  get hpFrames() { return !this.duelIn && this.D?.config?.gauntlet?.hpFrames !== false; }
   update(time, delta) {
     if (!this.state) return;
     if (this.state.phase === 'fight' && this.watch?.push(delta) === 'light') this.goLight();

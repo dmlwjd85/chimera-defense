@@ -91,7 +91,7 @@ export class RoleActs {
   /** 전투 시계 1초가 실제로 몇 초인지의 거꾸로(예고 길이를 화면 시간으로) */
   rate() { return Math.max(0.1, this.sc.speed * (this.sc.D.config.gauntlet.viewTempo ?? 1)); }
   update(dt) {
-    this.used = 0; this.bar.clear(); const sc = this.sc, s = sc.state, on = this.on; this.frame.update(dt, on);
+    this.used = 0; this.bar.clear(); const sc = this.sc, s = sc.state, on = this.on; this.frame.update(dt, sc.hpFrames && s?.phase === 'fight');
     if (on && !sc.stageFx?.busy) this.draw(s); else if (!on) { this.swell = null; this.vig.setVisible(false); }
     const now = sc.time.now; this.shots = this.shots.filter(({ name, at, t0, o }) => { const age = (now - t0) / 1000; if (age < 0) return true; const v = Array.isArray(at) ? null : at; if (v && !v.c?.scene) return false; if (!fxCell(sc.textures, name, age)) return false; this.put(name, age, v ? v.c.x : at[0], v ? v.c.y + FOOT : at[1], o); return true; });
     for (let i = this.used; i < this.pool.length; i++) this.pool[i].setVisible(false);

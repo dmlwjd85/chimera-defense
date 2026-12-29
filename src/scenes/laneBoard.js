@@ -370,11 +370,14 @@ export function laneHud(sc,ys) {
 
 // 첫 안내보다 우선하지 않는다. 지휘를 하지 않아도, 별도의 확인 없이 계속 진행한다.
 export function rallyChoice(sc) {
+  // 양쪽 위 체력 창 사이에 맞춤
+  const [L,R]=sc.hpFrames?sc.roleActs.frame.gap():[322,1021],W=R-L,tw=sc.hpFrames?Math.round(W*.27):194,bw=sc.hpFrames?(W-tw-48)/2:234,tx=L+(sc.hpFrames?14+tw/2:104);
+  sc.rallyBox=[(L+R)/2,163,W+3,104];
   const plate=sc.add.graphics().setDepth(1813);
-  const title=sc.add.text(426,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
-  const hint=sc.add.text(426,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814);
+  const title=sc.add.text(tx,149,'',style(29,gold,{fontStyle:'bold'})).setOrigin(.5).setDepth(1814);
+  const hint=sc.add.text(tx,180,'지휘 1회 사용',style(22,light)).setOrigin(.5).setDepth(1814); fitLine(hint,tw);
   let old, offered=false, pick, remaining=0;
-  const actions=[0,1].map(j=>button(sc,650+j*249,161,234,77,'',()=>{
+  const actions=[0,1].map(j=>button(sc,sc.hpFrames?R-10-bw/2-(1-j)*(bw+12):650+j*249,161,bw,77,'',()=>{
     if (!pick||sc.state.fronts!==old||sc.state.phase!=='fight') return;
     const {i,id}=pick.choices[j];
     const res=commandLane(sc.state,sc.D,i,id);
@@ -383,7 +386,7 @@ export function rallyChoice(sc) {
       sc.cmdArmed=false;
       sc.toast(LANES[i]+' · '+ORDERS[id][0],gold);
     } else sc.toast('전황이 바뀌었어요. 지휘 횟수는 그대로예요');
-  },{depth:1815,variant:j?'ghost':'jade',size:31}));
+  },{depth:1815,variant:j?'ghost':'jade',size:sc.hpFrames?(sc.phone?25:28):31}));
   function hide() {
     pick=null;sc.inRally=false;
     title.setVisible(false); hint.setVisible(false); plate.clear();
@@ -407,7 +410,7 @@ export function rallyChoice(sc) {
       if (pick) {
         offered=true;sc.inRally=true;
         remaining=3.4;
-        fitLine(title.setText(pick.title).setVisible(true),194);
+        fitLine(title.setText(pick.title).setVisible(true),tw);
         hint.setVisible(true);
         actions.forEach((b,j)=>b.set(pick.choices[j].label).setVisible(true));
       }
@@ -415,8 +418,8 @@ export function rallyChoice(sc) {
     if (!pick) return 1;
     remaining-=dt;
     if (remaining<=0) {hide();return 1;}
-    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(322,114,699,98,20);
-    plate.fillStyle(0x81f9cd).fillRoundedRect(339,204,664*remaining/3.4,4,2);
+    plate.clear().fillStyle(0x16162e,.95).fillRoundedRect(L,114,W,98,20);
+    plate.fillStyle(0x81f9cd).fillRoundedRect(L+17,204,(W-35)*remaining/3.4,4,2);
     return Math.min(1,.76/sc.speed);
   };
 }

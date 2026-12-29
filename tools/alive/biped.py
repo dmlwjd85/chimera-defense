@@ -2,7 +2,7 @@
 import numpy as np
 import moves
 from moves import keys, follow, foot
-moves.VEC.update({'an': 4, 'af': 4})
+moves.VEC.update({'an': 4, 'af': 4, 'pn': 3, 'pf': 3, 'wp': 2, 'wq': 2})      # pn·pf 팔을 돌려 가며 겨누기 · wp·wq 손에 든 것의 각도(rig.py)
 TAU = 2 * np.pi; sin, cos = np.sin, np.cos; u = 1 / 60; S = lambda x=0: dict(hn=[x, 0], hf=[x, 0])
 UP, LOW = [-30, 0, 0, 0, 10, 0, 20, 0], [-14, 0, 4, 0, 10, 0, 20, 0]
 def idle(t):

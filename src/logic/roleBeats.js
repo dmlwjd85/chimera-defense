@@ -13,7 +13,7 @@ export const RB = {
   smash: { warn: 1.9, tank: 0.62, soft: 1.05, splash: 0.42, stun: 1.2, reel: 1, open: 30, openDur: 3, brace: 0.4 },          // splash = 막을 탱커가 없을 때 나머지 친구까지 쓸고 지나가는 몫 · brace = 눌러 준 탱커가 받는 몫
   wave: { warn: 1.9, hit: 0.4, wound: 0.95, dur: 8, hold: [0.3, 0.07] },
   charge: { time: 5.8, need: 0.064, hit: 0.75, rage: 160, mend: 12, stun: 3, bossStun: 1.5, weak: 35, by: { skirm: 1, ranged: 1, support: 0.35, bruiser: 0.35 }, aim: 1.3, hold: [0.6, 0.07] },          // need = 적 전체 체력의 몇 배 · by = 끊는 힘(딜러의 일). hold [a, b] = 체력이 a배를 넘던 친구는 한 번에 안 쓰러지고 b배로 간신히 버팀(구해 줄 틈) · mend = 못 끊으면 적이 되찾는 체력 %
-  group: { delay: 0.9, heal: 30, more: 0.45, wait: 3, tap: 1.25 },          // more = 응원이 하나 더 있을 때마다
+  group: { delay: 0.8, heal: 30, more: 0.45, wait: 3, tap: 1.25 },          // more = 응원이 하나 더 있을 때마다
   rescue: { at: 0.42, heal: 40, cd: 4.5, shield: 1.6 },
   cheer: { uses: 2, at: 0.4, heal: 45 },          // 위태로운 친구를 눌러 살리기
   chip: 1.6, song: 3,          // 박자 사이에도 막대가 오르내리게: 적의 보통 공격 배수 · 응원의 보통 회복 배수
@@ -90,7 +90,8 @@ function tickCast(s, B, b, d, us, es, A) {
   } else {
     const wave = c.kind === 'wave', hit = [];
     for (const u of us) { const [a, z] = B[c.kind].hold; A.hurt(u, u.maxHp * B[c.kind].hit * k, e, { big: true, role: true, cause: wave ? 'sweep' : 'burst', keep: life(u) > a ? z : 0 }); hit.push({ uid: u.uid, dmg: Math.round(s.lastLost ?? 0) }); }
-    if (wave) { b.wound = { left: B.wave.dur, acc: 0, k }; b.group = { at: s.time + B.group.delay, tap: c.tap }; } else for (const x of es) { x.attack *= 1 + B.charge.rage / 100; A.mend(x, x.maxHp * (x.boss ? 0.4 : 1) * B.charge.mend / 100); }
+    // 회복을 외칠 응원 하나는 그동안 보호막으로 지켜 줌(바로 쓰러져 손쓸 틈 없이 무너지지 않게)
+    if (wave) { b.wound = { left: B.wave.dur, acc: 0, k }; b.group = { at: s.time + B.group.delay, tap: c.tap }; const h = us.filter((u) => awake(u) && A.styleOf(u) === 'support').sort((x, y) => life(y) - life(x))[0]; if (h) { h.shieldT = Math.max(h.shieldT ?? 0, b.group.at + 0.3); h.shieldBy = null; } } else for (const x of es) { x.attack *= 1 + B.charge.rage / 100; A.mend(x, x.maxHp * (x.boss ? 0.4 : 1) * B.charge.mend / 100); }
     count(b, wave ? 'sweep' : 'burst'); s.events.push({ type: 'rbHit', kind: c.kind, eid: e.eid, hits: hit });
   }
   done(s, b, B);

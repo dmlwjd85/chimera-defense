@@ -570,7 +570,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (py < 600 && !s.duel) {
         let best = null, bd = 1e9;
         for (const [eid, v] of this.eViews) { const e = s.enemies.find((x) => x.eid === eid); if (!e || e.hp <= 0) continue; const dx = Math.abs(px - v.c.x), dy = py - v.c.y; if (dx < 55 && dy > -95 && dy < 45 && dx + Math.abs(dy + 20) * 0.3 < bd) { bd = dx + Math.abs(dy + 20) * 0.3; best = eid; } }
-        if (best != null && (this.cmdArmed || !clashOfE(s, best))) { this.tapEnemy(best); return; }
+        if (best != null && (this.cmdArmed || s.rb?.cast?.eid === best || !clashOfE(s, best))) { this.tapEnemy(best); return; }
       }
       if (!this.clashBars?.length) return;
       // 힘싸움 필살기: 막대 왼쪽 동그란 단추(줄이 다 차면 빛남)를 톡
@@ -711,6 +711,7 @@ export default class GauntletScene extends Phaser.Scene {
   tapEnemy(eid) {
     const s = this.state;
     if (s?.phase !== 'fight' || s.duel || s.charging) return;
+    if (s.rb && !this.cmdArmed && this.roleActs.tap('e', eid)) return;      // 힘 모으는 적: 지휘 횟수를 안 쓰고 모두 그 적에게
     if (!this.cmdArmed && clashOfE(s, eid)) return;   // 맞붙은 적을 누르면 응원이 먼저(표적 단추를 누른 뒤엔 찍힘)
     const r = commandFocus(s, this.D, eid);
     if (r.ok) { this.cmdArmed = false; this.tutAt('command'); }
@@ -2587,7 +2588,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.clashTexts ??= new Map();
     const seen = new Set();
     const calmFocus = (s.clashes ?? []).reduce((a, b) => (!a || Math.abs(b.push) > Math.abs(a.push) ? b : a), null);
-    const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) };   // 힘싸움 막대 판(화면 오른쪽 가장자리) 자리·크기
+    const P = { ...CLASH_PANEL, ...(this.BF.clashPanel ?? {}) }; { const q = this.roleActs?.frame.foeRect; if (q) P.y0 = Math.max(P.y0, q.y1 + P.h / 2 + 8); }      // 힘싸움 막대 판(화면 오른쪽 가장자리) 자리·크기. 역할 박자에서는 적 체력 창 아래로
     // 막대 줄: 우리 브루저마다 교전 안에서 자리를 고정(2026-11-29 "힘싸움 게이지가 없어지거나 바뀜").
     //  처음 붙은 순서(같은 때면 라인 위→아래)로 빈 줄을 받고, 힘싸움이 끝나도 잠깐(결과 글씨와 함께) 남았다가 비움 → 다른 막대가 자리를 옮기지 않음
     const slots = (this.clashSlots ??= new Map());   // uid → { row, k, eid, until(끝나고 남는 시각) }

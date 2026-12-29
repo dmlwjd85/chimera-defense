@@ -16,6 +16,8 @@ export function foeDot(id, tier = 0) {
   const key = 'en_' + id; if (!existsSync(pub(`alive/${key}.json`))) return JSON.parse(readFileSync(pub(`dotm/${key}${tier ? '_t' + tier : ''}.dot.json`), 'utf8'));
   if (!kept.has(key)) kept.set(key, aliveDot(JSON.parse(readFileSync(pub(`alive/${key}.json`), 'utf8')), 'adult')); return wearDot(kept.get(key), tier);
 }
+/** 역할 박자(내려찍기·휩쓸기·힘 모으기)를 끈 데이터: 다른 규칙 하나만 정해진 순서로 재는 시험에. 나머지는 그대로 */
+export const withoutRoles = (D) => ({ ...D, config: { ...D.config, gauntlet: { ...D.config.gauntlet, roleBeats: { on: false } } } });
 /** 길 셋 규칙을 모든 스테이지에서 시험할 때: 한타 전장 시험판(config.gauntlet.hanta)을 끈 데이터 */
 export function loadLaneData() { const raw = loadRaw(); raw.config.gauntlet.hanta.on = false; return buildData(raw); }
 /** Data without the 2026-11-20 balance proposals (damageBoost, sameSpecies), for formula tests written against plan numbers. */

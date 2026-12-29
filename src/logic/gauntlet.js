@@ -531,7 +531,8 @@ function setHp(state, x, hp, kind, by, cause) {
   if (Math.abs(d) > 1e-9) hpNote(state, { side: x.eid != null ? 'e' : 'u', id: x.eid ?? x.uid, d, kind, by: refOf(by), cause });
   return d;
 }
-const fieldHeal = (s,x) => x.uid != null && campaign(s) && !s.special
+// 역할 박자가 도는 싸움은 회복을 덜지 않음: 크게 깎고 크게 채우는 짝이라(사용자 "여기서 한걸 기준으로 하자")
+const fieldHeal = (s,x) => x.uid != null && campaign(s) && !s.special && !s.rb
   ? s.dataRef?.config?.gauntlet?.pressure?.fieldHeal ?? 1 : 1;
 const healTo = (state, x, amt, by, cause, kind = 'heal') => kind==='heal' && !clearLine(state,by,x) ? 0 : setHp(state, x, Math.min(x.maxHp, x.hp + amt * fieldHeal(state,x) * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
 /** 도움 효과(aid 사건)로 그려지는 회복: 장부에 적되 aid 표시(화면 숫자는 #97 도움 효과가 띄움). 반환 = 찬 체력(반올림, 이전 healU와 같음) */

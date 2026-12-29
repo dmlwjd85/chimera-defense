@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {loadData} from './helpers.js';
+import {loadData,withoutRoles} from './helpers.js';
 import {createGauntlet,tickGauntlet,rollTaunt,startEncounter} from '../src/logic/gauntlet.js';
 
-const D=loadData();
+const D=withoutRoles(loadData());
 const run=(s,d,until)=>{
   const events=[];
   s.events.length=0;

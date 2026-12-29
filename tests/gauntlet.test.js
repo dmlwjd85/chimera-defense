@@ -2,7 +2,7 @@ import {beginFronts} from '../src/logic/lanes.js';
 import {marked} from '../src/logic/bossArts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, withoutRoles } from './helpers.js';
 import { botRegroup, createGauntlet, tickGauntlet, autoRun, takeReward, moveAnimal, nextEncounter, planEncounters, closeRanks, unitsIn, castG, fighters, setPlan, cycleTactic, TACTICS, styleOf, rollRewards } from '../src/logic/gauntlet.js';
 import { starGoals, settleRun, defaultSave } from '../src/logic/meta.js';
 import { makeRng } from '../src/logic/rng.js';
@@ -312,9 +312,9 @@ test('흐름: 응원 톡·승패 요인, 보상 하나 더(금화), 주머니·�
 
 test('잡아채기(개구리 혀·좀비 손)·깊숙이 위험·덩굴 덫·흑역사 팔기', async () => {
   const G = await import('../src/logic/gauntlet.js');
-  let snatch = 0, eSnatch = 0;
+  let snatch = 0, eSnatch = 0; const P = withoutRoles(D);
   for (const st of ['stage-4', 'stage-5', 'stage-6']) for (let i = 1; i <= 3; i++) {
-    const s = autoRun(createGauntlet(D, st, i * 37, { pool: ['frog', 'monkey', 'tiger', 'wolf', 'eagle', 'bear'] }), D);
+    const s = autoRun(createGauntlet(P, st, i * 37, { pool: ['frog', 'monkey', 'tiger', 'wolf', 'eagle', 'bear'] }), P);
     snatch += s.dstat?.snatch ?? 0; eSnatch += s.dstat?.eSnatch ?? 0;
   }
   assert.ok(snatch > 0, '우리 쪽이 낚아챔'); assert.ok(eSnatch > 0, '적이 우리 딜러를 낚아챔');

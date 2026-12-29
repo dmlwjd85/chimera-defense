@@ -1,7 +1,7 @@
 // 새 졸개(like): 규칙은 원래 졸개와 같고, 스테이지에 섞여 나오며, 전투의 난수를 건드리지 않는다
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadRaw, loadData } from './helpers.js';
+import { loadRaw, loadData, withoutRoles } from './helpers.js';
 import { buildData } from '../src/logic/data.js';
 import { planEncounters, roleOfEnemy, gcfg, createGauntlet, autoRun } from '../src/logic/gauntlet.js';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { bodyOf, stageEnemies, mcfg } from '../src/logic/matchup.js';
 import { shotOf } from '../src/logic/shotKind.js';
 import { SHOT_ROWS } from '../src/scenes/shotRows.js';
 const raw = loadRaw(); raw.enemies = raw.enemies.map(({ soon, ...e }) => e);      // 그림을 기다리는 졸개(soon)도 규칙은 미리 봄
-const D = buildData(raw), news = D.enemies.filter((e) => e.like), lcg = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const D = withoutRoles(buildData(raw)), news = D.enemies.filter((e) => e.like), lcg = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 test('새 졸개마다 원래 졸개·역할·몸·속성·설명이 있고 힘이 원래 졸개와 비슷하다', () => {
   assert.ok(news.length >= 12); const g = gcfg(D);

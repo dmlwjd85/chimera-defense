@@ -1,18 +1,18 @@
 import test from 'node:test';
 import { placeOnGround, feet } from '../src/logic/terrain.js';
 import assert from 'node:assert/strict';
-import { loadData, withoutRoles } from './helpers.js';
+import { loadData, loadLaneData, withoutRoles, finish } from './helpers.js';
 import { createGauntlet, tickGauntlet, fighters, refreshMods, commandFocus, slimeCopy, gcfg } from '../src/logic/gauntlet.js';
 import { makeUnit } from '../src/logic/battle.js';
 import { slimeTier, gradeOf, failTier, slimeNick, canSwallow, copyPower, splitShare, maxGens } from '../src/logic/slime.js';
 import { unitStats } from '../src/logic/stats.js';
 import { makeRng } from '../src/logic/rng.js';
 
-const D = withoutRoles(loadData());
+const D = withoutRoles(loadData()), DATA = D, LANE = withoutRoles(loadLaneData());
 const S = D.slime;
 
 /** 연전 첫 교전에 슬라임 하나를 앞줄 가운데(1번 칸)에 세움 */
-function withSlime(inst = {}, opts = {}) {
+function withSlime(inst = {}, opts = {}, D = DATA) {
   const st = createGauntlet(D, 'forest-1', 7, { startUnits: 3, ...opts });
   const sl = makeUnit(st, D, { kind: 'weak', speciesId: null, stage: 'adult', parts: ['bear', 'tiger'], traits: [], ...inst });
   Object.assign(sl, { gauge: 0, skillT: {}, statusT: {}, ultGauge: 0, temp: [], copyTried: false, swallowAt: -99 });
@@ -99,7 +99,7 @@ test('삼키기: 약해진 졸병은 꿀꺽, 보스·체력 많은 적은 안 �
   assert.equal(canSwallow(sw, { hp: 90, maxHp: 100 }), false);
   assert.equal(canSwallow(sw, { hp: 1, maxHp: 100, boss: true }), false, '보스는 못 삼킴');
   assert.equal(canSwallow(null, { hp: 1, maxHp: 100 }), false);
-  const { st, sl } = withSlime({ slimeTier: 2, king: true });
+  const D = LANE, { st, sl } = withSlime({ slimeTier: 2, king: true }, {}, D);
   st.charging = false;
   const e = st.enemies.find((x) => !x.boss); for (const x of st.enemies) if (!x.boss) x.hp = 1;   // 누구를 노리든 약해진 적(2026-12-05 상성 바뀌며 노리는 적이 달라짐)
   // 왕 슬라임도 가까이 닿은 적만 삼킨다. 직접 편성한 슬라임을 먹잇감 앞에 놓는다.
@@ -147,7 +147,7 @@ test('특성 슬라임 가지: 몫·세대·삼키기 대기·자람이 바뀜',
 });
 
 /** 교전 끝 처리만: 적을 모두 없애 이긴 것으로 끝냄 */
-function winNow(st) { for (const e of st.enemies) e.hp = 0; for (let i = 0; i < 50 && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05); }
+function winNow(st) { finish(st); for (let i = 0; i < 50 && st.phase === 'fight'; i++) tickGauntlet(st, D, 0.05); }
 
 test('조각이 다 쓰러지면 그 슬라임은 쓰러진 것: 다시 안 뭉치고 다른 동물처럼 부상', () => {
   const { st, sl } = withSlime();

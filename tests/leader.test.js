@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
-import { createGauntlet, startEncounter, refreshMods, fieldMax, globeWeights, commandLeft } from '../src/logic/gauntlet.js';
+import { createGauntlet, startEncounter, refreshMods, fieldMax, globeWeights } from '../src/logic/gauntlet.js';
+import { rush } from '../src/logic/hanta.js';
 import { leaderSkill, leaderOf, leaderScale, leaderDeckFit, leaderLine } from '../src/logic/leader.js';
 import { ownedRelics, eco } from '../src/logic/relics.js';
 import { defaultSave, battleOptions } from '../src/logic/meta.js';
@@ -121,13 +122,14 @@ test('team-wide leaders reach everyone: rabbit (dodge, speed), bear (health, one
   assert.ok(b.field.every((u) => u.mods.hp >= leaderSkill(D, 'bear', 0).fx[0].hp));
 });
 
-test('economy leaders: crow starts richer, grasshopper starts with mana, eagle marks one more target', () => {
+test('economy leaders: crow starts richer, grasshopper starts with mana, eagle rallies the rush sooner', () => {
   const base = run(null);
   assert.equal(run('crow').gold, base.gold + leaderSkill(D, 'crow', 0).eco.startGold);
   const sp = D.config.spells?.max ?? 0;
   if (sp) assert.equal(run('grasshopper', { pool: ['grasshopper', ...POOL.slice(0, 5)] }).mana, Math.min(sp, base.mana + leaderSkill(D, 'grasshopper', 0).eco.manaStart));
   const e0 = fight(run(null)), e1 = fight(run('eagle', { pool: ['eagle', ...POOL.slice(0, 5)] }));
-  assert.equal(commandLeft(e1, D), commandLeft(e0, D) + 1);
+  const wait = (s) => { s.charging = false; assert.ok(rush(s).ok); return s.hanta.readyAt - s.time; }, P = D.config.gauntlet.hanta;
+  assert.equal(wait(e0), P.rush.again); assert.equal(wait(e1), P.rush.again - P.perk.banner);
   assert.equal(eco(run('bison', { pool: ['bison', ...POOL.slice(0, 5)] }), D, 'clashPow'), leaderSkill(D, 'bison', 0).eco.clashPow);
 });
 

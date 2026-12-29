@@ -1,7 +1,7 @@
 // 성문 대 차원문의 그림(2026-12-26). 규칙은 logic/siege.js. 문 그림 네 단계 · 문 때리기 · 두 문 체력 막대 · 싸우며 교체하는 대기열.
 import { stepGait, lockClip } from '../logic/gait.js';
 import { aimAt } from '../logic/aim.js';
-import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, sneakBlock, sneakOpen } from '../logic/siege.js';
+import { siegeOn, sieging, gateFrac, ready, swapBlock, swapTarget, sneakBlock, sneakOpen, swapWait } from '../logic/siege.js';
 import { swapBench, sneakOut, guardGate, styleOf } from '../logic/gauntlet.js';
 import { speciesImage, style, titleStyle } from './ui.js';
 import { strikeFor, attackClip } from './animalMotion.js';
@@ -33,7 +33,8 @@ export function sneakSpot(s, side, x) {
 export const gateKey = (id) => 'gates-' + id;
 export const queueGates = (sc, id) => { if (META[id] && !sc.textures.exists(gateKey(id))) sc.load.image(gateKey(id), `assets/hanta/gates-${id}.webp`); };
 /** 문이 맞는 자리(화면) */
-const AT = { u: { x: 150, y: 392 }, e: { x: 1092, y: 380 } };
+const AT = { u: { x: 150, y: 392 }, e: { x: 1092, y: 380 } }, HIGH = { 'stage-11': { x: 118, y: 322 } };      // 11스테이지 성문은 돌계단 위
+const gateSpot = (sc, side) => (side === 'u' && HIGH[sc.stageId]) || AT[side];
 
 export class SiegeStage {
   constructor(sc, id, call) {
@@ -54,7 +55,7 @@ export class SiegeStage {
   setStage(side, n, loud = true) {
     const g = this.gates[side]; if (!g || g.stage === n) return; const up = n > g.stage; g.stage = n; g.im.setFrame(side + n);
     if (side === 'e' && this.sc.portalSwirl) this.sc.portalSwirl.g.setVisible(n < 3);
-    if (!loud || !up) return; const sc = this.sc, P = AT[side]; g.shake = 1;
+    if (!loud || !up) return; const sc = this.sc, P = gateSpot(sc, side); g.shake = 1;
     for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 90, () => { sc.fx.burst?.('shard', P.x + (k - 1) * 40, P.y - 90 + k * 50, 4, side === 'u' ? 0xb9c4d6 : 0xc07aff); sc.fx.burst?.('puff', P.x + (1 - k) * 46, P.y + 60, 6, side === 'u' ? 0xd8dde8 : 0x6a4aa0); });
     sc.cameras.main.shake(220, 0.006); sfx('slam'); sfx('shatter', -3);
   }
@@ -65,7 +66,7 @@ export class SiegeStage {
   }
   /** 문이 무너짐 */
   fall(side) {
-    const sc = this.sc, P = AT[side]; this.setStage(side, 3); if (!sc.awe?.fell) sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
+    const sc = this.sc, P = gateSpot(sc, side); this.setStage(side, 3); if (!sc.awe?.fell) sc.cameras.main.flash(180, 255, 244, 220); sc.cameras.main.shake(620, 0.013); vibe([60, 50, 120]); sfx('bigKill'); sfx('meteor'); this.focus = [P.x, P.y - 30];
     for (let k = 0; k < 7; k++) sc.time.delayedCall(k * 80, () => { const x = P.x + (Math.random() - 0.5) * 190, y = P.y + (Math.random() - 0.6) * 210; sc.fx.impact?.(x, y, side === 'u' ? 0xffb45a : 0xd78aff, 1.6); sc.fx.burst?.('shard', x, y, 5, side === 'u' ? 0xaab4c6 : 0xb06cff); sc.fx.burst?.('puff', x, y + 40, 8, 0xe6ecf6); });
     sc.fx.ring?.(P.x, P.y, side === 'u' ? 'gold' : 'purple', 4.5, 620);
   }
@@ -178,7 +179,7 @@ export class SiegeStage {
     const key = list.map(([u]) => u.uid + ':' + u.stage + ':' + (u.kind === 'chimera' ? u.id : u.speciesId)).join();
     if (key !== this.trayKey) { this.trayKey = key; for (const c of this.cards) for (const o of c.objs) o.destroy(); const L = this.layout(Math.max(1, list.length)); this.cards = list.map(([u, i], k) => { const x = L.x0 + L.w / 2 + k * (L.w + L.gap), y = 667, im = speciesImage(sc, u.kind === 'chimera' ? u.id : u.speciesId, u.stage, x, y - 5, L.w - 12)?.setDepth?.(1802), t = sc.add.text(x, y - 4, '', style(sc.phone ? 24 : 18, '#ffffff', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1804); const z = sc.add.zone(x, y, L.w + 4, L.h + 6).setDepth(1805).setInteractive({ useHandCursor: true }); z.on('pointerdown', (p, a, b, e) => { e?.stopPropagation?.(); this.tap(i); }); return { u, i, x, y, w: L.w, h: L.h, im, t, objs: [im, t, z].filter(Boolean) }; }); }
     if (!on) return;
-    const tired = swapTarget(s), need = tired && (tired.down || tired.hp / tired.maxHp < 0.35), cd = Math.max(0, s.hanta.swapAt + s.hanta.H.siege.swap.cd - s.time), t = sc.time.now / 1000;
+    const tired = swapTarget(s), need = tired && (tired.down || tired.hp / tired.maxHp < 0.35), cd = swapWait(s), t = sc.time.now / 1000;
     for (const c of this.cards) {
       const { u, x, y, w, h } = c, ok = ready(u), hot = ok && need && !cd, f = Math.max(0, Math.min(1, u.hp / (u.maxHp ?? u.stats.hp))), lift = hot ? Math.round(Math.sin(t * 7) * 2) - 3 : 0;
       g.fillStyle(0x140c22, 1).fillRoundedRect(x - w / 2 - 2, y - h / 2 - 2 + lift, w + 4, h + 4, 10).fillStyle(hot ? 0xffb52e : ok ? 0x6fd3a0 : 0x5a5070, 1).fillRoundedRect(x - w / 2, y - h / 2 + lift, w, h, 9).fillStyle(ok ? 0x3a2c5c : 0x2a2438, 1).fillRoundedRect(x - w / 2 + 3, y - h / 2 + 3 + lift, w - 6, h - 6, 7);
@@ -195,7 +196,7 @@ export class SiegeStage {
 
 /** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */
 export function drawGateHit(sc,ev,g=null) {
-  const mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[ev.side]; if (!v?.c?.scene) return;
+  const mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = gateSpot(sc, ev.side); if (!v?.c?.scene) return;
   const who = mine ? sc.state.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = ev.lane == null ? P.y + ((turn * 37) % 90) - 40 : Math.max(246,Math.min(550,v.c.y-32));
   const by = (f) => sc.fx.by?.(sc.growOf?.(who) ?? 1, f) ?? f, land = by(() => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); popGate(sc,P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); });
   // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)

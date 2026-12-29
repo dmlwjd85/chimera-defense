@@ -2,13 +2,13 @@ import {post} from '../src/logic/lineup.js';
 import {feet} from '../src/logic/terrain.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, loadLaneData, finish } from './helpers.js';
 import { makeUnit } from '../src/logic/battle.js';
 import { selectSlimeRole, readySlime, swallowProfile, canSwallow } from '../src/logic/slime.js';
 import { createGauntlet, nextEncounter, startEncounter, tickGauntlet, refreshMods, clashUlt, rollRewards, rememberParent, rerollGlobe, globeOdds, takeReward, releaseUnit, tapShield } from '../src/logic/gauntlet.js';
 import { restoreRun, snapshotRun } from '../src/logic/runSave.js';
 
-const D=loadData();
+let D=loadData(); const HANTA=D, LANE=loadLaneData();
 function replace(s,seat,inst) {
   const u=makeUnit(s,D,{stage:'adult',traits:[],...inst});
   const old=s.seats[seat];
@@ -38,7 +38,7 @@ test('유전자 기억은 출전 승리 2회부터, 소모는 한 번, 팔기와
   for(let i=1;i<=2;i++){
     assert.ok(nextEncounter(s,D).ok);
     s.charging=false;
-    for(const e of s.enemies)e.hp=0;
+    finish(s);
     tickGauntlet(s,D,.05);
     assert.equal(s.phase,'regroup');assert.equal(u.slimeGrow,i);
   }
@@ -138,7 +138,8 @@ test('전열 키메라의 힘싸움 필살기도 모방형이 따라 한다',()=
   const ev=s.events.find(x=>x.type==='clashUlt');
   assert.equal(ev.echo.hits[0].eid,e.eid);assert.equal(ev.echo.uid,u.uid);
 });
-test('포식형은 보스 제외, 일반 슬라임도 포식 후 회복하고 상위 등급은 재사용이 빨라진다',()=>{
+test('포식형은 보스 제외, 일반 슬라임도 포식 후 회복하고 상위 등급은 재사용이 빨라진다',(t)=>{
+  D=LANE; t.after(()=>{D=HANTA;});      // 발밑 자리(post)로 거리를 재는 것은 예전 길 셋 전장
   const {s,u}=setup();
   assert.equal(selectSlimeRole(s,D,u.uid,'missing').ok,false);
   assert.equal(swallowProfile(D,u),null);

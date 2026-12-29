@@ -61,7 +61,7 @@ test('정비 때 보인 적 대열(enemyLayout·nextPreview) = 실제로 앉는 
       const lay = G.enemyLayout(st, D, spec);
       const p = G.nextPreview(st, D);
       G.startEncounter(st, D);
-      const real = st.eSeats.map((eid) => st.enemies.find((e) => e.eid === eid)?.id ?? null);
+      const real = st.eSeats.map((eid) => st.enemies.find((e) => e.eid === eid)?.id ?? null); for (const e of st.hanta?.hold ?? []) real[e.seat] = e.id;      // 차원문 안에서 기다리는 몫까지
       assert.deepEqual(real, lay.occ, `${id}/${seed} 교전 ${st.enc}`);
       if (p?.cells) assert.deepEqual(p.cells.map((c) => c?.id ?? null), real, `${id}/${seed} 미리보기`);
       if (!spec.ids.some((x) => D.enemyById[x]?.boss)) assert.equal(st.form?.e ?? null, lay.shape);

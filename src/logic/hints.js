@@ -110,7 +110,7 @@ export function hintContext(state, data, save, extra = {}) {
     },
     match: matchupOf(state, data, cfg),
     spells: { n: spellList.length, casts: state.spellCasts ?? 0, mana: Math.round(state.mana ?? 0), max: data.config.spells?.max ?? 100, pick: sd ? { name: `${sd.icon ?? ''}${sd.name}`.trim(), when: sd.when ?? sd.role ?? '' } : null },
-    cmd: { used: state.cmdUsed ?? 0, left: extra.cmdLeft ?? 0 },
+    cmd: state.hanta ? { used: state.rushes ?? 0, left: 1 } : { used: state.cmdUsed ?? 0, left: extra.cmdLeft ?? 0 },      // 한타 전장: 돌격을 한 번도 안 눌렀는가
     fm: data.formation ?? null,
     fav: { dmg: data.config.soul?.favorDmg ?? 0, chance: data.config.favor?.perLevel ?? 0 },
   };

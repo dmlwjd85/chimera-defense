@@ -9,6 +9,8 @@ import { styleOf, applyPlan, recommendSeats, faceoff, commandLane, commandLeft, 
 import { LANES, PLANS, ORDERS, SHAPE_TIP, duty, planSeats, lane } from '../logic/lineup.js';
 import { terrain, BREAKS } from '../logic/laneMaps.js';
 import { lineSummary, mobilize, turningPoint, sealStatus } from '../logic/lanes.js';
+import { hantaOn } from '../logic/hanta.js';
+import { lookOf } from './hantaLook.js';
 
 const gold='#ffe19b', ivory='#fff9eb', teal='#80ffe6', red='#ffb09e', light='#d5d6f0';
 const title=u=>u.stats?.name??u.name??'친구';
@@ -21,7 +23,21 @@ function verdict(r) {
   if (Math.abs(r.pressure)<.18) return '접전';
   return r.pressure>0?'우세':'밀림';
 }
+/** 한타 전장(2026-12-30 모든 스테이지): 길이 없으므로 길 모양 대신 이기는 법을 알려 줌 */
+const HANTA_SHAPE={eo:'가운데 선봉이 먼저 밀어요',hak:'양 날개가 옆구리를 덮쳐요',bang:'앞뒤가 서로 버텨 줘요',wing:'겹친 날개로 빠르게 덮쳐요'};
+const HANTA_DUTY={bruiser:['앞에서 막기','적을 밀어내고, 성문을 털러 온 적을 막아요'],skirm:['옆구리 치기','돌격 때 덮치고, 빈집털이도 다녀와요'],
+  ranged:['멀리서 쏘기','뒤에서 쏘고, 틈이 나면 차원문도 쳐요'],support:['응원하기','뒤에서 친구를 고쳐 주고 힘을 보태요']};
+function hantaAdvice(s,D) {
+  const fo=faceoff(s,D),us=s.field.filter(u=>!u.resting);
+  if (!us.some(u=>styleOf(u)==='bruiser')) return '앞에서 막을 친구가 없어요. 성문이 금세 털려요';
+  if (!us.some(u=>styleOf(u)==='skirm')) return '날쌘 친구가 있으면 빈집털이로 차원문을 털 수 있어요';
+  if (fo?.boss) return '보스가 쓰러지면 차원문도 무너져요. 힘을 모을 때 돌격!';
+  if (!s.bench.some(Boolean)) return '대기석에 친구를 두면 지친 친구와 바꿔 싸울 수 있어요';
+  if (s.field.some(u=>u.stage==='young'&&styleOf(u)==='bruiser')) return '앞을 지킬 친구에게 먹이를 줘서 더 오래 버텨요';
+  return '적이 뭉치거나 지쳤을 때 「돌격!」을 누르면 훨씬 세요';
+}
 export function laneAdvice(s,D) {
+  if (hantaOn(gcfg(D),s.stage.id)&&!s.duel) return hantaAdvice(s,D);
   if(s.stage.id==='stage-11'&&s.plan?.[s.enc]?.boss)return '보스 잠복 때 샛굴 봉쇄! 가운데 방패와 위쪽 동료를 배치해요.';
   if(s.stage.id==='stage-11')return tunnelHint(groundAt(s.stage.id,0,D.battlefield));
   if(s.stage.id==='stage-13')return '가운데 다리가 7초에 이어져요. 양쪽으로 나눠 건너요.';
@@ -47,7 +63,7 @@ function forecast(us,them,i,fo) {
 
 // HomeOverlay가 게임 시계와 뒤로 가기를 함께 관리한다. 손가락을 뗄 때만 확정한다.
 export function openBoard(sc,fromLane=1,initialTab='main') {
-  const s=sc.state, D=sc.D, fight=s.phase==='fight';
+  const s=sc.state, D=sc.D, fight=s.phase==='fight', open=!s.duel&&hantaOn(gcfg(D),s.stage.id);
   const ui=sc.scene.get('HomeOverlay'), key=sc.scene.key;
   if (s.duel||sc.live||sc.leaving||!ui||ui.ask||ui.guide||!ui.scene.isActive(key)) return;
   if (fight&&(!s.fronts||sc.cinema.shot||sc.opening||sc.lessonHold||sc.detailHold)) return;
@@ -90,7 +106,7 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
     add(dimmer(ui,100,.84));
     add(panel(ui,36,18,1208,684,{depth:101,tone:'dark',alpha:1}));
     label(76,76,fight?'길 지휘':'전술판',43,gold,222);
-    const links=[['main',fight?'전황':'배치'],['routes','길 모양'],['roles','내 동물'],['help','싸우는 법']];
+    const links=[['main',fight?'전황':'배치'],['routes','길 모양'],['roles','내 동물'],['help','싸우는 법']].filter(([k])=>!open||k!=='routes');
     links.forEach(([k,name],j)=>btn(354+185*j,75,172,70,name,()=>{tab=k;render();},tab===k?'jade':'ghost'));
     btn(1120,75,172,70,'닫기 ×',close);
     if (tab==='routes') {
@@ -145,10 +161,10 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
       const slots=plan?planSeats(s.field,plan,styleOf,flip):s.seats;
       slots.map(id=>s.field.find(x=>x.uid===id)).filter(Boolean).forEach((x,j)=>{
         const y=215+j*54;
-        const [role,tip]=duty(x);
+        const [role,tip]=open&&HANTA_DUTY[styleOf(x)]||duty(x);
         const i=fight?lane(s,x):slots.indexOf(x.uid)%3;
         if (j%2===0) strip(66,y,1148,51);
-        label(84,y,x.resting?'휴식':x.down?'탈락':LANES[i],26,light,90);
+        label(84,y,x.resting?'휴식':x.down?'탈락':LANES[i]+(open?' 줄':''),26,light,90);
         label(188,y,title(x),29,ivory,223);
         label(427,y,role,28,teal,195);
         label(642,y,tip,27,light,552);
@@ -157,7 +173,16 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
     }
     if (tab==='help') {
       const boss=BREAKS[s.stage.boss]?.[0]??'돌파';
-      const lines=[
+      const look=lookOf(s.stage.id);
+      const lines=open?[
+        ['이기는 법','적을 물리치고 차원문을 먼저 깨면 이겨요. 우리 성문도 지켜요!'],
+        ['돌격!','뭉침 · 빈틈 · 앞섬 불이 많이 켜졌을 때 누르면 훨씬 세요.'],
+        ['빈집털이','날쌘 친구가 몰래 차원문을 때려요. 초록일 때가 좋은 때!'],
+        ['성문 막기','적이 우리 성문을 털러 오면 그 적을 톡! 탱커가 달려가요.'],
+        ['보물','한타에서 앞서면 '+look.name+' 차지! '+look.u+'.'],
+        ['교체','싸우는 중에도 대기석 친구를 누르면 지친 친구와 바꿔요.'],
+        ['다음 준비',laneAdvice(s,D)]
+      ]:[
         ['세 길','빈 길을 밀면 옆으로 돌아요. 밀리면 가까운 친구가 구하러 와요.'],
         ['한타','한 길에 모여 함께 싸워요. 맞붙은 방패는 자리를 지켜요.'],
         ['지휘','미니맵을 누르면 멈춰요. 전황에서 길을 골라 지휘해요.'],
@@ -172,7 +197,7 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
         label(80,y,a,29,teal,155);
         label(239,y,b,29,ivory,950);
       });
-      label(640,642,lineSummary(f)||'처음엔 함께 버티기, 뒷줄이 강한 적에겐 돌아서 공격!',29,gold,1110,.5);
+      label(640,642,open?'대치하다가 — 좋은 때에 돌격 — 차원문 깨기!':lineSummary(f)||'처음엔 함께 버티기, 뒷줄이 강한 적에겐 돌아서 공격!',29,gold,1110,.5);
       return;
     }
     if (fight) orders(); else prepare();
@@ -182,25 +207,25 @@ export function openBoard(sc,fromLane=1,initialTab='main') {
     const fo=faceoff(s,D,slots);
     const names=gcfg(D).formation?.names;
     const name=names?.[fo?.u??'none']?.[1]??'자유 배치';
-    const advice=SHAPE_TIP[fo?.u]??'빈 길을 확인해요';
+    const advice=open?HANTA_SHAPE[fo?.u]??'앞에서 막고 뒤에서 도와요':SHAPE_TIP[fo?.u]??'빈 길을 확인해요';
     const edge=fo?.adv?(fo.adv>0?'우리':'적')+' 피해 +'+gcfg(D).formation.adv+'%':'';
     label(80,154,name+'  ·  '+advice,31,gold,733);
-    label(1190,154,edge||mapText(m),29,fo?.adv<0?red:teal,351,1);
-    label(244,209,'우리 팀',25,teal); label(624,209,'예상 움직임',25,light); label(933,209,'상대 팀',25,red);
+    label(1190,154,edge||(open?'':mapText(m)),29,fo?.adv<0?red:teal,351,1);
+    label(244,209,'우리 팀',25,teal); if(!open)label(624,209,'예상 움직임',25,light); label(933,209,'상대 팀',25,red);
     LANES.forEach((str,i)=>{
       const y=266+i*73;
       const us=inRow(slots,i).map(id=>s.field.find(x=>x.uid===id)).filter(x=>x&&!x.resting);
       const them=inRow(fo?.cells,i);
-      strip(66,y,1148,65,i===m.i?0x324459:0x302e50);
-      label(87,y,str,27,i===m.i?gold:ivory,110);
+      strip(66,y,1148,65,!open&&i===m.i?0x324459:0x302e50);
+      label(87,y,open?str+' 줄':str,27,!open&&i===m.i?gold:ivory,110);
       label(235,y,us.map(title).join(' · ')||'비었음',29,teal,343);
-      label(614,y,forecast(us,them,i,fo),28,ivory,248);
+      if(!open)label(614,y,forecast(us,them,i,fo),28,ivory,248);
       label(914,y,fo?.cells?them.map(t=>roles[t.role]??'?').join(' · ')||'비었음':'?',28,red,279);
     });
     PLANS.forEach(([id,name],i)=>btn(180+i*230,502,217,72,name,()=>{plan=id;render();},plan===id?'jade':'ghost',28));
     const desc=PLANS.find(x=>x[0]===plan)?.[2];
     const tip=flip&&desc?desc.replace(/위|아래/g,x=>x==='위'?'아래':'위'):desc;
-    label(80,571,tip||(['wall','rift'].includes(ground.type)?laneAdvice(s,D):mapText(m)+' · '+m.tip),26,light,1100);
+    label(80,571,open?laneAdvice(s,D):tip||(['wall','rift'].includes(ground.type)?laneAdvice(s,D):mapText(m)+' · '+m.tip),26,light,1100);
     const confirm=id=>{
       const result=id?applyPlan(s,D,id,flip):recommendSeats(s,D);
       close();

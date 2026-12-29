@@ -22,8 +22,8 @@ import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
 import { gateLost, damageGate } from './bases.js';
 import { beginLaneBases, inGateRange, raidingBase } from './laneBases.js';
-import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
-import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
+import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, siegeLimit, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
+import { beginHanta, PERKS as HANTA_PERKS, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -918,7 +918,7 @@ export function startEncounter(state, data) {
   }
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
-  beginHanta(state,g); beginSiege(state);
+  beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
   beginFronts(state,data);
   beginLaneBases(state,g.hanta?.siege);
   beginLinks(state);
@@ -1262,7 +1262,7 @@ function sub(state, data, d, g) {
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
   tickHanta(state,d,styleOf);
-  tickSiege(state,d,{ style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
+  tickSiege(state,d,{ cut: (x, to) => setHp(state, x, to, 'hit', null, 'sneakCaught'), style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
   if (gateLost(state)) return checkEnd(state,data,g);
   tickTeamwork(state,g);
   tickGuard(state,data,d,guardView(state,g));
@@ -2987,12 +2987,11 @@ function slimeRegroup(state, data, win) {
   if (win && slimeCfg(data)) for (const u of state.field) if (u.kind === 'weak' && !u.resting && !u.down) u.slimeGrow = Math.min(slimeCfg(data).grow?.max ?? 5, (u.slimeGrow ?? 0) + 1);
 }
 
-const cfgLimit = (state) => state.hanta.H.siege.limit;
 function checkEnd(state, data, g) {
   const fallen = gateLost(state);
   if (fallen) return endEncounter(state,data,fallen==='e');
   raidBossDown(state);
-  if (siegeOn(state)) { const r = siegeEnd(state); if (r != null && !(state.encTime >= cfgLimit(state) && raidHoldTime(state, data) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0)) { if (state.encTime >= cfgLimit(state) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0) { state.timeUp = true; state.events.push({ type: 'timeUp', ally: gateFrac(state, 'u'), enemy: gateFrac(state, 'e'), gate: true }); } endEncounter(state, data, r); } return; }   // 성문 대 차원문: 먼저 깨지는 쪽이 짐
+  if (siegeOn(state)) { const r = siegeEnd(state); if (r != null && !(state.encTime >= siegeLimit(state) && raidHoldTime(state, data) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0)) { if (state.encTime >= siegeLimit(state) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0) { state.timeUp = true; state.events.push({ type: 'timeUp', ally: gateFrac(state, 'u'), enemy: gateFrac(state, 'e'), gate: true }); } endEncounter(state, data, r); } return; }   // 성문 대 차원문: 먼저 깨지는 쪽이 짐
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
   if (!eAlive) return endEncounter(state, data, true);
   if (!uAlive) return endEncounter(state, data, false);
@@ -3023,7 +3022,7 @@ export function lossWhy(state, data) {
   if (boss && state.enemies.some(e => e.minion) && data.enemyById[boss.id]?.pattern?.type === 'summon')
     return W('boss', boss.name + '의 졸개 소환  ·  보스 체력 ' + Math.ceil(boss.hp * 100 / boss.maxHp) + '% 남음',
       '보스를 눌러 집중 공격하고 졸개가 모이면 광역 마법을 쓰세요.');
-  if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
+  if (state.timeUp) return W('time', '시간 안에 못 끝냈어요', state.hanta ? '⚔ 「돌격!」과 「빈집털이」로 차원문을 더 빨리 깨요' : '⚔ 딜러를 늘리거나, 적을 눌러 🎯 표적 찍기로 한 마리씩');
   if (fc && state.form?.adv < 0) {
     const want = counterOf(state.form.e, fc.beats), nm = (k) => (fc.names?.[k] ?? [k, k]).join(''), need = fc.how?.[want];
     return W('form', `진형이 불리했어요 (우리 ${nm(state.form.u)} < 적 ${nm(state.form.e)})`, want ? josa(`${nm(want)}이(가) 이겨요${need ? `: ${need}` : ''}`) : '진형을 바꿔 봐요');
@@ -3568,7 +3567,7 @@ function hazardTick(state, data, g, d) {
   const hits = [], half = eco(state, data, 'hazardHalf') ? 0.5 : 1;
   for (let i = 0; i < hz.count && pool.length; i++) {
     const t = pool.splice(Math.floor(state.rng() * pool.length), 1)[0], el = t.side === 'u' ? t.x.stats.element : t.x.element;
-    if (t.side==='u'&&f?.perks.feather || hz.immune && el === hz.immune) { hits.push({ side: t.side, id: t.side === 'u' ? t.x.uid : t.x.eid, dmg: 0, immune: true }); continue; }
+    if (t.side==='u'&&(f??state.hanta)?.perks?.feather || hz.immune && el === hz.immune) { hits.push({ side: t.side, id: t.side === 'u' ? t.x.uid : t.x.eid, dmg: 0, immune: true }); continue; }
     const amt = t.x.maxHp * (hz.dmg ?? 0) / 100 * (t.x.boss ? 0.5 : 1) * (t.side === 'u' ? half : 1);
     const a = amt > 0 ? (t.side === 'u' ? (hurtUnit(state, data, t.x, amt, null, { kind: 'env', cause: hz.name }), state.lastLost) : hurtEnemy(state, data, t.x, amt, null, true, { kind: 'env', cause: hz.name })) : 0;
     if (hz.stun && !(t.x.boss)) t.x.stunLeft = Math.max(t.x.stunLeft ?? 0, hz.stun * (t.side === 'u' ? half : 1));

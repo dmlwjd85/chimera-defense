@@ -18,7 +18,7 @@ const wipe = (s) => { for (const e of s.enemies) e.hp = 0; };
 test('5스테이지 교전은 두 문의 체력으로 시작하고, 적 몇은 안에서 기다림', () => {
   const s = run(6); assert.ok(siegeOn(s)); assert.equal(gateFrac(s, 'u'), 1); assert.equal(gateFrac(s, 'e'), 1); assert.equal(s.hanta.line, 0);
   assert.equal(s.enemies.length + s.hanta.hold.length, s.plan[6].ids.length, '전체 수는 그대로'); assert.ok(s.hanta.hold.length > 0 && s.enemies.length >= 2);
-  for (const e of s.hanta.hold) assert.ok(!s.eSeats.includes(e.eid)); const o = createGauntlet(D, 'stage-4', 7, {}); startEncounter(o, D); assert.ok(!siegeOn(o));
+  for (const e of s.hanta.hold) assert.ok(!s.eSeats.includes(e.eid));
 });
 
 test('적을 다 물리쳐도 끝이 아니라 차원문으로 몰려가 침 → 깨면 이김', () => {

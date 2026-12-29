@@ -5,6 +5,7 @@ import { button, titleStyle, style } from './ui.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import META from './hantaMeta.js';
+import { lookOf } from './hantaLook.js';
 import { siegeOn, sieging, sneaking, guarding, sneakOpen } from '../logic/siege.js';
 import { queueFront } from './stageDepth.js';
 import { SiegeStage, queueGates, gateKey, siegeSpot, sneakSpot, guardSpot, lineShiftX } from './siegeStage.js';
@@ -53,13 +54,14 @@ export function hantaSpot(s, side, x, styleOf, reach = 250) {
   } else if (q.st === 'ranged') { d = Math.min(300, Math.max(205, reach)) + 34 * W + (q.i > 2 ? 46 : 0) - (on ? 46 : 0); y = F.mid + FAN[q.i % 7] * (40 + 16 * W) - 8; if (side === 'e') { d = mix(d, d * 0.88, g); y = mix(y, F.mid + FAN[q.i % 7] * 34, g); } }
   else if (q.st === 'support') { d = 352 + 40 * W + (q.i > 1 ? 40 : 0) - (on ? 60 : 0); y = F.mid + (q.i ? FAN[q.i] * (44 + 12 * W) : 14); if (side === 'e') { d = mix(d, 236, g); y = mix(y, F.mid - 12 + FAN[q.i % 7] * 30, g); } }
   else { d = 118 + 8 * W + (q.i > 0 ? 24 + 18 * W : 0); y = frontFeet(q.i, W); }
+  if (x.boss && q.st !== 'bruiser' && q.st !== 'skirm') { d = 188; y = F.mid + 10; }      // 뒤에서 싸우는 큰 보스(사제·마녀): 오른쪽 위 적 체력 창에 얼굴이 가리지 않게 가운데 쪽에
   return { x: Math.max(236 + 24 * W, Math.min(1066, 640 + lineShiftX(s) + sg * d)), y: Math.max(F.min, Math.min(F.max, y)) };
 }
 
 const SIGNS = [['crowd', '뭉침'], ['spent', '빈틈'], ['ahead', '앞섬']], LOOKS = ['ghost', 'secondary', 'primary', 'danger'];
 export class HantaStage {
   constructor(sc) {
-    this.sc = sc; this.id = sc.stage.id; this.ice = []; const M = META[this.id], key = artKey(this.id); this.M = M;
+    this.sc = sc; this.id = sc.stage.id; this.ice = []; this.look = lookOf(this.id); const M = META[this.id], key = artKey(this.id); this.M = M;
     if (M && sc.textures.exists(key)) {
       const tex = sc.textures.get(key); tex.setFilter(1); for (const [k, [x, y, w, h]] of Object.entries(M.at)) if (!tex.has(k)) tex.add(k, 0, x * 2, y * 2, w * 2, h * 2);
       const [, , , h] = M.at.n, add = (k) => sc.add.image(640, F.prize, key, k).setOrigin(0.5, (h - M.base) / h).setScale(CELL / 2).setDepth(66 + F.prize).setVisible(false);
@@ -69,7 +71,7 @@ export class HantaStage {
     // 돌격 단추: 좋은 때가 겹칠수록 색이 뜨거워짐
     this.shift = sc.phone ? 126 : 0;
     this.speedX = 566 - this.shift;
-    const two = !!sc.D.config.gauntlet?.hanta?.siege?.on, X = (two ? 816 : 772) - this.shift;      // 성문 대 차원문이면 옆에 빈집털이 단추
+    const two = !!sc.D.config.gauntlet?.hanta?.siege?.on, X = this.rushX = (two ? 816 : 772) - this.shift;      // 성문 대 차원문이면 옆에 빈집털이 단추
     this.sneak = two ? button(sc, 664 - this.shift, 675, 118, 74, '빈집털이', () => this.siege.sendSneak(), { depth: 1812, size: 25, variant: 'jade' }).setVisible(false) : null;
     this.btn = button(sc, X, 675, two ? 172 : 252, 74, '돌격!', () => this.press(), { depth: 1812, size: two ? 36 : 40, variant: 'ghost' }).setVisible(false);
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
@@ -79,7 +81,7 @@ export class HantaStage {
     sc.events.once('shutdown', () => { this.key?.off('down', this.onKey); sc.hantaStage = null; });
   }
   get h() { return this.sc.state?.hanta ?? null; }
-  press() { const s = this.sc.state; if (!this.h || rushBlock(s) || this.sc.opening || this.sc.lessonHold || this.sc.detailHold) return; rush(s); }
+  press() { const sc = this.sc, s = sc.state, learn = sc.tut?.wait === 'rush'; if (!this.h || rushBlock(s) || sc.opening || (sc.lessonHold && !learn) || sc.detailHold) return; if (rush(s).ok) sc.tutAt?.('rushed'); }
   /** 규칙이 알린 일 */
   on(ev) {
     const sc = this.sc, s = sc.state; this.siege.on(ev);
@@ -90,9 +92,12 @@ export class HantaStage {
       if (mine && q) { sc.cameras.main.shake(180 + q * 90, 0.003 + q * 0.003); for (const e of s.enemies) { const v = sc.eViews.get(e.eid); if (v?.c?.scene && e.hp > 0) { v.kick = { t: 0, dur: 0.4, px: 14 + q * 12 }; if (q >= 2) sc.fx.impact?.(v.c.x - 12, v.c.y - 14, 0xffd84d, 0.9); } } }
       if (q >= 3) sc.cameras.main.flash(160, 255, 240, 190);
     } else if (ev.type === 'prize') {
-      const mine = ev.side === 'u'; sc.fx.banner(mine ? '얼음 심장 차지!' : '얼음 심장을 빼앗겼어요!', mine ? '#ffe066' : '#d7a8ff', mine ? '적의 발이 꽁꽁 얼었어요' : '우리 발이 얼었어요'); sfx(mine ? 'shatter' : 'chain'); vibe(24);
+      const mine = ev.side === 'u', K = this.look; sc.fx.banner(mine ? K.name + ' 차지!' : K.name + '을 빼앗겼어요!', mine ? '#ffe066' : '#d7a8ff', mine ? K.u : ev.free ? '천마의 깃털 덕에 발은 안 묶였어요!' : K.e); sfx(mine ? 'shatter' : 'chain'); vibe(24);
       for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 120, () => sc.fx.ring?.(640, F.prize - 40, mine ? 'gold' : 'purple', 2 + k, 520)); sc.fx.burst('shard', 640, F.prize - 60, 22, mine ? 0xffe28a : 0xd0a0ff);
       const L = mine ? sc.eViews : sc.uViews; for (const id of ev.ids) { const v = L.get(id); if (v?.c?.scene) this.freeze(v); }
+    } else if (ev.type === 'perk') {      // 유물의 힘
+      this.call({ snare: '사냥꾼의 덫!', oath: '수호자의 맹세!', bastion: '최후의 보루!' }[ev.kind] ?? '', '#9cff9a', 44); sfx(ev.kind === 'snare' ? 'weak' : 'shield');
+      const L = ev.kind === 'snare' ? sc.eViews : sc.uViews; for (const id of ev.ids) { const v = L.get(id); if (!v?.c?.scene) continue; if (ev.kind === 'snare') this.freeze(v); else sc.fx.ring?.(v.c.x, v.c.y, 'green', 1.2, 420); }
     } else if (ev.type === 'rushReady') sfx('drum', -4);
   }
   /** 돌격·성문 알림은 전투 화면 위쪽에 둔다. 실제 위치는 다른 안내와 함께 정한다. */
@@ -115,20 +120,20 @@ export class HantaStage {
     if (!this.sneak) return; const s = this.sc.state, why = show ? this.siege.sneakWhy() : 'off', on = show && why !== 'off' && why !== 'boss'; if (on !== this.sneakOn) { this.sneakOn = on; this.sneak.setVisible(on); this.sneakT = null; } if (!on) return;
     const left = Math.max(0, s.hanta.sneakAt.u - s.time), t = why === 'cd' ? '빈집 ' + Math.ceil(left) : why === 'going' ? '터는 중' : '빈집털이', v = why ? 'ghost' : sneakOpen(s) ? 'jade' : 'secondary', key = t + v; if (key === this.sneakT) return; this.sneakT = key; this.sneak.setVariant(v); this.sneak.set(t); if (v === 'jade') this.sc.hintOnce?.('sneakOpen', '💡 힘싸움에서 밀고 있으면 적 탱커가 못 막아요. 초록일 때 빈집털이!');
   }
-  /** 발밑 얼음 */
+  /** 그 땅의 것(얼음·덩굴·모래 …)이 발을 붙잡음 */
   freeze(v) {
     if (!this.gem) return; const sc = this.sc, [, , , h] = this.M.at.foot0, w = Math.max(0.75, Math.min(1.5, (v.w ?? 60) * (v.c.scaleX || 1) / 84)), tall = 0.62 + 0.2 * w, im = sc.add.image(v.c.x, v.c.y + 36, artKey(this.id), 'foot' + (this.ice.length % 2)).setOrigin(0.5, (h - this.M.foot + 3) / h).setScale(CELL / 2 * w, 0).setDepth(v.c.depth + 1);
-    sc.tweens.add({ targets: im, scaleY: CELL / 2 * tall, duration: 170, ease: 'Back.out' }); this.ice.push({ im, v, until: sc.state.time + this.h.H.prize.dur }); sc.fx.burst('snow', v.c.x, v.c.y + 30, 6);
+    sc.tweens.add({ targets: im, scaleY: CELL / 2 * tall, duration: 170, ease: 'Back.out' }); this.ice.push({ im, v, until: sc.state.time + this.h.H.prize.dur }); sc.fx.burst(this.look.bit[0], v.c.x, v.c.y + 30, 6, this.look.bit[1]);
   }
   update(dt) {
     this.siege.update(dt);
     const sc = this.sc, s = sc.state, h = this.h, fight = !!h && s.phase === 'fight', t = sc.time.now / 1000;
-    this.ice = this.ice.filter((q) => { const live = fight && q.v.c?.scene && !q.v.dying && s.time < q.until; if (live) { q.im.setPosition(q.v.c.x, q.v.c.y + 36).setDepth(q.v.c.depth + 1); return true; } sc.fx.burst('shard', q.im.x, q.im.y - 8, 5, 0xbfeaff); q.im.destroy(); return false; });
+    this.ice = this.ice.filter((q) => { const live = fight && q.v.c?.scene && !q.v.dying && s.time < q.until; if (live) { q.im.setPosition(q.v.c.x, q.v.c.y + 36).setDepth(q.v.c.depth + 1); return true; } sc.fx.burst('shard', q.im.x, q.im.y - 8, 5, this.look.off); q.im.destroy(); return false; });
     if (this.gem) {
       const g = h ? h.grab : 0, seen = !!h && s.phase !== 'regroup'; this.shown = (this.shown ?? 0) + (g - (this.shown ?? 0)) * Math.min(1, dt * 5); const k = this.shown, bob = 1 + 0.012 * Math.sin(t * 2.4);
       this.gem.n.setVisible(seen); for (const [side, a] of [['u', k], ['e', -k]]) { const v = Math.max(0, Math.min(1, a)); this.gem[side].setVisible(seen && v > 0.02).setAlpha(v); }
       for (const o of Object.values(this.gem)) o.setScale(CELL / 2, CELL / 2 * bob);
-      this.halo.setVisible(seen).setTint(k > 0.15 ? 0xffd06a : k < -0.15 ? 0xb070ff : 0x7fd8ff).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
+      this.halo.setVisible(seen).setTint(k > 0.15 ? 0xffd06a : k < -0.15 ? 0xb070ff : this.look.halo).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
     }
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
     const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }

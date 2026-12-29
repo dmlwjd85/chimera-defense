@@ -2,7 +2,7 @@ import {beginFronts} from '../src/logic/lanes.js';
 import {marked} from '../src/logic/bossArts.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, withoutRoles } from './helpers.js';
+import { loadData, loadLaneData, withoutRoles } from './helpers.js';
 import { botRegroup, createGauntlet, tickGauntlet, autoRun, takeReward, moveAnimal, nextEncounter, planEncounters, closeRanks, unitsIn, castG, fighters, setPlan, cycleTactic, TACTICS, styleOf, rollRewards } from '../src/logic/gauntlet.js';
 import { starGoals, settleRun, defaultSave } from '../src/logic/meta.js';
 import { makeRng } from '../src/logic/rng.js';
@@ -101,6 +101,7 @@ test('전투는 최대 6마리: 9칸이어도 대기석에서 빈 칸으로 7번
 });
 
 test('3×3 자리: 브루저 1열·딜러 2열·응원 3열, 라인 맞붙음, 정원, 브루저 없는 라인은 제압', async () => {
+  const D = loadLaneData();      // 줄마다 맞붙어 제압하는 것은 예전 길 셋 규칙
   const G = await import('../src/logic/gauntlet.js');
   const st = createGauntlet(D, 'forest-3', 13, { pool: ['bear', 'dog', 'tiger', 'wolf', 'eagle', 'rooster'] });
   assert.equal(st.seats.length, 9);
@@ -461,6 +462,7 @@ test('진형 상성·지형 영향·보스 필살 예고·스테이지 전리품
 });
 
 test('등 뒤 공격: 깊이 뛰어든 녀석을 다른 쪽이 치거나, 뛰어든 녀석이 앞줄을 뒤에서 치면 back 표시(가끔만)', () => {
+  const D = loadLaneData();
   let acts = 0, back = 0;
   for (const seed of [1, 2, 3]) for (const sid of ['forest-3', 'stage-7']) {
     const st = createGauntlet(D, sid, seed, {});

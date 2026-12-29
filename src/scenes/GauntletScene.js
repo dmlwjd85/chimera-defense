@@ -30,7 +30,7 @@ import { StageDepth } from './stageDepth.js';   // 화면 바로 앞에 서는 �
 import { stageLight } from './stageLight.js';   // 스테이지 빛·몸 모양 그림자·맞는 순간의 빛(2026-12-28)
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, setRoom, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn, bigOf } from '../logic/hanta.js';
-import { siegeOn, sieging, sneaking, guarding, eyedBy } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
+import { siegeOn, sieging, sneaking, guarding, eyedBy, siegeLimit } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
 import { aimAt, aimFace, staleDash, inReach } from '../logic/aim.js';
 import { lineShiftX } from './siegeStage.js';   // 화면 관리: 이펙트 예산과 보스 그림 창고(2026-12-26)
 import { queueBossKit, terOf, kitWind, kitHit, kitHit2, kitCast, kitRaid, kitWarn, isTerrain, boarRunDust } from './bossKit.js';   // 직접 그린 보스 기술마다 다른 이펙트(2026-12-25)
@@ -66,7 +66,7 @@ import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
 import { areaFx } from './areaFx.js';
-import { finishCombatAction, skipCombatLesson, tickCombatLesson } from './tutorialCombat.js';
+import { LESSONS, finishCombatAction, skipCombatLesson, tickCombatLesson } from './tutorialCombat.js';
 import { clearSkippedLesson } from '../logic/tutorialReward.js';
 // 연전 화면(2026-11-26): 다키스트 던전 + 유니콘 오버로드 느낌.
 // 교전 = 양쪽 앞줄·뒷줄이 마주 서서 실시간 자동 전투. 행동 게이지(파란 줄)가 차면 한 마리씩 앞으로 튀어나와 침.
@@ -275,7 +275,7 @@ function relicSimple(r) {
 const FRAME_CAP = 0.05, FRAME_CAP_LIGHT = 0.12;
 
 /** 1스테이지 따라 하기에서 배우는 것(순서대로) */
-const TUT_LESSONS = [{ id: 'cheer', icon: '💪응원' }, { id: 'globe', icon: '🌍친구' }, { id: 'spell', icon: '🔮마법' }, { id: 'food', icon: '🍖먹이' }, { id: 'cmd', icon: '🎯표적' }, { id: 'evolve', icon: '🔁진화' }, { id: 'relic', icon: '💎유물' }, { id: 'chimera', icon: '🧬키메라' }];
+const TUT_LESSONS = [{ id: 'rush', icon: '⚔️돌격' }, { id: 'cheer', icon: '💪응원' }, { id: 'globe', icon: '🌍친구' }, { id: 'spell', icon: '🔮마법' }, { id: 'food', icon: '🍖먹이' }, { id: 'evolve', icon: '🔁진화' }, { id: 'relic', icon: '💎유물' }, { id: 'chimera', icon: '🧬키메라' }];
 
 export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
@@ -289,7 +289,7 @@ export default class GauntletScene extends Phaser.Scene {
     try {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
-      { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림
+      { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; if (d.duel || !hantaOn(gcfg(data), this.bootStage)) queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림(한타 전장은 queueHanta가 넓은 바닥을 올림)
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, mixArtIds(data, [...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)])); }
@@ -703,7 +703,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (s?.phase !== 'fight') return;
     if (s.duel) { this.toast('덱 대결에서는 표적을 못 써요'); return; }
     if (commandLeft(s, this.D) <= 0) { this.toast(s.fronts ? '표적과 길 지휘를 다 썼어요' : `표적은 교전마다 ${gcfg(this.D).command?.uses ?? 2}번이에요`); return; }
-    this.cmdArmed = this.tut?.wait === 'cmd' || !this.cmdArmed; sfx('click');
+    this.cmdArmed = !this.cmdArmed; sfx('click');
     if (this.cmdArmed) this.toast('참여 가능 수를 보고 표적을 고르세요', '#ffdf83');
   }
 
@@ -713,8 +713,8 @@ export default class GauntletScene extends Phaser.Scene {
     if (s.rb && !this.cmdArmed && this.roleActs.tap('e', eid)) return;      // 힘 모으는 적: 지휘 횟수를 안 쓰고 모두 그 적에게
     if (!this.cmdArmed && clashOfE(s, eid)) return;   // 맞붙은 적을 누르면 응원이 먼저(표적 단추를 누른 뒤엔 찍힘)
     const r = commandFocus(s, this.D, eid);
-    if (r.ok) { this.cmdArmed = false; this.tutAt('command'); }
-    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적과 길 지휘를 다 썼어요' : '찍을 수 없어요'); if (r.reason !== 'cd' && this.tut?.wait !== 'cmd') this.cmdArmed = false; }
+    if (r.ok) this.cmdArmed = false;
+    else if (this.cmdArmed) { this.toast(r.reason === 'cd' ? '조금 뒤에 다시' : r.reason === 'noUses' ? '표적과 길 지휘를 다 썼어요' : '찍을 수 없어요'); if (r.reason !== 'cd') this.cmdArmed = false; }
   }
 
   /** 찍는 순간: 과녁이 내려앉고, 우리 동물들에게서 표적으로 빛줄기 */
@@ -798,7 +798,7 @@ export default class GauntletScene extends Phaser.Scene {
     const g = this.add.graphics().setDepth(2799);
     g.fillStyle(0x0d1530, this.phone ? 1 : .96).fillRoundedRect(x,y,W,H,16).lineStyle(BORDER.outline,PAL.gold,.9).strokeRoundedRect(x,y,W,H,16);
     this.tutObjs.push(g);
-    const canSkip = this.lessonHold && ['cheer', 'spell', 'cmd'].includes(this.tut?.wait);
+    const canSkip = this.lessonHold && ['cheer', 'rush', 'spell'].includes(this.tut?.wait);
     const labelX = canSkip ? cx - 68 : cx;
     const labelW = W - (canSkip ? 204 : 32);
     if (canSkip) {
@@ -839,7 +839,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /**
    * 1스테이지 따라 하기(2026-12-01 "1웨이브당 한 시스템씩 튜토리얼처럼 따라해보게 … 진화와 키메라를 자연스럽게"):
-   * 교전마다 하나 — 💪 응원 → 🌍 새 친구·자리 → 🔮 마법 → 🍖 먹이(성장) → 🎯 표적 → 🔁 같은 동물 겹치기(진화) → 💎 유물 → 🧬 키메라.
+   * 교전마다 하나 — ⚔️ 돌격 → 🌍 새 친구·자리 → 🔮 마법 → 🍖 먹이(성장) → 🔁 같은 동물 겹치기(진화) → 💎 유물 → 🧬 키메라.
    * 배울 때는 싸움이 잠깐 멈추고(lessonHold) 누를 곳을 👆로 가리킴. 2스테이지부터는 스스로(짧은 💡 힌트만).
    */
   tutAt(ev, arg = null) {
@@ -860,16 +860,16 @@ export default class GauntletScene extends Phaser.Scene {
       t.wait = null; t.now = null; this.lessonHold = false;
       t.fights += 1; t.skipped = false;
       this.tutShow('');
-      if (t.fights === 2 && this.spellBtns?.length) {   // 🔮 마법: 마력을 채워 주고 단추를 가리킴
+      if (LESSONS[t.fights] === 'spell' && this.spellBtns?.length) {   // 🔮 마법: 마력을 채워 주고 단추를 가리킴
         s.mana = Math.max(s.mana ?? 0, D.config.spells?.max ?? 100);
         t.spellAt = this.time.now + 1800;
       }
-      if (t.fights === 4) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('길 지휘를 눌러 봐요', null, null, '밀리는 길에 지원을 요청할 수 있어요'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
+      if (t.fights === 3) this.time.delayedCall(2000, () => { if (!t.wait && this.tut === t) { this.tutShow('빈집털이도 있어요!', null, null, '초록일 때 누르면 몰래 가서 차원문을 때려요'); this.time.delayedCall(3200, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); } });
       return;
     }
     if (ev === 'cheer') return finishCombatAction(this, 'cheer');
     if (ev === 'cast') return finishCombatAction(this, 'spell');
-    if (ev === 'command') return finishCombatAction(this, 'cmd');
+    if (ev === 'rushed') return finishCombatAction(this, 'rush');
     if (ev === 'regroup') {
       if (t.lastRegroup === s.enc) return;   // 같은 정비에서 화면만 다시 그림
       t.lastRegroup = s.enc; t.regroups += 1;
@@ -939,7 +939,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (ev === 'evolve' && t.wait === 'evolve') return this.tutLearn('evolve', '진화! 더 세졌어요 ✨');
     if (ev === 'relic' && t.wait === 'relic') return this.tutLearn('relic', '유물은 저절로 효과가 나요 · 위 💎 줄');
     if (ev === 'chimera' && t.wait === 'chimera') { this.tutLearn('chimera', '🧬 키메라 탄생! 이제 보스까지 가 봐요'); this.save.tutorialDone = true; return; }
-    if (ev === 'boss') { this.tutShow('👑 보스! 지금까지 배운 걸 다 써요', null, null, '💪 톡 · 🔮 마법 · 🎯 표적'); this.time.delayedCall(3800, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); }
+    if (ev === 'boss') { this.tutShow('👑 보스! 지금까지 배운 걸 다 써요', null, null, '⚔️ 돌격 · 🔮 마법 · 빈집털이'); this.time.delayedCall(3800, () => { if (!t.wait && this.tut === t) this.tutShow(''); }); }
   }
 
   /** 따라 하기 키메라 짝: 덱에 있는 동물 A(이미 데리고 있음)와 같은 강의 B — 키메라 그림이 있는 짝을 먼저 */
@@ -1107,7 +1107,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.updatePressure(s,spec);
     this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${this.live?.role === 'guest' ? this.live.names?.[0] ?? '친구' : s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}💰 ${s.gold}`);
     const fight = s.phase === 'fight';
-    const lim = siegeOn(s) ? s.hanta.H.siege.limit : g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
+    const lim = siegeOn(s) ? siegeLimit(s) : g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
     this.timeBar.setVisible(fight).setScale(Math.max(0, left / lim), 1); this.timeBg.setVisible(fight);
     { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
       this.timeBar.setFillStyle(warn ? 0xff5a4a : mid ? PAL.gold : PAL.info, blink ? 0.55 : 1);
@@ -3306,7 +3306,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (back) return ['clashSeat', '1열이 아닌 🛡 막기 친구는 힘싸움이 약해요. 다음 정비 때 1열로 옮겨요'];
     if (cl.length >= 2 && cl.some((c) => c.push > 0.2) && cl.some((c) => c.push < -0.2)) return ['clashSplit', '한 줄은 밀고 한 줄은 밀려요. 밀리는 쪽 막대를 톡! 눌러 버텨요'];
     const lanes = [0, 1, 2].filter((l) => !s.field.some((u) => !u.down && u.seat % 3 === l));
-    if (lanes.length && s.encTime > 3) return ['emptyLane', '한 줄을 비우면 나머지 줄이 세져요. 대신 그 줄은 뚫린 길이 돼요!'];
+    if (lanes.length && s.encTime > 3 && !s.hanta) return ['emptyLane', '한 줄을 비우면 나머지 줄이 세져요. 대신 그 줄은 뚫린 길이 돼요!'];
     if (s.encTime > 8 && s.enemies.filter((e) => e.hp > 0 && e.stunLeft > 0).length >= 2) return ['stun', '💫 비틀거리는 적은 힘도 빠져요. 지금 밀어요!'];
     return null;
   }
@@ -5058,8 +5058,8 @@ export default class GauntletScene extends Phaser.Scene {
       this.addUi(button(this,1036,120,176,62,'작전 보기',()=>readDetails(this,'출전 준비',details),{depth:2002,variant:'jade'}));
       if (this.tut) {
         const line = (y,msg,color) => this.addUi(this.add.text(960,y,msg,style(32,color)).setOrigin(.5).setDepth(2002));
-        line(220,'전술판에서 세 길을 살펴봐요',TXT.main);
-        line(282,'앞에서 막고, 옆길에서 도와요!',TXT.success);
+        line(220,'앞에서 막고, 뒤에서 도와요',TXT.main);
+        line(282,'차원문을 먼저 깨면 이겨요!',TXT.success);
         line(367,'보스와 싸우려면',TXT.gold);
         line(414,'영물이나 키메라가 필요해요',TXT.gold);
       }

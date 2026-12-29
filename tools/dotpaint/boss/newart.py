@@ -6,14 +6,17 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..
 import dot
 from scipy.ndimage import binary_dilation, binary_erosion, distance_transform_edt as edt, label
 SUB = 3      # 한 칸을 3×3으로 나누어 봄(원화가 한 칸에 2.8화소쯤)
-KEY = {'frost': 'magenta', 'lich': 'magenta', 'witch': 'magenta', 'boar': 'cyan', 'mini': 'cyan'}
+KEY = {'frost': 'magenta', 'lich': 'magenta', 'witch': 'cyan', 'boar': 'cyan', 'mini': 'cyan'}
 FILE = lambda n: os.path.join(ROOT, 'art-src', 'card_art', 'boss', n + '.webp')
 def key(a, k):
     """배경색을 빼고(알파) 가장자리에 물든 배경색을 걷음. a = 원화(float RGB)"""
     r, g, b = a[..., 0], a[..., 1], a[..., 2]; over = {'green': g - np.maximum(r, b), 'magenta': np.minimum(r, b) - g, 'cyan': np.minimum(g, b) - r}[k]; bg = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3)]), 0)
     d = np.linalg.norm(a - bg, axis=-1); al = np.clip((d - 60) / 110, 0, 1); al[over < 24] = 1; lb, n = label(al > .5, np.ones((3, 3))); c = np.bincount(lb.ravel()); c[0] = 0; body = lb == c.argmax(); al = np.where(binary_dilation(body, iterations=2), al, 0)
     # 배경색이 스민 가장자리: 안쪽의 멀쩡한 색으로
-    near = binary_dilation(al < .5, iterations=7) & (al > 0); bad = near & (over > 12); iy, ix = edt(bad | (al < .98), return_distances=False, return_indices=True); return np.where(((al < .98) | bad)[..., None], a[iy, ix], a), al
+    near = binary_dilation(al < .5, iterations=7) & (al > 0); bad = near & (over > 12); iy, ix = edt(bad | (al < .98), return_distances=False, return_indices=True)
+    a = np.where(((al < .98) | bad)[..., None], a[iy, ix], a)
+    if k == 'green': a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)      # 초록 배경을 쓴 보스에는 초록이 없음: 가는 틈에 스민 초록 점을 걷음
+    return a, al
 def fit(al, own):
     """원화의 몸을 옛 시안의 몸 위에 꼭 맞춤: 원화 → 칸(×SUB) 변환"""
     H, W = own.shape; box = lambda m: (lambda y, x: (x.min(), x.max() + 1, y.min(), y.max() + 1))(*np.nonzero(m)); A, B = box(al > .5), box(own); sx, sy = (B[1] - B[0]) / (A[1] - A[0]), (B[3] - B[2]) / (A[3] - A[2]); s = np.sqrt(sx * sy)

@@ -52,5 +52,7 @@ own = np.full(body.shape, -1)
 for k in ORDER: own[(Pc[k] >= .5) & body] = I(k)
 i_ = edt(own < 0, return_distances=False, return_indices=True); own = np.where(body, own[i_[0], i_[1]], -1); own[own == I('brooch')] = I('torso'); ORDER.remove('brooch')
 L_ = N.dot.lab(np.stack([g.cells(a.C[..., c]).mean(-1) for c in range(3)], -1).reshape(-1, 3)).reshape(*body.shape, 3); P_ = N.dot.lab(g.RGB.astype(np.float32)); g.k[:] = np.where(body, ((L_[..., None, :] - P_[None, None]) ** 2 * [1, 1.3, 1.3]).sum(-1).argmin(-1), -1); g.own[:] = own; g.outline(O); g.own[g.k < 0] = -1
+_ar = ('upN', 'foN', 'fistN', 'upF', 'foF', 'handF'); _hd = (*_ar, 'head', 'jaw', 'maw', 'top', 'mane'); _bd = ('loin', 'belt', 'padN', 'padF', 'torso', 'legN', 'shinN', 'footN', 'legF', 'shinF', 'footF')
+UNDER = [_ar, _hd, (*_hd, 'loin', 'belt'), ('padN', 'padF'), (*_hd, *_bd), (*_ar, *_bd, 'head', 'jaw', 'maw', 'cape', 'capeF')]      # 밑그림마다 치운 부위: 팔 · 머리까지 · 허리천까지 · 어깨 갑옷만 · 망토만 남김 · 갈기만 남김
 if __name__ == '__main__':
     im = g.image(); print(g.w, g.h, im.getbbox(), len(PAL), Z); r = np.random.default_rng(5); co = np.array([[int(v) for v in np.array(__import__('colorsys').hsv_to_rgb((q * .381) % 1, .75 if q % 2 else .5, .95 if q % 3 else .7)) * 255] for q in range(len(ORDER))], np.uint8); m = np.where(g.own[..., None] >= 0, co[np.clip(g.own, 0, None)], 60).astype(np.uint8); A_ = np.asarray(view(im, 1)); Image.fromarray(np.concatenate([A_, (m * .6 + A_ * .4).astype(np.uint8)], 1)).save('/tmp/bs/st0.png')

@@ -1589,7 +1589,7 @@
     "reviveCapNote": "2026-11-29 선생님 \"스킬 부활이 전투에서 2번 이상은 나오지 않게\": 한 교전에서 기술 되살리기(지원 동물 되살리기·수탉 필살기·보호 마법)는 모두 합쳐 이 횟수까지. 슬라임(본체·조각)은 기술로 못 살림",
     "relicBan": ["earth_bless", "golden_acorn", "interest", "coupon", "feed_bag", "lucky_star", "twin_egg", "phoenix_down", "continent_oath", "harmony", "rampart", "herald"],
     "roleBeats": {"on": true, "stages": [], "note": "2026-12-29 레이드 같은 전투(src/logic/roleBeats.js · src/scenes/roleActs.js): 내려찍기=탱커 · 휩쓸기=응원 · 힘 모으기=딜러. 값은 roleBeats.js의 RB, 여기에 적으면 덮어씀. stages가 비면 모든 스테이지(사용자 '모든 전투 관련 개선은 전체 스테이지 적용이야')"},
-    "awe": {"on": true, "note": "2026-12-28 보스의 압도적인 힘(src/logic/bossAwe.js · src/scenes/bossAwe.js). 그림뿐, 규칙과 무관. size 스테이지마다 보스 몸집 배율 · bosses: line 이름 위에 적는 한마디, roar·land 포효와 내려찍기에 쓰는 동작(bm_ 뒤), world 다 어두워졌을 때 배경 색의 곱, glow 기운의 색, ground 튀는 조각과 금의 재료(ice·rock·soil·ember·grave·violet), foot 등장할 때 서는 자리(적어도 이만큼 아래. 키 큰 보스의 머리가 위쪽 검은 띠에 안 잘리게)", "size": {"forest-1": 1.15, "forest-2": 1.15, "forest-3": 1.2, "stage-4": 1.15, "stage-5": 1.3, "stage-6": 1.15, "stage-7": 1.15, "stage-8": 1.1, "stage-9": 1.15, "stage-10": 1.15, "stage-11": 1.15, "stage-12": 1.15, "stage-13": 1.15}, "bosses": {"base": {"line": "", "roar": "roar", "land": "stomp", "world": [0.62, 0.58, 0.66], "glow": "#ffb060", "ground": "soil"}, "miniboss": {"line": "덤불을 두른 송곳니", "roar": "roar", "land": "stomp", "world": [0.68, 0.66, 0.72], "glow": "#c58aff", "ground": "soil"}, "boss_boar": {"line": "숲을 뒤흔드는 발굽", "roar": "roar", "land": "stomp", "world": [0.56, 0.48, 0.62], "glow": "#ff6a48", "ground": "soil"}, "boss_bat": {"line": "비 오는 밤의 왕", "roar": "screech", "land": "belly", "world": [0.7, 0.6, 0.88], "glow": "#d696ff", "ground": "violet"}, "boss_shadow": {"line": "달빛을 삼킨 어둠", "roar": "howl", "land": "spikes", "world": [0.66, 0.56, 0.86], "glow": "#e280ff", "ground": "violet"}, "boss_bone": {"line": "무너지지 않는 뼈의 군대", "roar": "rally", "land": "quake", "world": [0.58, 0.46, 0.52], "glow": "#ff5a5a", "ground": "rock"}, "boss_frost": {"line": "끝나지 않는 겨울", "roar": "raise", "land": "plant", "world": [0.47, 0.54, 0.76], "glow": "#6ef6ff", "ground": "ice"}, "boss_lich": {"line": "저주를 읊는 부리", "roar": "call", "land": "toll", "world": [0.62, 0.7, 0.66], "glow": "#8cff60", "ground": "grave"}, "boss_lava": {"line": "깨어난 불의 산", "roar": "erupt", "land": "stomp", "world": [0.74, 0.52, 0.46], "glow": "#ffb03a", "ground": "ember"}, "boss_witch": {"line": "안개 속의 웃음소리", "roar": "cackle", "land": "boil", "world": [0.64, 0.74, 0.6], "glow": "#beff5c", "ground": "soil"}, "boss_knight": {"line": "쉬지 못하는 칼", "roar": "dirge", "land": "bash", "world": [0.64, 0.68, 0.88], "glow": "#82b0ff", "ground": "grave"}, "boss_gate": {"line": "아무도 지나가지 못한다", "roar": "opengate", "land": "wallslam", "world": [0.72, 0.56, 0.7], "glow": "#ff4a5a", "ground": "violet"}, "boss_mole": {"line": "땅 밑을 삼키는 턱", "roar": "holler", "land": "pound", "world": [0.66, 0.6, 0.62], "glow": "#60d6ff", "ground": "rock"}, "overlord": {"line": "모든 것을 삼키는 굶주림", "roar": "decree", "land": "stomp", "world": [0.72, 0.5, 0.58], "glow": "#c45cff", "ground": "ember"}, "destroyer": {"line": "세상을 부수러 온 왕", "roar": "howl", "land": "smash", "world": [0.76, 0.5, 0.44], "glow": "#ffba3e", "ground": "ember", "foot": 455}}},
+    "awe": {"on": true, "note": "2026-12-28 보스의 압도적인 힘(src/logic/bossAwe.js · src/scenes/bossAwe.js). 그림뿐, 규칙과 무관. size 스테이지마다 보스 몸집 배율 · bosses: line 이름 위에 적는 한마디, roar·land 포효와 내려찍기에 쓰는 동작(bm_ 뒤), world 다 어두워졌을 때 배경 색의 곱, glow 기운의 색, ground 튀는 조각과 금의 재료(ice·rock·soil·ember·grave·violet), foot 등장할 때 서는 자리(적어도 이만큼 아래. 키 큰 보스의 머리가 위쪽 검은 띠에 안 잘리게)", "size": {"forest-1": 1.15, "forest-2": 1.15, "forest-3": 1.2, "stage-4": 1.15, "stage-5": 1.3, "stage-6": 1.15, "stage-7": 1.15, "stage-8": 1.1, "stage-9": 1.15, "stage-10": 1.15, "stage-11": 1.15, "stage-12": 1.15, "stage-13": 1.15}, "bosses": {"base": {"line": "", "roar": "roar", "land": "stomp", "world": [0.62, 0.58, 0.66], "glow": "#ffb060", "ground": "soil"}, "miniboss": {"line": "덤불을 두른 송곳니", "roar": "roar", "land": "stomp", "world": [0.68, 0.66, 0.72], "glow": "#c58aff", "ground": "soil"}, "boss_boar": {"line": "숲을 뒤흔드는 발굽", "roar": "roar", "land": "stomp", "world": [0.56, 0.48, 0.62], "glow": "#ff6a48", "ground": "soil"}, "boss_bat": {"line": "비 오는 밤의 왕", "roar": "screech", "land": "belly", "world": [0.7, 0.6, 0.88], "glow": "#d696ff", "ground": "violet"}, "boss_shadow": {"line": "달빛을 삼킨 어둠", "roar": "howl", "land": "spikes", "world": [0.66, 0.56, 0.86], "glow": "#e280ff", "ground": "violet", "foot": 492}, "boss_bone": {"line": "무너지지 않는 뼈의 군대", "roar": "rally", "land": "quake", "world": [0.58, 0.46, 0.52], "glow": "#ff5a5a", "ground": "rock", "foot": 478}, "boss_frost": {"line": "끝나지 않는 겨울", "roar": "raise", "land": "plant", "world": [0.47, 0.54, 0.76], "glow": "#6ef6ff", "ground": "ice", "foot": 508}, "boss_lich": {"line": "저주를 읊는 부리", "roar": "call", "land": "toll", "world": [0.62, 0.7, 0.66], "glow": "#8cff60", "ground": "grave", "foot": 486}, "boss_lava": {"line": "깨어난 불의 산", "roar": "erupt", "land": "stomp", "world": [0.74, 0.52, 0.46], "glow": "#ffb03a", "ground": "ember", "foot": 480}, "boss_witch": {"line": "안개 속의 웃음소리", "roar": "cackle", "land": "boil", "world": [0.64, 0.74, 0.6], "glow": "#beff5c", "ground": "soil", "foot": 476}, "boss_knight": {"line": "쉬지 못하는 칼", "roar": "dirge", "land": "bash", "world": [0.64, 0.68, 0.88], "glow": "#82b0ff", "ground": "grave", "foot": 486}, "boss_gate": {"line": "아무도 지나가지 못한다", "roar": "opengate", "land": "wallslam", "world": [0.72, 0.56, 0.7], "glow": "#ff4a5a", "ground": "violet", "foot": 466}, "boss_mole": {"line": "땅 밑을 삼키는 턱", "roar": "holler", "land": "pound", "world": [0.66, 0.6, 0.62], "glow": "#60d6ff", "ground": "rock", "foot": 462}, "overlord": {"line": "모든 것을 삼키는 굶주림", "roar": "decree", "land": "stomp", "world": [0.72, 0.5, 0.58], "glow": "#c45cff", "ground": "ember", "foot": 488}, "destroyer": {"line": "세상을 부수러 온 왕", "roar": "howl", "land": "smash", "world": [0.76, 0.5, 0.44], "glow": "#ffba3e", "ground": "ember", "foot": 455}}},
     "light": {"forest-1": {"amb": [1.02, 1.02, 0.95, 1.04], "ally": 1.1, "ink": 0.28, "key": {"at": [420, -140], "col": [1, 0.96, 0.8], "w": 1.3, "a": 0.74}, "fill": {"dir": [0, 1], "col": [0.66, 0.94, 0.4], "w": 2, "a": 0.42}, "shade": {"w": 2.6, "a": 0.26, "cool": 0.45}, "lamps": [{"at": [1160, 330], "r": 330, "col": [0.72, 0.42, 1], "a": 0.9}, {"at": [200, 334], "r": 170, "col": [1, 0.7, 0.32], "a": 0.9}], "shadow": {"back": 1, "k": 0.4, "col": 1784342, "a": 0.42}},
       "forest-2": {"amb": [0.88, 0.98, 1.04, 0.96], "ally": 1.1, "ink": 0.28, "key": {"at": [720, -130], "col": [0.8, 0.96, 1], "w": 1.3, "a": 0.62}, "fill": {"dir": [0, 1], "col": [0.28, 0.82, 0.8], "w": 2, "a": 0.5}, "shade": {"w": 2.6, "a": 0.26, "cool": 0.7}, "lamps": [{"at": [1160, 330], "r": 330, "col": [0.72, 0.42, 1], "a": 0.9}, {"at": [168, 326], "r": 170, "col": [1, 0.7, 0.32], "a": 0.9}, {"at": [120, 500], "r": 180, "col": [1, 0.7, 0.32], "a": 0.9}, {"at": [1036, 508], "r": 190, "col": [1, 0.7, 0.32], "a": 0.9}, {"at": [920, 600], "r": 170, "col": [1, 0.7, 0.32], "a": 0.9}], "shadow": {"back": 1, "k": 0.4, "col": 666160, "a": 0.46}},
       "forest-3": {"amb": [0.88, 0.95, 1.1, 0.95], "ally": 1.1, "ink": 0.28, "key": {"at": [860, -120], "col": [0.86, 0.94, 1], "w": 1.3, "a": 0.74}, "fill": {"dir": [0, 1], "col": [0.3, 0.58, 0.95], "w": 2, "a": 0.55}, "shade": {"w": 2.6, "a": 0.26, "cool": 0.8}, "lamps": [{"at": [1160, 330], "r": 330, "col": [0.72, 0.42, 1], "a": 0.9}, {"at": [180, 310], "r": 180, "col": [1, 0.7, 0.32], "a": 0.9}], "shadow": {"back": 1, "k": 0.4, "col": 662580, "a": 0.46}},
@@ -1630,7 +1630,7 @@
     "bossMoves": {
       "_설명": "보스 기본 공격 묶음(2026-12-25 '단일 공격과 범위공격이 다양하게'). order 차례로 나가고 2단계부터 angry 차례. area 없음 = 단일, near = 맞은 친구와 붙은 자리, front = 맨 앞줄. dmg = 맞서는 친구 피해 배수, side = 나머지가 나눠 갖는 배수, cap = 한 마리 최대, stun = 기절 초. casts = 예고 필살기마다 쓰는 동작",
       "boss_boar": {
-        "order": ["gore", "sweep", "rip", "stomp", "toss"],
+        "bulk": 130, "ahead": 60, "order": ["gore", "sweep", "rip", "stomp", "toss"],
         "angry": ["sweep", "rip", "stomp", "gore", "sweep", "toss", "stomp"],
         "moves": {
           "gore": { "name": "엄니 올려치기", "dmg": 1 },
@@ -1642,7 +1642,7 @@
         "casts": { "treefall": "gore", "lane": "charge", "tusk": "gore", "quake": "quake", "thorn": "roar" }
       },
       "boss_bat": {
-        "bulk": 46, "dash": true,
+        "bulk": 96, "ahead": 50, "dash": true,
         "order": ["claw", "gust", "bite", "belly", "dive"],
         "angry": ["gust", "claw", "belly", "bite", "gust", "dive", "belly"],
         "moves": {
@@ -1656,7 +1656,7 @@
         "raid": { "raidSummon": "swarm", "raidPhase": "screech", "raidCastDone": "bite", "raidHide": "eclipse" }
       },
       "boss_shadow": {
-        "bulk": 56,
+        "bulk": 78, "ahead": 22,
         "order": ["swipe", "reap", "antler", "spikes", "grab"],
         "angry": ["reap", "swipe", "spikes", "grab", "reap", "antler", "spikes"],
         "moves": {
@@ -1670,7 +1670,7 @@
         "raid": { "raidShield": "clone", "raidSummon": "clone", "raidMark": "howl", "raidPhase": "howl" }
       },
       "boss_bone": {
-        "bulk": 74,
+        "bulk": 84, "ahead": 10,
         "order": ["cleave", "whirl", "thrust", "quake", "rise"],
         "angry": ["whirl", "cleave", "quake", "thrust", "whirl", "rise", "quake"],
         "moves": {
@@ -1684,7 +1684,7 @@
         "raid": { "raidSummon": "rally", "raidRally": "rally", "raidCastDone": "cage", "raidPhase": "rally" }
       },
       "boss_frost": {
-        "bulk": 78,
+        "bulk": 84, "ahead": 6,
         "order": ["smash", "breath", "iceclaw", "spin", "lance"],
         "angry": ["breath", "smash", "spin", "lance", "breath", "iceclaw", "spin"],
         "moves": {
@@ -1698,7 +1698,7 @@
         "raid": { "raidMark": "raise", "raidMarkHit": "plant", "raidBlizzard": "raise", "raidCharge": "spin", "raidPhase": "raise" }
       },
       "boss_lich": {
-        "bulk": 62,
+        "bulk": 70, "ahead": 8,
         "order": ["flog", "squall", "feather", "toll", "hook"],
         "angry": ["squall", "flog", "toll", "hook", "squall", "feather", "toll"],
         "moves": {
@@ -1712,7 +1712,7 @@
         "raid": { "raidSummon": "call", "raidMark": "squall", "raidMarkHit": "call", "raidCastDone": "toll", "raidPhase": "call" }
       },
       "boss_lava": {
-        "bulk": 84,
+        "bulk": 104, "ahead": 20,
         "order": ["hammer", "breath", "punch", "stomp", "upper"],
         "angry": ["breath", "hammer", "stomp", "punch", "breath", "upper", "stomp"],
         "moves": {
@@ -1726,7 +1726,7 @@
         "raid": { "raidCastDone": "punch", "raidZone": "stomp", "raidArmor": "stomp", "raidPhase": "erupt" }
       },
       "boss_witch": {
-        "bulk": 66,
+        "bulk": 76, "ahead": 10,
         "order": ["thwack", "fog", "scratch", "boil", "lob"],
         "angry": ["fog", "thwack", "boil", "lob", "fog", "scratch", "boil"],
         "moves": {
@@ -1740,7 +1740,7 @@
         "raid": { "raidPoison": "fog", "raidSummon": "cackle", "raidMark": "cackle", "raidMarkHit": "scratch", "raidPhase": "cackle" }
       },
       "boss_knight": {
-        "bulk": 78,
+        "bulk": 84, "ahead": 6,
         "order": ["slash", "moonwave", "bash", "wraith", "headtoss"],
         "angry": ["moonwave", "slash", "wraith", "bash", "moonwave", "headtoss", "wraith"],
         "moves": {
@@ -1754,7 +1754,7 @@
         "raid": { "raidMark": "dirge", "raidMarkHit": "slash", "raidSummon": "dirge", "raidCastDone": "cross", "raidPhase": "wraith" }
       },
       "boss_gate": {
-        "bulk": 88,
+        "bulk": 116, "ahead": 28,
         "order": ["ram", "sweepchain", "edge", "wallslam", "fling"],
         "angry": ["sweepchain", "ram", "wallslam", "edge", "sweepchain", "fling", "wallslam"],
         "moves": {
@@ -1768,7 +1768,7 @@
         "raid": { "raidShield": "opengate", "raidZone": "opengate", "raidCastDone": "wallslam", "raidShieldBreak": "stagger", "raidPhase": "wallslam" }
       },
       "boss_mole": {
-        "bulk": 80,
+        "bulk": 104, "ahead": 24,
         "order": ["maul", "pound", "gnash", "dive", "boulder"],
         "angry": ["dive", "maul", "pound", "gnash", "dive", "boulder", "pound"],
         "moves": {
@@ -1782,7 +1782,7 @@
         "raid": { "raidHide": "dive", "raidMark": "holler", "raidMarkHit": "maul", "raidRocks": "pound", "raidPhase": "holler" }
       },
       "overlord": {
-        "bulk": 94,
+        "bulk": 104, "ahead": 10,
         "order": ["reap", "sweep", "chop", "stomp", "devour"],
         "angry": ["sweep", "chop", "stomp", "reap", "sweep", "devour", "stomp"],
         "moves": {
@@ -1796,7 +1796,7 @@
         "raid": { "raidSummon": "decree", "raidCastDone": "chop", "raidShield": "stomp", "raidShieldBreak": "stagger", "raidMark": "feast", "raidMarkHit": "chop", "raidPhase": "decree" }
       },
       "destroyer": {"bulk": 104, "order": ["claw", "spikes", "ram", "smash", "grab"], "angry": ["smash", "claw", "ram", "spikes", "claw", "grab", "smash"], "moves": {"claw": {"name": "균열 발톱", "dmg": 1}, "smash": {"name": "파멸 내려찍기", "area": "near", "dmg": 0.7, "side": 0.55, "cap": 0.35}, "grab": {"name": "움켜쥐어 부수기", "dmg": 1.1, "stun": 0.4}, "spikes": {"name": "흑요석 가시", "area": "front", "far": true, "dmg": 0.65, "side": 0.6, "cap": 0.4}, "ram": {"name": "왕관 들이받기", "dmg": 1.05}}, "casts": {"lane": "smash", "rift": "sever", "nova": "howl", "rend": "sever"}, "raid": {"raidSummon": "howl", "raidCastDone": "grab", "raidShield": "spikes", "raidShieldBreak": "stagger", "raidMark": "sever", "raidMarkHit": "smash", "raidPhase": "howl"}},
-      "miniboss": {"bulk": 48, "order": ["gore", "sweep", "rip", "stomp"], "angry": ["sweep", "gore", "stomp", "rip"], "moves": {"gore": {"name": "가시 박치기", "dmg": 1}, "rip": {"name": "엄니 뒤흔들기", "dmg": 1.05}, "stomp": {"name": "덤불찍기", "area": "near", "dmg": 0.7, "side": 0.55, "cap": 0.35}, "sweep": {"name": "낙엽 휩쓸기", "area": "front", "dmg": 0.65, "side": 0.6, "cap": 0.4}}, "casts": {"lane": "charge", "vine": "quake", "briar": "roar"}}
+      "miniboss": {"bulk": 84, "ahead": 36, "order": ["gore", "sweep", "rip", "stomp"], "angry": ["sweep", "gore", "stomp", "rip"], "moves": {"gore": {"name": "가시 박치기", "dmg": 1}, "rip": {"name": "엄니 뒤흔들기", "dmg": 1.05}, "stomp": {"name": "덤불찍기", "area": "near", "dmg": 0.7, "side": 0.55, "cap": 0.35}, "sweep": {"name": "낙엽 휩쓸기", "area": "front", "dmg": 0.65, "side": 0.6, "cap": 0.4}}, "casts": {"lane": "charge", "vine": "quake", "briar": "roar"}}
     },
     "foeMix": {
       "_설명": "2026-12-25 난이도마다 만나는 졸개(src/logic/enemyKin.js). debut = 그 난이도에서 처음 나오는 새 졸개(앞 난이도 것도 계속 섞임) · fresh = 처음 나오는 난이도에서 바뀌는 %(아래로는 안 내려감) · old = 앞 난이도 졸개의 고향(stages.json cast) % 배수 · guest = 고향이 아닌 곳 % · most = 원래 졸개가 바뀌는 최대 % · kin = 이 졸개 자리는 누구의 갈래로 보나 · avoid = 어울리지 않는 스테이지. look = 변종: color 색·속성이 바뀔 % · kinds 한 교전에 섞이는 색 가짓수 · els 난이도마다 새로 풀리는 속성 · giant·tiny 덩치 % · giants 한 교전에 거대 몇 마리까지 · same 원래 색·속성과 비슷해 안 쓰는 속성 · bare 변종 이름에서 쓰는 짧은 이름 · elHp 속성이 바뀐 적의 체력 배수(스테이지에 맞춘 덱의 상성이 흐트러지는 만큼 덜어 냄)",

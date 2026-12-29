@@ -42,6 +42,9 @@ def mixrot(b0, b1, w, q):
     a = b0.r; s0 = np.cbrt(np.linalg.det(a)); d = Ro.from_matrix(np.linalg.inv(a / s0) @ (b1.r / np.cbrt(np.linalg.det(b1.r)))).as_rotvec(); lv = np.round(w * 24) / 24; o = np.empty_like(q)
     for v in np.unique(lv): m = lv == v; r = (a / s0) @ Ro.from_rotvec(d * v).as_matrix() * s0; o[m] = (q[m] - b1.j) @ r.T + b1.p
     return o
+def joint(b0, b1, w, q):
+    """관절에서 이어짐. 뒤 뼈가 관절에서 떨어져 나갔으면(어깨를 옮긴 팔, 앞으로 뺀 턱) 떨어진 만큼을 고르게 나눠 늘임"""
+    p = b0.at(b1.j); d = b1.p - p; return mixrot(b0, b1, w, q) if np.abs(d).max() < 1e-6 else mixrot(b0, Bone(b1.j, p, b1.r), w, q) + w[:, None] * d
 class Boss:
     def __init__(s, k, pal, size, off, center, ground, bones, limbs=None, thin=(), keep=(), lines=(0, 1)):
         """k 시안(색 번호, 빈칸 -1) · size 한 장 크기 · off 시안이 놓일 자리 · center 원근의 가운데 · ground 발밑 y(시안 칸)
@@ -97,7 +100,7 @@ class Boss:
             else: d = l.get('tip', d1)
             d = np.asarray(d, float); d = d / (np.hypot(*d) + 1e-6); r = l['r'] if np.isscalar(l['r']) else l['r'][i - 1]; t = (q[:, :2] - j[:2]) @ d + (l.get('up', 0) if nxt is None else 0); w = sm(t, -r, r); m = w > 0
             if i > 1: m &= reach
-            if m.any(): o[m] = mixrot(b[ch[i - 1]], b[ch[i]], w[m], q[m])
+            if m.any(): o[m] = (b[ch[i - 1]].at(q[m]) * (1 - w[m, None]) + b[ch[i]].at(q[m]) * w[m, None]) if l.get('lbs') else joint(b[ch[i - 1]], b[ch[i]], w[m], q[m])      # lbs = 이어지지 않은 두 뼈(골반과 땅에 붙은 옷자락) 사이를 고르게 늘임
             reach = t > -r if i == 1 else reach & (t > -r)
         f = s.warp.get(l['name'])
         return f(o, u, b, P) if f else o

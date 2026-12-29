@@ -49,7 +49,7 @@ test('보스 열넷: 자료가 온전하고, 한 장이 그림판 안에 들고,
     for (const i of ix) assert.ok(i < o.nv, n); for (let i = 0; i < o.nv; i++) { let sum = 0; for (let k = 0; k < 4; k++) { sum += v[i * 16 + 12 + k]; if (v[i * 16 + 12 + k]) assert.ok(v[i * 16 + 8 + k] < o.nb, n + ' 뼈 번호'); } assert.ok(Math.abs(sum - 255) <= 2, n + ' 뼈 몫'); }
     assert.equal(bytes(o.mat).length, o.nf * o.nb * 16, n); assert.equal(at.length, o.aw * o.ah, n);
     assert.ok(o.pal.length <= COLORS && o.dark.length === o.pal.length, n + ' 색 수'); let top = 0; for (const k of at) if (k !== 255 && k > top) top = k; assert.ok(top < o.pal.length, n + ' 색 번호');
-    assert.ok(d.mw <= CELL_MAX && d.mh <= CELL_MAX, `${n} 한 장이 너무 큼 ${d.mw}x${d.mh}`); assert.ok(fs.statSync(new URL(n + '.json', DIR)).size < 1.7e6, n + ' 무게');
+    assert.ok(d.mw <= CELL_MAX && d.mh <= CELL_MAX, `${n} 한 장이 너무 큼 ${d.mw}x${d.mh}`); assert.ok(fs.statSync(new URL(n + '.json', DIR)).size < 1.9e6, n + ' 무게');
     for (const c of ['idle', 'move', 'run', 'push', 'hit', 'down', 'attack', 'skill']) assert.ok(set[c]?.frames.length > 3, `${n} ${c}`);
     for (const c of ['idle', 'move', 'run', 'push']) for (const f of set[c].frames) { const [, , , h, , y] = d.rects[f]; assert.ok(y + h <= 20, `${n} ${c} 발이 땅 밑으로 ${y + h}칸`); }
   }

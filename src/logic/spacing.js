@@ -38,7 +38,7 @@ export function strikeFront(inst, clip) {
  */
 export function contactGap(a, t, { clip = 'idle', ka = 1, kt = 1, code = 0, old = 84 } = {}) {
   const fa = frontOf(a), ft = frontOf(t); if (fa == null || ft == null) return old;
-  return clamp(Math.max(fa, strikeFront(a, clip)) * ka + ft * kt + code - BITE, 60, 250);
+  return clamp(Math.max(fa, strikeFront(a, clip)) * ka + ft * kt + code - BITE, 60, 330);
 }
 
 /** 겹친 만큼 서로 비켜서는 몫: 때리는 쪽은 조금(0.3), 맞는 쪽은 많이(0.7) — 힘에 밀려난 느낌. 둘 다 때리거나 둘 다 아니면 반반 */

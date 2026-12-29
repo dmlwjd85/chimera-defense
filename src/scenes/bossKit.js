@@ -16,16 +16,22 @@ export function queueBossKit(scene, ids) {
   queueAwe(scene, ids);
 }
 const FAR = 1e6;
+/** 새 디자인(2026-12-30)에서 앞몸이 길어져 상대와 더 떨어져 서는 만큼(px). 이펙트 자리는 예전 몸에서 잰 것이라 그만큼 앞으로 보냄(config.gauntlet.bossMoves.<보스>.ahead) */
+export const aheadOf = (scene, id) => scene.D?.config?.gauntlet?.bossMoves?.[id]?.ahead ?? 0;
 /** 장면을 짜는 손. dir 1 = 보스가 오른쪽을 봄. x·y는 화면 자리 */
 export class Kit {
   constructor(scene, id, v, dir) {
-    this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; this.z = id.startsWith('ter_') ? 1 : scene.awe?.base(v) ?? 1;
+    this.scene = scene; this.id = id; this.v = v; this.dir = dir; this.b = v.c; this.ground = v.c.y + 38; this.z = id.startsWith('ter_') ? 1 : scene.awe?.base(v) ?? 1; this.ahead = id === v.eRef?.id ? aheadOf(scene, id) : 0;
     // 보스가 커진 스테이지(config.gauntlet.awe.size): 몸에서 잰 자리(k.b.x + 104처럼)에는 FAR를 더해 두었다가 그릴 때 알아보고 배율만큼 벌림. 친구에게서 잰 자리는 그대로
-    if (this.z !== 1) { const c = v.c; this.b = { get x() { return c.x + FAR; }, get y() { return c.y + FAR; }, get depth() { return c.depth; } }; this.ground += FAR; }
+    this.far = this.z !== 1 || this.ahead > 0; if (this.far) { const c = v.c; this.b = { get x() { return c.x + FAR; }, get y() { return c.y + FAR; }, get depth() { return c.depth; } }; this.ground += FAR; }
   }
   /** 자리 풀기: [실제 자리, 몸에서 잰 자리인가]. 몸과 친구 사이를 3등분한 자리도 알아봄 */
-  at(q, base) { if (this.z === 1) return [q, false]; const f = Math.round(q / FAR * 12) / 12; if (!f) return [q, false]; q -= f * FAR; return f === 1 ? [base + (q - base) * this.z, true] : [q, false]; }
-  put(x, y) { const [X, a] = this.at(x, this.v.c.x), [Y, b] = this.at(y, this.v.c.y); return [X, Y, a && b ? this.z : 1]; }
+  at(q, base, x = false) {
+    if (!this.far) return [q, false]; const f = Math.round(q / FAR * 12) / 12; if (!f) return [q, false]; q -= f * FAR; if (f !== 1) return [q, false];
+    let d = q - base; if (x && this.ahead) d += this.dir * this.ahead * Math.max(0, Math.min(1, (d * this.dir - 30) / 50));      // 몸 앞쪽에서 잰 자리는 길어진 앞몸만큼 더 앞으로
+    return [base + d * this.z, true];
+  }
+  put(x, y) { const [X, a] = this.at(x, this.v.c.x, true), [Y, b] = this.at(y, this.v.c.y); return [X, Y, a && b ? this.z : 1]; }
   /** 이펙트 하나: 장을 차례로 넘기고 사라짐. loop = 그만큼(ms) 되풀이. must = 기기가 버거워도 꼭 냄(예고·보호막처럼 알아야 하는 것) */
   fx(k, x, y, { s = 1, depth = 1300, ox: ax, oy: ay, dir = this.dir, delay = 0, up = 1, angle = 0, pace = 1, loop = 0, alpha = 1, glow = false, on = null, out = 0, tint = null, must = !!on } = {}) {
     const { scene, id } = this, L = scene.stageLoad;
@@ -98,17 +104,17 @@ const boar = (v) => v.eRef?.id === 'boss_boar';
 export function kitWind(scene, move, v, dir, rate = 1) { if (boar(v)) return boarWind(scene, move, v, dir, rate); ACTS[v.eRef?.id]?.wind?.[move]?.(kit(scene, v, dir), rate); }
 /** 기본 공격이 닿는 순간. t 맞은 친구(없을 수 있음), extra 함께 맞은 친구들 */
 export function kitHit(scene, move, v, t, extra, dir) {
-  if (boar(v)) return boarHit(scene, move, v, t, extra, dir);
-  const k = kit(scene, v, dir), A = ACTS[v.eRef?.id], q = t?.c ?? { x: v.c.x + dir * 130, y: v.c.y };
+  if (boar(v)) return boarHit(scene, move, v, t, extra, dir, aheadOf(scene, 'boss_boar'));
+  const k = kit(scene, v, dir), A = ACTS[v.eRef?.id], q = t?.c ?? { x: v.c.x + dir * (130 + k.ahead), y: v.c.y };
   A?.hit?.[move]?.(k, q, t, extra);
   for (const p of extra) { const away = p.c.x >= v.c.x ? 1 : -1; if (p.tossAt !== scene.time.now) p.kick = { t: 0, dur: 0.36, px: away * 34, hop: 26 }; p.frontUntil = scene.time.now + 600; scene.hitReact(p, true); scene.fx.hit?.(p.c.x, p.c.y - 10, 'orange', false); }
 }
 /** 두 번째 타격 */
-export function kitHit2(scene, move, v, t, dir) { if (boar(v)) return boarHit2(scene, move, v, t, dir); const q = t?.c?.scene ? t.c : { x: v.c.x + dir * 130, y: v.c.y }; ACTS[v.eRef?.id]?.hit2?.[move]?.(kit(scene, v, dir), q, t); }
+export function kitHit2(scene, move, v, t, dir) { if (boar(v)) return boarHit2(scene, move, v, t, dir, aheadOf(scene, 'boss_boar')); const q = t?.c?.scene ? t.c : { x: v.c.x + dir * (130 + aheadOf(scene, v.eRef?.id)), y: v.c.y }; ACTS[v.eRef?.id]?.hit2?.[move]?.(kit(scene, v, dir), q, t); }
 /** 예고 필살기가 터질 때. targets = [{x, y, d}] */
 export function kitCast(scene, fx, v, targets, dir) {
   if (TERRAIN[fx]) { const w = scene.terrainWarn?.kind === fx ? scene.terrainWarn : null, k = w?.k ?? terrainKit(scene, fx, v, dir), st = w?.st ?? {}; if (!w) TERRAIN[fx].warn(k, st, 0); else w.off(); scene.terrainWarn = null; TERRAIN[fx].cast(k, targets, st); return; }
-  if (boar(v)) return boarCast(scene, fx, v, targets, dir); ACTS[v.eRef?.id]?.cast?.[fx]?.(kit(scene, v, dir), targets); }
+  if (boar(v)) return boarCast(scene, fx, v, targets, dir, aheadOf(scene, 'boss_boar')); ACTS[v.eRef?.id]?.cast?.[fx]?.(kit(scene, v, dir), targets); }
 const terrainKit = (scene, fx, v, dir) => { const k = new Kit(scene, 'ter_' + fx, v, dir), S = scene.stage; k.home = (S?.art ?? S?.id) === TERRAIN[fx].home; return k; };
 export const isTerrain = (fx) => !!TERRAIN[fx];
 /** 지형 필살기 예고: 남은 시간에 맞춰 나무가 기울고 파도가 다가옴. 끊기면 거둠 */

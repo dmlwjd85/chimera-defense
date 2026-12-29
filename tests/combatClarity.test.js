@@ -13,7 +13,7 @@ const D = loadData();
 const snap = (st) => { const m = new Map(); for (const u of st.field) if (u) m.set('u' + u.uid, u.hp); for (const e of st.enemies) m.set('e' + e.eid, e.hp); return m; };
 
 function runTo(stage, enc, seed, opts) {
-  const st = createGauntlet(D, stage, seed, opts);
+  const st = createGauntlet(D, stage, seed, opts); st.life = 99;      // 장부를 재는 시험이라 도중에 져도 이어 감
   while (st.phase !== 'ended' && st.enc < enc) {
     while (st.phase === 'fight') { tickGauntlet(st, D, 0.5); st.events.length = 0; }
     if (st.phase !== 'regroup') break;

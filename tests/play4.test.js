@@ -1,7 +1,7 @@
 // 2026-11-28: 지휘(표적 찍기) · 지구본 확률·찜·고정 · 왜 졌나 · 무제한 도전 · 일일 도전
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, loadLaneData, finish } from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
 import { settleRun, defaultSave } from '../src/logic/meta.js';
 
@@ -10,6 +10,7 @@ const tick = (st, sec) => { let t = 0; while (st.phase === 'fight' && t < sec) {
 const alive = (st) => st.enemies.filter((e) => e.hp > 0);
 
 test('지휘: 적을 찍으면 그 적부터 치고 더 아프게, 교전마다 두 번·쉬는 시간 있음', () => {
+  const D = loadLaneData();      // 표적 찍기는 예전 길 셋 전장의 지휘(한타 전장은 돌격)
   const C = G.gcfg(D).command;
   const st = G.createGauntlet(D, 'forest-3', 5, {});
   assert.equal(G.commandFocus(st, D, st.enemies[0].eid).reason, 'notFight', '달려 나가는 동안엔 못 찍음');
@@ -36,6 +37,7 @@ test('지휘: 적을 찍으면 그 적부터 치고 더 아프게, 교전마다 
 });
 
 test('지휘: 찍힌 적이 받는 피해 +bonus%', () => {
+  const D = loadLaneData();      // 표적 찍기는 예전 길 셋 전장의 지휘(한타 전장은 돌격)
   const C = G.gcfg(D).command;
   const D0 = { ...D, config: { ...D.config, gauntlet: { ...D.config.gauntlet, command: { ...C, bonus: 0 } } } };
   const run = (data) => {
@@ -112,7 +114,7 @@ test('왜 졌나: 그 교전에서 일어난 일에 맞는 까닭과 바꿔 볼 
   base(); st.collapse.u = true; assert.ok(['wall', 'few'].includes(G.lossWhy(st, D).key));
   base(); { const w = G.lossWhy(st, D); assert.ok(w.why && w.tip); }
   // 실제로 지면 사건과 상태에 실림
-  for (const u of st.field) { u.hp = 0; u.down = true; }
+  finish(st, false);
   G.tickGauntlet(st, D, 0.1);
   const ev = st.events.find((e) => e.type === 'encLose');
   assert.ok(ev?.why?.tip && st.why === ev.why);
@@ -125,7 +127,7 @@ test('무제한 도전: 보스를 이겨도 끝나지 않고 다음 스테이지
   assert.equal(st.plan.length, E.first.length);
   assert.ok(st.plan.at(-1).boss && st.plan.every((p) => p.stageId === 'forest-1' && p.seg === 0));
   // 첫 구간을 모두 이긴 것으로 넘김
-  const winNow = () => { tick(st, 1.5); for (const e of st.enemies) e.hp = 0; G.tickGauntlet(st, D, 0.1); st.events.length = 0; };
+  const winNow = () => { tick(st, 1.5); finish(st); G.tickGauntlet(st, D, 0.1); st.events.length = 0; };
   for (let i = 0; i < E.first.length; i++) {
     assert.equal(st.phase, 'fight');
     winNow();
@@ -156,9 +158,9 @@ test('무제한 도전: 보스를 이겨도 끝나지 않고 다음 스테이지
 test('무제한 도전: 생명이 다하면 끝, 기록은 이긴 층 수 — 스테이지 기록은 안 건드림', () => {
   const save = defaultSave();
   const st = G.createGauntlet(D, 'forest-1', 7, { endless: true });
-  for (let k = 0; k < 3; k++) { tick(st, 1.5); for (const e of st.enemies) e.hp = 0; G.tickGauntlet(st, D, 0.1); if (st.offer && !st.offer.taken) G.botPick(st, D); G.nextEncounter(st, D); }
+  for (let k = 0; k < 3; k++) { tick(st, 1.5); finish(st); G.tickGauntlet(st, D, 0.1); if (st.offer && !st.offer.taken) G.botPick(st, D); G.nextEncounter(st, D); }
   let guard = 0;
-  while (st.phase !== 'ended' && guard++ < 20) { tick(st, 1.5); for (const u of st.field) { u.hp = 0; u.down = true; u.resting = false; } G.tickGauntlet(st, D, 0.1); if (st.phase === 'regroup') { if (st.offer && !st.offer.taken) G.botPick(st, D); for (const u of st.field) { u.resting = false; u.down = false; u.hp = 1; } G.nextEncounter(st, D); } }
+  while (st.phase !== 'ended' && guard++ < 20) { tick(st, 1.5); for (const u of st.field) u.resting = false; finish(st, false); G.tickGauntlet(st, D, 0.1); if (st.phase === 'regroup') { if (st.offer && !st.offer.taken) G.botPick(st, D); for (const u of st.field) { u.resting = false; u.down = false; u.hp = 1; } G.nextEncounter(st, D); } }
   assert.equal(st.result, 'lose'); assert.equal(st.wins, 3);
   const before = JSON.stringify(save.stages);
   const r = settleRun(save, st, D);
@@ -201,14 +203,14 @@ test('일일 도전: 미션대로 보상이 막히고(삼총사·맨몸·흉년)
   assert.equal(mk('bare', { prep: { relics: [relic] } }).relics.length, 0, '맨몸은 들고 온 유물도 두고 감');
   assert.equal(mk('rush', { prep: { relics: [relic] } }).relics.length, 1);
   // 번개 작전: 제한 시간 절반에 판정
-  const st = mk('rush'), lim = G.gcfg(D).timeLimit;
+  const st = mk('rush'), lim = G.gcfg(D).hanta.siege.limit, tough = (s) => { for (const g of Object.values(s.hanta.gate)) g.hp = g.max = 1e9; };
   for (const e of st.enemies) { e.hp = e.maxHp = 1e7; e.attack = 0; }
-  for (const u of st.field) { u.hp = u.maxHp = 1e7; }
+  for (const u of st.field) { u.hp = u.maxHp = 1e7; } tough(st);
   tick(st, lim * 0.5 + 1);
   assert.notEqual(st.phase, 'fight', '절반에서 끝남');
   const ref = G.createGauntlet(D, 'forest-2', 9, { hard: true });
   for (const e of ref.enemies) { e.hp = e.maxHp = 1e7; e.attack = 0; }
-  for (const u of ref.field) { u.hp = u.maxHp = 1e7; }
+  for (const u of ref.field) { u.hp = u.maxHp = 1e7; } tough(ref);
   tick(ref, lim * 0.5 + 1);
   assert.equal(ref.phase, 'fight', '보통은 아직 싸움');
 });
@@ -237,7 +239,7 @@ test('역전 찬스를 안 쓴 채 교전이 끝나면 기회도 사라지고 ra
     const st = G.createGauntlet(D, 'forest-1', 7, opts);
     tick(st, 2);
     st.rally = { until: st.time + 99 }; st.events.length = 0;
-    for (const e of st.enemies) e.hp = 0;
+    finish(st);
     G.tickGauntlet(st, D, 0.1);
     assert.equal(st.rally, null);
     assert.ok(st.events.some((e) => e.type === 'rallyGone'));
@@ -261,7 +263,7 @@ test('유물은 15개까지: 가득이면 하나를 내려놓아야 받고, 무�
   const st2 = G.createGauntlet(D, 'forest-1', 7, { endless: true });
   st2.relics = all.slice(0, 5);
   const E = G.gcfg(D).endless;
-  for (let i = 0; i < E.first.length; i++) { tick(st2, 1.5); for (const e of st2.enemies) e.hp = 0; G.tickGauntlet(st2, D, 0.1); st2.events.length = 0; if (st2.offer) st2.offer.taken = 'food'; if (i < E.first.length - 1) G.nextEncounter(st2, D); }
+  for (let i = 0; i < E.first.length; i++) { tick(st2, 1.5); finish(st2); G.tickGauntlet(st2, D, 0.1); st2.events.length = 0; if (st2.offer) st2.offer.taken = 'food'; if (i < E.first.length - 1) G.nextEncounter(st2, D); }
   G.nextEncounter(st2, D);
   assert.equal(st2.stage.id, 'forest-2');
   assert.deepEqual(st2.relics, all.slice(0, 5));

@@ -4,7 +4,7 @@ import { baseState } from './bases.js';
 const comma = (n) => String(Math.max(0, Math.ceil(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** 막대에 넣을 값. { u, e } 저마다 { f 0~1, text, cuts 칸 나눔(0~1), low } · 안 보이는 판이면 null */
 export function gateValues(s) {
-  if (!s || s.duel || s.endless) return null;
+  if (!s || s.duel || s.endless && !s.hanta) return null;      // 무제한 도전도 한타 전장이면 문 체력으로 이기고 짐
   const g = baseState(s)?.gate;
   if (!g) return null;
   const one = k => ({

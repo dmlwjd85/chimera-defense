@@ -49,7 +49,7 @@ test('필살기: 첫 번째는 더 필요한 쪽, 두 번째는 꼭 다른 부�
 test('실제 싸움에서 두 부모의 필살기가 번갈아 나오고 첫 번째 뒤에는 게이지가 남음', () => {
   const { st, u } = field('auto_bear_rabbit');
   const seen = []; let left = null;
-  u.maxHp = u.hp = 1e7; for (const e of st.enemies) e.hp = e.maxHp = 1e7;
+  u.maxHp = u.hp = 1e7; for (const e of st.enemies) e.hp = e.maxHp = 1e7; for (const g of Object.values(st.hanta.gate)) g.hp = g.max = 1e9;
   for (let i = 0; i < 900 && seen.length < 4 && st.phase === 'fight'; i++) {
     u.ultGauge = Math.max(u.ultGauge ?? 0, i % 8 === 7 ? 1e3 : 0); u.hp = u.maxHp;
     G.tickGauntlet(st, data, 0.1);

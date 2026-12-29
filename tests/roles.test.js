@@ -1,7 +1,7 @@
 // 2026-11-29: 역할 균형(탱커 < 딜러, 응원은 살리는 몫) · 종마다 다른 특색(연전에서 안 돌던 기술 되살림 + 종 특기)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, loadLaneData } from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
 import { makeUnit } from '../src/logic/battle.js';
 import { effDamage } from '../src/logic/mods.js';
@@ -10,7 +10,7 @@ import { unitStats } from '../src/logic/stats.js';
 import { hitsOf, hitMult } from '../src/logic/matchup.js';
 import { roleUlt } from '../src/logic/ultimates.js';
 
-const D = loadData();
+let D = loadData(); const HANTA = D;
 const TANK = ['bear', 'bison', 'dog', 'bighorn', 'frog', 'ant'], DEAL = ['tiger', 'wolf', 'eagle', 'crow', 'fox', 'monkey'], SUP = ['rabbit', 'rooster', 'grasshopper'];
 /** 원하는 동물들로 교전을 엶. list = [[종, 단계], …] */
 function setup(list, stage = 'forest-3', seed = 5, enemies = null) {
@@ -116,7 +116,8 @@ test('뱀 필살기: 회오리 뒤 피해는 화상이 아니라 독(물 속성)
 // 들이받기와 응원 타이밍, 같은 적 연타 자체는 중앙 길 1:1 전열에서 검증한다.
 const headOn=list=>setup(list,'forest-3',5,['normal']);
 
-test('산길의 양 옆에 적이 나오면 들소는 벽을 통과하지 않고 길이 이어진 뒤 들이받는다',()=>{
+test('산길의 양 옆에 적이 나오면 들소는 벽을 통과하지 않고 길이 이어진 뒤 들이받는다',(t)=>{
+  D=loadLaneData(); t.after(()=>{D=HANTA;});      // 예전 길 셋 전장
   const st=setup([['bison','adult'],['fox','adult']]);
   tough(st);
   const burst=e=>e.type==='sig'&&e.kind==='burst';

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, withoutRoles } from './helpers.js';
+import { loadData, loadLaneData, withoutRoles } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, healCost, healUnits, tutorGrow } from '../src/logic/gauntlet.js';
 import { baseState, orderBase, damageGate } from '../src/logic/bases.js';
 import { inGateRange } from '../src/logic/laneBases.js';
@@ -8,7 +8,8 @@ import { post } from '../src/logic/lineup.js';
 import { gateValues } from '../src/logic/gateView.js';
 import { pressureAt } from '../src/logic/campaignPressure.js';
 
-const D=loadData();
+const D=loadData(), LANE=loadLaneData();      // LANE = 예전 길 셋 전장(한타 전장을 끈 데이터)
+LANE.config.gauntlet.hanta.siege.gate.u=.5;      // 문 체력은 그때 값으로
 function fight(id,seed=32,boss=false,opts={},data=D) {
   const s=createGauntlet(data,id,seed,opts);
   if (boss) s.enc=s.plan.length-1;
@@ -32,7 +33,7 @@ test('13개 스테이지의 최종 보스 체력은 레이드 보정 후 노멀�
 });
 
 test('세 길 전장에서 실제 이동과 공격으로 차원문을 먼저 깨고 교전을 끝낸다',()=>{
-  const s=fight('forest-3'), b=baseState(s);
+  const D=LANE, s=fight('forest-3',32,false,{},D), b=baseState(s);
   assert.ok(orderBase(s,'e'));
   let damage=0;
   for (let i=0;i<1400 && s.phase==='fight';i++) {
@@ -98,7 +99,7 @@ test('정비 비용은 다친 동물별로 합산하고 금화가 모자라면 �
 
 test('8스테이지 같은 전투에서 빈집을 내주면 성벽이 무너지고 방어 지시로 지켜 낸다',()=>{
   const simulate=target=>{
-    const P=withoutRoles(D), s=fight('stage-8',33,false,{},P);
+    const P=withoutRoles(LANE), s=fight('stage-8',33,false,{},P);
     orderBase(s,target);
     for (let i=0;i<900 && s.phase==='fight';i++) tickGauntlet(s,P,.1);
     return s;

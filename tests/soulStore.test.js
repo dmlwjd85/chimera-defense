@@ -83,7 +83,7 @@ test('수련은 20승부터 선택, 400승 상한, 신계 적 체력·공격력 
   const regular = run(god), easy = run({ ...god, trainingPct });
   assert.ok(regular.enemies.length);
   regular.enemies.forEach((enemy, i) => {
-    for (const key of ['attack', 'maxHp']) assert.equal(easy.enemies[i][key], Math.round(enemy[key] * 0.6));
+    for (const key of ['attack', 'maxHp']) assert.ok(Math.abs(easy.enemies[i][key] - enemy[key] * 0.6) <= 1.5, `${key} ${easy.enemies[i][key]} / ${enemy[key]}`);      // 한타 전장이 적을 한 번 더 세게 하며 반올림
   });
   for (const opts of [{ endless: true }, { daily: { rule: regular.godRule } }, { duel: true }]) {
     assert.equal(run({ ...opts, trainingPct }).trainingPct, 0);

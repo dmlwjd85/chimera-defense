@@ -8,6 +8,7 @@
 //  · 보스 교전은 보스가 곧 차원문의 수호자: 보스가 쓰러지면 차원문도 무너짐
 // 숫자만 다룸(Phaser 없음, 시험 tests/siege.test.js). 값 config.gauntlet.hanta.siege, 그림 scenes/siegeStage.js
 import { makeGates, damageGate, gateLost } from './bases.js';
+import { perkShield } from './hanta.js';
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const up = (x) => !!x && x.hp > 0 && !x.down && !x.resting;
 const frac = (g) => Math.max(0, g.hp / g.max);
@@ -70,9 +71,9 @@ function setOut(s, side, x) {
 }
 export function sendSneak(s, style) { const why = sneakBlock(s, style); if (why) return { ok: false, reason: why }; const x = sneakPick(s, 'u', style); setOut(s, 'u', x); return { ok: true, uid: x.uid }; }
 /** 막혀서 물러남: 한 대 맞고 비틀거리며 제 편으로. how = tank(탱커가 막음) · hit(맞고 휘청) */
-function caught(s, side, how, guard = null) {
+function caught(s, side, how, guard = null, cut = null) {
   const h = s.hanta, K = cfgOf(s).sneak, q = h.sneak[side], x = (side === 'u' ? s.field : s.enemies).find((o) => idOf(o) === q.id); if (!x) return;
-  x.hp = Math.max(1, x.hp - x.maxHp * (how === 'tank' ? K.slap : 0) / 100); x.stunLeft = Math.max(x.stunLeft ?? 0, how === 'tank' ? K.stun : 0); q.phase = 'back'; q.at = s.time; q.caught = true; q.guard = null; s.events.push({ type: 'sneakSeen', side, uid: x.uid, eid: x.eid, how, guard, hits: q.hits });
+  if (how === 'tank') { const to = Math.max(1, x.hp - x.maxHp * K.slap / 100); if (cut) cut(x, to); else x.hp = to; } x.stunLeft = Math.max(x.stunLeft ?? 0, how === 'tank' ? K.stun : 0); q.phase = 'back'; q.at = s.time; q.caught = true; q.guard = null; s.events.push({ type: 'sneakSeen', side, uid: x.uid, eid: x.eid, how, guard, hits: q.hits });
 }
 
 // ---- 어그로(2026-12-26 "빈집털이는 어그로 엄청 끄는 행동이야. 다 쳐다보게 해줘. 그걸 막는게 탱커이고")
@@ -110,16 +111,17 @@ function tickSneak(s, dt, C) {
   const h = s.hanta, K = cfgOf(s).sneak, tier = Math.min(2, C.tier ?? 0);
   for (const side of ['u', 'e']) {
     if (gateLost(s)) return;
-    const q = h.sneak[side]; if (!q) continue; const mine = side === 'u' ? s.field : s.enemies, x = mine.find((o) => idOf(o) === q.id), done = () => { h.sneak[side] = null; h.sneakAt[side] = s.time + (side === 'u' ? K.cd : K.every[tier] * (0.8 + s.rng() * 0.5)); };
+    const q = h.sneak[side]; if (!q) continue; const mine = side === 'u' ? s.field : s.enemies, x = mine.find((o) => idOf(o) === q.id), done = () => { h.sneak[side] = null; h.sneakAt[side] = s.time + (side === 'u' ? K.cd * (h.perks?.boots ? h.H.perk.boots : 1) : K.every[tier] * (0.8 + s.rng() * 0.5)); };
     if (!up(x)) { done(); continue; } x.gauge = 0; x.pinnedBy = null; x.diveMark = null; x.advance = false; const t = s.time - q.at;
     if (q.phase === 'back') { if (t >= K.back) { done(); x.gauge = 0.3; s.events.push({ type: 'sneakBack', side, uid: x.uid, eid: x.eid }); } continue; }
     if (x.stunLeft > 0) { caught(s, side, 'hit'); continue; }
     if (!q.seen && t >= K.eye) { q.seen = true; q.seenAt = s.time; s.events.push({ type: 'eyes', side, uid: x.uid, eid: x.eid }); }
+    if (q.phase === 'go' && t >= K.go && side === 'e' && h.perks?.snare) { h.perks.snare = false; s.events.push({ type: 'perk', kind: 'snare', ids: [x.eid] }); caught(s, 'e', 'hit'); x.stunLeft = Math.max(x.stunLeft ?? 0, h.H.perk.snare); continue; }
     if (q.phase === 'go' && t >= K.go) { q.phase = 'hit'; q.at = s.time; q.next = s.time + 0.25; s.events.push({ type: 'sneakIn', side, uid: x.uid, eid: x.eid }); }
     else if (q.phase === 'hit' && s.time >= q.next) { q.next = s.time + K.gap; q.hits++; hitGate(s, x, C.atk(x) * K.mul[side], 'skirm', true); if (q.hits >= K.hits) { q.phase = 'back'; q.at = s.time; q.guard = null; continue; } }
     // 막으러 가는 탱커: 알아채고 조금 뒤, 손이 빈 탱커가 저절로 달려감. 휘청이는 동안에는 늦어짐
     if (!q.guard && q.seen) { const st = side === 'u' ? (e) => e.style : C.style, free = tanks(s, side === 'u' ? 'e' : 'u', st).filter((z) => !(side === 'u' ? tied(s, z) : clashing(s, z)) && !(z.stunLeft > 0)); q.idle = (q.idle ?? 0) + (free.length ? dt : 0); if (free.length && q.idle >= (side === 'u' ? K.react.e[tier] : K.react.u)) sendGuard(s, side, free.sort((a, b) => life(b) - life(a) || idOf(a) - idOf(b))[0]); }
-    else if (q.guard) { const z = (side === 'u' ? s.enemies : s.field).find((o) => idOf(o) === q.guard.id); if (!up(z)) q.guard = null; else { z.gauge = Math.min(z.gauge ?? 0, 0.9); if (z.stunLeft > 0) q.guard.at += dt; else if (s.time - q.guard.at >= K.run) caught(s, side, 'tank', idOf(z)); } }
+    else if (q.guard) { const z = (side === 'u' ? s.enemies : s.field).find((o) => idOf(o) === q.guard.id); if (!up(z)) q.guard = null; else { z.gauge = Math.min(z.gauge ?? 0, 0.9); if (z.stunLeft > 0) q.guard.at += dt; else if (s.time - q.guard.at >= K.run) caught(s, side, 'tank', idOf(z), C.cut); } }
   }
   // 적의 빈집털이: 우리가 차원문 쪽으로 몰려가 있으면 더 서두름
   if (!h.sneak.e && h.beat !== 'face') { if (h.line > 0.4) h.sneakAt.e -= dt * 0.8; if (s.time >= h.sneakAt.e) { const x = sneakPick(s, 'e', (e) => e.style); if (x) setOut(s, 'e', x); else h.sneakAt.e = s.time + 2; } }
@@ -134,10 +136,12 @@ export function hitGate(s, x, atk, style, sneak = false) {
 /** 대기열에서 나갈 수 있나 */
 export const ready = (u) => up(u) && !u.fell && !(u.injured > 0);
 const life = (u) => u.hp / Math.max(1, u.maxHp ?? u.stats?.hp ?? 1);
+/** 다음 교체까지 남은 초(유물 '무리의 본능'이면 절반) */
+export const swapWait = (s) => { const h = s.hanta; return h?.gate ? Math.max(0, h.swapAt + h.H.siege.swap.cd * (h.perks?.pack ? h.H.perk.pack : 1) - s.time) : 0; };
 /** 교체를 못 하는 까닭(null = 할 수 있음) */
 export function swapBlock(s, i) {
-  const S = cfgOf(s); if (!siegeOn(s)) return 'off'; if (s.phase !== 'fight' || s.charging) return 'notFight';
-  const u = s.bench[i]; if (!u) return 'empty'; if (!ready(u)) return 'rest'; if (s.time < s.hanta.swapAt + S.swap.cd) return 'cd';
+  if (!siegeOn(s)) return 'off'; if (s.phase !== 'fight' || s.charging) return 'notFight';
+  const u = s.bench[i]; if (!u) return 'empty'; if (!ready(u)) return 'rest'; if (swapWait(s) > 0) return 'cd';
   return swapTarget(s) ? null : 'none';
 }
 /** 누구와 바꾸나: 쓰러진 친구가 있으면 그 친구, 없으면 가장 지친 친구 */
@@ -150,7 +154,7 @@ function trade(s, i, out, enter, auto) {
   const inn = s.bench[i], k = s.field.indexOf(out), seat = out.seat; if (!inn || k < 0) return null;
   s.bench[i] = out; s.field[k] = inn; s.seats[seat] = inn.uid; inn.seat = seat; out.seat = null; s.clashes = (s.clashes ?? []).filter((c) => c.uid !== out.uid); for (const e of s.enemies) if (e.pinnedBy === out.uid) e.pinnedBy = null;
   out.fell = out.fell || out.down; out.down = false; out.fought = true; out.pinnedBy = null; out.diveMark = null; out.advance = false; out.stunLeft = 0; if (out.fell) out.hp = 0;
-  inn.joinAt = s.time; inn.fought = true; inn.down = false; inn.resting = false; enter(inn); inn.gauge = 0.4; s.hanta.moves++; if (s.focus === out.uid) s.focus = null;
+  inn.joinAt = s.time; inn.fought = true; inn.down = false; inn.resting = false; enter(inn); inn.gauge = s.hanta.perks?.pack ? 1 : 0.4; s.hanta.moves++; if (s.focus === out.uid) s.focus = null;
   s.events.push({ type: 'sortie', uid: inn.uid, out: out.uid, fell: !!out.fell, seat, auto }); return inn;
 }
 export function swapIn(s, i, enter) {
@@ -163,7 +167,7 @@ export function tickSiege(s, dt, C) {
   if (!siegeOn(s) || s.phase !== 'fight' || s.charging) return;
   const h = s.hanta, S = cfgOf(s), us = s.field.filter((x) => up(x) && !sneaking(s, x)), es = s.enemies.filter((x) => up(x) && !sneaking(s, x));
   // 쓰러진 친구는 후퇴하고 대기열에서 바로 출동(슬라임은 조각이 싸우므로 그대로)
-  for (const u of s.field.filter((x) => x.down && x.seat != null && x.kind !== 'weak' && !x.splitGen && s.time - (x.downAt ?? s.time) >= S.retreat)) {
+  for (const u of s.field.filter((x) => x.down && x.seat != null && x.kind !== 'weak' && !x.splitGen && s.time - (x.downAt ?? s.time) >= S.retreat * (h.perks?.pack ? h.H.perk.pack : 1))) {
     const st = C.style(u), i = s.bench.map((b, k) => [b, k]).filter(([b]) => ready(b)).sort((a, b) => (C.style(b[0]) === st) - (C.style(a[0]) === st) || life(b[0]) * (b[0].maxHp ?? b[0].stats.hp) - life(a[0]) * (a[0].maxHp ?? a[0].stats.hp) || a[1] - b[1])[0]?.[1];
     if (i != null) trade(s, i, u, C.enter, true);
   }
@@ -178,6 +182,7 @@ export function tickSiege(s, dt, C) {
   if (h.target==='e' && h.beat!=='face' && !h.sneak.u && s.time>=h.sneakAt.u) sendSneak(s,C.style);
   if (h.target==='u' && h.sneak.e?.seen && !h.sneak.e.guard) callTank(s,C.style);
   tickSneak(s, dt, C);
+  if (h.perks?.bastion && h.gate.u.hp > 0 && frac(h.gate.u) < 0.5) perkShield(s, 'bastion', true);
   if (gateLost(s)) return;
   if (s.time - h.pickAt >= 0.4) { h.pickAt = s.time; for (const side of ['u', 'e']) h.siegers[side] = pickSiegers(s, side, side === 'u' ? C.style : (e) => e.style); }
   if (h.owner && s.time - h.ownAt >= S.prizeAgain) { h.owner = null; h.grab = 0; s.events.push({ type: 'prizeBack' }); }
@@ -195,11 +200,13 @@ export function tickSiege(s, dt, C) {
   }
 }
 
+/** 제한 시간(초). 번개 작전(일일 미션·신계 규칙 rush)이면 절반 */
+export const siegeLimit = (s) => cfgOf(s).limit * (s.godRule === 'rush' ? 0.5 : 1);
 /** 끝났나: true 이김 · false 짐 · null 계속 */
 export function siegeEnd(s) {
-  const h = s.hanta, S = cfgOf(s); if (h.gate.u.hp <= 0) return false; if (h.gate.e.hp <= 0) return true;
+  const h = s.hanta; if (h.gate.u.hp <= 0) return false; if (h.gate.e.hp <= 0) return true;
   if (h.bossEid != null) { const b = s.enemies.find((e) => e.eid === h.bossEid); if (!b || b.hp <= 0) { h.gate.e.hp = 0; return true; } }
-  return s.encTime >= S.limit ? gateFrac(s, 'e') < gateFrac(s, 'u') : null;
+  return s.encTime >= siegeLimit(s) ? gateFrac(s, 'e') < gateFrac(s, 'u') : null;
 }
 
 /** 교전이 끝나면 처음 자리로: 출동했던 친구는 대기열로, 교체된 친구는 제자리로. 쓰러졌던 친구는 쓰러진 채(부상 규칙은 그대로) */

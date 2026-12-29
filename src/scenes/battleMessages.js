@@ -122,7 +122,7 @@ export function reserveHud(sc) {
   const meter=sc.liveMeter?.shown&&sc.liveMeter.rect;
   if(meter)busy.push(box(meter.x+meter.w/2,meter.y+meter.h/2,meter.w,meter.h));
   if(sc.minimapRect)busy.push(sc.minimapRect);
-  if(sc.roleActs?.frame.rects[0])busy.push(sc.roleActs.frame.rects[0]);
+  for(const r of sc.roleActs?.frame.rects??[])if(r)busy.push(r);      // 두 체력 창(왼쪽 우리 · 오른쪽 적)
   for(const hit of lane?.tags??[])if(hit.visible)busy.push(bounds(hit));
   for(const b of sc.ultBtns??[])busy.push(box(b.x,b.y,2*b.r,2*b.r));
   for(const p of sc.hantaStage?.pills??[])if(active(p.tx))busy.push(box(p.x,p.tx.y,sc.hantaStage.W,sc.hantaStage.H));

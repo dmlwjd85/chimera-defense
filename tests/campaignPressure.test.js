@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData, withoutRoles } from './helpers.js';
+import { loadData, withoutRoles, finish } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, tapShield, extraCost, healCost, gcfg } from '../src/logic/gauntlet.js';
 import { pressureAt, campPressure } from '../src/logic/campaignPressure.js';
 
@@ -48,7 +48,7 @@ test('the actual penultimate fight, its payout, first aid and extra picks use th
   u.hp=u.maxHp/2;
   const hp=u.hp;
   s.charging=false;
-  for (const e of s.enemies) { e.hp=0; e.down=true; }
+  finish(s);
   tickGauntlet(s,data,.05);
   assert.equal(s.phase,'regroup');
   assert.equal(s.gold-before,Math.round((g.goldWin+idx*g.goldPerEnc)*p.gold));

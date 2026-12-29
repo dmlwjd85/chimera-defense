@@ -6,7 +6,8 @@
 export const stageArt = {};
 export const backdrop = sc => {
   const key = stageArt[sc.art];
-  return key && sc.textures.exists(key) ? key : 'bg-' + sc.art;
+  if (key && sc.textures.exists(key)) return key; const open = 'bg-hanta-' + sc.stageId;      // 한타 전장이면 싸우는 그 바닥
+  return sc.hantaHere && sc.textures.exists(open) ? open : 'bg-' + sc.art;
 };
 export const climates = {
   'forest-1': ['grove', 0xbaff76, 0xffe7a0, 644, 225],

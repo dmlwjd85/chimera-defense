@@ -1,4 +1,5 @@
 import { josa } from './josa.js';
+import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
 import { clearLine, contact, visible, strikeTarget, canStrike, canCharge, stepBefore, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
@@ -899,7 +900,7 @@ export function startEncounter(state, data) {
   state.lessonShown = false;
   // 배우는 단계(0·1)에서는 모두 앞라인 작전으로 시작(직접 바꾸거나 수업 버튼을 누르기 전까지)
   if (state.tLevel < 2) for (const u of state.field) if (u.tactic == null) u.tactic = TACTICS[styleOf(u)]?.[0] ?? null;
-  beginGuard(state, data);
+  beginGuard(state, data); beginRoles(state, data);
   {
     const es = state.enemies.filter(aliveE), dv = es.filter((e) => isDiverE(e, g)).length, br = es.filter((e) => e.style === 'bruiser').length;
     let k = dv >= 2 ? 'dive' : br >= 2 && dv <= 1 ? 'wall' : 'mixed';
@@ -1227,6 +1228,26 @@ function tickTeamwork(s,g) {
   s.events.push({type:'medicCall',uid:tank.uid,medic:medic.uid,dealer:dealer?.uid});
 }
 
+/** 역할 박자(roleBeats.js)가 전장을 만지는 손 */
+const roleView = (s, data, g) => ({
+  fighters: () => fighters(s), styleOf, busy: () => raidBusy(s), clashOfE: (e) => +!!clashOfE(s, e.eid), far: (a, b) => Math.abs(laneOf(a.seat) - laneOf(b.seat)) * 10 + Math.abs(colOf(a.seat) - colOf(b.seat)),
+  part: (e) => { const c = clashOfE(s, e.eid); if (c && s.bg) partClash(s, c, guardCfg(data).clash.part, 'role'); },
+  /** 외침처럼 온 전장에 닿는 회복(지형에 안 막힘). 화면 숫자는 roleActs가 띄움 */
+  healA: (u, amt, by, cause) => { const v = amt * (1 + ((s.formation?.heal ?? 0) + (by ? eco(s, data, 'cheerPlus') ?? 0 : 0)) / 100), got = setHp(s, u, Math.min(u.maxHp, u.hp + v), 'heal', by, cause); if (got > 1e-9) s.hpLog[s.hpLog.length - 1].aid = true; return Math.round(got); },
+  hurt: (u, amt, src, info) => { const n = s.hpN; hurtUnit(s, data, u, amt, src, info); if (s.hpN > n && info?.kind === 'dot') s.hpLog[s.hpLog.length - 1].aid = true; },
+  mend: (e, amt) => healTo(s, e, amt, e, 'mend', 'regen'),
+  /** 탱커 u가 t 앞에서 큰 한 방을 받아 냄(t가 없으면 u를 노린 것) */
+  block: (e, t, u, amt, tap) => {
+    const c = clashOfU(s, u.uid), close = !!t && t.hp / t.maxHp < 0.34; if (c) partClash(s, c, guardCfg(data).clash.part, 'cover');
+    u.coverAt = s.time; u.advance = false; u.pinnedBy = null; if (t) stepBefore(s, u, t, e);
+    hurtUnit(s, data, u, amt, e, { big: true, role: true, cause: 'smash' }); const dmg = Math.round(s.lastLost ?? 0);
+    if (t) { t.guarded = (t.guarded ?? 0) + 1; t.payTo = e.eid; t.payUntil = s.time + 4; if (s.bg) s.bg.saved++; }
+    s.events.push({ type: 'act', side: 'e', eid: e.eid, uid: u.uid, dmg, melee: !e.ranged, boss: e.boss, clash: false, style: e.style, heavy: true, smash: true, brace: !!tap, ...(t && { cover: t.uid, raid: true, close }) });
+  },
+  strike: (e, t, amt) => { hurtUnit(s, data, t, amt, e, { big: true, role: true, cause: 'smash' }); s.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: Math.round(s.lastLost ?? 0), melee: !e.ranged, boss: e.boss, clash: false, style: e.style, heavy: true, smash: true }); },
+});
+/** 번쩍이는 친구(또는 힘 모으는 적)를 누름 */
+export const tapRole = (state, data, side, id) => (state.phase === 'fight' && state.rb ? roleTap(state, data, side, id, roleView(state, data, gcfg(data))) : { ok: false });
 function sub(state, data, d, g) {
   state.curSeq = null;
   state.time += d; state.encTime += d; state.actGap -= d;
@@ -1244,6 +1265,7 @@ function sub(state, data, d, g) {
   if (gateLost(state)) return checkEnd(state,data,g);
   tickTeamwork(state,g);
   tickGuard(state,data,d,guardView(state,g));
+  if (state.rb) inSeq(state, () => tickRoles(state,data,d,roleView(state,data,g)));
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
   if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
@@ -2207,7 +2229,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   const shK = (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1);
   const hp0 = e.hp, blocked = shK < 1 ? Math.max(0, Math.min(a / shK, hp0) - Math.min(a, hp0)) : 0;
   a = Math.min(a, e.hp);
-  e.hp -= a;
+  e.hp -= a; if (state.rb?.cast) roleHit(state, data, who, e, a, styleOf);
   if (state.bossReview && state.bossReview.eid === e.eid) state.bossReview.damage += a;
   if (a>0 && src?.kind==='base' && src.speciesId==='wolf' && data.config.gauntlet?.formationBonds!==false) e.wolfHitAt=state.time;
   if (who && who.uid != null) for (const book of [state.dmgWave, state.dmgRun]) { const r = (book[who.uid] ??= { name: who.stats.name, speciesId: who.speciesId, soul: !!who.soul, dmg: 0 }); r.dmg += a; r.name = who.stats.name; }
@@ -2233,6 +2255,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
 function hurtUnit(state, data, u, amount, src, info = null) {
   if (!aliveU(u)) return 0;
   if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state)*eyeTaken(state,u,src);
+  if (state.rb && src?.eid != null && !info?.role) amount *= chipOf(state, data);
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
   const cb = cbCfg(state);
   if (src && src.eid != null) amount *= (state.form?.adv < 0 ? 1 + (cbForm(state)?.adv ?? 0) / 100 : 1) * (state.routed?.e ? 1 - (state.dataRef?.config?.gauntlet?.rout?.teamDmg ?? 0) / 100 : 1) * (1 + (state.grit?.e ?? 0) / 100) * ((state.eRallyBuff ?? 0) > state.time ? 1 + (cb?.rally?.eDmg ?? 0) / 100 : 1);
@@ -2247,6 +2270,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   let a = Math.max(1, amount * Math.max(0.2, 1 + (taken + bigT) / 100) * ((u.shieldT ?? 0) > state.time ? ((u.wallT ?? 0) > state.time ? 0.4 : 0.6) : 1));
   // 한 방 상한(config.solo.hitCap): 적 한 번 공격으로 최대 체력의 hitCap보다 많이 잃지 않음 → 센 적·보스도 한 방에 우리 편을 쓸어버리지 못함
   { const cap = data.config.solo?.on ? data.config.solo.hitCap : null; if (cap && src && src.eid != null) a = Math.min(a, Math.max(1, u.maxHp * cap)); }
+  if (info?.keep) a = Math.min(a, Math.max(0, u.hp - u.maxHp * info.keep));   // 큰 공격에 간신히 버팀(roleBeats hold)
   if (state.duel && src && src.eid != null) { const r = ((state.eBook ??= {})[src.eid] ??= { dmg: 0 }); r.dmg += Math.min(a, Math.max(0, u.hp)); }
   // 막은 양 = 보호막(🧿 눌러 막기·응원 보호막 ×0.6)과 '받는 피해 −' 버프(곰 필살기·마법 방패 등)가 없었을 때와의 차이
   const negBuff = state.allyBuffs.reduce((s, b) => s + (b.stat === 'taken' && b.percent < 0 ? b.percent : 0), 0), shOn = (u.shieldT ?? 0) > state.time;
@@ -2469,7 +2493,7 @@ function unitAct(state, data, u, g) {
       const nSup = fighters(state).filter((x) => styleOf(x) === 'support').length;
       const cp = 1 + (eco(state, data, 'cheerPlus') ?? 0) / 100;   // 특성 '큰 목청'
       const hb = cp * (u.kind === 'base' && u.build ? BUILDS[u.build]?.heal ?? 1 : 1) * (tuneOf(u, g)?.heal ?? 1) / Math.sqrt(Math.max(1, nSup));
-      const amt = healA(state, to, to.maxHp * g.cheerHeal * sk * hb / 100, u, 'cheer');
+      const amt = healA(state, to, to.maxHp * g.cheerHeal * sk * hb * songOf(state, data) / 100, u, 'cheer');
       if (c) { c.push = Math.min(0.95, c.push + g.cheerPush * cp * sk * (tuneOf(u, g)?.push ?? 1) / Math.sqrt(Math.max(1, nSup))); helped(state, u.uid, to.maxHp * 0.012 * sk); }   // 힘싸움 밀어주기도 도운 양
       cheer = to.uid;
       state.events.push({ type: 'cheer', uid: u.uid, to: to.uid, heal: amt, push: !!c, ...(sideJob && { side: true }) });
@@ -3078,6 +3102,7 @@ function endEncounter(state, data, win) {
       if (inj) { u.resting = true; u.injured = win ? inj.win : inj.lose; u.hp = 1; state.events.push({ type: 'injured', uid: u.uid, n: u.injured }); }
       else if (win) { u.resting = true; u.hp = 1; } else u.hp = u.maxHp * lossFloor / 100;
     } else u.hp = win ? Math.min(u.maxHp, u.hp + u.maxHp * ((pressure?.recovery ?? (state.hard ? g.hardHeal - (state.tier ? 5 : 0) : g.healPct)) + (eco(state, data, 'healPlus') ?? 0)) / 100) : Math.max(u.hp, u.maxHp * lossFloor / 100);
+    if (win && !u.resting) u.hp = Math.max(u.hp, u.maxHp * restTo(state, data));
     u.gauge = 0; u.stunLeft = 0;
   }
   // 쉬는 친구는 한 교전씩 회복한다. 싸우다 교체된 친구에게 중복 지급하지 않는다.

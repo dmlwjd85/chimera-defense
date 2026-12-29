@@ -11,6 +11,7 @@ test('출전 대치는 살아 있는 실제 힘싸움 조만 사용하고 보스
   assert.deepEqual(openingPair(state), {hero:field[2],foe:enemies[1]});
   field[2].resting = true;
   assert.equal(openingPair(state).hero.uid, 1);
+  assert.equal(openingPair(state).foe, enemies[1], '보스가 다른 길에 있어도 얼굴 대치는 보스');
   enemies[0].hp = 0;
   assert.equal(openingPair(state), undefined);
   assert.equal(openingPair({field,enemies}), undefined);

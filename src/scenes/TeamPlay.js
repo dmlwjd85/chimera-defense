@@ -37,7 +37,8 @@ export class TeamPlay {
     const t=this.sc.time.now;
     if(this.aims.get(a)?.b!==b)this.aims.set(a,{b,color,until:t+BADGE_MS});
   }
-  speak(v,line,color,delay=0,duration=.67){
+  speak(v,line,color,delay=0,duration=.67,role=false){
+    if(!role&&this.sc.state?.rb?.cast)return;   // 큰 예고가 떠 있는 동안에는 잡담을 쉼(한 번에 하나만 보이게)
     if(!v||this.sc.stageFx?.busy)return;   // 필살기 무대가 벌어지는 동안은 말풍선을 쉼
     const label=this.sc.add.text(0,0,line,style(21,'#0c1d36',{fontStyle:'bold'}))
       .setOrigin(.5).setDepth(1462).setVisible(false);

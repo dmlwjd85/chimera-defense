@@ -3,8 +3,8 @@
 import { bytes } from './aliveData.js';
 /** 속성마다: h 색상(도) · s 채도 · l 밝기 더하기 · hi 밝은 자리의 색상(없으면 h) · pale 흰 몸에 스미는 정도 */
 export const LOOKS = {
-  fire: { h: 12, s: .82, l: -.02, hi: 40, pale: .62 }, water: { h: 199, s: .5, l: .13, hi: 190, pale: .42 }, grass: { h: 104, s: .4, l: -.03, hi: 80, pale: .5 }, thunder: { h: 228, s: .52, l: -.1, hi: 51, pale: .55 },
-  moon: { h: 274, s: .46, l: -.02, hi: 300, pale: .5 }, earth: { h: 26, s: .34, l: -.13, hi: 36, pale: .6 }, light: { h: 42, s: .84, l: .05, hi: 50, pale: .7 },
+  fire: { h: 12, s: .62, l: -.02, hi: 40, pale: .62 }, water: { h: 199, s: .5, l: .13, hi: 190, pale: .42 }, grass: { h: 104, s: .29, l: -.03, hi: 80, pale: .5 }, thunder: { h: 224, s: .37, l: -.05, hi: 51, pale: .55 },
+  moon: { h: 274, s: .32, l: 0, hi: 300, pale: .5 }, earth: { h: 26, s: .34, l: -.13, hi: 36, pale: .6 }, light: { h: 42, s: .62, l: .04, hi: 50, pale: .7 },
 };
 const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, l = (M + m) / 2; if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1)), h = M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; };
 const rgb = ([h, s, l]) => { const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2, k = Math.floor(h / 60) % 6; return [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][k].map((v) => Math.round((v + m) * 255)); };
@@ -31,4 +31,9 @@ export function lookDot(dot, el) {
   const o = dot?.alive; if (!o || !LOOKS[el]) return dot; const M = o._looks ??= {}; if (M[el]) return M[el];
   const at = bytes(o.atlas), use = o.pal.map(() => 0); for (let i = 0; i < at.length; i++) if (at[i] < use.length) use[at[i]]++;
   return M[el] = { ...dot, sheet: dot.sheet + '~' + el, alive: { ...o, id: o.id + '~' + el, pal: recolor(o.pal, use, el), from: o, _dot: null, _looks: null, _ranks: null } };
+}
+/** 난이도 옷을 입은 보스(1 하드 · 2 하드코어·신계): 그림·동작은 같고 색판만 다름. 옷이 없으면 보통 모습 */
+export function wearDot(dot, tier) {
+  const o = dot?.alive, pal = o?.wear?.['t' + tier] ?? (tier === 2 ? o?.wear?.t1 : null); if (!pal) return dot; const M = o._wear ??= {};
+  return M[tier] ??= { ...dot, sheet: dot.sheet + '_t' + tier, alive: { ...o, id: `${o.id}_t${tier}`, pal, from: o, _dot: null, _wear: null, _ranks: null } };
 }

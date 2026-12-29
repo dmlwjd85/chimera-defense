@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadData } from './helpers.js';
+import { loadData, foeDot } from './helpers.js';
 import { motionBook } from '../src/logic/motionBook.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
 import { attackClip, attackPose, exchangePath, guardChange, forms, foes, strikeFor, beginStroke, releaseStroke, applyStroke } from '../src/scenes/animalMotion.js';
@@ -24,13 +24,13 @@ test('동작 도감은 기존 발견으로 열리고 새 계정에는 강아지�
 });
 
 test('모든 동물, 영물, 키메라와 난이도별 보스의 공격은 실제 프레임에서 한 번만 닿는다',()=>{
-  const keys=new Set(JSON.parse(readFileSync(new URL('../public/data/dotm/index.json',import.meta.url))).species);
+  const data=p=>JSON.parse(readFileSync(new URL('../public/data/'+p,import.meta.url))),foe=Object.keys(data('alive/index.json').ids).filter(k=>k.startsWith('en_')),keys=new Set([...data('dotm/index.json').species.filter(k=>!k.startsWith('en_')),...foe]);      // 적은 살아 있는 도트로
   for(const u of D.units)assert.ok(forms[u.id]);
   for(const e of D.enemies)assert.ok(foes[e.id]);
   const covered=new Set();
   for(const row of motionBook(D,{codex:{}},new Set()).flatMap(g=>g.rows)){
     for(const key of [row.key,row.key+'_t1',row.key+'_t2',row.key+'_king'].filter(k=>keys.has(k))){
-      const d=sheet(key);
+      const d=key.startsWith('en_')?foeDot(key.slice(3)):sheet(key);
       covered.add(key);
       for(const stage of Object.keys(d.stages)){
         const inst=new DotInstance(d,{stage});

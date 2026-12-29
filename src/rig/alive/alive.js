@@ -31,7 +31,9 @@ export const aliveOn = (scene) => { try { if (new URLSearchParams(location.searc
 export const alivePad = (scene, dot) => (engine(scene) ? new AlivePad(scene, dot) : new SoftPad(scene, dot, desk(scene)));
 /** 가만히 선 그림 한 장(초상화용): 부위 그림을 제자리에 겹쳐 캔버스로 */
 export function aliveStill(scene, dot) {
-  if (scene.textures.exists(dot.sheet)) return true; const o = dot.alive, W = o.w, H = o.h, at = bytes(o.atlas), v = new Int16Array(bytes(o.vert).buffer), ix = new Uint16Array(bytes(o.idx).buffer), b = new Uint8Array(W * H).fill(255);
+  if (scene.textures.exists(dot.sheet)) return true;
+  if (dot.alive.boss) { const c = document.createElement('canvas'); c.width = c.height = 2; const t = scene.textures.addCanvas(dot.sheet, c); t._dotReady = true; t.add(dot.sets[Object.keys(dot.sets)[0]].idle.frames[0], 0, 0, 0, 2, 2); return true; }      // 보스는 멈춘 한 장을 쓰는 화면이 없음(칸이 많아 만들려면 느린 기기에서 오래 걸림)
+  const o = dot.alive, W = o.w, H = o.h, at = bytes(o.atlas), v = new Int16Array(bytes(o.vert).buffer), ix = new Uint16Array(bytes(o.idx).buffer), b = new Uint8Array(W * H).fill(255);
   for (const [s, n] of o.rng) for (let i = s; i < s + n; i += 6) { const p = ix[i] * 8, q = ix[i + 3] * 8; for (let y = v[p + 1], ty = v[p + 3]; y < v[q + 1]; y++, ty++) for (let x = v[p], tx = v[p + 2]; x < v[q]; x++, tx++) { const k = at[ty * o.aw + tx]; if (k !== 255 && x >= 0 && y >= 0 && x < W && y < H) b[y * W + x] = k; } }
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H), on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && b[y * W + x] !== 255;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = b[y * W + x]; let c = k !== 255 ? o.pal[k] : null; if (!c) for (let dy = -2; dy <= 2 && !c; dy++) for (let dx = Math.abs(dy) - 2; dx <= 2 - Math.abs(dy); dx++) if (on(x + dx, y + dy)) { c = o.pal[0]; break; } if (c) im.data.set([...c, 255], (y * W + x) * 4); }
@@ -65,7 +67,7 @@ class SoftPad {
     this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = 1; this.tex = scene.textures.addCanvas(this.key, this.cv); this.tex.setFilter(Phaser.Textures.FilterMode.NEAREST); this.tex._live = true; this.ctx = this.tex.context; this.fr = this.tex.add('now', 0, 0, 0, 1, 1);
   }
   show(name) { const k = this.dot.no[name]; if (k == null || k === this.k) return; this.k = k; this.want = name; this.e.wait.add(this); if (!this.shown) { this.shown = name; this.size(); this.seat?.(name); } }      // 처음에는 찍기 전이라도 크기부터 알려 줌(동작 도감처럼 크기를 재서 맞추는 곳)
-  fit(px) { this.at = px; this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k < 0) return; if (Math.abs(this.px / this.s - 1) > .04) this.e.wait.add(this); this.snap(); }
+  fit(px) { this.at = px; this.px = Math.max(MIN_PX, Math.min(1, px)); if (this.k < 0) return; if (Math.abs(this.e.size(this) / this.s - 1) > .04) this.e.wait.add(this); this.snap(); }
   /** 칸 크기는 원화 칸으로(AlivePad와 같음), 캔버스에서 읽을 자리는 화소로 */
   size() {
     const r = this.dot.rects[this.shown]; if (!r) return; const p = this.dot.alive.pad ?? 0, s = this.s, f = this.fr, o = this.tex.source[0]; if (this.e.r.gl) { o.width = this.cv.width / s; o.height = this.cv.height / s; f.setSize(r[2], r[3], p, p); return; }

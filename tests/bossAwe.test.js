@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { foeDot } from './helpers.js';
 import { ENTER, FALL, enterBeat, fallBeat, ashOrder, stepAsh, worldTint, moodOf, dice, crackPaths, stepChunk, spill, quakeOf, flinch } from '../src/logic/bossAwe.js';
 import META from '../src/scenes/bossAweMeta.js';
 const read = (p) => JSON.parse(fs.readFileSync(new URL('../public/' + p, import.meta.url), 'utf8')), has = (p) => fs.existsSync(new URL('../public/' + p, import.meta.url));
@@ -12,7 +13,7 @@ test('보스마다 값이 있고, 포효·내려찍기·쓰러짐 동작이 세 
   for (const id of BOSSES) {
     const b = AWE.bosses[id]; assert.ok(b.line.length >= 4 && b.line.length <= 16, id + ' 한마디'); assert.match(b.glow, /^#[0-9a-f]{6}$/); assert.ok(['ice', 'rock', 'soil', 'ember', 'grave', 'violet'].includes(b.ground), id);
     for (const v of b.world) assert.ok(v >= 0.4 && v <= 0.9, id + ' 세상 색'); assert.ok(b.world.reduce((a, c) => a + c, 0) / 3 < 0.74, id + ' 어두워져야 보스가 도드라짐');
-    for (const t of ['', '_t1', '_t2']) { const s = JSON.stringify(read(`data/dotm/en_${id}${t}.dot.json`)); for (const c of ['bm_' + b.roar, 'bm_' + b.land, 'down']) assert.ok(s.includes(`"${c}"`), `${id}${t} ${c}`); }
+    { const s = foeDot(id).sets.adult; for (const c of ['bm_' + b.roar, 'bm_' + b.land, 'down']) assert.ok(s[c], `${id} ${c}`); }
   }
 });
 test('하늘의 얼굴: 보스 열셋의 그림이 있고 눈이 그림 안에 있음', () => { for (const [id, M] of Object.entries(META)) { assert.ok(has(`assets/fx/awe/${id}.webp`), id); assert.ok(M[2] > 0.2 && M[2] < 0.8 && M[3] > 0.2 && M[3] < 0.8, id); assert.ok(M[0] * 2 <= 1024 && M[1] <= 512, id + ' 그림이 큼'); } });

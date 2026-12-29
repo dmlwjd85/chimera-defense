@@ -42,8 +42,9 @@ export function fieldMap(sc,open){
   let last=-1,layer,prevX;
   hit.on('pointerdown',(p,x,y,e)=>{e.stopPropagation();open(Math.max(0,Math.min(2,Math.floor(3*y/h))));});
   return (on,queues=[])=>{
-    if(!on){
-      sc.minimapRect=null;
+    const raid=on&&sc.roleActs?.frame.foeRect;   // 역할 박자: 오른쪽 위는 적 체력 창의 자리(길 지휘는 아래 단추로)
+    if(!on||raid){
+      sc.minimapRect=raid||null;
       g.setVisible(false);hit.disableInteractive();layer=null;
       return;
     }

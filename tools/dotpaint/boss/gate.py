@@ -18,7 +18,7 @@ B.layer('hornF', m('hornF'), ['head'], 6, 4)
 B.layer('head', m('head'), ['head'], 12, 10, clean=False)
 B.layer('hornN', m('hornN'), ['head'], 18, 5)
 B.layer('armN', m('armN'), ['chest', 'armN1', 'armN2'], 16, 8, [D([(780, 480), (980, 480), (1010, 600), (840, 700)]), D([(1290, 880), (1370, 890), (1380, 1030), (1300, 1030)])], AR, r=(8, 7))
-B.layer('fistN', m('fistN'), ['armN3'], 20, 5, [D([(1300, 900), (1372, 880), (1430, 900), (1444, 960), (1424, 1020), (1360, 1040), (1300, 1020)])], AR, clean=False)
+B.layer('fistN', m('fistN'), ['armN3'], 20, 5, [D([(1300, 900), (1372, 880), (1430, 900), (1444, 960), (1424, 1020), (1360, 1040), (1300, 1020)])], AR, clean=False, fill=np.where((B.Y + .15 * B.U) % 4.4 < 1.0, AR[0], AR[2]))      # 방패를 던진 뒤 드러나는 주먹: 손가락 마디 줄
 B.layer('padN', m('padN'), ['chest', 'pN'], 22, 10, r=8)
 B.layer('shield', m('shield'), ['sh'], 26, 5, clean=False)
 B.warp['cape'] = drape(B); B.warp['loin'] = drape(B)

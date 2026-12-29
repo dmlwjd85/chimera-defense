@@ -13,7 +13,7 @@ RD = getattr(PT.ST, 'MOUTH', PT.RD)      # 입 속 색
 HERE = os.path.dirname(os.path.abspath(__file__)); SO = '/tmp/boar_skin.so'
 if not os.path.exists(SO) or os.path.getmtime(SO) < os.path.getmtime(os.path.join(HERE, 'skin.c')): subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-shared', '-fPIC', os.path.join(HERE, 'skin.c'), '-o', SO, '-lm'], check=True)
 LIB = ctypes.CDLL(SO); SS = 4; WB, HB = 275, 240; OX, OY = 65, 95; W, H = int(WB * Z), int(HB * Z);      # OX·OY 5의 배수라야 온 칸에 맞음
-F = 430.; CX, CY = 67., 112.
+F = 430.; CX, CY = 67., 112.; SNAP = 3.2      # 얼굴이 이보다 조금 돌면 안 돌린 것으로(장마다 새로 찍는 시트에서만. 살아 있는 도트는 0)
 RGB = np.array([[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in PAL], np.uint8)
 def R(pitch=0, yaw=0, nod=0):
     """화면 좌표(x 오른쪽, y 아래, z 보는 쪽). pitch + = 앞을 듦, yaw + = 앞이 보는 쪽으로, nod + = 고개 숙임"""
@@ -42,9 +42,9 @@ def bones(P):
     rc = R(g('bend'), 0, 0) @ rp; kid('chest', 'pelvis', rc * (1 + .02 * g('sq'))); n, h = l3('neck'), l3('head'); tot = g('yaw') + n[1] + h[1]; k_ = (np.clip(tot, -34, 22) - g('yaw')) / (n[1] + h[1]) if abs(n[1] + h[1]) > 1 else 1; k_ = float(np.clip(k_, 0, 1)); n[1] *= k_; h[1] *= k_      # 얼굴은 옆으로 조금만 돌림(엄니가 늘어나 보이지 않게)
     rn = rc @ R(*n); kid('neck', 'chest', rn); rh = rn @ R(*h); q = l3('reach'); kid('head', 'neck', rh, (q[0], -q[1], q[2]))
     a_ = np.degrees(np.arccos(np.clip((np.trace(rh / np.cbrt(np.linalg.det(rh))) - 1) / 2, -1, 1)))
-    if a_ < 3.2: rh = np.eye(3); b['head'].r = rh      # 조금 도는 것은 안 돌린 것으로(얼굴이 자글거리지 않게)
+    if a_ < SNAP: rh = np.eye(3); b['head'].r = rh      # 조금 도는 것은 안 돌린 것으로(얼굴이 자글거리지 않게)
     b['head'].raw = b['head'].p - JO['head']
-    if 'lock' in P: b['head'].p = JO['head'] + V(*P['lock'], b['head'].raw[2] if a_ >= 3.2 else 0)
+    if 'lock' in P: b['head'].p = JO['head'] + V(*P['lock'], b['head'].raw[2] if a_ >= SNAP else 0)
     j = g('jaw'); kid('jaw', 'head', rh @ R(-j * .82, 0, j * .5), rh @ V(0, j * .10, 0)); e = g('ear'); kid('earn', 'head', rh @ R(e * .9, 0, 0)); kid('earf', 'head', rh @ R(e * .6, 0, 0))
     kid('mane', 'neck', rn @ R(h[0] * .55 + g('mane'), h[1] * .55, 0), (q[0] * .55, -q[1] * .55, 0))
     t = l3('tail'); kid('tail0', 'pelvis', rp @ R(-t[0], 0, 0)); kid('tail1', 'tail0', b['tail0'].r @ R(-t[1], 0, 0))

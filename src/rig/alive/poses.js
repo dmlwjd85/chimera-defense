@@ -38,7 +38,7 @@ export function skeleton(M, nb, nf, C, K = 56) {
 
 /** 자료 o에 네 동작을 더함(한 번만). 재료가 없으면 그대로 둠 */
 export function addPoses(o) {
-  if (o._posed) return o; o._posed = true; const P = PICK[kindOf(o)], c = o.clips; if (!P || !c.leap || !c.grab || !c.taunt || !c.block || !c.idle || !c.jab || !c.b1 || !o.vert) return o;
+  if (o._posed) return o; o._posed = true; const P = PICK[kindOf(o)], c = o.clips; if (!P || c.rdy || !c.leap || !c.grab || !c.taunt || !c.block || !c.idle || !c.jab || !c.b1 || !o.vert) return o;
   const nb = o.nb, nf = o.nf, M = o._mat ?? i16(o.mat), X = o._ext ?? i16(o.ext), R = o._rect ?? i16(o.rect), rows = [], pad = (o.pad ?? 2) + 2;
   // 점마다 자리와 뼈(몫이 있는 것만), 뼈마다 가운데
   const vb = raw(o.vert), vp = new Int16Array(vb.buffer), nv = o.nv, C = Array.from({ length: nb }, () => [0, 0, 0]), V = [];

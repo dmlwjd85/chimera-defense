@@ -500,8 +500,8 @@ export default class CodexScene extends Phaser.Scene {
       this.add.text(c.x + 65, c.y + 8, seen ? e.name : '???', style(17));
       if (!seen && !e.boss) { const t = debutOf(D, e.id); if (t !== 'normal') this.add.text(c.x + 65, c.y + 36, `${{ hard: '하드', hardcore: '하드코어', god: '신계' }[t]}부터 만나요`, style(13, '#d7bde2')); }
       if (seen) {
-        this.add.text(c.x + 65, c.y + 32, e.desc, style(11, '#aabbcc', { wordWrap: { width: 215 } }));
-        this.add.text(c.x + 65, c.y + 66, `"${e.codex}"`, style(11, '#dddddd', { wordWrap: { width: 215 } }));
+        const a = this.add.text(c.x + 65, c.y + 32, e.desc, style(11, '#aabbcc', { wordWrap: { width: 215 } })), b = this.add.text(c.x + 65, c.y + 66, `"${e.codex}"`, style(11, '#dddddd', { wordWrap: { width: 215 } }));
+        for (const k of [1, 0.92, 0.86, 0.8]) { a.setScale(k).setWordWrapWidth(215 / k); b.setScale(k).setWordWrapWidth(215 / k).setY(Math.max(c.y + 66, a.y + a.displayHeight + 1)); if (b.y + b.displayHeight <= c.y + c.h + 2) break; }      // 설명이 길면 한마디를 그 아래로, 칸을 넘으면 조금 작게
       }
     });
   }

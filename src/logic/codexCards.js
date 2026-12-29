@@ -29,8 +29,9 @@ export const CODEX_CARDS = {
     'auto_ant_frog', 'auto_dog_frog', 'auto_frog_monkey', 'auto_dog_grasshopper', 'auto_grasshopper_monkey',
     'auto_ant_dog',
   ],
-  // 보스 카드(2026-12-06, 굶주린 왕 D안): 도감 '적' 탭에서 찾은 보스 칸 그림 + 누르면 큰 카드. 실루엣은 없음(못 찾은 칸은 예전처럼 초상화를 검게)
-  boss: ['overlord', 'boss_boar', 'boss_bat', 'boss_shadow', 'boss_witch', 'boss_gate'],
+  // 보스 카드: 도감 '적' 탭에서 찾은 보스 칸 그림 + 누르면 큰 카드. 실루엣은 없음(못 찾은 칸은 예전처럼 초상화를 검게)
+  // 2026-12-30: 새 디자인으로 다시 그리고 보스 14종 모두로 늘림(만들기 tools/story_art/boss_card.py)
+  boss: ['miniboss', 'boss_boar', 'boss_bat', 'boss_shadow', 'boss_bone', 'boss_frost', 'boss_lich', 'boss_lava', 'boss_witch', 'boss_knight', 'boss_gate', 'boss_mole', 'overlord', 'destroyer'],
 };
 
 const KINDS = { spirits: 'spirit', chimeras: 'chimera' };

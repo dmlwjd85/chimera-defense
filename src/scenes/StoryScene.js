@@ -4,6 +4,7 @@ import { phoneLayout } from '../logic/reading.js';
 // 새 그림 없이 지금 있는 배경·도트 그림·말 띠·표정 딱지를 코드로 움직임. 글과 배정은 public/data/story.json의 stages.
 // 누르면 다음, '건너뛰기'로 바로 넘어감. 한 번 본 컷신은 자동으로 안 나오고 지도에서 📖 사연으로 다시 봄.
 import { PAL, BORDER } from './tokens.js';
+import { fadeBand } from './pixelShapes.js';
 import { queueArt, lazyKeys } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style, speciesImage } from './ui.js';
@@ -57,7 +58,7 @@ export default class StoryScene extends Phaser.Scene {
     this.add.text(170, 44, st.tale ?? '', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setDepth(51);
     // 아래 말 띠
     const band = this.add.graphics().setDepth(50);
-    band.fillGradientStyle(PAL.shade, PAL.shade, PAL.shade, PAL.shade, 0, 0, 0.88, 0.88).fillRect(0, 520, 1280, 200);
+    fadeBand(band, 0, 520, 1280, 200, PAL.shade, 0, 0.88);
     band.lineStyle(BORDER.outline, PAL.rim, 0.7).lineBetween(260, 592, 1020, 592);
     this.caption = this.add.text(640, 650, '', style(phoneLayout() ? 32 : 25, '#fff4dc', { align: 'center', lineSpacing: 10, stroke: '#1a1006', strokeThickness: 4, wordWrap: { width: 1080 } })).setOrigin(0.5).setDepth(51);
     this.pageNo = this.add.text(640, 578, '', style(14, '#ffd95e', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setDepth(51);
@@ -163,7 +164,10 @@ export default class StoryScene extends Phaser.Scene {
       const unlocked = rosterPool(this.save, this.D) ?? this.D.units.map((u) => u.id);
       const guests = storyGuests(this.D, this.d.stageId, unlocked), names = ids.map((id) => this.D.unitById[id].name).join(' · ');
       const buff = this.D.config.gauntlet?.storyBuff ?? 10;
-      const t = this.add.text(640, 96, `🤝 사연 친구 ${names}: 이 판에 꼭 함께 가요 (체력·공격 +${buff}%)${guests.length ? '\n아직 못 만난 친구는 이 판만 손님으로 와요' : ''}`, style(18, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 14, y: 8 } })).setOrigin(0.5).setDepth(52);
+      // 왼쪽 위 이름표 아래: 가운데에 두면 오른쪽 보스의 왕관·모자를 가림(2026-12-30). 13스테이지는 그 자리에 이무기 머리가 있어 왼쪽 벽에 좁게
+      const say = [`🤝 사연 친구 ${names}:`, '이 판에 꼭 함께 가요', `(체력·공격 +${buff}%)`], late = ['아직 못 만난 친구는', '이 판만 손님으로 와요'];
+      const slim = this.d.stageId === 'stage-13' && this.textures.exists('story-stage-13-intro-3'), sep = slim ? '\n' : ' ';
+      const t = this.add.text(slim ? 28 : 168, slim ? 84 : 70, say.join(sep) + (guests.length ? '\n' + late.join(sep) : ''), style(18, '#0d1222', { align: 'left', backgroundColor: '#ffe27aee', padding: { x: 14, y: 8 } })).setDepth(52);
       this.extra.push(t);
     }
     // 마지막 장(승리): 정이 든 친구

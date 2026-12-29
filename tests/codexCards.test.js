@@ -111,8 +111,9 @@ test('키메라 탭 목록은 이야기·늘 보이는 기적/아이들·같은 
   if (foundOne) assert.ok(visibleChimeraIds(D, new Set([foundOne])).includes(foundOne));
 });
 
-test('보스 카드(굶주린 왕)는 실제 보스이고 목록·큰 카드 파일이 있으며, 실루엣·탭 목록에는 안 섞인다', () => {
+test('보스 카드는 보스마다 하나씩 있고 목록·큰 카드 파일이 있으며, 실루엣·탭 목록에는 안 섞인다', () => {
   const bosses = D.enemies.filter((e) => e.boss).map((e) => e.id);
+  assert.deepEqual([...CODEX_CARDS.boss].sort(), [...bosses].sort());   // 새 보스를 만들면 카드도 함께
   for (const id of CODEX_CARDS.boss) {
     assert.ok(bosses.includes(id), id);
     for (const size of ['list', 'card']) {
@@ -124,5 +125,5 @@ test('보스 카드(굶주린 왕)는 실제 보스이고 목록·큰 카드 파
     assert.equal(codexSilPath('boss', id), null);
   }
   assert.deepEqual(codexBigCard('boss', 'overlord'), ['codex-card-boss-overlord', 'assets/codex/card/boss-overlord.webp']);
-  assert.equal(codexCardPath('boss', 'boss_frost'), null);   // 카드 없는 보스는 예전 초상화
+  assert.equal(codexCardPath('boss', 'normal'), null);   // 졸개는 카드가 없어 초상화
 });

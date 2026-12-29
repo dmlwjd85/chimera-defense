@@ -20,6 +20,13 @@ export function lacquerTone(c) {
 }
 const mul = (c, k, add = 0) => { const f = (v) => Math.max(0, Math.min(255, Math.round(v * k + add))); return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255); };
 
+/** 위에서 아래로 짙어지는 띠. 그래픽 가속이 없는 화면(캔버스)은 그라데이션 채우기를 못 해 앞에서 쓴 색으로 꽉 칠해지므로 얇은 줄로 나눠 그림 */
+export function fadeBand(g, x, y, w, h, c, a0, a1, n = 24) {
+  if (g.scene.sys.renderer.gl) return g.fillGradientStyle(c, c, c, c, a0, a0, a1, a1).fillRect(x, y, w, h);
+  for (let i = 0; i < n; i++) { const p = Math.round(y + h * i / n), q = Math.round(y + h * (i + 1) / n); g.fillStyle(c, a0 + (a1 - a0) * (i + 0.5) / n).fillRect(x, p, w, q - p); }
+  return g;
+}
+
 export function installPixelShapes(Phaser) {
   const P = Phaser.GameObjects.Graphics.prototype;
   if (P.__px) return; P.__px = true;

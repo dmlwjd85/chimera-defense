@@ -3,7 +3,7 @@ import { SoulArt } from './soulArt.js';
 // 도트 1칸이 화면에서 늘 정수 픽셀이 되게 배율을 맞추고(NEAREST 필터), 번짐 없이 또렷하게 그림.
 import Phaser from 'phaser';
 import { DOT_PX } from './dotData.js';
-import { AlivePad, aliveStill } from './alive/alive.js';
+import { alivePad, aliveStill } from './alive/alive.js';
 
 /** 시트 그림에 칸(프레임) 이름을 한 번만 등록하고, 가장 가까운 점 복사(NEAREST)로 확대되게 함. */
 export function ensureDotFrames(scene, dot) {
@@ -21,6 +21,7 @@ export function ensureDotFrames(scene, dot) {
   return true;
 }
 
+const SHADE = [11, 14, 18], WHITE = [255, 255, 255];
 export class DotView {
   /** opts: { parent(컨테이너), px(기본 도트 크기, 화면 px) } */
   constructor(scene, inst, opts = {}) {
@@ -36,7 +37,7 @@ export class DotView {
   /** 몸 그림 하나를 만듦 */
   body() {
     const scene = this.scene, d = this.dot, ax = d.anchorX ?? d.frameW / 2;
-    if (d.alive) { this.pad = new AlivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key, 'now'); }      // 살아 있는 도트: 제 그림판을 가짐
+    if (d.alive) { this.pad = alivePad(scene, d); this.sprite = scene.add.image(0, 0, this.pad.key, 'now'); if (this.pad.lazy) this.pad.seat = (name) => { if (this.sprite?.scene) { this.sprite.setFrame('now'); this.pivot(name); } }; }      // 살아 있는 도트: 제 그림판을 가짐
     else this.sprite = scene.add.image(0, 0, d.sheet, d.frames[0]).setOrigin(ax / d.frameW, (d.foot + 1) / d.frameH);
     if (!this.pad) { const r = d.rects?.[d.frames[0]]; if (r) this.sprite.setOrigin(-r[4] / r[2], -r[5] / r[3]); }
     return this.sprite;
@@ -66,15 +67,16 @@ export class DotView {
     return -(this.dot.foot + 1 - top) * this.px * (this.inst.stageDef.scale ?? 1);
   }
 
+  /** 잘라 묶은 장: 기준점이 칸 가운데가 아니라서, 좌우를 뒤집을 때 기준점도 거울처럼 옮김 */
+  pivot(name) { const r = this.dot.rects?.[name]; if (r) { const ox = -r[4] / r[2]; this.sprite.setOrigin(this._face < 0 ? 1 - ox : ox, -r[5] / r[3]); } }
+
   sync() {
     const p = this.inst.getPose(), o = this.sprite;
     const now = this.pad ? this.frameName : o.frame.name;
     if (now !== p.frame || this._face !== p.facing) {
-      if (now !== p.frame) { if (this.pad) { this.pad.show(p.frame); this.frameName = p.frame; o.setFrame('now'); } else o.setFrame(p.frame); }
+      if (now !== p.frame) { if (this.pad) { this.pad.show(p.frame); this.frameName = p.frame; if (!this.pad.lazy) o.setFrame('now'); } else o.setFrame(p.frame); }
       this._face = p.facing;
-      // 잘라 묶은 장: 기준점이 칸 가운데가 아니라서, 좌우를 뒤집을 때 기준점도 거울처럼 옮김
-      const r = this.dot.rects?.[p.frame];
-      if (r) { const ox = -r[4] / r[2]; o.setOrigin(p.facing < 0 ? 1 - ox : ox, -r[5] / r[3]); }
+      this.pivot(this.pad?.lazy ? this.pad.shown : p.frame);
     }
     const { local, device } = this.dotScale(); this.pad?.fit(device);
     // Fox-fire is emissive and independent of the original 16-colour sprite.
@@ -94,6 +96,7 @@ export class DotView {
       if (!this.glow) { this.glow = this.scene.add.image(0, 0, this.dot.sheet, p.frame).setBlendMode(Phaser.BlendModes.ADD); this.container.addAt(this.glow, this.container.getIndex(o) + 1); }
       this.glow.setVisible(lit); if (lit) this.glow.setFrame(o.frame.name).setOrigin(o.originX, o.originY).setScale(o.scaleX, o.scaleY).setFlipX(o.flipX).setPosition(o.x, o.y).setRotation(o.rotation).setTintFill(0x5c4c40).setAlpha(this.inst.flashK ?? 1);      // flashK = 보스가 맞은 세기(logic/bossAwe.js flinch)
     }
+    this.pad?.dye?.(p.silhouette ? SHADE : p.white && !lit ? WHITE : null);
     if (p.silhouette) o.setTintFill(0x0b0e12); else if (p.white && !lit) o.setTintFill(0xffffff); else if (this.tint) o.setTint(this.tint); else o.clearTint();   // tint: 적 등급 색
     if (!this.opts?.parent) this.container.setDepth(this.inst.y ?? 0);
   }

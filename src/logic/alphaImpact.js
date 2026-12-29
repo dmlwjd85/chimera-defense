@@ -19,9 +19,9 @@ export const alphaClip = (inst, name) => (inst?.anims?.[name]?.alpha ?? null);
  *  tier 평타·강타·스킬이 정해져 있으면 수치는 blowTiers.js에서(클립의 power는 안 봄)
  *  dim 배경 어둡게(0~1) · rays 집중선 · zoom 배경 당기기 · rocks 튀는 돌 수 · crack 땅 갈라짐
  */
-export function alphaPlan(alpha, { kill = false, heavy = false, since = Infinity, tier = null } = {}) {
+export function alphaPlan(alpha, { kill = false, heavy = false, since = Infinity, tier = null, grow = 1 } = {}) {
   if (!alpha) return null;
-  if (tier) return tierPlan(tier, { fx: ALPHA_FX.includes(alpha.fx) ? alpha.fx : 'claw', weight: alpha.weight ?? 1, kill, show: since >= BIG_GAP });
+  if (tier) return tierPlan(tier, { fx: ALPHA_FX.includes(alpha.fx) ? alpha.fx : 'claw', weight: alpha.weight ?? 1, kill, show: since >= BIG_GAP, grow });
   const w = alpha.weight ?? 1, p = (alpha.power ?? 1) * (kill ? 1.2 : 1), big = p > 1.1 || heavy;
   const show = since >= BIG_GAP;
   return {

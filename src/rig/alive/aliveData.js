@@ -35,6 +35,6 @@ export function aliveDot(o, stage, scale = 1) {
   }
   for (const n of set.idle.frames) top = Math.min(top, rects[n][5] + foot + 1);
   set.top = Math.max(0, Math.round(top));
-  o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale } }, alive: o, no, at0, mw, mh, ults: o.ults ?? null, _checked: true };
+  o._dot = { species: o.id, sheet: 'dot-alive-' + o.id, file: 'alive', frameW: o.w, frameH: o.h, foot, cols: 1, anchorX: ax, palette: ['#291a1f'], rects, frames, standing: [], attacks: ['attack', 'attack2'], sets: { [stage]: set }, stages: { [stage]: { set: stage, scale: .25 * scale / (o.den ?? 1) } }, alive: o, no, at0, mw, mh, ults: o.ults ?? null, _checked: true };
   return o._dot;
 }

@@ -41,7 +41,7 @@ def dots(a, al, pal, H, inkw=1.1, line=2, sub=8, sharp=.6, small=3, keep=0, thin
     """칸 높이 H인 도트 색 번호판(-1 = 비움). line = 바깥 외곽선 칸 수, keep = 색표 맨 뒤 몇 색은 손으로 찍을 때만(눈 색)"""
     h, w = al.shape; W = round(w * H / h); im = cv2.resize(a, (W * sub, H * sub), interpolation=cv2.INTER_AREA); m = cv2.resize(al, (W * sub, H * sub), interpolation=cv2.INTER_AREA)
     if sharp: im = np.clip(im + sharp * (im - cv2.GaussianBlur(im, (0, 0), sub * .7)), 0, 255)
-    P = lab(pal); L = lab(im); d = ((L[:, None, :] - P[None]) ** 2 * (1, 1.3, 1.3)).sum(-1); d[:, len(pal) - keep:] = 1e9; idx = d.argmin(1).reshape(H * sub, W * sub)
+    P = lab(pal); L = lab(im); Q = P[:len(pal) - keep]; idx = np.concatenate([((c[:, None, :] - Q[None]) ** 2 * np.float32((1, 1.3, 1.3))).sum(-1).argmin(1).astype(np.int16) for c in np.array_split(L, max(1, len(L) // 400000))]).reshape(H * sub, W * sub)
     b = idx.reshape(H, sub, W, sub).transpose(0, 2, 1, 3).reshape(H, W, -1); mb = m.reshape(H, sub, W, sub).transpose(0, 2, 1, 3).reshape(H, W, -1); cnt = np.stack([((b == i) * mb).sum(-1) for i in range(len(pal))], -1); dk = [i for i in range(len(pal)) if P[i, 0] < 24]
     for i in dk: cnt[..., i] *= inkw
     full = mb.mean(-1) >= (.34 if thin else .5)      # thin = 더듬이·곤충 다리처럼 가는 곳이 끊기지 않게

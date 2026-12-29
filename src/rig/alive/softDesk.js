@@ -4,7 +4,7 @@
 // 화면도 Phaser도 모름(시험 tests/aliveSoft.test.js)
 import { AliveSoft } from './AliveSoft.js';
 export const STEP = 1.01;      // 크기는 1% 눈금으로 끊어서 찍음: 같은 줄에 선 캐릭터들이 찍은 장을 같이 쓰게
-const BUDGET = 5, SIDE = 480;
+const BUDGET = 5, SIDE = 480;      // SIDE = 색을 입히는 종이의 처음 크기. 더 큰 장이 나오면 넓힘
 export class SoftDesk {
   /** r = 화면을 그리는 기계(그림판이 물어봄), cap = 모아 둘 양(바이트) */
   constructor(r, { cap = null, now = () => performance.now() } = {}) { this.r = r; this.now = now; const m = globalThis.navigator?.deviceMemory; this.cap = cap ?? (m && m <= 4 ? 24e6 : 48e6); this.g = new AliveSoft(2); this.wait = new Set(); this.kept = new Map(); this.held = 0; this.tables = new Map(); this.im = null; this.made = this.used = this.late = 0; }
@@ -26,7 +26,8 @@ export class SoftDesk {
   /** 색을 입혀 캔버스에 */
   put(ctx, f, dot, solid = null) {
     const o = dot.alive, name = `${o.id}|${solid ? 's' + solid : dot.line ?? ''}`; let t = this.tables.get(name); if (!t) this.tables.set(name, t = AliveSoft.table(this.g.add(o), dot.line ?? undefined, solid));
-    this.im ??= ctx.createImageData(SIDE, SIDE); this.out ??= new Uint32Array(this.im.data.buffer); AliveSoft.color(f, t, this.out, SIDE); ctx.putImageData(this.im, 0, 0, 0, 0, f.w, f.h);
+    const W = Math.max(SIDE, this.im?.width ?? 0, f.w), H = Math.max(SIDE, this.im?.height ?? 0, f.h); if (!this.im || this.im.width < W || this.im.height < H) { this.im = ctx.createImageData(W, H); this.out = new Uint32Array(this.im.data.buffer); }
+    AliveSoft.color(f, t, this.out, this.im.width); ctx.putImageData(this.im, 0, 0, 0, 0, f.w, f.h);
   }
   drop(ids) { if (!ids) { this.g.data.clear(); this.kept.clear(); this.tables.clear(); this.held = 0; return; } for (const id of ids) { this.g.drop(id); for (const [k, q] of [...this.kept]) if (k.startsWith(id + '|')) { this.kept.delete(k); this.held -= q.a.length; } for (const k of [...this.tables.keys()]) if (k.startsWith(id + '|') || k.startsWith(id + '~')) this.tables.delete(k); } }
 }

@@ -4,7 +4,7 @@
 // 찍은 장은 색이 아니라 색 번호로 내놓음(한 점에 1바이트): 그대로 모아 두었다가 다시 쓰고, 등급 외곽선·속성 변종·맞는 순간의 흰빛은 색표만 바꿔 칠함
 // Phaser도 화면도 모름(시험 tests/aliveSoft.test.js). 스테이지 빛은 없음
 import { bytes } from './aliveData.js';
-const LINE = [0x29, 0x1a, 0x1f], CELL = 480, i16 = (s) => { const b = bytes(s); return new Int16Array(b.buffer, 0, b.length >> 1); };
+const LINE = [0x29, 0x1a, 0x1f], CELL = 880, i16 = (s) => { const b = bytes(s); return new Int16Array(b.buffer, 0, b.length >> 1); };
 const INK = 65;      // 색 번호: 0 빈 곳 · 1~32 제 색 · 33~64 겹쳐서 어두운 색 · 65 외곽선
 const rgba = (c) => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
 /** 부스러기 살피기: 몸 둘레 열두 칸짜리 고리의 열여섯 자리(서로 먼 쪽부터 보아 빨리 끝냄) */
@@ -36,7 +36,7 @@ export class AliveSoft {
     this.big.fill(0, 0, W * H); this.cell.fill(0, 0, w * h); this.bend(d, k, s * S); if (!this.fill(d, k, W, H)) return { w, h, a };
     const B = this.box; B[0] = Math.floor(B[0] / S); B[1] = Math.floor(B[1] / S); B[2] = Math.min(w - 1, Math.floor(B[2] / S)); B[3] = Math.min(h - 1, Math.floor(B[3] / S));
     if (S === 2) this.count2(w, W, H); else this.count3(w, W, H);
-    this.ink(a, w, h, d.o.u * s > 1.5, (1.6 * d.o.u / s) ** 2); return { w, h, a };
+    const lu = Math.min(d.o.u, 2); this.ink(a, w, h, lu * s > 1.5, (1.6 * lu / s) ** 2); return { w, h, a };
   }
   /** 색표. line = 외곽선 색, solid = 몸 전체를 칠할 한 색(맞는 순간·그림자) */
   static table(d, line = LINE, solid = null) { const t = new Uint32Array(66); if (solid) { t.fill(rgba(solid)); t[0] = 0; return t; } t.set(d.pal, 1); t[INK] = rgba(line); return t; }

@@ -10,6 +10,10 @@ RED = ((0x8c, 0x26, 0x2c), (0xe0, 0x74, 0x78), (0xf8, 0xf0, 0xe4))      # 입속
 FOE = {'normal': ('green', 164), 'fast': ('green', 160), 'bat': ('green', 128, 'thin'), 'skeleton': ('green', 186), 'tough': ('cyan', 216), 'healer': ('cyan', 170), 'zombie': ('cyan', 180), 'miniboss': ('cyan', 196),
        'swarm': ('green', 118, 'thin'), 'flying': ('green', 150, 'thin'), 'ghost': ('green', 156), 'wisp': ('green', 150), 'burr': ('cyan', 156, 'thin'), 'pumpkin': ('cyan', 190), 'cactus': ('cyan', 184), 'toad': ('cyan', 150),
        'snowman': ('green', 172), 'salamander': ('green', 130), 'imp': ('green', 164), 'gargoyle': ('green', 176), 'pinecone': ('green', 156), 'miner': ('green', 156), 'mud': ('green', 176), 'scorpion': ('green', 150)}
+DEN = {'en_tough': 1.6, 'en_mud': 1.7, 'en_zombie': 1.6}      # 졸개는 화면에서 동물보다 크게 나오므로 그만큼 더 촘촘히 찍음(2026-12-29 "도트 해상도 … 지금 톤이 안맞아"): 화면에 놓인 점 하나의 크기가 동물과 같아짐
+den = lambda n: DEN.get(n, 1.85) if n.startswith('en_') else 1.
+at = lambda v, k: (np.asarray(v, float) - 2) * k + 2      # 바깥선 두 칸은 그대로 두고 자리만 늘림
+def big_face(f, k): return f if k == 1 else {**f, **({'eyes': [(*at(e[:2], k), e[2] * k, e[3] * k, e[4]) for e in f['eyes']]} if 'eyes' in f else {}), **({'mouth': [tuple(at(m, k)) for m in f['mouth']], 'depth': f['depth'] * k} if 'mouth' in f else {})}
 TINT = {'wolf': (.94, .95, 1.17)}      # 새끼 원화의 털빛을 어른 쪽으로(노란 눈은 그대로)
 def source(n):
     """원화와 자름·설정"""
@@ -25,6 +29,8 @@ def source(n):
     h, w = al.shape; k = mh if w * mh / h <= mw else round(mw * h / w)
     if n in M.CUT: al = al.astype(np.float32).copy(); cv2.fillPoly(al, [np.array([[(float(v) - 2) * h / k for v in q.split(',')] for q in M.CUT[n].split()]).round().astype(np.int32)], 0.)
     return a, al, k, p, must, e, thin
+sub = lambda n: 8 if den(n) == 1 else 5      # 한 칸을 몇으로 나누어 볼지(촘촘할수록 원화 화소가 적어 덜 나눠도 됨)
+cells = lambda n, k: int(round(k * F * den(n)))      # 세로 칸 수
 def base(n):
     a, al, k, p, must, e, thin = source(n)
     if p: a = dot.pop(a, al, p)
@@ -60,7 +66,7 @@ def glint(n, o, pal):
         if big and rx >= 4: dot.eye(o, pal, x, y + 2, ['g.', '.g'][:1] if ry < 5 else ['gg'], COL)
 def faces(n, L, U=5):
     """표정을 바꾼 도트 여러 장(그림 크기·자리는 그대로). L = [(입 0~3, 눈 감음)…]. 얼굴 둘레만 잘라 빠르게"""
-    a, al, k, pal, e, thin = base(n); f = FACES[n]; o0 = dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o0 = soft(n, o0, pal); H, W = o0.shape[0] - 4, o0.shape[1] - 4; yy, xx = np.mgrid[0:H + 4, 0:W + 4]; E = f.get('eyes', []); M0 = np.array(f['mouth'], float) if f.get('mouth') is not None else None; d = f.get('depth', 9)
+    a, al, k, pal, e, thin = base(n); f = FACES[n]; o0 = dot.dots(a, al, pal, cells(n, k), sub=sub(n), inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o0 = soft(n, o0, pal); H, W = o0.shape[0] - 4, o0.shape[1] - 4; yy, xx = np.mgrid[0:H + 4, 0:W + 4]; E = f.get('eyes', []); M0 = np.array(f['mouth'], float) if f.get('mouth') is not None else None; d = f.get('depth', 9)
     for x, y, rows in EYE2.get(n, []): dot.eye(o0, pal, x, y, rows, COL)
     glint(n, o0, pal)
     P = [(x - rx - 3, y - ry - 3) for x, y, rx, ry, t in E] + [(x + rx + 3, y + ry + 3) for x, y, rx, ry, t in E]
@@ -74,11 +80,11 @@ def faces(n, L, U=5):
             a2, b2 = V.lids(a2, b2, U, [(x - x0, y - y0, rx, ry, r) for x, y, rx, ry, r in E])
             for x, y, rx, ry, r in E: R |= ((xx - x) / (rx * 1.4 + 3)) ** 2 + ((yy - y) / (ry * 1.5 + 3)) ** 2 < 1
         if jaw and M0 is not None: a2, b2 = V.mouth(a2, b2, U, M0 - (x0, y0), d, (0, 13, 26, 40)[jaw] * f.get('gape', 1), f.get('kind', 'fang')); R |= (xx > M0[:, 0].min() - 4) & (xx < M0[:, 0].max() + 6 + LL * .3) & (yy > M0[:, 1].min() - 3) & (yy < M0[:, 1].max() + d * 2.4 + LL * .7)
-        z = dot.dots(a2, b2, pal, y1 - y0, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o = o0.copy(); G = np.full((H + 4 + t, W + 4), -1, z.dtype); G[y0:y0 + z.shape[0], x0:x0 + z.shape[1]] = z; G = G[:H + 4]; I = np.zeros_like(R); I[y0 + 4:min(H + 4, y1), x0 + 4:x1 + (4 if x1 == W else 0)] = True; o = np.where(R & I, G, o0); out.append(dot.paint(o, pal))
+        z = dot.dots(a2, b2, pal, y1 - y0, sub=sub(n), inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6); o = o0.copy(); G = np.full((H + 4 + t, W + 4), -1, z.dtype); G[y0:y0 + z.shape[0], x0:x0 + z.shape[1]] = z; G = G[:H + 4]; I = np.zeros_like(R); I[y0 + 4:min(H + 4, y1), x0 + 4:x1 + (4 if x1 == W else 0)] = True; o = np.where(R & I, G, o0); out.append(dot.paint(o, pal))
     return out
 def face(n, jaw=0, shut=False): return faces(n, [(jaw, shut)])[0]
 def draw(n, eyes=True):
-    a, al, k, pal, e, thin = base(n); o = soft(n, dot.dots(a, al, pal, k * F, inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6), pal)
+    a, al, k, pal, e, thin = base(n); o = soft(n, dot.dots(a, al, pal, cells(n, k), sub=sub(n), inkw=1.5, line=2, small=5, sharp=.6, thin=thin, edge=e * .6), pal)
     for x, y, rows in EYE2.get(n, []) if eyes else []: dot.eye(o, pal, x, y, rows, COL)
     if eyes: glint(n, o, pal)
     return dot.paint(o, pal)
@@ -87,7 +93,7 @@ SPECK = ('auto_bighorn_crow', 'auto_bear_crow', 'auto_bison_crow', 'auto_crow_do
 from fine_eyes import *      # 손으로 찍은 눈·코
 sys.path.insert(0, os.path.join(HERE, '..', 'alive')); import specs
 for _n in specs.FINE:
-    if specs.face(_n): FACES[_n] = specs.face(_n)
+    if specs.face(_n): FACES[_n] = big_face(specs.face(_n), den(_n))
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for n in sys.argv[1:]: im = draw(n); im.save(os.path.join(OUT, n + '.png')); print(n, im.size, flush=True)

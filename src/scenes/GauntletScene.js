@@ -2311,7 +2311,7 @@ export default class GauntletScene extends Phaser.Scene {
           v._gen = true;
         }
         const peek = this.labelOpen('u' + u.uid);
-        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.drive || v.z > 1.01 || this.time.now < (v.alphaUntil ?? 0) + 260 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0) + ((v.frontUntil ?? 0) > this.time.now ? 60 : 0));
+        v.c.setScale((fight ? home.s : at.s) * v.z).setDepth((v.hlUntil ?? 0) > this.time.now ? 1487 : v.drive || v.z > 1.01 || this.time.now < (v.alphaUntil ?? 0) + 260 ? 960 : peek && fight ? 1700 : 100 + v.c.y + (v.dash ? 40 : 0) + ((v.frontUntil ?? 0) > this.time.now ? 60 : v.sumo ? 28 : 0));      // 힘을 겨루는 동안에는 우리 동물이 적의 팔에 가리지 않게 앞에
         this.applyLabel(v, peek);
       }
       groundPose(this,v,u);

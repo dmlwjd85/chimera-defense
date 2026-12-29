@@ -3,7 +3,8 @@
 // 자료는 tools/alive/bake.py가 만든 public/data/alive/<종>.json
 export const SS = 3;                 // 한 칸을 몇 화소로 나누어 셀지
 export const MAX_BONES = 40;         // 모든 종이 같은 코드를 쓰게 뼈 자리를 넉넉히(예전에는 뼈 수마다 코드를 따로 만들어 전투가 시작될 때 열 벌 가까이 번역하느라 느린 기기가 멈췄음, 2026-12-26)
-export const CELL_W = 480, CELL_H = 480;   // 한 장의 가장 큰 크기(칸)
+export const CELL_W = 480, CELL_H = 480;   // 처음 마련하는 그림판(화면 화소)
+export const CELL_MAX = 880;               // 한 장의 가장 큰 크기. 480보다 큰 장이 나오면 그때 그림판을 넓힘(2026-12-29 졸개를 촘촘히 다시 찍음)
 const bytes = (s) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
 
 const VS = (nb) => `attribute vec2 p; attribute vec2 uv; attribute vec4 bi; attribute vec4 bw; attribute float ly; attribute float fw;
@@ -73,6 +74,8 @@ export class AliveGL {
   constructor(gl) { this.gl = gl; this.data = new Map(); if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < MAX_BONES * 2 + 8) throw new Error('alive 뼈 자리가 모자람');
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     this.a = this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = this.prog(QS, VOTE); this.ink = this.prog(QS, INK); this.skin = this.prog(VS(MAX_BONES), FS); this.warm(); }
+  /** 그림판 넓히기: 큰 졸개가 크게 휘두르는 장을 화면이 촘촘한 기기에서 찍을 때만 */
+  widen(w, h) { const gl = this.gl, up = (n, m) => Math.min(CELL_MAX, Math.max(m, Math.ceil(n / 80) * 80)), W = up(w, this.b.w), H = up(h, this.b.h); if (W === this.b.w && H === this.b.h) return; for (const q of [this.a, this.b]) { gl.deleteFramebuffer(q.f); gl.deleteTexture(q.tex); } this.a = this.target(W * SS, H * SS); this.b = this.target(W, H); }
   /** 스테이지 빛 코드: 빛이 있는 스테이지에 들어갈 때 한 번만 만들고 미리 한 점 그려 둠 */
   lightUp() { if (this.lit) return; const gl = this.gl; this.lit = this.prog(QS, LIT); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.useProgram(this.lit.p); this.full(this.lit, 0, 0, 1, 1, this.b.w, this.b.h); }
   /** 코드를 만들어 두기만 하면 그래픽 칩은 처음 그릴 때 번역을 시작함(느린 기기에서 몇 초) → 아무것도 안 보이는 한 점을 미리 그려 로딩 중에 끝냄 */
@@ -107,7 +110,8 @@ export class AliveGL {
    * L = 받는 빛(logic/stageLight.js lightAt, 폭은 원화 점 단위). 없으면 예전 그대로
    */
   draw(d, k, out, ox, oy, line = LINE, s = 1, L = null) {
-    const gl = this.gl, o = d.o, u = o.u, R = d.rect.subarray(k * 4, k * 4 + 4), w = Math.min(Math.ceil(R[2] * s), CELL_W), h = Math.min(Math.ceil(R[3] * s), CELL_H), E = d.ext.subarray(k * 8, k * 8 + 8), M = d.mat, U = d.U, P = d.prog, hb = o.headb;
+    const gl = this.gl, o = d.o, u = o.u, R = d.rect.subarray(k * 4, k * 4 + 4), w = Math.min(Math.ceil(R[2] * s), CELL_MAX), h = Math.min(Math.ceil(R[3] * s), CELL_MAX), E = d.ext.subarray(k * 8, k * 8 + 8), M = d.mat, U = d.U, P = d.prog, hb = o.headb;
+    if (w > this.b.w || h > this.b.h) this.widen(w, h);
     for (let i = 0, j = k * o.nb * 6; i < o.nb; i++, j += 6) { const q = i * 8; U[q] = M[j] / 8192; U[q + 1] = M[j + 1] / 8192; U[q + 2] = M[j + 4] / 16; U[q + 4] = M[j + 2] / 8192; U[q + 5] = M[j + 3] / 8192; U[q + 6] = M[j + 5] / 16; }
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.a.f); gl.viewport(0, 0, w * SS, h * SS); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w * SS, h * SS); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
@@ -116,7 +120,7 @@ export class AliveGL {
     at('p', 2, gl.SHORT, false, 0); at('uv', 2, gl.SHORT, false, 4); at('bi', 4, gl.UNSIGNED_BYTE, false, 8); at('bw', 4, gl.UNSIGNED_BYTE, true, 12); at('ly', 1, gl.UNSIGNED_BYTE, false, 16); at('fw', 1, gl.UNSIGNED_BYTE, false, 17);
     gl.drawElements(gl.TRIANGLES, d.n, gl.UNSIGNED_SHORT, 0); for (const i of on) gl.disableVertexAttribArray(i);
     let Q = this.vote; gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.uniform1i(Q.u.tex, 0); gl.uniform2f(Q.u.sz, this.a.w, this.a.h); gl.uniform2f(Q.u.at, 0, 0); this.full(Q, 0, 0, w, h, this.b.w, this.b.h);
-    if (L) this.lightUp(); Q = L ? this.lit : this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, u * s); gl.uniform1f(Q.u.seam, 3.2 * u / s); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255);
+    if (L) this.lightUp(); Q = L ? this.lit : this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, Math.min(u, 2) * s); gl.uniform1f(Q.u.seam, 3.2 * Math.min(u, 2) / s); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255);
     if (L) { const w1 = u * s; gl.uniform4f(Q.u.amb, ...L.amb); gl.uniform4f(Q.u.k1, L.k1[0], L.k1[1], L.k1[2] * w1, L.k1[3]); gl.uniform3f(Q.u.c1, ...L.c1); gl.uniform4f(Q.u.k2, L.k2[0], L.k2[1], L.k2[2] * w1, L.k2[3]); gl.uniform3f(Q.u.c2, ...L.c2); gl.uniform3f(Q.u.sh, L.sh[0] * w1, L.sh[1], L.sh[2]); gl.uniform2f(Q.u.gi, L.glow, L.ink); }
     this.full(Q, ox, oy, w, h, out.w, out.h);
     return R;

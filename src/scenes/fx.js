@@ -54,12 +54,15 @@ export const STRIKE = {
   cheese_thief: 'drop', thunderbird: 'dive', phoenix: 'dive', fox: 'foxfire', frog: 'bubble', bullfrog: 'bubble', rooster: 'song', grasshopper: 'song',
 };
 
+/** 수 하나나 { start, end } · { min, max }를 k배로 */
+const times = (v, k) => (typeof v === 'number' ? v * k : Object.fromEntries(Object.entries(v).map(([q, n]) => [q, typeof n === 'number' ? n * k : n])));
+
 export class FX {
   /** 도트 이펙트 한 번 재생(pixelfx 시트). 도트 1칸 = 화면 2px(DOT_PX)로 캐릭터와 같은 크기. 없으면 false. */
   pfx(name, x, y, opts = {}) {
     const sc = this.scene, key = 'pfx-' + name;
     if (!sc.textures.exists(key)) return false;
-    if (this.onHit && HIT_LIGHT[name]) this.onHit(x, y, opts.tint ?? 0xffe6bc, HIT_LIGHT[name] * ((opts.scale ?? 1) < 0.5 ? 0.65 : 1) * Math.min(1.35, 0.7 + 0.3 * (this.power ?? 1))); this.power = 1;      // 맞는 순간의 빛(stageLight.js)
+    if (this.onHit && HIT_LIGHT[name]) this.onHit(x, y, opts.tint ?? 0xffe6bc, HIT_LIGHT[name] * ((opts.scale ?? 1) < 0.5 ? 0.65 : 1) * Math.min(1.35, 0.7 + 0.3 * (this.power ?? 1)) * Math.min(1.1, this.k)); this.power = 1;      // 맞는 순간의 빛(stageLight.js)
     sc.pfxLive ??= 0;
     if (sc.pfxLive > Math.min(opts.cap ?? 16, sc.stageLoad?.T.pops ?? 16)) return true;   // 너무 많으면 건너뜀(가림·성능)
     if (!sc.anims.exists(key)) {
@@ -67,7 +70,7 @@ export class FX {
       sc.anims.create({ key, frames: names.map((frame) => ({ key, frame })), frameRate: 30 });
     }
     const piv = PFX_PIVOT[name] ?? [0.5, 0.5];
-    const sp = sc.add.sprite(x, y, key).setOrigin(piv[0], piv[1]).setScale((opts.scale ?? 1) * DOT_PX).setDepth(opts.depth ?? 1600);
+    const sp = sc.add.sprite(x, y, key).setOrigin(piv[0], piv[1]).setScale((opts.scale ?? 1) * DOT_PX * this.k).setDepth(opts.depth ?? 1600);
     if (opts.flip) sp.setFlipX(true);
     if (opts.tint != null) sp.setTint(opts.tint);
     if (opts.alpha != null) sp.setAlpha(opts.alpha);
@@ -84,15 +87,26 @@ export class FX {
     this.scene = scene;
     this.emitters = {};
     this.ok = scene.textures.exists('fx-spark');
+    this.k = 1;
   }
 
+  /** 이 안에서 그리는 이펙트는 모두 k배 크기로(2026-12-29 "어린, 성장기, 성체에 따라 스킬 크기 조정해줘", 배율은 logic/blowTiers.js growFx) */
+  sized(k, fn) { const was = this.k; this.k = k > 0 ? k : 1; try { return fn(); } finally { this.k = was; } }
+  /** 나중에 부를 함수에 지금 크기를 묶어 둠(맞는 순간·투사체가 닿을 때) */
+  keep(fn) { const k = this.k; return k === 1 ? fn : (...a) => this.sized(k, () => fn(...a)); }
+  /** 함수를 k배 크기로 묶어 둠 */
+  by(k, fn) { return this.sized(k, () => this.keep(fn)); }
+  soon(ms, fn) { this.scene.time.delayedCall(ms, this.keep(fn)); }
+  /** 화면 자리로 그린 도형을 (x, y)를 한가운데로 k배 */
+  around(g, x, y) { if (this.k !== 1) g.setPosition(x * (1 - this.k), y * (1 - this.k)).setScale(this.k); return g; }
+
   em(name, depth = 1600) {
-    if (this.emitters[name]) return this.emitters[name];
-    const p = name === 'puff' && this.scene.hantaHere ? { tex: dotPuff(this.scene), speed: { min: 20, max: 60 }, lifespan: 420, scale: { start: 1.5, end: 2.4 }, alpha: { start: 0.85, end: 0 } } : PRESETS[name];      // 화면을 비운 전투(5스테이지)에서는 둥근 연기 대신 도트 먼지
+    const K = this.k, id = K === 1 ? name : name + '@' + K; if (this.emitters[id]) return this.emitters[id];      // 크기마다 뿌리개 하나(단계는 네 가지뿐)
+    const p0 = name === 'puff' && this.scene.hantaHere ? { tex: dotPuff(this.scene), speed: { min: 20, max: 60 }, lifespan: 420, scale: { start: 1.5, end: 2.4 }, alpha: { start: 0.85, end: 0 } } : PRESETS[name], p = K === 1 ? p0 : { ...p0, ...Object.fromEntries(['scale', 'speed', 'speedX', 'speedY', 'gravityY'].filter((q) => p0[q] != null).map((q) => [q, times(p0[q], K)])) };      // 화면을 비운 전투(5스테이지)에서는 둥근 연기 대신 도트 먼지
     const e = this.scene.add.particles(0, 0, p.tex, { ...p, tex: undefined, emitting: false });
     e.setDepth(depth);
     if (dotOn()) dotify(this.scene, e, false, true);
-    return (this.emitters[name] = e);
+    return (this.emitters[id] = e);
   }
 
   burst(name, x, y, n, tint) {
@@ -118,12 +132,12 @@ export class FX {
 
   slash(x, y, color = 0xffffff) {
     if (!this.ok) return;
-    const s = this.scene.add.image(x, y, 'fx-slash').setDepth(1600).setBlendMode('ADD').setTint(color).setScale(0.35).setAngle(Phaser.Math.Between(-30, 20));
-    this.scene.tweens.add({ targets: s, scale: 0.6, alpha: 0, duration: 200, ease: 'Cubic.out', onComplete: () => s.destroy() });
+    const s = this.scene.add.image(x, y, 'fx-slash').setDepth(1600).setBlendMode('ADD').setTint(color).setScale(0.35 * this.k).setAngle(Phaser.Math.Between(-30, 20));
+    this.scene.tweens.add({ targets: s, scale: 0.6 * this.k, alpha: 0, duration: 200, ease: 'Cubic.out', onComplete: () => s.destroy() });
   }
 
   ring(x, y, color = 'white', size = 1, dur = 380) {
-    if (!this.ok) return;
+    if (!this.ok) return; size *= this.k;
     const tint = TINT[color] ?? color;
     // 초록 회복 고리(2026-11-29 선생님 "초록 타원이 캐릭터를 진하게 가림"): 흐리게·납작하게·몸 뒤(땅 위)로 — 발밑 바닥에만 은은히 번짐(battlefield.json healFx)
     const H = isGreen(tint) ? (this.scene.BF?.healFx ?? { ringAlpha: 0.3, ringFlat: 0.34, ringSize: 0.8, depth: 90 }) : null;
@@ -138,7 +152,7 @@ export class FX {
    */
   dotProjectile(species, x1, y1, x2, y2, aoe, onHit = null) {
     const sc = this.scene, P = DOT_PROJ[species] ?? { mode: 'wob', scale: 1.5, hit: 'white' };
-    const p = sc.add.image(x1 + 10, y1 - 34, 'fx-proj-' + species).setDepth(1596).setScale(P.scale);
+    const K = this.k, p = sc.add.image(x1 + 10, y1 - 34, 'fx-proj-' + species).setDepth(1596).setScale(P.scale * K);
     sc.motionFX?.trace(p, species);
     const sh = sc.add.ellipse(x1, y1 + 4, 22, 7, 0x000000, 0.28).setDepth(36);
     const dist = Math.hypot(x2 - x1, y2 - y1), lift = Math.min(60, dist * 0.18);
@@ -152,16 +166,16 @@ export class FX {
         else if (P.mode === 'spin') p.rotation += 0.45;
         else p.setRotation(Math.sin(k * 14) * 0.25);
         p.setPosition(x, y); sh.setPosition(x, y1 + 4 + (y2 - y1) * k).setScale(0.8 + 0.4 * k);
-        if ((n++ & 1) === 0) { const gh = sc.add.image(px, py, 'fx-proj-' + species).setDepth(1595).setScale(P.scale * 0.85).setRotation(p.rotation).setAlpha(0.35); sc.tweens.add({ targets: gh, alpha: 0, scale: P.scale * 0.5, duration: 160, onComplete: () => gh.destroy() }); }
+        if ((n++ & 1) === 0) { const gh = sc.add.image(px, py, 'fx-proj-' + species).setDepth(1595).setScale(P.scale * 0.85 * K).setRotation(p.rotation).setAlpha(0.35); sc.tweens.add({ targets: gh, alpha: 0, scale: P.scale * 0.5 * K, duration: 160, onComplete: () => gh.destroy() }); }
         px = x; py = y;
       },
-      onComplete: () => {
+      onComplete: this.keep(() => {
         p.destroy(); sh.destroy();
         onHit?.();
         this.hit(x2, y2 - 10, P.hit, aoe);
         if (P.burst) this.burst(P.burst[0], x2, y2 - 10, 8, P.burst[1]);
         if (aoe) { this.ring(x2, y2, TINT[P.hit] ?? 0xffffff, 1.2); this.groundAoe(x2, y2 + 26, 70, TINT[P.hit] ?? 0xffffff); }
-      },
+      }),
     });
   }
 
@@ -169,7 +183,7 @@ export class FX {
   projectile(species, x1, y1, x2, y2, aoe, onHit = null) {
     if (!this.ok) return;
     if (this.scene.textures.exists('fx-proj-' + species)) return this.dotProjectile(species, x1, y1, x2, y2, aoe, onHit);
-    const [tex, tint, sc] = PROJECTILE[species] ?? ['fx-orb', 0xffffff, 0.8];
+    const [tex, tint, sc0] = PROJECTILE[species] ?? ['fx-orb', 0xffffff, 0.8], sc = sc0 * this.k;
     const p = this.scene.add.image(x1, y1 - 20, tex).setDepth(1595).setTint(tint).setScale(sc);
     this.scene.motionFX?.trace(p, species);
     if (tex === 'fx-orb' || tex === 'fx-bolt') p.setBlendMode('ADD');
@@ -184,7 +198,7 @@ export class FX {
         if (Math.random() < 0.6) { trail.setParticleTint(tint); trail.explode(1, x, y); }
         if (Math.random() < 0.5) { const gh = this.scene.add.image(x, y, tex).setDepth(1594).setTint(tint).setScale(sc * 0.9).setAlpha(0.45).setBlendMode('ADD'); this.scene.tweens.add({ targets: gh, alpha: 0, scale: sc * 0.4, duration: 180, onComplete: () => gh.destroy() }); }
       },
-      onComplete: () => {
+      onComplete: this.keep(() => {
         p.destroy();
         onHit?.();
         this.hit(x2, y2, tint, aoe);
@@ -192,7 +206,7 @@ export class FX {
         if (species === 'fox') this.burst('rise', x2, y2, 8, 0x7fffd4);
         if (tex === 'fx-note') this.burst('note', x2, y2, 4, tint);
         if (aoe) { this.ring(x2, y2, tint, 1.2); this.groundAoe(x2, y2 + 26, 70, tint); }
-      },
+      }),
     });
   }
 
@@ -269,7 +283,7 @@ export class FX {
 
   // ---------- skill effects (one per skill kind) ----------
   line(x1, y1, x2, y2, color, width = 8, dur = 220) {
-    const g = this.ink(1595);
+    const g = this.ink(1595); width *= this.k;
     const t = { k: 0 };
     this.scene.tweens.add({ targets: t, k: 1, duration: dur, yoyo: true, onUpdate: () => {
       g.clear(); g.lineStyle(width + 4, 0x2b1d16, 1).lineBetween(x1, y1, x1 + (x2 - x1) * t.k, y1 + (y2 - y1) * t.k);
@@ -281,14 +295,14 @@ export class FX {
     if (this.pfx('claw-swipe', x, y, { fps: 40 })) return;
     if (!this.ok) return;
     for (let i = 0; i < 3; i++) {
-      const s = this.scene.add.image(x - 14 + i * 14, y - 10 + i * 6, 'fx-slash').setDepth(1600).setBlendMode('ADD').setTint(color).setScale(0.3).setAngle(-55);
-      this.scene.tweens.add({ targets: s, scale: 0.5, alpha: 0, duration: 260, delay: i * 50, onComplete: () => s.destroy() });
+      const K = this.k, s = this.scene.add.image(x + (i * 14 - 14) * K, y + (i * 6 - 10) * K, 'fx-slash').setDepth(1600).setBlendMode('ADD').setTint(color).setScale(0.3 * K).setAngle(-55);
+      this.scene.tweens.add({ targets: s, scale: 0.5 * K, alpha: 0, duration: 260, delay: i * 50, onComplete: () => s.destroy() });
     }
     this.hit(x, y, color, true);
   }
 
   shockwave(x, y, color = 0xff9f43, n = 3, size = 2.4) {
-    for (let i = 0; i < n; i++) this.scene.time.delayedCall(i * 110, () => this.ring(x, y, color, size, 520));
+    for (let i = 0; i < n; i++) this.soon(i * 110, () => this.ring(x, y, color, size, 520));
   }
 
   bubbleShield(x, y, color = 0x7fd1ff) {
@@ -300,19 +314,19 @@ export class FX {
 
   pillar(x, y, color) {
     if (!this.ok) return;
-    const beam = this.scene.add.image(x, y - 60, 'fx-beam').setDepth(1580).setBlendMode('ADD').setTint(color).setScale(0.8, 0.1);
-    this.scene.tweens.add({ targets: beam, scaleY: 3.5, alpha: 0, duration: 600, ease: 'Cubic.out', onComplete: () => beam.destroy() });
+    const beam = this.scene.add.image(x, y - 60 * this.k, 'fx-beam').setDepth(1580).setBlendMode('ADD').setTint(color).setScale(0.8 * this.k, 0.1);
+    this.scene.tweens.add({ targets: beam, scaleY: 3.5 * this.k, alpha: 0, duration: 600, ease: 'Cubic.out', onComplete: () => beam.destroy() });
   }
 
   stampede(y) {
-    for (let k = 0; k < 10; k++) this.scene.time.delayedCall(k * 45, () => { const x = 130 + k * 110; this.burst('puff', x, y + 20, 4, 0xc9a26a); this.burst('spark', x, y, 3, 0xffe066); });
+    for (let k = 0; k < 10; k++) this.soon(k * 45, () => { const x = 130 + k * 110; this.burst('puff', x, y + 20, 4, 0xc9a26a); this.burst('spark', x, y, 3, 0xffe066); });
   }
 
   /** Three tearing claw marks raked across the target. */
   scratch(x, y, color = 0xffffff, dir = 1) {
     const sc = this.scene;
     for (let i = 0; i < 3; i++) {
-      const g = this.ink(1606);
+      const g = this.around(this.ink(1606), x, y);
       const ox = (i - 1) * 13 * dir, len = 46 - Math.abs(i - 1) * 6;
       const x1 = x + ox - dir * len * 0.4, y1 = y - len * 0.55, x2 = x + ox + dir * len * 0.4, y2 = y + len * 0.45;
       const t = { k: 0 };
@@ -330,7 +344,7 @@ export class FX {
   /** Jaws snapping shut. */
   bite(x, y, color = 0xffffff) {
     const sc = this.scene;
-    const g = this.ink(1606);
+    const g = this.around(this.ink(1606), x, y);
     const t = { k: 0 };
     sc.tweens.add({ targets: t, k: 1, duration: 130, ease: 'Cubic.in', onUpdate: () => {
       g.clear();
@@ -339,60 +353,60 @@ export class FX {
         g.lineStyle(5, color, 0.95); g.beginPath(); g.arc(x, y + sgn * gap, 24, sgn < 0 ? 0.25 : Math.PI + 0.25, sgn < 0 ? Math.PI - 0.25 : Math.PI * 2 - 0.25, false); g.strokePath();
         for (let k = -2; k <= 2; k++) g.fillStyle(0xffffff, 1).fillTriangle(x + k * 9 - 3, y + sgn * (gap - 2), x + k * 9 + 3, y + sgn * (gap - 2), x + k * 9, y + sgn * (gap - 11));
       }
-    }, onComplete: () => { this.impact(x, y, 0xff8a65, 0.7); sc.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() }); } });
+    }, onComplete: this.keep(() => { this.impact(x, y, 0xff8a65, 0.7); sc.tweens.add({ targets: g, alpha: 0, duration: 120, onComplete: () => g.destroy() }); }) });
   }
 
   /** Heavy paw slamming down: a paw print stamp, dust and a short quake. */
   paw(x, y, color = 0xffe0b0) {
-    const sc = this.scene;
-    const g = this.ink(1606).setPosition(x, y - 70).setScale(1.4).setAlpha(0.9);
+    const sc = this.scene, K = this.k;
+    const g = this.ink(1606).setPosition(x, y - 70).setScale(1.4 * K).setAlpha(0.9);
     g.fillStyle(0x3a2412, 0.85).fillEllipse(0, 8, 34, 26);
     for (const [dx, dy] of [[-15, -12], [-5, -18], [6, -18], [16, -12]]) g.fillEllipse(dx, dy, 11, 13);
     g.lineStyle(2.5, color, 1).strokeEllipse(0, 8, 34, 26);
-    sc.tweens.add({ targets: g, y, scale: 1, duration: 110, ease: 'Quad.in', onComplete: () => {
+    sc.tweens.add({ targets: g, y, scale: K, duration: 110, ease: 'Quad.in', onComplete: this.keep(() => {
       this.groundAoe(x, y + 26, 60, 0xd9a35a, { shake: false, dur: 360 });
       this.impact(x, y - 4, 0xffb35c, 1.1);
       this.burst('puff', x, y + 20, 6, 0xc9a26a);
-      sc.cameras.main.shake(90, 0.004);
+      sc.cameras.main.shake(90, 0.004 * K);
       sc.tweens.add({ targets: g, alpha: 0, duration: 260, delay: 60, onComplete: () => g.destroy() });
-    } });
+    }) });
   }
 
   /** Horn / hoof ram: a horizontal streak that ends in a burst and pushed dust. */
   horn(x, y, dir = 1) {
     const sc = this.scene;
-    const streak = sc.add.rectangle(x - dir * 60, y, 70, 10, 0xffffff, 0.85).setDepth(1605).setBlendMode('ADD');
-    sc.tweens.add({ targets: streak, x: x - dir * 8, scaleX: 0.2, duration: 100, ease: 'Quad.in', onComplete: () => {
+    const streak = sc.add.rectangle(x - dir * 60 * this.k, y, 70 * this.k, 10 * this.k, 0xffffff, 0.85).setDepth(1605).setBlendMode('ADD');
+    sc.tweens.add({ targets: streak, x: x - dir * 8, scaleX: 0.2, duration: 100, ease: 'Quad.in', onComplete: this.keep(() => {
       streak.destroy();
       this.impact(x, y, 0xffd08a, 1.2);
       this.ring(x, y + 8, 0xffffff, 0.9, 260);
       for (let i = 0; i < 4; i++) this.burst('puff', x + dir * (10 + i * 12), y + 22, 1, 0xd9c49a);
-    } });
+    }) });
   }
 
   /** Quick double kick. */
   kick(x, y, dir = 1) {
     this.impact(x - dir * 4, y + 6, 0xffffff, 0.6);
-    this.scene.time.delayedCall(80, () => { this.impact(x + dir * 6, y - 6, 0xffe066, 0.8); this.burst('star', x, y - 10, 3, 0xffe066); });
+    this.soon(80, () => { this.impact(x + dir * 6, y - 6, 0xffe066, 0.8); this.burst('star', x, y - 10, 3, 0xffe066); });
   }
 
   /** A stone or loot dropped straight from the sky onto the target. */
   drop(x, y, tex = 'fx-stone', tint = 0xffffff) {
     const sc = this.scene;
-    const p = sc.add.image(x + Phaser.Math.Between(-10, 10), y - 220, tex).setDepth(1595).setTint(tint).setScale(1.1);
+    const p = sc.add.image(x + Phaser.Math.Between(-10, 10), y - 220, tex).setDepth(1595).setTint(tint).setScale(1.1 * this.k);
     const sh = sc.add.ellipse(x, y + 28, 10, 4, 0x000000, 0.35).setDepth(35);
     sc.tweens.add({ targets: sh, scaleX: 3, scaleY: 3, duration: 200 });
-    sc.tweens.add({ targets: p, x, y, angle: 360, duration: 200, ease: 'Quad.in', onComplete: () => { p.destroy(); sh.destroy(); this.impact(x, y, 0xffe066, 0.9); this.burst('shard', x, y + 8, 6, 0x9e9e9e); this.burst('puff', x, y + 22, 3, 0xd9c49a); } });
+    sc.tweens.add({ targets: p, x, y, angle: 360, duration: 200, ease: 'Quad.in', onComplete: this.keep(() => { p.destroy(); sh.destroy(); this.impact(x, y, 0xffe066, 0.9); this.burst('shard', x, y + 8, 6, 0x9e9e9e); this.burst('puff', x, y + 22, 3, 0xd9c49a); }) });
   }
 
   /** Wing gust: curling wind arcs that blow across a spot. */
   gust(x, y, dir = 1, color = 0xe0f7ff, n = 5) {
     const sc = this.scene;
     for (let i = 0; i < n; i++) {
-      const g = this.ink(1604).setBlendMode('ADD').setPosition(x - dir * 50, y - 30 + i * 13);
+      const g = this.ink(1604).setBlendMode('ADD').setPosition(x - dir * 50 * this.k, y + (i * 13 - 30) * this.k).setScale(this.k);
       g.lineStyle(3, color, 0.9); g.beginPath(); g.arc(0, 0, 16 + (i % 3) * 5, dir > 0 ? -2.4 : 0.7, dir > 0 ? 0.7 : 3.8); g.strokePath();
       g.lineStyle(2, color, 0.6).lineBetween(-dir * 30, 6, dir * 4, 6);
-      sc.tweens.add({ targets: g, x: x + dir * 40, alpha: 0, duration: 320, delay: i * 25, onComplete: () => g.destroy() });
+      sc.tweens.add({ targets: g, x: x + dir * 40 * this.k, alpha: 0, duration: 320, delay: i * 25, onComplete: () => g.destroy() });
     }
     this.burst('leaf', x, y, 5, 0xd8f5c8);
   }
@@ -401,7 +415,7 @@ export class FX {
   meleeArc(x1, y1, x2, y2, color = 0xffffff, big = false) {
     const sc = this.scene;
     const dir = Math.sign(x2 - x1) || 1;
-    const g = this.ink(1605).setBlendMode('ADD');
+    const g = this.around(this.ink(1605).setBlendMode('ADD'), x2, y2);
     const R = big ? 58 : 44;
     const cx = x2 - dir * R * 0.55, cy = y2 - 4;
     const a0 = dir > 0 ? -2.2 : Math.PI + 2.2, a1 = dir > 0 ? 0.9 : Math.PI - 0.9;
@@ -419,8 +433,8 @@ export class FX {
       onComplete: () => sc.tweens.add({ targets: g, alpha: 0, duration: 90, onComplete: () => g.destroy() }),
     });
     for (let i = 0; i < (big ? 5 : 3); i++) {
-      const ly = y2 - 18 + i * 12 + Phaser.Math.Between(-3, 3);
-      const l = sc.add.rectangle(x2 - dir * 50, ly, 34, 2, 0xffffff, 0.8).setDepth(1604).setBlendMode('ADD');
+      const ly = y2 + (i * 12 - 18 + Phaser.Math.Between(-3, 3)) * this.k;
+      const l = sc.add.rectangle(x2 - dir * 50 * this.k, ly, 34 * this.k, 2, 0xffffff, 0.8).setDepth(1604).setBlendMode('ADD');
       sc.tweens.add({ targets: l, x: x2 + dir * 18, scaleX: 0.2, alpha: 0, duration: 160, delay: i * 18, onComplete: () => l.destroy() });
     }
   }
@@ -431,7 +445,7 @@ export class FX {
     if (this.pfx('crit-hit', x, y, { scale: 0.75, fps: 40, alpha: 0.9 })) return;
     const sc = this.scene;
     const g = this.ink(1606);
-    size *= 0.65;
+    size *= 0.65 * this.k;
     const pts = []; for (let i = 0; i < 16; i++) { const r = (i % 2 ? 9 : 22) * size; const a = i / 16 * Math.PI * 2 + 0.2; pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r }); }
     g.setAlpha(0.75);
     g.fillStyle(0xffffff, 1).fillPoints(pts, true);
@@ -442,7 +456,7 @@ export class FX {
 
   /** Area damage painted on the road plane: flash disc, expanding rim, radial cracks, rim dust. */
   groundAoe(x, y, r = 90, color = 0xffb35c, opts = {}) {
-    const sc = this.scene;
+    const sc = this.scene; r *= this.k;
     const flat = 0.34;
     const g = this.ink(opts.depth ?? 30).setPosition(x, y);
     const t = { k: 0 };
@@ -461,7 +475,7 @@ export class FX {
       },
       onComplete: () => g.destroy(),
     });
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; this.scene.time.delayedCall(60, () => this.burst('puff', x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85 * flat - 6, 1, opts.dust ?? 0xd9c49a)); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; this.soon(60, () => this.burst('puff', x + Math.cos(a) * r * 0.85, y + Math.sin(a) * r * 0.85 * flat - 6, 1, opts.dust ?? 0xd9c49a)); }
     if (opts.shake !== false) sc.cameras.main.shake(140, 0.0035 * (r / 90));
   }
 
@@ -471,7 +485,7 @@ export class FX {
     const pts = [{ x: x1, y: y1 }];
     for (let i = 1; i < 7; i++) { const k = i / 7; pts.push({ x: x1 + (x2 - x1) * k + Phaser.Math.Between(-10, 10), y: y1 + (y2 - y1) * k + Phaser.Math.Between(-14, 14) }); }
     pts.push({ x: x2, y: y2 });
-    g.lineStyle(7, color, 0.35).strokePoints(pts); g.lineStyle(3, 0xffffff, 1).strokePoints(pts);
+    g.lineStyle(7 * this.k, color, 0.35).strokePoints(pts); g.lineStyle(3 * this.k, 0xffffff, 1).strokePoints(pts);
     this.scene.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
   }
 
@@ -482,7 +496,7 @@ export class FX {
     switch (el) {
       case 'fire':
         this.burst('flare', tx, ty, 1, 0xff7a1a); this.burst('rise', tx, ty, 14, 0xff9a3c); this.burst('spark', tx, ty - 6, 8, 0xffd34d);
-        for (let i = 0; i < 3; i++) sc.time.delayedCall(i * 70, () => this.burst('rise', tx + Phaser.Math.Between(-12, 12), ty + 8, 5, 0xff5a1a));
+        for (let i = 0; i < 3; i++) this.soon(i * 70, () => this.burst('rise', tx + Phaser.Math.Between(-12, 12), ty + 8, 5, 0xff5a1a));
         break;
       case 'water':
         this.groundAoe(tx, ty + 26, 70, 0x4fc3ff, { shake: false, dust: 0xbfe6ff, dur: 420 });
@@ -491,10 +505,10 @@ export class FX {
       case 'wind': {
         const dir = Math.sign(tx - ux) || 1;
         for (let i = 0; i < 4; i++) {
-          const g = this.ink(1604).setBlendMode('ADD');
+          const g = this.around(this.ink(1604).setBlendMode('ADD'), tx, ty), x0 = g.x;
           const yy = ty - 24 + i * 14;
           g.lineStyle(3, 0xe0f7ff, 0.9); g.beginPath(); g.arc(tx - dir * 30, yy, 18 + i * 3, dir > 0 ? -2.6 : 0.5, dir > 0 ? 0.5 : 3.6); g.strokePath();
-          sc.tweens.add({ targets: g, x: dir * 46, alpha: 0, duration: 300, delay: i * 30, onComplete: () => g.destroy() });
+          sc.tweens.add({ targets: g, x: x0 + dir * 46 * this.k, alpha: 0, duration: 300, delay: i * 30, onComplete: () => g.destroy() });
         }
         this.burst('leaf', tx, ty, 8, 0xd8f5c8);
         break;
@@ -511,13 +525,13 @@ export class FX {
         break;
       }
       case 'moon': {
-        const m = sc.add.text(tx, ty - 46, '☾', { fontSize: '34px', color: '#d8c8ff' }).setOrigin(0.5).setDepth(1606).setScale(0.4);
-        sc.tweens.add({ targets: m, scale: 1.1, angle: -20, duration: 200, ease: 'Back.out', onComplete: () => sc.tweens.add({ targets: m, alpha: 0, y: ty - 70, duration: 600, onComplete: () => m.destroy() }) });
+        const m = sc.add.text(tx, ty - 46, '☾', { fontSize: '34px', color: '#d8c8ff' }).setOrigin(0.5).setDepth(1606).setScale(0.4 * this.k);
+        sc.tweens.add({ targets: m, scale: 1.1 * this.k, angle: -20, duration: 200, ease: 'Back.out', onComplete: () => sc.tweens.add({ targets: m, alpha: 0, y: ty - 70, duration: 600, onComplete: () => m.destroy() }) });
         this.ring(tx, ty, 0xb388ff, 1.1); this.burst('star', tx, ty - 10, 5, 0xd8c8ff);
         break;
       }
       case 'grass': {
-        const g = this.ink(1603);
+        const g = this.around(this.ink(1603), tx, ty + 24);
         const vines = Array.from({ length: 5 }, (_, i) => ({ a: -Math.PI / 2 + (i - 2) * 0.45, h: 30 + Math.random() * 20 }));
         const t = { k: 0 };
         sc.tweens.add({ targets: t, k: 1, duration: 260, onUpdate: () => { g.clear(); for (const v of vines) { g.lineStyle(4, 0x4caf50, 1); g.beginPath(); g.moveTo(tx + Math.cos(v.a) * 8, ty + 24); g.lineTo(tx + Math.cos(v.a) * 18 * t.k + Math.sin(t.k * 6) * 4, ty + 24 - v.h * t.k); g.strokePath(); g.fillStyle(0x8bc34a, 1).fillCircle(tx + Math.cos(v.a) * 18 * t.k, ty + 24 - v.h * t.k, 4); } }, onComplete: () => sc.tweens.add({ targets: g, alpha: 0, delay: 500, duration: 300, onComplete: () => g.destroy() }) });
@@ -644,7 +658,7 @@ export class FX {
       case 'damageHeld': targets.forEach(([tx, ty]) => { this.claws(tx, ty); this.impact(tx, ty - 6, 0xffa040, 1.2); }); break;                       // 앞발 후려치기
       case 'flee': this.groundAoe(x + 60, y + 30, 170, 0xff7043); this.shockwave(x, y, 0xff7043, 3, 3); this.burst('spark', x + 20, y - 20, 12, 0xffcc80); this.scene.cameras.main.shake(160, 0.004); break; // 어흥
       case 'pushHeld': targets.forEach(([tx, ty]) => { this.groundAoe(tx, ty + 26, 60, 0xffffff, { shake: false }); this.impact(tx, ty - 6, 0xffb35c, 1.1); this.burst('puff', tx, ty + 10, 6, 0xd9c49a); this.hit(tx, ty, 'white', true); }); this.ring(x + 30, y + 10, 0xffffff, 1.2); break; // 뒷발·뿔 자랑
-      case 'damageAll': this.stampede(y); targets.forEach(([tx, ty], i) => this.scene.time.delayedCall(i * 40, () => this.groundAoe(tx, ty + 26, 80, 0xffb35c, { shake: false }))); targets.forEach(([tx, ty]) => this.hit(tx, ty, 'orange')); this.scene.cameras.main.shake(300, 0.005); break; // 떼 지어 달리기
+      case 'damageAll': this.stampede(y); targets.forEach(([tx, ty], i) => this.soon(i * 40, () => this.groundAoe(tx, ty + 26, 80, 0xffb35c, { shake: false }))); targets.forEach(([tx, ty]) => this.hit(tx, ty, 'orange')); this.scene.cameras.main.shake(300, 0.005); break; // 떼 지어 달리기
       case 'stunRadius': this.groundAoe(x, y + 30, 150, 0x9cff6b); this.shockwave(x, y + 20, 0x9cff6b, 2, 2.6); this.burst('puff', x, y + 25, 10, 0xb8e0a0); targets.forEach(([tx, ty]) => this.burst('star', tx, ty - 20, 4)); this.scene.cameras.main.shake(200, 0.006); break; // 방석 착지
       case 'allyBuff': this.pillar(x, y, extra.color ?? 0xffd84d); this.burst('note', x, y - 30, 10, extra.color ?? 0xffd84d); (extra.allies ?? []).forEach(([ax, ay]) => this.ring(ax, ay + 20, extra.color ?? 0xffd84d, 0.9)); break; // 하울링·전국 투어
       case 'halveRespawn': this.burst('bigFlare', x, y - 30, 1, 0xffe066); if (extra.allyAt) { this.pillar(...extra.allyAt, 0xffe066); this.burst('rise', ...extra.allyAt, 12, 0xffe066); } break; // 새벽 네 시

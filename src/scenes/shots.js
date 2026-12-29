@@ -4,6 +4,7 @@
 import Phaser from 'phaser';
 import { SHOT_ROWS, SHOT_N, SHOT_W, SHOT_H } from './shotRows.js';
 import { shotOf } from '../logic/shotKind.js';
+import { growFx } from '../logic/blowTiers.js';
 export { shotOf };
 export const SHOT_KEY = 'shots';
 export function queueShots(scene) { if (!scene.textures.exists(SHOT_KEY)) scene.load.spritesheet(SHOT_KEY, 'assets/fx/shots.png', { frameWidth: SHOT_W, frameHeight: SHOT_H }); }
@@ -27,24 +28,24 @@ export function flyShot(scene, row, from, to, { big = false, n = 1, onHit = null
   const k0 = SHOT_ROWS.indexOf(row), F = FLY[row];
   if (k0 < 0 || !F || !scene.textures.exists(SHOT_KEY)) return false;
   const t = scene.textures.get(SHOT_KEY); if (!t._near) { t.setFilter(Phaser.Textures.FilterMode.NEAREST); t._near = true; }
-  const [mode, arc, tint, bit] = F, fx = scene.fx, sc = (big ? .92 : .68) * size, dir = to[0] >= from[0] ? 1 : -1;
+  const [mode, arc, tint, bit] = F, fx = scene.fx, K = fx?.k ?? 1, sc = (big ? .92 : .68) * size * K, dir = to[0] >= from[0] ? 1 : -1, later = (f) => fx?.keep?.(f) ?? f;      // K = 쏘는 동물의 성장 단계(fx.sized)
   // 떠나는 순간: 번쩍 + 고리
   fx?.burst?.('flare', from[0], from[1], 1, tint); if (big) fx?.ring?.(from[0], from[1], tint, .5, 220);
-  for (let i = 0; i < n; i++) scene.time.delayedCall(i * 75, () => {
+  for (let i = 0; i < n; i++) scene.time.delayedCall(i * 75, later(() => {
     if (!scene.textures?.exists(SHOT_KEY)) { if (!i) onHit?.(); return; }
-    const off = i ? (i % 2 ? -1 : 1) * 15 * Math.ceil(i / 2) : 0, tx = to[0], ty = to[1] + off * .7, sy = from[1] + off * .5, dist = Math.hypot(tx - from[0], ty - sy), lift = lob?Math.min(130,70+dist*.23):Math.min(120, dist * arc);
-    const p = scene.add.image(from[0], sy, SHOT_KEY, k0 * SHOT_N).setDepth(1596).setScale(sc), sh = scene.add.ellipse(from[0], to[1] + 44, 26, 7, 0x000000, .24).setDepth(36), o = { k: 0 }; let px = from[0], py = sy, c = 0;
+    const off = i ? (i % 2 ? -1 : 1) * 15 * K * Math.ceil(i / 2) : 0, tx = to[0], ty = to[1] + off * .7, sy = from[1] + off * .5, dist = Math.hypot(tx - from[0], ty - sy), lift = lob?Math.min(130,70+dist*.23):Math.min(120, dist * arc);
+    const p = scene.add.image(from[0], sy, SHOT_KEY, k0 * SHOT_N).setDepth(1596).setScale(sc), sh = scene.add.ellipse(from[0], to[1] + 44, 26 * K, 7 * K, 0x000000, .24).setDepth(36), o = { k: 0 }; let px = from[0], py = sy, c = 0;
     const dress = (img, q, ang) => { img.setFlipY(false).setFlipX(false); if (mode === 'aim') { img.setRotation(ang); if (dir < 0) img.setFlipY(true); } else if (mode === 'spin') img.setRotation(q * 11 * dir); else if (mode === 'slow') img.setRotation(q * 2 * dir); else img.setRotation(Math.sin(q * 13) * .22); };
     dress(p, 0, Math.atan2(ty - sy, tx - from[0]));
     scene.tweens.add({ targets: o, k: 1, duration: 150 + Math.min(330, dist * .52), ease: 'Linear',
-      onUpdate: () => {
+      onUpdate: later(() => {
         const q = o.k, x = from[0] + (tx - from[0]) * q, y = sy + (ty - sy) * q - Math.sin(q * Math.PI) * lift, ang = x === px && y === py ? p.rotation : Math.atan2(y - py, x - px);
         dress(p, q, ang); p.setPosition(x, y).setFrame(k0 * SHOT_N + (Math.floor(scene.time.now / 45) % SHOT_N)).setScale(sc * Math.min(1, .45 + q * 6)); sh.setPosition(x, to[1] + 44);
         if ((c++ & 1) === 0) { const g = scene.add.image(px, py, SHOT_KEY, p.frame.name).setDepth(1595).setScale(sc * .84).setRotation(p.rotation).setFlipY(p.flipY).setAlpha(.32); scene.tweens.add({ targets: g, alpha: 0, scale: sc * .45, duration: 170, onComplete: () => g.destroy() }); if (big) fx?.burst?.(bit, px, py, 1, tint); }
         px = x; py = y;
-      },
-      onComplete: () => { p.destroy(); sh.destroy(); if (!i) onHit?.(); fx?.hit?.(tx, ty, tint, big); fx?.burst?.(bit, tx, ty, big ? 8 : 4, tint); if (big) fx?.ring?.(tx, ty, tint, 1.1, 320); } });
-  });
+      }),
+      onComplete: later(() => { p.destroy(); sh.destroy(); if (!i) onHit?.(); fx?.hit?.(tx, ty, tint, big); fx?.burst?.(bit, tx, ty, big ? 8 : 4, tint); if (big) fx?.ring?.(tx, ty, tint, 1.1, 320); }) });
+  }));
   return true;
 }
 /** 쏘는 동작 이름(그 그림이 있을 때만): 기본 shot · 강타와 속성은 shot2 */
@@ -60,7 +61,7 @@ export const cryOf = (u) => CRY[u?.stage === 'spirit' ? u.speciesId + '_spirit' 
  */
 export function castAid(scene, v, kind, col, go = null, u = null) {
   if (!v?.rig?.inst?.set?.[kind]) return false;
-  scene.time.delayedCall(16, () => play(scene, v, kind, col, go, u));      // 같은 차례의 공격(act)이 먼저 시작되게 한 박자 뒤에
+  const K = growFx(u ?? v.uRef ?? v.eRef, scene.D?.config?.gauntlet?.fxGrow), run = () => play(scene, v, kind, col, go, u); scene.time.delayedCall(16, () => (scene.fx.sized ? scene.fx.sized(K, run) : run()));      // 같은 차례의 공격(act)이 먼저 시작되게 한 박자 뒤에
   return true;
 }
 function play(scene, v, kind, col, go, u) {
@@ -72,12 +73,13 @@ function play(scene, v, kind, col, go, u) {
   if (kind === 'cheer') { v.cheerN = (v.cheerN ?? 0) + 1; if (r.set.sig && v.cheerN % 3 === 2) name = 'sig'; }
   const clip = r.set[name], len = clip.durs.reduce((a, b) => a + b, 0) / rate * 1000, at = (clip.events?.[0]?.[0] ?? 0) / rate * 1000;
   v.castAt = now + wait + at; v.castUntil = now + wait + len;
-  scene.time.delayedCall(wait, () => {
+  const keep = (f) => scene.fx.keep?.(f) ?? f;
+  scene.time.delayedCall(wait, keep(() => {
     const q = v.rig?.inst; if (!v.c?.scene || !q || q.motion === 'down' || scene.state?.phase !== 'fight') { go?.(); return; }
     q.timeScale = 1; q.play(name); v.lunge = v.wind = null;
     if (name === 'buff') { scene.fx.ring(v.c.x, v.c.y + 30, col, 1.1, Math.max(300, at)); scene.fx.burst('rise', v.c.x, v.c.y + 26, 6, col); }
-    else for (let i = 0; i < 3; i++) scene.time.delayedCall(at * .6 + i * 300 / rate, () => { if (v.c?.scene) scene.fx.burst('note', v.c.x + (i - 1) * 14, v.c.y - 78, 2, i % 2 ? 0x9cff6b : 0xffe066); });
+    else for (let i = 0; i < 3; i++) scene.time.delayedCall(at * .6 + i * 300 / rate, keep(() => { if (v.c?.scene) scene.fx.burst('note', v.c.x + (i - 1) * 14, v.c.y - 78 * Math.min(1, scene.fx.k ?? 1), 2, i % 2 ? 0x9cff6b : 0xffe066); }));
     if (name === 'sig') { const s = cryOf(u); if (s) scene.say(v.c.x, v.c.y - 128, s, 0xffe066, { size: 18, hold: 900, pri: 2 }); if (u) scene.voice?.(u); }
-    scene.time.delayedCall(at, () => { if (v.c?.scene && name !== 'cheer') { scene.fx.ring(v.c.x, v.c.y - 20, col, 1.5, 420); scene.fx.burst('star', v.c.x, v.c.y - 50, 4, col); } go?.(); });
-  });
+    scene.time.delayedCall(at, keep(() => { if (v.c?.scene && name !== 'cheer') { scene.fx.ring(v.c.x, v.c.y - 20, col, 1.5, 420); scene.fx.burst('star', v.c.x, v.c.y - 50, 4, col); } go?.(); }));
+  }));
 }

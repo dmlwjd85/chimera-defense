@@ -83,7 +83,7 @@ class Stage {
     if (!A) return; const k = o.k ?? 1; A.rig.view.update(dt * (o.t ?? 1)); const sp = A.rig.view.sprite, r = o.r ?? 0, H = A.size * k * .5, F = o.f ? -1 : 1;
     A.box.setVisible((o.a ?? 1) > 0).setAlpha(o.a ?? 1).setScale(A.base * k * (o.sx ?? 1) * F, A.base * k * (o.sy ?? 1)).setRotation(r).setPosition(x + sin(r) * H, y - H + cos(r) * H + (o.crop ? o.crop * H * 2 : 0)); A.box.zz = o.d ?? y;
     if (sp && !!o.add !== !!A.lit) { A.lit = !!o.add; sp.setBlendMode(o.add ? 1 : 0); }
-    if (sp) { if (o.fill != null) sp.setTintFill(o.fill); else if (o.tint != null) sp.setTint(o.tint); else if (A.dyed) sp.clearTint(); A.dyed = o.fill != null || o.tint != null; if (o.crop > 0) { const h = sp.frame.height; sp.setCrop(0, 0, sp.frame.width, max(4, h * min(1, sp.originY) - o.crop * H * 2 / max(.01, A.base * k * sp.scaleY))); A.cropped = true; } else if (A.cropped) { sp.setCrop(); A.cropped = false; } }
+    if (sp) { if (o.fill != null) sp.setTintFill(o.fill); else if (o.tint != null) sp.setTint(o.tint); else if (A.dyed) sp.clearTint(); A.dyed = o.fill != null || o.tint != null; if (o.crop > 0) { const h = sp.frame.height; const up = max(4, h * min(1, sp.originY) - o.crop * H * 2 / max(.01, A.base * k * sp.scaleY)), pad = A.rig.view.pad; if (pad?.bury) pad.bury(up); else sp.setCrop(0, 0, sp.frame.width, up); A.cropped = true; } else if (A.cropped) { const pad = A.rig.view.pad; if (pad?.bury) pad.bury(0); else sp.setCrop(); A.cropped = false; } }
   }
   /** 뒤에 어리는 커다란 넋: 주인공과 똑같이 움직이는 큰 그림자 */
   soul(A, x, y, dt, k, col, a) { if (A) this.put(A, x, y, dt, { k, a, tint: col, add: true, d: -900 }); }

@@ -8,16 +8,25 @@ import { fxKey, fxFrames, queueFxSheet } from './fxSheet.js';
 import { ACTS as SIGNA } from './ultActs.js';   // 영물·키메라 몸동작(tools/alive/signa.py)의 닿는 때
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
+import { growFx } from '../logic/blowTiers.js';
 
 const DIM = 968, GROUND = 985, BACK = 1468, FRONT = 1560, TOP = 1592;   // 밝힌 동물은 1486~1487(hlUntil)
 export const ULT_INK = { bear: 0xf4a832, bison: 0xd6964a, dog: 0xfd8a2c, ant: 0xf08c28, frog: 0x46b4f0, tiger: 0xffd034, fox: 0x3ce0c8, snake: 0x5ae48c, rabbit: 0xb8b4ff, rooster: 0xffc43c, crow: 0xff9c2e, wolf: 0x98ccff, eagle: 0x92dcff, bighorn: 0xf2bc3c, grasshopper: 0xa6ee5e, monkey: 0xfcb434 };
 const HIT = { bear: 570, bison: 620, dog: 370, ant: 400, frog: 440, tiger: 350, fox: 700, snake: 540, rabbit: 490, rooster: 480, crow: 640, wolf: 400, eagle: 400, bighorn: 800, grasshopper: 700, monkey: 960 };   // 무대가 벌어진 뒤 닿기까지(ms)
 const HELP = new Set(['bear', 'dog', 'frog', 'rabbit', 'rooster', 'bighorn', 'grasshopper']);      // 우리 편도 함께 밝히는 기술
+// 맞거나 받는 쪽의 몸을 감싸는 그림: 쓰는 동물이 어려도 줄이지 않음
+const WRAP = new Set(['dome', 'mark', 'heal', 'column', 'stone', 'crackle', 'peel']);
 const ok = (v) => !!v?.c?.scene;
 const feet = (v) => v.c.y + 34 * (v.c.scaleY || 1);
 
 class UltKit extends Kit {
-  constructor(sc, kind, v) { super(sc, 'ult_' + kind, v, 1); this.ink = ULT_INK[kind]; this.x = v.c.x; this.y = v.c.y; this.f = feet(v); this.sp = sc.stageFx.rate; this.mirrors = []; }
+  constructor(sc, kind, v) { super(sc, 'ult_' + kind, v, 1); this.ink = ULT_INK[kind]; this.x = v.c.x; this.y = v.c.y; this.f = feet(v); this.sp = sc.stageFx.rate; this.mirrors = []; this.g = Math.min(1.1, growFx(v.uRef ?? v.eRef, sc.D?.config?.gauntlet?.fxGrow)); }
+  /** 그림 크기: 어린 동물의 필살기는 작게, 성체는 크게(분신은 이미 제 몸 크기를 따름) */
+  size(k, o) { return WRAP.has(k) || this.g === 1 ? o : { ...o, s: (o?.s ?? 1) * this.g }; }
+  fx(k, x, y, o = {}) { super.fx(k, x, y, this.size(k, o)); }
+  fly(k, a, b, ms, o = {}) { super.fly(k, a, b, ms, this.size(k, o)); }
+  sprite(k, x, y, o = {}) { return super.sprite(k, x, y, this.size(k, o)); }
+  shake(ms, a) { super.shake(ms, a * Math.sqrt(this.g)); }
   ms(t) { return t / this.sp; }
   after(t, fn) { this.later(Math.max(1, this.ms(t)), fn); }
   get foes() { return [...this.scene.eViews.values()].filter((q) => ok(q) && !q.dying && !q.away).sort((a, b) => a.c.x - b.c.x); }
@@ -28,7 +37,7 @@ class UltKit extends Kit {
   /** 땅 자국·고리: 어두운 막 위, 밝힌 동물 뒤 */
   floor(k, x, y, o = {}) { this.fx(k, x, y, { depth: GROUND, ...o }); }
   front(k, x, y, o = {}) { this.fx(k, x, y, { depth: FRONT, ...o }); }
-  boom(x, y, { s = 1, quake = 'quake', dust = 'dust', shake = 0.011 } = {}) { this.floor(quake, x, y, { s }); if (dust) { this.front(dust, x - 74 * s, y + 6, { s: s * 0.85 }); this.front(dust, x + 74 * s, y + 6, { s: s * 0.85, dir: -1, delay: 40 }); } this.shake(this.ms(260), shake); }
+  boom(x, y, { s = 1, quake = 'quake', dust = 'dust', shake = 0.011 } = {}) { this.floor(quake, x, y, { s }); if (dust) { const w = 74 * s * this.g; this.front(dust, x - w, y + 6, { s: s * 0.85 }); this.front(dust, x + w, y + 6, { s: s * 0.85, dir: -1, delay: 40 }); } this.shake(this.ms(260), shake); }
   /** 쓰는 동물과 똑같이 움직이는 분신(크기 f배, 색 입힘) */
   mirror(x, y, { f = 1, tint = null, fill = null, alpha = 1, depth = FRONT - 10, flip = false, edge = false } = {}) {
     const s = this.v.rig?.view?.sprite; if (!s?.scene) return null; const L = edge ? null : this.scene.stageLoad, name = 'mirror/' + this.id, px = (s.frame.cutWidth * s.frame.cutHeight * (s.scaleX * (this.v.c.scaleX || 1) * f) ** 2) || 0; if (L && !L.take(name, px)) return null;
@@ -212,7 +221,7 @@ export class UltStage {
   start(v, u, ev, kind, go) {
     const sc = this.sc; if (!this.ready(kind) || !ok(v) || !v.rig) return false;
     this.stats.runs++; this.n++; this.uid = u.uid; const k = new UltKit(sc, kind, v), T = 440 / this.rate, now = sc.time.now, ink = ULT_INK[kind], lite = this.n > 1 || !!sc.live || !!sc.dangerActive?.() || now - (this.fullAt ?? -9999) < 2200; if (lite) this.stats.lite++; else this.fullAt = now;   // 연달아 나오거나 보스 큰 기술·실시간 대결 중이면 어둡게·느리게 하지 않음
-    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); if (!lite) { sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); this.shade(0.64, 130); } sc.mid?.clearKind?.('guide'); sc.toastT?.destroy(); for (const c of sc.teamPlay?.calls ?? []) c.end = 0;
+    k.targets = (ev.hits ?? []).map((h) => sc.eViews.get(h.eid)); if (!lite) { sc.slow = Math.max(sc.slow ?? 0, T / 1000 + 0.1); this.shade(0.64 * Math.min(1, 0.45 + 0.55 * k.g), 130); } sc.mid?.clearKind?.('guide'); sc.toastT?.destroy(); for (const c of sc.teamPlay?.calls ?? []) c.end = 0;
     v.hlUntil = Math.max(v.hlUntil ?? 0, now + T + 700); const x = v.c.x, f = feet(v);
     k.fx('rune', 0, f - v.c.y, { depth: GROUND, s: 1.05, on: v }); k.fx('aura', 0, f - v.c.y + 6, { depth: BACK - 2, s: 1.05, loop: T - 60, out: 260, on: v }); k.fx('ring', 0, f - v.c.y, { depth: GROUND, s: 1, on: v });
     const r = v.rig.inst, own = r.ultClip?.(kind); v.ultOwn = !!own; r.timeScale = own ? Math.max(0.5, Math.min(1.6, (SIGNA[kind]?.hit ?? 0.9) * 1000 / (T + HIT[kind] / this.rate))) : 1; if (own) r.play(own); else r.play?.(['buff', 'cheer', 'roar', 'skill', 'idle'].find((c) => r.anims?.[c]) ?? 'idle');
@@ -226,7 +235,7 @@ export class UltStage {
   /** ② 벌어지기. impact = 맞는 순간(피해 숫자·상태·타격 반응) */
   release(kind, v, targets, impact) {
     const sc = this.sc, k = new UltKit(sc, kind, v); let done = false; k.targets = targets; k.hit = () => { if (done) return; done = true; impact(); };
-    if (this.dim?.scene && this.dim.fillAlpha > 0.05) this.shade(0.46, 160); const now = sc.time.now; let dur = 1400;
+    if (this.dim?.scene && this.dim.fillAlpha > 0.05) this.shade(0.46 * Math.min(1, 0.45 + 0.55 * k.g), 160); const now = sc.time.now; let dur = 1400;
     try { dur = ACTS[kind](k) ?? dur; } catch (e) { console.warn('animalUlts', kind, e); }
     const ms = dur / this.rate; v.fillUntil = Math.max(v.fillUntil ?? 0, now + ms * 0.8);   // 무대가 끝날 때까지 제 동작을 이어 감(가만히 선 자세로 돌아가지 않게)
     for (const q of k.aims(9)) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82); v.hlUntil = now + ms * 0.82; if (HELP.has(kind)) for (const q of k.pals) q.hlUntil = Math.max(q.hlUntil ?? 0, now + ms * 0.82);

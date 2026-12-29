@@ -11,6 +11,8 @@ import { style } from './ui.js';
 import { DotLayer, dotLayerOk } from './dotLayer.js';
 
 const visible = v => v?.c?.scene && v.c.visible && v.c.alpha > .06;
+// 쓰는 동물의 성장 단계만큼 크기가 달라지는 것(맞은 자리를 한가운데로). 우두머리 한 방(alpha)은 수치(plan.size)에 이미 들어 있음
+const GROWS = new Set(['contact', 'strike', 'bloom', 'crash', 'catastrophe', 'hitStars']);
 const { sin, cos, PI } = Math;
 const phase = e => e?.raid ? e.raid.phase + 1 : e?.phase3 ? 3 : e?.phase2 ? 2 : 1;
 
@@ -57,7 +59,7 @@ export class BattleMotion {
     const cap = kind === 'track' ? 4 : kind === 'step' ? 10 : 7;
     const group = this.effects.filter(f => f.kind === kind);
     if (group.length >= cap) this.effects.splice(this.effects.indexOf(group[0]), 1);
-    this.effects.push({ kind, life, at: this.sc.time.now, ...fields });
+    this.effects.push({ kind, life, at: this.sc.time.now, gk: this.sc.fx?.k ?? 1, ...fields });      // gk = 지금 쓰는 동물의 크기 배율(fx.sized)
   }
   launch(a, b, ev, u, kind) {
     if (!a || !b || a === b || this.clean) return;
@@ -250,6 +252,12 @@ export class BattleMotion {
     this.history.set(v,track);
   }
   paint(f, dt) {
+    const K=f.gk ?? 1, on=GROWS.has(f.kind) ? [this.front,this.ground] : [], X0=f.x ?? f.b?.c?.x, Y0=f.y ?? (f.b?.c ? f.b.c.y-51 : null);
+    if (K === 1 || !on.length || X0 == null || Y0 == null) return this.draw(f, dt);
+    for (const g of on) g.save().translateCanvas(X0*(1-K),Y0*(1-K)).scaleCanvas(K,K);
+    this.draw(f, dt); for (const g of on) g.restore();
+  }
+  draw(f, dt) {
     const g=this.front, p=clamp(dt/f.life), a=1-p, {ink, x, y}=f;
     switch(f.kind) {
       case 'ghost': {
@@ -277,15 +285,15 @@ export class BattleMotion {
         const X=A.x+dir*22, Y=A.y-13;
         this.zoom=Math.max(this.zoom,.61*ease(k));
         for(let i=0;i<8;i++){
-          const dx=dir*(1-k)*(60+i*13),dy=sin(i*27)*(1-k)*63;
+          const dx=dir*(1-k)*(60+i*13)*(f.gk ?? 1),dy=sin(i*27)*(1-k)*63*(f.gk ?? 1);
           edge(this.ground,X-dx,Y+dy,X-dx*.63,Y+dy*.63,i%3?ink:warm,3,k);
         }
-        this.ground.lineStyle(3,ink,.82).strokeEllipse(A.x,A.y+32,133-63*k,29-14*k,24);
+        this.ground.lineStyle(3,ink,.82).strokeEllipse(A.x,A.y+32,(133-63*k)*(f.gk ?? 1),(29-14*k)*(f.gk ?? 1),24);
         break;
       }
       case 'gather': {
         if(!visible(f.v))break;
-        const o=f.v.c, m=f.v.rig?.view?.sprite?.getWorldTransformMatrix?.(), c={x:(m?mix(o.x,m.tx,.8):o.x)-13*facing(f.v),y:o.y}, big=f.level>1, k=ease(p), b=c.y+34, sz=o.scaleX||1, R=(big?86:58)*sz;      // 뒤로 움츠린 몸을 따라감
+        const o=f.v.c, m=f.v.rig?.view?.sprite?.getWorldTransformMatrix?.(), c={x:(m?mix(o.x,m.tx,.8):o.x)-13*facing(f.v),y:o.y}, big=f.level>1, k=ease(p), b=c.y+34, sz=(o.scaleX||1)*(f.gk ?? 1), R=(big?86:58)*sz;      // 뒤로 움츠린 몸을 따라감
         for(let i=0;i<(big?2:1);i++){      // 바닥 고리가 발밑으로 조여 듦(도트처럼 굵은 두 겹)
           const q=clamp(p*(big?1.5:1.15)-i*.42); if(q<=0)continue;
           this.ground.lineStyle(big?6:5,0x291a1f,.5*q).strokeEllipse(c.x,b,R*(2.3-1.35*q),R*(.62-.36*q),28);
@@ -310,7 +318,7 @@ export class BattleMotion {
       case 'lock': case 'crash': {
         const hit=f.kind==='crash', blast=1-ease(p/.77), r=1-(1-p)**3;
         this.zoom=Math.max(this.zoom,blast*(hit?1:.72));
-        if(this.flare) this.flare.setPosition(x,y).setTint(hit?ink:warm).setDisplaySize(400,292).setAlpha(.94*blast).setVisible(true);
+        if(this.flare) this.flare.setPosition(x,y).setTint(hit?ink:warm).setDisplaySize(400*(f.gk ?? 1),292*(f.gk ?? 1)).setAlpha(.94*blast).setVisible(true);
         this.ground.lineStyle(4,ink,.83*a).strokeEllipse(x,y+56,26+306*r,7+51*r,32);
         if(hit){
           crescent(g,x,y,f.dir,f.high,f.heavy?119:92,ink,p);

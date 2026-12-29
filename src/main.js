@@ -23,6 +23,7 @@ import { FONT } from './text.js';
 import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
 import { isNativeApp } from './logic/nativeApp.js';
+import { canvasPaint } from './scenes/canvasPaint.js';
 import { gpuName, softwareGpu, sharpness, readLight, writeLight } from './logic/power.js';
 import { smallMemory } from './logic/stageLoad.js';
 
@@ -94,6 +95,7 @@ game.events.once('ready', () => {
   game.canvas.addEventListener('webglcontextlost', () => { reportError(new Error('webgl context lost'), 'gpu'); try { const r = game.registry; localStorage.setItem('chimera-defense-save-v1', JSON.stringify(r.get('save'))); } catch { /* */ } setTimeout(() => location.reload(), 1500); }, false);
 });
 window.__game = game;
+game.events.once('ready', () => canvasPaint(game.renderer));   // 그래픽 가속이 없는 화면: 물들이기를 살리고 큰 그림을 가볍게
 game.events.once('ready', () => initBgm(game));   // 배경음악: 장면이 시작될 때마다 곡 고르기
 if (K > 1) game.events.once('ready', () => { for (const s of game.scene.scenes) s.sys.events.on('start', () => { const cam = s.cameras.main; cam.setZoom(K); cam.centerOn(640, 360); }); });
 

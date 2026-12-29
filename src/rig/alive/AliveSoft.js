@@ -1,0 +1,134 @@
+// 살아 있는 도트를 그래픽 칩 없이 찍는 쪽(2026-12-29 "왜 이전 이미지들이 나오지").
+// 예전에는 브라우저의 그래픽 가속이 꺼져 있으면 새 도트를 못 찍어서 예전 도트를 대신 꺼냈음 → 이제 AliveGL.js와 같은 세 단계를 셈으로 해서 어디서나 새 도트만 나옴.
+//  ① 관절 자세대로 옮긴 부위를 몇 배 크기로 칠함(색 번호·부위·원화 자리) ② 칸마다 표를 세어 한 색으로 ③ 맞닿은 부위 뒤를 어둡게, 바깥에 외곽선
+// 찍은 장은 색이 아니라 색 번호로 내놓음(한 점에 1바이트): 그대로 모아 두었다가 다시 쓰고, 등급 외곽선·속성 변종·맞는 순간의 흰빛은 색표만 바꿔 칠함
+// Phaser도 화면도 모름(시험 tests/aliveSoft.test.js). 스테이지 빛은 없음
+import { bytes } from './aliveData.js';
+const LINE = [0x29, 0x1a, 0x1f], CELL = 480, i16 = (s) => { const b = bytes(s); return new Int16Array(b.buffer, 0, b.length >> 1); };
+const INK = 65;      // 색 번호: 0 빈 곳 · 1~32 제 색 · 33~64 겹쳐서 어두운 색 · 65 외곽선
+const rgba = (c) => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
+/** 부스러기 살피기: 몸 둘레 열두 칸짜리 고리의 열여섯 자리(서로 먼 쪽부터 보아 빨리 끝냄) */
+const ring = (ss) => [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15].map((i) => [Math.floor(Math.cos(i * .3927) * 6 * ss + .5), Math.floor(Math.sin(i * .3927) * 6 * ss + .5)]);
+
+export class AliveSoft {
+  /** ss = 한 칸을 몇 × 몇으로 나누어 셀지. 3 = 그래픽 칩과 같은 그림, 2 = 일이 절반 */
+  constructor(ss = 3) { this.ss = ss; this.ring = ring(ss); this.data = new Map(); this.big = new Uint32Array(0); this.cell = new Uint32Array(0); this.box = new Int32Array(4); this.nine = new Uint32Array(9); }
+
+  /** 종 자료 풀어 두기(한 번). o = tools/alive/bake.py의 json. 변종(look.js)은 색판만 새로 */
+  add(o) {
+    const old = this.data.get(o.id); if (old) return old;
+    const pal = new Uint32Array(64); o.pal.forEach((c, i) => { pal[i] = rgba(c); pal[32 + i] = rgba(o.pal[o.dark[i]]); });
+    if (o.from) { const d = { ...this.add(o.from), id: o.id, pal, of: o.from.id }; this.data.set(o.id, d); return d; }
+    const nv = o.nv, vb = bytes(o.vert), vs = new Int16Array(vb.buffer, 0, vb.length >> 1), at = new Uint32Array(nv + 1), bone = [], w = [];
+    const d = { id: o.id, o, pal, nv, aw: o.aw, atlas: bytes(o.atlas), layer: bytes(o.layer), flame: o.flame ? bytes(o.flame) : null, idx: new Uint16Array(bytes(o.idx).buffer), mat: o._mat ?? i16(o.mat), ext: o._ext ?? i16(o.ext), rect: o._rect ?? i16(o.rect),
+      px: new Float64Array(nv), py: new Float64Array(nv), ou: new Int32Array(nv), ov: new Int32Array(nv), at, X: new Float64Array(nv), Y: new Float64Array(nv), D: new Float64Array(nv) };
+    for (let i = 0; i < nv; i++) {
+      const x = vs[i * 8], y = vs[i * 8 + 1]; d.px[i] = x; d.py[i] = y; d.ou[i] = vs[i * 8 + 2] - x; d.ov[i] = vs[i * 8 + 3] - y;      // 그림판 자리 = 원화 자리 + 부위마다 같은 만큼(tools/alive가 늘 그렇게 구움)
+      for (let j = 0; j < 4; j++) { const g = vb[i * 16 + 12 + j]; if (g) { bone.push(vb[i * 16 + 8 + j] * 6); w.push(g / 255); } } at[i + 1] = bone.length;
+    }
+    d.bone = Uint16Array.from(bone); d.w = Float64Array.from(w); this.data.set(o.id, d); return d;
+  }
+  drop(id) { for (const [k, q] of [...this.data]) if (k === id || q.of === id) this.data.delete(k); }
+
+  /** 종 d의 k번째 자세를 찍어 { w, h, a(색 번호) }로. s(1 이하) = 화면에서 원화 한 칸이 차지하는 화소 */
+  draw(d, k, s = 1) {
+    const S = this.ss, w = Math.min(Math.ceil(d.rect[k * 4 + 2] * s), CELL), h = Math.min(Math.ceil(d.rect[k * 4 + 3] * s), CELL), W = w * S, H = h * S, a = new Uint8Array(w * h); if (this.big.length < W * H) this.big = new Uint32Array(W * H); if (this.cell.length < w * h) this.cell = new Uint32Array(w * h);
+    this.big.fill(0, 0, W * H); this.cell.fill(0, 0, w * h); this.bend(d, k, s * S); if (!this.fill(d, k, W, H)) return { w, h, a };
+    const B = this.box; B[0] = Math.floor(B[0] / S); B[1] = Math.floor(B[1] / S); B[2] = Math.min(w - 1, Math.floor(B[2] / S)); B[3] = Math.min(h - 1, Math.floor(B[3] / S));
+    if (S === 2) this.count2(w, W, H); else this.count3(w, W, H);
+    this.ink(a, w, h, d.o.u * s > 1.5, (1.6 * d.o.u / s) ** 2); return { w, h, a };
+  }
+  /** 색표. line = 외곽선 색, solid = 몸 전체를 칠할 한 색(맞는 순간·그림자) */
+  static table(d, line = LINE, solid = null) { const t = new Uint32Array(66); if (solid) { t.fill(rgba(solid)); t[0] = 0; return t; } t.set(d.pal, 1); t[INK] = rgba(line); return t; }
+  /** 색 번호를 색으로: out(Uint32Array, 한 줄 stride칸)의 왼쪽 위에 */
+  static color(f, t, out, stride = f.w) { const { w, h, a } = f; for (let y = 0, q = 0; y < h; y++) for (let p = y * stride, e = p + w; p < e; p++, q++) out[p] = t[a[q]]; return out; }
+
+  /** 점을 자세대로 옮김(AliveGL의 VS) */
+  bend(d, k, z) {
+    const { o, X, Y, D, px, py, at, bone, w, mat: M, ext: E, layer, flame } = d, u = o.u, e = k * 8, r0 = d.rect[k * 4], r1 = d.rect[k * 4 + 1], base = k * o.nb * 6;
+    const sink = E[e + 4], wave = E[e + 5] / 1000, gust = 1 + .6 * E[e + 6] / 100, knee = sink - 6 * u, hx = E[e] / 1000, hy = E[e + 1] / 1000, head = o.head;
+    for (let i = 0; i < d.nv; i++) {
+      const x = px[i], y = py[i]; let qx = 0, qy = 0;
+      for (let j = at[i], t = at[i + 1]; j < t; j++) { const m = base + bone[j], g = w[j]; qx += ((M[m] * x + M[m + 1] * y) / 8192 + M[m + 4] / 16) * g; qy += ((M[m + 2] * x + M[m + 3] * y) / 8192 + M[m + 5] / 16) * g; }
+      if (sink >= 0) { D[i] = (qy - sink) / u; if (qy > knee) { const q = Math.exp(2 * (qy - knee) / (13 * u)); qy = knee + 7 * u * (q - 1) / (q + 1); } }
+      if (flame !== null && flame[i]) { const g = flame[i] / 190 * u * gust; qx += 3.2 * Math.sin(wave - y / u * .18 + x * .03) * g; qy += 2.2 * Math.sin(wave * 2 + x / u * .32) * g; }
+      if (layer[i] === head) { qx += hx; qy += hy; }
+      X[i] = (qx - r0) * z; Y[i] = (qy - r1) * z;
+    }
+  }
+
+  /** ① 부위를 차례로 칠함. 한 점 = 색 번호 | (부위 + 1) << 8 | 원화 자리 ÷ 2 */
+  fill(d, k, W, H) {
+    const { o, X, Y, D, px, py, ou, ov, atlas, aw, layer, idx: I } = d, big = this.big, E = d.ext, sinks = E[k * 8 + 4] >= 0, face = o.faces[E[k * 8 + 3]], fu = face[0], fv = face[1], head = o.head; let top = H, bot = -1, lef = W, rig = -1;
+    for (let t = 0; t < I.length; t += 3) {
+      let a = I[t], b = I[t + 1], c = I[t + 2], clip = false;
+      if (sinks) { const l = D[a] > 1.2, m = D[b] > 1.2, q = D[c] > 1.2; if (l && m && q) continue; clip = l || m || q; }      // 땅속으로 들어간 데는 안 보임
+      if (Y[b] < Y[a]) { const q = a; a = b; b = q; } if (Y[c] < Y[a]) { const q = a; a = c; c = q; } if (Y[c] < Y[b]) { const q = b; b = c; c = q; }
+      const ax = X[a], ay = Y[a], by = Y[b], cy = Y[c]; let y0 = Math.ceil(ay - .5), y2 = Math.ceil(cy - .5); if (y0 < 0) y0 = 0; if (y2 > H) y2 = H; if (y0 >= y2) continue;
+      const bx = X[b], cx = X[c], x1 = bx - ax, x2 = cx - ax, h1 = by - ay, h2 = cy - ay, det = x1 * h2 - x2 * h1; if (det === 0) continue;
+      const pu = px[a], pv = py[a], u1 = px[b] - pu, u2 = px[c] - pu, v1 = py[b] - pv, v2 = py[c] - pv, ux = (u1 * h2 - u2 * h1) / det, uy = (u2 * x1 - u1 * x2) / det, vx = (v1 * h2 - v2 * h1) / det, vy = (v2 * x1 - v1 * x2) / det;
+      const lu = Math.min(pu, px[b], px[c]), hu = Math.max(pu, px[b], px[c]), lv = Math.min(pv, py[b], py[c]), hv = Math.max(pv, py[b], py[c]);
+      const gx = clip ? ((D[b] - D[a]) * h2 - (D[c] - D[a]) * h1) / det : 0, gy = clip ? ((D[c] - D[a]) * x1 - (D[b] - D[a]) * x2) / det : 0;
+      const ly = layer[a], tag = ly + 1 << 8, off = (ov[a] + (ly === head ? fv : 0)) * aw + ou[a] + (ly === head ? fu : 0), long = x2 / h2, up = h1 > 0 ? x1 / h1 : 0, low = cy > by ? (cx - bx) / (cy - by) : 0, a1 = ux * 65536 | 0, b1 = vx * 65536 | 0;
+      if (y0 < top) top = y0; if (y2 - 1 > bot) bot = y2 - 1;
+      for (let y = y0; y < y2; y++) {
+        const oy = y + .5 - ay; let xl = ax + oy * long, xr = y + .5 < by ? ax + oy * up : bx + (y + .5 - by) * low; if (xl > xr) { const q = xl; xl = xr; xr = q; }
+        let i0 = Math.ceil(xl - .5), i1 = Math.ceil(xr - .5); if (i0 < 0) i0 = 0; if (i1 > W) i1 = W; if (i0 >= i1) continue; if (i0 < lef) lef = i0; if (i1 - 1 > rig) rig = i1 - 1;
+        const ox = i0 + .5 - ax, m = i1 - i0 - 1, us = pu + ux * ox + uy * oy, vs = pv + vx * ox + vy * oy, ue = us + ux * m, ve = vs + vx * m; let q = y * W + i0; const end = q + m;
+        if (!clip && us >= lu && us < hu && ue >= lu && ue < hu && vs >= lv && vs < hv && ve >= lv && ve < hv) {      // 거의 모든 줄: 정수 셈
+          for (let p = us * 65536 | 0, r = vs * 65536 | 0; q <= end; q++, p += a1, r += b1) { const e = p >> 16, f = r >> 16, c0 = atlas[f * aw + e + off]; if (c0 !== 255) big[q] = c0 | tag | e >> 1 << 16 | f >> 1 << 24; }
+          continue;
+        }
+        for (let p = us, r = vs, g = clip ? D[a] + gx * ox + gy * oy : 0; q <= end; q++, p += ux, r += vx, g += gx) {
+          if (g > 1.2) continue; let e = p | 0, f = r | 0; if (e < lu) e = lu; else if (e >= hu) e = hu - 1; if (f < lv) f = lv; else if (f >= hv) f = hv - 1;
+          const c0 = atlas[f * aw + e + off]; if (c0 !== 255) big[q] = c0 | tag | e >> 1 << 16 | f >> 1 << 24;
+        }
+      }
+    }
+    const B = this.box; B[0] = lef; B[1] = top; B[2] = rig; B[3] = bot; return rig >= 0;
+  }
+
+  /** ② 표 세기(3 × 3): 가장 많은 색과 부위. 비기면 가운데 */
+  count3(w, W, H) {
+    const big = this.big, cell = this.cell, C = this.nine, [x0, y0, x9, y9] = this.box, W2 = 2 * W;
+    for (let y = y0; y <= y9; y++) for (let x = x0, q = y * 3 * W + x0 * 3; x <= x9; x++, q += 3) {
+      const c4 = big[q + W + 1], c0 = big[q], c1 = big[q + 1], c2 = big[q + 2], c3 = big[q + W], c5 = big[q + W + 2], c6 = big[q + W2], c7 = big[q + W2 + 1], c8 = big[q + W2 + 2];
+      if (!(((c0 ^ c4) | (c1 ^ c4) | (c2 ^ c4) | (c3 ^ c4) | (c5 ^ c4) | (c6 ^ c4) | (c7 ^ c4) | (c8 ^ c4)) & 0xffff)) { if (c4 !== 0 && !this.crumb(x * 3 + 1, y * 3 + 1, W, H)) cell[y * w + x] = c4; continue; }
+      if ((c0 !== 0 ? 1 : 0) + (c1 !== 0 ? 1 : 0) + (c2 !== 0 ? 1 : 0) + (c3 !== 0 ? 1 : 0) + (c4 !== 0 ? 1 : 0) + (c5 !== 0 ? 1 : 0) + (c6 !== 0 ? 1 : 0) + (c7 !== 0 ? 1 : 0) + (c8 !== 0 ? 1 : 0) < 4 || this.crumb(x * 3 + 1, y * 3 + 1, W, H)) continue;
+      C[0] = c0; C[1] = c1; C[2] = c2; C[3] = c3; C[4] = c4; C[5] = c5; C[6] = c6; C[7] = c7; C[8] = c8; cell[y * w + x] = poll(C, 9, c4, 2);
+    }
+  }
+  /** ② 표 세기(2 × 2): 일을 줄일 때 */
+  count2(w, W, H) {
+    const big = this.big, cell = this.cell, C = this.nine, [x0, y0, x9, y9] = this.box;
+    for (let y = y0; y <= y9; y++) for (let x = x0, q = y * 2 * W + x0 * 2; x <= x9; x++, q += 2) {
+      const c0 = big[q], c1 = big[q + 1], c2 = big[q + W], c3 = big[q + W + 1];
+      if (!(((c1 ^ c0) | (c2 ^ c0) | (c3 ^ c0)) & 0xffff)) { if (c0 !== 0 && !this.crumb(x * 2, y * 2, W, H)) cell[y * w + x] = c0; continue; }
+      if ((c0 !== 0 ? 1 : 0) + (c1 !== 0 ? 1 : 0) + (c2 !== 0 ? 1 : 0) + (c3 !== 0 ? 1 : 0) < 2 || this.crumb(x * 2, y * 2, W, H)) continue;
+      C[0] = c0; C[1] = c1; C[2] = c2; C[3] = c3; cell[y * w + x] = poll(C, 4, c0, 1);
+    }
+  }
+  /** 몸에서 떨어진 부스러기인가: 둘레에 아무것도 없으면 */
+  crumb(cx, cy, W, H) { const big = this.big, R = this.ring; for (let i = 0; i < 16; i++) { const a = cx + R[i][0], b = cy + R[i][1]; if (a >= 0 && b >= 0 && a < W && b < H && big[b * W + a] !== 0) return false; } return true; }
+
+  /** ③ 겹침 선과 외곽선 */
+  ink(out, w, h, wide, seam) {
+    const cell = this.cell, B = this.box, x0 = Math.max(0, B[0] - 2), y0 = Math.max(0, B[1] - 2), x9 = Math.min(w - 1, B[2] + 2), y9 = Math.min(h - 1, B[3] + 2);
+    for (let y = y0; y <= y9; y++) for (let x = x0, q = y * w + x0; x <= x9; x++, q++) {
+      const c = cell[q], a = y > 0 ? cell[q - w] : 0, b = y < h - 1 ? cell[q + w] : 0, l = x > 0 ? cell[q - 1] : 0, r = x < w - 1 ? cell[q + 1] : 0;
+      if (c !== 0) { out[q] = (c & 255) + (((a ^ c) | (b ^ c) | (l ^ c) | (r ^ c)) & 0xff00 && (behind(c, a, seam) || behind(c, b, seam) || behind(c, l, seam) || behind(c, r, seam)) ? 33 : 1); continue; }
+      if ((a | b | l | r) !== 0) { out[q] = INK; continue; }
+      if (wide && ((y > 1 && cell[q - 2 * w] !== 0) || (y < h - 2 && cell[q + 2 * w] !== 0) || (x > 1 && cell[q - 2] !== 0) || (x < w - 2 && cell[q + 2] !== 0) || (y > 0 && ((x > 0 && cell[q - w - 1] !== 0) || (x < w - 1 && cell[q - w + 1] !== 0))) || (y < h - 1 && ((x > 0 && cell[q + w - 1] !== 0) || (x < w - 1 && cell[q + w + 1] !== 0))))) out[q] = INK;
+    }
+  }
+}
+/** 이웃 g가 앞에 놓인 부위이고 원화에서는 멀리 떨어진 자리인가(그러면 겹친 자리라 어둡게) */
+const behind = (c, g, seam) => { if ((g & 0xff00) <= (c & 0xff00)) return false; const a = (g >>> 16 & 255) - (c >>> 16 & 255), b = (g >>> 24) - (c >>> 24); return a * a + b * b > seam; };
+const votes = (C, n, k) => { let v = 0; for (let i = 0; i < n; i++) if (C[i] !== 0 && (C[i] & 255) === k) v++; return k === 0 ? v * 1.15 : v; };
+/** 표가 섞인 칸 하나: mid = 가운데 점, step = 부위를 물어볼 자리 사이 */
+function poll(C, n, mid, step) {
+  let m = mid, best = mid !== 0 ? votes(C, n, mid & 255) + .1 : 0; for (let i = 0; i < n; i++) { const c = C[i]; if (c === 0 || (m !== 0 && (c & 255) === (m & 255))) continue; const v = votes(C, n, c & 255); if (v > best) { best = v; m = c; } }
+  let l = m & 0xff00, from = m, lb = 0; for (let i = 0; i < n; i++) if ((C[i] & 0xff00) === l) lb++;
+  for (let i = 0; i < n; i += step) { const g = C[i] & 0xff00; if (g === 0 || g === l) continue; let v = 0; for (let j = 0; j < n; j++) if ((C[j] & 0xff00) === g) v++; if (v > lb) { lb = v; l = g; from = C[i]; } }
+  return ((m & 255) | l | (from & 0xffff0000)) >>> 0;
+}

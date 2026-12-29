@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAT, beatOf, beatMove, countBeat, isStrong, powOf, ultTurn } from '../src/logic/beat.js';
-import { TIERS, tierOf, tierPlan, reactOf } from '../src/logic/blowTiers.js';
+import { TIERS, tierOf, tierPlan, reactOf, GROW_FX, growFx } from '../src/logic/blowTiers.js';
 import { alphaPlan } from '../src/logic/alphaImpact.js';
 import { makeRng } from '../src/logic/rng.js';
 
@@ -43,4 +43,11 @@ test('층 이름과 맞은 쪽 동작', () => {
   assert.deepEqual(['a1', 'a2', 'el', 'skill', 'ult'].map((move) => tierOf({ move, side: 'u' })), ['basic', 'heavy', 'skill', 'skill', 'ult']);
   assert.equal(tierOf({ side: 'e' }), 'basic'); assert.equal(tierOf({ side: 'e', heavy: true }), 'heavy');
   assert.equal(reactOf('basic', .1), 'hit'); assert.equal(reactOf('skill', .1), 'toss'); assert.equal(reactOf('heavy', .1), 'stagger'); assert.equal(reactOf('heavy', .9), 'fall');
+});
+
+test('기술 그림의 크기: 어린 < 성장기 < 성체 < 영물·키메라, 몬스터는 그대로(2026-12-29)', () => {
+  const S = [{ kind: 'base', stage: 'young' }, { kind: 'base', stage: 'teen' }, { kind: 'base', stage: 'adult' }, { kind: 'base', stage: 'spirit' }], K = S.map((u) => growFx(u));
+  for (let i = 1; i < 4; i++) assert.ok(K[i] > K[i - 1] * 1.1, `${K}`);
+  assert.equal(growFx({ kind: 'chimera', parts: ['fox', 'crow'] }), GROW_FX.myth); assert.equal(growFx({ animal: 'fox', animalStage: 'young' }), GROW_FX.young, '덱 대결의 상대 동물도'); assert.equal(growFx({ id: 'zombie', boss: true }), 1); assert.equal(growFx(null), 1); assert.equal(growFx(S[0], { young: 0.5 }), 0.5, '설정으로 바꿈');
+  for (const t of ['basic', 'heavy', 'skill']) { const L = K.map((grow) => tierPlan(t, { grow })); for (let i = 1; i < 4; i++) { assert.ok(L[i].size > L[i - 1].size); assert.ok(L[i].knock >= L[i - 1].knock); assert.equal(L[i].freeze, L[0].freeze, '멈칫(손맛)은 같음'); } }
 });

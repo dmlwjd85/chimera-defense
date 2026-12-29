@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 역할 박자(src/logic/roleBeats.js): 내려찍기=탱커 · 휩쓸기=응원 · 힘 모으기=딜러
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,10 +21,12 @@ function fight(pool, kind, { stage = 'stage-4', seed = 1515, enc = 8, data = D }
 function until(s, fn, max = 40, data = D) { const ev = []; for (let t = 0; t < max && s.phase === 'fight' && !fn(s, ev); t += 0.05) { G.tickGauntlet(s, data, 0.05); ev.push(...s.events.splice(0)); } return ev; }
 const cast = (s) => !!s.rb.cast, gone = (s) => !s.rb.cast;
 
-test('적힌 스테이지에서만 켜지고, 덱 대결·무제한·일일 도전은 예전 그대로', () => {
-  assert.ok(fight([...TANKS, ...DEAL, ...CHEER]).rb); assert.equal(fight([...TANKS, ...DEAL, ...CHEER], null, { stage: 'stage-6' }).rb, null);
+test('모든 스테이지에서 켜지고(stages를 적으면 그 스테이지만), 덱 대결·무제한·일일 도전은 예전 그대로', () => {
+  assert.ok(fight([...TANKS, ...DEAL, ...CHEER]).rb); assert.ok(fight([...TANKS, ...DEAL, ...CHEER], null, { stage: 'stage-6' }).rb);
+  const one = structuredClone(D); one.config.gauntlet.roleBeats.stages = ['stage-4']; assert.equal(rolesOn({ stage: { id: 'stage-6' } }, one), false); assert.equal(rolesOn({ stage: { id: 'stage-4' } }, one), true);
   for (const k of ['duel', 'endless', 'daily']) assert.equal(rolesOn({ stage: { id: 'stage-4' }, [k]: true }, D), false);
-  assert.equal(restTo({ stage: { id: 'stage-6' } }, D), 0); assert.equal(restTo({ stage: { id: 'stage-4' } }, D), RB.rest);
+  for (const { id } of D.stages) { assert.equal(rolesOn({ stage: { id } }, D), true, id + '에서도 켜짐'); assert.equal(restTo({ stage: { id } }, D), RB.rest); }
+  assert.equal(rolesOn({ stage: { id: 'forest-1' }, tutorial: true }, D), false, '따라 하기에는 안 나옴');
 });
 
 test('내려찍기: 탱커가 받아 내면 노려진 친구는 안 다치고 적이 휘청', () => {
@@ -66,3 +69,16 @@ test('눌러 준 탱커는 덜 아픔', () => {
 });
 
 test('같은 씨앗이면 결과가 같음', () => { const run = () => { const s = fight([...TANKS, ...DEAL, ...CHEER], null, { seed: 77 }); until(s, () => false, 60); return [s.time, s.field.map((u) => u.hp), s.rb?.n]; }; assert.deepEqual(run(), run()); });
+
+test('휩쓸기 물결은 스테이지마다 제 색이 있고 다섯 단계로 밝아진다', () => {
+  const src = readFileSync(new URL('../src/scenes/roleWave.js', import.meta.url), 'utf8'), lum = (h) => [1, 3, 5].reduce((a, i, k) => a + parseInt(h.slice(i, i + 2), 16) * [.3, .59, .11][k], 0);
+  for (const { id } of D.stages) {
+    const row = src.match(new RegExp(`'${id}': \\[([^\\]]*)\\]`))?.[1]; if (id === 'stage-4') { assert.equal(row, undefined, '모래는 원래 그림'); continue; }
+    const R = row?.match(/#[0-9a-f]{6}/g); assert.equal(R?.length, 5, id); for (let i = 1; i < 5; i++) assert.ok(lum(R[i]) > lum(R[i - 1]) + 12, id + ' ' + i);
+  }
+});
+
+test('역할 박자가 도는 싸움에서는 모험의 회복 덜기를 쓰지 않는다', () => {
+  const src = readFileSync(new URL('../src/logic/gauntlet.js', import.meta.url), 'utf8');
+  assert.match(src, /const fieldHeal = \(s,x\) => x\.uid != null && campaign\(s\) && !s\.special && !s\.rb/);
+});

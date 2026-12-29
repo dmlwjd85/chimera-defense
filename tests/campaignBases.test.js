@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, withoutRoles } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, healCost, healUnits, tutorGrow } from '../src/logic/gauntlet.js';
 import { baseState, orderBase, damageGate } from '../src/logic/bases.js';
 import { inGateRange } from '../src/logic/laneBases.js';
@@ -98,9 +98,9 @@ test('정비 비용은 다친 동물별로 합산하고 금화가 모자라면 �
 
 test('8스테이지 같은 전투에서 빈집을 내주면 성벽이 무너지고 방어 지시로 지켜 낸다',()=>{
   const simulate=target=>{
-    const s=fight('stage-8',33);
+    const P=withoutRoles(D), s=fight('stage-8',33,false,{},P);
     orderBase(s,target);
-    for (let i=0;i<900 && s.phase==='fight';i++) tickGauntlet(s,D,.1);
+    for (let i=0;i<900 && s.phase==='fight';i++) tickGauntlet(s,P,.1);
     return s;
   };
   const race=simulate('e'), defend=simulate('u');

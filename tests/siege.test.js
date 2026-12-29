@@ -2,14 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { loadData } from './helpers.js';
+import { loadData, withoutRoles } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, swapBench, sneakOut, guardGate, botPick, botRegroup, botArrange, moveAnimal, styleOf } from '../src/logic/gauntlet.js';
 import { siegeOn, sieging, hitGate, swapBlock, swapTarget, gateFrac, ready, siegeEnd, surging, atGate, sneaking, sneakBlock, sneakPick, inSight, sneakOpen, eyedBy, guarding } from '../src/logic/siege.js';
 import { rush, rushBlock } from '../src/logic/hanta.js';
 import { snapshotRun, restoreRun } from '../src/logic/runSave.js';
 import META from '../src/scenes/siegeMeta.js';
 
-const D = loadData(), S = D.config.gauntlet.hanta.siege;
+const D = withoutRoles(loadData()), S = D.config.gauntlet.hanta.siege;
 const run = (enc = 4, bench = 2, seed = 7) => { const s = createGauntlet(D, 'stage-5', seed, { startUnits: 3 }); s.enc = enc; for (let i = 0; i < bench; i++) { const src = s.field[i % s.field.length]; s.bench[i] = { ...structuredClone({ ...src, stats: undefined }), stats: src.stats, uid: 900 + i, seat: null }; } startEncounter(s, D); return s; };
 const go = (s, sec, stop) => { for (let i = 0; i < sec / 0.1 && s.phase === 'fight' && !stop?.(s); i++) tickGauntlet(s, D, 0.1); return s; };
 const fight = (s) => { go(s, 20, (x) => !x.charging); s.hanta.beat = 'clash'; s.events.length = 0; return s; };

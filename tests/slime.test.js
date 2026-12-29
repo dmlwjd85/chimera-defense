@@ -1,14 +1,14 @@
 import test from 'node:test';
 import { placeOnGround, feet } from '../src/logic/terrain.js';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, withoutRoles } from './helpers.js';
 import { createGauntlet, tickGauntlet, fighters, refreshMods, commandFocus, slimeCopy, gcfg } from '../src/logic/gauntlet.js';
 import { makeUnit } from '../src/logic/battle.js';
 import { slimeTier, gradeOf, failTier, slimeNick, canSwallow, copyPower, splitShare, maxGens } from '../src/logic/slime.js';
 import { unitStats } from '../src/logic/stats.js';
 import { makeRng } from '../src/logic/rng.js';
 
-const D = loadData();
+const D = withoutRoles(loadData());
 const S = D.slime;
 
 /** 연전 첫 교전에 슬라임 하나를 앞줄 가운데(1번 칸)에 세움 */

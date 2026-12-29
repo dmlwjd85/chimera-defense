@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadData } from './helpers.js';
+import { loadData, withoutRoles } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, tapShield, extraCost, healCost, gcfg } from '../src/logic/gauntlet.js';
 import { pressureAt, campPressure } from '../src/logic/campaignPressure.js';
 
-const data = loadData();
-const base = loadData();
+const data = withoutRoles(loadData());   // 역할 박자는 이긴 뒤 70%까지 채우므로, 난이도 곡선의 회복만 잴 때는 끔
+const base = withoutRoles(loadData());
 delete base.config.gauntlet.pressure;
 const modes = [{},{hard:true},{tier:'hardcore'},{tier:'god'}];
 

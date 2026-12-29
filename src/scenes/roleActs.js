@@ -7,6 +7,7 @@ import { roleTaps, roleCfg } from '../logic/roleBeats.js';
 import { styleOf, tapRole } from '../logic/gauntlet.js';
 import { fxCell, packKey } from './ultActs.js';
 import { RoleFrame } from './roleFrame.js';
+import { waveSkin, waveDust } from './roleWave.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import { PAL } from './tokens.js';
@@ -32,8 +33,8 @@ export class RoleActs {
 
   // ---------- 도장 찍기: 이름·나이(초) → 그 칸. 매 장면 다시 놓고 남은 것은 숨김 ----------
   put(name, age, x, y, o = {}) {
-    const c = fxCell(this.sc.textures, name, age); if (!c || o.a === 0) return; let im = this.pool[this.used++]; if (!im) this.pool.push(im = this.sc.add.image(0, 0, '__DEFAULT'));
-    const k = DOT * (o.s ?? 1); im.setVisible(true).setTexture(c.key, c.id).setOrigin(o.f ? 1 - c.ox : c.ox, c.oy).setFlipX(!!o.f).setScale(k * (o.sx ?? 1), k * (o.sy ?? 1)).setAlpha(o.a ?? 1).setPosition(x, y).setDepth(o.d ?? 40); if (o.tint != null) im.setTint(o.tint); else im.clearTint();
+    const c = fxCell(this.sc.textures, name, age); if (!c || o.a === 0) return; const key = (name === 'surge' && waveSkin(this.sc, this.sc.state?.stage?.id)) || c.key; let im = this.pool[this.used++]; if (!im) this.pool.push(im = this.sc.add.image(0, 0, '__DEFAULT'));
+    const k = DOT * (o.s ?? 1); im.setVisible(true).setTexture(key, c.id).setOrigin(o.f ? 1 - c.ox : c.ox, c.oy).setFlipX(!!o.f).setScale(k * (o.sx ?? 1), k * (o.sy ?? 1)).setAlpha(o.a ?? 1).setPosition(x, y).setDepth(o.d ?? 40); if (o.tint != null) im.setTint(o.tint); else im.clearTint();
   }
   /** 한 번 나오고 끝나는 것. at = 그림(v)이나 [x, y] */
   shot(name, at, o = {}) { this.shots.push({ name, at, t0: this.sc.time.now + (o.wait ?? 0), o }); }
@@ -60,7 +61,7 @@ export class RoleActs {
     if (!wave) { const at = ok(v) ? [v.c.x, v.c.y] : [820, 380]; this.shot('vboom', [at[0], at[1] + 10], { s: 1.9, d: 1560 }); this.shot('vshock', [at[0], at[1] + FOOT], { s: 2.4, d: 41 }); this.shot('vshock', [at[0], at[1] + FOOT], { s: 3.2, d: 41, wait: 120 }); sc.cameras.main.flash(160, 226, 190, 255); sfx('aweBoom', 2); }
     else sfx('stampede', 2);
     if (ok(v)) sc.playAny?.(v, ['attack2', 'skill', 'attack']); this.shake(wave ? 320 : 460, wave ? 0.008 : 0.014); vibe(wave ? [24, 18, 30] : [40, 20, 60]);
-    ev.hits.forEach(({ uid, dmg }, i) => { const t = this.u(uid); this.frame.jolt(uid, dmg > 0 ? 1 : 0.4); if (!ok(t)) return; if (!t.dash && !t.dive) t.kick = { t: 0, dur: 0.42, px: wave ? -26 : -44, hop: wave ? 8 : 26 }; sc.time.delayedCall(i * 22, () => ok(t) && sc.hitReact(t, !wave, !wave)); this.shot(wave ? 'dust' : 'burst', [t.c.x, t.c.y + (wave ? FOOT : -18)], { s: wave ? 0.9 : 0.7, d: wave ? null : 1500, wait: i * 26 }); });
+    ev.hits.forEach(({ uid, dmg }, i) => { const t = this.u(uid); this.frame.jolt(uid, dmg > 0 ? 1 : 0.4); if (!ok(t)) return; if (!t.dash && !t.dive) t.kick = { t: 0, dur: 0.42, px: wave ? -26 : -44, hop: wave ? 8 : 26 }; sc.time.delayedCall(i * 22, () => ok(t) && sc.hitReact(t, !wave, !wave)); this.shot(wave ? 'dust' : 'burst', [t.c.x, t.c.y + (wave ? FOOT : -18)], { s: wave ? 0.9 : 0.7, d: wave ? null : 1500, wait: i * 26, tint: wave ? waveDust(sc.state?.stage?.id) : null }); });
   }
   rbGroup(ev) {
     const sc = this.sc, a = this.u(ev.uid); if (!ok(a)) return; const at = [a.c.x, a.c.y + FOOT]; if (sc.playAny) { if (a.dash) sc.landDash(a); sc.playAny(a, ['cheer', 'buff', 'skill', 'attack2', 'attack']); } a.kick = { t: 0, dur: 0.5, px: 0, hop: 34 };

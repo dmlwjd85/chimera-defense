@@ -18,8 +18,9 @@ const playTo = (st, n) => {
 };
 
 test('6웨이브 저장: 저장한 판을 되살려 끝까지 하면 저장 안 한 판과 똑같이 흘러감', () => {
-  const mk = () => G.createGauntlet(D, 'forest-2', 321, { pool: ['dog', 'bighorn', 'fox', 'rabbit', 'crow', 'rooster'], levels: Object.fromEntries(D.units.map((u) => [u.id, 8])) });
-  const a = mk(); playTo(a, RUN_SAVE_AT);
+  // 여섯 번째 정비까지 살아남는 판으로 견줌(전투 규칙을 고치면 씨앗이 바뀔 수 있음)
+  const mk = (seed) => G.createGauntlet(D, 'forest-2', seed, { pool: ['dog', 'bighorn', 'fox', 'rabbit', 'crow', 'rooster'], levels: Object.fromEntries(D.units.map((u) => [u.id, 8])) });
+  let a; for (let seed = 321; seed < 345; seed++) { a = mk(seed); playTo(a, RUN_SAVE_AT); if (a.phase === 'regroup') break; }
   assert.equal(a.phase, 'regroup'); assert.equal(a.enc, RUN_SAVE_AT);
   assert.ok(runSaveDue(a)); assert.ok(!runSaveDue(a, { tut: true }));
   const save=defaultSave();

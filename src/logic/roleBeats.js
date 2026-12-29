@@ -8,15 +8,15 @@
 // 숫자만 다룸(Phaser 없음). 값은 RB, 바꾸려면 config.gauntlet.roleBeats. 그림 src/scenes/roleActs.js · 재기 tools/role-sim.mjs · 시험 tests/roleBeats.test.js
 export const RB = {
   on: false, stages: [],          // stages에 든 스테이지에서만(비면 모두)
-  first: 2.5, every: 3.5, short: 2.2, order: ['smash', 'wave', 'charge'], from: { smash: 0, wave: 1, charge: 2 },          // 첫 박자 · 박자 사이 · 우두머리를 잡아 끊었을 때 · 몇 번째 교전부터(0부터)
-  power: { ref: 0.12, pow: 0.35, lo: 0.8, hi: 1.2, start: 0.55, full: 7 },          // 적 공격 ÷ 우리 평균 체력이 ref면 1배 · 첫 교전 start배에서 full번째 교전에 1배
+  first: 2.5, firstBoss: 5, every: 3.5, short: 2.2, order: ['smash', 'wave', 'charge'], from: { smash: 1, wave: 2, charge: 3 },          // 첫 박자(보스전은 보스의 첫 예고 뒤에) · 박자 사이 · 우두머리를 잡아 끊었을 때 · 몇 번째 교전부터(0부터)
+  power: { ref: 0.12, pow: 0.35, lo: 0.8, hi: 1.2, start: 0.25, full: 7, bend: 1.5, by: { 'forest-2': 0.85, 'forest-3': 0.9, 'stage-5': 0.75, 'stage-6': 0.85, 'stage-7': 0.9, 'stage-8': 0.88, 'stage-9': 0.88 } },          // 적 공격 ÷ 우리 평균 체력이 ref면 1배 · 첫 교전 start배에서 full번째 교전에 1배(bend = 천천히 오르다 뒤에서 가파르게. 처음엔 세 역할을 다 갖추기 어려움) · by = 스테이지마다 곱하는 배수
   smash: { warn: 1.9, tank: 0.62, soft: 1.05, splash: 0.42, stun: 1.2, reel: 1, open: 30, openDur: 3, brace: 0.4 },          // splash = 막을 탱커가 없을 때 나머지 친구까지 쓸고 지나가는 몫 · brace = 눌러 준 탱커가 받는 몫
   wave: { warn: 1.9, hit: 0.4, wound: 0.95, dur: 8, hold: [0.3, 0.07] },
   charge: { time: 5.8, need: 0.064, hit: 0.75, rage: 160, mend: 12, stun: 3, bossStun: 1.5, weak: 35, by: { skirm: 1, ranged: 1, support: 0.35, bruiser: 0.35 }, aim: 1.3, hold: [0.6, 0.07] },          // need = 적 전체 체력의 몇 배 · by = 끊는 힘(딜러의 일). hold [a, b] = 체력이 a배를 넘던 친구는 한 번에 안 쓰러지고 b배로 간신히 버팀(구해 줄 틈) · mend = 못 끊으면 적이 되찾는 체력 %
   group: { delay: 0.8, heal: 30, more: 0.45, wait: 3, tap: 1.25 },          // more = 응원이 하나 더 있을 때마다
   rescue: { at: 0.42, heal: 40, cd: 4.5, shield: 1.6 },
   cheer: { uses: 2, at: 0.4, heal: 45 },          // 위태로운 친구를 눌러 살리기
-  chip: 1.6, song: 3,          // 박자 사이에도 막대가 오르내리게: 적의 보통 공격 배수 · 응원의 보통 회복 배수
+  chip: 1.6, chipBy: { 'forest-2': 1.2, 'forest-3': 1.3, 'stage-5': 0.8, 'stage-7': 1.4, 'stage-8': 1.4 }, song: 3,          // 박자 사이에도 막대가 오르내리게: 적의 보통 공격 배수(chipBy = 스테이지마다) · 응원의 보통 회복 배수
   rest: 0.7,          // 이기면 다음 교전 전에 여기까지 채움
 };
 const merge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b ?? {})) o[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(a[k] ?? {}, v) : v; return o; };
@@ -24,16 +24,17 @@ let from = null, made = null;
 export function roleCfg(data) { const c = data?.config?.gauntlet?.roleBeats ?? null; if (made && from === c) return made; from = c; return (made = c ? merge(RB, c) : RB); }
 
 const up = (x) => !!x && x.hp > 0 && !x.down && !x.resting && !(x.awayLeft > 0), awake = (x) => up(x) && !(x.stunLeft > 0), life = (x) => x.hp / Math.max(1, x.maxHp ?? 1);
-/** 이 교전에서 쓰나: 덱 대결(양쪽이 같은 규칙이어야 함)과 무제한·일일 도전은 예전 그대로 */
-export const rolesOn = (s, data) => { const B = roleCfg(data); return B.on && !s.duel && !s.endless && !s.daily && (!B.stages.length || B.stages.includes(s.stage?.id)); };
+/** 이 교전에서 쓰나: 덱 대결(양쪽이 같은 규칙이어야 함)과 무제한·일일 도전은 예전 그대로. 처음 배우는 판(따라 하기)에도 안 나옴 */
+export const rolesOn = (s, data) => { const B = roleCfg(data); return B.on && !s.duel && !s.endless && !s.daily && !s.tutorial && (!B.stages.length || B.stages.includes(s.stage?.id)); };
 /** 이긴 뒤 채울 최소 체력 비율(안 쓰는 판은 0) */
 /** 박자 사이의 보통 공격·보통 회복 배수(안 쓰는 판은 1) */
-export const chipOf = (s, data) => (s.rb ? roleCfg(data).chip : 1), songOf = (s, data) => (s.rb ? roleCfg(data).song : 1);
+const ramp = (s, B, a) => a + (1 - a) * Math.min(1, s.enc / B.power.full) ** B.power.bend;          // 첫 교전 a배에서 full번째 교전에 1배로
+export const chipOf = (s, data) => { if (!s.rb) return 1; const B = roleCfg(data), c = B.chipBy[s.stage?.id] ?? B.chip; return 1 + (c - 1) * ramp(s, B, 0); }, songOf = (s, data) => (s.rb ? roleCfg(data).song : 1);
 export const restTo = (s, data) => (rolesOn(s, data) ? roleCfg(data).rest : 0);
 
 export function beginRoles(s, data) {
   if (!rolesOn(s, data)) { s.rb = null; return; }
-  s.rb = { next: roleCfg(data).first, i: 0, cast: null, group: null, wound: null, cheer: 0, n: {} };
+  s.rb = { next: s.plan?.[s.enc]?.boss ? roleCfg(data).firstBoss : roleCfg(data).first, i: 0, cast: null, group: null, wound: null, cheer: 0, n: {} };
   for (const u of [...s.field, ...(s.bench ?? [])]) if (u) u.rescueAt = -99;
 }
 const count = (b, k) => { b.n[k] = (b.n[k] ?? 0) + 1; };
@@ -41,7 +42,7 @@ const count = (b, k) => { b.n[k] = (b.n[k] ?? 0) + 1; };
 /** 이번 큰 공격의 세기(1 = 표에 적힌 만큼) */
 function force(s, B, us, es) {
   const P = B.power, atk = Math.max(...es.map((e) => e.attack)), mean = us.reduce((a, u) => a + u.maxHp, 0) / us.length;
-  return Math.max(P.lo, Math.min(P.hi, (atk / mean / P.ref) ** P.pow)) * (P.start + (1 - P.start) * Math.min(1, s.enc / P.full));
+  return Math.max(P.lo, Math.min(P.hi, (atk / mean / P.ref) ** P.pow)) * ramp(s, B, P.start) * (P.by[s.stage?.id] ?? 1);
 }
 /** 누가 예고하나: 보스 → 힘싸움 중이 아닌 가장 튼튼한 적 */
 const caster = (es, A) => es.find((e) => e.boss) ?? [...es].sort((a, b) => A.clashOfE(a) - A.clashOfE(b) || b.maxHp - a.maxHp)[0];
@@ -86,12 +87,12 @@ function tickCast(s, B, b, d, us, es, A) {
     if (g) {
       A.block(e, t === g ? null : t, g, g.maxHp * B.smash.tank * k * (c.tap ? B.smash.brace : 1), c.tap); count(b, 'block');
       if (up(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, (e.boss ? 0.5 : 1) * B.smash.reel); e.markPct = Math.max(e.markPct ?? 0, B.smash.open); e.markLeft = Math.max(e.markLeft ?? 0, B.smash.openDur); }
-    } else { A.strike(e, t, t.maxHp * B.smash.soft * k); if (up(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, B.smash.stun); for (const u of us) if (u !== t) A.hurt(u, u.maxHp * B.smash.splash * k, e, { big: true, role: true, cause: 'smash' }); count(b, 'crush'); }
+    } else { A.strike(e, t, t.maxHp * B.smash.soft * k); if (up(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, B.smash.stun * Math.min(1, k)); for (const u of us) if (u !== t) A.hurt(u, u.maxHp * B.smash.splash * k, e, { big: true, role: true, cause: 'smash' }); count(b, 'crush'); }
   } else {
     const wave = c.kind === 'wave', hit = [];
     for (const u of us) { const [a, z] = B[c.kind].hold; A.hurt(u, u.maxHp * B[c.kind].hit * k, e, { big: true, role: true, cause: wave ? 'sweep' : 'burst', keep: life(u) > a ? z : 0 }); hit.push({ uid: u.uid, dmg: Math.round(s.lastLost ?? 0) }); }
     // 회복을 외칠 응원 하나는 그동안 보호막으로 지켜 줌(바로 쓰러져 손쓸 틈 없이 무너지지 않게)
-    if (wave) { b.wound = { left: B.wave.dur, acc: 0, k }; b.group = { at: s.time + B.group.delay, tap: c.tap }; const h = us.filter((u) => awake(u) && A.styleOf(u) === 'support').sort((x, y) => life(y) - life(x))[0]; if (h) { h.shieldT = Math.max(h.shieldT ?? 0, b.group.at + 0.3); h.shieldBy = null; } } else for (const x of es) { x.attack *= 1 + B.charge.rage / 100; A.mend(x, x.maxHp * (x.boss ? 0.4 : 1) * B.charge.mend / 100); }
+    if (wave) { b.wound = { left: B.wave.dur, acc: 0, k }; b.group = { at: s.time + B.group.delay, tap: c.tap }; const h = us.filter((u) => awake(u) && A.styleOf(u) === 'support').sort((x, y) => life(y) - life(x))[0]; if (h) { h.shieldT = Math.max(h.shieldT ?? 0, b.group.at + 0.3); h.shieldBy = null; } } else for (const x of es) { x.attack *= 1 + B.charge.rage / 100 * Math.min(1, k); A.mend(x, x.maxHp * (x.boss ? 0.4 : 1) * B.charge.mend / 100 * Math.min(1, k)); }
     count(b, wave ? 'sweep' : 'burst'); s.events.push({ type: 'rbHit', kind: c.kind, eid: e.eid, hits: hit });
   }
   done(s, b, B);

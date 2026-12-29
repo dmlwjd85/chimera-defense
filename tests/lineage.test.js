@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadData } from './helpers.js';
+import { loadData, foeDot } from './helpers.js';
 import { motionBook } from '../src/logic/motionBook.js';
 import { createGauntlet, startEncounter, tickGauntlet, fighters, tapShield } from '../src/logic/gauntlet.js';
 import { bossArts, chooseCast, marked, shapeNames } from '../src/logic/bossArts.js';
@@ -52,12 +52,12 @@ test('영물과 키메라의 두 공격과 필살기는 각각 고유한 궤적�
 
 test('난이도별 보스의 두 동작과 두 필살기가 유효한 프레임을 쓰고 예고한 대상만 공격한다',()=>{
   assert.deepEqual(Object.keys(bossArts).sort(),groups[5].rows.map(r=>r.id).sort());
-  const keys=new Set(read('index').species),names=new Set();
+  const names=new Set();
   const live=Array.from({length:9},(_,seat)=>({uid:seat+5,seat,hp:50+seat,maxHp:100+2*seat*seat}));
   const role=u=>['ranged','support','skirm'][u.seat%3];
   for(const {key,id,actor} of groups[5].rows){
-    for(const skin of [key,key+'_t1',key+'_t2',key+'_king'].filter(k=>keys.has(k))){
-      const inst=new DotInstance(read(skin+'.dot'));
+    for(const tier of [0,1,2]){
+      const skin=key+tier,inst=new DotInstance(foeDot(key.slice(3),tier));
       const normals=[],skills=[];
       for(const turn of [0,1]){
         const way=c=>c.startsWith('bm_')?c:trajectory(inst,c);   // 직접 그린 장은 코드가 기울이지 않으니 장 이름으로 견줌

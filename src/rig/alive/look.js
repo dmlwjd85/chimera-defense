@@ -32,3 +32,8 @@ export function lookDot(dot, el) {
   const at = bytes(o.atlas), use = o.pal.map(() => 0); for (let i = 0; i < at.length; i++) if (at[i] < use.length) use[at[i]]++;
   return M[el] = { ...dot, sheet: dot.sheet + '~' + el, alive: { ...o, id: o.id + '~' + el, pal: recolor(o.pal, use, el), from: o, _dot: null, _looks: null, _ranks: null } };
 }
+/** 난이도 옷을 입은 보스(1 하드 · 2 하드코어·신계): 그림·동작은 같고 색판만 다름. 옷이 없으면 보통 모습 */
+export function wearDot(dot, tier) {
+  const o = dot?.alive, pal = o?.wear?.['t' + tier] ?? (tier === 2 ? o?.wear?.t1 : null); if (!pal) return dot; const M = o._wear ??= {};
+  return M[tier] ??= { ...dot, sheet: dot.sheet + '_t' + tier, alive: { ...o, id: `${o.id}_t${tier}`, pal, from: o, _dot: null, _wear: null, _ranks: null } };
+}

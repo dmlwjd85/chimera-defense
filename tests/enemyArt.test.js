@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { validateDot } from '../src/rig/dotData.js';
 import { decodePng } from '../tools/dotpng.mjs';
+import { foeDot } from './helpers.js';
 
 const pub = (p) => new URL(`../public/${p}`, import.meta.url);
 const src = (p) => new URL(`../${p}`, import.meta.url);
@@ -20,7 +21,7 @@ test('모든 적: 동작 시트·초상화 파일이 있고, 장 이름과 칸�
     const portraitKey = 'enemy-' + e.id;
     if (!manifest[portraitKey]) missing.push(`${e.id}: 도감 초상화 키가 목록에 없음`);
     else if (!existsSync(pub(manifest[portraitKey]))) missing.push(`${e.id}: 초상화 파일 없음 (${manifest[portraitKey]})`);
-    if (alive.has(sheetKey)) { if (!existsSync(pub(`data/alive/${sheetKey}.json`))) missing.push(`${e.id}: 살아 있는 도트 자료 없음`); if (e.like) continue; }      // 새 졸개는 예전 시트가 없음
+    if (alive.has(sheetKey)) { if (!existsSync(pub(`data/alive/${sheetKey}.json`))) missing.push(`${e.id}: 살아 있는 도트 자료 없음`); if (e.like || !index.has(sheetKey)) continue; }      // 새 졸개와 보스는 예전 시트가 없음
     if (!index.has(sheetKey)) missing.push(`${e.id}: 동작 시트가 색인에 없음 (${sheetKey})`);
     else {
       const d = readJson(`data/dotm/${sheetKey}.dot.json`);
@@ -43,15 +44,12 @@ test('모든 적: 동작 시트·초상화 파일이 있고, 장 이름과 칸�
   assert.deepEqual(missing, []);
 });
 
-test('8스테이지에는 안개 늪의 마녀 동작 시트가 연결되어 있음', () => {
+test('8스테이지에는 안개 늪의 마녀가 연결되어 있음', () => {
   const stages = readJson('data/stages.json');
   const stage = stages.find((s) => s.id === 'stage-8');
   assert.equal(stage?.boss, 'boss_witch');
   assert.ok(stage.waves.some((w) => (w.extra ?? []).includes('boss_witch')));
-  for (const key of ['en_boss_witch', 'en_boss_witch_t1', 'en_boss_witch_t2']) {
-    const d = readJson(`data/dotm/${key}.dot.json`);
-    assert.ok(existsSync(pub(d.file)), key);
-  }
+  for (const tier of [0, 1, 2]) assert.ok(foeDot('boss_witch', tier).sets.adult.bm_boil, `난이도 옷 ${tier}`);
 });
 
 test('전투·연전은 preload 인자가 아니라 init에서 받은 판 이름으로 시트를 불러옴', () => {

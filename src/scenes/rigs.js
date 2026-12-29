@@ -3,10 +3,9 @@ import { RigInstance } from '../rig/RigInstance.js';
 import { RigView } from '../rig/RigView.js';
 import { DotInstance } from '../rig/DotInstance.js';
 import { DotView, ensureDotFrames } from '../rig/DotView.js';
-import { repaletted } from '../rig/plte.js';
 import { DOT_PX, validateDot } from '../rig/dotData.js';
 import { aliveDot, aliveOn, dropAlive } from '../rig/alive/alive.js';
-import { lookDot } from '../rig/alive/look.js';
+import { lookDot, wearDot } from '../rig/alive/look.js';
 import { LINE } from '../rig/alive/AliveGL.js';
 import { castIds } from '../logic/enemyKin.js';
 import { enemyFace, enemyFaceRig } from '../logic/enemyFace.js';   // re-export만으로는 이 파일 안에서 쓸 수 없음(2026-11-27, main 합친 뒤 교전 시작 오류)
@@ -33,7 +32,7 @@ const BASE_KINDS = (scene) => scene._baseKinds ??= new Set((scene.cache.json.get
 /** grown = 성체·영물만(덱 대결 한 판: 어린 단계가 안 나와 받을 자료를 줄임) */
 export function queueMotionSheets(scene, speciesIds, withSpirits = true, grown = false) {
   const have = new Set(scene.cache.json.get('dotmIndex')?.species ?? []), alive = aliveOn(scene) ? scene.cache.json.get('aliveIndex')?.ids ?? {} : {};
-  for (const id of new Set(speciesIds)) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
+  for (const id of new Set([...speciesIds].map((k) => undress(scene, k)[0]))) for (const key of withSpirits ? [id, id + '_spirit'] : [id]) {
     // 살아 있는 도트(tools/alive)가 있는 단계는 그 자료를 불러옴. 모든 단계가 있으면 예전 시트는 안 부름
     const st = alive[key]; if (st) { for (const n of st) if (!(grown && /_(baby|teen)$/.test(n)) && !scene.cache.json.exists('alive-' + n)) scene.load.json('alive-' + n, `data/alive/${n}.json`); if (key.endsWith('_spirit') || !BASE_KINDS(scene).has(key) || st.length >= 3) continue; }
     if (!have.has(key)) continue;
@@ -42,24 +41,10 @@ export function queueMotionSheets(scene, speciesIds, withSpirits = true, grown =
     scene.load.once('filecomplete-json-dotM-' + key, (k, t, d) => loadSheet(scene, d));
   }
 }
-/** 시트 그림 하나. 색판만 다른 난이도 옷(d.plte)은 같은 PNG를 받아 색판을 갈아 끼움 */
-function loadSheet(scene, d) {
-  if (!d?.sheet || scene.textures.exists(d.sheet)) return;
-  if (!d.plte) { scene.load.image(d.sheet, d.file); return; }
-  const bin = 'plte-' + d.sheet;
-  scene.load.once('filecomplete-binary-' + bin, (k, t, buf) => {
-    scene.cache.binary.remove(bin); const png = repaletted(buf, d.plte); if (!png || scene.textures.exists(d.sheet)) return;
-    const url = URL.createObjectURL(new Blob([png], { type: 'image/png' })); scene.load.once('filecomplete-image-' + d.sheet, () => URL.revokeObjectURL(url)); scene.load.image(d.sheet, url);
-  });
-  scene.load.binary(bin, d.file);
-}
-/** 어려운 난이도: 그 판 보스의 난이도 옷을 받고, 다 받으면 보통 옷은 내림(보스 그림이 커서 하나만 올려 둠) */
-export function queueBossSkin(scene, bossId, look) {
-  const key = `en_${bossId}_t${look}`, base = 'dot-m-en_' + bossId; if (!look || !bossId) return;
-  queueMotionSheets(scene, [key], false);
-  scene.load.once('complete', () => { const d = scene.cache.json.get('dotM-' + key); if (d && scene.textures.exists(d.sheet) && scene.textures.exists(base) && !scene.state?.enemies?.some((e) => e.id === bossId && !e.lookTier)) scene.textures.remove(base); });
-  scene.load.start();
-}
+/** 시트 그림 하나 */
+function loadSheet(scene, d) { if (d?.sheet && !scene.textures.exists(d.sheet)) scene.load.image(d.sheet, d.file); }
+/** 보스의 난이도 옷(하드 _t1 · 하드코어·신계 _t2)은 같은 자료에 색판만 다름: 'en_boss_boar_t1' → ['en_boss_boar', 1] */
+const undress = (scene, key) => { const m = /^(en_.+)_t([12])$/.exec(key); return m && aliveOn(scene) && scene.cache.json.get('aliveIndex')?.ids?.[m[1]] ? [m[1], +m[2]] : [key, 0]; };
 export function dropMotionSheets(scene) {
   for (const key of scene.textures.getTextureKeys()) if (key.startsWith('dot-m-') || key.startsWith('dot-alive-')) scene.textures.remove(key);
   for (const k of scene.cache.json.getKeys()) if (k.startsWith('alive-')) scene.cache.json.remove(k);
@@ -97,10 +82,10 @@ export function dotDataFor(scene, speciesId, stage) {
   return d;
 }
 
-/** 동작 도감용: 불러온 동작 자료(살아 있는 도트가 있으면 그걸로). key는 bear·bear_spirit·auto_… */
-export function motionDot(scene, key, stage) {
-  const al = scene.cache.json.get('alive-' + key + (stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
-  if (al && aliveOn(scene)) { const d = aliveDot(al, key.endsWith('_spirit') ? 'spirit' : stage === 'young' || stage === 'teen' ? stage : 'adult'); return ensureDotFrames(scene, d) ? d : null; }
+/** 동작 도감용: 불러온 동작 자료(살아 있는 도트가 있으면 그걸로). name은 bear·bear_spirit·auto_…·en_<적>(보스는 뒤에 _t1·_t2) */
+export function motionDot(scene, name, stage) {
+  const [key, tier] = undress(scene, name), al = scene.cache.json.get('alive-' + key + (stage === 'young' ? '_baby' : stage === 'teen' ? '_teen' : ''));
+  if (al && aliveOn(scene)) { const d = wearDot(aliveDot(al, key.endsWith('_spirit') ? 'spirit' : stage === 'young' || stage === 'teen' ? stage : 'adult'), tier); return ensureDotFrames(scene, d) ? d : null; }
   const d = scene.cache.json.get('dotM-' + key); return d && scene.textures.exists(d.sheet) && !validateDot(d).length ? d : null;
 }
 const json = (scene, key) => scene.cache.json.get(key);
@@ -228,18 +213,16 @@ export { ENEMY_FACES_LEFT, PORTRAIT_FACES_RIGHT, enemyPortraitFlip, enemyFace, e
 /** 적 도트(동작 시트가 불러와져 있을 때만). 오른쪽을 보는 그림 → 왼쪽(동물 쪽)을 보게 뒤집음. */
 function enemyDot(scene, enemy, parent, scale) {
   if (!dotArtOn()) return null;
-  // 어려운 난이도 보스: 단계 그림(en_<id>_t1 하드 · _t2 하드코어·신계)이 있으면 그걸로
-  const tierMv = enemy.lookTier ? scene.cache.json.get(`dotM-en_${enemy.id}_t${enemy.lookTier}`) ?? (enemy.lookTier === 2 ? scene.cache.json.get(`dotM-en_${enemy.id}_t1`) : null) : null;
-  const al = !enemy.lookTier || !enemy.boss ? scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id)) : null;
-  if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어 보여 줌
-    const base = lookDot(aliveDot(al, 'adult'), enemy.look?.el), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
+  const al = scene.cache.json.get('alive-en_' + (enemy.skin ?? enemy.id));
+  if (al && aliveOn(scene)) {      // 살아 있는 도트(2026-12-25): 등급은 외곽선에 등급 색을 살짝 섞어, 보스의 난이도(하드 1 · 하드코어·신계 2)는 색판을 갈아 보여 줌
+    const base = al.boss ? wearDot(aliveDot(al, 'adult'), enemy.lookTier) : lookDot(aliveDot(al, 'adult'), enemy.look?.el), d = enemy.rankTint ? lineDot(scene, base, enemy.rankTint) : base;
     if (ensureDotFrames(scene, base)) {
       const inst = new DotInstance(d, { stage: 'adult', scale, motion: 'move' }), faceId = enemy.skin ?? enemy.id; inst.setFacing(enemyFace(faceId));
       const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) }); if (enemy.tint && !enemy.rankTint) view.tint = enemy.tint;
       return { inst, view, dot: true, ranked: !!enemy.rankTint, faceId };
     }
   }
-  const mv = tierMv && scene.textures.exists(tierMv.sheet) ? tierMv : scene.cache.json.get('dotM-en_' + (enemy.skin ?? enemy.id));
+  const mv = scene.cache.json.get('dotM-en_' + (enemy.skin ?? enemy.id));
   if (!mv || dotBad.has(mv.species + 'm') || !scene.textures.exists(mv.sheet)) return null;
   if (!mv._checked) { const errs = validateDot(mv); if (errs.length) { console.warn(`dotm ${mv.species}:`, errs); dotBad.add(mv.species + 'm'); return null; } mv._checked = true; }
   if (!ensureDotFrames(scene, mv)) return null;
@@ -247,7 +230,7 @@ function enemyDot(scene, enemy, parent, scale) {
   // 적 등급(푸른·붉은·검은): 몸 색은 그대로 두고 외곽선만 등급 색으로 바꾼 시트를 씀(몸 전체 물들이기 대신)
   const rk = enemy.rankTint ? rankDot(scene, mv, enemy.rankTint) : null;
   const inst = new DotInstance(rk ?? mv, { stage: 'adult', scale, motion: 'move' });
-  const faceId = tierMv && mv === tierMv ? mv.species.slice(3) : enemy.skin ?? enemy.id;   // 단계 그림은 종 이름에 _t1/_t2가 붙음. 방향은 enemyFace(faceId)가 정함
+  const faceId = enemy.skin ?? enemy.id;
   inst.setFacing(enemyFace(faceId));
   const view = new DotView(scene, inst, { parent, px: DOT_PX * (scale / 0.22) });
   if (enemy.tint && !rk) view.tint = enemy.tint;

@@ -1,5 +1,4 @@
 // 도트 데이터 시험: 규격 검사기 자체가 맞게 잡는지 + 실제 등록된 도트 그림(public/data/dot)이 규격을 지키는지.
-import { repaletted } from '../src/rig/plte.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -161,7 +160,7 @@ test('motion dot sheets (dotm) pass the rules', () => {
   for (const key of readJson('data/dotm/index.json').species) {
     const d = readJson(`data/dotm/${key}.dot.json`);
     assert.deepEqual(validateDot(d), [], key);
-    const sheet = decodePng(d.plte ? Buffer.from(repaletted(readFileSync(pub(d.file)), d.plte)) : readFileSync(pub(d.file)));
+    const sheet = decodePng(readFileSync(pub(d.file)));
     assert.ok(d.palette.length <= (d.fine ? 64 : 16) && d.palette.includes(OUTLINE), `${key} palette`);
     for (const name of d.frames) {
       const [x, y, w, h] = d.rects[name];

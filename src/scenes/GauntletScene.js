@@ -94,7 +94,7 @@ import { showAnimalDetail } from './animalDetail.js';   // 동물 상세보기(�
 import { globeNeedsSpin, markGlobeSpun, beginGlobeSpinSession, isGlobeSpinCurrent, endGlobeSpinSession } from '../logic/globeSpin.js';
 import { duelData, myDuelDeck, myDuelBench, duelCompanion, DUEL } from '../logic/duel.js';
 import { duelPanel, duelPlanButtons, planHintLine, planReveal, shoutUi, shoutTick, shoutFx, dropShout, heatFx, dropHeat, redraw as duelRedraw } from './duelUi.js';
-import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, queueBossSkin, dropMotionSheets, stageEnemyIds, mixArtIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
+import { unitRig, enemyRig, dotDataFor, playAttack, ATTACK_MOTIONS, queueMotionSheets, dropMotionSheets, stageEnemyIds, mixArtIds, enemyFace, enemyFaceRig, enemyPortraitFlip } from './rigs.js';
 import { FX, ambient, weather } from './fx.js';
 import { showGrowthCard, xpBar } from './growthUi.js';   // 싸우며 크기
 import { jobOf, JOBS, xpCfg } from '../logic/growth.js';
@@ -648,20 +648,17 @@ export default class GauntletScene extends Phaser.Scene {
   /** 아직 받지 않을 보스(이어 하기면 곧 나올 보스는 뺌) */
   farBosses(data, resume = null) { const boss = (id) => !!data.enemyById[id]?.boss, near = resume ? bossesAhead(resume.plan, resume.enc, boss) : []; return Object.keys(data.enemyById).filter((id) => boss(id) && !near.includes(id)); }
   /**
-   * 보스 그림 창고: 세 교전 앞까지의 보스만 몸·이펙트 그림을 받고(하드 이상은 난이도 옷), 지나간 보스 것은 내림. 정비 화면마다 부름.
+   * 보스 그림 창고: 세 교전 앞까지의 보스만 몸·이펙트 그림을 받고, 지나간 보스 것은 내림. 정비 화면마다 부름.
    * 보스 하나가 기억을 40~110MB 쓰므로 한 판에 다 올려 두면 휴대폰이 버티지 못함
    */
   dressBoss() {
     this.dressFoes(); this.dressFriends(); const s = this.state, D = this.D; if (!s?.plan || s.duel) return;
-    const boss = (id) => !!D.enemyById[id]?.boss, skins = (id) => D.enemyById[id]?.skin ?? null, look = s.tier ? 2 : s.hard ? 1 : 0;
+    const boss = (id) => !!D.enemyById[id]?.boss, skins = (id) => D.enemyById[id]?.skin ?? null;
     const worn = [...(s.field ?? []), ...(s.bench ?? [])].map((u) => u?.copy?.id).filter((id) => id && boss(id));   // 슬라임이 따라 하는 보스
     const near = bossesAhead(s.plan, s.enc, boss);
     this.time.delayedCall(1200, () => { if (this.state === s && s.phase === 'regroup') dropFarBosses(this, { all: Object.keys(D.enemyById).filter(boss), near: [...bossesAhead(s.plan, s.enc, boss), ...worn], ters: terOf, skins }), dropAwe(this, bossesAhead(s.plan, s.enc, boss)); });   // 끝난 싸움의 남은 장면이 다 지나간 뒤에
     if (!near.length) return; queueBossKit(this, near);
-    const have = new Set(this.cache.json.get('dotmIndex')?.species ?? []), plain = (id) => queueMotionSheets(this, ['en_' + (skins(id) ?? id)], false);
-    for (const id of near) if (!look || !have.has(`en_${id}_t${look}`)) plain(id);
-    else { this.load.once('complete', () => { const d = this.cache.json.get(`dotM-en_${id}_t${look}`); if (!d || !this.textures.exists(d.sheet)) { plain(id); this.load.start(); } }); queueBossSkin(this, id, look); }   // 옷을 못 받으면 보통 옷으로
-    this.load.start();
+    queueMotionSheets(this, near.map((id) => 'en_' + (skins(id) ?? id)), false); this.load.start();      // 난이도 옷은 같은 자료의 다른 색판(look.js wearDot)
   }
 
   /** 💾 저장한 판 이어 하기(6웨이브 저장): 그 정비 화면부터. 못 읽으면 원본을 남기고 난이도 창으로 */
@@ -2411,7 +2408,7 @@ export default class GauntletScene extends Phaser.Scene {
         // 방향(2026-11-27 "공격하고 돌아와도 왼쪽을 보고 있는 오류", "적을 향해 방향 빨리 정하기"): 붙잡아 둔 방향 없이 매 프레임 정함
         //  돌아가는 중 = 가는 쪽 · 그 밖 = 맞붙은 적 → 방금 친 적 → 가장 가까운 적 쪽(24px 안쪽이면 그대로)
         const cover=v.dash?.guard && !v.dashBack ? v.dash.coverSide : 0;
-        v.facing = v.exchange ? v.walkDir : v.sortie ? 1 : s.phase === 'fight' && (this.aimOf(v) || cover || (v.walking && v.goFace) || this.eyeFace(v, u, cl) || v.teamFace) || this.faceOfUnit(v, u);
+        v.facing = v.exchange ? v.walkDir : v.sortie ? 1 : s.phase === 'fight' && (this.aimOf(v) || cover || this.wayFace(v) || this.eyeFace(v, u, cl) || v.teamFace) || this.faceOfUnit(v, u);
         r.setFacing(v.facing);
         if (u.stunLeft > 0 && !v.dive && r.flashLeft > 0) r.flashLeft = Math.max(0, r.flashLeft - dt);   // 기절로 멈춰 있어도 흰 번쩍은 끝나게
         footwork(v, v.tok, 30, this.freezeDt(v, this.realDt || 0), fight && !v.dive && !u.down && !(u.stunLeft > 0));
@@ -2497,7 +2494,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (v.pendHit != null && this.time.now - v.pendHit > 260 && !((v.blowAt ?? 0) > this.time.now)) { if ((v.hitAt ?? -999) < v.pendHit && e.hp > 0) this.hitReact(v); v.pendHit = null; }
         // 도발로 되돌아가는 동안에는 추격 방향을 우선한다.
         if (this.state.phase !== 'fight' || v.walking || this.time.now > (v.turnedUntil ?? 0)) v.turned = false;
-        v.facing = s.phase === 'fight' && (this.aimOf(v) || (v.walking && v.goFace) || (v.dashBack && v.dash && !v.dash.backstep && !v.wind ? Math.sign(-(v.dash.dx || 1)) : 0) || this.eyeFace(v, e, cl) || (siegeOn(s) && (sieging(s, e) || sneaking(s, e)) ? (v.walking && v.walkDir > 0 ? 1 : -1) : v.teamFace)) || (v.turned ? 1 : -1);
+        v.facing = s.phase === 'fight' && (this.aimOf(v) || this.wayFace(v) || (v.dashBack && v.dash && !v.dash.backstep && !v.wind ? Math.sign(-(v.dash.dx || 1)) : 0) || this.eyeFace(v, e, cl) || (siegeOn(s) && (sieging(s, e) || sneaking(s, e)) ? (v.walking && v.walkDir > 0 ? 1 : -1) : v.teamFace)) || (v.turned ? 1 : -1);
         r.setFacing(enemyFaceRig(v.rig, v.rig.faceId ?? e.id, v.facing > 0));
         if (e.stunLeft > 0 && !v.dive && r.flashLeft > 0) r.flashLeft = Math.max(0, r.flashLeft - dt);   // 기절로 멈춰 있어도 흰 번쩍은 끝나게
         footwork(v, v.holder, 34, this.freezeDt(v, this.realDt || 0), s.phase === 'fight' && !v.dive && !v.dying && !e.flying && !(e.stunLeft > 0));
@@ -3602,6 +3599,8 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 때리는 동안(달려가는 길 포함) 보는 쪽 = 때리는 상대(logic/aim.js). 0 = 때리는 중이 아님 */
+  /** 물러나 걷는 동안 보는 쪽. 다음 자리를 새로 정하는 한두 장 동안 0이 되어 몸이 깜빡 뒤집히던 것을 막으려고 조금 더 물고 있음(2026-12-29) */
+  wayFace(v) { if (!v.walking) { v.wayAt = 0; return 0; } const now = this.time.now; if (v.goFace) { v.wayAt = now; return v.wayTo = v.goFace; } return v.wayAt && now - v.wayAt < 240 ? v.wayTo : 0; }
   aimOf(v) {
     const r = v.rig?.inst; return v.aim ? aimFace(v, this.time.now, !!r && SWINGS.has(r.motion) && !r.finished, (v.dash ? !v.dashBack : v.near?.t === v.aim.q) || !!v.dive || !!v.wind) : 0;
   }

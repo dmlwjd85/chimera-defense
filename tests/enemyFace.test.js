@@ -4,13 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { ENEMY_ART_DIR, PORTRAIT_ART_DIR, enemyFace, enemyFaceRig, enemyPortraitFlip } from '../src/logic/enemyFace.js';
 import { decodePng } from '../tools/dotpng.mjs';
 
-test('원화 방향 표: 시트 48장·적 이름·초상화가 빠짐없이 들어 있다 (기억으로 정하지 않기)', () => {
+test('원화 방향 표: 시트·살아 있는 도트·적 이름·초상화가 빠짐없이 들어 있다 (기억으로 정하지 않기)', () => {
   const dir = new URL('../public/data/dotm/', import.meta.url);
   const sheets = readdirSync(dir).filter((f) => /^en_.*\.dot\.json$/.test(f)).map((f) => f.slice(3, -9));
-  assert.ok(sheets.length >= 48, '적 시트 수');
+  assert.ok(sheets.length >= 9, '적 시트 수');
   for (const id of sheets) assert.ok(ENEMY_ART_DIR[id], `시트 ${id}가 원화 방향 표에 없음`);
   const alive = JSON.parse(readFileSync(new URL('../public/data/alive/index.json', import.meta.url), 'utf8')).ids;      // 살아 있는 도트(새 졸개는 이것만 있음)
-  for (const id of Object.keys(ENEMY_ART_DIR)) assert.ok(sheets.includes(id) || JSON.stringify(alive).includes(`"en_${id}"`), `표의 ${id} 시트가 없음`);
+  for (const id of Object.keys(alive).filter((k) => k.startsWith('en_'))) assert.ok(ENEMY_ART_DIR[id.slice(3)], `살아 있는 도트 ${id}가 원화 방향 표에 없음`);
+  for (const id of Object.keys(ENEMY_ART_DIR)) assert.ok(sheets.includes(id) || alive['en_' + id.replace(/_t[12]$/, '')], `표의 ${id} 그림이 없음`);      // 보스의 난이도 옷(_t1·_t2)은 한 자료에 색판만 따로
   const enemies = JSON.parse(readFileSync(new URL('../public/data/enemies.json', import.meta.url), 'utf8'));
   const list = (Array.isArray(enemies) ? enemies : (enemies.enemies ?? Object.values(enemies))).filter((e) => !e.soon);      // soon = 그림을 기다리는 새 졸개
   assert.ok(list.length >= 24);

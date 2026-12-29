@@ -4,11 +4,12 @@ import { readFileSync } from 'node:fs';
 import { BITE, frontOf, strikeFront, contactGap, stayFor, pushShare, allowed, easeSep } from '../src/logic/spacing.js';
 import { dashPlan, DASH_HOLD } from '../src/logic/dashMotion.js';
 import { DotInstance } from '../src/rig/DotInstance.js';
-const sheet = (k) => JSON.parse(readFileSync(new URL(`../public/data/dotm/${k}.dot.json`, import.meta.url)));
+import { foeDot } from './helpers.js';
+const sheet = (k) => (k.startsWith('en_') ? foeDot(k.slice(3)) : JSON.parse(readFileSync(new URL(`../public/data/dotm/${k}.dot.json`, import.meta.url))));
 const inst = (k, stage = 'adult') => new DotInstance(sheet(k), { stage });
 
 test('때리기 전에 서는 거리: 공격 그림이 앞으로 나가는 만큼 더 떨어져 서서, 닿는 장에 입·발톱만 닿음', () => {
-  const boar = inst('en_miniboss'), kt = 1.9;
+  const boar = inst('en_miniboss'), kt = 1.9 * boar.stageDef.scale / 0.34375;      // 화면에서 그림 한 칸의 크기(도트가 잘수록 작음)
   for (const sp of ['wolf', 'tiger']) for (const clip of ['attack', 'attack2', 'skill']) {
     const a = inst(sp), gap = contactGap(a, boar, { clip, kt }), hit = a.anims[clip].hold.frame;
     const into = frontOf(a, clip, hit) + frontOf(boar) * kt - gap;   // 때리는 장에서 앞 끝이 상대 안으로 들어간 px
@@ -18,7 +19,7 @@ test('때리기 전에 서는 거리: 공격 그림이 앞으로 나가는 만�
 });
 test('작은 동물은 더 가까이, 큰 상대에게는 더 멀리', () => {
   const w = inst('wolf'), baby = inst('wolf', 'young'), boar = inst('en_miniboss');
-  assert.ok(contactGap(baby, boar) < contactGap(w, boar)); assert.ok(contactGap(w, boar, { kt: 1 }) < contactGap(w, boar, { kt: 2 }));
+  const kt = boar.stageDef.scale / 0.34375; assert.ok(contactGap(baby, boar, { kt }) < contactGap(w, boar, { kt })); assert.ok(contactGap(w, boar, { kt }) < contactGap(w, boar, { kt: 2 * kt }));
   assert.ok(strikeFront(w, 'attack2') > frontOf(w)); assert.equal(contactGap(null, boar), 84);
 });
 test('비켜서기: 때리는 쪽보다 맞는 쪽이 더 밀리고, 빨리 비키고 천천히 돌아옴', () => {

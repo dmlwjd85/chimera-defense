@@ -279,7 +279,7 @@ class Rig:
             if ex <= 0: continue
             ns = [n for n in s.names if s.B[n][4] == l]; up = min(ex, J['r'].get('slide_' + l, [5])[0] * s.u); T.update({n: M(T[n].A, T[n].t - (0, up)) for n in ns}); Q = Q - (0, up)
             if ex <= up: continue
-            c = T[h + '3'](J[h][3]); V = Q - c; k = V[:, 1].argmax(); sg = -1 if V[k, 0] > -.12 * np.hypot(*V[k]) else 1
+            c = T[h + '3'](J[h][3]); V = Q - c; k = V[:, 1].argmax(); sg = -1 if V[k, 0] > -.35 * np.hypot(*V[k]) else 1
             for d in range(2, 100, 2):
                 z = np.radians(d * sg)
                 if (V @ np.array([np.sin(z), np.cos(z)])).max() + c[1] <= lim: break
@@ -399,7 +399,7 @@ class Rig:
             for i, k in enumerate(ns):
                 a, b = A[k] @ J[i] + t[k], A[k] @ J[i + 1] + t[k]; lim = gy - s.B[s.names[k]][3] * (.35 if l[0] == 'w' else 1.05 if l != 'tail' else .7); LL = np.hypot(*(b - a))
                 if b[1] <= lim or LL < 1: continue
-                dy = float(np.clip(lim - a[1], -.96 * LL, .96 * LL)); dx = np.sqrt(LL * LL - dy * dy) * (1 if b[0] >= a[0] else -1); c0, c1 = np.arctan2(*(b - a)[::-1]), np.arctan2(dy, dx); c, z = np.cos(c1 - c0), np.sin(c1 - c0); Z = np.array([[c, -z], [z, c]])
+                dy = float(np.clip(lim - a[1], -.96 * LL, .96 * LL)); dx = np.sqrt(LL * LL - dy * dy) * (s.J['r'].get('lay_' + l, [0])[0] or (1 if b[0] >= a[0] else -1)); c0, c1 = np.arctan2(*(b - a)[::-1]), np.arctan2(dy, dx); c, z = np.cos(c1 - c0), np.sin(c1 - c0); Z = np.array([[c, -z], [z, c]])
                 for j in ns[i:]: A[j] = Z @ A[j]; t[j] = Z @ (t[j] - a) + a
     def draw(s, q, gw=232, gh=232, ox=0, oy=0, tex=None, prev=None, hold=.62, snap=True):
         """돌려줌: 칸 색 번호판(gh×gw). ox, oy = 원화 왼쪽 위가 놓일 칸"""

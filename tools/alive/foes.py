@@ -11,7 +11,7 @@ FOES = {
  # 그림자 여우 닌자: 낮게 웅크려 칼끝을 겨눔. 두건 자락과 꼬리가 늦게 따라옴
  'fast': dict(G=G(N(-22, .84, 26), F(-134, .74), y=-9, pitch=-9, bend=10, tw=.15, neck=[8], hn=[-9, 0], hf=[9, 0]), R=27, hop=48, off=-160, amp=1.15, tip=2, b1=X.stab, b2=X.slash, a1=X.flurry, a2=X.dive, el=X.whirl, s1=Y.flip, carry=(-40, .8, 30), trail=(-170, .95, -178), trail2=(-162, .92, 14), stride=15, lift=13, press=(-24, .86, 50), press2=(-10, .8), wall=(20, .8, 70), plan={'tail': 'tail', 'x2': 'cloth', 'x3': 'cloth'}),
  # 이끼 바위 거인: 맨주먹. 크게 감고 한 번에 온몸을 실음
- 'tough': dict(G=G(N(-98, .92), F(-62, .93), y=-4, pitch=-6, bend=5, tw=-.1), R=20, hop=20, amp=.62, off=-80, aim=36, lean=-22, chin=12, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=X.quakeburst, carry=(-104, .95, 0), carry2=(-74, .95), sw1=14, sw2=20, stride=12, lift=8, pace=.055, rush=17, runlean=-26, trail=(-128, .95, 0), trail2=(-76, .95, 34), press=(-52, .92, 0), press2=(-40, .92), wall=(44, .8, 0), wall2=(38, .8)),
+ 'tough': dict(G=G(N(-98, .92), F(-62, .93), y=-4, pitch=-6, bend=5, tw=-.1), R=20, hop=20, amp=.62, off=-80, aim=36, lean=-20, chin=12, px=-12, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=X.quakeburst, carry=(-104, .95, 0), carry2=(-74, .95), sw1=14, sw2=20, stride=12, lift=8, pace=.055, rush=17, runlean=-26, trail=(-128, .95, 0), trail2=(-76, .95, 34), press=(-38, .62, 0), press2=(-58, .74), wall=(44, .8, 0), wall2=(38, .8)),
  # 해골 병사: 도끼는 앞으로, 방패는 가슴 앞에
  'skeleton': dict(G=G(N(16, .74, 82), F(-34, .7, -92), tw=.1), R=22, hop=34, off=-44, b1=X.chop, b2=X.bash, a1=X.twin, a2=X.smash, el=X.whirl, s1=X.burst, carry=(4, .74, 86), carry2=(-48, .74), sw2=10, trail=(-30, .8, 60), trail2=(-52, .8, 14), press=(20, .74, 96), press2=(-4, .9), wall=(-60, .6, 60), wall2=(4, .86), shade=(40, .8, 90)),
  # 도꼬마리 병정: 창과 방패. 스킬은 몸을 말아 데굴데굴
@@ -19,7 +19,7 @@ FOES = {
  # 두더지 광부: 곡괭이. 스킬은 두 손으로 땅파기
  'miner': dict(G=G(N(0, .95, 72), F(-52, .72), y=-6), R=20, hop=30, amp=.85, off=-60, lean=-28, b1=X.chop, b2=X.backfist, a1=X.twin, a2=X.smash, el=X.whirl, s1=Y.dig, carry=(-4, .95, 74), carry2=(-88, .8), stride=8, lift=8, rush=13, trail=(-20, .86, 58), trail2=(-80, .8, 40), press=(-4, .84, 70), press2=(-46, .9), plan={'tail': 'stiff'}),
  # 진흙 괴물: 흐물흐물. 온몸이 출렁임
- 'mud': dict(G=G(N(-86, .74), F(-36, .8), y=-4, bend=5), R=20, hop=24, amp=.8, off=-60, aim=16, lean=-24, chin=12, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=Y.stomp, carry=(-96, .8, 0), carry2=(-60, .8), sw1=14, sw2=24, stride=11, lift=8, pace=.055, rush=15, runlean=-24, trail=(-130, .85, 0), trail2=(-70, .85, 34), press=(-46, .9, 0), press2=(-34, .92), wall=(40, .8, 0), wall2=(36, .8), jelly=1.0),
+ 'mud': dict(G=G(N(-86, .74), F(-36, .8), y=-4, bend=5), R=20, hop=24, amp=.8, off=-60, aim=16, lean=-22, chin=12, px=-8, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=Y.stomp, carry=(-96, .8, 0), carry2=(-60, .8), sw1=14, sw2=24, stride=11, lift=8, pace=.055, rush=15, runlean=-24, trail=(-130, .85, 0), trail2=(-70, .85, 34), press=(-62, .78, 0), press2=(-44, .74), wall=(40, .8, 0), wall2=(36, .8), jelly=1.0),
  # 심술 눈사람: 빗자루. 눈덩이 몸이 통통 튐
  'snowman': dict(G=G(N(-96, .62, 40), F(14, .8), y=-4), R=20, hop=34, amp=.9, off=20, tip=6, b1=X.stab, b2=X.rise, a1=X.twin, a2=X.smash, el=X.whirl, s1=Y.stomp, carry=(-100, .62, 46), carry2=(-10, .82), sw2=24, stride=9, lift=8, rush=13, trail=(-130, .7, 24), trail2=(-150, .85, 14), press=(-60, .8, 62), press2=(6, .9), jelly=.8, plan={'x2': 'cloth', 'x3': 'cloth'}),
  # 꼬마 임프 마법사: 마법봉으로 쏘고, 책으로 때림
@@ -52,7 +52,7 @@ FOES = {
  # 나비: 큰 날개로 가루 바람
  'flying': dict(W=dict(y=2), R=20, float=8, loops=dict(idle=lambda g: Z.flit(g, 1., 0, 24, .05), walk=lambda g: Z.flit(g, 1.1, -7, 20, .045, 2), run=lambda g: Z.flit(g, 1.25, -18, 15, .031, 4)), clips=dict(b1=Z.gust, b2=Z.flitram, a1=Z.gust2, a2=Z.pirouette, el=Z.powder, s1=Z.typhoon, pop=Z.dust1, shot=Z.dust, shot2=Z.dust2, down=Z.flutterdown, fall=Z.flutterfall), plan={'x1': 'ear', 'x2': 'ear'}),
  # 돌 가고일: 날개로 떠서 할퀴고 내리꽂힘
- 'gargoyle': dict(G=G(N(-104, .92), F(-58, .92), y=2, pitch=-6, bend=5), R=26, hop=34, amp=.8, off=-60, lean=-28, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=X.quakeburst, glide=1, trail=(-150, .95, None), trail2=(-140, .95), press=(-44, .92, 0), press2=(-32, .92), wall=(48, .8, 0), wall2=(40, .8), more=SHOOT(Y.blow1, Y.blow, Y.blow2)),
+ 'gargoyle': dict(G=G(N(-104, .92), F(-58, .92), y=2, pitch=-6, bend=5), R=26, hop=34, amp=.8, off=-60, lean=-28, px=-6, b1=X.hook, b2=X.backfist, a1=X.maul, a2=X.pound, el=X.quake, s1=X.quakeburst, glide=1, trail=(-150, .95, None), trail2=(-140, .95), press=(-70, .86, 0), press2=(-44, .8), wall=(48, .8, 0), wall2=(40, .8), more=SHOOT(Y.blow1, Y.blow, Y.blow2)),
 }
 def lib(n):
     """두 발 졸개: 동작 이름 → (자세 함수, 장마다 초, 닿는 때, 멈칫), 한 바퀴 도는 동작"""

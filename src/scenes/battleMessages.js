@@ -60,7 +60,7 @@ function dock(o,busy,spots,search=false){
 function combo(sc,busy){
   const n=sc.comboT,sub=sc.comboS;
   if(!n?.active||n.alpha<=0)return;
-  const x=sc.minimapRect?.x0>640?1016:1240;
+  const x=sc.minimapRect?.x0>640?sc.minimapRect.x0-10:1240;
   const w=Math.max(n.width*1.35,sub.width);
   const r=box(x-w/2,156,w,90);
   const show=fits(r,busy);
@@ -122,6 +122,7 @@ export function reserveHud(sc) {
   const meter=sc.liveMeter?.shown&&sc.liveMeter.rect;
   if(meter)busy.push(box(meter.x+meter.w/2,meter.y+meter.h/2,meter.w,meter.h));
   if(sc.minimapRect)busy.push(sc.minimapRect);
+  if(sc.roleActs?.frame.rects[0])busy.push(sc.roleActs.frame.rects[0]);
   for(const hit of lane?.tags??[])if(hit.visible)busy.push(bounds(hit));
   for(const b of sc.ultBtns??[])busy.push(box(b.x,b.y,2*b.r,2*b.r));
   for(const p of sc.hantaStage?.pills??[])if(active(p.tx))busy.push(box(p.x,p.tx.y,sc.hantaStage.W,sc.hantaStage.H));

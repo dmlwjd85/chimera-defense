@@ -51,7 +51,7 @@ export class MeterHud {
     this.head.setText(slim ? '📊' : this.sc.phone ? (live ? '기록 닫기' : '기록 보기') : `📊 ${T('meter.title')} ${live ? '▾' : '▸'}`).setOrigin(0.5).setPosition(x0 + hw / 2, top - m2.lip / 2);
     this.zone.setPosition(x0, y0).setSize(hw, hh);
     if (this.zone.input?.hitArea) this.zone.input.hitArea.setSize(hw, hh);
-    if (live || slim || this.sc.phone) { this.line.setText(''); return; }
+    if (live || slim || this.sc.phone || this.sc.state?.rb) { this.line.setText(''); return; }      // 역할 박자: 왼쪽 위에 공격대 창이 있어 1등 줄은 안 적음
     const parts = METER_KEYS.filter((k) => lead[k] != null).map((k) => `${ICON[k]} ${nameOf(lead[k])} ${fmt(m.units[lead[k]][k])}`);
     this.line.setText(parts.length ? parts.slice(0, 3).join('   ') : T('meter.empty')).setPosition(x0 + hw + 14, top - 9);
   }
@@ -174,7 +174,8 @@ export class LiveMeter {
     this.bg.setVisible(on);
     for (const r of this.rows.values()) r.c.setVisible(on);
   }
-  portrait(v, size) {
+  /** back = 왼쪽을 보는 적(얼굴이 그림의 왼쪽에 있음) */
+  portrait(v, size, back = false) {
     const sc = this.sc, sp = v?.rig?.view?.sprite, inst = v?.rig?.inst;
     const fr = inst?.set?.idle?.frames?.[0] ?? sp?.frame?.name;
     // 살아 있는 도트는 전장 그림이 제 그림판(alive-pad)이라 장 이름이 없음 → 가만히 선 한 장(dot.sheet)에서 자름(2026-12-25 "딜 미터기 초상화가 없던데")
@@ -183,7 +184,7 @@ export class LiveMeter {
       const im = sc.add.image(0, 0, key, fr).setOrigin(0, 0);
       // 실제 그림이 있는 칸(투명 여백 뺌)을 찾고, 얼굴 쪽만: 동물들은 오른쪽을 봄 → 그 칸의 오른쪽 75% · 위 75%를 정사각 칸에 맞춤
       const bb = opaqueBox(sc, key, fr, im.frame.width, im.frame.height);
-      const cx = bb.x + Math.round(bb.w * 0.25), cw = Math.max(4, bb.x + bb.w - cx), cy = bb.y, ch = Math.max(4, Math.round(bb.h * 0.75));
+      const cx = bb.x + (back ? 0 : Math.round(bb.w * 0.25)), cw = Math.max(4, Math.round(bb.w * 0.75)), cy = bb.y, ch = Math.max(4, Math.round(bb.h * 0.75));
       im.setCrop(cx, cy, cw, ch);
       const k = Math.min(size / cw, size / ch);
       im.setScale(k).setPosition((size - cw * k) / 2 - cx * k, (size - ch * k) / 2 - cy * k);

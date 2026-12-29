@@ -2,6 +2,7 @@
 // 종마다 한 편의 짧은 장면: 탱커 = 포효·땅 울림·방패 벽으로 우리 편을 지킴 / 딜러 = 베기·낙뢰·광선·회오리 / 서포터 = 구멍·끈끈이·새벽빛·깃발.
 // 여기는 그림만(규칙은 logic/ultimates.js). 몸동작은 tools/alive/signa.py, 이펙트 그림은 tools/ultfx/make.py. 때(초)는 셋이 같은 시계를 씀.
 import { ULT_FX } from './ultFxMeta.js';
+import { ROLE_FX } from './roleFxMeta.js';   // 역할 박자(tools/ultfx/roles.py)
 import { ease, clamp, mix } from './stormInk.js';
 import { titleStyle } from './ui.js';
 import { sfx } from './sfx.js';
@@ -21,7 +22,7 @@ export function dropUltFx(sc) { for (const k of sc.textures.getTextureKeys()) if
 export const DOT = 2;      // 이펙트 그림 한 점 = 무대에서 두 칸(캐릭터 도트와 같은 굵기)
 const STAY = new Set(['hole', 'goo']);      // 다 벌어진 뒤 그대로 남는 것
 const FX = {};      // 이름 → { key, ms, loop, at }
-for (const [g, M] of Object.entries(ULT_FX)) for (const [n, m] of Object.entries(M)) (FX[n] ??= []).push({ g, key: packKey(g), ...m });
+for (const [g, M] of Object.entries({ ...ULT_FX, ...ROLE_FX })) for (const [n, m] of Object.entries(M)) (FX[n] ??= []).push({ g, key: packKey(g), ...m });
 /** 이펙트 이름·나이(초) → 쓸 그림 칸. 아직 못 받았거나 끝났으면 null */
 export function fxCell(textures, name, age) {
   const m = FX[name]?.find((q) => textures.exists(q.key)); if (!m || age < 0) return null;

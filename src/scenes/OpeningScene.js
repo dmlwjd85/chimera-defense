@@ -2,6 +2,7 @@ import { phoneLayout } from '../logic/reading.js';
 import { queueArt, lazyKeys } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style } from './ui.js';
+import { fadeBand } from './pixelShapes.js';
 import { buildData } from '../logic/data.js';
 import { writeSave } from '../logic/meta.js';
 import { unitRig, enemyRig } from './rigs.js';
@@ -66,7 +67,7 @@ export default class OpeningScene extends Phaser.Scene {
     const right = where === 'right';
     const x0 = right ? 640 : 0, cx = right ? 960 : 640, y0 = right ? 475 : 533, line = right ? 540 : 601;
     this.band.clear();
-    this.band.fillGradientStyle(0x08040e, 0x08040e, 0x08040e, 0x08040e, 0, 0, 0.85, 0.85).fillRect(x0, y0, 1280 - x0, 720 - y0);
+    fadeBand(this.band, x0, y0, 1280 - x0, 720 - y0, 0x08040e, 0, 0.85);
     this.band.lineStyle(2, 0xd4b06a, 0.7).lineBetween(cx - (right ? 190 : 380), line, cx + (right ? 190 : 380), line);
     this.pageNo.setPosition(cx, line - 14);
     this.caption.setPosition(cx, right ? 620 : 655).setWordWrapWidth(right ? 600 : 1080);

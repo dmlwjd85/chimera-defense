@@ -8,7 +8,7 @@ import { toward, wallSites } from './battleLine.js';
 import Phaser from 'phaser';
 import { FONT } from '../text.js';
 import { planFx, hex, budget, fullOk, motionOk, damp } from '../logic/skillfx.js';
-import { growFx } from '../logic/blowTiers.js';
+import { actionFx } from '../logic/blowTiers.js';
 
 // 도트 조각(o 외곽선, 1 밝은 속, 2 주색, 3 짙은 색, 4 아주 짙은 색, . 빈칸)
 const SPRITES = {
@@ -71,7 +71,7 @@ export class SkillFX {
   plan(info) {
     if (!this.on) return null;
     const p = planFx(this.cfg, { ...info, units: this.units });
-    if (p) p.grow = p.tier === 'normal' ? growFx(info.u, this.sc.D?.config?.gauntlet?.fxGrow) : 1;      // 신화급·키메라는 단계표(tiers)가 이미 크게 잡아 둠
+    if (p) p.grow = p.tier === 'normal' ? actionFx(info.u, this.sc.D?.config?.gauntlet?.fxGrow, info.move) : 1;      // 신화급·키메라는 단계표(tiers)가 이미 크게 잡아 둠
     if (!p || info.u?.uid == null) return p;
     // 같은 동물이 같은 종류 기술을 금방 또 쓰면 짧고 가볍게(필살기가 교전당 6번까지라 반복해도 피곤하지 않게)
     this.lastUse ??= new Map();

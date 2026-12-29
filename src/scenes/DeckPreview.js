@@ -177,7 +177,7 @@ export function deckBook(sc,page=null){
 // The first tap selects a recipe. Only the separate confirmation spends animals.
 export function forgeBook(sc,page=0,selected=-1) {
   const s=sc.state,d=sc.D,plans=forgeOptions(s,d),rescue=needsFusion(s),phone=sc.phone && !sc.live;
-  sc.menuObjs?.forEach(o=>o.destroy());sc.menuObjs=null;
+  sc.prepInspector?.close();
   sc.forgeOpen=true;
   const items=[],put=o=>{items.push(sc.addUi(o));return o;};
   const close=()=>{

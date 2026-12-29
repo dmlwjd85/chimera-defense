@@ -73,7 +73,7 @@ export class SiegeStage {
     const sc = this.sc, s = this.s;
     if (ev.type === 'encStart') { this.focus = null; this.lagu = this.lage = 1; for (const k of ['u', 'e']) this.setStage(k, 0, false); this.freeLeaving(); return; }
     if (!siegeOn(s)) return;
-    if (ev.type === 'gateHit') this.hit(ev);
+    if (ev.type === 'gateHit') drawGateHit(sc,ev,this.gates[ev.side]);
     else if (ev.type === 'gateCrack') { sc.time.delayedCall(320, () => this.setStage(ev.side, ev.stage)); if (ev.side === 'u') this.call('성문이 흔들려요!', '#ff9a8a', 56); }
     else if (ev.type === 'wave') { this.call('적의 추가 병력!', '#dcb4ff', 60); sfx('bossSummon'); vibe(40); const P = AT.e; for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 130, () => { sc.fx.ring?.(P.x - 10, P.y + 20, 'purple', 1.6 + k * 0.8, 460); sc.fx.burst?.('rise', P.x, P.y + 40, 8, 0xb06cff); }); sc.cameras.main.shake(260, 0.006); }
     else if (ev.type === 'sortie') this.sortie(ev);
@@ -82,27 +82,12 @@ export class SiegeStage {
     else if (ev.type === 'guard') this.guard(ev);
     else if (ev.type === 'sneakIn') { if (ev.side === 'e') { if (!s.hanta.sneak.e?.guard) this.call('성문이 털려요! 톡 눌러 탱커를!', '#ff9ad8', 50); sfx('weak'); vibe([30, 40, 30]); } else { this.call('차원문을 털어요!', '#a8ffcf', 56); sfx('coin'); } }
     else if (ev.type === 'sneakSeen') this.seen(ev);
-    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) this.afterBoss(() => this.fall('e')); }
+    else if (ev.type === 'encWin') { if (s.hanta.gate.e.hp <= 0) {
+      if (s.hanta.broken) this.fall('e');
+      else this.afterBoss(() => this.fall('e'));
+    } }
     else if (ev.type === 'encLose') { if (s.hanta.gate.u.hp <= 0) this.fall('u'); }
   }
-  /** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */
-  hit(ev) {
-    const sc = this.sc, mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[ev.side], g = this.gates[ev.side]; if (!v?.c?.scene) return;
-    const who = mine ? this.s.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = P.y + ((turn * 37) % 90) - 40;
-    const by = (f) => sc.fx.by?.(sc.growOf?.(who) ?? 1, f) ?? f, land = by(() => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); this.pop(P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); });
-    // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)
-    if (v.dash) sc.landDash(v);
-    if (!far && Math.hypot((v.baseX ?? v.c.x) - (v.bx ?? v.c.x), (v.baseY ?? v.c.y) - (v.by ?? v.c.y)) > 56) return land();
-    aimAt(v, { c: P }, sc.time.now); v.goFace = 0;      // 문을 보고 침
-    if (far) {
-      const clip = shotClip(r, 'a1'); if (r) { r.timeScale = 1; r.play(clip ?? 'attack'); }
-      sc.syncHit(v, by(() => { if (!v.c?.scene) return land(); sfx('shoot', -4); if (!flyShot(sc, shotOf(who), muzzle(v, clip, dir), [P.x - dir * 24, y], { onHit: land })) land(); }), 180);
-    } else {
-      const st = strikeFor(who ?? {}, turn, { move: turn % 3 === 0 ? 'a2' : 'a1', melee: true, style: ev.style }); if (r) { r.timeScale = 1; r.play(r.set ? attackClip(r, st, turn % 3 === 0) : 'attack'); }
-      v.lunge = { t: 0, dur: 0.3, reach: 30 * dir }; sc.syncHit(v, land, 170);
-    }
-  }
-  pop(x, y, n, mine) { const sc = this.sc, t = sc.add.text(x, y, '-' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), style(26, mine ? '#f0c8ff' : '#ff8a7a', { stroke: '#140c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(1690).setScale(1.4); sc.tweens.add({ targets: t, scale: 1, duration: 110 }); sc.tweens.add({ targets: t, y: y - 40, alpha: 0, delay: 360, duration: 380, onComplete: () => t.destroy() }); }
   viewOf(side, id) { return (side === 'u' ? this.sc.uViews : this.sc.eViews).get(id); }
   /** 어그로(2026-12-26 "빈집털이는 어그로 엄청 끄는 행동이야. 다 쳐다보게 해줘"): 상대가 한꺼번에 '!' 하고 돌아보고, 눈길이 그 친구에게 쏠림 */
   eyes(ev) {
@@ -183,7 +168,7 @@ export class SiegeStage {
   words() {
     const s = this.s, h = s.hanta, pc = (k) => Math.ceil(gateFrac(s, k) * 100), foes = s.enemies.some((e) => e.hp > 0);
     const mid = h.siegers.e.size || h.sneak?.e?.phase === 'hit' ? '막아요!' : h.siegers.u.size ? '쳐요!' : h.bossEid != null ? '보스!' : h.beat === 'face' ? '대치' : foes ? '한타!' : '돌진!';
-    return [`성벽 ${pc('u')}%`, mid, h.bossEid != null ? '보스 방어 중' : `차원문 ${pc('e')}%`];
+    return [`성벽 ${pc('u')}%`, mid, `차원문 ${pc('e')}%`];
   }
   // ---- 대기열: 누르면 가장 지친 친구와 교체
   layout(n) { const slim = !!this.sc.fightHud, wide = n > 3, x0 = slim ? 88 : wide ? 24 : 200, room = slim ? (this.sc.phone ? 300 : 420) : wide ? 372 : 196, w = Math.min(62, Math.floor((room - (n - 1) * 5) / n)); return { x0, w, h: 66, gap: Math.min(8, Math.floor((room - w * n) / Math.max(1, n - 1))) }; }
@@ -207,3 +192,22 @@ export class SiegeStage {
     const out = swapTarget(s), r = swapBench(s, sc.D, i); if (r.ok) { const u = s.field.find((q) => q.uid === r.uid); sc.toast(`${out.stats.name} 들어와! ${u.stats.name} 출동!`, '#ffe066'); }
   }
 }
+
+/** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */
+export function drawGateHit(sc,ev,g=null) {
+  const mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = AT[ev.side]; if (!v?.c?.scene) return;
+  const who = mine ? sc.state.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = ev.lane == null ? P.y + ((turn * 37) % 90) - 40 : Math.max(246,Math.min(550,v.c.y-32));
+  const by = (f) => sc.fx.by?.(sc.growOf?.(who) ?? 1, f) ?? f, land = by(() => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); popGate(sc,P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); });
+  // 아직 문 앞에 닿지 않았으면 마저 달려감(가다 말고 허공에 치지 않게)
+  if (v.dash) sc.landDash(v);
+  if (!far && Math.hypot((v.baseX ?? v.c.x) - (v.bx ?? v.c.x), (v.baseY ?? v.c.y) - (v.by ?? v.c.y)) > 56) return land();
+  aimAt(v, { c: { x:P.x, y } }, sc.time.now); v.goFace = 0;      // 문을 보고 침
+  if (far) {
+    const clip = shotClip(r, 'a1'); if (r) { r.timeScale = 1; r.play(clip ?? 'attack'); }
+    sc.syncHit(v, by(() => { if (!v.c?.scene) return land(); sfx('shoot', -4); if (!flyShot(sc, shotOf(who), muzzle(v, clip, dir), [P.x - dir * 24, y], { onHit: land })) land(); }), 180);
+  } else {
+    const st = strikeFor(who ?? {}, turn, { move: turn % 3 === 0 ? 'a2' : 'a1', melee: true, style: ev.style }); if (r) { r.timeScale = 1; r.play(r.set ? attackClip(r, st, turn % 3 === 0) : 'attack'); }
+    v.lunge = { t: 0, dur: 0.3, reach: 30 * dir }; sc.syncHit(v, land, 170);
+  }
+}
+function popGate(sc,x, y, n, mine) { const t = sc.add.text(x, y, '-' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','), style(26, mine ? '#f0c8ff' : '#ff8a7a', { stroke: '#140c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(1690).setScale(1.4); sc.tweens.add({ targets: t, scale: 1, duration: 110 }); sc.tweens.add({ targets: t, y: y - 40, alpha: 0, delay: 360, duration: 380, onComplete: () => t.destroy() }); }

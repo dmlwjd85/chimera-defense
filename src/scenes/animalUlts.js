@@ -8,21 +8,30 @@ import { fxKey, fxFrames, queueFxSheet } from './fxSheet.js';
 import { ACTS as SIGNA } from './ultActs.js';   // 영물·키메라 몸동작(tools/alive/signa.py)의 닿는 때
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
-import { growFx } from '../logic/blowTiers.js';
+import { growFx, ultPictureScale } from '../logic/blowTiers.js';
 
 const DIM = 968, GROUND = 985, BACK = 1468, FRONT = 1560, TOP = 1592;   // 밝힌 동물은 1486~1487(hlUntil)
 export const ULT_INK = { bear: 0xf4a832, bison: 0xd6964a, dog: 0xfd8a2c, ant: 0xf08c28, frog: 0x46b4f0, tiger: 0xffd034, fox: 0x3ce0c8, snake: 0x5ae48c, rabbit: 0xb8b4ff, rooster: 0xffc43c, crow: 0xff9c2e, wolf: 0x98ccff, eagle: 0x92dcff, bighorn: 0xf2bc3c, grasshopper: 0xa6ee5e, monkey: 0xfcb434 };
 const HIT = { bear: 570, bison: 620, dog: 370, ant: 400, frog: 440, tiger: 350, fox: 700, snake: 540, rabbit: 490, rooster: 480, crow: 640, wolf: 400, eagle: 400, bighorn: 800, grasshopper: 700, monkey: 960 };   // 무대가 벌어진 뒤 닿기까지(ms)
 const HELP = new Set(['bear', 'dog', 'frog', 'rabbit', 'rooster', 'bighorn', 'grasshopper']);      // 우리 편도 함께 밝히는 기술
-// 맞거나 받는 쪽의 몸을 감싸는 그림: 쓰는 동물이 어려도 줄이지 않음
+// 대상의 몸을 감싸는 그림은 대상 크기를 기준으로 하고 필살기 배율만 적용한다.
 const WRAP = new Set(['dome', 'mark', 'heal', 'column', 'stone', 'crackle', 'peel']);
 const ok = (v) => !!v?.c?.scene;
 const feet = (v) => v.c.y + 34 * (v.c.scaleY || 1);
 
 class UltKit extends Kit {
-  constructor(sc, kind, v) { super(sc, 'ult_' + kind, v, 1); this.ink = ULT_INK[kind]; this.x = v.c.x; this.y = v.c.y; this.f = feet(v); this.sp = sc.stageFx.rate; this.mirrors = []; this.g = Math.min(1.1, growFx(v.uRef ?? v.eRef, sc.D?.config?.gauntlet?.fxGrow)); }
-  /** 그림 크기: 어린 동물의 필살기는 작게, 성체는 크게(분신은 이미 제 몸 크기를 따름) */
-  size(k, o) { return WRAP.has(k) || this.g === 1 ? o : { ...o, s: (o?.s ?? 1) * this.g }; }
+  constructor(sc, kind, v) {
+    super(sc, 'ult_' + kind, v, 1);
+    this.ink = ULT_INK[kind]; this.x = v.c.x; this.y = v.c.y; this.f = feet(v);
+    this.sp = sc.stageFx.rate; this.mirrors = [];
+    const unit = v.uRef ?? v.eRef;
+    this.ultScale = ultPictureScale(unit);
+    this.g = Math.min(1.1, growFx(unit, sc.D?.config?.gauntlet?.fxGrow)) * this.ultScale;
+  }
+  size(k, o) {
+    const scale = WRAP.has(k) ? this.ultScale : this.g;
+    return scale === 1 ? o : { ...o, s: (o?.s ?? 1) * scale };
+  }
   fx(k, x, y, o = {}) { super.fx(k, x, y, this.size(k, o)); }
   fly(k, a, b, ms, o = {}) { super.fly(k, a, b, ms, this.size(k, o)); }
   sprite(k, x, y, o = {}) { return super.sprite(k, x, y, this.size(k, o)); }
@@ -40,6 +49,7 @@ class UltKit extends Kit {
   boom(x, y, { s = 1, quake = 'quake', dust = 'dust', shake = 0.011 } = {}) { this.floor(quake, x, y, { s }); if (dust) { const w = 74 * s * this.g; this.front(dust, x - w, y + 6, { s: s * 0.85 }); this.front(dust, x + w, y + 6, { s: s * 0.85, dir: -1, delay: 40 }); } this.shake(this.ms(260), shake); }
   /** 쓰는 동물과 똑같이 움직이는 분신(크기 f배, 색 입힘) */
   mirror(x, y, { f = 1, tint = null, fill = null, alpha = 1, depth = FRONT - 10, flip = false, edge = false } = {}) {
+    f *= this.ultScale;
     const s = this.v.rig?.view?.sprite; if (!s?.scene) return null; const L = edge ? null : this.scene.stageLoad, name = 'mirror/' + this.id, px = (s.frame.cutWidth * s.frame.cutHeight * (s.scaleX * (this.v.c.scaleX || 1) * f) ** 2) || 0; if (L && !L.take(name, px)) return null;
     const o = this.scene.add.image(x, y, s.texture.key, s.frame.name).setDepth(depth).setAlpha(alpha); L?.hold(name, px, o);
     const sync = () => { if (!o.scene || !s.scene) return; const m = s.getWorldTransformMatrix(), z = this.scene.cameras.main.zoom; void z; if (o.texture.key !== s.texture.key || o.frame.name !== s.frame.name) o.setTexture(s.texture.key, s.frame.name); o.setOrigin(s.originX, s.originY).setScale(Math.abs(m.scaleX) * f * (o.grow ?? 1), Math.abs(m.scaleY) * f * (o.grow ?? 1) * (o.squash ?? 1)).setFlipX(flip ? !s.flipX : s.flipX); };
@@ -58,7 +68,7 @@ class UltKit extends Kit {
     return o;
   }
   /** 화면 위로 잘리지 않게: 큰 분신이 설 발 자리 */
-  stand(f) { const s = this.v.rig?.view?.sprite, h = s ? s.displayHeight * Math.abs(this.v.c.scaleY || 1) * 0.8 * f : 200; return Math.max(this.f + 6, Math.min(600, h + 96)); }
+  stand(f) { const s = this.v.rig?.view?.sprite, h = s ? s.displayHeight * Math.abs(this.v.c.scaleY || 1) * 0.8 * f * this.ultScale : 200; return Math.max(this.f + 6, Math.min(600, h + 96)); }
   tw(targets, o) { return this.scene.tweens.add({ targets, ...o, duration: this.ms(o.duration ?? 200), delay: o.delay ? this.ms(o.delay) : 0 }); }
   gone(o, ms = 220, wait = 0) { if (o?.scene) this.tw(o, { alpha: 0, duration: ms, delay: wait, onComplete: () => o.destroy() }); }
   /** 스스로 일렁이는 큰 그림(장을 되풀이) */
@@ -118,7 +128,7 @@ const ACTS = {
   // 개구리: 하늘에서 거대한 개구리가 철퍼덕 → 물기둥과 물결 → 단비로 회복
   frog(k) {
     const T = k.aims(6), m = k.mid(T.slice(0, 3)); k.v.kick = { t: 0, dur: 0.5, px: 0, hop: 90 };
-    const sh = k.scene.add.ellipse(m.x, m.y + 4, 60, 18, 0x06101e, 0.6).setDepth(GROUND); k.tw(sh, { scaleX: 4.4, scaleY: 4.4, duration: 400 }); k.gone(sh, 160, 420);
+    const sh = k.scene.add.ellipse(m.x, m.y + 4, 60*k.ultScale, 18*k.ultScale, 0x06101e, 0.6).setDepth(GROUND); k.tw(sh, { scaleX: 4.4, scaleY: 4.4, duration: 400 }); k.gone(sh, 160, 420);
     k.after(210, () => { const o = k.spirit(m.x, m.y - 640, { f: 2.9, depth: FRONT, w: 4 }); if (!o) return k.hit(); k.tw(o, { y: m.y + 10, duration: 230, ease: 'Quad.in', onComplete: () => { o.squash = 0.72; k.tw(o, { squash: 1, duration: 260, ease: 'Back.out' }); k.gone(o, 260, 340); k.floor('splash', m.x, m.y, { s: 1.05, depth: 1482 }); k.front('splash', m.x, m.y + 10, { s: 0.6, delay: k.ms(150) }); for (const [dx, d] of [[-150, 0], [150, 60], [0, 120]]) k.front('geyser', m.x + dx, m.y + 8, { s: 0.9, delay: k.ms(d), depth: 1480 }); k.shake(k.ms(420), 0.018); T.forEach((q, i) => k.blow(q, (q.c.x >= m.x ? 1 : -1) * 34, 60 + i * 6, 0.5)); k.hit(); k.sfx('slam'); } }); });
     k.after(560, () => { const s = k.streaks(0x9adcff, 46, { ang: 1.45, len: 46, a: 0.5, v: 1000 }); k.after(620, () => s?.stop?.(300)); k.pals.forEach((q, i) => k.after(i * 60, () => ok(q) && k.front('heal', q.c.x, feet(q) + 4, { s: 1.05 }))); }); return 1500;
   },

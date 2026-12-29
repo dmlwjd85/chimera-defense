@@ -20,6 +20,8 @@ import { movesOf, a2Of, chargeUlt, ultName } from './moves.js';
 import { rollTraits, inheritEvolve } from './traits.js';
 import { lane, post, planSeats, ORDERS, LANES } from './lineup.js';
 import { finishTactics, supportEvent } from './tacticReport.js';
+import { gateLost, damageGate } from './bases.js';
+import { beginLaneBases, inGateRange, raidingBase } from './laneBases.js';
 import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
 import { beginHanta, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
@@ -186,7 +188,7 @@ export function statLine(u, data) {
   return { hp: Math.round(u.maxHp ?? u.stats.hp), atk: Math.round(effDamage(u)), spd: Math.round((1 / effInterval(u)) * 10) / 10, def: Math.round(def), dodge: Math.round(dodge * 100) };
 }
 /** 덱 화면용: 종·단계·빌드의 기본 수치(전투 덤 제외) */
-export function previewStats(data, speciesId, stage = 'young', build = null, grade = null) {
+export function previewAnimal(data, speciesId, stage = 'young', build = null, grade = null) {
   const r = stage === 'chimera' ? data.recipeById?.[speciesId] : null;   // 동행 키메라: stage 'chimera'
   const u = makeUnit({ nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }, data, r ? { kind: 'chimera', speciesId, stage: 'adult', parts: [...r.parts], traits: [], ...(grade ? { grade } : {}) } : { kind: 'base', speciesId, stage, parts: null, traits: [], ...(grade ? { grade } : {}) });
   u.build = build; applyBuild(u);
@@ -196,7 +198,11 @@ export function previewStats(data, speciesId, stage = 'young', build = null, gra
   if (tn) for (const k of ['hp', 'dmg', 'interval', 'taken']) if (tn[k]) m[k] = (m[k] ?? 0) + tn[k];
   u.maxHp = Math.round(u.stats.hp * (1 + (m.hp ?? 0) / 100));
   u.mods = { ...emptyMods(), dmg: m.dmg ?? 0, taken: m.taken ?? 0, interval: m.interval ?? 0 };
-  return statLine(u, data);
+  u.hp = u.maxHp;
+  return u;
+}
+export function previewStats(data, ...args) {
+  return statLine(previewAnimal(data, ...args), data);
 }
 export const BUILD_SETS = { melee: ['tank', 'tankdeal', 'dodgetank', 'dealtank', 'deal'], ranged: ['ranged', 'sniper', 'support', 'battlecheer'] };
 export const buildSet = (u) => (u.kind !== 'base' ? null : u.stats.range > 1 || u.stats.role === 'buffer' ? 'ranged' : 'melee');
@@ -525,7 +531,9 @@ function setHp(state, x, hp, kind, by, cause) {
   if (Math.abs(d) > 1e-9) hpNote(state, { side: x.eid != null ? 'e' : 'u', id: x.eid ?? x.uid, d, kind, by: refOf(by), cause });
   return d;
 }
-const healTo = (state, x, amt, by, cause, kind = 'heal') => kind==='heal' && !clearLine(state,by,x) ? 0 : setHp(state, x, Math.min(x.maxHp, x.hp + amt * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
+const fieldHeal = (s,x) => x.uid != null && campaign(s) && !s.special
+  ? s.dataRef?.config?.gauntlet?.pressure?.fieldHeal ?? 1 : 1;
+const healTo = (state, x, amt, by, cause, kind = 'heal') => kind==='heal' && !clearLine(state,by,x) ? 0 : setHp(state, x, Math.min(x.maxHp, x.hp + amt * fieldHeal(state,x) * (state.duel && kind === 'heal' ? duelHeal(state, state.dataRef) : 1) * (x.uid != null && kind === 'heal' ? 1 + (state.formation?.heal ?? 0) / 100 : 1)), kind, by, cause);   // 서포터 3마리 이상이면 회복량 +(formation.json trio.support.heal)
 /** 도움 효과(aid 사건)로 그려지는 회복: 장부에 적되 aid 표시(화면 숫자는 #97 도움 효과가 띄움). 반환 = 찬 체력(반올림, 이전 healU와 같음) */
 const healA = (state, x, amt, by, cause) => { const d = healTo(state, x, amt, by, cause); if (d > 1e-9) state.hpLog[state.hpLog.length - 1].aid = true; return Math.round(d); };
 /** 버프·디버프를 걸었다는 기록(체력 변화 없음) */
@@ -559,7 +567,7 @@ function divesE(state, e, g) { return isDiverE(e, g) && (state.temper?.diveChanc
 /** 신화급·키메라는 태세(탱·딜·서폿)를 넘나듦 */
 export const canStance = (u) => !!u && (u.kind === 'chimera' || (u.kind === 'base' && u.stage === 'spirit'));
 /** 교전을 시작하는 태세: 골라 둔 것(하이브리드는 부모의 일일 때만) → 타고난 것 */
-const startStance = (u) => (!canStance(u) ? null : isHybrid(u) && !jobsOf(u).includes(u.prefStance) ? nativeStance(u) : u.prefStance ?? nativeStance(u));
+export const startStance = (u) => (!canStance(u) ? null : isHybrid(u) && !jobsOf(u).includes(u.prefStance) ? nativeStance(u) : u.prefStance ?? nativeStance(u));
 export const nativeStance = (u) => ({ bruiser: 'tank', skirm: 'deal', ranged: 'deal', support: 'support' })[baseStyle(u)];
 /** 타고난 일인가: 하이브리드 키메라는 두 부모의 일이 다 타고난 일 */
 const isNative = (u, st) => nativeStance(u) === st || jobsOf(u).includes(st);
@@ -859,6 +867,12 @@ export function startEncounter(state, data) {
     if (main) state.bossReview = { eid:main.eid, name:main.name, summons:0, damage:0, firstBreak:null };
   }
   raidEncStart(state, data);   // 보스 레이드 패턴(raid.json, 비면 아무것도 안 함)
+  // 레이드와 리더 보정의 반올림까지 끝난 최종 보스에만 적용한다.
+  if (spec.boss) {
+    const boss = state.enemies.find(e => e.id === state.stage.boss);
+    const factor = boss?.pressure?.finalHp ?? 1;
+    if (factor !== 1) boss.hp = boss.maxHp = Math.round(boss.maxHp * factor);
+  }
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) {
@@ -905,6 +919,7 @@ export function startEncounter(state, data) {
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginHanta(state,g); beginSiege(state);
   beginFronts(state,data);
+  beginLaneBases(state,g.hanta?.siege);
   beginLinks(state);
   beginWard(state);
   if (state.bossReview) state.bossReview.wardSeen=!!state.ward;
@@ -1247,6 +1262,7 @@ function sub(state, data, d, g) {
   });
   tickHanta(state,d,styleOf);
   tickSiege(state,d,{ style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
+  if (gateLost(state)) return checkEnd(state,data,g);
   tickTeamwork(state,g);
   tickGuard(state,data,d,guardView(state,g));
   if (state.rb) inSeq(state, () => tickRoles(state,data,d,roleView(state,data,g)));
@@ -1341,7 +1357,7 @@ function sub(state, data, d, g) {
   const facing = state.hanta?.beat === 'face';   // 한타 전장의 대치: 아직 아무도 뛰어들지 않음
   if (state.tLevel > 0 && !facing) for (const u of fighters(state)) {
     if (state.time - state.diveAt.u < g.diveGap) break;
-    if (u.diveMark || u.pinnedBy != null || (u.gauge ?? 0) < g.diveMarkAt || !divesU(u, g)) continue;
+    if (raidingBase(state,u) || u.diveMark || u.pinnedBy != null || (u.gauge ?? 0) < g.diveMarkAt || !divesU(u, g)) continue;
     const back = state.enemies.filter((e) => aliveE(e) && (e.style === 'ranged' || e.style === 'support') && (!e.flying || u.stats.canHitFlying || u.stats.flyer));
     if (!back.length) continue;
     const t = lowest(back); u.diveMark = { eid: t.eid }; state.diveAt.u = state.time;
@@ -1349,7 +1365,7 @@ function sub(state, data, d, g) {
   }
   if (state.tLevel > 0 && !facing) for (const e of state.enemies) {
     if (state.time - state.diveAt.e < (state.lesson === 'dive' || rule(state, 'swarm') ? 2.5 : g.diveGap)) break;
-    if (!aliveE(e) || e.chase || e.raidFor != null || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
+    if (!aliveE(e) || raidingBase(state,e) || e.chase || e.raidFor != null || e.diveMark || e.pinnedBy != null || (e.gauge ?? 0) < g.diveMarkAt || !divesE(state, e, g) || clashOfE(state, e.eid)) continue;
     if (state.rng() > (state.temper?.diveChance ?? 0.65)) { e.diveMark = { skip: true }; state.diveAt.e = state.time - g.diveGap / 2; continue; }
     const back = fighters(state).filter(isBack);
     if (!back.length) continue;
@@ -1364,13 +1380,29 @@ function sub(state, data, d, g) {
       ...state.enemies.filter(e => aliveE(e) && !(gate && (sneaking(state,e) || guarding(state,e))) && (pals || sieging(state,e)) && (e.raidFor != null ? state.time >= e.raidAt : !holdsBack(state,e,e.style)) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
         && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
+    if (state.fronts?.bases) {
+      for (let i=ready.length-1;i>=0;i--) {
+        const x=ready[i].u ?? ready[i].e;
+        if (raidingBase(state,x) && !inGateRange(state,x)) ready.splice(i,1);
+      }
+    }
     if (ready.length) {
       const r = ready[Math.floor(state.rng() * ready.length)];
-      inSeq(state, () => { if (gate && sieging(state, r.u ?? r.e)) hitGate(state, r.u ?? r.e, r.u ? effDamage(r.u) * (1 + buffSum(state, 'dmg') / 100) : r.e.attack, r.u ? styleOf(r.u) : r.e.style); else if (r.u) unitAct(state, data, r.u, g); else enemyAct(state, data, r.e, g); });
+      inSeq(state, () => {
+        const x = r.u ?? r.e;
+        if ((gate && sieging(state,x)) || inGateRange(state,x)) {
+          const style = r.u ? styleOf(x) : x.style;
+          const atk = r.u ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack;
+          if (gate) hitGate(state,x,atk,style);
+          else damageGate(state,x,atk * (g.hanta.siege.role[style] ?? 1),style);
+        } else if (r.u) unitAct(state, data, r.u, g);
+        else enemyAct(state, data, r.e, g);
+      });
       // 길을 찾는 동안 다른 동물의 행동 순서를 빼앗지 않는다.
       state.actGap = post(state,r.u??r.e)?.retry>state.encTime ? 0 : g.stagger;
     }
   }
+  if (gateLost(state)) return checkEnd(state,data,g);
   if (slimeCfg(data)) slimeTick(state, data, d, g);
   if (state.time - (state.modsAt ?? -9) > 0.5) { state.modsAt = state.time; recordBonds(state,refreshMods(state, data)); }
   checkEnd(state, data, g);
@@ -2477,7 +2509,7 @@ function unitAct(state, data, u, g) {
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
   state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
-  { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100), 'drain', t, 'lifesteal'); }
+  { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100 * fieldHeal(state,u)), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
 }
 
@@ -2956,6 +2988,8 @@ function slimeRegroup(state, data, win) {
 
 const cfgLimit = (state) => state.hanta.H.siege.limit;
 function checkEnd(state, data, g) {
+  const fallen = gateLost(state);
+  if (fallen) return endEncounter(state,data,fallen==='e');
   raidBossDown(state);
   if (siegeOn(state)) { const r = siegeEnd(state); if (r != null && !(state.encTime >= cfgLimit(state) && raidHoldTime(state, data) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0)) { if (state.encTime >= cfgLimit(state) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0) { state.timeUp = true; state.events.push({ type: 'timeUp', ally: gateFrac(state, 'u'), enemy: gateFrac(state, 'e'), gate: true }); } endEncounter(state, data, r); } return; }   // 성문 대 차원문: 먼저 깨지는 쪽이 짐
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
@@ -2979,6 +3013,7 @@ export function lossWhy(state, data) {
   const g = gcfg(data), spec = state.plan?.[state.enc], fc = g.formation;
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
+  if (gateLost(state)==='u') return W('gate', '우리 성벽이 먼저 무너졌어요', '성벽의 방어를 눌러 적을 막아요');
   if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
   const boss = spec?.boss && state.enemies.find(e => e.id === state.stage?.boss && aliveE(e));
   if (boss && state.ward?.left > 0) return W('boss',
@@ -2997,7 +3032,7 @@ export function lossWhy(state, data) {
   if (mine < 6 && mine <= foes - 2) return W('few', `수가 모자랐어요 (우리 ${mine} : 적 ${foes})`, '보상에서 🌍 지구본으로 친구를 더 데려와요');
   if (state.isolated?.u) return W('back', '뒷줄이 먼저 쓰러졌어요', '브루저 작전을 🛡 지키기로, 빨간 화살표가 뜬 친구는 톡');
   if (state.collapse?.u) return W('wall', '앞줄 브루저가 먼저 쓰러졌어요', '뒤에 응원 동물을 세우고 번개가 차면 필살기를 눌러요');
-  if (state.hanta?.gate?.u.hp <= 0) return W('gate', '성문이 먼저 깨졌어요', '지친 친구는 대기열 친구와 바꾸고, 추가 병력이 몰려나올 때 돌격!');
+
   return W('weak', '힘이 모자랐어요', '🍖 먹이로 키우고 같은 동물끼리 합쳐요 · ⭐ 별자리 나무');
 }
 
@@ -3053,6 +3088,7 @@ function endEncounter(state, data, win) {
   }
   // 정비: 회복은 조금만(나머지는 금화로 치료). 쓰러진 동물은 부상 — 몇 교전 쉬거나, 치료비를 내거나, 후보와 바꿈
   const inj = cbCfg(state)?.injury;
+  const lossFloor = pressure?.lossFloor ?? g.lossRevive;
   state.moonNow = !!spec.moon;
   for (const u of state.field) {
     u.wobbly = false;
@@ -3064,14 +3100,19 @@ function endEncounter(state, data, win) {
     if (u.down) {
       u.down = false;
       if (inj) { u.resting = true; u.injured = win ? inj.win : inj.lose; u.hp = 1; state.events.push({ type: 'injured', uid: u.uid, n: u.injured }); }
-      else if (win) { u.resting = true; u.hp = 1; } else u.hp = u.maxHp * g.lossRevive / 100;
-    } else u.hp = win ? Math.min(u.maxHp, u.hp + u.maxHp * ((pressure?.recovery ?? (state.hard ? g.hardHeal - (state.tier ? 5 : 0) : g.healPct)) + (eco(state, data, 'healPlus') ?? 0)) / 100) : Math.max(u.hp, u.maxHp * g.lossRevive / 100);
-    if (win) u.hp = Math.max(u.hp, u.maxHp * restTo(state, data));
+      else if (win) { u.resting = true; u.hp = 1; } else u.hp = u.maxHp * lossFloor / 100;
+    } else u.hp = win ? Math.min(u.maxHp, u.hp + u.maxHp * ((pressure?.recovery ?? (state.hard ? g.hardHeal - (state.tier ? 5 : 0) : g.healPct)) + (eco(state, data, 'healPlus') ?? 0)) / 100) : Math.max(u.hp, u.maxHp * lossFloor / 100);
+    if (win && !u.resting) u.hp = Math.max(u.hp, u.maxHp * restTo(state, data));
     u.gauge = 0; u.stunLeft = 0;
   }
-  // 대기석(후보): 다친 동물은 부상이 줄고, 다 나으면 체력 가득
-  for (const u of state.bench) if (u) { if (u.injured > 0 || u.resting) { u.injured = Math.max(0, (u.injured ?? 1) - 1); if (!u.injured) { u.resting = false; u.hp = u.maxHp; } } else u.hp = u.maxHp; }
-  for (const [u, hp] of tired) u.hp = Math.min(u.maxHp, hp + u.maxHp * 0.25);   // 싸우고 돌아온 대기 친구는 조금만 회복
+  // 쉬는 친구는 한 교전씩 회복한다. 싸우다 교체된 친구에게 중복 지급하지 않는다.
+  for (const u of state.bench) if (u) {
+    if (u.injured > 0 || u.resting) {
+      u.injured = Math.max(0, (u.injured ?? 1) - 1);
+      if (!u.injured) { u.resting = false; u.hp = pressure ? u.maxHp * g.restBackPct / 100 : u.maxHp; }
+    } else u.hp = Math.min(u.maxHp,u.hp + u.maxHp * (pressure?.benchHeal ?? 100) / 100);
+  }
+  for (const [u, hp] of tired) u.hp = Math.min(u.maxHp, hp + u.maxHp * (pressure?.recovery ?? 25) / 100);
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
   // 싸우며 크기: 제 일을 한 만큼 경험치(growth.js). 가장 많이 얻은 동물이 이번 교전의 활약상
   settleXp(state, data, win);
@@ -3344,6 +3385,12 @@ function growTo(state, data, uid, stage = 'adult') {
 function grow(state, data, u) {
   const inst = { kind: 'base', speciesId: u.speciesId, stage: NEXT[u.stage], parts: null, traits: inheritEvolve(u.traits, u.traits), white: !!u.white };
   const n = prep(makeUnit(state, data, inst));
+  // 성장은 몸집만 키운다. 다친 비율과 남은 휴식은 새 개체에도 이어진다.
+  if (campaign(state) && !state.special) {
+    n.hp = Math.min(n.maxHp,n.maxHp * (u.hp / u.maxHp));
+    n.resting = u.resting;
+    n.injured = u.injured;
+  }
   if (u.soul) { n.soul = true; n.soulKills = u.soulKills ?? 0; }
   replace(state, u, n);
   if (state.star === u.uid) state.star = n.uid;
@@ -3615,7 +3662,7 @@ export function duelShout(state, data, side = 'u') {
   const S = dcfg(data).shout, heal = shoutHeal(state, data, side);
   state.duel.shout[side] -= 1; state.duel.buff[side] = state.time + S.dur;
   const us = side === 'u' ? fighters(state) : state.enemies.filter(aliveE), them = side === 'u' ? state.enemies.filter(aliveE) : fighters(state);
-  for (const x of us) setHp(state, x, Math.min(x.maxHp, x.hp + x.maxHp * heal / 100), 'heal', null, side === 'u' ? 'rally' : 'eRally');
+  for (const x of us) setHp(state, x, Math.min(x.maxHp, x.hp + x.maxHp * heal / 100 * fieldHeal(state,x)), 'heal', null, side === 'u' ? 'rally' : 'eRally');
   for (const x of them) x.stunLeft = Math.max(x.stunLeft ?? 0, S.stun ?? 0);
   state.events.push({ type: 'duelShout', side, heal: Math.round(heal) }); say(state, side === 'u' ? '📣 우리 편 함성!' : '📣 상대 함성!');
   return { ok: true, heal };
@@ -3667,7 +3714,8 @@ export function healCost(state, data, list) {
 }
 export function healUnits(state, data, uid = null) {
   if (state.phase !== 'regroup') return fail('notRegroup');
-  const list = state.field.filter((u) => u && !u.resting && u.hp < u.maxHp && (uid == null || u.uid === uid));
+  const team = uid == null ? state.field : [...state.field, ...state.bench];
+  const list = team.filter((u) => u && !u.resting && u.hp < u.maxHp && (uid == null || u.uid === uid));
   if (!list.length) return fail('full');
   const cost = healCost(state, data, list);
   if (state.gold < cost) return fail('gold');
@@ -3689,7 +3737,13 @@ export function botRegroup(state, data) {
   }
   const live = state.field.filter((u) => !u.resting);
   const frac = live.reduce((a, u) => a + u.hp / u.maxHp, 0) / Math.max(1, live.length);
-  if (frac < 0.7 && state.gold >= healCost(state, data, live)) healUnits(state, data);
+  if (frac < .7 && state.gold >= healCost(state,data,live)) healUnits(state, data);
+  else if (campaign(state)) {
+    // 전원 치료비가 없어도 위태로운 앞줄부터 한 마리씩 살린다.
+    for (const u of live.sort((a,b)=>colOf(a.seat)-colOf(b.seat) || a.hp/a.maxHp-b.hp/b.maxHp)) {
+      if (u.hp/u.maxHp < .65 && state.gold >= healCost(state,data,[u])) healUnits(state,data,u.uid);
+    }
+  }
 }
 
 /** Is a merge of a onto b possible, and what would it be? (for the drag preview) */

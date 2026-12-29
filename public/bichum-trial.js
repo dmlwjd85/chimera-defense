@@ -20,6 +20,21 @@
   let start;
   window.bichumReady = new Promise(resolve => { start = resolve; });
   const send = (type, extra) => parent.postMessage({ type, game, play, channel, ...extra }, site);
+  // The playground hides its floating control when the game owns the button.
+  // It can already be fullscreen when the frame loads (or reloads after an update).
+  let screenReply;
+  function toggleHostScreen() {
+    if (!active || screenReply) return Promise.resolve(false);
+    return new Promise(resolve => {
+      const timeout = setTimeout(() => screenReply?.(false), 2500);
+      screenReply = ok => {
+        clearTimeout(timeout);
+        screenReply = null;
+        resolve(ok);
+      };
+      send('bichum:screen', { op: 'toggle' });
+    });
+  }
   const slots = new Map();
   let dirty = false;
   let privateSession = false;
@@ -112,9 +127,17 @@
   addEventListener('message', event => {
     const data = event.data;
     if (event.source !== parent || parent !== top || event.origin !== site) return;
-    if (data?.type !== 'bichum:enter' || data.game !== game || data.play !== play || active) return;
-    if (!start || data.channel !== channel || !Array.isArray(data.keys) ||
+    if (data?.game !== game || data.play !== play || data.channel !== channel) return;
+    if (data.type === 'bichum:screen' && active && window.bichumScreen && typeof data.fullscreen === 'boolean') {
+      window.bichumScreen.on = data.fullscreen;
+      screenReply?.(!data.failed);
+      document.dispatchEvent(new Event('bichum:screenchange'));
+      return;
+    }
+    if (data.type !== 'bichum:enter' || active) return;
+    if (!start || !Array.isArray(data.keys) ||
         !data.keys.includes('chimera-defense-save-v1') || !data.slots || typeof data.slots !== 'object' || Array.isArray(data.slots)) return;
+    if (typeof data.fullscreen === 'boolean') window.bichumScreen = { on: data.fullscreen, toggle: toggleHostScreen };
     mount(data);
     start();
     start = null;
@@ -125,6 +148,7 @@
   addEventListener('pagehide', () => {
     publish();
     active = false;
+    screenReply?.(false);
     root.inert = true;
     root.style.visibility = 'hidden';
   });
@@ -139,5 +163,5 @@
     publish();
     send('bichum:next');
   });
-  if (parent === top) send('bichum:ready');
+  if (parent === top) send('bichum:ready', { fullscreenControl: true });
 })();

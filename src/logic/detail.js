@@ -70,7 +70,7 @@ export function animalDetail(u, data) {
   const skills = [];
   const PB = beatOf(data), PT = ultTier(u), pk = (m) => powOf(PB, PT, m), every = kind === 'chimera' ? '세 번째 공격마다' : '평타 두세 번 뒤에';
   skills.push({ name: '👊 평타', desc: `${st.range > 1 ? `멀리서 쏴요(사정거리 ${reachOf(u, data)}칸)` : `가까이서 때려요(사정거리 ${reachOf(u, data)}칸)`} · 공격력 ${Math.round(sl.atk * pk('a1'))} · 초당 ${sl.spd}번${st.aoeRadius > 0 ? ' · 주변 적도 같이 맞음' : ''}` });
-  const hy = kind === 'chimera' ? dutyOf(u, nativeStance(u)) : null;
+  const hy = kind === 'chimera' ? dutyOf(u, u.stance ?? nativeStance(u)) : null;
   const a2 = a2Of(u, cfg, hy?.mainPart);
   if (kind !== 'weak') {
     if (hy) { skills.push({ name: `💥 강타 · ${partName(data, hy.mainPart)}`, desc: a2Text(a2, pk('a2')) + ` · ${every}` }); skills.push({ name: `💥 강타 · ${partName(data, hy.sidePart)}`, desc: a2Text(a2Of(u, cfg, hy.sidePart), pk('a2')) + ' · 두 부모가 번갈아' }); }
@@ -99,7 +99,7 @@ export function animalDetail(u, data) {
       ultRows.push({ name: U?.name ?? '필살기', desc: `${U?.desc ?? '큰 피해를 줘요'} · ${ST[u.stage] ?? '약하게'} — 게이지가 차면 머리 위 ⚡, 톡 누르면 바로. 신화급이 되면 온전한 힘으로` });
     }
   }
-  const ht = hy ? hybridText(u, nativeStance(u)) : null;   // 하이브리드: 두 부모의 역할
+  const ht = hy ? hybridText(u, u.stance ?? nativeStance(u)) : null;   // 하이브리드: 두 부모의 역할
   const hyRows = ht ? ht.jobs.map((j) => ({ name: `${JOB_ICON[j.job]} ${j.part ? partName(data, j.part) + '의 역할' : '역할'}`, desc: j.text })) : [];
   const tab1 = { key: 'moves', title: '⚔ 기술', sections: [...(ht ? [{ icon: '🧬', title: `하이브리드 · ${ht.title}`, rows: hyRows }] : []), { icon: '⚔', title: '싸울 때 쓰는 기술', rows: skills }, ...(ultRows.length ? [{ icon: '💥', title: '필살기', rows: ultRows }] : [])] };
 

@@ -386,6 +386,14 @@ export function roadTick(s,dt,us,es,move,arrive,style) {
       move(s,x,i===1?(p.x<640?0:2):1,true);
       continue;
     }
+    if (!clash && !taunt && !job && !order && f.bases?.runners[ally?'u':'e']===key(x)) {
+      // 같은 길이 뚫린 동안만 본진까지 전진한다. 길이 닫히면 위의 우회 규칙이 우선한다.
+      const end=ally?1110:170, reach=Math.min(p.range*.8,p.ranged?244:78);
+      const gate={x:end,y:feet(g,i,end)};
+      const far=p.ranged && sight(g,p,gate);
+      march(g,p,end-sign*(far?reach:Math.min(70,reach)),dt*(role==='skirm'?273:222));
+      continue;
+    }
     const other=ally?es:us;
     let goal=640+f.rows[i].shift-sign*(p.ranged?cap(p.range-95,110,219):76);
     if(clash)goal=640+f.rows[i].shift+clash.push*91-sign*(x.boss?74:46);

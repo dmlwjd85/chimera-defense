@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { fullscreenState, toggleFullscreen } from '../src/logic/fullscreen.js';
 import { turnUsed, leaveCosts, turnEnd, turnStart, inPlayground } from '../src/logic/playTurn.js';
 
 const code = readFileSync(new URL('../public/bichum-trial.js', import.meta.url), 'utf8');
@@ -24,6 +25,35 @@ function open(hostname, disk = null) {
   };
   return { win, sent, enter, types: () => sent.map((m) => m.type) };
 }
+
+test('놀이터에서는 게임 단추 하나로 이미 켜진 전체화면을 해제하고 바깥 창의 변경도 반영한다', async () => {
+  const g = open('dmlwjd85.github.io');
+  assert.equal(g.sent[0].fullscreenControl, true);
+  const state = () => fullscreenState(g.win, false);
+  let changes = 0;
+  g.win.document.addEventListener('bichum:screenchange', () => changes++);
+  g.enter({ fullscreen: true });
+  assert.equal(state(), 'on');
+  const exit = toggleFullscreen(g.win);
+  const request = g.sent.at(-1);
+  assert.equal(request.type, 'bichum:screen');
+  assert.equal(request.op, 'toggle');
+  assert.equal(request.to, 'https://bichum.net');
+  g.enter({ type: 'bichum:screen', channel: 'other', fullscreen: false });
+  assert.equal(state(), 'on');
+  g.enter({ type: 'bichum:screen', fullscreen: false });
+  assert.equal(await exit, true);
+  assert.equal(state(), 'off');
+  const denied = toggleFullscreen(g.win);
+  g.enter({ type: 'bichum:screen', fullscreen: false, failed: true });
+  assert.equal(await denied, false);
+  assert.equal(state(), 'off');
+  g.enter({ type: 'bichum:screen', fullscreen: true });
+  assert.equal(state(), 'on');
+  g.enter({ type: 'bichum:screen', fullscreen: false });
+  assert.equal(state(), 'off');
+  assert.equal(changes, 4);
+});
 
 test('첫 교전을 마치기 전에 나오면 도전으로 치지 않는다', () => {
   assert.equal(turnUsed({ enc: 0, wins: 0 }), false);

@@ -56,7 +56,21 @@ test('전체화면: 켤 수 없는 브라우저는 안내만(아이폰은 홈 �
   assert.equal(await toggleFullscreen(win({ refuse: true })), false);
   const T = JSON.parse(read('public/data/text.json'));
   assert.match(T['fs.helpIphone'], /홈 화면에 추가/);
-  for (const k of ['fs.on', 'fs.off', 'fs.helpTitle', 'fs.helpOther', 'fs.helpOk']) assert.ok(T[k], k);
+  assert.equal(T['fs.on'], '전체화면');
+  assert.equal(T['fs.off'], '전체화면 해제');
+  for (const k of ['fs.helpTitle', 'fs.helpOther', 'fs.helpOk']) assert.ok(T[k], k);
+});
+
+test('게임 안에서 전체화면을 켜면 바깥 창에도 신호가 와도 한 번에 해제한다', async () => {
+  const w = win({ inside: true });
+  w.bichumScreen = { on: false, toggle: () => { throw Error('바깥 창은 다시 전환하지 않는다'); } };
+  assert.equal(await toggleFullscreen(w), true);
+  w.bichumScreen.on = true;
+  assert.equal(fullscreenState(w, false), 'on');
+  assert.equal(await toggleFullscreen(w), true);
+  w.bichumScreen.on = false;
+  assert.equal(fullscreenState(w, false), 'off');
+  assert.equal(w.log.at(-1), 'exit');
 });
 
 test('전체화면 단추 자리: 🏠 · 음악 · 게임 안내와 겹치지 않음, 로딩·오프닝·예전 전투에서는 없음', () => {

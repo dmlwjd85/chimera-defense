@@ -33,9 +33,9 @@ export function fullscreenSupported(doc = globalThis.document) {
  */
 export function fullscreenState(win = globalThis.window, native = isNativeApp()) {
   if (!win?.document || native) return 'hide';
-  if (fullscreenOn(win.document)) return 'on';
+  if (fullscreenOn(win.document) || win.bichumScreen?.on) return 'on';
   if (!framed(win) && installedApp(win)) return 'hide';
-  if (fullscreenSupported(win.document)) return 'off';
+  if (fullscreenSupported(win.document) || win.bichumScreen) return 'off';
   return /iPhone|iPod/.test(win.navigator?.userAgent ?? '') ? 'iphone' : 'other';
 }
 
@@ -53,6 +53,8 @@ export async function toggleFullscreen(win = globalThis.window) {
   const doc = win.document, el = doc.documentElement;
   try {
     if (fullscreenOn(doc)) { await (doc.exitFullscreen ?? doc.webkitExitFullscreen).call(doc); return true; }
+    // 놀이터 자체가 이미 전체화면이면 그 창에서 해제해야 한다. 안쪽 창에서 또 켜지 않는다.
+    if (win.bichumScreen && (win.bichumScreen.on || !fullscreenSupported(doc))) return await win.bichumScreen.toggle();
     if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: 'hide' });
     else await el.webkitRequestFullscreen();
   } catch { return false; }

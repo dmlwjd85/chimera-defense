@@ -6,7 +6,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (t) => { 
  * 등장(초). 전투 시계가 멈춰 있는 동안만 나오므로 싸움에는 영향 없음
  *  어두워지고 우리 편이 나와 섬 → 하늘에 눈이 뜸 → 차원문 안에서 쿵, 쿵 → 뛰어나와 내려찍음 → 포효(우리 편이 밀려남) + 이름 → 막대가 차오름
  */
-export const ENTER = { T: 3.45, run: [0.05, 0.95], eyes: 0.40, thud: [0.80, 1.20], leap: [1.42, 1.72], land: 1.72, roar: 2.02, title: 2.10, hush: 2.98, fill: 2.75 };
+export const ENTER = { T: 3.45, run: [0.05, 0.95], eyes: 0.40, thud: [0.80, 1.20], leap: [1.42, 1.72], land: 1.72, roar: 2.02, say: 2.50, title: 2.10, hush: 2.98, fill: 2.75 };
 export function enterBeat(t) {
   const E = ENTER, step = (at) => out3(span(t, at - 0.10, at + 0.16)), leap = span(t, ...E.leap), roar = t >= E.roar && t < E.hush ? 1 - 0.55 * span(t, E.roar + 0.25, E.hush) : 0, off = ease(span(t, E.hush, E.T));
   return {

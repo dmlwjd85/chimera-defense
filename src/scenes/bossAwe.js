@@ -136,7 +136,8 @@ export class BossAwe {
       v.arcHeight = 0; r.silhouette = false; const c = 'bm_' + q.th.land; if (r.set?.[c]) { r.timeScale = 1; r.play(c); const hit = r.cur?.clip?.events?.find?.((e) => e[1] === 'hit')?.[0]; if (hit) r.cur.t = hit; } this.flash = 1; this.ink(v, [], 60); this.quake(1.35, at[0], foot, { v, side: -1, stop: false }); this.scatter(at[0] - 60, foot, 0.9, v.eRef.id, -1);
       for (const w of q.look.keys()) this.flinchBit(w, 'sh');
     });
-    this.once('roar', E.roar, () => { const c = 'bm_' + q.th.roar; if (r?.set?.[c]) { r.timeScale = 1.15; r.play(c); } sfx('aweRoar'); s.voSay?.(v.eRef.id, 'enter'); if (q.sub) s.tweens.add({ targets: q.sub, alpha: 1, duration: 200 }); vibe(180); for (const w of q.look.keys()) this.flinchBit(w, w.role === 'bruiser' ? 'block' : 'stagger', 0.8); });
+    this.once('roar', E.roar, () => { const c = 'bm_' + q.th.roar; if (r?.set?.[c]) { r.timeScale = 1.15; r.play(c); } sfx('aweRoar'); if (q.sub) s.tweens.add({ targets: q.sub, alpha: 1, duration: 200 }); vibe(180); for (const w of q.look.keys()) this.flinchBit(w, w.role === 'bruiser' ? 'block' : 'stagger', 0.8); });
+    this.once('say', E.say, () => s.voSay?.(v.eRef.id, 'enter'));      // 포효의 첫 소리가 터진 다음에 말함(함께 내면 말이 묻힘)
     if (b.roar > 0.05) { s.cameras.main.shake(70, 0.0052 * b.roar, false); this.blow(v, b.roar, dt); }
     this.once('title', E.title, () => {
       q.letters.forEach((t, i) => { s.time.delayedCall(i * 62 / q.rate, () => { if (!t.scene) return; t.setVisible(true).setPosition(t.homeX, q.base).setScale(2.5).setAlpha(0.2); s.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 110, ease: 'Cubic.in', onComplete: () => { if (t.text.trim()) s.cameras.main.shake(60, 0.0045, true); } }); }); });

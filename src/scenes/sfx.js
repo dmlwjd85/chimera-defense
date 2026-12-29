@@ -520,6 +520,7 @@ export function voiceLine(name, db = 0) {
     src.buffer = p.b; g.gain.value = Math.pow(10, ((p.db ?? 0) + db) / 20);
     src.connect(g); g.connect(master); src.start(ctx.currentTime);
     voSrc = src; src.onended = () => { if (voSrc === src) voSrc = null; };
+    scheduleDuck(p.b.duration);      // 말하는 동안 다른 효과음과 배경음악을 줄임(낮고 거친 목소리가 포효와 타격 소리에 묻히지 않게)
     SFX_PLAYS.push(name);
     if (typeof window !== 'undefined' && window.__sfxLog) window.__sfxLog.push({ name, file: true, fileName: p.file });
     return true;

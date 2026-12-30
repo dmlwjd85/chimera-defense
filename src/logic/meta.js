@@ -1,4 +1,4 @@
-import { learnOf, learnFrom, dropFlag } from './climb.js';
+import { learnOf, learnFrom, dropFlag, noteTrail } from './climb.js';
 import { keepReacts } from './relayInfo.js';
 import { spellsUnlocked } from './spells.js';
 import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
@@ -477,6 +477,7 @@ export function settleRun(save, state, data) {
   if (flawlessBoss(state)) give('flawlessBoss');
 
   keepReacts(save, state);
+  noteTrail(save, state, data);
   const learned = learnFrom(save, state, data, state.root?.key ?? state.why?.key ?? 'weak');   // 져도 배움이 하나 자람
   if (clear && !special) dropFlag(save, stageId);
   if (!special && state.ranks?.length) { const B = (rec.ranks ??= {}); for (const k of ['S', 'A']) B[k] = Math.max(B[k] ?? 0, state.ranks.filter((x) => x === k).length); }

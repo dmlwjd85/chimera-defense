@@ -75,6 +75,16 @@ export function learnFrom(save, s, data, key) {
   return out;
 }
 
+/**
+ * 발자취: 스테이지마다 몇 번 도전했고 어디서 멈췄나. 지도 안내판에 보이고, 아이들이 어디서 그만두는지 셀 때 씀(저장 안에만 있음)
+ * { n 도전 · of 교전 수 · far 가장 멀리 간 교전 · win 몇 번째에 처음 깼나 · at 진 자리 { 교전: 번 } · why 진 까닭 { 배움: 번 } · q 스스로 나간 자리 { 교전: 번 } }
+ */
+export function noteTrail(save, s, data) {
+  if (!climbOn(s, data) || s.lesson || !s.plan?.length) return null; const t = ((save.trail ??= {})[learnKey(s.stage.id, tierOf(s))] ??= { n: 0, far: 0 }), clear = s.result === 'clear', e = clear ? s.plan.length : (s.enc ?? 0) + 1, add = (k, x) => { (t[k] ??= {})[x] = (t[k][x] ?? 0) + 1; };
+  t.n++; t.of = s.plan.length; t.far = Math.max(t.far, e); if (clear) t.win ??= t.n; else if (s.quit) add('q', e); else { add('at', e); add('why', s.root?.key ?? 'weak'); } return t;
+}
+export const trailOf = (save, stageId, tier = 'normal') => save?.trail?.[learnKey(stageId, tier)] ?? null;
+
 // ── ② 깃발 ──
 /** 이 판에서 깃발이 꽂히는 교전 번호들(0부터, 그 교전 앞) */
 export const flagsOf = (total, data) => climbCfg(data).flags[total] ?? [Math.round(total / 3), Math.round(total * 2 / 3), total - 1].filter((x, i, a) => x > 0 && a.indexOf(x) === i);

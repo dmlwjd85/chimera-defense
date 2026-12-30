@@ -2,7 +2,7 @@
 import { describe, it, expect } from './expect.js';
 import { loadData, finish } from './helpers.js';
 import { createGauntlet, startEncounter, tickGauntlet, nextEncounter } from '../src/logic/gauntlet.js';
-import { CLIMB, climbCfg, climbOn, flagsOf, flagDue, setFlag, flagOf, fromFlag, dropFlag, learnFrom, learnOf, learnText, learnTaken, learnDmg, rankFight, rootCause } from '../src/logic/climb.js';
+import { CLIMB, climbCfg, climbOn, flagsOf, flagDue, setFlag, flagOf, fromFlag, dropFlag, learnFrom, learnOf, learnText, learnTaken, learnDmg, rankFight, rootCause, trailOf } from '../src/logic/climb.js';
 import { defaultSave, settleRun, battleOptions, starsFor } from '../src/logic/meta.js';
 import { deckReacts, hitsPair, bossKnown, reactBook, keepReacts } from '../src/logic/relayInfo.js';
 
@@ -61,5 +61,10 @@ describe('교전 평가', () => {
 describe('이어치기에 대해 물어보기', () => {
   it('덱이 낼 수 있는 반응과 갈래', () => { const q = deckReacts(D, D.config.roster.starter); expect(q.list.length).toBeGreaterThanOrEqual(10); expect(Object.values(q.fams).every((n) => n > 0)).toBe(true); expect(hitsPair(D, ['frog', 'tiger'], 'spread').r.name).toBe('감전'); expect(hitsPair(D, ['frog', 'snake'], 'spread')).toBeNull(); });
   it('보스 약점은 알아낸 것만', () => { expect(bossKnown(D, 'boss_boar').weak[0].seen).toBe(false); expect(bossKnown(D, 'boss_boar', { 'boss_boar:stun': 1 }).all).toBe(true); expect(bossKnown(D, 'destroyer', { 'destroyer:break': 1 }).all).toBe(false); });
+  it('발자취: 몇 번 도전했고 어디까지 갔나', () => {
+    const save = defaultSave(), go = (enc, over) => { const s = run(); s.enc = enc; Object.assign(s, { phase: 'ended', life: 0, wins: enc }, over); settleRun(save, s, D); };
+    go(6, { result: 'lose', root: { key: 'gate' } }); go(9, { result: 'lose', root: { key: 'boss' } }); go(3, { result: 'lose', quit: true }); go(11, { result: 'clear' }); const t = trailOf(save, 'forest-2');
+    expect(t.n).toBe(4); expect(t.far).toBe(t.of); expect(t.win).toBe(4); expect(t.at).toEqual({ 7: 1, 10: 1 }); expect(t.why).toEqual({ gate: 1, boss: 1 }); expect(t.q).toEqual({ 4: 1 }); expect(trailOf(save, 'forest-3')).toBe(null);
+  });
   it('도감은 스물여덟 줄, 써 본 횟수는 한 번만 더함', () => { const save = defaultSave(), s = run(); s.reactRun = { 'fire+wind': 3 }; s.tasteRun = { 'boss_bat:push': 1 }; keepReacts(save, s); keepReacts(save, s); expect(save.reacts['fire+wind']).toBe(3); expect(save.tastes['boss_bat:push']).toBe(1); const B = reactBook(D, save.reacts); expect(B).toHaveLength(28); expect(B.find((r) => r.id === 'fire+wind')).toMatchObject({ n: 3, stars: 1, next: 12 }); });
 });

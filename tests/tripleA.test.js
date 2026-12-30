@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, it, expect } from './expect.js';
 import { loadData } from './helpers.js';
 import { PROLOGUE, prologueDue, prologueState, prologueHold, prologueFire, prologueKinds } from '../src/logic/prologue.js';
-import { tickGauntlet } from '../src/logic/gauntlet.js';
+import { createGauntlet, startEncounter, tickGauntlet } from '../src/logic/gauntlet.js';
+import { destinyOf, destinyWish, nextDestiny } from '../src/logic/destiny.js';
+import { fuseCfg } from '../src/logic/fuse.js';
 import { rush, rushBlock } from '../src/logic/hanta.js';
 import { climbOn, flagDue } from '../src/logic/climb.js';
 import { fuseName, kitOf } from '../src/logic/kits.js';
@@ -31,4 +33,20 @@ describe('합체기 이름과 붓글씨', () => {
 describe('그림', () => {
   it('열여섯 동물의 얼굴 컷이 온 크기·반쪽 모두 있음', () => { for (const id of IDS) { expect(FACE_Y[id]).toBeGreaterThan(200); expect(existsSync(pub(`assets/cut/${id}.webp`))).toBe(true); expect(existsSync(pub(`assets/cut/m/${id}.webp`))).toBe(true); } expect(FACE_X * 2).toBeGreaterThan(CUT_W); });
   it('이야기 땅 지도: 모든 스테이지에 자리가 있고 서로 겹치지 않음', () => { const m = src('scenes/worldMap.js').match(/export const NODES = \{([^}]*)\}/)[1], N = {}; for (const [, id, x, y] of m.matchAll(/'([^']+)': \[(\d+), (\d+)\]/g)) N[id] = [+x, +y]; for (const s of D.stages.filter((q) => q.id !== 'arena')) expect(N[s.id]).toBeTruthy(); const L = Object.values(N); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) expect(Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1])).toBeGreaterThan(72); for (const [x, y] of L) { expect(x > 60 && x < 1240).toBe(true); expect(y > 90 && y < 620).toBe(true); } expect(existsSync(pub('assets/map/world.webp'))).toBe(true); expect(existsSync(pub('assets/map/m/world.webp'))).toBe(true); });
+});
+
+describe('소리 크기 · 번쩍임', () => {
+  it('효과음과 음악의 크기를 다섯 칸으로 따로 고르고, 처음 값은 지금까지와 같음', async () => { const S = await import('../src/scenes/sfx.js'), B = await import('../src/scenes/bgm.js'); expect(S.VOLUME.length).toBe(5); expect(S.VOLUME[S.getSfxLevel() - 1]).toBe(1); expect(S.VOLUME[B.getMusicLevel() - 1]).toBe(1); S.setSfxLevel(9); expect(S.getSfxLevel()).toBe(5); S.setSfxLevel(4); });
+  it('화면 전체 번쩍임은 1초에 세 번까지, 밝기는 낮게', async () => { const { calmFlash } = await import('../src/scenes/feel.js'); let n = 0; const sc = { time: { now: 0 } }, cam = { scene: sc, flashEffect: { alpha: 1 }, flash: () => { n++; return cam; } }; calmFlash(cam); calmFlash(cam); for (let i = 0; i < 10; i++) { sc.time.now = i * 60; cam.flash(100, 255, 255, 255); } expect(n).toBe(3); expect(cam.flashEffect.alpha).toBeLessThanOrEqual(0.6); sc.time.now = 1700; cam.flash(100, 1, 2, 3); expect(n).toBe(4); });
+});
+
+describe('진키메라 만나기(운명의 짝 · 맛보기)', () => {
+  const start = (extra = {}) => { const s = createGauntlet(D, 'forest-2', 5, { startUnits: 4, ...extra }); return s; };
+  it('가장 가까운 짝을 목표로 잡고, 모자란 종을 저절로 찜함', () => { const s = start(), d = destinyOf(s, D); expect(d.ids.length).toBe(2); expect(d.ready).toBe(false); destinyWish(s, D); expect(d.ids).toContain(s.wish); const n = nextDestiny(s, D); expect(n.ids.join()).not.toBe(d.ids.join()); expect(s.destiny.mine).toBe(true); });
+  it('맛보기는 장면이 켠 판의 첫 교전에서만: 합쳐진 채 시작해 아홉 초 뒤 둘로', () => {
+    const plain = start(); startEncounter(plain, D); expect(plain.fuse ?? null).toBe(null);
+    const s = start(); s.tasteDue = true; const n = s.field.length; startEncounter(s, D); expect(!!s.fuse).toBe(true); const c = s.field.find((u) => u.uid === s.fuse.uid); expect(c.grade).toBe(6); expect(s.field.length).toBe(n - 1);
+    for (let i = 0; i < 800 && s.fuse && s.phase === 'fight'; i++) { s.events.length = 0; for (const u of s.field) u.hp = Math.max(u.hp, u.maxHp * 0.6); for (const e of s.enemies) e.hp = Math.max(e.hp, e.maxHp * 0.6); if (rushBlock(s) === null) rush(s); tickGauntlet(s, D, 0.05); } expect(!!s.fuse).toBe(false); expect(s.field.length).toBe(n); expect(s.destiny.ids).toEqual(c.parts);
+  });
+  it('싸우는 중 합체 단추는 꺼 둠', () => { expect(fuseCfg(D)).toBe(null); });
 });

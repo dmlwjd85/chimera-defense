@@ -17,6 +17,8 @@ import { sfx, unlockAudio } from './sfx.js';
 import { startStage } from './StoryScene.js';
 import { storyOf } from '../logic/stageStory.js';
 import { STAGE_PAGE, pageCount, pageOfIndex, pageRange, clampPage } from '../logic/paging.js';
+import { WorldMap, queueWorld, worldReady } from './worldMap.js';
+import { queueReactFx } from './relayStage.js';
 
 const ZONE_NAME = { village: '마을', field: '들판', forest: '숲', plains: '대평원', mountain: '산', wetland: '습지' };
 const BOSS_ROLE = {
@@ -32,6 +34,7 @@ const mmss = (t) => `${Math.floor(t / 60)}분 ${String(t % 60).padStart(2, '0')}
  */
 export default class StageSelectScene extends Phaser.Scene {
   constructor() { super('StageSelect'); }
+  preload() { queueWorld(this); queueReactFx(this); }
 
   create(d) {
     this.pageLabel = this.prevBtn = this.nextBtn = null;   // 장면을 다시 열면 지난 단추는 이미 없어진 것
@@ -39,9 +42,10 @@ export default class StageSelectScene extends Phaser.Scene {
     const data = this.D = buildData(this.registry.get('raw'));
     const save = this.S = this.registry.get('save');
     const cfg = data.config;
-    this.cameras.main.setBackgroundColor('#141a21');
+    this.cameras.main.setBackgroundColor('#141a21'); this.phoneMap = phoneLayout(); this.world = null; this.picked = null;
+    if (!d?.list && worldReady(this)) { this.world = new WorldMap(this, d ?? {}); if (d?.challenges) { this.world.closeSheet(); this.showChallenges(); } return; }          // 살아 있는 지도(worldMap.js). '목록'을 누르면 예전 칸으로
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
-    title(this, 200 + fsGap(18), 31, '세계 지도', 30);
+    title(this, 200 + fsGap(18), 31, '세계 지도', 30); if (worldReady(this)) button(this, 640 + 420, 469, 170, 32, '지도로 보기', () => this.scene.restart({}), { size: 14, variant: 'jade' });
     helpButton(this, 57, 73, 'map', { width:96, height:34, label:'?  안내' });
 
     // 별과 동물 해금은 별도로 진행된다.

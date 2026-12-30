@@ -29,7 +29,7 @@ let from = null, made = null;
 export function climbCfg(data) { const c = data?.config?.gauntlet?.climb ?? null; if (made && from === c) return made; from = c; return (made = c ? merge(CLIMB, c) : CLIMB); }
 const tierOf = (s) => s?.tier ?? (s?.hard ? 'hard' : 'normal');
 /** 보통 스테이지에서만(덱 대결 · 무제한 · 일일 도전은 모두 같은 조건이라 없음) */
-export const climbOn = (s, data) => climbCfg(data).on && !s.duel && !s.endless && !s.daily && !s.special;
+export const climbOn = (s, data) => climbCfg(data).on && !s.duel && !s.endless && !s.daily && !s.special && !s.prologue;
 
 // ── ① 배움 ──
 export const learnKey = (stageId, tier = 'normal') => (tier === 'normal' ? stageId : stageId + '@' + tier);

@@ -10,7 +10,7 @@ import { unitStats } from '../src/logic/stats.js';
 import { hitsOf, hitMult } from '../src/logic/matchup.js';
 import { roleUlt } from '../src/logic/ultimates.js';
 
-let D = loadData(); const HANTA = D;
+let D = loadData(); D.config.gauntlet.relay = { on: false }; const HANTA = D;   // 이어치기의 '약해짐'이 늑대의 사냥 신호와 겹쳐서 끔(이어치기는 relay.test.js)
 const TANK = ['bear', 'bison', 'dog', 'bighorn', 'frog', 'ant'], DEAL = ['tiger', 'wolf', 'eagle', 'crow', 'fox', 'monkey'], SUP = ['rabbit', 'rooster', 'grasshopper'];
 /** 원하는 동물들로 교전을 엶. list = [[종, 단계], …] */
 function setup(list, stage = 'forest-3', seed = 5, enemies = null) {

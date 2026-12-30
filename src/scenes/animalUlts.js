@@ -239,7 +239,7 @@ export class UltStage {
     // 어디에 벌어지는지: 맞을 적(붉은 작은 마법진)·받을 친구(초록 작은 마법진)
     const pad = (q, col) => k.fx('mark', q.c.x, feet(q), { depth: GROUND + 1, s: 0.86, tint: col, must: true });
     k.aims(6).forEach((q) => pad(q, 0xff6a5a)); if (HELP.has(kind)) k.pals.filter((q) => q !== v).forEach((q) => pad(q, 0x7affa0));
-    sc.mid?.ult?.(u.stats.name, ev.name ?? '필살기', x, ink, u.kind === 'base' ? u.speciesId : null, u.stage, null, ev.seq); sfx('spirit'); vibe(14);
+    sc.mid?.ult?.(u.stats.name, ev.name ?? '필살기', x, ink, u.kind === 'base' ? u.speciesId : null, u.stage, null, ev.seq, kind); sfx('spirit'); vibe(14);
     sc.time.delayedCall(T, () => { this.held = { kind, k }; if (sc.sys?.isActive()) go(); }); return true;
   }
   /** ② 벌어지기. impact = 맞는 순간(피해 숫자·상태·타격 반응) */

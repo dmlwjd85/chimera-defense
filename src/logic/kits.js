@@ -32,6 +32,8 @@ export function swapMix(u, slot) {
   if (u?.kind !== 'chimera' || !(slot in MIX) || gradeOf(u) >= TRUE_GRADE) return null;
   const m = mixOf(u); m[slot] = 1 - m[slot]; u.mix = m; u.kitCache = null; return u.parts[m[slot]];
 }
+/** 두 부모 짝마다 다른 합체기 이름(kits.json fuseNames). 예전에는 '합체기 · 스킬 + 스킬'로 길어서 전투 화면에 놓을 자리가 없어 늘 숨었음(2026-12-30) */
+export const fuseName = (K, parts) => K?.fuseNames?.[[...(parts ?? [])].sort().join('+')] ?? '합체기';
 /**
  * 지금 쓰는 한 벌. { grade, un, active: [{ key, slot, sp, rank, def, fuse? }], passive: [{ sp, rank, def }], ult: 필살기 등급, both } 또는 null
  */
@@ -42,7 +44,7 @@ export function kitOf(u, data) {
   if (un && P.every((id) => S[id])) {
     const active = [], one = (slot, sp, rank) => active.push({ key: slot + ':' + sp, slot, sp, rank, def: S[sp][slot] }), m = mixOf(u);
     for (const s of SLOTS) if (un[s]) { if (un.both) for (const sp of P) one(s, sp, un[s]); else one(s, P.length > 1 ? P[m[s]] : P[0], un[s]); }
-    if (un.X) active.push({ key: 'X', slot: 'X', sp: P[0], rank: un.X, def: { name: '합체기', icon: S[P[0]].E.icon }, fuse: P.map((sp) => ({ key: 'E:' + sp, slot: 'E', sp, rank: un.X, def: S[sp].E })) });
+    if (un.X) active.push({ key: 'X', slot: 'X', sp: P[0], rank: un.X, def: { name: fuseName(K, P), icon: S[P[0]].E.icon }, fuse: P.map((sp) => ({ key: 'E:' + sp, slot: 'E', sp, rank: un.X, def: S[sp].E })) });
     const passive = []; if (un.P) passive.push({ sp: P[0], rank: un.P, def: S[P[0]].P }); if (P[1] && un.PP) passive.push({ sp: P[1], rank: un.P, def: S[P[1]].P });
     kit = { grade: g, un, active, passive, ult: un.R ?? 1, both: !!un.both };
   }
@@ -151,7 +153,7 @@ export function castKit(state, data, u, t, kit, s, base, H) {
   };
   if (s.fuse) for (const f of s.fuse) run(f, K.fuse); else run(s, 1);
   hits.forEach(([e]) => touched.add(e)); const lift = []; afterCast(state, K, u, kit, H, lift); lift.forEach((x) => helped.add(x));
-  return { name: s.fuse ? '합체기 · ' + s.fuse.map((f) => f.def.name).join(' + ') : s.def.name, hits, after: late.length ? (d) => late.forEach((f) => f(d)) : null, eids: [...touched].map((e) => e.eid), uids: [...helped].map((x) => x.uid) };
+  return { name: s.def.name, hits, after: late.length ? (d) => late.forEach((f) => f(d)) : null, eids: [...touched].map((e) => e.eid), uids: [...helped].map((x) => x.uid) };
 }
 
 // ── 글 ──

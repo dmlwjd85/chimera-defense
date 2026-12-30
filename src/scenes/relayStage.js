@@ -5,11 +5,13 @@
 //  ④ 새 반응·보스의 약점을 처음 알아내면 카드로 알려 줌. 아래 단추만 눌러도 추천하는 친구로 이어짐(움직이는 동물을 누르기 어려운 사람)
 import { relayCfg, relayReady, relayOpen, ringOf, aimOf } from '../logic/relay.js';
 import { tapRelay, relayChoices, relayAdvice, relayAim } from '../logic/gauntlet.js';
+import { bossKnown, tasteWeak } from '../logic/relayInfo.js';
 import { fxCell, packKey } from './ultActs.js';
 import { dotIcon, style, titleStyle } from './ui.js';
 import { sfx, getAudio, isMuted } from './sfx.js';
 import { vibe } from './feel.js';
 import { josa } from '../logic/josa.js';
+import { brushTex, loadBrush } from './brushTitle.js';
 
 export const EL_INK = { fire: 0xff7a3a, water: 0x3fc4e0, wind: 0x9fdcff, earth: 0xc8925a, thunder: 0xffd83a, moon: 0xa9a4ff, light: 0xffe9a0, grass: 0x7cd85a };
 export const EL_ICON = { fire: '🔥', water: '💧', wind: '🌪', earth: '⛰', thunder: '⚡', moon: '🌙', light: '☀', grass: '🌿' };
@@ -21,7 +23,7 @@ export function queueReactFx(sc) { if (!sc.textures.exists(packKey('react'))) sc
 
 /** 실로폰 한 음: 누를 때마다 한 칸씩 높아짐 */
 function pluck(f, loud = 0.2, spark = false) {
-  const A = getAudio(); if (!A || isMuted()) return; const { ctx, master } = A, t = ctx.currentTime;
+  const A = getAudio(); if (!A || isMuted()) return; const { ctx } = A, master = A.sfx ?? A.master, t = ctx.currentTime;
   for (const [k, g, len] of spark ? [[1, 1, 0.42], [2, 0.5, 0.5], [3, 0.35, 0.35], [4.02, 0.16, 0.6]] : [[1, 1, 0.34], [2, 0.32, 0.2], [4, 0.1, 0.12]]) {
     const o = ctx.createOscillator(), q = ctx.createGain(); o.type = k > 1 ? 'sine' : 'triangle'; o.frequency.value = f * k; q.gain.setValueAtTime(0.0001, t); q.gain.exponentialRampToValueAtTime(loud * g, t + 0.006); q.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(q).connect(master); o.start(t); o.stop(t + len + 0.02);
   }
@@ -35,7 +37,7 @@ export class RelayStage {
     this.low = sc.add.graphics().setDepth(38); this.ink = sc.add.graphics().setDepth(UP); this.bar = sc.add.graphics().setDepth(HUD);
     this.how = sc.add.text(640, 0, '', style(ph ? 32 : 26, '#fff6da', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1817).setVisible(false); this.howG = sc.add.graphics().setDepth(1816);
     this.badges = []; this.orbs = []; this.wait = new Map(); this.links = []; this.cards = []; this.dark = 0; this.rush = 2.4; this.btnX = 452 - (ph ? 126 : 0);
-    this.big = sc.add.text(640, 178, '', titleStyle(ph ? 60 : 54, '#ffffff', { stroke: '#160c22', strokeThickness: 12 })).setOrigin(0.5).setDepth(HUD + 1).setVisible(false);
+    this.big = sc.add.image(640, 178, '__DEFAULT').setDepth(HUD + 1).setVisible(false); this.names = new Map(); loadBrush();
     this.sub = sc.add.text(640, 178, '', style(ph ? 26 : 21, '#fff3d0', { stroke: '#160c22', strokeThickness: 6 })).setOrigin(0.5).setDepth(HUD + 1).setVisible(false);
     const z = this.zone = sc.add.zone(this.btnX, 668, 104, 96).setDepth(1813).setInteractive({ useHandCursor: true }); z.on('pointerdown', (p, x, y, ev) => { ev?.stopPropagation?.(); this.press(); });
     this.btnG = sc.add.graphics().setDepth(1811); this.btnT = sc.add.text(this.btnX, ph ? 707 : 706, '이어치기', style(ph ? 22 : 17, '#fff3d0', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0.5).setDepth(1813).setVisible(false);
@@ -46,6 +48,8 @@ export class RelayStage {
   get teach() { return !!this.r && !this.sc.live && this.sc.save && !this.sc.save.relayTaught; }
   u(id) { return this.sc.uViews.get(id); }
   e(id) { return this.sc.eViews.get(id); }
+  /** 가운데 위 큰 이름(붓글씨). 같은 이름은 한 번만 그려 두고 씀 */
+  word(t, a, b = null, z = 1) { let q = this.names.get(t); if (!q) { if (this.names.size > 11) { const [k, o] = this.names.entries().next().value; this.names.delete(k); if (this.big.texture.key !== o.key) this.sc.textures.remove(o.key); } q = brushTex(this.sc, t, { size: this.ph ? 112 : 104, a, b: b ?? a, glow: 0.8 }); this.names.set(t, q); } this.big.setTexture(q.key); this.bigK = q.k * z * Math.min(1, 600 / (q.w1 * z)); }
   reset() { this.wait.clear(); this.links = []; this.dark = 0; this.shade.setVisible(false); this.glow.setVisible(false); this.glowAt = null; this.low.clear(); this.ink.clear(); this.bar.clear(); this.btnG.clear(); this.big.setVisible(false); this.sub.setVisible(false); this.how.setVisible(false); this.howG.clear(); this.btnT.setVisible(false); this.zone.input.enabled = false; for (const b of this.badges) this.hide(b); for (const o of this.orbs) o.setVisible(false); this.picks = null; this.held = 0; this.bigUntil = 0; }
   destroy() { this.sc.input.keyboard?.off('keydown', this.keys); }
   /** 왼쪽 위 창에서 반짝일 칸과 그 빛깔 */
@@ -103,8 +107,8 @@ export class RelayStage {
     else if (ev.type === 'relayOpen') { this.ready_ = false; this.links = []; this.auto = ev.auto; if (!ev.auto) { sfx('gust', -8); sc.cinemaPals?.(); } }
     else if (ev.type === 'relay') {
       this.links.push({ els: ev.els, key: ev.key, fam: ev.fam, just: ev.just }); const v = this.u(ev.uid); if (v) v.hlRelay = sc.time.now + 1500; const t = this.e(ev.eid); if (t) t.hlRelay = sc.time.now + 1700;
-      const job = { ev, at: sc.time.now + (ev.auto ? 1100 : 820) }; this.wait.set(ev.seq + '|' + ev.n, job); if (ev.first && sc.save) { sc.save.reactSeen = [...new Set([...(sc.save.reactSeen ?? []), ev.key])]; this.cards.push({ kind: 'first', ev, until: 0 }); }
-      if (ev.taste && !ev.auto && sc.save) { const id = this.s.enemies.find((e) => e.eid === ev.at)?.id ?? this.e(ev.at)?.eRef?.id, k = id + ':' + ev.fam; if (id && !(sc.save.tastes ?? {})[k]) { (sc.save.tastes ??= {})[k] = ev.taste; this.cards.unshift({ kind: 'taste', ev, id, until: 0 }); } }
+      const job = { ev, at: sc.time.now + (ev.auto ? 1100 : 820) }; this.wait.set(ev.seq + '|' + ev.n, job); if (ev.first && sc.save && !sc.prologue) { sc.save.reactSeen = [...new Set([...(sc.save.reactSeen ?? []), ev.key])]; this.cards.push({ kind: 'first', ev, until: 0 }); }
+      if (ev.taste && !ev.auto && sc.save && !sc.prologue) { const id = this.s.enemies.find((e) => e.eid === ev.at)?.id ?? this.e(ev.at)?.eRef?.id, k = id + ':' + ev.fam; if (id && !(sc.save.tastes ?? {})[k]) { (sc.save.tastes ??= {})[k] = ev.taste; this.cards.unshift({ kind: 'taste', ev, id, until: 0 }); } }
     } else if (ev.type === 'relayEnd') { if (!ev.auto) this.done = { ev, at: sc.time.now + 520 }; if (!ev.auto && ev.n >= 2 && this.teach) { sc.save.relayTaught = true; sc.keepSave?.(); } }
   }
   /** 그 친구의 한 방이 닿은 순간(GauntletScene.unitActNow) */
@@ -134,14 +138,22 @@ export class RelayStage {
   /** 반응 이름: 손으로 이은 것은 위 가운데에 크게, 저절로 이은 것은 적 머리 위에 작게 */
   name(ev, auto, x, y) {
     if (auto) { this.pop(ev.name, x, y - 120, css(FAM_INK[ev.fam]), this.ph ? 28 : 22); return; }
-    const sc = this.sc, fam = sc.D.reactions.fams[ev.fam], b = this.big; b.setText(ev.name + (ev.taste > 0 ? '!!' : '!')); const g = b.context.createLinearGradient(0, 0, b.width, 0); g.addColorStop(0.1, css(EL_INK[ev.a])); g.addColorStop(0.5, '#ffffff'); g.addColorStop(0.9, css(EL_INK[ev.b])); b.setFill(g).setVisible(true).setAlpha(1); this.bigK = Math.min(1, 600 / b.width); this.bigAt = sc.time.now; this.bigUntil = sc.time.now + 1050;
+    const sc = this.sc, fam = sc.D.reactions.fams[ev.fam], b = this.big; this.word(ev.name + (ev.taste > 0 ? '!!' : '!'), EL_INK[ev.a], EL_INK[ev.b]); b.setVisible(true).setAlpha(1); this.bigAt = sc.time.now; this.bigUntil = sc.time.now + 1050;
     this.sub.setText(ev.taste > 0 ? '약점을 찔렀어요!' : ev.taste < 0 ? '잘 버텨요…' : fam.do).setColor(ev.taste > 0 ? '#ffe14d' : ev.taste < 0 ? '#b9b2cc' : '#fff3d0').setVisible(true).setAlpha(1);
   }
 
   /** 다른 글이 비켜 갈 자리(battleMessages.reserveHud) */
   rects() {
-    const L = []; for (const b of this.badges) if (b.on) L.push([b.x, b.y + 8, this.r?.open ? Math.max(70, b.text.width + 20) : 56, this.r?.open ? 96 : 58]); const top = this.ph ? 150 : 132;
+    const L = []; for (const b of this.badges) if (b.on) L.push([b.x, b.y + 8, this.r?.open ? Math.max(70, b.text.width + 20) : 56, this.r?.open ? 96 : 58, !this.r?.open]); const top = this.ph ? 150 : 132;
     if (this.r?.open && !this.r.open.auto) L.push([this.ph ? 752 : 790, top, 330, 52]); if ((this.bigUntil ?? 0) > this.sc.time.now) L.push([640, this.ph ? 226 : 202, 620, 110]); if (this.cards[0]?.until) L.push([640, this.cards[0].y, this.ph ? 770 : 650, this.ph ? 126 : 104]); return L;
+  }
+  /** 보스 체력 위 '약점 반응' 칸: 모르면 ?, 알아내면 갈래 그림. 여럿이면(파괴의 왕) 지금 통하는 칸이 밝음. BattleMotion.drawBoss가 이름 옆 자리를 줌 */
+  taste(boss, x = 0, y = 0, big = false) {
+    let T = this.tasteUi; if (!boss || !this.r) { if (T?.on) { T.on = false; T.g.setVisible(false); T.t.setVisible(false); for (const q of T.slots) { q.i.setVisible(false); q.q.setVisible(false); } } return; }
+    const sc = this.sc, K = bossKnown(sc.D, boss.id, sc.save?.tastes ?? {}); if (!K) return this.taste(null); if (!T) { T = this.tasteUi = { g: sc.add.graphics().setDepth(1652), t: sc.add.text(0, 0, '약점 반응', style(17, '#ffe14d', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0, 0.5).setDepth(1653), slots: [0, 1, 2].map(() => ({ i: sc.add.image(0, 0, '__DEFAULT').setDepth(1654).setVisible(false), q: sc.add.text(0, 0, '?', style(19, '#d8c8ff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1654).setVisible(false) })) }; }
+    const now = tasteWeak(sc.D, boss), r = big ? 17 : 14, sig = `${boss.id}|${K.weak.map((w) => (w.seen ? 1 : 0)).join('')}|${now}|${Math.round(x)}|${Math.round(y)}|${big}`; if (!T.on) { T.on = true; T.g.setVisible(true); T.t.setVisible(true); T.sig = ''; } if (T.sig === sig) return; const gained = T.sig && T.id === boss.id && T.seen < K.weak.filter((w) => w.seen).length; T.sig = sig; T.id = boss.id; T.seen = K.weak.filter((w) => w.seen).length;
+    T.t.setFontSize(big ? 23 : 17).setPosition(x, y); T.g.clear(); let X = x + T.t.width + r + 8;
+    T.slots.forEach((s, k) => { const w = K.weak[k]; if (!w) { s.i.setVisible(false); s.q.setVisible(false); return; } const on = K.weak.length === 1 || w.fam === now, cell = w.seen ? fxCell(sc.textures, 'i_' + w.fam, 0) : null; T.g.fillStyle(0x140c22, 0.95).fillCircle(X, y, r + 3).fillStyle(w.seen ? FAM_INK[w.fam] : 0x6a5a86, on ? 1 : 0.5).fillCircle(X, y, r).fillStyle(0x1f1433, 1).fillCircle(X, y, r - 3); s.q.setVisible(!cell).setPosition(X, y); if (cell) { s.i.setTexture(cell.key, cell.id).setVisible(true).setPosition(X, y).setAlpha(on ? 1 : 0.5); s.i.setScale((r * 2 - 4) / Math.max(s.i.frame.realWidth, s.i.frame.realHeight)); if (gained) sc.tweens.add({ targets: s.i, scale: { from: s.i.scale * 3, to: s.i.scale }, duration: 320, ease: 'Back.out' }); } else s.i.setVisible(false); X += r * 2 + 10; });
   }
   // ---------- 매 장면 ----------
   update(dt) {
@@ -222,8 +234,8 @@ export class RelayStage {
     b.setPosition(640, y).setScale(k).setAlpha(clamp(left / 180)); this.sub.setPosition(640, y + (this.ph ? 48 : 42)).setAlpha(clamp(left / 180) * clamp((a - 0.6) * 3));
   }
   summary(e) {
-    const sc = this.sc, word = e.n >= 6 ? '모두 이음!!' : e.n >= 5 ? `${e.n}이음! 대단해요` : `${e.n}이음!`; if (sc.save) sc.save.relays = (sc.save.relays ?? 0) + 1; const b = this.big; b.setText(word).setColor(e.n >= 5 ? '#ff9ae0' : e.n >= 4 ? '#ffe14d' : '#ffffff'); this.bigK = 0.86; this.bigAt = sc.time.now; this.bigUntil = sc.time.now + (e.n >= 4 ? 1200 : 760);
-    this.sub.setText(`피해 ${e.dmg.toLocaleString()}` + (e.just ? ` · 딱! ${e.just}번` : '')).setColor('#fff3d0'); b.setVisible(true); this.sub.setVisible(true); if (e.n >= 4) { [0, 2, 4, 5].slice(0, e.n - 1).forEach((i, k) => sc.time.delayedCall(k * 70, () => pluck(NOTE[i] * 2, 0.12, true))); sc.fx.burst?.('star', 640, 190, 14, 0xffe58a); sfx('crown', -4); }
+    const sc = this.sc, word = e.n >= 6 ? '모두 이음!!' : e.n >= 5 ? `${e.n}이음! 대단해요` : `${e.n}이음!`; if (sc.save) sc.save.relays = (sc.save.relays ?? 0) + 1; this.word(word, e.n >= 5 ? 0xff9ae0 : e.n >= 4 ? 0xffe14d : 0xdfe6ff, e.n >= 5 ? 0xffe14d : null, 0.84); this.bigAt = sc.time.now; this.bigUntil = sc.time.now + (e.n >= 4 ? 1200 : 760);
+    this.sub.setText(`피해 ${e.dmg.toLocaleString()}` + (e.just ? ` · 딱! ${e.just}번` : '')).setColor('#fff3d0'); this.big.setVisible(true); this.sub.setVisible(true); if (e.n >= 4) { [0, 2, 4, 5].slice(0, e.n - 1).forEach((i, k) => sc.time.delayedCall(k * 70, () => pluck(NOTE[i] * 2, 0.12, true))); sc.fx.burst?.('star', 640, 190, 14, 0xffe58a); sfx('crown', -4); }
   }
   // ---------- 알아낸 것 카드 ----------
   drawCards(now, H) {

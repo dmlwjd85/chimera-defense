@@ -10,6 +10,7 @@ import { activeCover } from '../logic/soulStore.js';
 import { coverSparks } from './SoulStoreScene.js';
 import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
+import { queueWorld, worldReady } from './worldMap.js';
 import { button, tileButton, title, style, panel, badge } from './ui.js';
 import { TYPE, TXT } from './tokens.js';
 import { defaultSave, writeSave } from '../logic/meta.js';
@@ -64,6 +65,7 @@ export default class TitleScene extends Phaser.Scene {
     else { title(this, 591, 64, '키메라', 72).setDepth(5); title(this, 591, 150, '디펜스', 72).setDepth(5); }
     showDebug(this, null);
     helpButton(this, 148, 30, 'start', { width:154 });
+    this.time.delayedCall(700, () => { if (!worldReady(this)) { queueWorld(this); this.load.start(); } });      // 지도 그림(341 kB)은 처음 화면에서 미리 받음
     // 부제('지구의 심장을 지켜라…')는 선생님 결정(2026-11-26)으로 제목 화면에서 뺌
     const go = () => { if (this.choosingSave) return; unlockAudio(); sfx('page'); this.scene.start(save.openingSeen ? 'StageSelect' : 'Opening', { next: 'StageSelect' }); };
     // 메뉴 뒷판: 그림 위에서도 글자와 단추가 또렷하게

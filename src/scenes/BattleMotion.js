@@ -483,7 +483,7 @@ export class BattleMotion {
     const show=!!boss && !this.sc.logText?.visible;
     const g=this.bossBar.clear();
     this.name.setVisible(show);this.hp.setVisible(show);
-    if(!show)return;
+    if(!show){this.sc.relay?.taste(null);return;}
     const pct=clamp(this.sc.clar.frac('e'+boss.eid,boss))*(this.sc.awe?.fill??1);
     if(this.boss!==boss){this.hpTrail=pct;this.boss=boss;}
     this.hpTrail=Math.max(pct,this.hpTrail-dt*.24);
@@ -508,6 +508,7 @@ export class BattleMotion {
     }
     this.hp.setText(`${Math.ceil(pct*boss.maxHp-1e-8)} / ${Math.ceil(boss.maxHp)}`);
     const x=top?this.name.x:this.name.x+this.name.width+18,w=top?this.hp.x-x:this.hp.x-this.hp.width-x-18,y=top?(ph?84:67):615;
+    this.sc.relay?.taste(top?boss:null,x+w+16,y+5,ph);      // 체력 막대 오른쪽: 약점 반응
     if(top)g.fillStyle(0x140c22,.92).fillRect(x-4,y-2,w+8,15).fillRect(x-2,y-4,w+4,19);
     else g.fillStyle(0x140d17).fillRoundedRect(x-2,y-2,w+4,15,4);
     g.fillStyle(0xffbd66).fillRect(x,y,w*this.hpTrail,11);

@@ -26,8 +26,10 @@ import { doneLabel } from '../logic/doneState.js';
 import { codexCardKey, codexCardPath, codexCardsForTab, codexBigCard, codexSilKey, codexSilsForIds, visibleChimeraIds } from '../logic/codexCards.js';   // 도감 카드 그림 + 미발견 실루엣: 보이는 못 찾은 칸만 실루엣을 불러옴
 import { unlockAudio, playCodexSfx, warmSfx, BASE_ANIMAL_IDS } from './sfx.js';   // 큰 카드를 열 때 그 동물(키메라는 얼굴) 소리
 import { codexSfxName } from '../logic/codexSfx.js';
+import { reactPage } from './reactBookUi.js';
+import { queueReactFx } from './relayStage.js';
 
-const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적']];
+const TABS = [['units', '동물'], ['traits', '강점·약점'], ['spirits', '신화급'], ['chimeras', '키메라'], ['flops', '슬라임'], ['bonds', '인연'], ['legends', '전설'], ['enemies', '적'], ['reacts', '자연 반응']];
 const CONT = { eurasia: '유라시아', america: '아메리카', africa: '아프리카' };
 
 export default class CodexScene extends Phaser.Scene {
@@ -41,6 +43,7 @@ export default class CodexScene extends Phaser.Scene {
     let D = null;
     try { if (raw) D = buildData(raw); } catch (e) { console.warn('codex preload data', e); }
     const loadImg = (k, p) => { this.cardKeys.push(k); if (!this.textures.exists(k)) this.load.image(k, p); };
+    if (this.wantTab === 'reacts') { queueReactFx(this); return; }
     if (this.wantTab==='motion') {
       loadImg('motion-grove','assets/bg/bg-forest-2.webp');
       return;
@@ -117,7 +120,7 @@ export default class CodexScene extends Phaser.Scene {
     const help = { traits:'traits', spirits:'spirit', chimeras:'chimera', flops:'slime', bonds:'bonds', legends:'legend', enemies:'boss' };
     helpButton(this, 466, 42, help[this.tab] ?? 'codex');
     button(this,258 + fsGap(14),42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
-    TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * 74 + i * 148, 100, 138, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
+    const TP = Math.min(148, 1214 / TABS.length); TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * TP / 2 + i * TP, 100, TP - 8, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
     // 탭 내용은 한 판에 모아 장으로 나눠 봄(2026-12-13 "스크롤이 뻑뻑해" → 스크롤 대신 ◀ 이전 / 다음 ▶ · 쓸어 넘기기)
     const before = new Set(this.children.list);
@@ -127,6 +130,9 @@ export default class CodexScene extends Phaser.Scene {
     if (d?.open && this.data2.unitById[d.open]) this.showDetail(this.data2.unitById[d.open]);
     button(this, 120, 685, 160, 44, '← 타이틀', () => this.scene.start('Title'));
   }
+
+  /** 자연 반응(이어치기) */
+  reacts() { reactPage(this); }
 
   makePages(before, page = 0) {
     // 장으로 넘겨 보기(pagedView.js): 칸이 잘리지 않는 자리에서 나눔. 장 넘기는 단추는 오른쪽 위(아래 줄은 탭 안내 글 자리)

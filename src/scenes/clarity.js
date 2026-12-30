@@ -278,6 +278,8 @@ export class CombatClarity {
     if (v.clDebuff.text !== b) v.clDebuff.setText(b);
     const wa = a ? v.clBuff.width : 0, wb = b ? v.clDebuff.width : 0, gap = a && b ? 6 : 0, x0 = -(wa + gap + wb) / 2;
     v.clBuff.setPosition(x0, top); v.clDebuff.setPosition(x0 + wa + gap, top);
+    // 화면에 글자를 덜(2026-12-30): 막 걸렸을 때만 잠깐. 못 움직이는 것(기절·붙잡힘·홀림)은 풀릴 때까지
+    const now = this.sc.time.now, key = a + '|' + b; if (v.clKey !== key) { v.clKey = key; v.clTo = now + 1500; } const show = !slim || now < v.clTo || on.some((x) => x.k === 'stun' || x.k === 'pin' || x.k === 'charm'); v.clBuff.setVisible(show); v.clDebuff.setVisible(show);
   }
   /** 대상 머리 위로 한 번: 무슨 효과가 걸렸는지(공격 ▲ · 독 · 느려짐…) */
   statusPop(r) {

@@ -58,6 +58,11 @@ import { relayOn } from '../logic/relay.js';
 import { keepReacts } from '../logic/relayInfo.js';
 import { flagDue, setFlag, flagOf, flagAid, dropFlag, learnOf, learnGold } from '../logic/climb.js';   // 깃발 · 배움(2026-12-30)
 import { stampRank, flagPlate } from './defeatUi.js';
+import { Prologue } from './prologue.js';   // 맛보기(2026-12-30)
+import { prologueState, prologueKinds, PROLOGUE } from '../logic/prologue.js';
+import { queueCuts, cutsReady, faceClash, dropCuts } from './fuseCut.js';   // 얼굴 컷(2026-12-30)
+import { brushTitle, dropBrush } from './brushTitle.js';
+import { EL_INK } from './relayStage.js';
 import { roleCfg } from '../logic/roleBeats.js';
 import { needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
 import { draftCards, deckBook, forgeBook, draftRole } from './DeckPreview.js';
@@ -292,7 +297,7 @@ export default class GauntletScene extends Phaser.Scene {
   constructor() { super('Gauntlet'); }
 
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
-  init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : null) ?? d?.stageId ?? 'forest-1'; }
+  init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : d?.prologue ? PROLOGUE.stage : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
@@ -301,6 +306,8 @@ export default class GauntletScene extends Phaser.Scene {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
       { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; if (d.duel || !hantaOn(gcfg(data), this.bootStage)) queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림(한타 전장은 queueHanta가 넓은 바닥을 올림)
+      if (d.prologue) { const kinds = prologueKinds(data), foes = data.stageById[this.bootStage].boss; sheets(this, kinds); queueMotionSheets(this, prologueState(data).enemies.map((e) => 'en_' + e.id)); queueBossKit(this, [foes]); queueCuts(this, kinds.filter((id) => data.unitById[id])); }      // 맛보기: 셋과 파괴의 왕만
+      else {
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
       if (d?.duel) { const myDeck = d.duel.live ? d.duel.live.host.deck : myDuelDeck(this.registry.get('save'), data); { const cs = [d.duel.live ? d.duel.live.host.companion : duelCompanion(this.registry.get('save'), data), d.duel.foe.companion].filter(Boolean); sheets(this, cs.flatMap((c) => c.kind === 'chimera' ? [c.id, ...(data.recipeById[c.id]?.parts ?? [])] : [c.id])); } sheets(this, myDeck.map((x) => x.id)); sheets(this, d.duel.foe.deck.map((x) => x.id)); sheets(this, [...(d.duel.live ? d.duel.live.host.bench ?? [] : myDuelBench(this.registry.get('save'), data)), ...(d.duel.foe.bench ?? [])]); sheets(this, mixArtIds(data, [...myDeck.map((x) => x.id), ...d.duel.foe.deck.map((x) => x.id)])); }
@@ -311,6 +318,7 @@ export default class GauntletScene extends Phaser.Scene {
       const far = new Set(this.farBosses(data, d?.resume));   // 보스 그림은 커서(몸 25~67MB) 그 교전이 가까워지면(dressBoss)
       sheets(this, stageEnemyIds(data.stageById[this.bootStage], data, 'normal').filter((k) => !far.has(k.slice(3))));      // 어려운 난이도의 새 졸개는 난이도를 고른 뒤에(dressFoes)
       }   // 그 판 적의 PixelLab 동작
+      }
     } catch (e) { console.warn('motion sheets', e); }
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
     // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
@@ -325,7 +333,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   create(d) {
     this.phone = phoneLayout();
-    this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); dropTrue(this); dropHanta(this); this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
+    this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); dropTrue(this); dropHanta(this); dropCuts(this); dropBrush(this); this.cutAsked = null; this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
     this.runKept = false;
@@ -363,7 +371,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.stageLight = stageLight(this); this.stageDepth = this.hantaHere ? new StageDepth(this) : null;
     this.teamPlay = new TeamPlay(this); this.guardActs = new GuardActs(this); this.roleActs = new RoleActs(this); this.relay = new RelayStage(this); this.events.once('shutdown', () => { this.relay?.destroy(); this.relay = null; }); this.rbMeter = false; for (const g of [this.teamPlay.flat, this.guardActs.ink]) this.motionFX.floor?.add(g); this.motionFX.layer?.add(this.guardActs.top); for (const g of [this.ultfx?.gz, this.ultfx?.gt]) if (g?.scene) this.dotInk?.(g, 900); this.gateBars = new GateBars(this); this.growSeen = undefined; this.growHold = this.growRows = this.growthShow = this.growShown = null;
     this.cinema = new SignatureCut(this);
-    this.stageFx = new UltStage(this); this.kitFx = new KitStage(this);
+    this.stageFx = new UltStage(this); this.kitFx = new KitStage(this); this.fuseSeen = new Set(); this.fuseAt = -9999;
     this.events.once('shutdown', () => { this.time.paused = false; });
     this.combatLesson=null;
     this.combatCaptions=[];
@@ -375,7 +383,13 @@ export default class GauntletScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ONE', () => { this.speed = 1; this.speedBtn?.set('×1'); });
     this.input.keyboard.on('keydown-TWO', () => { this.speed = 2; this.speedBtn?.set('×2'); });
     this.input.keyboard.on('keydown-THREE', () => { this.speed = 1.5; this.speedBtn?.set('×1.5'); });
+    this.prologue = null; if (d?.prologue) { this.beginPrologue(); return; }
     if (this.duelIn) this.beginDuel(); else if (d?.resume) this.resumeEndless(d.resume); else if (d?.endless) this.begin(false, null, { endless: true }); else if (d?.daily) this.begin(true, null, { daily: d.daily }); else if (d?.flag) this.resumeFlag(); else if (d?.hard != null) this.begin(!!d.hard, d.tier ?? null); else if (d?.continueRun) this.resumeSaved(); else this.chooseDifficulty();
+  }
+
+  /** 맛보기(logic/prologue.js): 난이도 창도 정비도 없이 바로 파괴의 왕과 */
+  beginPrologue() {
+    this.bindCheer(); const st = this.state = prologueState(this.D); this.runKept = true; this.tut = null; window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D }; this.drawHud(); this.prologue = new Prologue(this); st.events.length = 0; this.cameras.main.fadeIn(420, 0, 0, 0); this.time.delayedCall(60, () => { if (!this.leaving) this.startFightView(); });
   }
 
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------
@@ -1126,8 +1140,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (this.modeAt !== mx) { this.modeAt = mx; this.hudMode.setX(mx + 12); this.modeBg.clear(); drawBadge(this.modeBg, mx, 13, this.hudMode.width + 24, 28); this.relicStripKey = null; } }
     this.drawRelicStrip();
     this.updatePressure(s,spec);
-    this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${this.live?.role === 'guest' ? this.live.names?.[0] ?? '친구' : s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}💰 ${s.gold}`);
-    const fight = s.phase === 'fight';
+    this.hudInfo.setText(s.duel ? `🏆 3판 2선승  ·  ${this.live?.role === 'guest' ? this.live.names?.[0] ?? '친구' : s.duel.name ?? '친구 덱'}` : `${s.hard ? '' : `♥ ${s.life}/${s.maxLife}   `}${s.phase === 'fight' && !s.hard && this.fightHud?.on ? '' : `💰 ${s.gold}`}`);
+    const fight = s.phase === 'fight'; { const on = !(fight && this.fightHud?.on && !s.hard && !s.duel && !s.endless && !s.daily); if (this.hudMode.visible !== on) { this.hudMode.setVisible(on); this.modeBg.setVisible(on); } }          // 싸우는 동안에는 필요한 글자만
     const lim = siegeOn(s) ? siegeLimit(s) : g.timeLimit * (s.godRule === 'rush' ? 0.5 : 1), left = Math.max(0, lim - s.encTime);
     this.timeBar.setVisible(fight).setScale(Math.max(0, left / lim), 1); this.timeBg.setVisible(fight);
     { const sec = Math.ceil(left), warn = left <= 10, mid = left <= 20, blink = warn && Math.floor(this.time.now / 250) % 2 === 0;
@@ -1311,7 +1325,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 결정적 장면 자막: 한 번에 하나, 1.1초씩(밀리면 최근 2개만) */
-  ticker(text, color = '#ffffff') {
+  ticker(text, color = '#ffffff') { if (this.prologue) return;
     (this.tickQ ??= []).push([josa(text), color]);
     if (this.tickQ.length > (this.calm() ? 1 : 2)) this.tickQ.shift();   // 차분한 전투: 밀린 큰 글자는 가장 새 것 하나만
     if (!this.tickOn) this.nextTick();
@@ -1592,7 +1606,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.flowK = null;
     this.ultfx.reset(); this.ultField?.clear();
     this.motionFX.reset(); this.teamPlay.reset(); this.guardActs.reset(); this.roleActs.reset(); this.relay?.reset(); this.awe.wash();
-    this.cinema.next = 0; this.stageFx.reset(); this.stageFx.queue(this.state.field);
+    this.cinema.next = 0; this.stageFx.reset(); this.stageFx.queue(this.state.field); this.cutQueue();
     this._foKeep = false; exitFaceoff(this);
     this.warmVoices();   // 울음 미리 받기
     this.hideRally();
@@ -2240,7 +2254,7 @@ export default class GauntletScene extends Phaser.Scene {
     }
     // 이번 프레임 경고·시전 막대·지형 안내가 확정된 뒤에 대사를 배치한다.
     this.mid?.update();
-    this.teamPlay.update(); this.guardActs.update(); this.roleActs.update(real); this.relay?.update(real);
+    this.teamPlay.update(); this.guardActs.update(); this.roleActs.update(real); this.relay?.update(real); this.prologue?.update(real);
     if (this.state.phase === 'ended' && !this.leaving) this.finish();
   }
 
@@ -2845,7 +2859,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.gateBars.onEvent(ev);
     if (this.hantaStage && this.state?.hanta) { this.hantaStage.on(ev); if (HANTA_QUIET.has(ev.type)) return; }
     if (ev.type?.startsWith('rb')) return this.roleActs.on_(ev);
-    if (ev.type?.startsWith('relay')) return this.relay?.on(ev);
+    if (ev.type?.startsWith('relay')) { this.prologue?.on(ev); return this.relay?.on(ev); }
     if (ev.type?.startsWith('raid')) this.boarRaid(ev);
     if (ev.type === 'raidPhase') this.awe.rise(ev.phase, this.eViews.get(ev.eid) ?? undefined);
     if (ev.type?.startsWith('raid') && this.raidFx) return this.raidFx.onEvent(ev);
@@ -3360,6 +3374,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 처음 한 번만 뜨는 짧은 안내(세이브에 기억) */
   hintOnce(key, text) {
+    if (this.prologue) return;
     const save = this.save ?? {}; save.hints ??= {};
     if (save.hints[key] || (this.state.tLevel ?? 2) === 0) return;
     save.hints[key] = true;
@@ -3622,13 +3637,14 @@ export default class GauntletScene extends Phaser.Scene {
   /** 태어나거나 등급이 오를 때 한 줄: 쓸 수 있는 스킬, 또는 새로 열린 칸 */
   kitNews(u, from = 0) {
     if (from) { const g = kitGain(this.D, u.kind, from, from + 1); return g.length ? `\n🎯 ${g.join(' · ')}` : ''; }
-    const k = kitOf(u, this.D); if (!k) return ''; const names = [...new Set(k.active.map((s) => (s.fuse ? '합체기' : s.def.name)))];
+    const k = kitOf(u, this.D); if (!k) return ''; const names = [...new Set(k.active.map((s) => (s.fuse ? `합체기 「${s.def.name}」` : s.def.name)))];
     return `\n🎯 스킬 ${names.length}개: ${names.join(' · ')}`;
   }
   /** 스킬셋 이름표: 칸 번호와 이름. 키메라는 어느 부모의 스킬인지도 */
   kitCall(v, u, ev, kit) {
     const ink = ULT_INK[ev.kit.sp] ?? 0xffd84d, who = u.kind === 'chimera' && !ev.kit.fuse ? `${this.D.unitById[ev.kit.sp]?.name ?? ''}의 ` : '';
-    this.say(v.c.x, v.c.y - 120, `${{ Q: '①', W: '②', E: '③', X: '🧬' }[ev.kit.slot] ?? '✨'} ${who}${ev.name}!`, ink, { size: ev.kit.slot === 'X' ? 23 : 21, hold: 950, force: true, wide: true });
+    // 이름은 큰 기술만(2026-12-30 시각 위계): 스킬 1은 아이콘만, 2는 작게, 3은 보통, 합체기는 얼굴 컷이 대신(못 나왔을 때만 말로)
+    if (ev.kit.slot !== 'Q') this.say(v.c.x, v.c.y - 120, `${{ W: '②', E: '③', X: '🧬' }[ev.kit.slot] ?? '✨'} ${who}${ev.name}!`, ink, { size: { W: 18, E: 22, X: 25 }[ev.kit.slot] ?? 21, hold: ev.kit.slot === 'W' ? 760 : 950, force: true, wide: true });
     if (kit) this.kitFx.charge(v, kit);
     this.kitFx.badge(v, ev.kit, this.D);
   }
@@ -3986,8 +4002,17 @@ export default class GauntletScene extends Phaser.Scene {
     return true;
   }
 
+  /** 얼굴 컷에 쓸 그림: 지금 데리고 있는 동물(키메라는 두 부모) */
+  cutQueue() { const s = this.state; if (!s || s.duel) return; if (queueCuts(this, [...s.field, ...s.bench].filter(Boolean).flatMap((u) => (u.kind === 'chimera' ? u.parts ?? [] : [u.speciesId]))) && !this.load.isLoading()) this.load.start(); }
+  cutInk(ids) { return ids.map((id) => EL_INK[this.D.unitById[id]?.element] ?? 0xffce6e); }
+  /** 태어나는 장면: 두 부모의 얼굴이 부딪히고(처음 보는 짝은 길게), 그 빛 속에서 몸이 나타남. 돌려주는 값 = 얼굴 컷이 차지하는 ms */
+  birthCut(u, color, sub, sound = null, light = null) {
+    const ids = (u.kind === 'chimera' ? u.parts ?? [] : [u.speciesId]).filter((id) => this.D.unitById[id]), body = (inks, quick) => { sound?.(); if (light && !inks) this.cameras.main.flash(300, ...light); this.birthBody(u, color, sub, inks, quick); }; if (!cutsReady(this, ids) || (ids.length > 1 && ids[0] === ids[1])) { body(); return 0; }
+    const key = 'b:' + [...ids].sort().join('+') + (u.kind === 'chimera' ? '' : u.grade ?? ''), first = !(this.save.cutSeen ??= {})[key]; if (first) { this.save.cutSeen[key] = 1; this.keepSave(); }
+    return faceClash(this, ids, { hold: first ? 780 : 340, ink: this.cutInk(ids), tags: ids.map((id) => this.D.unitById[id].name), depth: 3010, onOpen: () => body(this.cutInk(ids), !first) });
+  }
   /** 신화급·키메라 탄생 컷인: 빙글 돌며 커지는 몸 + 붓글씨 이름 + 빛줄기 */
-  birthCut(u, color, sub) {
+  birthBody(u, color, sub, inks = null, quick = false) {
     const root = this.add.container(0, 0).setDepth(3000);
     const cover = this.add.zone(640, 360, 1280, 720).setInteractive(); root.add(cover);   // 장면이 나오는 동안 뒤의 단추가 눌리지 않게. 이름이 나온 뒤에 누르면 바로 닫힘
     cover.on('pointerup', () => { if (t > 0.95) end(); });
@@ -3999,8 +4024,8 @@ export default class GauntletScene extends Phaser.Scene {
     if (rg) rg.view.update(0); else body.add(this.add.text(0, -60, '✨', style(160)).setOrigin(0.5));
     const tall = rg?.view?.topY ? Math.abs(rg.view.topY()) : 0, fit = tall > 320 ? 320 / tall : 1;   // 큰 키메라가 이름·등급 글자를 가리지 않게
     const three = sub.split('\n').length > 2;   // 글이 석 줄이면(진키메라의 새 스킬) 이름을 올려 겹치지 않게
-    const name = this.add.text(640, three ? 118 : 150, u.stats.name, style(70, '#ffffff', { stroke: '#' + color.toString(16).padStart(6, '0'), strokeThickness: 12 })).setOrigin(0.5).setScale(3).setAlpha(0).setAngle(-4);
-    const s2 = this.add.text(640, three ? 216 : 226, sub, style(22, '#efe3c8', { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setAlpha(0);
+    const name = brushTitle(this, u.stats.name, { size: 138, a: inks?.[0] ?? color, b: inks?.[1] ?? inks?.[0] ?? color, x: 640, y: three ? 94 : 124 }), nk = name.k * Math.min(1, 1080 / name.w1); name.setScale(nk * 2.6).setAlpha(0);
+    const s2 = this.add.text(640, three ? 222 : 228, sub, style(22, '#efe3c8', { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setAlpha(0);
     if (u.kind === 'chimera') {
       const d = prepAnimal(u,this.D,this.state);
       const role = this.add.text(640,660,d.role+'   ·   '+d.tip,titleStyle(34,TXT.gold)).setOrigin(.5).setAlpha(0);
@@ -4011,13 +4036,13 @@ export default class GauntletScene extends Phaser.Scene {
     let t = 0;
     const ev = this.time.addEvent({ delay: 16, loop: true, callback: () => { t += 0.016; rg?.view.update(0.016); rays.clear().fillStyle(color, 0.16); for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2 + t * 0.8; rays.fillTriangle(640, 460, 640 + Math.cos(a - 0.06) * 900, 460 + Math.sin(a - 0.06) * 900, 640 + Math.cos(a + 0.06) * 900, 460 + Math.sin(a + 0.06) * 900); } } });
     this.tweens.add({ targets: body, scale: fit, angle: 0, duration: 700, ease: 'Back.out' });
-    this.tweens.add({ targets: name, alpha: 1, scale: 1, delay: 500, duration: 260, ease: 'Back.out', onComplete: () => this.cameras.main.shake(200, 0.01) });
+    this.tweens.add({ targets: name, alpha: 1, scale: nk, delay: quick ? 260 : 460, duration: 170, ease: 'Cubic.in', onComplete: () => { this.cameras.main.shake(200, 0.01); sfx('slam', 1); } });
     this.tweens.add({ targets: s2, alpha: 1, delay: 760, duration: 200 });
     let over = false; const end = () => { if (over) return; over = true; this.tweens.add({ targets: root, alpha: 0, duration: 260, onComplete: () => { ev.remove(); root.destroy(true);
       if (u.kind === 'chimera' && this.state.phase === 'regroup' && !this.tut?.wait && !this.modalOpen &&
           !this.leaving && [...this.state.field,...this.state.bench].includes(u)) this.unitMenu(u);
     } }); };
-    this.time.delayedCall(BIRTH_MS - 260, end);
+    this.time.delayedCall(BIRTH_MS - (quick ? 560 : 260), end);
   }
 
   closeUp(attackers, targets, name, color = 0xffe066, ult = false) {
@@ -4040,6 +4065,13 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 이펙트 크기 배율: 어린 < 성장기 < 성체 < 영물·키메라(logic/blowTiers.js). 몬스터는 1 */
   growOf(o, move) { return actionFx(o, gcfg(this.D).fxGrow, move); }
+  /** 합체기 얼굴 컷: 그 판에서 처음은 길게(1.4초쯤), 다음부터는 짧게. 보스의 큰 기술을 막을 때나 실시간 대결에서는 안 멈춤 */
+  fuseShow(v, u, ev, go) {
+    const ids = ev.kit.fuse, now = this.time.now; if (this.live || this.dangerActive() || !cutsReady(this, ids) || now - (this.fuseAt ?? -9999) < 2600) return false;
+    const first = !this.fuseSeen.has(u.uid), hold = first ? 1240 : 480; this.fuseSeen.add(u.uid); this.fuseAt = now; this.hitStopT = 0;
+    const ms = faceClash(this, ids, { hold, ink: this.cutInk(ids), name: ev.name, sub: ids.map((id) => this.D.unitById[id].name).join('  ×  '), depth: 3010, onOpen: () => { this.paused = 0; if (!this.sys.isActive() || this.leaving) return; if (v.c?.scene) v.hlUntil = Math.max(v.hlUntil ?? 0, this.time.now + 1100); go(); this.cameras.main.shake(300, 0.012); } });
+    this.paused = Math.max(this.paused ?? 0, ms / 1000 + 0.3); return true;
+  }
   unitAct(ev, presented = false, cast = this.lastUlt) { return this.fx.sized(this.growOf(this.state.field.find((x) => x.uid === ev.uid), ev.move), () => this.unitActNow(ev, presented, cast)); }
   unitActNow(ev, presented, cast) {
     if (ev.style === 'support' && ev.melee) ev = { ...ev, melee: false };   // 응원꾼: 제자리에서 약한 원거리 공격(2026-12-13 "서포터 열은 먼거리 왔다갔다 하지 말고")
@@ -4053,6 +4085,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.lastUltCut = this.time.now;
       return;
     }
+    if (!presented && ev.kit?.fuse && !ev.relay && this.fuseShow(v, u, ev, () => this.unitAct(ev, true, cast))) return;      // 합체기: 두 부모의 얼굴이 부딪힌 다음 전장에서 터짐
     const kit = ev.kit && this.kitFx.ready(ev.kit) ? ev.kit : null;   // 스킬셋: 종마다 다른 장면(kitFx.js)
     if (ev.hy && !presented && !ev.kit) this.hySide(v, u, ev);      // 하이브리드: 다른 부모의 일을 하는 차례
     const staged = presented && ev.move === 'ult' && this.stageFx.ready(ultKind);
@@ -5049,7 +5082,7 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state, D = this.D;
     this.clearUi();
     this.dressBoss();   // 곧 나올 보스 그림을 받고 지나간 것은 내림
-    this.stageFx?.queue([...s.field, ...s.bench]);   // 나온 동물의 필살기 그림을 미리 받음
+    this.stageFx?.queue([...s.field, ...s.bench]); this.cutQueue();   // 나온 동물의 필살기 그림과 얼굴 그림을 미리 받음
     this.forgeOpen=false;
     // 같은 교전에서 정비를 다시 그려도 한 번만. 기록/성장 창은 자동 열기 설정을 공유한다.
     const growth = s.xpLast?.length && !this.tut && !this.live && !s.duel;
@@ -6158,18 +6191,20 @@ export default class GauntletScene extends Phaser.Scene {
     if (!(r.kind === 'weak' && r.tease)) afterMerge(this, r);   // 초보자 안내: 합쳤으니 말풍선을 치우고, 처음 슬라임이면 다시 합성 안내(슬라임 이름 카드가 있으면 카드가 닫힌 뒤)
     const at = to.where === 'seat' ? seatXY('u', to.index) : BENCH(to.index);
     if (r.kind === 'evolve') { this.fx.evolve(at.x, at.y, false); sfx('evolve'); this.tutAt('evolve'); }
-    if (r.kind === 'chimera') this.time.delayedCall(this.tut ? BIRTH_MS : 200, () => this.tutAt('chimera'));   // 첫 판: 탄생 장면이 끝난 뒤에 축하 말
     if (r.unit?.kind === 'chimera') recallMix(r.unit);
-    if (r.kind === 'gradeUp') { const gd = gradeDef(this.D, r.unit.grade); this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${gradePips(gd.g)}  ${gd.name} 등급으로 올랐다!${this.kitNews(r.unit, gd.g - 1)}` : '등급이 올랐다!'); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfxSpirit(gd?.g); }
-    else if (r.kind === 'spirit') { const gd = gradeDef(this.D, r.unit.grade); this.fx.evolve(at.x, at.y, true); this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${gradePips(gd.g)}  ${gd.name} 등급 신화급이 깨어남!${this.kitNews(r.unit)}` : '신화급이 깨어남'); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfxSpirit(gd?.g); }
-    else if (r.kind === 'chimera' && r.miracle) { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.cameras.main.flash(300, 255, 200, 255); this.birthCut(r.unit, gd ? hex(gd.color) : 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)${gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급${this.kitNews(r.unit)}` : ''}`); sfx('spirit'); }
-    else if (r.kind === 'chimera') { const gd = gradeDef(this.D, r.unit.grade); this.fx.chimera(at.x, at.y); this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '확정 합성 성공!' : '새 이야기가 태어남') + (gd ? `\n${gradePips(gd.g)}  ${gd.name} 등급${this.kitNews(r.unit)}` : '')); if (gd && gd.g >= 4) this.cameras.main.flash(300, 255, 240, 200); sfx('chimera'); }
+    // 태어나는 장면: 소리와 빛은 얼굴 컷이 열리는 순간에(birthCut). cut = 얼굴 컷이 차지하는 ms
+    const gd = r.unit && r.kind !== 'weak' ? gradeDef(this.D, r.unit.grade) : null, pip = gd ? `${gradePips(gd.g)}  ${gd.name} 등급` : '', high = gd && gd.g >= 4 ? [255, 240, 200] : null; let cut = 0;
+    if (r.kind === 'gradeUp') { this.fx.evolve(at.x, at.y, true); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${pip}으로 올랐다!${this.kitNews(r.unit, gd.g - 1)}` : '등급이 올랐다!', () => sfxSpirit(gd?.g), high); }
+    else if (r.kind === 'spirit') { this.fx.evolve(at.x, at.y, true); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${pip} 신화급이 깨어남!${this.kitNews(r.unit)}` : '신화급이 깨어남', () => sfxSpirit(gd?.g), high); }
+    else if (r.kind === 'chimera' && r.miracle) { this.fx.chimera(at.x, at.y); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)${gd ? `\n${pip}${this.kitNews(r.unit)}` : ''}`, () => sfx('spirit'), [255, 200, 255]); }
+    else if (r.kind === 'chimera') { this.fx.chimera(at.x, at.y); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '확정 합성 성공!' : '새 이야기가 태어남') + (gd ? `\n${pip}${this.kitNews(r.unit)}` : ''), () => sfx('chimera'), high); }
     else if (r.kind === 'weak') {
       this.fx.weak(at.x, at.y); if (r.king) { sfx('kingSlime'); sfx('crown'); } else sfx('weak');
       const pity = gcfg(this.D) && this.D.config.genes?.miracle?.pity;
       if (r.tease) slimeCard(this, r, pity && !r.king ? `실패 눈금 ${Math.min(r.fails, pity)}/${pity}` : '', () => afterMerge(this, r));   // 뻘한 이름 + 살짝 놀림 + 반전 힌트(slime.json), 닫히면 초보자 안내
       else this.toast(r.king ? `👑 슬라임끼리 뭉쳐 ${r.unit.stats.name}! (조금 더 단단함)` : `🫠 실패 (성공 ${r.chance}%) → ${r.unit.stats.name}${pity ? `  · 실패 눈금 ${Math.min(r.fails, pity)}/${pity}` : ''}`, '#c9f27a');
     }
+    if (r.kind === 'chimera') this.time.delayedCall(cut + (this.tut ? BIRTH_MS : 200), () => this.tutAt('chimera'));   // 첫 판: 탄생 장면이 끝난 뒤에 축하 말
   }
 
   // ---------- 끝 ----------
@@ -6177,6 +6212,7 @@ export default class GauntletScene extends Phaser.Scene {
   quitHome() {
     const s = this.state;
     this.leaving = true;
+    if (this.prologue) { this.save.prologueSeen = true; writeSave(this.registry.get('storage'), this.save); this.scene.start('Title'); return; }      // 맛보기는 판이 아님
     if (s && s.phase !== 'ended') {
       s.phase = 'ended'; s.result = 'lose'; s.quit = true;
       if (turnUsed(s)) turnEnd();

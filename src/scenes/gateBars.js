@@ -65,6 +65,8 @@ export class GateBars {
       if (fw > 0) g.fillStyle(low && Math.sin(t * 8) > 0 ? COL[k][1] : low ? 0xffa08a : COL[k][0], 1).fillRect(x + 3, y + 3, fw, H - 6).fillStyle(0xffffff, 0.34).fillRect(x + 3, y + 3, fw, 4).fillStyle(0x000000, 0.18).fillRect(x + 3, y + H - 7, fw, 4);
       g.fillStyle(0x140c22, 0.75); for (const c of d.cuts) g.fillRect(Math.round(x + 3 + (W - 6) * c) - 1, y + 3, 2, H - 6);
       q.name.setPosition(x - 1, y - 1); q.num.setPosition(x + W / 2, y + H / 2); if (q.num.text !== d.text) q.num.setText(d.text);
+      // 글자는 필요할 때만(2026-12-30): 이름은 교전 첫머리·위험할 때·지시했을 때, 숫자는 맞고 있을 때, %는 다친 뒤부터
+      if (q.shake > 0.9) q.seen = sc.time.now + 2200; q.name.setVisible(selected || !!danger || s.encTime < 2.2); q.num.setVisible((q.seen ?? 0) > sc.time.now); q.pct.setVisible(d.f < 0.995);
       const pc = `${Math.ceil(d.f * 100)}%`; q.pct.setPosition(x + W + 1, y - 1); if (q.pct.text !== pc) q.pct.setText(pc);
     }
   }

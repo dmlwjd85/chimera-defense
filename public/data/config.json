@@ -1,4 +1,5 @@
 {
+  "meet": { "note": "진키메라 만나기 시안(2026-12-30). 모두 꺼 둠: guide=운명의 짝, taste=맛보기, fuse=합체!", "guide": false, "taste": false, "fuse": false },
  "duel": {
     "cpuBonus": 3.36,
     "planAdv": 20,

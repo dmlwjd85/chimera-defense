@@ -28,6 +28,9 @@ import { flinch, FALL } from '../logic/bossAwe.js';
 import { BossAwe, dropAwe } from './bossAwe.js';   // 보스의 압도적인 힘(2026-12-28)
 import { StageDepth } from './stageDepth.js';   // 화면 바로 앞에 서는 것(2026-12-28)
 import { stageLight } from './stageLight.js';   // 스테이지 빛·몸 모양 그림자·맞는 순간의 빛(2026-12-28)
+import { FuseStage } from './fuseStage.js';
+import { fuseCfg, tasteCfg } from '../logic/fuse.js';
+import { destinyCard, destinyMark, destinyWarn } from './destinyUi.js';
 import { HantaStage, queueHanta, dropHanta, hantaSpot, clashFeet, setRoom, bgKey as hantaBg } from './hantaStage.js';   // 한타 전장(2026-12-26)
 import { hantaOn, bigOf } from '../logic/hanta.js';
 import { siegeOn, sieging, sneaking, guarding, eyedBy, siegeLimit } from '../logic/siege.js';   // 성문 대 차원문(2026-12-26)
@@ -1006,7 +1009,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.destroy(); this.liveMeter = new LiveMeter(this, 1795);
     // 지휘 단추(2026-11-28): 누른 다음 적을 누르면 그 적부터. 힘싸움 중이 아닌 적은 바로 눌러도 됨
     this.updateLanes=laneHud(this,FIGHT_LANE_Y);
-    this.hantaStage = this.hantaHere ? new HantaStage(this) : null;
+    this.hantaStage = this.hantaHere ? new HantaStage(this) : null; this.fuseStage = fuseCfg(this.D) || tasteCfg(this.D) ? new FuseStage(this) : null;
     this.fightHud = this.hantaHere ? new FightHud(this) : null;
     if(!this.duelIn)this.updateGround=groundLayer(this);
     this.chooseRally=rallyChoice(this);
@@ -1144,6 +1147,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.speedBtn.setVisible(fight);
     this.updateGround?.();
     this.updateLanes?.();
+    this.fuseStage?.update();
     if (this.hantaStage) { this.hantaStage.update(this.realDt || 0.016); if (s.hanta && this.speedBtn.x !== this.hantaStage.speedX) this.speedBtn.moveTo(this.hantaStage.speedX, BAR.y); }
     if (this.cmdBtn) {
       const left = commandLeft(s, this.D), show = fight && !!g.command?.on;
@@ -2827,6 +2831,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (ev.type==='lanePlay' && ev.uid!=null) this.teamPlay.speak(this.uViews.get(ev.uid),ev.text,0x78efcf,0,.92);
     if (!presented && this.state.phase === 'fight') { this.teamPlay.event(ev); this.guardActs.on(ev); }
     this.gateBars.onEvent(ev);
+    if (ev.type === 'fuse' || ev.type === 'unfuse') return this.fuseStage?.on(ev);
     if (this.hantaStage && this.state?.hanta) { this.hantaStage.on(ev); if (HANTA_QUIET.has(ev.type)) return; }
     if (ev.type?.startsWith('rb')) return this.roleActs.on_(ev);
     if (ev.type?.startsWith('raid')) this.boarRaid(ev);
@@ -5073,10 +5078,11 @@ export default class GauntletScene extends Phaser.Scene {
     if (campaign(s) && !s.prelude && !(this.tut && this.tut.regroups<5)) {
       const ready=s.field.some(deployed);
       const tag=needsFusion(s)?'보스 출전 준비':ready?'결계 '+wardLayers(s)+'겹':'연성석 '+(s.stones??0);
-      this.addUi(button(this,325,92,302,36,'합성 공방   ·   '+tag,()=>{
+      const toForge=()=>{
         if(this.rewardActive){this.dropMeat();this.rewardActive=null;this.drawRewards();}
         forgeBook(this);
-      },{depth:2003,size:17,fill:needsFusion(s)?0x864025:0x394068,stroke:PAL.gold}));
+      };
+      if(needsFusion(s) || !destinyCard(this,toForge))this.addUi(button(this,325,92,302,36,'합성 공방   ·   '+tag,toForge,{depth:2003,size:17,fill:needsFusion(s)?0x864025:0x394068,stroke:PAL.gold}));
     } else if (s.duel) this.slots.push(this.add.text(290, 92, '끌기 = 자리 바꾸기  ·  누르기 = 메뉴', style(16, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
     else if (!this.phone) this.slots.push(this.add.text(290, 92, '끌기 = 자리  ·  겹치기 = 합성  ·  누르기 = 메뉴', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
     // 오른쪽 판
@@ -5552,6 +5558,7 @@ export default class GauntletScene extends Phaser.Scene {
       const sp = D.unitById[c.speciesId], x = 684 + i * 192, y = 368, kept = this.globeKeep === i;
       this.subUi(cardImage(this, x, y, 180, 110, { depth: 2001, sel: kept, ...(kept ? {} : { rim: PAL.gold }) }));
       const im = speciesImage(this, sp.id, arrivalStage(s,g0), x + 44, y + 52, 84); if (im) this.subUi(im.setDepth(2002));
+      if (!c.memory && !kept) destinyMark(this, sp.id, x, y);
       this.subUi(this.add.text(x + 86, y + 18, sp.name, style(17, '#ffffff')).setDepth(2002));
       this.subUi(this.add.text(x + 86, y + 44, `${ROLE[sp.role] ?? ''}\n사정거리 ${reachOf({ speciesId: sp.id, range: sp.range, stage: 'adult' }, this.D)}칸`, style(12, '#d8d2c2')).setDepth(2002));
       const z = this.subUi(this.add.zone(x + 90, y + 55, 180, 110).setInteractive({ useHandCursor: true }).setDepth(2003));
@@ -6071,7 +6078,7 @@ export default class GauntletScene extends Phaser.Scene {
         data: this.D, from: a, to: b, result,
         fromName: a.stats.name, toName: b.stats.name,
         resultName,
-        title: T('merge.confirmTitle'), warn,
+        title: T('merge.confirmTitle'), warn: warn + destinyWarn(this, a, b),
         yesLabel: T('merge.do'), noLabel: T('ui.cancel'),
         unknownLabel: T('merge.resultUnknown'),
         onYes: () => this.applyDrop(from, to),

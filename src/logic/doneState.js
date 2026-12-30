@@ -64,7 +64,7 @@ export function healAllView(state, data) {
 
 export function extraRewardView(state, data) {
   if (!state.offer?.taken) return VIEW.HIDE;
-  const max = gcfg(data).extraMax ?? 2;
+  const max = (gcfg(data).extraMax ?? 2) + (state.offer.free ?? 0);
   const bought = state.offer.bought ?? 0;
   const done = bought >= max;
   return actionView({ done, afford: !done && (state.gold ?? 0) >= extraCost(state, data) });

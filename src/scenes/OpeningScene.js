@@ -9,6 +9,7 @@ import { unitRig, enemyRig } from './rigs.js';
 import { Globe } from './globe.js';
 import { sfx, unlockAudio } from './sfx.js';
 import { FX } from './fx.js';
+import { prologueDue } from '../logic/prologue.js';
 
 /** 오프닝: 장면마다 그림 한 장(story.json의 bg) + 짧은 자막. 그림이 없으면 예전 코드 장면(scene_<키>)으로 그림.
  *  아무 데나 누르면 다음, '건너뛰기'로 바로 시작. */
@@ -230,6 +231,6 @@ export default class OpeningScene extends Phaser.Scene {
     const save = this.registry.get('save');
     save.openingSeen = true; writeSave(this.registry.get('storage'), save);
     this.cameras.main.fadeOut(300, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => { this.clear(); this.scene.start(this.next); });
+    this.cameras.main.once('camerafadeoutcomplete', () => { this.clear(); if (this.next !== 'Title' && prologueDue(save)) this.scene.start('Gauntlet', { prologue: true }); else this.scene.start(this.next); });      // 처음이면 맛보기(1분)부터
   }
 }

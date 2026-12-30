@@ -23,6 +23,7 @@ import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28):
 import { VIEW, shopView, doneLabel } from '../logic/doneState.js';
 import { gradeDef } from '../logic/spiritGrade.js';
 import { DONE_BTN } from './doneUi.js';
+import { defeatOn, drawDefeat, queueDefeat } from './defeatUi.js';   // 졌을 때(2026-12-30)
 
 
 /**
@@ -31,8 +32,10 @@ import { DONE_BTN } from './doneUi.js';
  */
 export default class ResultScene extends Phaser.Scene {
   constructor() { super('Result'); }
+  init(d) { this.inData = d; }
 
   preload() {
+    if (this.inData?.report && defeatOn(this.inData) && !this.inData.plain) queueDefeat(this, this.inData);
     const save = this.registry.get('save');
     const cover = activeCover(save);
     if (cover) queueArt(this, [cover.art]);
@@ -47,6 +50,7 @@ export default class ResultScene extends Phaser.Scene {
     const D = this.D = buildData(this.registry.get('raw'));
     const r = d.report, save = this.registry.get('save'), storage = this.registry.get('storage');
     this.cameras.main.setBackgroundColor('#141a21');
+    if (defeatOn(d) && !d.plain) { drawDefeat(this, d); return; }
     const themed = r.clear && victoryBackdrop(this, selectedTheme(save) ?? activeCover(save));
     if (!themed && this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.35);
     const E = r.endless, DY = r.daily;

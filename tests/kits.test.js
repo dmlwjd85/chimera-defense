@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { loadData, loadLaneData } from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
 import { createBattle, merge, makeUnit } from '../src/logic/battle.js';
-import { kitOf, fightKit, kitView, kitText, kitPlus, kitGain, swapMix, mixOf, pickKit, unlockOf, unlockGrade, SLOTS } from '../src/logic/kits.js';
+import { fuseName, kitOf, fightKit, kitView, kitText, kitPlus, kitGain, swapMix, mixOf, pickKit, unlockOf, unlockGrade, SLOTS } from '../src/logic/kits.js';
 import { allRecipes, isTrue, TRUE_GRADE, GRADE_MAX } from '../src/logic/chimeraGrade.js';
 import { gradePips } from '../src/logic/spiritGrade.js';
 import { ultInfo } from '../src/logic/ultimates.js';
@@ -100,7 +100,7 @@ test('싸움: 반딧불은 스킬 1만, 잠긴 스킬은 안 나옴. 시간 기�
 test('싸움: 진키메라는 두 부모의 스킬과 합체기를 모두 씀', () => {
   const r = recipe('crow', 'tiger'), list = casts(stand((st) => chimera(r, 6, st)), 90, (st, u) => { u.stunLeft = 0; }), keys = new Set(list.map((e) => (e.kit.fuse ? 'X' : `${e.kit.slot}:${e.kit.sp}`)));
   for (const k of ['X', ...['Q', 'W'].flatMap((s) => r.parts.map((p) => `${s}:${p}`))]) assert.ok(keys.has(k), `${k} 안 나옴: ${[...keys]}`);
-  const x = list.find((e) => e.kit.fuse); assert.match(x.name, /^합체기 · /); assert.deepEqual(x.kit.fuse, r.parts);
+  const x = list.find((e) => e.kit.fuse); assert.equal(x.name, fuseName(D.kits, r.parts)); assert.ok(x.name.length <= 12, '전투 화면에 놓을 수 있는 길이'); assert.deepEqual(x.kit.fuse, r.parts);
 });
 
 test('고르기: 식는 중인 스킬은 못 쓰고, 회복 스킬은 아픈 친구가 있을 때만', () => {

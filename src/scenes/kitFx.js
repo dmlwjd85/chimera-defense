@@ -8,11 +8,12 @@ import { kitIcon } from './kitUi.js';
 
 const ok = (v) => !!v?.c?.scene, feet = (v) => v.c.y + 34 * (v.c.scaleY || 1);
 const FLOOR = 96, OVER = 1492, UP = 1500;      // 발밑(캐릭터 뒤) · 캐릭터 앞 · 그 위
-const RANK_SIZE = [0.6, 0.67, 0.74];
+// 큰 기술일수록 크게(2026-12-30 시각 위계): 필살기를 100으로 스킬 1 · 2 · 3 · 합체기. 등급은 그 안에서 조금만
+const SLOT_SIZE = { Q: 0.42, W: 0.58, E: 0.82, X: 1.02 }, RANK_SIZE = [0.93, 1, 1.07];
 
 class SkillKit extends UltKit {
-  constructor(sc, sp, v, rank, T, P) {
-    super(sc, sp, v); this.g = Math.min(1.15, this.g) * RANK_SIZE[rank - 1]; this.ultScale = Math.min(1, this.ultScale) * 0.86; this.rank = rank; this.T = T; this.P = P;
+  constructor(sc, sp, v, rank, T, P, slot = 'W') {
+    super(sc, sp, v); this.g = Math.min(1.15, this.g) * (SLOT_SIZE[slot] ?? 0.67) * RANK_SIZE[rank - 1]; this.ultScale = Math.min(1, this.ultScale) * 0.86; this.rank = rank; this.T = T; this.P = P;
     const to = T[0]; this.dir = to && to.c.x < v.c.x - 8 ? -1 : 1;
   }
   aims(n = 9) { const t = this.T.filter(ok); return (t.length ? t : this.foes).slice(0, n); }
@@ -125,7 +126,9 @@ export class KitStage {
   play(v, kit, T, P, impact) {
     const sc = this.sc; let done = false; const hit = () => { if (done) return; done = true; impact(); }; this.runs++;
     const parts = kit.fuse ?? [kit.sp], slot = kit.fuse ? 'E' : kit.slot;
-    parts.forEach((sp, i) => { const k = new SkillKit(sc, sp, v, kit.rank, T.filter(ok), P.filter(ok)); k.hit = i ? () => {} : hit; const go = () => { try { ACTS[sp][slot](k, k.aims(), k.P); } catch (e) { console.warn('kitFx', sp, slot, e); hit(); } }; if (i) k.after(230, go); else go(); });      // 합체기: 두 부모의 스킬 3이 잇달아
+    parts.forEach((sp, i) => { const k = new SkillKit(sc, sp, v, kit.rank, T.filter(ok), P.filter(ok), kit.fuse ? 'X' : slot); k.hit = i ? () => {} : hit; const go = () => { try { ACTS[sp][slot](k, k.aims(), k.P); } catch (e) { console.warn('kitFx', sp, slot, e); hit(); } }; if (i) k.after(230, go); else go(); });      // 합체기: 두 부모의 스킬 3이 잇달아
+    // 스킬 3과 합체기는 둘레가 살짝 어두워져 주인공이 보임(필살기가 나오는 중이면 그대로)
+    const dim = slot === 'E' && !sc.live ? (kit.fuse ? 0.5 : 0.24) : 0; if (dim && sc.stageFx && !sc.stageFx.busy) { sc.stageFx.shade(dim, 110); v.hlUntil = Math.max(v.hlUntil ?? 0, sc.time.now + 620); for (const q of T) if (ok(q)) q.hlUntil = Math.max(q.hlUntil ?? 0, sc.time.now + 620); sc.time.delayedCall(560, () => { if (!sc.stageFx.busy) sc.stageFx.shade(0, 200); }); }
     sc.time.delayedCall(700 / (sc.stageFx?.rate ?? 1), hit); sfx('gust');
   }
   /** 쓰는 동물 머리 위에 스킬 아이콘이 잠깐 뜸(합체기는 두 부모 것이 나란히). 동물이 움직이면 따라감 */
@@ -139,5 +142,5 @@ export class KitStage {
     });
   }
   /** 쓰기 시작할 때 발밑에 피는 작은 마법진(패시브 스택 등과 헷갈리지 않게 종 색으로) */
-  charge(v, kit) { const k = new SkillKit(this.sc, kit.sp, v, kit.rank, [], []); if (kit.slot !== 'Q') k.fx('rune', 0, feet(v) - v.c.y, { depth: FLOOR, s: kit.slot === 'X' ? 1.05 : 0.72, on: v }); }
+  charge(v, kit) { const k = new SkillKit(this.sc, kit.sp, v, kit.rank, [], [], kit.slot); if (kit.slot !== 'Q') k.fx('rune', 0, feet(v) - v.c.y, { depth: FLOOR, s: kit.slot === 'X' ? 1.05 : 0.72, on: v }); }
 }

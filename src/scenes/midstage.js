@@ -7,6 +7,7 @@ import { PAL, BORDER } from './tokens.js';
 import { FONT } from '../text.js';
 import { midPlace, midRows } from '../logic/battlefield.js';
 import { speciesImage, drawBubble } from './ui.js';
+import { faceBand } from './fuseCut.js';
 
 const DEPTH = 1840;   // 동물·적(100+y)·클로즈업(960)보다 위, 위 알림(1850)·필살기 컷(1900)·배너(2400)보다 아래
 
@@ -56,7 +57,7 @@ export class MidStage {
     const rows = this.sc.inRally ? [246,306] : guideRow ? [186] : result ? [205,143] : this.rows;
     const rank=priority(kind);
     const tail=kind==='quip'||kind==='portal'?12:0;
-    const find=busy=>midPlace({rows,w,h:h+2*tail,want:rg?Math.min(want,330):want,busy,maxX:rg?652:1268});
+    const find=busy=>midPlace({rows,w,h:h+2*tail,want:rg?Math.min(want,330):want,busy:rank===2?busy.filter(b=>!b.soft):busy,maxX:rg?652:1268});
     let at=null;
     if(result||!this.blocked()){
       at=find(this.busy());
@@ -105,8 +106,9 @@ export class MidStage {
 
   /** 필살기 이름 띠: [얼굴] ✨ 기술 이름! / 누구의 필살기. 쓴 동물 쪽에서
    *  fx = { c: [밝은, 주, 짙은, 아주 짙은], o: 외곽선, myth, slant, stripes, slide } 이면 컷인처럼(비스듬한 판 + 속성 색 줄무늬 + 옆에서 미끄러져 들어옴) */
-  ult(who, skill, x, color = PAL.gold, speciesId = null, stage = 'adult', fx = null, seq = null) {
-    const sc = this.sc;
+  ult(who, skill, x, color = PAL.gold, speciesId = null, stage = 'adult', fx = null, seq = null, faceId = null) {
+    const sc = this.sc, band = faceId ? faceBand(sc, faceId, skill, who, color, x < 700) : null;
+    if (band) { let used = false; const ok = this.place(band.w, band.h, x, (at) => { used = true; return band.make(at); }, 1500, 'ultTitle' + seq); if (!ok) sc.time.delayedCall(1700, () => { if (!used) band.title.destroy(); }); return ok; }          // 얼굴 띠(2026-12-30, fuseCut.js)
     if (fx?.c) return this.ultCut(who, skill, x, speciesId, stage, fx, seq);
     const title = this.T('mid.ult.title', { skill }), sub = this.T('mid.ult.who', { name: who });
     const probe = sc.add.text(0, 0, title, { fontFamily: FONT, fontSize: '22px', fontStyle: 'bold' });

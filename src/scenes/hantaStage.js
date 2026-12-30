@@ -103,6 +103,7 @@ export class HantaStage {
   /** 돌격·성문 알림은 전투 화면 위쪽에 둔다. 실제 위치는 다른 안내와 함께 정한다. */
   call(text, color, size) {
     const sc=this.sc;
+    if(sc.prologue)return;      // 맛보기에서는 돌격이 저절로라 알림도 없음
     this.word?.destroy();
     sc.mid?.clearKind?.('guide');
     const slim=!!sc.fightHud?.on;      // 화면을 비운 전투: 판 없이 굵은 글자만
@@ -136,13 +137,14 @@ export class HantaStage {
       this.halo.setVisible(seen).setTint(k > 0.15 ? 0xffd06a : k < -0.15 ? 0xb070ff : this.look.halo).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
     }
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
-    const show = fight && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
+    const show = fight && !sc.prologue && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
     this.drawSneak(show);
-    const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(pills); p.on = null; } }
+    const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(false); p.on = null; } }
     if (!show) { this.q = null; return; }
     const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
     if (!can) { const n = Math.max(1, Math.ceil(h.readyAt - s.time)); if (n !== this.n) this.btn.set((this.siege ? '쉼 ' : '숨 고르기 ') + (this.n = n)); } else this.n = null;
     this.pulse = Math.max(0, (this.pulse ?? 0) - dt * 3); const beat = q >= 2 ? 1 + 0.03 * Math.sin(t * 11) + 0.08 * this.pulse : 1; this.btn.text.setScale(beat);
-    for (const p of this.pills) { const on = !!now[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear().fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(on ? 0xffb52e : 0x3a2f52, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); p.tx.setColor(on ? '#fff8dc' : '#8f86ab'); }
+    // 켜진 신호만 글자로, 꺼진 것은 작은 점(2026-12-30 화면 글자 줄이기)
+    for (const p of this.pills) { const on = !!now[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear(); if (on) p.bg.fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(0xffb52e, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); else p.bg.fillStyle(0x140c22, 0.75).fillRoundedRect(p.x - 17, 580, 34, 9, 4).fillStyle(0x6a5a86, 0.9).fillRoundedRect(p.x - 15, 582, 30, 5, 2); p.tx.setVisible(on).setColor('#fff8dc'); }
   }
 }

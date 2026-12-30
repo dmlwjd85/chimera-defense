@@ -85,6 +85,8 @@ export class RoleActs {
     const v = ev.side === 'u' ? this.u(ev.id) : this.e(ev.id); if (ok(v)) { this.shot('burst', [v.c.x, v.c.y - 26], { s: 0.62, d: 1600 }); this.sc.fx.burst?.('star', v.c.x, v.c.y - 60, 6, 0xffe58a); if (ev.why === 'brace') { v.kick = { t: 0, dur: 0.3, px: 0, hop: 12 }; this.sc.teamPlay.speak(v, '버틸게!', 0x7deaff, 0, 0.5, true); } }
     sfx('done', -2); vibe(18); this.frame.jolt(ev.side === 'u' ? ev.id : null, 0.3);
   }
+  /** 지금 거들 일이 있는 친구인가 */
+  wants(uid) { const s = this.sc.state; return !!s?.rb && roleTaps(s, this.sc.D, styleOf).some((t) => t.side === 'u' && t.id === uid); }
   /** 누름(몸이나 공격대 창). 번쩍이지 않으면 false */
   tap(side, id) { const r = tapRole(this.sc.state, this.sc.D, side, id); return r.ok; }
 
@@ -106,7 +108,7 @@ export class RoleActs {
       if (f < 0.35) this.put('peril', now + u.uid * 0.13, v.c.x, v.c.y + FOOT, { d: 41, a: 0.95 });
       if (b.wound) this.put('wound', now + u.uid * 0.21, v.c.x + 14, v.c.y - 22, { d: 1498, a: clamp(b.wound.left * 2) });
     }
-    for (const t of taps) {
+    if (!sc.relay?.r?.open) for (const t of taps) {
       const v = t.side === 'u' ? this.u(t.id) : this.e(t.id); if (!ok(v)) continue; this.put('halo', now, v.c.x, v.c.y + FOOT, { d: 42, s: t.side === 'e' ? 1.15 : 1 });
       if (t.why !== 'cheer' || t === taps.find((o) => o.why === 'cheer')) this.put('hand', now, v.c.x + 26, v.c.y - 30, { d: 1602 });          // 손가락은 한 가지에 하나만
     }

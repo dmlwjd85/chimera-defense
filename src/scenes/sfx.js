@@ -87,6 +87,14 @@ const SYNTH_ONLY = new Set(['hit', 'slam', 'shoot', 'kill', 'magic', 'skill', 's
 let muted = false;
 try { muted = localStorage.getItem('chimera-mute') === '1'; } catch { /* storage may be blocked */ }
 
+// 소리 크기(2026-12-30): 다섯 칸, 네 번째가 기본. 효과음과 배경음악을 따로
+export const VOLUME = [0.3, 0.55, 0.8, 1, 1.35];
+export const readLevel = (k) => { try { const n = +localStorage.getItem('chimera-vol-' + k); return n >= 1 && n <= 5 ? Math.round(n) : 4; } catch { return 4; } };
+export const saveLevel = (k, n) => { try { localStorage.setItem('chimera-vol-' + k, String(n)); } catch { /* 저장소가 막혀 있어도 이번에는 바뀜 */ } };
+let sfxLevel = readLevel('sfx'), sfxVol = null;
+export const getSfxLevel = () => sfxLevel;
+export function setSfxLevel(n) { sfxLevel = Math.max(1, Math.min(5, n)); saveLevel('sfx', sfxLevel); if (sfxVol) sfxVol.gain.value = VOLUME[sfxLevel - 1]; }
+
 function ensure() {
   if (ctx) return ctx;
   if (typeof window === 'undefined') return null;
@@ -94,7 +102,8 @@ function ensure() {
   if (!AC) return null;
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = 0.5;
-  sfxDuck = ctx.createGain(); sfxDuck.gain.value = 1; sfxDuck.connect(master);
+  sfxVol = ctx.createGain(); sfxVol.gain.value = VOLUME[sfxLevel - 1]; sfxVol.connect(master);
+  sfxDuck = ctx.createGain(); sfxDuck.gain.value = 1; sfxDuck.connect(sfxVol);
   bus = sfxDuck;
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp); comp.connect(ctx.destination);
@@ -121,7 +130,7 @@ const unlockHooks = new Set(), muteHooks = new Set();
 export function onAudioUnlock(fn) { unlockHooks.add(fn); return () => unlockHooks.delete(fn); }
 export function onMuteChange(fn) { muteHooks.add(fn); return () => muteHooks.delete(fn); }
 /** 소리 장치(첫 터치 전엔 null). 배경음악은 master 에 물려 효과음과 같은 압축기를 거친다. */
-export function getAudio() { return ctx && master ? { ctx, master } : null; }
+export function getAudio() { return ctx && master ? { ctx, master, sfx: sfxVol } : null; }
 
 // ---- real sound files ----------------------------------------------------------------------------
 // sound name -> files in public/assets/sfx/ (several files = variants, played in turn). All of them are Kenney CC0
@@ -493,7 +502,7 @@ export function sfx(name, db = 0) {
   const callDb = (typeof db === 'number' && isFinite(db) ? db : 0);
   const fileDb = (p && typeof p.db === 'number' ? p.db : 0);
   const lvl = SYNTH_ONLY.has(name) && !p ? 0 : (callDb + fileDb);
-  const dest = isSfxDuckTrigger(name) ? master : (sfxDuck || master);
+  const dest = isSfxDuckTrigger(name) ? (sfxVol || master) : (sfxDuck || master);
   try {
     if (p) { playBuffer(p.b, lvl, dest); if (dd) { (dd[name] ??= { file: 0, synth: 0, files: {} }).file++; dd[name].files[p.file] = (dd[name].files[p.file] ?? 0) + 1; } return; }
     const prev = bus;
@@ -518,7 +527,7 @@ export function voiceLine(name, db = 0) {
     try { voSrc?.stop(); } catch { /* 이미 끝남 */ }
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = p.b; g.gain.value = Math.pow(10, ((p.db ?? 0) + db) / 20);
-    src.connect(g); g.connect(master); src.start(ctx.currentTime);
+    src.connect(g); g.connect(sfxVol || master); src.start(ctx.currentTime);
     voSrc = src; src.onended = () => { if (voSrc === src) voSrc = null; };
     scheduleDuck(p.b.duration);      // 말하는 동안 다른 효과음과 배경음악을 줄임(낮고 거친 목소리가 포효와 타격 소리에 묻히지 않게)
     SFX_PLAYS.push(name);

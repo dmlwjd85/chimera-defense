@@ -33,7 +33,7 @@ test('approach peaks on the last regular encounter in every campaign and tier', 
     assert.equal(prev.ramp,1);
     const final = fight(data,stage.id,1,opts);
     const boss = final.enemies.find(e=>e.id===stage.boss);
-    assert.ok(boss.pressure.boss && boss.pressure.bossHp>1 && boss.pressure.bossAttack>1);
+    assert.ok(boss.pressure.boss && boss.pressure.bossHp>(opts.hard || opts.tier ? 1 : .7) && boss.pressure.bossAttack>1);
     assert.deepEqual(campPressure(final,data),prev);
   }
 });

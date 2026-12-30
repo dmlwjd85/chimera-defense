@@ -1,3 +1,4 @@
+import { bossKnown } from '../logic/relayInfo.js';
 // 보스 레이드 예고 연출(설계안 카드9·13). 엔진은 src/logic/raid.js, 글자는 text.json raid.* 에서만.
 // 매 프레임 상태를 보고 다시 그림(따로 지울 것 없음): 보라/빨간 시전 막대(누르면 끊기) · 표식 고리 · 장판 · 보호막/껍질 고리 ·
 // 독·저주 표시 · 결투 줄 · 광포화 시계. 사건(raid*)은 자막·배너로.
@@ -245,8 +246,10 @@ export function showBossCard(sc, D, stage, depth = 3100) {
   const elLine = card.phaseElements ? T('raid.card.phases', { list: card.phaseElements.map(el).join(' → ') }) : T('raid.card.element', { el: el(card.element) });
   txt(290, 122, `${elLine}   ·   ${T('raid.card.weak', { list: (card.weak ?? []).map(el).join('·') || '-' })}`, '#ffd84d', 16);
   txt(290, 150, T('raid.card.need', { list: card.need.map((n) => T(`raid.need.${n}`)).join(', ') }), '#9cff6b', 16);
-  txt(290, 184, T('raid.card.patterns'), '#ffffff', 17);
-  let y = 212;
+  // 이어치기의 약점 반응(2026-12-30): 알아낸 것만. 아직이면 어떻게 알아내는지
+  const K = bossKnown(D, card.id, sc.registry.get('save')?.tastes ?? {}), F = D.reactions?.fams ?? {}; let y = 212;
+  if (K) { const got = K.weak.filter((w) => w.seen); txt(290, 178, got.length ? `약점 반응: ${K.weak.map((w) => (w.seen ? F[w.fam].name : '?')).join(' → ')}   ·   ${K.hint}` : '약점 반응: ?   ·   이어치기로 여러 반응을 써 보면 알아내요', '#ffe14d', 16, { wordWrap: { width: 520 } }); if (K.resist.seen) txt(290, 200, `잘 버티는 반응: ${F[K.resist.fam].name}`, '#c9c2e0', 14); y += K.resist.seen ? 44 : 28; }
+  txt(290, y - 28, T('raid.card.patterns'), '#ffffff', 17);
   for (const p of card.patterns) {
     const icon = p.telegraph === 'bar' ? '🟪' : p.telegraph === 'barHard' ? '🟥' : p.telegraph === 'mark' ? '🎯' : p.telegraph === 'zone' ? '🔥' : '▫';
     const ph = p.phase > 1 ? `  (${T('raid.card.phase', { n: p.phase })})` : '';

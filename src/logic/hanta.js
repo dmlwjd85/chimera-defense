@@ -4,6 +4,7 @@
 //  ② 한타 clash: 돌격! 하면 모두 한꺼번에 덮침. 좋은 때(뭉침·빈틈·우리가 앞섬)가 많이 겹칠수록 셈
 //  ③ 보물: 한타에서 앞선 쪽이 차지해 그 땅의 힘을 한 번 씀(상대 발을 그 땅의 것이 붙잡음: 덩굴·모래·얼음 …, scenes/hantaLook.js)
 // 숫자만 다룸(Phaser 없음, 시험 tests/hanta.test.js). 값은 config.gauntlet.hanta. 그림은 scenes/hantaStage.js
+import { relayGainOf } from './relay.js';
 import { sneaking, eyedBy } from './siege.js';   // 문을 털러 간 적은 한타에 없으므로 돌격·보물에 안 맞음
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
 const up = (x) => x.hp > 0 && !x.down && !x.resting;
@@ -70,6 +71,7 @@ export function rush(s) {
   if (!q) h.hurtT = s.time + R.dur * 0.6;
   if (q >= 2 && s.ward?.left > 0) { s.ward.left--; s.events.push({ type: 'wardHit', eid: s.ward.eid, left: s.ward.left }); }   // 좋은 때의 돌격은 보스 결계도 한 겹 깸
   h.grab = cap(h.grab + R.grab[q]);
+  if (s.dataRef) relayGainOf(s, s.dataRef, 'rush', q);          // 좋은 때의 돌격은 이어치기 기운도 채움 → 돌격 뒤에 바로 이어치기
   s.events.push({ type: 'rush', side: 'u', q, signs });
   return { ok: true, q };
 }

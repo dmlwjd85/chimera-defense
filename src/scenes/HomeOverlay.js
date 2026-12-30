@@ -10,7 +10,8 @@ import { homeBtnVisible, leaveHome, canPause, musicOverlayVisible, musicOverlayP
 import { fullscreenState, canToggle, everywhere } from '../logic/fullscreen.js';
 import { fullscreenButton, fullscreenHelp } from './fullscreenBtn.js';
 import { saveHealth } from '../logic/meta.js';
-import { sfx, setMuted, unlockAudio } from './sfx.js';
+import { sfx, setMuted, unlockAudio, getSfxLevel, setSfxLevel } from './sfx.js';
+import { getMusicLevel, setMusicLevel } from './bgm.js';
 import { vibe, setVibe, soundMode, soundLabel } from './feel.js';
 import { musicToggleButton, musicLabeledButton } from './musicBtn.js';
 
@@ -60,11 +61,11 @@ export default class HomeOverlay extends Phaser.Scene {
     if (this.pauseUi) return;
     const objs = [];
     objs.push(this.add.rectangle(640, 360, 1280, 720, 0x05080c, 0.62).setInteractive().setDepth(20));
-    const p = panel(this, 430, 160, 420, 410, { depth: 21, alpha: 1 }); objs.push(p);
-    objs.push(this.add.text(640, 206, '⏸ 잠시 멈춤', style(28, '#ffe6b0')).setOrigin(0.5).setDepth(22));
-    objs.push(this.add.text(640, 242, auto ? '자리를 비운 동안 멈춰 뒀어요' : '전투가 그대로 멈춰 있어요', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
-    const go = button(this, 640, 300, 300, 58, '▶ 계속하기', () => this.resumeGame(), { depth: 23, size: 22, fill: 0x2a5a2a, stroke: 0xb8f0a0 });
-    const snd = button(this, 640, 372, 300, 46, '', () => {
+    const p = panel(this, 420, 108, 440, 500, { depth: 21, alpha: 1 }); objs.push(p);
+    objs.push(this.add.text(640, 150, '⏸ 잠시 멈춤', style(28, '#ffe6b0')).setOrigin(0.5).setDepth(22));
+    objs.push(this.add.text(640, 184, auto ? '자리를 비운 동안 멈춰 뒀어요' : '전투가 그대로 멈춰 있어요', style(15, '#d8d2c2')).setOrigin(0.5).setDepth(22));
+    const go = button(this, 640, 238, 320, 58, '▶ 계속하기', () => this.resumeGame(), { depth: 23, size: 22, fill: 0x2a5a2a, stroke: 0xb8f0a0 });
+    const snd = button(this, 640, 304, 320, 46, '', () => {
       const m = soundMode();
       if (m === 'all') setVibe(false); else if (m === 'sound') setMuted(true); else { setMuted(false); setVibe(true); }
       unlockAudio(); paint(); sfx('click'); if (soundMode() === 'all') vibe(20);
@@ -73,14 +74,20 @@ export default class HomeOverlay extends Phaser.Scene {
     paint();
     // 음악과 전체화면은 한 줄에 반씩. 전체화면을 켤 수 없는 기기면 음악이 한 줄을 다 씀
     const half = canToggle(fullscreenState());
-    const mus = musicLabeledButton(this, half ? 564 : 640, 430, half ? 148 : 300, 46, { depth: 23, size: 17 });
-    if (half) objs.push(fullscreenButton(this, 716, 430, 148, 46, { depth: 23, size: 17, label: true, onFail: () => this.showFsHelp('other') }));
-    const home = button(this, 640, 496, 300, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
+    const mus = musicLabeledButton(this, half ? 558 : 640, 358, half ? 156 : 320, 46, { depth: 23, size: 17 });
+    if (half) objs.push(fullscreenButton(this, 722, 358, 156, 46, { depth: 23, size: 17, label: true, onFail: () => this.showFsHelp('other') }));
+    objs.push(...this.volumeRow(420, '효과음', getSfxLevel, (n) => { setSfxLevel(n); unlockAudio(); sfx('coin'); }), ...this.volumeRow(474, '음악', getMusicLevel, (n) => { setMusicLevel(n); sfx('click'); }));
+    const home = button(this, 640, 552, 320, 46, '🏠 처음 화면으로', () => { this.closePause(); this.goHome(true); }, { depth: 23, size: 17, fill: 0x5c1f1f });
     const g = this.gauntlet();
-    if (g && !g.live && g.scene.key === 'Gauntlet') objs.push(button(this, 640, 604, 300, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
+    if (g && !g.live && g.scene.key === 'Gauntlet') objs.push(button(this, 640, 650, 320, 48, '?  전투 안내', () => showSystemGuide(this,g), { depth:23, size:18, variant:'jade' }));
     this.pauseUi = [...objs, go, snd, mus, home];
   }
 
+  /** 소리 크기 한 줄: 이름 · 다섯 칸(누르면 그 칸까지) */
+  volumeRow(y, name, get, set) {
+    const g = this.add.graphics().setDepth(23), t = this.add.text(494, y, name, style(19, '#ffe6b0')).setOrigin(0, 0.5).setDepth(23), X = 588, W = 44, out = [g, t], paint = () => { g.clear(); for (let i = 0; i < 5; i++) { const on = i < get(), h = 14 + i * 5; g.fillStyle(0x140c22, 1).fillRoundedRect(X + i * W, y + 18 - h, W - 8, h, 5).fillStyle(on ? 0xffc93c : 0x4a3d62, 1).fillRoundedRect(X + i * W + 3, y + 21 - h, W - 14, h - 6, 3); } };
+    for (let i = 0; i < 5; i++) { const z = this.add.zone(X + i * W + (W - 8) / 2, y, W, 50).setInteractive({ useHandCursor: true }).setDepth(24); z.on('pointerdown', () => { set(i + 1); paint(); }); out.push(z); } paint(); return out;
+  }
   closePause() { this.pauseUi?.forEach((o) => o.destroy()); this.pauseUi = null; }
   resumeGame() {
     if (!this.pauseUi) return;

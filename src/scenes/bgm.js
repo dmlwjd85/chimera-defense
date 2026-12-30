@@ -1,7 +1,7 @@
 // 배경음악(2026-12-04): 스테이지마다 곡 하나, 보스·덱 대결은 보스 곡. 곡은 박스에서 코드로 합성한 OGG(tools/bgm/, 출처는 docs/에셋_출처.md).
 // 성능(#135 방식): 한꺼번에 풀지 않는다. 지금 틀 곡 하나만 내려받아 풀고, 풀어 둔 곡은 최대 2개(지금 곡 + 직전 곡)만 들고 있는다.
 // 소리 끄기(🔇)를 따르고, 음악만 끄는 값(setMusicMuted)은 화면 단추(src/scenes/musicBtn.js)가 씀. 꺼진 동안에는 곡을 내려받지 않음.
-import { getAudio, isMuted, onMuteChange, onAudioUnlock, onSfxDuck } from './sfx.js';
+import { getAudio, isMuted, onMuteChange, onAudioUnlock, onSfxDuck , VOLUME, readLevel, saveLevel } from './sfx.js';
 
 export const BGM_DEFAULTS = { volume: 0.4, fadeMs: 900, bossFadeMs: 350, resultDelayMs: 3000 };
 export let BGM_CFG = { ...BGM_DEFAULTS };
@@ -22,7 +22,7 @@ export function applyBgmConfig(map, cfg) {
     bossFadeMs: num(c.bossFadeMs, BGM_DEFAULTS.bossFadeMs, 0, 5000),
     resultDelayMs: num(c.resultDelayMs, BGM_DEFAULTS.resultDelayMs, 0, 10000),
   };
-  bus && (bus.gain.value = BGM_CFG.volume);
+  bus && (bus.gain.value = BGM_CFG.volume * VOLUME[musicLevel - 1]);
   return BGM_CFG;
 }
 
@@ -64,6 +64,9 @@ const cache = new Map();        // 곡 이름 → AudioBuffer (최대 BGM_CACHE_
 const loading = new Map();      // 곡 이름 → Promise
 export const bgmStats = { fetched: [], decoded: 0 };
 
+let musicLevel = readLevel('music');
+export const getMusicLevel = () => musicLevel;
+export function setMusicLevel(n) { musicLevel = Math.max(1, Math.min(5, n)); saveLevel('music', musicLevel); if (bus) bus.gain.value = BGM_CFG.volume * VOLUME[musicLevel - 1]; }
 let musicMuted = false;
 try { musicMuted = localStorage.getItem(MUSIC_MUTE_KEY) === '1'; } catch { /* 저장소가 막혀 있으면 켠 채로 */ }
 export const isMusicMuted = () => musicMuted;
@@ -99,7 +102,7 @@ function ensureBus(a) {
   if (bus && busCtx === a.ctx) return bus;
   busCtx = a.ctx;
   bus = a.ctx.createGain();
-  bus.gain.value = BGM_CFG.volume;
+  bus.gain.value = BGM_CFG.volume * VOLUME[musicLevel - 1];
   bus.connect(duck);
   return bus;
 }

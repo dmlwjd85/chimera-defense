@@ -15,7 +15,7 @@ import { PFX } from './fx.js';
 import { applySfxConfig } from './sfx.js';
 import { applyBgmConfig } from './bgm.js';
 
-const DATA_KEYS = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'globe', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'kits', 'hints', 'slime', 'achievements'];
+const DATA_KEYS = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'globe', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'kits', 'reactions', 'hints', 'slime', 'achievements'];
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }

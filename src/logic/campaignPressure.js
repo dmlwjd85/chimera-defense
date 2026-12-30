@@ -2,6 +2,9 @@
 // 서비스 워커를 쓰지 않는 브라우저가 이전 config.json을 재사용해도 빠지지 않는다.
 const WARD_RESPONSE_FROM = { 'stage-5': 2.5, 'stage-8': 2.5 };
 
+/** 노멀만 따로 맞춘 세기(2026-12-30 tools/climb-tune.mjs): [적 체력 배수, 보스 체력 배수]. 없으면 null → 예전 값(stageScale · pressure.bossHp)을 그대로. 하드부터는 예전 값 */
+export const normalTune = (s, data) => (s.hard || s.tier || s.duel || s.endless || s.daily || s.special ? null : data?.config?.gauntlet?.normalTune?.[s.stage?.id] ?? null);
+
 // Normalize the approach to the final encounter, including the eight-fight
 // opening stage. Other modes have their own economy, scaling and raid clocks.
 export function pressureAt(s, data, index = s.enc) {
@@ -16,7 +19,7 @@ export function pressureAt(s, data, index = s.enc) {
   const ramp = Math.pow(Math.max(0, (progress - cfg.start) / (1 - cfg.start)), cfg.curve);
   const weight = ramp * (intro ? cfg.intro : 1);
   const boss = !!s.plan[index]?.boss;
-  const hp = cfg.bossHp[s.stage.id] ?? cfg.defaultBossHp;
+  const hp = normalTune(s, data)?.[1] ?? cfg.bossHp[s.stage.id] ?? cfg.defaultBossHp;
   return {
     boss, ramp, weight,
     finalHp: tuning.finalHp ?? 1,

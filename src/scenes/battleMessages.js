@@ -129,6 +129,7 @@ export function reserveHud(sc) {
   for(const b of sc.clashBars??[])busy.push(box(b.x,b.y,2*(b.hw??80),2*(b.hh??34)));
   for(const r of sc.raidFx?.castRects??[])busy.push(box(r.x+r.w/2,r.y+r.h/2,r.w+12,r.h+12));
   if(sc.state?.bossWarn)busy.push(box(565,161,560,86));
+  for(const r of sc.relay?.rects()??[])busy.push(Object.assign(box(...r),{soft:!!r[4]}));      // 이어치기: 머리 위 표와 반응 이름. soft = 필살기 띠는 위에 떠도 됨(표는 다시 보임)
   if(sc.inRally)busy.push(box(...(sc.rallyBox??[670,163,702,104])));
   if(lane?.seal?.zone?.visible)busy.push(bounds(lane.seal.zone));
   protectUnits(sc,busy);
@@ -190,7 +191,8 @@ export function layoutShout(slot,busy){
   if(!o?.active)return;
   const width=w*1.35+16,height=h*1.35+36;
   const top=(y,x=o.x)=>box(x,y+6,width,height);
-  const free=r=>r.x0>=4&&r.x1<=1276&&r.y0>=109&&r.y1<=600&&fits(r,busy);
+  const hard=slot.wide?busy.filter(b=>!b.soft):busy;      // 스킬 이름은 이어치기 표(곧 다시 보임) 위에는 떠도 됨
+  const free=r=>r.x0>=4&&r.x1<=1276&&r.y0>=109&&r.y1<=600&&fits(r,hard);
   if(!slot.placed){
     // 스킬 이름(wide)은 머리 위가 막히면 제 뒤쪽 옆자리와 발밑까지 찾아봄: 꼭 읽혀야 하는 말
     const spots=[0,46,86].map(lift=>[0,lift]);
@@ -241,7 +243,7 @@ export function enqueue(wait,item,now) {
 export function layoutPanels(live,hud,now,quiet){
   const occupied=hud.slice();
   for(const l of live){
-    const hide=(quiet&&priority(l.kind)<2)||!fits(l.rect,occupied);
+    const hide=(quiet&&priority(l.kind)<2)||!fits(l.rect,priority(l.kind)===2?occupied.filter(b=>!b.soft):occupied);
     // 가려진 대사가 수명을 거의 다 썼으면 다시 깜빡이지 않는다.
     l.hidden=hide||!!(l.hidden&&l.until-now<450);
     for(const o of l.objs)if(o.active)o.setVisible(!l.hidden);

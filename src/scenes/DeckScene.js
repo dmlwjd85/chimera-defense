@@ -17,6 +17,10 @@ import { showBossCard } from './raidfx.js';   // 보스 레이드 카드12
 import { doneLabel } from '../logic/doneState.js';
 import { startStage } from './StoryScene.js';
 import { storyPool } from '../logic/stageStory.js';
+import { relayCfg, FAMS } from '../logic/relay.js';
+import { deckReacts, bossKnown } from '../logic/relayInfo.js';
+import { queueReactFx } from './relayStage.js';
+import { fxCell } from './ultActs.js';
 
 const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 딜러', technician: '🎯 기술', buffer: '🎺 응원' };
 
@@ -40,6 +44,15 @@ export default class DeckScene extends Phaser.Scene {
   }
 
   save() { writeSave(this.registry.get('storage'), this.S); }
+
+  /** 이 덱으로 낼 수 있는 자연 반응(이어치기, 2026-12-30): 갈래마다 몇 가지인지 · 이 판 보스의 약점 반응을 낼 수 있는지. 셋째 줄의 빈 두 칸 자리 */
+  reacts(add, deck, stage) {
+    const { D, S } = this, X = 992, Y = 392, W = 240, H = 128, q = deckReacts(D, deck), F = D.reactions.fams, K = stage ? bossKnown(D, stage.boss, S.tastes ?? {}) : null, weak = (K?.weak ?? []).filter((w) => w.seen).map((w) => w.fam), g = add(this.add.graphics());
+    g.fillStyle(0x140c22, 0.72).fillRoundedRect(X, Y, W, H, 10).lineStyle(2, 0x7a5ab8, 0.9).strokeRoundedRect(X + 1, Y + 1, W - 2, H - 2, 9); add(this.add.text(X + 12, Y + 8, `이어치기 반응 ${q.list.length}가지`, style(14, '#ffe2b8')));
+    FAMS.forEach((f, i) => { const x = X + 14 + (i % 3) * 74, y = Y + 46 + Math.floor(i / 3) * 28, n = q.fams[f], c = fxCell(this.textures, 'i_' + f, 0), hot = weak.includes(f); if (hot) g.lineStyle(2, 0xffe14d, 1).strokeRoundedRect(x - 5, y - 13, 72, 26, 7); if (c) { const o = add(this.add.image(x + 9, y, c.key, c.id)); o.setScale(20 / Math.max(o.frame.realWidth, o.frame.realHeight)).setAlpha(n ? 1 : 0.3); } add(this.add.text(x + 22, y, `${F[f].name.slice(0, 3)}${n ? ' ' + n : ''}`, style(12, n ? '#ffffff' : '#7d7192')).setOrigin(0, 0.5)); });
+    if (K) add(this.add.text(X + 12, Y + H - 14, weak.length ? `보스 약점: ${weak.map((f) => F[f].name).join(' · ')} ${weak.some((f) => q.fams[f]) ? '✔ 낼 수 있어요' : '✘ 짝이 없어요'}` : '보스 약점 반응: 아직 몰라요', style(12, !weak.length ? '#b9aed0' : weak.some((f) => q.fams[f]) ? '#8ee69c' : '#ff9a8a')).setOrigin(0, 0.5));
+  }
+  preload() { queueReactFx(this); }
 
   paint() {
     const { D, S } = this, cfg = D.config, sc = cfg.soul, E = cfg.elements.defs;
@@ -119,6 +132,7 @@ export default class DeckScene extends Phaser.Scene {
       const z = add(this.add.zone(cx + GW / 2, cy + 64, GW, 128).setInteractive({ useHandCursor: true }));
       z.on('pointerdown', () => { this.sel = id; this.paint(); });
     });
+    if (order.length <= 16 && relayCfg(D).on && D.reactions) this.reacts(add, deck, stage);
     // coverage of the deck
     const du = deck.map((id) => D.unitById[id]);
     const cover = [['🛡 막기', du.some((a) => a.block >= 2)], ['🏹 대공', du.some((a) => a.range >= cfg.flyingMinRange)], ['💥 광역', du.some((a) => a.aoeRadius > 0)], ['🧊 둔화·제어', du.some((a) => a.role === 'technician')], ['🎺 응원', du.some((a) => a.role === 'buffer')], ['⚔ 근접', du.some((a) => a.range <= 1)]];

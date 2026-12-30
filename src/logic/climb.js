@@ -22,7 +22,7 @@ export const CLIMB = {
   },
   next: ['wall', 'time', 'gate', 'back', 'weak', 'boss', 'eye', 'pals'],          // 맞는 것이 다 자랐으면 이 차례로
   flags: { 8: [4, 7], 12: [4, 8, 11] }, tiers: ['normal'], aid: [1, 2, 3],          // 교전 수마다 깃발 자리(이 번호의 교전 앞, 0부터) · 깃발이 있는 난이도(하드부터는 '한 번 지면 끝'이 맛이라 없음) · 같은 깃발에서 다시 할 때마다 공짜로 더 고르는 보상 수
-  rank: { time: [18, 46], boss: [32, 95], hurt: [0.2, 1.1], pay: { S: 10, A: 5, B: 2, C: 0 }, at: { S: 82, A: 62, B: 40 } },
+  rank: { time: [22, 75], boss: [32, 100], hurt: [0.3, 1.9], pay: { S: 10, A: 5, B: 2, C: 0 }, at: { S: 82, A: 62, B: 40 } },
 };
 const merge = (a, b) => { const o = { ...a }; for (const [k, v] of Object.entries(b ?? {})) o[k] = v && typeof v === 'object' && !Array.isArray(v) ? merge(a[k] ?? {}, v) : v; return o; };
 let from = null, made = null;

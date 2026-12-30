@@ -1,7 +1,7 @@
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
 import { climbOn, beginLearn, learnTaken, learnDmg, learnGold, rankFight, rootCause, fromFlag, flagAid } from './climb.js';   // 배움 · 교전 평가(2026-12-30)
-import { beginRelay, tickRelay, relayTap, relayOpen, relayAim, relayPicks, relayBest, relayGainOf } from './relay.js';   // 이어치기(2026-12-30)
+import { beginRelay, tickRelay, relayTap, relayOpen, relayAim, relayPicks, relayBest, relayGainOf, relayOn, relayCfg } from './relay.js';   // 이어치기(2026-12-30)
 import { clearLine, contact, visible, strikeTarget, canStrike, canCharge, stepBefore, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
@@ -1010,7 +1010,9 @@ function addEnemy(state, data, id, wave, seatWant = null, look = null) {
   //  보스는 bossHp·bossAttack배만(봇이 보스의 막기 타이밍을 못 맞춰 잴 수 없어 덜 올림), 첫 스테이지 보통 난이도는 firstStage배(처음 하는 사람의 첫 판은 그대로)
   const DF = data.config.difficulty ?? {}, ease = state.hard || state.special || state.duel ? null : opening ? DF.firstStage : DF.earlyNormal?.[state.stage.id];
   const dHp = (def.boss ? DF.bossHp ?? 1 : 1) * (ease?.hp ?? 1), dAtk = (def.boss ? DF.bossAttack ?? 1 : 1) * (ease?.attack ?? 1);
-  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * dHp * up * tune * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
+  // 이어치기가 생기며 우리가 세진 만큼, 하드부터는 적도 그만큼 단단하게(노멀은 normalTune이 맡음)
+  const met = state.hard && relayOn(state, data) ? relayCfg(data).tough : 1;
+  e.hp = e.maxHp = Math.max(1, Math.round(hp * healthScale * sm * dHp * up * tune * met * (state.hard ? g.hardHp : 1) * (TM?.hp ?? 1) * (mainBoss ? pressure.bossHp : pressure?.hp ?? 1)));
   const atk0 = def.attack || g.zeroAttack;
   const atk = 5 * Math.pow((atk0 * (def.spawnCount > 1 ? def.spawnCount * 0.5 : 1)) / 5, g.squash) * (def.boss ? g.bossAtk * (g.bossTune?.[id]?.atk ?? 1) : g.enemyAtk);
   e.attack = Math.max(1, Math.round(atk * balance.enemyAttack * Math.pow(state.stage.mult ?? 1, g.stageAtkPow) * (data.config.difficulty?.enemyAttack ?? 1) * dAtk * upA * (TM?.atk ?? 1) * (mainBoss ? pressure.bossAttack : pressure?.attack ?? 1)));

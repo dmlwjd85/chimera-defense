@@ -21,7 +21,7 @@ export const withoutRoles = (D) => ({ ...D, config: { ...D.config, gauntlet: { .
 /** 이번 교전을 바로 끝냄: 그 편을 모두 쓰러뜨리고 문도 무너뜨림(한타 전장은 적을 다 잡아도 차원문이 남음) */
 export function finish(st, win = true) { if (win) for (const e of st.enemies) e.hp = 0; else for (const u of st.field) { u.hp = 0; u.down = true; } if (st.hanta?.gate) st.hanta.gate[win ? 'e' : 'u'].hp = 0; }
 /** 예전 길 셋 규칙을 시험할 때: 한타 전장(config.gauntlet.hanta)과 그 뒤에 생긴 이어치기·교전 평가를 끈 데이터 */
-export function loadLaneData() { const raw = loadRaw(); raw.config.gauntlet.hanta.on = false; raw.config.gauntlet.relay = { on: false }; raw.config.gauntlet.climb = { on: false }; return buildData(raw); }
+export function loadLaneData() { const raw = loadRaw(); raw.config.gauntlet.hanta.on = false; raw.config.gauntlet.relay = { on: false }; raw.config.gauntlet.climb = { on: false }; raw.config.gauntlet.normalTune = null; return buildData(raw); }
 /** Data without the 2026-11-20 balance proposals (damageBoost, sameSpecies), for formula tests written against plan numbers. */
 export function loadPlanData() {
   const raw = loadRaw();

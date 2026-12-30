@@ -8,7 +8,7 @@ import { chooseCast, marked } from './bossArts.js';
 // 이기면 정비(체력 일부 회복 · 보상 3개 중 1개 · 자리 바꾸기 · 합성), 마지막은 보스.
 // 자리: 아군·적 모두 앞줄 3칸(0~2) + 뒷줄 3칸(3~5). 다키스트 던전처럼 앞줄이 먼저 맞고, 근접은 앞줄에서 제 힘을 냄.
 // 난이도: 노멀 = 생명이 있어 지면 생명 -1 / 하드 = 한 번 지면 끝(보상 더 큼).
-import { pressureAt, campPressure, beginCounter } from './campaignPressure.js';
+import { pressureAt, campPressure, beginCounter, normalTune } from './campaignPressure.js';
 import { beginWard, strikeWard, trainFusions, forgeOptions, needsFusion, fused } from './fusionForge.js';
 import { campaign, arrivalStage, featured, prepareChoices, beginLinks, triggerLinks } from './deckChoices.js';
 import { makeRng } from './rng.js';
@@ -997,7 +997,7 @@ function addEnemy(state, data, id, wave, seatWant = null, look = null) {
   const sm = Math.pow(state.stage.mult ?? 1, g.stageHpPow) * (data.config.difficulty?.enemyHp ?? 1);
   const pack = def.spawnCount > 1 ? def.spawnCount * 0.8 : 1;
   const hp = def.boss ? 30 * Math.pow((def.miniboss || def.hp < 3000 ? def.hp : g.bossBase) / 30, g.squash) * g.bossHp * (def.pattern?.type === 'summon' ? g.summonerHp : 1) * (g.bossTune?.[id]?.hp ?? 1) : 30 * Math.pow((def.hp * pack) / 30, g.squash) * g.enemyHp;
-  const tune = g.stageScale?.[state.stage.id] ?? 1;
+  const tune = normalTune(state, data)?.[0] ?? g.stageScale?.[state.stage.id] ?? 1;
   const TM = g.tierMul?.[tierKey(state)] ?? null;   // 난이도 배율(특성이 받쳐 줘야 깨지게)
   // 첫 스테이지는 기존 적 체력이 낮아 성장·마법을 쓸 시간이 조금 더 필요하다.
   const opening = state.stage.id === 'forest-1' && !state.endless;

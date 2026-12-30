@@ -14,6 +14,7 @@ import { campaign, arrivalStage, featured, prepareChoices, beginLinks, triggerLi
 import { makeRng } from './rng.js';
 import { xpCfg, xpOf, xpNeed, xpGain, jobOf } from './growth.js';
 import { makeUnit, merge as mergeAny } from './battle.js';
+import { fuseNow, splitNow, tickFuse, tasteStart } from './fuse.js';
 import { makeEnemy } from './waves.js';
 import { recordBonds, tileDistance, computeMods, effDamage, effInterval, effBlock, emptyMods } from './mods.js';
 import { hitDamage } from './combat.js';
@@ -859,6 +860,8 @@ function joinFight(state, data, u) {
 /** 빈집털이 보내기 */
 export const sneakOut = (state) => sendSneak(state, styleOf);
 export const guardGate = (state) => callTank(state, styleOf);      // 우리 문을 터는 적에게 탱커를 부름
+/** 시안 3: 전투 중 합체 */
+export const fuseFight = (state, data) => fuseNow(state, data, (inst) => prep(makeUnit(state, data, inst)), (u) => joinFight(state, data, u));
 export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
 
 /** Put the encounter's enemies on their seats. */
@@ -937,6 +940,7 @@ export function startEncounter(state, data) {
   if (!state.hadTank.u && state.hadTank.e && !fighters(state).some(canStance)) { state.collapse.u = true; state.noWall = true; state.events.push({ type: 'collapse', side: 'u', noWall: true }); }
   // 꼬끼오(성체 수탉): 교전이 시작되면 잠깐 모두 빨라짐
   for (const u of fighters(state)) for (const fx of effectsOf(u, 'waveStartBuff')) { state.allyBuffs.push({ stat: fx.stat, percent: fx.percent, left: fx.dur + g.charge, by: u.uid }); state.events.push({ type: 'sig', uid: u.uid, name: findSkillName(u, 'waveStartBuff') ?? '꼬끼오', kind: 'buff', all: true }); }
+  tasteStart(state, data, (inst) => prep(makeUnit(state, data, inst)), (u) => joinFight(state, data, u));   // 시안 2 「맛보기」
   recordBonds(state,refreshMods(state, data));
   state.events.push({ type: 'encStart', enc: state.enc, boss: spec.boss });
   return g;
@@ -1282,6 +1286,7 @@ function sub(state, data, d, g) {
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
   tickHanta(state,d,styleOf);
+  tickFuse(state, data, (u) => joinFight(state, data, u));
   tickSiege(state,d,{ cut: (x, to) => setHp(state, x, to, 'hit', null, 'sneakCaught'), style: styleOf, tier: state.tier ? 2 : state.hard ? 1 : 0, atk: (x) => (x.uid != null ? effDamage(x) * (1 + buffSum(state, 'dmg') / 100) : x.attack), enter: (u) => joinFight(state,data,u), boss: (id) => !!data.enemyById[id]?.boss, spawn: (id) => addEnemy(state,data,id,state.plan[state.enc].wave) });
   if (gateLost(state)) return checkEnd(state,data,g);
   tickTeamwork(state,g);
@@ -3108,6 +3113,7 @@ function duelReport(state) {
 
 function endEncounter(state, data, win) {
   const g = gcfg(data), spec = state.plan[state.enc];
+  if (state.fuse) splitNow(state, data, (u) => joinFight(state, data, u)); state.fuseUsed = false;      // 합체한 채 끝나면 먼저 둘로
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
   if (state.rally) { state.rally = null; state.events.push({ type: 'rallyGone' }); }
   state.lastWin = win;

@@ -47,6 +47,7 @@ export function buildData(raw) {
     story: raw.story && typeof raw.story === 'object' ? raw.story : null,   // 오프닝·스테이지 사연(public/data/story.json)
     battlefield: raw.battlefield ?? null,
     formation: raw.formation && typeof raw.formation === 'object' ? raw.formation : null,   // 배치·역할 구성 보너스(public/data/formation.json, 없으면 꺼짐)
+    kits: raw.kits && typeof raw.kits === 'object' ? raw.kits : null,   // 영물·키메라 스킬셋(public/data/kits.json, 없으면 꺼짐)
     ultimates: raw.ultimates && typeof raw.ultimates === 'object' ? raw.ultimates : null,   // 역할별 필살기(public/data/ultimates.json, 없으면 예전 규칙)
     hints: raw.hints && typeof raw.hints === 'object' ? raw.hints : null,
     achievements: raw.achievements?.list ? raw.achievements : { groups: {}, list: [] },   // 업적(public/data/achievements.json)

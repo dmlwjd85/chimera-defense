@@ -21,6 +21,7 @@ import { drawGauge, showUnlockPicker } from './unlockFx.js';
 import { showMeterCard } from './meterUi.js';
 import { meterNameOf } from '../logic/meter.js';   // 딜 미터기(2026-11-28): 이번 판 전체·마지막 교전 기록
 import { VIEW, shopView, doneLabel } from '../logic/doneState.js';
+import { gradeDef } from '../logic/spiritGrade.js';
 import { DONE_BTN } from './doneUi.js';
 
 
@@ -264,7 +265,7 @@ export default class ResultScene extends Phaser.Scene {
     const finds = [...(r.newRecipes ?? []).map((id) => `새 키메라: ${D.recipeById[id].name}`), ...(r.achievements ?? []).map((a) => `🏆 업적: ${achName(D, a)}`)];
     // 신화급 등급 새 기록(도감 등급 모음)
     for (const x of r.spiritGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`💫 도감 등급 기록: ${D.unitById[x.id]?.stageNames?.spirit ?? x.id} ${gn}`); }
-    for (const x of r.chimeraGrades ?? []) { const gn = D.config.spiritGrade?.grades?.find((q) => q.g === x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }
+    for (const x of r.chimeraGrades ?? []) { const gn = gradeDef(D, x.g)?.name; if (gn) finds.unshift(`🧬 도감 등급 기록: ${D.recipeById[x.id]?.name ?? x.id} ${gn}`); }
     for (const l of r.legendShards ?? []) finds.unshift(l.done ? `✨ 전설 레시피 공개! ${D.recipeByPair?.[l.key]?.name ?? ''} = ${l.key.split('+').map((p) => D.unitById[p]?.name ?? p).join(' + ')}` : `🧩 전설 그림자 조각 +1 (${l.n}/${l.need}) 누구의 그림자일까?`);
     if (this.phone) {
       const amounts = rows => (rows ?? []).map(([name,n])=>name+'  +'+n);

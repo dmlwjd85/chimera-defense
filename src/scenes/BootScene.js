@@ -15,7 +15,7 @@ import { PFX } from './fx.js';
 import { applySfxConfig } from './sfx.js';
 import { applyBgmConfig } from './bgm.js';
 
-const DATA_KEYS = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'globe', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'hints', 'slime', 'achievements'];
+const DATA_KEYS = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'globe', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'kits', 'hints', 'slime', 'achievements'];
 
 export default class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
@@ -28,6 +28,7 @@ export default class BootScene extends Phaser.Scene {
     this.launchVersion = import.meta.env.PROD && !isNativeApp() ? updateOnLaunch() : Promise.resolve(false);
     this.launchAccount = readStartupAccount();
     this.load.image('dot-icons', 'assets/ui/dot-icons.png');   // 글자 속 아이콘 도트 판(가장 먼저: 로딩 글자에도 쓰임)
+    this.load.spritesheet('kit-icons', 'assets/ui/kit.webp', { frameWidth: 80, frameHeight: 80 });   // 영물·키메라 스킬셋 아이콘
     this.load.image('ui-vine', 'assets/ui/vine.png');   // 패널 모서리 꽃덩굴
     this.load.image('globe-map', 'assets/ui/globe-map.png');   // 도트 지구본의 땅 지도
     this.load.once('filecomplete-image-dot-icons', () => { setIconSheet(this.textures.get('dot-icons').getSourceImage()); this.children.list.forEach((o) => o.type === 'Text' && o.updateText()); });

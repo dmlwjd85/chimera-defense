@@ -4,12 +4,15 @@ import { eco } from './relics.js';
 
 export const gradeCfg = (data) => (data?.config?.spiritGrade && data.config.spiritGrade.on !== false ? data.config.spiritGrade : null);
 export const GRADE_MAX = 5;
+/** 진키메라: 영물 둘을 합친 키메라만의 여섯째 등급(2026-12-30). 영물 등급표에는 없고 config.chimeraGrade.true에 있음 */
+export const TRUE_GRADE = 6;
+export const trueDef = (data) => { const c = data?.config?.chimeraGrade; return c && c.on !== false && c.true?.on !== false ? c.true ?? null : null; };
 
 /** 등급 정의 { g, name, icon, color, hp, dmg, ult, desc } — 없으면 null */
 export function gradeDef(data, g) {
   const c = gradeCfg(data);
   if (!c) return null;
-  return c.grades.find((x) => x.g === g) ?? null;
+  return c.grades.find((x) => x.g === g) ?? (g === TRUE_GRADE ? trueDef(data) : null);
 }
 
 /** 이 동물의 등급(신화급만). 예전 저장·동행처럼 등급이 안 적힌 신화급은 defaultGrade(반딧불) */
@@ -115,7 +118,7 @@ export function gradeCollection(save, data) {
 }
 
 /** 등급 점 '◆◆◇◇◇' */
-export const gradePips = (g, max = GRADE_MAX) => '◆'.repeat(Math.max(0, g)) + '◇'.repeat(Math.max(0, max - g));
+export const gradePips = (g, max = GRADE_MAX) => (g > max ? '◆'.repeat(max) + '✦' : '◆'.repeat(Math.max(0, g)) + '◇'.repeat(Math.max(0, max - g)));
 
 /** 합치기 전 한 줄 확률: '반딧불 70 · 달빛 25 · 햇빛 5' (0%는 뺌) */
 export function oddsLine(data, o) {

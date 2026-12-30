@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const createOf = (f) => { const s = readFileSync(new URL(`../src/scenes/${f}`, import.meta.url), 'utf8'); const i = s.indexOf('\n  create('); return s.slice(i, i + 1500); };
+const createOf = (f) => { const s = readFileSync(new URL(`../src/scenes/${f}`, import.meta.url), 'utf8'); const i = s.indexOf('\n  create('); return s.slice(i, i + 1900); };
 test('다시 열 때 지난 창 표시를 지움', () => {
   assert.match(createOf('StageSelectScene.js'), /this\.chal = null/);
   assert.match(createOf('ResultScene.js'), /this\.meterCard = null/);

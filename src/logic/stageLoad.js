@@ -53,3 +53,6 @@ export function bossesAhead(plan, enc, isBoss, ahead = 3) { return [...new Set((
 
 /** 그림 기억이 작은 기기인가. memory = navigator.deviceMemory(GB, 모르면 null), touch = 손가락 기기, light = 가벼운 화면 */
 export const smallMemory = ({ memory = null, touch = false, light = false } = {}) => light || (memory != null ? memory <= 4 : touch);
+
+/** 치우지 않을 이펙트 그림: 곧 나올 보스와 그 지형 필살기, 모두가 쓰는 멧돼지 먼지, 데리고 있는 진키메라(holy = 두 부모)의 아우라 */
+export const keepFxIds = ({ near, ters, holy = [] }) => [...near, ...near.flatMap(ters), 'boss_boar', ...holy.map((sp) => 'true_' + sp)];

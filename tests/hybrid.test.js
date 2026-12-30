@@ -11,8 +11,10 @@ const data = loadData();
 const mk = (id, st = { nextUid: 1, talents: [], favor: {}, levels: {}, relics: [] }) => { const r = data.recipeById[id]; return makeUnit(st, data, { kind: 'chimera', speciesId: id, stage: 'adult', parts: [...r.parts], traits: [] }); };
 const all = Object.values(data.recipeById);
 
+/** 스킬셋(kits.js)을 끈 데이터: 여기서는 두 부모의 일과 강타가 번갈아 오는 박자만 봄. 스킬셋은 kits.test.js */
+const plain = { ...data, kits: null };
 /** 실제 교전 하나에 키메라 하나를 세움 */
-function field(id, seat = 0, seed = 7) {
+function field(id, seat = 0, seed = 7, data = plain) {
   const st = G.createGauntlet(data, 'forest-3', seed, { pool: ['bear', 'wolf', 'rabbit', 'crow', 'ant', 'fox'] });
   st.life = 99;
   const u = mk(id, st); Object.assign(u, { tactic: null, gauge: 0, ultGauge: 0, elCd: 0, skillT: {}, statusT: {}, seat });
@@ -65,7 +67,7 @@ test('곁일: 막는 곰토끼도 센 공격(세 번째마다) 차례를 두 부
   const { st, u } = field('auto_bear_rabbit');
   let acts = 0, side = 0, cheer = 0; const stance = new Set();
   for (let i = 0; i < 600 && st.phase === 'fight'; i++) {
-    G.tickGauntlet(st, data, 0.1); stance.add(u.stance);
+    G.tickGauntlet(st, plain, 0.1); stance.add(u.stance);
     for (const ev of st.events) { if (ev.type === 'act' && ev.uid === u.uid && ev.side === 'u' && ev.move !== 'ult' && ev.move !== 'skill') { acts++; if (ev.hy) { side++; assert.equal(ev.hy.job, 'support'); assert.equal(ev.hy.part, 'rabbit'); assert.equal(ev.name, data.config.moves.a2BySpecies.rabbit.name); } } if (ev.type === 'cheer' && ev.uid === u.uid) { cheer++; assert.ok(ev.side); } }
     st.events.length = 0;
   }

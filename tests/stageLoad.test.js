@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { Pacer, Budget, TIERS, bossesAhead, smallMemory } from '../src/logic/stageLoad.js';
+import { Pacer, Budget, TIERS, bossesAhead, keepFxIds, smallMemory } from '../src/logic/stageLoad.js';
 import META from '../src/scenes/bossFxMeta.js';
 import HALF from '../src/scenes/bossFxHalf.js';
 import PRO from '../src/scenes/pro/fxMeta.js';
@@ -50,4 +50,10 @@ test('반쪽 그림: 이펙트마다 짝이 있고 칸 수와 크기가 맞음(�
 // 앞으로 이펙트를 더 화려하게 만들 때 지킬 크기. 넘으면 장 수를 줄이거나 칸을 줄임(늘리려면 docs/game.md 「화면 관리」의 잰 값부터 다시 재기)
 test('이펙트 그림 한 장의 크기 한도: 동물 필살기 24MB · 보스 34MB, 가로세로 4096 이하', () => {
   for (const f of readdirSync(new URL('../public/assets/fx/bossart/', import.meta.url)).filter((q) => /\.(png|webp)$/.test(q))) { const [w, h] = size('fx/bossart/' + f), mb = w * h * 4 / 1e6; assert.ok(w <= 4096 && h <= 4096, `${f} ${w}×${h}`); assert.ok(mb <= (f.startsWith('ult_') ? 24 : 34), `${f} ${mb.toFixed(1)}MB`); }
+});
+
+test('정비 때 이펙트 그림을 치워도 데리고 있는 진키메라의 아우라는 남음', () => {
+  const ters = (b) => (b === 'boss_wolf' ? ['ter_forest'] : []);
+  assert.deepEqual(keepFxIds({ near: ['boss_wolf'], ters }), ['boss_wolf', 'ter_forest', 'boss_boar']);
+  assert.deepEqual(keepFxIds({ near: [], ters, holy: ['crow', 'tiger'] }), ['boss_boar', 'true_crow', 'true_tiger']);
 });

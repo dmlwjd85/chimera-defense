@@ -34,6 +34,7 @@ import { mergeKind, mergeOdds } from './merge.js';
 import { geneCtx } from './genes.js';
 import { formationInfo, roleFromStyle, rolesOf } from './formation.js';
 import { guardCfg, beginGuard, tickGuard, coverFor, partClash, tiredClash, resting, staysHome } from './bodyguard.js';   // 서로 지키기(2026-12-27)
+import { fightKit, pickKit, castKit, restKit, kitPower, kitTick, kitCfg } from './kits.js';   // 영물·키메라 스킬셋(등급마다 열리는 칸)
 import { beatOf, beatMove, countBeat, powOf, ultTurn } from './beat.js';   // 평타·강타·스킬·필살기의 박자와 위력
 import { hyOf, isHybrid, jobsOf, hybridStyle, dutyOf, sideTurn, wantJob, ultNeedOf, pickUltPart, parentJobs } from './hybrid.js';   // 하이브리드 키메라: 두 부모의 일과 필살기
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
@@ -846,7 +847,7 @@ const prep = (u) => Object.assign(u, { tactic: u.tactic ?? null, gauge: u.gauge 
 function resetFight(u) { u.vanguardUsed = false; u.copyTried = false; u.swallowAt = -99; if(u.slimeRole)u.slimeSpent=false; u.ultUsed = 0; u.ultGo = false; u.ultReadyAt = null; u.ultPick = null; u.ultLast = null; u.hyN = 0; delete u.beatN; u.ultRevive = 0; u.reviveUsed = 0; u.cleanseAt = -99; u.awake = null; u.advance = false; u.suppressed = false; u.pinnedBy = null; u.slipNote = false; u.clutchOn = false; u.wobbly = false; }
 /** 싸우는 중에 대기열에서 나온 친구(성문 대 차원문, siege.js) */
 function joinFight(state, data, u) {
-  u.firstClashUsed = false; u.lastHitAt = state.time; u.skillT = {}; u.temp = []; u.stunLeft = 0; u.deepT = 0; u.pinUntil = 0; u.diveMark = null; u.stance = startStance(u); u.stanceT = 0.5; u.maxHp ??= u.stats.hp;
+  u.firstClashUsed = false; u.lastHitAt = state.time; u.skillT = {}; u.temp = []; Object.assign(u, KIT_FRESH()); u.stunLeft = 0; u.deepT = 0; u.pinUntil = 0; u.diveMark = null; u.stance = startStance(u); u.stanceT = 0.5; u.maxHp ??= u.stats.hp;
   resetFight(u); if (state.tLevel < 2 && u.tactic == null) u.tactic = TACTICS[styleOf(u)]?.[0] ?? null; refreshMods(state, data);
   if (state.collapse && styleOf(u) === 'bruiser') { state.collapse.u = false; if (state.hadTank) state.hadTank.u = true; } if (state.isolated) state.isolated.u = false;
 }
@@ -880,7 +881,7 @@ export function startEncounter(state, data) {
     u.firstClashUsed = false;
     u.lastHitAt = state.time;
   }
-  for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; u.stance = startStance(u); u.stanceT = 0.3 + state.rng() * 0.6; }
+  for (const u of state.field) { u.gauge = state.rng() * 0.35; u.skillT = {}; u.temp = []; Object.assign(u, KIT_FRESH()); u.stance = startStance(u); u.stanceT = 0.3 + state.rng() * 0.6; }
   state.teamwork = g.teamwork && !state.duel ? { callAt:0, aidAt:0 } : null;
   state.encTime = 0; state.actGap = 0; state.phase = 'fight'; state.allyBuffs = []; state.ultZones = []; state.spellCds = {}; state.clashes = []; state.clBook = {};
   state.collapse = { u: false, e: false }; state.isolated = { u: false, e: false }; state.diveAt = { u: -99, e: -99 }; state.cmd = null; state.cmdUsed = 0; state.cmdAt = -99; state.noWall = false; state.timeUp = false; state.taps = 0; state.awoke = false; state.awoke2 = false; state.focus = null; state.tempo = g.tempo ?? 1; state.ultSlow = g.ultSlow ?? 1; state.ultMax = g.ultMax ?? 99; state.snareT = 0; state.cheers = 0; state.phoenixUsed = false; state.dataRef = data; legendCheck(state, data); state.cheerAt = -9; state.holdLeft = g.clashHold?.on === false ? 0 : (g.clashHold?.pool ?? 6) + (eco(state, data, 'cheerTaps') ?? 0) * 0.75; state.cheerQ = { perfect: 0, good: 0, miss: 0 }; state.encStat = { ...(state.dstat ?? {}) };
@@ -2030,7 +2031,7 @@ function frontTargets(list) {
   return f.length ? f : list.filter((x) => x && x.hp > 0 && !x.down && !x.resting);
 }
 /** 도움 사건(2026-11-28 "서포트 스킬이 어떤 영향을 주는지 체감되게"): kind = heal · buff(stat) · shield · cleanse · haste · mana. 장면이 누가 누구에게 무엇을 줬는지 그림 */
-const aid = (state, kind, from, to, x = {}) => { const ids = (Array.isArray(to) ? to : [to]).filter(Boolean).map((u) => u.uid); if (ids.length || kind === 'mana') state.events.push({ type: 'aid', kind, from: from?.uid ?? null, to: ids, ...x }); };
+const aid = (state, kind, from, to, x = {}) => { const ids = (Array.isArray(to) ? to : [to]).filter(Boolean).map((u) => u.uid); if (ids.length || kind === 'mana') state.events.push({ type: 'aid', ...(state.kitNow && { kit: true }), kind, from: from?.uid ?? null, to: ids, ...x }); };
 /** 부활(2026-11-28 "부활 스킬도 서포터 신화나 키메라에는"): 타고난 응원 역할의 신화급·키메라는 교전마다 perEnc번, 쓰러진 친구를 일으킴(체력 hp%, 잠깐 보호막) */
 /**
  * 기술로 되살릴 수 있나(2026-11-29 선생님): 슬라임은 본체·조각 모두 기술로 못 살림(쪼개짐이 슬라임의 '다시 일어남')
@@ -2173,7 +2174,8 @@ function pickMoveG(state, u, target, cfg) {
   }
   if (!m || have.length === 1) return 'a1';
   const B = D0 ? beatOf(D0) : null;
-  if (B?.on) return beatMove(u, have, state.rng, B, { hybrid: isHybrid(u), low: target.hp / target.maxHp < m.rules.a2.lowHp, el: !((u.elCd ?? 0) > 0), bonus: u.mods?.elemChance ?? 0, boss: target.boss, bossMult: m.rules.el.bossMult });
+  const kit = D0 && B?.on ? fightKit(state, D0, u) : null, KB = kit ? { ...B, ...(styleOf(u) === 'bruiser' ? kitCfg(D0).tankBeat : null), ...(kit.grade >= (kitCfg(D0).every3 ?? 99) && { chance: 1 }) } : B;   // 스킬이 많은 등급은 센 차례가 늘 꼬박꼬박, 느린 탱커는 평타 한두 번마다
+  if (B?.on) return beatMove(u, have, state.rng, KB, { hybrid: isHybrid(u), low: target.hp / target.maxHp < m.rules.a2.lowHp, el: !((u.elCd ?? 0) > 0), bonus: u.mods?.elemChance ?? 0, boss: target.boss, bossMult: m.rules.el.bossMult });
   const w = {};
   for (const k of have) if (k !== 'ult') w[k] = m.weights[k] ?? 0;
   if (w.a2 != null && target.hp / target.maxHp < m.rules.a2.lowHp) w.a2 *= m.rules.a2.lowHpMult;
@@ -2320,7 +2322,11 @@ function unitAct(state, data, u, g) {
   // 하이브리드: every번째 공격은 곁일 차례 — 다른 부모의 기술을 쓰고 그 부모의 일을 함
   const H = isHybrid(u) ? hyOf(data) : null, duty = H ? dutyOf(u, u.stance ?? nativeStance(u)) : null, BT = beatOf(data), sideNow = !!duty && (BT.on ? (move === 'a2' || move === 'el') && (u.hyN = (u.hyN ?? 0) + 1) % 2 === 1 : move !== 'ult' && sideTurn(u, H));   // 박자가 켜져 있으면 센 공격 차례를 두 부모가 번갈아
   if (sideNow) move = 'a2';
-  countBeat(u, move);
+  // 스킬셋(2026-12-30): 센 차례에 다 식은 스킬이 있으면 강타·속성 스킬 대신 그것을 씀(하이브리드는 이번 차례 부모 것부터)
+  const kit = BT.on ? fightKit(state, data, u) : null, KH = kit ? kitHands(state, data, u) : null;
+  const ks = kit && (move === 'a2' || move === 'el') ? pickKit(state, u, kit, { part: duty ? (sideNow ? duty.sidePart : duty.mainPart) : null, hurt: fighters(state).some((x) => x.hp / x.maxHp < 0.82) }) : null;
+  if (ks) move = 'kit';
+  countBeat(u, ks ? 'skill' : move);
   const part = duty ? (sideNow ? duty.sidePart : duty.mainPart) : null, sideJob = sideNow ? duty.side : null;
   const melee = u.stats.range <= 1;
   const st = styleOf(u);
@@ -2336,11 +2342,11 @@ function unitAct(state, data, u, g) {
   if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
   const pay = u.payTo === t.eid; u.payTo = null; if (pay) mult *= 1 + guardCfg(data).pay / 100;      // 지켜 준 보답(서로 지키기)
   mult = Math.min(mult, g.multCap ?? 1.85);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 1.85배까지 — 피해 부풀기 막기)
-  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' ? H.deal : 1) * powOf(BT, ultTier(u), move);   // 곁일 때리기: 센 한 방
+  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' && !ks ? H.deal : 1) * powOf(BT, ultTier(u), move) * (kit ? kitPower(state, data, u, t, kit, KH) : 1);   // 곁일 때리기: 센 한 방 · 스킬셋 패시브
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
   const hits = [];
-  let name = null, big = false, el = null, ultAfter = null, result = null, area = null;
+  let name = null, big = false, el = null, ultAfter = null, result = null, area = null, cast = null;
   const row = (e) => state.enemies.filter((x) => aliveE(x) && colOf(x.seat) === colOf(e.seat));
   if (move === 'a1') {
     hits.push([t, base]);
@@ -2380,12 +2386,17 @@ function unitAct(state, data, u, g) {
     if (el === 'light') hits[0][1] *= 1.3;
     if (['water', 'wind', 'earth'].includes(el)) area = attackArea('column', row(t));
     if (el === 'thunder') area = attackArea('chain', hits.map(([e]) => e));
+  } else if (move === 'kit') {
+    big = true; state.kitNow = true;      // 이 사이에 생긴 도움은 스킬 장면이 보여 줌(aid에 kit 표시)
+    try { cast = castKit(state, data, u, t, kit, ks, base, KH); } finally { state.kitNow = false; } restKit(state, data, u, ks); name = cast.name;
+    hits.push(...cast.hits);
+    dstat(state, 'kit');
   } else if (move === 'ult') {
     big = true; u.ultGauge = 0;
-    if (isHybrid(u)) { u.ultLast = planUlt(state, data, u); u.ultPick = null; if ((u.ultUsed ?? 0) % 2 === 0) u.ultGauge = ultNeed(state, u, data) * hyOf(data).carry; }
+    if (isHybrid(u)) { u.ultLast = planUlt(state, data, u); u.ultPick = null; if ((u.ultUsed ?? 0) % 2 === 0) u.ultGauge = ultNeed(state, u, data) * (kit?.both ? kitCfg(data).trueCarry : hyOf(data).carry); }
     u.ultUsed = (u.ultUsed ?? 0) + 1; u.ultGo = false; u.ultReadyAt = null;
     const uM = BT.on ? BT.ultMulti : 1; u.lastUltBase = base * uM;
-    const pw = AU(data).on ? AU(data).pow?.[ultTier(u)] ?? 1 : 1;
+    const pw = (AU(data).on ? AU(data).pow?.[ultTier(u)] ?? 1 : 1) * (kit ? kitCfg(data).ult[kit.ult - 1] ?? 1 : 1);   // 필살기 등급(Ⅰ Ⅱ Ⅲ)
     const gU = pw === 1 ? g : { ...g, ultDmg: g.ultDmg * pw, ultPow: (g.ultPow ?? 1) * pw };
     const before = beforeUlt(state);
     const sk = teamUlt(state, data, u, t, gU);
@@ -2420,10 +2431,11 @@ function unitAct(state, data, u, g) {
     if (openE) { flankHit(state, data, 'e', u, lane(state,u)); if (!aliveU(u)) return; }
     if (openE && state.rng() < (lg.openRun ?? 0)) { state.events.push({ type: 'openRun', side: 'u', uid: u.uid }); }
     else {
+    // 스킬셋의 스킬로 뛰어들면 낚이거나 막히지 않음(이미 여러 적에게 걸린 효과가 있어서)
     // 위험 부담 ①: 적 잡아채는 녀석(좀비·해골 손)이 있으면 낚아채여 기절 + 붙잡힘
-    const ec = state.enemies.find((x) => aliveE(x) && clearLine(state,x,u) && g.eCatchers[x.like ?? x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
+    const ec = ks ? null : state.enemies.find((x) => aliveE(x) && clearLine(state,x,u) && g.eCatchers[x.like ?? x.id] && !(x.stunLeft > 0) && state.time - (x.snatchAt ?? -99) >= g.snatchCd && x !== t);
     if (ec && state.rng() < g.eSnatchChance) { snatchE(state, data, ec, u, g.eCatchers[ec.like ?? ec.id]); return; }
-    const eg = state.enemies.find((x) => aliveE(x) && contact(state,x,t,162) && clearLine(state,u,x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.like ?? x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
+    const eg = ks ? null : state.enemies.find((x) => aliveE(x) && contact(state,x,t,162) && clearLine(state,u,x) && x.style === 'bruiser' && !(x.stunLeft > 0) && (x.protectAt ?? -99) + g.protectCd <= state.time && (g.enemyGuards.includes(x.like ?? x.id) ? state.rng() < 0.7 : state.rng() < (state.temper?.guard ?? 0.3)));
     const mv = diveMove(u, g), sk = eg ? stopKind(state, mv, g) : null;
     if (eg && sk) {
       eg.protectAt = state.time;
@@ -2458,7 +2470,7 @@ function unitAct(state, data, u, g) {
   if (colOf(u.seat) === 1 && aliveE(t) && (t.stunLeft ?? 0) > 0) { const sharp = (u.hits ?? hitsOf(u, data)).some((h) => h === 'claw' || h === 'fang' || h === 'sting'); for (const h of hits) if (h[0] === t) h[1] *= sharp ? (g.lineGimmick?.gapSharp ?? 1.3) : (g.lineGimmick?.gap ?? 1.15); gap = true; dstat(state, 'gapHit'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
   const direct = move==='ult' && u.kind==='chimera' ? [] : null;
-  const dealt = hits.filter(([e, a]) => a > 0 && (move==='ult'||clearLine(state,u,e,lob(u)))).map(([e, a]) => {
+  const dealt = hits.filter(([e, a]) => a > 0 && (move==='ult'||move==='kit'||clearLine(state,u,e,lob(u)))).map(([e, a]) => {
     const k=matchK(state,data,u,e), power=a*k.mult*aw;
     const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
     if(dmg>0)direct?.push([e,power]);
@@ -2471,6 +2483,7 @@ function unitAct(state, data, u, g) {
     const launched=state.events.slice(start).filter(e=>e.type==='ultAway').length;
     if(launched)result.unshift({kind:'launch',n:launched});
   }
+  if (cast?.after) cast.after(dealt);
   // 사냥 신호(늑대): 맞은 적은 잠깐 모두에게 더 아프게 맞음
   { const mk = findEffect(u, 'mark'); if (mk) for (const h of dealt) { const e = findE(state, h.eid); if (e && aliveE(e) && h.dmg > 0) { if (!(e.markLeft > 0)) state.events.push({ type: 'sig', uid: u.uid, name: '사냥 신호', eids: [e.eid], kind: 'mark' }); e.markPct = Math.max(e.markPct ?? 0, mk.percent); e.markLeft = mk.dur; } } }
   // 가시 정예: 근접으로 때리면 20%를 되돌려 받음
@@ -2508,7 +2521,8 @@ function unitAct(state, data, u, g) {
   }
   const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move, name, big, el, melee, style: st, cheer, hits: dealt, back, area, links, ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}) });
+  if (ks) say(state, `${u.stats.name} · ${name}`);
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move: ks ? 'skill' : move, name, big, el, melee, style: st, cheer, hits: ks ? sumHits(dealt) : dealt, back, area, links, ...(ks && { kit: { sp: ks.sp, slot: ks.slot, rank: ks.rank, fuse: ks.fuse?.map((f) => f.sp) ?? null, eids: cast.eids, uids: cast.uids } }), ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100 * fieldHeal(state,u)), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
@@ -2814,7 +2828,26 @@ function attackArea(shape, enemies) {
   return { shape, ids: enemies.filter(e => !isAway(e)).map(e => e.eid) };
 }
 
+/** 교전마다 스킬셋의 식는 시간과 쌓인 것을 새로 */
+const KIT_FRESH = () => ({ kitCd: {}, kitAt: {}, kitN: 0, kitStack: 0, kitHit: 0, kitDodge: 0, kitNext: 0 });
+/** 같은 적을 여러 번 맞힌 스킬은 한 줄로 모음(화면의 맞는 반응이 한 번이게) */
+function sumHits(list) { const m = new Map(); for (const h of list) { const p = m.get(h.eid); if (p) p.dmg += h.dmg; else m.set(h.eid, { ...h }); } return [...m.values()]; }
+/** 스킬셋(kits.js)이 쓰는 손: 고르기·회복·보호막·버프·기록 */
+function kitHands(state, data, u) {
+  return {
+    es: () => state.enemies.filter((e) => aliveE(e) && !isAway(e)), front: frontTargets, row: (t) => state.enemies.filter((x) => aliveE(x) && !isAway(x) && colOf(x.seat) === colOf(t.seat)), fighters,
+    isBackFoe: (e) => e.style === 'ranged' || e.style === 'support', isBackMate: isBack, isDealer: (x) => ['skirm', 'ranged'].includes(styleOf(x)), gone: (eid) => !aliveE(findE(state, eid)),
+    heal: (by, to, pct, name) => aid(state, 'heal', by, to, { amts: to.map((x) => healA(state, x, x.maxHp * pct / 100, by, name)) }),
+    guard: (by, sec, to, name) => { for (const x of to) { x.shieldT = Math.max(x.shieldT ?? 0, state.time + sec); x.shieldBy = refOf(by); } noteStatus(state, 'buff', by, to, 'shield', name, sec, true); aid(state, 'shield', by, to, { dur: sec }); },
+    buff: (by, stat, percent, left, name) => { const old = state.allyBuffs.find((b) => b.by === by.uid && b.kit === name); if (old) { old.left = Math.max(old.left, left); old.percent = percent; } else state.allyBuffs.push({ stat, percent, left, by: by.uid, kit: name }); noteStatus(state, 'buff', by, fighters(state), stat === 'dmg' ? 'atk' : stat === 'taken' ? 'shield' : 'haste', name, left, true); },
+    mana: (v) => { state.mana = Math.min(data.config.spells?.max ?? 100, (state.mana ?? 0) + v); }, cleansed: (by, to) => aid(state, 'cleanse', by, to, { what: ['stun'] }),
+    note: (kind, to, icon, name, sec) => noteStatus(state, kind, u, to, icon, name, sec),
+  };
+}
 function timerSkills(state, data, u, d) {
+  const kit = fightKit(state, data, u);
+  if (kit) kitTick(state, data, u, kit, { fighters });
+  if (kit && u.kind === 'base') return;   // 영물의 시간 기술(어흥·하울링…)은 스킬셋 칸으로 들어감
   for (let fx of u.stats.effects) {
     if (fx.type !== 'timerSkill') continue;
     const k = 'ts:' + fx.name;

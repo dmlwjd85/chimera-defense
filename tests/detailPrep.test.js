@@ -151,12 +151,14 @@ test('상세보기: 모든 동물·단계·키메라에 능력치와 기술 설�
       assert.ok(d.stats.maxHp > 0 && d.stats.atk > 0 && d.stats.spd > 0, `${sp.id}/${stage} 능력치`);
       const rows = d.tabs.flatMap((t) => t.sections.flatMap((s) => s.rows));
       assert.ok(rows.every((r) => r.name && r.desc), `${sp.id}/${stage} 빈 설명 없음`);
-      const ult = d.tabs[0].sections.find((s) => s.title === '필살기').rows[0];
+      const ult = d.tabs.find((t) => t.key === 'moves').sections.find((s) => s.title === '필살기').rows[0];
       assert.equal(!!ult.locked, false, `${sp.id}/${stage} 필살기 열림(2026-12-06 모든 동물 필살기)`);
-      const born = d.tabs[1].sections[0].rows;
-      assert.equal(born.length, 3);
-      assert.equal(!!born[1].locked, !(stage === 'adult' || stage === 'spirit'));
-      assert.equal(!!born[2].locked, stage !== 'spirit');
+      const born = d.tabs.find((t) => t.key === 'born').sections[0].rows;
+      if (stage === 'spirit') {      // 시간 기술(어흥·하울링…)은 스킬셋 칸으로 들어감: 두 곳을 합치면 빠진 것이 없음
+        const kit = d.tabs.find((t) => t.key === 'kit').sections[0].rows; assert.equal(kit.length, 5);
+        for (const s of [sp.adultSkill, sp.spiritSkill]) assert.ok(born.some((r) => r.name === s.name) || kit.some((r) => r.name.includes(s.name)), `${sp.id} ${s.name}`);
+        assert.ok(born.every((r) => !r.locked));
+      } else { assert.equal(born.length, 3); assert.equal(!!born[1].locked, stage !== 'adult'); assert.equal(!!born[2].locked, true); }
       assert.match(born[0].desc, /./);
       if (stage === 'spirit') assert.ok(ult.desc.length > 4 && !ult.locked);
     }
@@ -171,14 +173,14 @@ test('상세보기: 키메라는 부위 동물 필살기를 모두 보여 줌, �
   const r = D.recipes.find((x) => !x.auto) ?? D.recipes[0];
   const c = makeUnit(st, D, { kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts], traits: [] });
   const dc = animalDetail(c, D);
-  const rows = dc.tabs[0].sections.find((s) => s.title === '필살기').rows;
+  const rows = dc.tabs.find((t) => t.key === 'moves').sections.find((s) => s.title === '필살기').rows;
   assert.ok(rows.length >= 2, '필살기 줄(번갈아 쓴다는 설명 + 부위별)');
   assert.ok(rows.slice(1).some((x) => x.name.includes(D.unitById[r.parts[0]].name)));
   const b = makeUnit(st, D, { kind: 'base', speciesId: 'bear', stage: 'adult', parts: null, traits: rollTraits('bear', D, () => 0.1) });
   const db = animalDetail(b, D);
-  const titles = db.tabs[1].sections.map((s) => s.title);
+  const titles = db.tabs.find((t) => t.key === 'born').sections.map((s) => s.title);
   assert.ok(titles.includes('이야기 패시브') && titles.includes('개체 특성(강점·약점)'));
-  assert.equal(db.tabs[1].sections.find((s) => s.title === '개체 특성(강점·약점)').rows.length, b.traits.length);
+  assert.equal(db.tabs.find((t) => t.key === 'born').sections.find((s) => s.title === '개체 특성(강점·약점)').rows.length, b.traits.length);
 });
 
 test('지구본 연출: 같은 보상 화면에서는 한 번만, 다시 돌리기로 새 후보가 나오면 다시', async () => {

@@ -2,9 +2,11 @@
 // 이름·색·체력·공격·필살기 배수는 영물 등급표(config.spiritGrade.grades)를 그대로 씀.
 // 키메라만의 숫자는 config.chimeraGrade. 없거나 on:false면 예전과 똑같이(등급 없음).
 import { eco } from './relics.js';
-import { gradeCfg, gradeDef, GRADE_MAX, gradePips } from './spiritGrade.js';
+import { gradeCfg, gradeDef, GRADE_MAX, TRUE_GRADE, trueDef, gradePips } from './spiritGrade.js';
 
-export { GRADE_MAX, gradePips, gradeDef };
+export { GRADE_MAX, TRUE_GRADE, gradePips, gradeDef };
+/** 진키메라인가: 영물 둘로 만든 키메라(등급 6) */
+export const isTrue = (u) => u?.kind === 'chimera' && (+(u.stats?.grade ?? u.grade) || 0) >= TRUE_GRADE;
 
 /** 키메라 등급 설정. 영물 등급표가 꺼져 있으면 함께 꺼짐(이름·배수를 그 표에서 읽음) */
 export const chimeraCfg = (data) => (data?.config?.chimeraGrade && data.config.chimeraGrade.on !== false && gradeCfg(data) ? data.config.chimeraGrade : null);
@@ -21,7 +23,7 @@ export function gradeOfChimera(u, data) {
   const c = chimeraCfg(data), gc = gradeCfg(data);
   if (!c || !gc || !u || u.kind !== 'chimera') return null;
   const g = Math.round(+u.grade || c.defaultGrade || gc.defaultGrade || 1);
-  return Math.max(1, Math.min(gc.grades.length, g));
+  return Math.max(1, Math.min(trueDef(data) ? TRUE_GRADE : gc.grades.length, g));
 }
 
 /** 능력치에 곱할 값 { g, name, color, hp, dmg, ult, bonus } — 꺼져 있으면 null */
@@ -72,6 +74,7 @@ export function previewChimeraGrade(state, data, parts) {
 /** 확인 창 한 줄: '햇빛 (달빛+별빛 평균 올림) · 한 단계 위 기회 50%' */
 export function chimeraGradeLine(data, p) {
   if (!p) return '';
+  if (p.truth) return `${trueDef(data)?.name ?? ''} (영물 + 영물) · 두 부모의 스킬을 모두 써요`;
   const na = gradeDef(data, p.gA)?.name, nb = gradeDef(data, p.gB)?.name, n = gradeDef(data, p.base)?.name;
   const boost = p.eligible ? ` · 한 단계 위 기회 ${Math.round(p.boostChance * 100)}%` : '';
   return `${n} (${na}+${nb} 평균 올림)${boost}`;
@@ -89,8 +92,9 @@ export function rollChimeraGrade(state, data, parts) {
 /** 영물 둘로 만든 키메라가 은하수로 태어날 확률(2026-12-11 "영물로 키메라 만들면 높은 확률로 은하수"). 꺼져 있으면 0 */
 export const spiritGalaxyChance = (data) => (chimeraCfg(data) ? +(chimeraCfg(data).spiritPairGalaxy ?? 0) : 0);
 
-/** 영물 둘 합성 등급: spiritPairGalaxy 확률로 은하수, 아니면 두 영물 등급 평균 올림 이상(기본 굴림과 비교해 큰 쪽) */
+/** 영물 둘 합성 등급: 진키메라(2026-12-30 "영물끼리 합성한 진키메라 등급"). 진키메라가 꺼져 있으면 예전처럼 spiritPairGalaxy 확률로 은하수, 아니면 두 영물 등급 평균 올림 이상(기본 굴림과 비교해 큰 쪽) */
 export function rollSpiritPairGrade(state, data, parts, gA, gB) {
+  if (trueDef(data)) return TRUE_GRADE;
   const base = rollChimeraGrade(state, data, parts) ?? 1;
   const avg = Math.ceil(((+gA || 1) + (+gB || 1)) / 2);
   const r = state.rng ? state.rng() : Math.random();
@@ -146,5 +150,5 @@ export function chimeraGradeCollection(save, data) {
   const rec = save.codex?.chimeraGrades ?? {};
   const list = allRecipes(data);
   const got = list.reduce((n, r) => n + Math.max(0, Math.min(GRADE_MAX, rec[r.id] ?? 0)), 0);
-  return { got, total: list.length * GRADE_MAX, top: list.filter((r) => (rec[r.id] ?? 0) >= GRADE_MAX).length };
+  return { got, total: list.length * GRADE_MAX, top: list.filter((r) => (rec[r.id] ?? 0) >= GRADE_MAX).length, truth: list.filter((r) => (rec[r.id] ?? 0) >= TRUE_GRADE).length };
 }

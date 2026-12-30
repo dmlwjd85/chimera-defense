@@ -10,7 +10,7 @@ import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 import { growFx, ultPictureScale } from '../logic/blowTiers.js';
 
-const DIM = 968, GROUND = 985, BACK = 1468, FRONT = 1560, TOP = 1592;   // 밝힌 동물은 1486~1487(hlUntil)
+export const DIM = 968, GROUND = 985, BACK = 1468, FRONT = 1560, TOP = 1592;   // 밝힌 동물은 1486~1487(hlUntil)
 export const ULT_INK = { bear: 0xf4a832, bison: 0xd6964a, dog: 0xfd8a2c, ant: 0xf08c28, frog: 0x46b4f0, tiger: 0xffd034, fox: 0x3ce0c8, snake: 0x5ae48c, rabbit: 0xb8b4ff, rooster: 0xffc43c, crow: 0xff9c2e, wolf: 0x98ccff, eagle: 0x92dcff, bighorn: 0xf2bc3c, grasshopper: 0xa6ee5e, monkey: 0xfcb434 };
 const HIT = { bear: 570, bison: 620, dog: 370, ant: 400, frog: 440, tiger: 350, fox: 700, snake: 540, rabbit: 490, rooster: 480, crow: 640, wolf: 400, eagle: 400, bighorn: 800, grasshopper: 700, monkey: 960 };   // 무대가 벌어진 뒤 닿기까지(ms)
 const HELP = new Set(['bear', 'dog', 'frog', 'rabbit', 'rooster', 'bighorn', 'grasshopper']);      // 우리 편도 함께 밝히는 기술
@@ -19,7 +19,7 @@ const WRAP = new Set(['dome', 'mark', 'heal', 'column', 'stone', 'crackle', 'pee
 const ok = (v) => !!v?.c?.scene;
 const feet = (v) => v.c.y + 34 * (v.c.scaleY || 1);
 
-class UltKit extends Kit {
+export class UltKit extends Kit {
   constructor(sc, kind, v) {
     super(sc, 'ult_' + kind, v, 1);
     this.ink = ULT_INK[kind]; this.x = v.c.x; this.y = v.c.y; this.f = feet(v);

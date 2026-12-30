@@ -1,0 +1,475 @@
+{
+ "note": "영물·키메라 스킬셋(2026-12-30 사용자 \"롤처럼 영물이나 키메라마다 스킬셋을 다르게 · 등급에 따라 해금되는 스킬의 갯수, 종류나 등급도 다르게 · 키메라는 하이브리드 · 영물끼리 합성한 진키메라\"). 규칙은 src/logic/kits.js. P 패시브 · Q W E 스킬 1·2·3 · R 필살기(ultimates.json). x = 스킬 위력(1 = 강타 한 번쯤, 여기에 pow를 곱함). plus = Ⅲ등급에서 더해지는 효과. icon = [이펙트 묶음, 장]",
+ "on": true,
+ "pow": 1.45,
+ "chimeraPow": 1.18,
+ "rank": [1, 1.1, 1.2],
+ "support": [1, 1.1, 1.2],
+ "passive": [1, 1.3, 1.6],
+ "ult": [1, 1.05, 1.1],
+ "cd": {"Q": 7, "W": 10, "E": 14, "X": 15},
+ "bossCc": 0.35,
+ "tankBeat": {"min": 1, "max": 2},
+ "every3": 4,
+ "everyNote": "이 등급(별빛)부터는 센 공격 차례가 늘 세 번째마다 옴",
+ "unlock": {
+  "note": "칸마다 스킬 등급(1 Ⅰ, 2 Ⅱ, 3 Ⅲ). 없으면 아직 잠김. 키메라의 PP = 두 부모 패시브를 다 씀. true = 진키메라(Q·W는 두 부모 것을 모두, X = 두 부모의 스킬 3을 한꺼번에)",
+  "spirit": [{"Q": 1, "R": 1}, {"P": 1, "Q": 1, "R": 1}, {"P": 1, "Q": 2, "W": 1, "R": 1}, {"P": 2, "Q": 2, "W": 2, "E": 1, "R": 2}, {"P": 3, "Q": 3, "W": 3, "E": 3, "R": 3}],
+  "chimera": [
+   {"Q": 1, "W": 1, "R": 1},
+   {"P": 1, "Q": 1, "W": 1, "R": 1},
+   {"P": 1, "Q": 2, "W": 2, "R": 1},
+   {"P": 2, "Q": 2, "W": 2, "E": 1, "R": 2},
+   {"P": 2, "PP": 1, "Q": 3, "W": 3, "E": 2, "R": 2},
+   {"P": 3, "PP": 1, "Q": 3, "W": 3, "X": 3, "R": 3, "both": 1}
+  ]
+ },
+ "fuse": 0.68,
+ "trueCarry": 0.6,
+ "species": {
+  "bear": {
+   "P": {
+    "name": "쑥과 마늘",
+    "desc": "체력이 절반 아래로 내려가면 받는 피해가 {a}% 줄고, 매초 체력이 {b}%씩 차요",
+    "type": "lowGuard",
+    "below": 0.5,
+    "a": 10,
+    "b": 0.7,
+    "icon": ["aura", 4]
+   },
+   "Q": {
+    "name": "앞발 후려치기",
+    "desc": "앞줄 적을 모두 할퀴어 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "front", "x": 0.62}, {"t": "stun", "on": "front", "sec": 0.5}],
+    "plus": "할퀸 뒤 나도 보호막을 {sh}초 둘러요",
+    "plusOps": [{"t": "shield", "on": "self", "sec": 2}],
+    "icon": ["paw", 1]
+   },
+   "W": {
+    "name": "곰가죽 두르기",
+    "desc": "나와 가장 아픈 친구에게 보호막을 {sh}초 씌우고 체력을 {h}% 채워요",
+    "ops": [{"t": "shield", "on": "selflow", "sec": 2.5}, {"t": "heal", "on": "selflow", "pct": 5}],
+    "plus": "뒷줄 친구들도 함께 감싸요",
+    "plusOps": [{"t": "shield", "on": "back", "sec": 2}],
+    "icon": ["dome", 8]
+   },
+   "E": {
+    "name": "땅 울리기",
+    "desc": "땅을 내리쳐 적 모두에게 공격력의 {d}% 피해를 주고, 다음 공격을 늦춰요",
+    "ops": [{"t": "hit", "on": "all", "x": 0.62}, {"t": "push", "on": "all", "v": 0.35}],
+    "plus": "앞줄 적은 {s}초 기절해요",
+    "plusOps": [{"t": "stun", "on": "front", "sec": 0.7}],
+    "icon": ["quake", 4]
+   }
+  },
+  "tiger": {
+   "P": {"name": "산군의 눈", "desc": "체력이 40% 아래인 적에게 피해를 {a}% 더 줘요", "type": "execute", "below": 0.4, "a": 15, "icon": ["hit", 3]},
+   "Q": {
+    "name": "벼락 발톱",
+    "desc": "한 적을 할퀴어 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "one", "x": 1.15}],
+    "plus": "쓰러뜨리면 곧바로 또 움직여요",
+    "plusOps": [{"t": "again", "v": 0.85}],
+    "icon": ["claw", 3]
+   },
+   "W": {
+    "name": "어흥",
+    "desc": "크게 포효해 앞줄 적을 {s}초 얼어붙게 하고 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "front", "x": 0.4}, {"t": "stun", "on": "front", "sec": 0.9}],
+    "plus": "적 모두의 공격을 늦춰요",
+    "plusOps": [{"t": "push", "on": "all", "v": 0.4}],
+    "icon": ["wave", 4]
+   },
+   "E": {
+    "name": "범 내려온다",
+    "desc": "가장 약해진 적에게 벼락과 함께 뛰어내려 공격력의 {d}% 피해를 주고, 둘레 적에게 {d2}%를 줘요",
+    "ops": [{"t": "hit", "on": "low", "x": 1.35}, {"t": "hit", "on": "rest", "x": 0.3, "n": 2}],
+    "plus": "떨어진 자리의 적이 {s}초 기절해요",
+    "plusOps": [{"t": "stun", "on": "low", "sec": 0.8}],
+    "icon": ["bolt", 2]
+   }
+  },
+  "fox": {
+   "P": {"name": "여우 구슬", "desc": "스킬을 쓸 때마다 공격이 {a}%씩 세져요(네 번까지)", "type": "stack", "a": 4, "max": 4, "icon": ["rune", 8]},
+   "Q": {
+    "name": "도깨비불",
+    "desc": "도깨비불 셋을 날려 하나에 공격력의 {d}% 피해를 주고 불을 붙여요",
+    "ops": [{"t": "hit", "on": "rand", "x": 0.37, "n": 3}, {"t": "burn", "on": "hit", "pct": 22, "sec": 3}],
+    "plus": "불이 다섯 개로 늘어요",
+    "plusOps": [{"t": "hit", "on": "rand", "x": 0.28, "n": 2}],
+    "icon": ["orb", 4]
+   },
+   "W": {
+    "name": "여우 눈웃음",
+    "desc": "가장 센 적을 홀려 다음 한 번은 제 편을 치게 하고, 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "strong", "x": 0.75, "n": 1}, {"t": "charm", "on": "strong", "n": 1}],
+    "plus": "둘을 한꺼번에 홀려요",
+    "plusOps": [{"t": "charm", "on": "strong", "n": 2}],
+    "icon": ["mark", 4]
+   },
+   "E": {
+    "name": "푸른 불기둥",
+    "desc": "한 줄 적의 발밑에서 불기둥이 솟아 공격력의 {d}% 피해를 주고 불을 붙여요",
+    "ops": [{"t": "hit", "on": "row", "x": 0.8}, {"t": "burn", "on": "hit", "pct": 30, "sec": 3}],
+    "plus": "불기둥이 적 모두에게 솟아요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.3, "n": 9}],
+    "icon": ["flame", 6]
+   }
+  },
+  "rabbit": {
+   "P": {"name": "깡충 걸음", "desc": "스킬을 쓰면 {b}초 동안 {a}% 더 잘 피해요", "type": "dodgeAfter", "a": 15, "b": 3, "icon": ["star", 5]},
+   "Q": {
+    "name": "뒷발 강타",
+    "desc": "한 적을 걷어차 공격력의 {d}% 피해를 주고, 다음 공격을 늦추고 {sl}% 느리게 해요",
+    "ops": [{"t": "hit", "on": "one", "x": 1.0}, {"t": "push", "on": "one", "v": 0.5}, {"t": "slow", "on": "one", "pct": 30, "sec": 3}],
+    "plus": "뒤에 선 적까지 함께 차요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.5, "n": 1}],
+    "icon": ["hit", 4]
+   },
+   "W": {
+    "name": "달떡 나누기",
+    "desc": "가장 아픈 친구 둘의 체력을 {h}% 채워요",
+    "ops": [{"t": "heal", "on": "low", "pct": 9, "n": 2}],
+    "plus": "우리 모두의 공격이 조금 빨라져요",
+    "plusOps": [{"t": "buff", "stat": "interval", "pct": -8, "sec": 3}],
+    "icon": ["heal", 8],
+    "need": "hurt"
+   },
+   "E": {
+    "name": "절구 쿵",
+    "desc": "달 절구를 한 줄 적에게 내려쳐 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "row", "x": 0.85}, {"t": "stun", "on": "row", "sec": 0.7}],
+    "plus": "우리 모두 체력이 {h}% 차요",
+    "plusOps": [{"t": "heal", "on": "all", "pct": 3}],
+    "icon": ["pestle", 2]
+   }
+  },
+  "rooster": {
+   "P": {"name": "새벽지기", "desc": "스킬로 채워 주는 체력이 {a}% 늘어요", "type": "healUp", "a": 15, "icon": ["feather", 0]},
+   "Q": {
+    "name": "아침 나팔",
+    "desc": "우리 모두 {u}초 동안 {b}% 빨리 치고, 가장 아픈 친구의 체력을 {h}% 채워요",
+    "ops": [{"t": "buff", "stat": "interval", "pct": -9, "sec": 3.5}, {"t": "heal", "on": "low", "pct": 5, "n": 1}, {"t": "hit", "on": "one", "x": 0.4}],
+    "plus": "기절한 친구들이 깨어나요",
+    "plusOps": [{"t": "cleanse", "on": "all"}],
+    "icon": ["wave", 2]
+   },
+   "W": {
+    "name": "새벽 네 시",
+    "desc": "새벽빛이 내려 우리 모두의 체력을 {h}% 채워요",
+    "ops": [{"t": "heal", "on": "all", "pct": 6}],
+    "plus": "가장 아픈 친구에게 보호막을 {sh}초 씌워요",
+    "plusOps": [{"t": "shield", "on": "low", "sec": 2.5, "n": 1}],
+    "icon": ["column", 4],
+    "need": "hurt"
+   },
+   "E": {
+    "name": "눈부신 아침 해",
+    "desc": "눈부신 빛으로 적 모두에게 공격력의 {d}% 피해를 주고 다음 공격을 늦춰요",
+    "ops": [{"t": "hit", "on": "all", "x": 0.55}, {"t": "push", "on": "all", "v": 0.35}],
+    "plus": "빛을 본 적이 {m}% 더 아프게 맞아요",
+    "plusOps": [{"t": "mark", "on": "all", "pct": 10, "sec": 3}],
+    "icon": ["sun", 1]
+   }
+  },
+  "crow": {
+   "P": {"name": "세 번째 발", "desc": "스킬을 세 번 쓸 때마다 그 스킬이 {a}% 더 세요", "type": "nth", "n": 3, "a": 45, "icon": ["eye", 1]},
+   "Q": {
+    "name": "깃털 화살",
+    "desc": "한 적에게 깃털 넷을 꽂아 하나에 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "one", "x": 0.29, "times": 4}],
+    "plus": "깃털이 둘 더 나가 다른 적에게 꽂혀요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.3, "n": 2}],
+    "icon": ["feather", 3]
+   },
+   "W": {
+    "name": "반짝이 표시",
+    "desc": "한 적에게 공격력의 {d}% 피해를 주고, {u}초 동안 {m}% 더 아프게 맞게 해요",
+    "ops": [{"t": "hit", "on": "strong", "x": 0.72, "n": 1}, {"t": "mark", "on": "strong", "pct": 18, "sec": 4, "n": 1}],
+    "plus": "표시가 둘로 늘어요",
+    "plusOps": [{"t": "mark", "on": "strong", "pct": 18, "sec": 4, "n": 2}],
+    "icon": ["mark", 4]
+   },
+   "E": {
+    "name": "태양 깃",
+    "desc": "태양빛 깃털이 뒷줄 적을 모두 꿰뚫어 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "back", "x": 0.85}],
+    "plus": "맞은 적에게 불이 붙어요",
+    "plusOps": [{"t": "burn", "on": "hit", "pct": 45, "sec": 3}],
+    "icon": ["blast", 5]
+   }
+  },
+  "bison": {
+   "P": {"name": "두꺼운 가죽", "desc": "받는 피해가 늘 {a}% 줄어요", "type": "thick", "a": 5, "icon": ["ring", 4]},
+   "Q": {
+    "name": "대지의 뿔",
+    "desc": "한 적을 들이받아 공격력의 {d}% 피해를 주고 다음 공격을 크게 늦춰요",
+    "ops": [{"t": "hit", "on": "one", "x": 1.05}, {"t": "push", "on": "one", "v": 0.7}],
+    "plus": "들이받힌 적이 {s}초 기절해요",
+    "plusOps": [{"t": "stun", "on": "one", "sec": 0.8}],
+    "icon": ["burst", 4]
+   },
+   "W": {
+    "name": "떼 지어 달리기",
+    "desc": "들소 떼가 지나가며 적 모두에게 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "all", "x": 0.6}],
+    "plus": "지나간 자리의 적이 {sl}% 느려져요",
+    "plusOps": [{"t": "slow", "on": "all", "pct": 25, "sec": 3}],
+    "icon": ["dust", 5]
+   },
+   "E": {
+    "name": "대지 뒤집기",
+    "desc": "땅을 뒤집어 앞줄 적에게 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "front", "x": 0.72}, {"t": "stun", "on": "front", "sec": 0.9}],
+    "plus": "나에게 보호막을 {sh}초 둘러요",
+    "plusOps": [{"t": "shield", "on": "self", "sec": 3}],
+    "icon": ["crack", 5]
+   }
+  },
+  "wolf": {
+   "P": {"name": "사냥 본능", "desc": "표시된 적에게 피해를 {a}% 더 줘요", "type": "vsMark", "a": 14, "icon": ["mark", 4]},
+   "Q": {
+    "name": "달빛 송곳니",
+    "desc": "한 적을 베어 공격력의 {d}% 피해를 주고, {u}초 동안 {m}% 더 아프게 맞게 해요",
+    "ops": [{"t": "hit", "on": "one", "x": 0.95}, {"t": "mark", "on": "one", "pct": 14, "sec": 4}],
+    "plus": "옆의 적에게도 표시가 남아요",
+    "plusOps": [{"t": "mark", "on": "row", "pct": 14, "sec": 4}],
+    "icon": ["slash", 2]
+   },
+   "W": {
+    "name": "하울링",
+    "desc": "길게 울어 우리 모두의 공격이 {u}초 동안 {b}% 세져요",
+    "ops": [{"t": "buff", "stat": "dmg", "pct": 12, "sec": 4}, {"t": "hit", "on": "one", "x": 0.4}],
+    "plus": "딜러들이 곧바로 움직일 채비를 해요",
+    "plusOps": [{"t": "haste", "on": "deal", "v": 0.35}],
+    "icon": ["wave", 4]
+   },
+   "E": {
+    "name": "사슬 끊기",
+    "desc": "세 번 몰아쳐 한 번에 공격력의 {d}% 피해를 주고, 준 피해의 {st}%만큼 체력이 차요",
+    "ops": [{"t": "hit", "on": "low", "x": 0.46, "times": 3}, {"t": "steal", "pct": 25}],
+    "plus": "쓰러뜨리면 곧바로 또 움직여요",
+    "plusOps": [{"t": "again", "v": 0.85}],
+    "icon": ["blast", 5]
+   }
+  },
+  "eagle": {
+   "P": {"name": "매서운 눈", "desc": "공격 다섯 번에 한 번은 급소를 찔러 {a}% 더 아파요", "type": "every", "n": 5, "a": 60, "icon": ["feather", 0]},
+   "Q": {
+    "name": "하늘 가르기",
+    "desc": "한 줄을 훑고 지나가며 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "row", "x": 0.72}],
+    "plus": "맨 앞의 적이 {s}초 기절해요",
+    "plusOps": [{"t": "stun", "on": "one", "sec": 0.7}],
+    "icon": ["gust", 5]
+   },
+   "W": {
+    "name": "번개 깃",
+    "desc": "번개가 적 셋에게 튀어 하나에 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "chain", "x": 0.48, "n": 3}],
+    "plus": "다섯까지 튀어요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.4, "n": 2}],
+    "icon": ["bolt", 2]
+   },
+   "E": {
+    "name": "하늘 사냥",
+    "desc": "하늘에서 내리꽂혀 가장 약해진 적에게 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "low", "x": 1.4}],
+    "plus": "보호막을 꿰뚫고, 다음 공격을 늦춰요",
+    "plusOps": [{"t": "push", "on": "low", "v": 0.8}, {"t": "break", "on": "low"}],
+    "icon": ["blast", 5]
+   }
+  },
+  "bighorn": {
+   "P": {"name": "황금 양털", "desc": "스킬을 쓸 때마다 보호막을 {b}초 둘러요", "type": "skillShield", "b": 1.2, "icon": ["aura", 4]},
+   "Q": {
+    "name": "정면 박치기",
+    "desc": "한 적을 들이받아 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "one", "x": 0.95}, {"t": "stun", "on": "one", "sec": 0.8}],
+    "plus": "둘레의 적도 밀려나요",
+    "plusOps": [{"t": "push", "on": "front", "v": 0.4}],
+    "icon": ["hit", 4]
+   },
+   "W": {
+    "name": "뿔 방패",
+    "desc": "뒷줄 친구들에게 보호막을 {sh}초 씌워요",
+    "ops": [{"t": "shield", "on": "back", "sec": 2.6}, {"t": "hit", "on": "one", "x": 0.35}],
+    "plus": "앞줄 친구들도 함께 지켜요",
+    "plusOps": [{"t": "shield", "on": "front", "sec": 2}],
+    "icon": ["shield", 1]
+   },
+   "E": {
+    "name": "뿔 자랑",
+    "desc": "황금빛 물결로 앞줄 적에게 공격력의 {d}% 피해를 주고 공격 차례를 처음으로 돌려요",
+    "ops": [{"t": "hit", "on": "front", "x": 0.6}, {"t": "push", "on": "front", "v": 1}],
+    "plus": "적 모두가 {sl}% 느려져요",
+    "plusOps": [{"t": "slow", "on": "all", "pct": 20, "sec": 3}],
+    "icon": ["wave", 3]
+   }
+  },
+  "frog": {
+   "P": {"name": "촉촉한 살갗", "desc": "매초 체력이 {a}%씩 차요", "type": "regen", "a": 0.4, "icon": ["mark", 5]},
+   "Q": {
+    "name": "황금 혀",
+    "desc": "뒷줄 적 하나를 낚아채 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "back", "x": 0.95, "n": 1}, {"t": "stun", "on": "back", "sec": 0.8, "n": 1}],
+    "plus": "낚인 적이 {m}% 더 아프게 맞아요",
+    "plusOps": [{"t": "mark", "on": "back", "pct": 15, "sec": 3, "n": 1}],
+    "icon": ["hit", 4]
+   },
+   "W": {
+    "name": "단비",
+    "desc": "단비가 내려 우리 모두의 체력을 {h}% 채우고 기절을 풀어요",
+    "ops": [{"t": "heal", "on": "all", "pct": 4}, {"t": "cleanse", "on": "all"}],
+    "plus": "비를 맞은 적이 {sl}% 느려져요",
+    "plusOps": [{"t": "slow", "on": "all", "pct": 20, "sec": 3}],
+    "icon": ["heal", 8],
+    "need": "hurt"
+   },
+   "E": {
+    "name": "방석 착지",
+    "desc": "높이 뛰어 앞줄에 철퍼덕! 공격력의 {d}% 피해를 주고 {s}초 기절시켜요",
+    "ops": [{"t": "hit", "on": "front", "x": 0.72}, {"t": "stun", "on": "front", "sec": 0.9}],
+    "plus": "물기둥이 뒷줄까지 튀어요",
+    "plusOps": [{"t": "hit", "on": "back", "x": 0.45}],
+    "icon": ["splash", 6]
+   }
+  },
+  "grasshopper": {
+   "P": {"name": "긴 여운", "desc": "스킬로 거는 응원이 {a}% 오래가요", "type": "buffLong", "a": 20, "icon": ["rune", 8]},
+   "Q": {
+    "name": "신나는 합창",
+    "desc": "우리 모두 {u}초 동안 {b}% 빨리 쳐요",
+    "ops": [{"t": "buff", "stat": "interval", "pct": -11, "sec": 4}, {"t": "hit", "on": "one", "x": 0.4}],
+    "plus": "마력도 조금 차요",
+    "plusOps": [{"t": "mana", "v": 6}],
+    "icon": ["song", 7]
+   },
+   "W": {
+    "name": "풀피리",
+    "desc": "가장 아픈 친구의 체력을 {h}% 채우고, 곧바로 움직일 채비를 시켜요",
+    "ops": [{"t": "heal", "on": "low", "pct": 11, "n": 1}, {"t": "haste", "on": "low", "v": 0.4}],
+    "plus": "둘에게 들려줘요",
+    "plusOps": [{"t": "heal", "on": "low", "pct": 7, "n": 2}],
+    "icon": ["heal", 8],
+    "need": "hurt"
+   },
+   "E": {
+    "name": "전국 투어",
+    "desc": "폭죽과 함께 우리 모두의 공격이 {u}초 동안 {b}% 세지고, 적 모두에게 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "buff", "stat": "dmg", "pct": 13, "sec": 4.5}, {"t": "hit", "on": "all", "x": 0.35}],
+    "plus": "적이 구경하느라 다음 공격이 늦어져요",
+    "plusOps": [{"t": "push", "on": "all", "v": 0.4}],
+    "icon": ["fire", 6]
+   }
+  },
+  "ant": {
+   "P": {"name": "방패 진형", "desc": "살아 있는 친구 하나마다 받는 피해가 {a}% 줄어요", "type": "mates", "a": 1.5, "icon": ["rune", 8]},
+   "Q": {
+    "name": "개미산 창",
+    "desc": "한 적을 찔러 공격력의 {d}% 피해를 주고, 준 피해의 {po}%만큼 독을 묻혀요",
+    "ops": [{"t": "hit", "on": "one", "x": 0.85}, {"t": "poison", "on": "hit", "pct": 70, "sec": 3}],
+    "plus": "창이 둘째 적까지 꿰뚫어요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.5, "n": 1}],
+    "icon": ["spear", 4]
+   },
+   "W": {
+    "name": "방패 줄서기",
+    "desc": "앞줄 친구들에게 보호막을 {sh}초 씌우고 앞줄 적의 공격을 늦춰요",
+    "ops": [{"t": "shield", "on": "front", "sec": 2.5}, {"t": "push", "on": "front", "v": 0.4}],
+    "plus": "함께 선 친구들의 체력을 {h}% 채워요",
+    "plusOps": [{"t": "heal", "on": "front", "pct": 4}],
+    "icon": ["ring", 4]
+   },
+   "E": {
+    "name": "개미 군단",
+    "desc": "땅속에서 창이 솟아 적 모두에게 공격력의 {d}% 피해를 주고 {sl}% 느리게 해요",
+    "ops": [{"t": "hit", "on": "all", "x": 0.55}, {"t": "slow", "on": "all", "pct": 25, "sec": 3}],
+    "plus": "앞줄 적은 {s}초 붙잡혀요",
+    "plusOps": [{"t": "stun", "on": "front", "sec": 0.6}],
+    "icon": ["quake", 6]
+   }
+  },
+  "dog": {
+   "P": {"name": "문지기", "desc": "체력이 절반 아래인 친구가 있으면 피해를 {a}% 더 줘요", "type": "loyal", "below": 0.5, "a": 14, "icon": ["dome", 7]},
+   "Q": {
+    "name": "세 머리 물어뜯기",
+    "desc": "한 적을 세 번 물어 한 번에 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "one", "x": 0.38, "times": 3}],
+    "plus": "물린 적이 {s}초 기절해요",
+    "plusOps": [{"t": "stun", "on": "one", "sec": 0.7}],
+    "icon": ["bite", 5]
+   },
+   "W": {
+    "name": "세 머리 포효",
+    "desc": "세 머리가 함께 짖어 앞줄 적을 {s}초 멈추게 하고, 가장 아픈 친구에게 보호막을 {sh}초 씌워요",
+    "ops": [{"t": "stun", "on": "front", "sec": 0.8}, {"t": "shield", "on": "low", "sec": 2.5, "n": 1}, {"t": "hit", "on": "front", "x": 0.3}],
+    "plus": "적들이 {u}초 동안 나만 노려요",
+    "plusOps": [{"t": "taunt", "sec": 2}],
+    "icon": ["blast", 4]
+   },
+   "E": {
+    "name": "지옥문 불길",
+    "desc": "한 줄 적을 불길로 휩쓸어 공격력의 {d}% 피해를 주고 불을 붙여요",
+    "ops": [{"t": "hit", "on": "row", "x": 0.8}, {"t": "burn", "on": "hit", "pct": 45, "sec": 3}],
+    "plus": "불길이 적 모두에게 번져요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.35, "n": 9}],
+    "icon": ["flame", 6]
+   }
+  },
+  "monkey": {
+   "P": {"name": "재주넘기", "desc": "늘 {a}% 더 잘 피해요", "type": "evade", "a": 6, "icon": ["ring", 4]},
+   "Q": {
+    "name": "여의봉 찌르기",
+    "desc": "여의봉이 쭉 늘어나 한 적에게 공격력의 {d}% 피해를 주고 다음 공격을 늦춰요",
+    "ops": [{"t": "hit", "on": "one", "x": 1.05}, {"t": "push", "on": "one", "v": 0.4}],
+    "plus": "뒤에 선 적까지 꿰뚫어요",
+    "plusOps": [{"t": "hit", "on": "rest", "x": 0.55, "n": 1}],
+    "icon": ["staff", 0]
+   },
+   "W": {
+    "name": "바나나 껍질",
+    "desc": "앞줄 적 둘을 미끄러뜨려 {s}초 기절시키고 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "stun", "on": "front", "sec": 1.1, "n": 2}, {"t": "hit", "on": "front", "x": 0.4, "n": 2}],
+    "plus": "넘어진 적이 {m}% 더 아프게 맞아요",
+    "plusOps": [{"t": "mark", "on": "front", "pct": 14, "sec": 3, "n": 2}],
+    "icon": ["peel", 0]
+   },
+   "E": {
+    "name": "분신 난타",
+    "desc": "분신 셋이 달려들어 한 번에 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "rand", "x": 0.5, "n": 3}],
+    "plus": "분신이 다섯으로 늘어요",
+    "plusOps": [{"t": "hit", "on": "rand", "x": 0.4, "n": 2}],
+    "icon": ["blast", 4]
+   }
+  },
+  "snake": {
+   "P": {"name": "독 냄새 맡기", "desc": "독에 걸린 적에게 피해를 {a}% 더 줘요", "type": "vsPoison", "a": 12, "icon": ["crackle", 4]},
+   "Q": {
+    "name": "독안개",
+    "desc": "한 줄 적을 안개로 감싸 공격력의 {d}% 피해를 주고, 준 피해의 {po}%만큼 독을 묻혀요",
+    "ops": [{"t": "hit", "on": "row", "x": 0.62}, {"t": "poison", "on": "hit", "pct": 80, "sec": 3}],
+    "plus": "안개 속의 적이 {sl}% 느려져요",
+    "plusOps": [{"t": "slow", "on": "row", "pct": 25, "sec": 3}],
+    "icon": ["mist", 5]
+   },
+   "W": {
+    "name": "바위 눈빛",
+    "desc": "가장 센 적을 {s}초 돌로 굳히고 공격력의 {d}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "strong", "x": 0.7, "n": 1}, {"t": "stun", "on": "strong", "sec": 1.5, "n": 1}],
+    "plus": "둘을 한꺼번에 굳혀요",
+    "plusOps": [{"t": "stun", "on": "strong", "sec": 1.1, "n": 2}],
+    "icon": ["stone", 5]
+   },
+   "E": {
+    "name": "여의주 벼락",
+    "desc": "여의주에서 벼락이 터져 한 적에게 공격력의 {d}%, 둘레 적에게 {d2}% 피해를 줘요",
+    "ops": [{"t": "hit", "on": "one", "x": 1.1}, {"t": "hit", "on": "rest", "x": 0.35, "n": 3}],
+    "plus": "벼락에 맞은 적이 {s}초 굳어요",
+    "plusOps": [{"t": "stun", "on": "one", "sec": 0.8}],
+    "icon": ["ray", 3]
+   }
+  }
+ }
+}

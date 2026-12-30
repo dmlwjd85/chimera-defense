@@ -6,11 +6,11 @@ import HALF from './bossFxHalf.js';
 import PRO from './pro/fxMeta.js';
 export const FINE = 2, DOT = 2 / FINE;   // 그림은 2배 잘게 찍음: 1칸 = 화면 1px(보스 그림 한 칸과 비슷한 굵기, 2026-12-25)
 export const fxKey = (id) => 'bossart-' + id;
-const ult = (id) => id.startsWith('ult_'), halfMeta = (id) => (ult(id) ? PRO[id.slice(4)] : HALF[id]) ?? null;
+const ult = (id) => id.startsWith('ult_'), webp = (id) => ult(id) || id.startsWith('true_'), halfMeta = (id) => (ult(id) ? PRO[id.slice(4)] : HALF[id]) ?? null;
 export const hasFxSheet = (id) => !!META[id];
 export function queueFxSheet(scene, id) {
   if (!META[id] || scene.textures.exists(fxKey(id))) return; const small = !!globalThis.__smallFx && !!halfMeta(id);
-  scene.load.image(fxKey(id), small ? (ult(id) ? `assets/pro/fx/${id.slice(4)}.webp` : `assets/fx/bossart/m/${id}.webp`) : `assets/fx/bossart/${id}.${ult(id) ? 'webp' : 'png'}`);
+  scene.load.image(fxKey(id), small ? (ult(id) ? `assets/pro/fx/${id.slice(4)}.webp` : `assets/fx/bossart/m/${id}.webp`) : `assets/fx/bossart/${id}.${webp(id) ? 'webp' : 'png'}`);
 }
 /** 이펙트 k의 칸을 등록하고 { n 장 수, ms 한 장 시간 }을 줌(그림이 없으면 null) */
 export function fxFrames(scene, id, k) {

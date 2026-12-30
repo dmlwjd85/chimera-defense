@@ -1,3 +1,5 @@
+import { isTrue } from '../logic/chimeraGrade.js';
+import { trueAura } from './trueAura.js';
 import { noteOld } from './artWatch.js';
 import { phoneLayout, phoneButtonSize } from '../logic/reading.js';
 // Shared drawing helpers for all scenes (placeholder art: shapes and text, swappable for images later).
@@ -287,6 +289,8 @@ export function unitToken(scene, unit, data) {
     if (unit.stage === 'spirit') g.lineStyle(2, COLORS.gold, 0.6).strokeCircle(0, 0, stageR + 5);
     c.add(g);
   }
+  // 진키메라: 두 부모 빛깔의 아우라(작은 그림에도)
+  if (isTrue(unit) && scene.sys?.isActive?.()) { const A = trueAura(scene, unit.parts, { h: stageR * 2.1, w: stageR * 2.5, tall: 0.58 }); c.addAt(A.back.setPosition(0, stageR * 0.92), 0); c.add(A.front.setPosition(0, stageR * 0.92)); }
   // 그림(도트)이 있으면 글자를 얹지 않음 — 도감 그림 위 한글 글자 지우기
   if (!dset && !st && !(unit.kind === 'weak' && c.list.length > 0)) {
     const letter = unit.kind === 'weak' ? '?' : unit.kind === 'chimera' ? data.recipeById[unit.speciesId].name[0] : data.unitById[id].name[0];

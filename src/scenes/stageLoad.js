@@ -1,6 +1,6 @@
 // 화면 관리를 장면에 붙이는 쪽(셈은 logic/stageLoad.js). 새 이펙트는 Kit.fx(보스·필살기)·ProFx.play(하늘섬)·FX.burst/pfx(작은 것)로 내면 저절로 예산을 지킴
 // 시험: 주소에 ?load=0·1·2 = 단계 고정. window.__load() = 지금 단계·이펙트 수·그림 기억
-import { Pacer, Budget, TIERS, bossesAhead } from '../logic/stageLoad.js';
+import { Pacer, Budget, TIERS, bossesAhead, keepFxIds } from '../logic/stageLoad.js';
 import { fxKey, hasFxSheet } from './fxSheet.js';
 
 export const SCREEN = 1280 * 720;
@@ -29,10 +29,10 @@ export function inUse(scene, key) { const walk = (L) => L.some((o) => o.texture?
 /** 보스의 몸·이펙트 그림 이름들. skin = 다른 보스 그림을 빌려 쓰는 보스 */
 const bodyOf = (key) => /^dot-m-en_(.+?)(?:_t\d)?$/.exec(key)?.[1] ?? null;
 /**
- * 곧 나올 보스 것만 남기고 내림. all = 모든 보스 id, near = 곧 나올 보스 id, ters = 보스 id → 지형 필살기 그림 이름들. 내린 그림 이름을 돌려줌
+ * 곧 나올 보스 것만 남기고 내림. all = 모든 보스 id, near = 곧 나올 보스 id, ters = 보스 id → 지형 필살기 그림 이름들, holy = 데리고 있는 진키메라의 부모(아우라 그림은 남김). 내린 그림 이름을 돌려줌
  */
-export function dropFarBosses(scene, { all, near, ters, skins }) {
-  const keepFx = new Set([...near, ...near.flatMap(ters), 'boss_boar'].map(fxKey)), keepBody = new Set([...near, ...near.map(skins).filter(Boolean)]), boss = new Set(all), gone = [];   // 멧돼지 그림의 먼지는 모두가 씀
+export function dropFarBosses(scene, { all, near, ters, skins, holy = [] }) {
+  const keepFx = new Set(keepFxIds({ near, ters, holy }).map(fxKey)), keepBody = new Set([...near, ...near.map(skins).filter(Boolean)]), boss = new Set(all), gone = [];   // 멧돼지 그림의 먼지는 모두가 씀
   for (const key of scene.textures.getTextureKeys()) {
     const fx = key.startsWith('bossart-') && !key.startsWith('bossart-ult_') && !keepFx.has(key) && hasFxSheet(key.slice(8)), b = bodyOf(key), body = b && boss.has(b) && !keepBody.has(b);
     if ((fx || body) && !inUse(scene, key)) { scene.textures.remove(key); gone.push(key); }

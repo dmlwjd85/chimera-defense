@@ -64,7 +64,7 @@ export function rush(s) {
   const h = s.hanta, R = h.H.rush, signs = hantaSigns(s), q = +signs.crowd + +signs.spent + +signs.ahead;
   h.ready = false; h.used++; s.rushes = (s.rushes ?? 0) + 1; h.q = q; h.at = s.time; h.readyAt = s.time + (h.gate || s.enemies.some((e) => up(e) && e.boss) ? Math.max(R.again / 2, R.again - (h.perks.banner ? h.H.perk.banner * h.perks.banner : 0)) : Infinity); open(s, 'u');
   if (h.perks.oath) perkShield(s, 'oath', false);
-  for (const u of s.field) if (up(u)) u.gauge = Math.max(u.gauge ?? 0, q ? 1 : 0.6);
+  for (const u of s.field) if (up(u)) { u.gauge = Math.max(u.gauge ?? 0, q ? 1 : 0.6); if (u.stage === 'spirit' || u.kind === 'chimera') u.beatN = 9; }   // 영물·키메라는 돌격하자마자 스킬부터(kits.js)
   for (const e of s.enemies) if (up(e) && !sneaking(s, e)) { const st = R.stun[q] * (e.boss ? R.boss : 1); if (st > 0) { e.stunLeft = Math.max(e.stunLeft ?? 0, st); e.gauge = Math.max(0, (e.gauge ?? 0) - R.drain[q]); } }
   if (R.dmg[q]) s.allyBuffs.push({ stat: 'dmg', percent: R.dmg[q], left: R.dur });
   if (!q) h.hurtT = s.time + R.dur * 0.6;

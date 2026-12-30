@@ -5,13 +5,14 @@ import Phaser from 'phaser';
 import { button, style, unitToken, hideTip } from './ui.js';
 import { animalDetail } from '../logic/detail.js';
 import { sfx } from './sfx.js';
+import { kitIcon, swapSkill, RANK_INK } from './kitUi.js';
 import { DEPTH, PX, PY, PW, PH, TAB_Y, TAB_H, CX, CY, CW, CH } from '../logic/detailLayout.js';
 
 /** u: 전투/정비의 동물. opts.onClose: 닫힐 때 불림 */
 export function showAnimalDetail(scene, u, data, opts = {}) {
   sfx('menuOpen');
   if (scene.detailObjs) closeDetail(scene);
-  const d = animalDetail(u, data), phone = scene.phone;
+  let d = animalDetail(u, data); const phone = scene.phone;
   const objs = [], add = (o) => { objs.push(o); return o; };
   scene.detailObjs = objs;
   scene.detailHold = true;            // 전투 시계 멈춤
@@ -47,12 +48,13 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
 
   // ── 오른쪽: 탭 + 내용
   add(scene.add.text(CX, PY + 15, `📖 ${d.name} 상세`, style(phone ? 28 : 22, '#ffffff', { stroke: '#000', strokeThickness: 3 })).setDepth(DEPTH + 2));
-  if (!scene.live) add(helpButton(scene, PX + PW - 108, PY + 35, u.kind === 'weak' ? 'slime' : 'traits',
+  if (!scene.live) add(helpButton(scene, PX + PW - 108, PY + 35, u.kind === 'weak' ? 'slime' : d.kit ? 'kit' : 'traits',
     {depth:DEPTH+3, unit:u.kind === 'weak' ? u : undefined}));
   let tabIdx = 0, content = null, scrollY = 0, maxScroll = 0, tabBtns = [];
   const maskG = scene.make.graphics({ x: 0, y: 0, add: false });
   maskG.fillStyle(0xffffff).fillRect(CX - 6, CY - 4, CW + 12, CH + 8);
   const mask = maskG.createGeometryMask();
+  const canSwap = u.kind === 'chimera' && scene.state?.phase !== 'fight' && !scene.live;
   const paintTab = () => {
     content?.destroy(true); scrollY = 0;
     const t = d.tabs[tabIdx];
@@ -63,11 +65,18 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
       y += phone ? 48 : 32;
       for (const r of sec.rows) {
         const col = r.locked ? '#7f8a9c' : '#ffe9a8';
-        const nm = scene.add.text(8, y, `${r.locked ? '🔒 ' : ''}${r.name}`, style(phone ? 28 : 17, col, {wordWrap:{width:CW-20,useAdvancedWrap:true}}));
+        const k = r.kit, ic = k ? kitIcon(scene, data, k, phone ? 40 : 32, y + (phone ? 40 : 30), phone ? 72 : 56) : null, X = ic ? (phone ? 90 : 72) : 8, W = CW - 12 - X;      // 스킬셋은 왼쪽에 아이콘
+        const nm = scene.add.text(X, y, `${r.locked ? '🔒 ' : ''}${r.name}`, style(phone ? 28 : 17, k && !r.locked ? RANK_INK[k.rank] : col, {wordWrap:{width:W - (k?.swap && canSwap ? 150 : 0),useAdvancedWrap:true}}));
         const row = phone ? nm.height+8 : 24;
-        const ds = scene.add.text(8, y + row, r.desc, style(phone ? 28 : 16, r.locked ? '#7f8a9c' : '#e8ecf4', { wordWrap: { width: CW - 20 }, lineSpacing: 3 }));
-        content.add([nm, ds]);
-        y += row + ds.height + (phone ? 22 : 12);
+        const ds = scene.add.text(X, y + row, r.desc, style(phone ? 28 : 16, r.locked ? '#7f8a9c' : '#e8ecf4', { wordWrap: { width: W }, lineSpacing: 3 }));
+        content.add([nm, ds]); if (ic) content.add(ic);
+        let low = row + ds.height;
+        if (r.plus) { const pl = scene.add.text(X, y + low + 2, r.plus, style(phone ? 25 : 15, r.plusOn ? '#ff9ae0' : '#76809a', { wordWrap: { width: W } })); content.add(pl); low += pl.height + 2; }
+        if (k?.swap && canSwap) {      // 키메라: 이 칸을 다른 부모의 스킬로
+          const t = scene.add.text(CW - 8, y - 2, `⇄ ${data.unitById[k.swap]?.name ?? ''} 것으로`, style(phone ? 26 : 16, '#241304', { backgroundColor: '#ffd84d', padding: { x: 10, y: 4 } })).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+          t.on('pointerup', (p) => { if (p.y < CY - 4 || p.y > CY + CH + 4 || Math.abs(scrollY - (t.downY ?? scrollY)) > 6) return; swapSkill(u, k.slot); sfx('evolve'); d = animalDetail(u, data); const at = scrollY; paintTab(); setScroll(at); opts.onSwap?.(); }); t.on('pointerdown', () => { t.downY = scrollY; }); content.add(t);
+        }
+        y += Math.max(low, ic ? (phone ? 80 : 62) : 0) + (phone ? 22 : 12);
       }
       y += 8;
     }
@@ -82,7 +91,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   });
   paintTab();
   objs.push({ destroy: () => { content?.destroy(true); mask.destroy(); maskG.destroy(); } });
-  const setScroll = (v) => { scrollY = Phaser.Math.Clamp(v, 0, maxScroll); content?.setY(CY - scrollY); arrow.setVisible(scrollY < maxScroll - 2); };
+  function setScroll(v) { scrollY = Phaser.Math.Clamp(v, 0, maxScroll); content?.setY(CY - scrollY); arrow.setVisible(scrollY < maxScroll - 2); };
   const wheel = (p, over, dx, dy) => setScroll(scrollY + dy * 0.6);
   scene.input.on('wheel', wheel);
   let dragY = null;

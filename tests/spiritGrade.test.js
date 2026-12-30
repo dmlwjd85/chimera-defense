@@ -148,7 +148,7 @@ test('보여 주기: 등급 점, 확률 한 줄, 상세보기 등급 칸', () =>
   const u = makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'spirit', parts: null, grade: 4 });
   const d = animalDetail(u, D);
   assert.equal(d.grade.name, '별빛'); assert.equal(d.grade.pips, '◆◆◆◆◇');
-  const sec = d.tabs[1].sections.find((x) => x.title === '신화급 등급');
+  const sec = d.tabs.find((t) => t.key === 'born').sections.find((x) => x.title === '신화급 등급');
   assert.equal(sec.title, '신화급 등급'); assert.ok(sec.rows[0].name.includes('별빛'));
   const adult = animalDetail(makeUnit(st, D, { kind: 'base', speciesId: 'tiger', stage: 'adult', parts: null }), D);
   assert.equal(adult.grade, null);

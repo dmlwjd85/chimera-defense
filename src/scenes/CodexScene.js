@@ -9,14 +9,17 @@ import { debutOf } from '../logic/enemyKin.js';
 import { makePagedView } from './pagedView.js';
 import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
-import { ULTS, nativeStance, tuneOf, gcfg, CLASH_ULT } from '../logic/gauntlet.js';
+import { ULTS, nativeStance, tuneOf, gcfg, CLASH_ULT, previewAnimal } from '../logic/gauntlet.js';
+import { kitCfg } from '../logic/kits.js';
+import { showAnimalDetail } from './animalDetail.js';
 import { mcfg } from '../logic/matchup.js';
 import { ultInfo } from '../logic/ultimates.js';
 import { hybridText, parentJobs } from '../logic/hybrid.js';
 import { buildData, pairKey } from '../logic/data.js';
 import { levelInfo, favorState, buyFavor, writeSave } from '../logic/meta.js';
-import { gradeDef, gradePips, gradeCollection, gradeCfg, GRADE_MAX } from '../logic/spiritGrade.js';   // 신화급 등급 도감
+import { gradeDef, gradePips, gradeCollection, gradeCfg, GRADE_MAX, TRUE_GRADE } from '../logic/spiritGrade.js';   // 신화급 등급 도감
 import { chimeraGradeCollection, chimeraCfg, migrateChimeraGrades } from '../logic/chimeraGrade.js';
+import { trueAura, dropTrue } from './trueAura.js';
 import { DONE_MARK } from '../logic/doneState.js';   // 공통 완료 표시: 은하수까지 모으면 ✔
 import { classOf, chromoOf, className, geneChance, miracleChance } from '../logic/genes.js';
 import { doneLabel } from '../logic/doneState.js';
@@ -95,7 +98,7 @@ export default class CodexScene extends Phaser.Scene {
 
   create(d) {
     this.cardLoading = false;
-    this.events.once('shutdown', () => { dropMotionSheets(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
+    this.events.once('shutdown', () => { dropMotionSheets(this); dropTrue(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
     this.data2 = buildData(this.registry.get('raw'));
     migrateChimeraGrades(this.registry.get('save'), this.data2);
     this.save = this.registry.get('save');
@@ -307,9 +310,9 @@ export default class CodexScene extends Phaser.Scene {
       add(this.add.text(560, 560, `${ROLE[u.role] ?? ''}  ·  ${H ? `${H.icon} ${H.name}` : ''}  ·  ${D.config.elements.defs[u.element]?.icon ?? ''} ${D.config.elements.defs[u.element]?.name ?? ''}`, style(16, '#d4b06a')));
       if (H) add(this.add.text(560, 588, `잘 들음 ${B(H.strong)}  /  안 들음 ${B(H.weak)}`, style(15, '#e8dcc0')));
       const cu = CLASH_ULT[u.id]; if (cu) add(this.add.text(560, 616, `⚡ 힘싸움 필살기  ${cu.name} — ${cu.desc}`, style(15, '#ffb84d', { wordWrap: { width: 600 } }))); }
-    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); this.detail = null; };
-    const cb = button(this, 1130, 90, 48, 48, '✕', close, { depth: 3003, size: 20 });
-    this.detail = [...objs, { destroy: () => cb.destroy() }];
+    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); kb?.destroy(); this.detail = null; };
+    const cb = button(this, 1130, 90, 48, 48, '✕', close, { depth: 3003, size: 20 }); const kb = this.kitButton(1010, 90, u.id, 'spirit', this.save.codex.spiritGrades?.[u.id]);
+    this.detail = [...objs, { destroy: () => { cb.destroy(); kb?.destroy(); } }];
   }
 
   /** 전설 그림자 퍼즐(2026-11-28): 조각은 검은 그림자, 자리·방향을 섞어 한눈에는 누군지 모르게. 다 모이면 제자리로 맞춰지고 색과 레시피 공개 */
@@ -387,15 +390,21 @@ export default class CodexScene extends Phaser.Scene {
       this.add.text(c.x + 85, c.y + 8, known ? r.name : '???', style(18, old ? '#777777' : known ? '#d7bde2' : '#888888'));
       this.add.text(c.x + c.w - 8, c.y + 10, cross ? `🌈 기적 ${miracleChance(r.parts[0], r.parts[1], D, S.codex.bonds)}%` : `${ci}${cn} · 🧬${geneChance(r.parts[0], r.parts[1], D)}%`, style(12, cross ? '#e8a0ff' : '#c9f27a')).setOrigin(1, 0);
       this.add.text(c.x + 85, c.y + 34, parts, style(13, '#aabbcc'));
-      this.add.text(c.x + 85, c.y + 56, cross && !known ? `강이 달라 거의 안 되지만… 이야기의 힘이 있어요. 출처: ${r.source}` : known ? r.desc : `출처: ${r.source}`, style(11, '#dddddd', { wordWrap: { width: 290 } }));
-      if (known && r.codex) this.add.text(c.x + 85, c.y + 94, `"${r.codex}"`, style(11, '#c0c0c0', { wordWrap: { width: 290 } }));
+      const say = this.add.text(c.x + 85, c.y + 56, cross && !known ? `강이 달라 거의 안 되지만… 이야기의 힘이 있어요. 출처: ${r.source}` : known ? r.desc : `출처: ${r.source}`, style(11, '#dddddd', { wordWrap: { width: 290 } }));
+      if (known && r.codex) this.add.text(c.x + 85, Math.max(c.y + 94, say.y + say.height + 1), `"${r.codex}"`, style(11, '#c0c0c0', { wordWrap: { width: 290 } }));
       // 키메라 등급: 그림 아래 ◆ 점(은하수면 ✔). 영물과 같은 점, 앞에 🧬로 구별
       const best = S.codex.chimeraGrades?.[r.id] ?? 0, bd = best ? gradeDef(D, best) : null;
-      if (chimeraCfg(D)) this.add.text(c.x + 40, c.y + c.h - 12, known ? (bd ? `🧬${gradePips(best)}${best >= GRADE_MAX ? ' ' + DONE_MARK : ''}` : '🧬◇◇◇◇◇') : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
+      if (chimeraCfg(D)) this.add.text(c.x + 40, c.y + c.h - 12, known ? (best >= TRUE_GRADE ? `🧬✦ ${bd.name}` : bd ? `🧬${gradePips(best)}${best === GRADE_MAX ? ' ' + DONE_MARK : ''}` : '🧬◇◇◇◇◇') : '', style(11, bd ? bd.color : '#5d6b7a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5);
     });
     const cc = chimeraCfg(D) ? chimeraGradeCollection(S, D) : null;
-    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} . 슬라임이 나올 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
+    this.add.text(720, 684, `키메라 ${S.codex.recipes.filter((id) => D.recipes.some((r) => r.id === id)).length}/${D.recipes.length} · 🌈 기적 ${(D.crossRecipes ?? []).filter((r) => S.codex.recipes.includes(r.id)).length}${cc ? `  ·  ${cc.got >= cc.total ? doneLabel('등급 모음') : `등급 모음 ◆${cc.got} / ${cc.total}`}  ·  은하수 ${cc.top}${cc.truth ? ` · 진키메라 ${cc.truth}` : ''}` : ''} · 힌트 조각 ${S.hintShards}/${D.config.hintShardsPerReveal} . 슬라임이 나올 때마다 1개`, style(14, '#ffd84d')).setOrigin(0.5).setDepth(3500);
 
+  }
+
+  /** 스킬셋 창 열기 단추: 도감에 남은 가장 높은 등급으로 보여 줌 */
+  kitButton(x, y, id, stage, grade) {
+    const D = this.data2; if (!kitCfg(D)) return null;
+    return button(this, x, y, 168, 46, '🎯 스킬셋', () => showAnimalDetail(this, previewAnimal(D, id, stage, null, grade || 1), D), { depth: 3003, size: 18, variant: 'jade' });
   }
 
   /** 키메라 카드 크게 보기(2026-12-05 도감 카드): 큰 카드 · 이름 · 섞인 동물 · 설명 · 등급 */
@@ -406,6 +415,8 @@ export default class CodexScene extends Phaser.Scene {
     const add = (o) => { o.setDepth?.(3002); objs.push(o); return o; };
     objs.push(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.8).setInteractive().setDepth(3000));
     objs.push(panel(this, 190, 60, 900, 600, { depth: 3001, alpha: 0.98 }));
+    const best = S.codex.chimeraGrades?.[r.id] ?? 0, holy = best >= TRUE_GRADE ? trueAura(this, r.parts, { h: 280, w: 356, max: 3, tall: 0.86 }) : null;   // 진키메라로 만난 적이 있으면 카드 둘레에 두 부모 빛깔의 아우라
+    if (holy) add(holy.back.setPosition(430, 582));
     const card = this.cardImage('chimera', r.id, 'card', 430, 360, 420);
     if (card) add(card);
     else {   // 큰 카드를 못 불러왔으면 예전 그림을 크게
@@ -421,11 +432,12 @@ export default class CodexScene extends Phaser.Scene {
       if (ht) line(`🧬 ${ht.title}`, 19, '#ffd84d', 6);
       if (ht && us.length) line(us.map((x) => `✨ ${x.name}`).join('\n'), 17, '#9cff6b', 16); }
     line(r.desc ?? '', 16, '#f4f1e8'); line(r.codex ? `"${r.codex}"` : '', 15, '#cfd8dc'); line(r.source ? `📜 ${r.source}` : '', 14, '#d4b06a');
-    const best = S.codex.chimeraGrades?.[r.id] ?? 0, bd = best ? gradeDef(D, best) : null;
+    if (holy) add(holy.front.setPosition(430, 582)).setDepth(3002.5);
+    const bd = best ? gradeDef(D, best) : null;
     if (chimeraCfg(D)) add(this.add.text(670, Math.max(y + 6, 520), bd ? `가장 높은 등급: 🧬 ${bd.name} ${gradePips(best)}` : '아직 등급 기록이 없어요', style(15, bd ? bd.color : '#8fa1b3', { stroke: '#000', strokeThickness: 3 })));
-    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); this.detail = null; };
-    const cb = button(this, 1050, 100, 44, 44, '✕', close, { depth: 3003, size: 18 });
-    this.detail = [...objs, { destroy: () => cb.destroy() }];
+    const close = () => { objs.forEach((o) => o.destroy()); cb.destroy(); kb?.destroy(); this.detail = null; };
+    const cb = button(this, 1050, 100, 44, 44, '✕', close, { depth: 3003, size: 18 }); const kb = this.kitButton(980, 620, r.id, 'chimera', best);
+    this.detail = [...objs, { destroy: () => { cb.destroy(); kb?.destroy(); } }];
   }
 
   /** 강점·약점: 종마다 타고나는 강점 3 · 약점 3. 약점이 각성(신화급·역전 각성)으로 뒤집히면 무엇이 되는지는 한 번 본 뒤에만 보임. */

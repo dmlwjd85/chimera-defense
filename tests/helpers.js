@@ -3,7 +3,7 @@ import { buildData } from '../src/logic/data.js';
 import { aliveDot } from '../src/rig/alive/aliveData.js';
 import { wearDot } from '../src/rig/alive/look.js';
 
-const NAMES = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'hints', 'slime'];
+const NAMES = ['config', 'units', 'recipes', 'enemies', 'stages', 'traits', 'lore', 'relics', 'tales', 'talents', 'story', 'battlefield', 'raid', 'formation', 'ultimates', 'kits', 'hints', 'slime'];
 export function loadRaw() {
   const raw = {};
   for (const n of NAMES) raw[n] = JSON.parse(readFileSync(new URL(`../public/data/${n}.json`, import.meta.url), 'utf8'));

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadData } from '../tools/sim.mjs';
 import { unitStats, spHp } from '../src/logic/stats.js';
-import { rollSpiritPairGrade, spiritGalaxyChance, GRADE_MAX } from '../src/logic/chimeraGrade.js';
+import { rollSpiritPairGrade, spiritGalaxyChance, GRADE_MAX, TRUE_GRADE } from '../src/logic/chimeraGrade.js';
 import { makeRng } from '../src/logic/rng.js';
 
 const D = loadData();
@@ -27,12 +27,14 @@ test('어린 → 성체 차이는 1.7배 안쪽, 반딧불 영물 체력 ≈ 성
   }
 });
 
-test('영물 둘로 만든 키메라는 높은 확률로 은하수', () => {
-  assert.ok(spiritGalaxyChance(D) >= 0.6);
+test('영물 둘로 만든 키메라는 늘 진키메라, 진키메라를 끄면 예전처럼 높은 확률로 은하수', () => {
+  const s0 = { rng: makeRng(7), finds: {} }; for (let i = 0; i < 40; i++) assert.equal(rollSpiritPairGrade(s0, D, ['bear', 'tiger'], 1 + (i % 5), 1), TRUE_GRADE);
+  const P = { ...D, config: { ...D.config, chimeraGrade: { ...D.config.chimeraGrade, true: { ...D.config.chimeraGrade.true, on: false } } } };
+  assert.ok(spiritGalaxyChance(P) >= 0.6);
   const s = { rng: makeRng(7), finds: {} };
   let n = 0;
-  for (let i = 0; i < 400; i++) if (rollSpiritPairGrade(s, D, ['bear', 'tiger'], 1, 1) === GRADE_MAX) n++;
-  assert.ok(n / 400 > spiritGalaxyChance(D) - 0.08 && n / 400 < spiritGalaxyChance(D) + 0.08, `은하수 ${n}/400`);
+  for (let i = 0; i < 400; i++) if (rollSpiritPairGrade(s, P, ['bear', 'tiger'], 1, 1) === GRADE_MAX) n++;
+  assert.ok(n / 400 > spiritGalaxyChance(P) - 0.08 && n / 400 < spiritGalaxyChance(P) + 0.08, `은하수 ${n}/400`);
   // 은하수가 아니어도 두 영물 등급 평균 올림 이상
-  for (let i = 0; i < 50; i++) assert.ok(rollSpiritPairGrade(s, D, ['bear', 'tiger'], 3, 4) >= 4);
+  for (let i = 0; i < 50; i++) assert.ok(rollSpiritPairGrade(s, P, ['bear', 'tiger'], 3, 4) >= 4);
 });

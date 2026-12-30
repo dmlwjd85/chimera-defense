@@ -1,8 +1,10 @@
 import { prepAnimal } from '../logic/prepAnimal.js';
+import { isTrue } from '../logic/chimeraGrade.js';
 import { showAnimalDetail } from './animalDetail.js';
 import { button, panel, style, titleStyle, unitToken, speciesImage, hideTip } from './ui.js';
 import { fitLine } from './readingUi.js';
 import { PAL, TXT, RADIUS } from './tokens.js';
+import { drawChips } from './kitUi.js';
 
 const Z = 2850;
 // 왼쪽 진형을 가리지 않고 오른쪽 작업대만 교체한다. 원래 단추에 터치가 새지 않게 한다.
@@ -24,7 +26,7 @@ export function showPrepAnimal(sc, unit, { actions = [], care, swaps, preview = 
     fitLine(add(sc.add.text(x, y, label, (bold ? titleStyle : style)(size, color)).setOrigin(align, .5).setDepth(Z + 3)), width);
   const btn = (x,y,w,h,label,fn,variant = 'secondary') =>
     add(button(sc,x,y,w,h,label,fn,{ depth:Z+4, variant, size:27 }));
-  const more = () => showAnimalDetail(sc, d.u, sc.D);
+  const more = () => showAnimalDetail(sc, d.u, sc.D, { onSwap: () => { unit.mix = d.u.mix; unit.kitCache = null; }, onClose: () => { if (d.u.mix && sc.prepInspector?.unit === unit && !manage && !swaps && sc.state?.phase === 'regroup') sc.unitMenu(unit); } });
   add(sc.add.rectangle(960,388,640,656,PAL.s0).setInteractive().setDepth(Z));
   add(panel(sc,648,64,624,648,{depth:Z+1,tone:'dark',alpha:1}));
   const g = add(sc.add.graphics().setDepth(Z + 2));
@@ -60,7 +62,8 @@ export function showPrepAnimal(sc, unit, { actions = [], care, swaps, preview = 
   text(688,299,d.role,34,TXT.jade,350,0,true);
   text(1231,299,'추천 ' + d.col,26,TXT.gold,190,1,true);
   text(688,338,d.tip,25,TXT.main,545);
-  d.parents.forEach((a,i)=>{
+  if (d.kit) drawChips(sc, sc.D, d.kit, { x:680, y:361, w:566, h:60, depth:Z+2, add });      // 영물·키메라: 스킬셋 여섯 칸
+  else d.parents.forEach((a,i)=>{
     const y = 363+i*95;
     box(680,y,560,88);
     const im = speciesImage(sc,a.id,'adult',721,y+41,67);
@@ -69,7 +72,7 @@ export function showPrepAnimal(sc, unit, { actions = [], care, swaps, preview = 
     text(1230,y+24,'강타  ' + a.strong,24,TXT.sub,245,1);
     text(764,y+62,a.ult + '  ·  ' + a.effect,25,TXT.main,465);
   });
-  d.rows.forEach(([label,name,note],i)=>{
+  if (!d.kit) d.rows.forEach(([label,name,note],i)=>{
     const y = 363+i*63;
     box(680,y,560,57);
     text(695,y+29,label,25,label==='필살기'?TXT.gold:TXT.info,84,0,true);
@@ -83,7 +86,7 @@ export function showPrepAnimal(sc, unit, { actions = [], care, swaps, preview = 
     swaps.forEach(({name,choose},i)=>btn(680+w*(i+.5),650,w-5,66,name,()=>{close();choose();},'jade'));
     return;
   }
-  const summary = d.parents.length ? '두 부모의 필살기를 번갈아 써요.' :
+  const summary = d.parents.length ? (isTrue(d.u) ? '두 부모의 스킬을 모두 쓰는 진키메라예요.' : '자세히에서 칸마다 어느 부모의 스킬을 쓸지 골라요.') :
     '방어 ' + stats.def + '%   ·   회피 ' + stats.dodge + '%';
   text(960,568,summary,24,TXT.title,548,.5);
   if (d.note) text(960,598,d.note,21,TXT.info,550,.5);

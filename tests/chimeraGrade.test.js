@@ -87,7 +87,8 @@ test('능력치: 표 배수×보정, 등급 없는 키메라는 반딧불, 끄�
   }
   assert.equal(g5.ultCharge, C.galaxy ? C.galaxy.ult[4] : G.grades[4].ult);
   assert.equal(old.grade, undefined);
-  assert.equal(gradeOfChimera({ kind: 'chimera', grade: 9 }, D), 5);
+  assert.equal(gradeOfChimera({ kind: 'chimera', grade: 9 }, D), 6, '맨 위는 진키메라');
+  { const plain = { ...D, config: { ...D.config, chimeraGrade: { ...C, true: { ...C.true, on: false } } } }; assert.equal(gradeOfChimera({ kind: 'chimera', grade: 9 }, plain), 5, '진키메라를 끄면 은하수까지'); }
   assert.equal(gradeOfChimera({ kind: 'base', stage: 'spirit', grade: 4 }, D), null);
   // 같은 등급 영물보다 덜하지 않음(체력 합이 비슷한 짝 기준의 보정이 먹는지, 곰범=곰+호랑이)
   const bearC = D.recipes.find((r) => r.id === 'bear_tiger') ?? story;
@@ -153,7 +154,7 @@ test('보여 주기: 상세보기에 키메라 등급 칸, 확률 한 줄', () =
   const u = makeUnit(st, D, { kind: 'chimera', speciesId: story.id, stage: 'adult', parts: [...story.parts], grade: 4 });
   const d = animalDetail(u, D);
   assert.equal(d.grade.name, '별빛'); assert.equal(d.grade.pips, '◆◆◆◆◇'); assert.equal(d.grade.kind, 'chimera');
-  const sec = d.tabs[1].sections.find((x) => x.title === '키메라 등급');
+  const sec = d.tabs.find((t) => t.key === 'born').sections.find((x) => x.title === '키메라 등급');
   assert.ok(sec && sec.rows[0].name.includes('별빛'));
 });
 
@@ -171,7 +172,8 @@ test('덱 코드: 키메라 동행 등급이 담기고, 예전 코드(등급 0)�
   assert.equal(ob.companion.kind, 'chimera'); assert.equal(ob.companion.grade, undefined);
   const inst = companionInst(D, { kind: 'chimera', id: story.id, grade: 9 });
   assert.equal(inst.grade, 9);   // 자르기는 능력치·코드에서
-  assert.equal(gradeOfChimera(inst, D), 5);
+  assert.equal(gradeOfChimera(inst, D), 6);
+  assert.equal(decodeDeck(encodeDeck(deck, 'front', D, { ...chim, grade: 6 }), D).companion.grade, 5, '진키메라도 덱 대결 동행으로는 은하수');
   const p5 = previewStats(D, story.id, 'chimera', null, 5), p1 = previewStats(D, story.id, 'chimera', null, 1);
   assert.ok(p5.hp > p1.hp);
 });

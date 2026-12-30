@@ -81,6 +81,20 @@ export default class TitleScene extends Phaser.Scene {
     tile(2, '📗', '도감', () => this.scene.start('Codex'), { glow: 0x7fd87a });
     tile(3, '🔨', uv === VIEW.DONE ? doneLabel('강화') : '강화', () => this.scene.start('Unlock'), { glow: 0xb48cff });
     tile(4, '🛒', '상점', () => this.scene.start('SoulStore'), { glow: 0x7ec8ff, tip: '통합 상점' });
+    // The short run is opt-in. Its renderer and rules are not part of boot.
+    let loadingRun = false;
+    const expedition = button(this, 1106, MENU.y - 43, 274, 66, '3분 원정대', async () => {
+      if (loadingRun || this.choosingSave) return;
+      loadingRun = true;
+      expedition.set('준비 중…');
+      try {
+        const { openExpedition } = await import('../expedition/web.js');
+        if (this.sys.isActive() && expedition.zone.scene) openExpedition(this);
+        if (expedition.zone.scene) expedition.set('3분 원정대');
+      } catch {
+        if (expedition.zone.scene) expedition.set('다시 불러오기');
+      } finally { loadingRun = false; }
+    }, { size: 31, depth: 6, variant: 'jade' });
     // 크롬에서 설치할 수 있을 때만 보이는 '앱으로 설치' 버튼
     const inst = button(this, X0 + sw / 2, MENU.y - 28, sw, 40, '📲 앱으로 설치', async () => {
       const p = window.__installPrompt; if (!p) return;

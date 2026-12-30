@@ -45,7 +45,7 @@ export default class BootScene extends Phaser.Scene {
     const useArt = (pack) => {
       this.load.json('manifest', 'assets/manifest.json');
       // 묶음에서 뺀 예전 리그·한 장 그림(도트로 바뀐 종)은 따로 받지도 않음(로딩 속도)
-      this.load.once('filecomplete-json-manifest', (k, t, m) => { for (const [key, path] of Object.entries(m?.images ?? {})) { if (pack && !pack[key] && /^(rig|unit)-/.test(key)) continue; if (isLazyArt(key)) { stashArt(key, pack?.[key] ?? path); continue; } this.load.image(key, pack?.[key] ?? path); } });   // 사연 그림·스테이지 배경은 쓰는 화면에서만 올림(lazyArt.js)
+      this.load.once('filecomplete-json-manifest', (k, t, m) => { for (const [key, path] of Object.entries(m?.images ?? {})) { if (pack && !pack[key] && /^(rig|unit)-/.test(key)) continue; if (isLazyArt(key)) { stashArt(key, pack?.__later?.[key] ?? pack?.[key] ?? path); continue; } this.load.image(key, pack?.[key] ?? path); } });   // 사연 그림·스테이지 배경은 쓰는 화면에서만 올림(lazyArt.js)
     };
     this.load.once('filecomplete-json-artpack', (k, t, pack) => useArt(pack));
     this.load.once('loaderror', (f) => { if (f.key === 'artpack') useArt(null); });
@@ -120,6 +120,15 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create() {
+    // On a first visit some files arrive before the service worker can intercept
+    // them. Preserve just the files used by this device, with no extra downloads.
+    if (import.meta.env.PROD && !isNativeApp() && 'serviceWorker' in navigator) {
+      const version = document.querySelector('meta[name="chimera-version"]')?.content;
+      const files = performance.getEntriesByType('resource').filter(r => !r.workerStart).map(r => r.name);
+      if (version && files.length) navigator.serviceWorker.ready.then(reg => {
+        reg.active?.postMessage({ type: 'boot-files', version, files });
+      }).catch(() => {});
+    }
     // 그림은 이미 텍스처가 됐으니 수십 MB짜리 묶음 글자는 버림
     this.cache.json.remove('artpack');
     aliveOn(this);   // 도트 찍는 그래픽 칩 코드를 로딩 중에 미리 번역(느린 기기에서 전투가 시작될 때 멈추던 것, 2026-12-26)

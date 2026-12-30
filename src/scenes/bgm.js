@@ -42,7 +42,7 @@ export function musicForScene(key, data = {}) {
   if (MENU.has(key)) return { track: 'title' };
   if (key === 'Pro') return { track: 'boss' };   // 덱 대결 한 판(하늘섬)
   if (key === 'Gauntlet') {
-    if (d.duel) return { track: 'boss' };
+    if (d.duel || d.prologue) return { track: 'boss' };
     const sid = d.resume?.plan?.[d.resume.enc]?.stageId ?? d.daily?.stageId ?? (d.endless ? 'forest-1' : null) ?? d.stageId ?? 'forest-1';
     return { track: stageTrack(sid) };
   }

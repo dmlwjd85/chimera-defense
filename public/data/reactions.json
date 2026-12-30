@@ -1,0 +1,258 @@
+{
+ "note": "이어치기 자연 반응(2026-12-30). 두 속성이 만나면 일어나는 일 28가지 + 같은 속성 공명. 규칙은 src/logic/relay.js, 갈래의 세기는 거기 RELAY.fam. line은 도감에 나오는 진짜 자연 이야기. bosses = 보스가 약한 갈래(weak, 목록이면 체력이 줄 때마다 바뀜)와 잘 버티는 갈래(resist)",
+ "fams": {
+  "burst": {
+   "name": "폭발",
+   "do": "한 적에게 아주 큰 피해",
+   "icon": "💥"
+  },
+  "spread": {
+   "name": "번짐",
+   "do": "모든 적에게 피해가 옮겨붙어요",
+   "icon": "🔥"
+  },
+  "stun": {
+   "name": "멈춤",
+   "do": "적이 잠깐 못 움직여요",
+   "icon": "💫"
+  },
+  "break": {
+   "name": "깨짐",
+   "do": "껍질이 깨져 더 아프게 맞아요",
+   "icon": "🛡"
+  },
+  "heal": {
+   "name": "되살림",
+   "do": "우리 모두 체력이 차요",
+   "icon": "💚"
+  },
+  "push": {
+   "name": "휩쓸림",
+   "do": "적은 밀려나고 우리는 빨라져요",
+   "icon": "🌪"
+  },
+  "same": {
+   "name": "공명",
+   "do": "같은 속성끼리 필살기 기운이 차요",
+   "icon": "✨"
+  }
+ },
+ "same": {
+  "name": "공명",
+  "fam": "same",
+  "line": "같은 떨림이 겹치면 더 크게 울려요"
+ },
+ "list": {
+  "earth+fire": {
+   "name": "용암 솟음",
+   "fam": "burst",
+   "line": "땅속 깊은 곳의 열이 돌을 녹이면 용암이 돼요"
+  },
+  "fire+thunder": {
+   "name": "벼락불",
+   "fam": "burst",
+   "line": "번개가 지나는 길은 태양의 겉면보다도 뜨거워요"
+  },
+  "fire+water": {
+   "name": "수증기 폭발",
+   "fam": "burst",
+   "line": "뜨거운 것에 물이 닿으면 눈 깜짝할 사이에 김으로 바뀌어 크게 부풀어요"
+  },
+  "fire+wind": {
+   "name": "불바람",
+   "fam": "burst",
+   "line": "바람이 불면 불은 공기를 더 많이 먹고 활활 커져요"
+  },
+  "fire+grass": {
+   "name": "산불",
+   "fam": "spread",
+   "line": "마른풀은 불길을 순식간에 옮겨요"
+  },
+  "fire+moon": {
+   "name": "쥐불놀이",
+   "fam": "spread",
+   "line": "옛날 대보름 밤에는 논둑의 마른풀을 태웠어요. 지금은 산불이 날까 봐 안 해요"
+  },
+  "thunder+water": {
+   "name": "감전",
+   "fam": "spread",
+   "line": "강물과 바닷물은 전기를 잘 옮겨요. 천둥이 치면 물가에서 떨어져요"
+  },
+  "thunder+wind": {
+   "name": "먹구름 천둥",
+   "fam": "spread",
+   "line": "구름 속 얼음 알갱이들이 바람에 휘말려 부딪히면 전기가 생겨요"
+  },
+  "earth+water": {
+   "name": "진흙 늪",
+   "fam": "stun",
+   "line": "흙이 물을 잔뜩 머금으면 발이 푹푹 빠져요"
+  },
+  "fire+light": {
+   "name": "신기루",
+   "fam": "stun",
+   "line": "뜨거운 공기가 빛을 휘게 해서 없는 물이 보이기도 해요"
+  },
+  "grass+water": {
+   "name": "덩굴 감기",
+   "fam": "stun",
+   "line": "물을 먹은 덩굴은 하루에 한 뼘 넘게 자라기도 해요"
+  },
+  "grass+wind": {
+   "name": "꽃가루 재채기",
+   "fam": "stun",
+   "line": "풀과 나무는 꽃가루를 바람에 실어 멀리 보내요. 에취!"
+  },
+  "light+thunder": {
+   "name": "번쩍 섬광",
+   "fam": "stun",
+   "line": "빛은 소리보다 훨씬 빨라서 번개가 먼저 보이고 천둥이 나중에 들려요"
+  },
+  "earth+grass": {
+   "name": "바위 뚫는 뿌리",
+   "fam": "break",
+   "line": "작은 뿌리가 오래오래 자라면 바위도 갈라요"
+  },
+  "earth+light": {
+   "name": "수정 빛살",
+   "fam": "break",
+   "line": "수정은 빛을 여러 갈래로 나눠요"
+  },
+  "earth+moon": {
+   "name": "운석 떨구기",
+   "fam": "break",
+   "line": "달의 둥근 구덩이는 운석이 부딪힌 자국이에요"
+  },
+  "earth+thunder": {
+   "name": "벼락 유리",
+   "fam": "break",
+   "line": "벼락이 모래땅에 떨어지면 모래가 녹아 유리가 되기도 해요"
+  },
+  "light+moon": {
+   "name": "일식",
+   "fam": "break",
+   "line": "달이 해를 가리면 한낮에도 어두워져요"
+  },
+  "grass+light": {
+   "name": "광합성",
+   "fam": "heal",
+   "line": "풀은 햇빛으로 스스로 양분을 만들어요"
+  },
+  "grass+moon": {
+   "name": "달맞이꽃",
+   "fam": "heal",
+   "line": "달맞이꽃은 해가 지면 피어요"
+  },
+  "grass+thunder": {
+   "name": "벼락 거름",
+   "fam": "heal",
+   "line": "번개는 공기 속의 질소를 빗물에 녹여 풀의 거름으로 만들어요"
+  },
+  "light+water": {
+   "name": "무지개",
+   "fam": "heal",
+   "line": "햇빛이 물방울 속에서 꺾이면 여러 색으로 나뉘어요"
+  },
+  "moon+wind": {
+   "name": "달무리",
+   "fam": "heal",
+   "line": "높은 구름 속 얼음 알갱이에 달빛이 꺾이면 둥근 달무리가 져요"
+  },
+  "earth+wind": {
+   "name": "모래 폭풍",
+   "fam": "push",
+   "line": "센 바람은 모래를 바다 건너까지 실어 날라요"
+  },
+  "light+wind": {
+   "name": "솟는 바람",
+   "fam": "push",
+   "line": "햇볕에 데워진 공기는 위로 솟아요. 독수리는 그 바람을 타요"
+  },
+  "moon+thunder": {
+   "name": "달 먼지",
+   "fam": "push",
+   "line": "달의 고운 먼지는 전기를 띠어 둥실 떠오르기도 해요"
+  },
+  "moon+water": {
+   "name": "밀물",
+   "fam": "push",
+   "line": "달이 바닷물을 끌어당겨서 밀물과 썰물이 생겨요"
+  },
+  "water+wind": {
+   "name": "태풍",
+   "fam": "push",
+   "line": "따뜻한 바다의 물기를 먹고 바람이 커지면 태풍이 돼요"
+  }
+ },
+ "bosses": {
+  "boss_boar": {
+   "weak": "stun",
+   "resist": "push",
+   "hint": "달려들 때 발을 묶으면 힘을 못 써요"
+  },
+  "boss_bat": {
+   "weak": "push",
+   "resist": "stun",
+   "hint": "센 바람에는 날개를 못 펴요"
+  },
+  "boss_shadow": {
+   "weak": "spread",
+   "resist": "burst",
+   "hint": "그림자를 한꺼번에 지져야 숨지 못해요"
+  },
+  "boss_bone": {
+   "weak": "burst",
+   "resist": "spread",
+   "hint": "뼈 벽은 한 번에 크게 부숴야 해요"
+  },
+  "boss_frost": {
+   "weak": "break",
+   "resist": "stun",
+   "hint": "언 껍질은 깨면 금이 쩍 가요"
+  },
+  "boss_lich": {
+   "weak": "stun",
+   "resist": "heal",
+   "hint": "기도를 못 하게 멈춰 세워요"
+  },
+  "boss_lava": {
+   "weak": "break",
+   "resist": "burst",
+   "hint": "굳은 용암 껍질은 깨야 해요"
+  },
+  "boss_witch": {
+   "weak": "heal",
+   "resist": "push",
+   "hint": "깨끗한 기운은 독을 씻어 내요"
+  },
+  "boss_knight": {
+   "weak": "push",
+   "resist": "break",
+   "hint": "말 위의 기사는 밀리면 떨어져요"
+  },
+  "boss_gate": {
+   "weak": "spread",
+   "resist": "stun",
+   "hint": "문 여러 개를 한꺼번에 태워요"
+  },
+  "boss_mole": {
+   "weak": "stun",
+   "resist": "spread",
+   "hint": "굴을 파는 발을 묶어요"
+  },
+  "overlord": {
+   "weak": "heal",
+   "resist": "spread",
+   "hint": "삼킨 기운을 되돌려 놓아요"
+  },
+  "destroyer": {
+   "weak": [
+    "break",
+    "stun",
+    "burst"
+   ],
+   "resist": "heal",
+   "hint": "체력이 줄 때마다 약한 곳이 바뀌어요"
+  }
+ }
+}

@@ -29,7 +29,7 @@ export class RoleFrame {
   glow(uid, wait, big = false) { const r = this.rows.get('u' + uid); if (r) { r.gt = this.sc.time.now + wait; r.gb = big; } }
   row(key, side, id) {
     let r = this.rows.get(key); if (r) return r; const sc = this.sc, z = sc.add.zone(0, 0, 10, 10).setOrigin(0).setDepth(this.D + 5).setInteractive({ useHandCursor: true });
-    z.on('pointerdown', (p, x, y, ev) => { ev?.stopPropagation?.(); if (sc.modalOpen || sc.state?.phase !== 'fight') return; if (side === 'e') sc.tapEnemy?.(id); else if (!this.tap('u', id)) sc.tapUlt?.(id); });
+    z.on('pointerdown', (p, x, y, ev) => { ev?.stopPropagation?.(); if (sc.modalOpen || sc.state?.phase !== 'fight') return; if (side === 'e') sc.tapEnemy?.(id); else if (sc.relay?.r?.open && !sc.relay.r.open.auto) sc.relay.tap(id); else if (!this.tap('u', id) && !sc.relay?.tap(id)) sc.tapUlt?.(id); });
     this.rows.set(key, (r = { zone: z, pic: null, ico: null, f: null, trail: 1, fill: 1, dropAt: -1e9 })); return r;
   }
   update(dt, on) {
@@ -41,10 +41,10 @@ export class RoleFrame {
   back(x, y, w, h, n) { this.g.fillStyle(INK, 0.62).fillRect(x - GAP, y - GAP, w * 2 + GAP * 3, n * (h + GAP) + GAP); return { x0: x - GAP, y0: y - GAP, x1: x + w * 2 + GAP * 2, y1: y + n * (h + GAP) }; }
   team(s, taps) {
     const sc = this.sc, list = s.field.filter((u) => u && !(u.resting && !u.down)).sort((a, b) => ROLE[styleOf(a)] - ROLE[styleOf(b)] || a.uid - b.uid).slice(0, SLOTS), n = Math.ceil(list.length / 2), { y, w, h } = this.box(n), x = 8;
-    this.rects[0] = this.back(x, y, w, h, n);
+    this.rects[0] = this.back(x, y, w, h, n); this.order = list.map((u) => u.uid); const glow = sc.relay?.frameInk() ?? null;
     list.forEach((u, i) => {
       const dead = !!u.down || u.hp <= 0;
-      this.cell('u', u.uid, u, x + (i % 2) * (w + GAP), y + Math.floor(i / 2) * (h + GAP), w, h, { dead, role: ROLE[styleOf(u)], view: sc.uViews.get(u.uid), tap: taps.some((t) => t.side === 'u' && t.id === u.uid), wound: !!s.rb?.wound, shield: (u.shieldT ?? 0) > s.time, line: sc.ultShare?.(u) ?? 0, ink: (v) => (v >= 1 ? 0xffe14d : 0xff9a2e), edge: TINT[ROLE[styleOf(u)]] });
+      this.cell('u', u.uid, u, x + (i % 2) * (w + GAP), y + Math.floor(i / 2) * (h + GAP), w, h, { dead, role: ROLE[styleOf(u)], view: sc.uViews.get(u.uid), tap: taps.some((t) => t.side === 'u' && t.id === u.uid), wound: !!s.rb?.wound, shield: (u.shieldT ?? 0) > s.time, line: sc.ultShare?.(u) ?? 0, ink: (v) => (v >= 1 ? 0xffe14d : 0xff9a2e), edge: TINT[ROLE[styleOf(u)]], glow: glow?.get(u.uid) });
     });
   }
   /** 적은 자리를 안 바꿈: 쓰러지면 회색으로 남고, 새로 온 적이 빈자리 → 회색 자리 순서로 들어감 */
@@ -84,6 +84,7 @@ export class RoleFrame {
     if (!o.foe || o.cast) { G.fillStyle(INK, 1).fillRect(bx - 3, by + bh + 4, bw + 6, 7); if (o.line > 0 && !o.dead) { const L = bw * clamp(o.line); G.fillStyle(o.ink(o.line), 1).fillRect(o.foe ? bx + bw - L : bx, by + bh + 5, L, 5); } }
     T.lineStyle(o.strong || o.cast ? 4 : 2, o.edge, o.dead ? 0.35 : o.cast ? 0.6 + 0.4 * Math.sin(now / 70) : 0.9).strokeRect(X + 1, Y + 1, w - 2, h - 2); if (low) T.lineStyle(4, 0xff3b3b, 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now / 95))).strokeRect(X + 2, Y + 2, w - 4, h - 4);
     const gq = (now - (r.gt ?? -1e9)) / (r.gb ? 620 : 420); if (gq >= 0 && gq < 1) T.fillStyle(r.gb ? 0xffe58a : 0x9cffa8, 0.6 * (1 - gq)).fillRect(X, Y, w, h);
+    if (o.glow != null) { T.lineStyle(6, INK, 0.8).strokeRect(X - 2, Y - 2, w + 4, h + 4).lineStyle(4, o.glow, 0.6 + 0.4 * Math.sin(now / 90 + id)).strokeRect(X - 1, Y - 1, w + 2, h + 2); }          // 이어치기: 지금 누를 수 있는 친구
     if (o.tap) { T.lineStyle(5, 0xffd84d, 0.55 + 0.45 * Math.sin(now / 80)).strokeRect(X - 1, Y - 1, w + 2, h + 2); this.point ??= [o.foe ? X + 22 : X + w - 20, Y + h * 0.36]; }
     r.zone.setPosition(X0, Y).setSize(w, h); r.zone.input?.hitArea?.setSize?.(w, h);
   }

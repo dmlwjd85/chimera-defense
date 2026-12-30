@@ -1,5 +1,7 @@
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
+import { climbOn, beginLearn, learnTaken, learnDmg, learnGold, rankFight, rootCause, fromFlag, flagAid } from './climb.js';   // 배움 · 교전 평가(2026-12-30)
+import { beginRelay, tickRelay, relayTap, relayOpen, relayAim, relayPicks, relayBest, relayGainOf } from './relay.js';   // 이어치기(2026-12-30)
 import { clearLine, contact, visible, strikeTarget, canStrike, canCharge, stepBefore, lob } from './terrain.js';
 import { chooseCast, marked } from './bossArts.js';
 // 연전(2026-11-26): 지도 이동 없이 내가 짠 덱이 교전을 연달아 치름. 교전은 실시간 자동(행동 게이지가 차면 공격),
@@ -718,6 +720,8 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
     dmgWave: {}, dmgRun: {}, mana: cfg.spells?.start ?? 0, spellCd: 0, weakBonus: cfg.weakBonus ?? 30, downs: 0, wins: 0, losses: 0,
     summonCount: 0, offer: null, seenEnemies: new Set(), gold: opts.pouch ?? 0, extraBuys: 0, revives: 0, collapse: { u: false, e: false },
   };
+  state.reactN = { ...(opts.reacts ?? {}) }; state.knowWeak = !!opts.knowWeak; state.knownTastes = opts.tastes ?? {};   // 이어치기: 지금까지 써 본 반응의 횟수(별 · 첫 발견)
+  state.learn = opts.learn && climbOn(state, data) ? { ...opts.learn } : null; if (state.learn) state.gold += learnGold(state.learn, data);
   state.life += eco(state, data, 'life') ?? 0;
   state.maxLife = state.life;
   state.mana = Math.min(cfg.spells?.max ?? 0, state.mana + (eco(state, data, 'manaStart') ?? 0));
@@ -902,7 +906,7 @@ export function startEncounter(state, data) {
   state.lessonShown = false;
   // 배우는 단계(0·1)에서는 모두 앞라인 작전으로 시작(직접 바꾸거나 수업 버튼을 누르기 전까지)
   if (state.tLevel < 2) for (const u of state.field) if (u.tactic == null) u.tactic = TACTICS[styleOf(u)]?.[0] ?? null;
-  beginGuard(state, data); beginRoles(state, data);
+  beginGuard(state, data); beginRoles(state, data); beginRelay(state, data);
   {
     const es = state.enemies.filter(aliveE), dv = es.filter((e) => isDiverE(e, g)).length, br = es.filter((e) => e.style === 'bruiser').length;
     let k = dv >= 2 ? 'dive' : br >= 2 && dv <= 1 ? 'wall' : 'mixed';
@@ -923,6 +927,7 @@ export function startEncounter(state, data) {
   beginFronts(state,data);
   beginLaneBases(state,g.hanta?.siege);
   beginLinks(state);
+  beginLearn(state, data);
   beginWard(state);
   if (state.bossReview) state.bossReview.wardSeen=!!state.ward;
   state.charging = g.charge > 0;
@@ -1249,7 +1254,21 @@ const roleView = (s, data, g) => ({
   strike: (e, t, amt) => { hurtUnit(s, data, t, amt, e, { big: true, role: true, cause: 'smash' }); s.events.push({ type: 'act', side: 'e', eid: e.eid, uid: t.uid, dmg: Math.round(s.lastLost ?? 0), melee: !e.ranged, boss: e.boss, clash: false, style: e.style, heavy: true, smash: true }); },
 });
 /** 번쩍이는 친구(또는 힘 모으는 적)를 누름 */
-export const tapRole = (state, data, side, id) => (state.phase === 'fight' && state.rb ? roleTap(state, data, side, id, roleView(state, data, gcfg(data))) : { ok: false });
+export const tapRole = (state, data, side, id) => { const r = state.phase === 'fight' && state.rb ? roleTap(state, data, side, id, roleView(state, data, gcfg(data))) : { ok: false }; if (r.ok) relayGainOf(state, data, 'tap'); return r; };
+/** 이어치기(relay.js)가 전장을 만지는 손 */
+const relayView = (s, data, g) => ({
+  free: (u) => !(siegeOn(s) && (sneaking(s, u) || guarding(s, u))), busy: () => raidBusy(s),
+  strike: (u, e, k) => unitAct(s, data, u, g, { t: e, k }),
+  hurt: (e, amt, u, name) => { const n = s.hpN, d = hurtEnemy(s, data, e, amt, u, false, { big: true, cause: name }); if (s.hpN > n) s.hpLog[s.hpLog.length - 1].aid = true; return d; },          // 숫자는 반응 그림이 띄움(relayStage)
+  healA: (u, amt, by, cause) => { const got = setHp(s, u, Math.min(u.maxHp, u.hp + amt * (1 + (s.formation?.heal ?? 0) / 100)), 'heal', by, cause); if (got > 1e-9) s.hpLog[s.hpLog.length - 1].aid = true; return Math.round(got); },
+  shield: (u, sec, by, name) => { u.shieldT = Math.max(u.shieldT ?? 0, s.time + sec); u.shieldBy = refOf(by); noteStatus(s, 'buff', by, [u], 'shield', name, sec, true); },
+  ult: (u, n) => { for (let i = 0; i < n; i++) chargeUltG(u, data, 'hit'); }, line: (v) => { for (const c of s.clashes ?? []) c.push = Math.min(0.95, c.push + v); },
+});
+/** 이어치기: 빛나는 친구를 누름. opts = { just } (시험·연습 상대) */
+export const tapRelay = (state, data, uid, opts = {}) => (state.phase === 'fight' && state.relay ? inSeq(state, () => relayTap(state, data, uid, relayView(state, data, gcfg(data)), opts)) : { ok: false });
+export const relayChoices = (state, data) => (state.relay ? relayPicks(state, data, relayView(state, data, gcfg(data))) : []);
+export const relayAdvice = (state, data, know = false) => (state.relay ? relayBest(state, data, relayView(state, data, gcfg(data)), know) : null);
+export { relayAim };
 function sub(state, data, d, g) {
   state.curSeq = null;
   state.time += d; state.encTime += d; state.actGap -= d;
@@ -1268,6 +1287,7 @@ function sub(state, data, d, g) {
   tickTeamwork(state,g);
   tickGuard(state,data,d,guardView(state,g));
   if (state.rb) inSeq(state, () => tickRoles(state,data,d,roleView(state,data,g)));
+  if (state.relay) inSeq(state, () => tickRelay(state,data,d,relayView(state,data,g)));
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
   if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
@@ -1375,7 +1395,7 @@ function sub(state, data, d, g) {
     dstat(state, 'eMark'); state.events.push({ type: 'diveMark', side: 'e', from: e.eid, to: t.uid });
   }
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
-  if (state.actGap <= 0) {
+  if (state.actGap <= 0 && !relayOpen(state)) {          // 이어치기 동안에는 다른 동물이 끼어들지 않음
     const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
       ...fighters(state).filter(u => !(gate && (sneaking(state,u) || guarding(state,u))) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
@@ -2222,6 +2242,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   if (!aliveE(e) || isAway(e)) return 0;   // 날아가 있는 동안은 맞지 않음
   if (state.hanta) amount *= hantaCalm(state) * eyeTaken(state, e, src);
   if (src && src.uid != null) amount *= upMult(state, src) * soloMult(state, data, src, state.dmgWave, src.uid, state.field);
+  if (state.learn && (src ?? info?.credit)?.uid != null) amount *= learnDmg(state, data, e);
   const who = src ?? (info?.credit && info.credit.uid != null ? info.credit : null);   // 독·불·홀림: 직접 친 건 아니지만 그 동물 몫(딜 미터)
   if (state.duel) amount *= duelHit(state, data, 'u', who, e) * (state.hasCompanion && who && !who.companion ? 1 + (companionDeckCut(data, state.hasCompanion)?.dmg ?? 0) / 100 : 1);
   if (who && who.uid != null && state.cmd && state.cmd.eid === e.eid && state.time < state.cmd.until) amount *= 1 + (gcfg(data).command?.bonus ?? 0) / 100;   // 찍힌 표적(독·불도)
@@ -2249,6 +2270,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
       state.bossKilled = true;
       state.bossCount = (state.bossCount ?? 0) + 1;
     }
+    relayGainOf(state, data, 'kill');
     state.events.push({ type: 'kill', eid: e.eid, boss: e.boss, by: src?.uid ?? null });
   } else if (quiet && a > 0.5 && state.rng() < 0.15) state.events.push({ type: 'dot', eid: e.eid, dmg: a });
   if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
@@ -2259,6 +2281,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   if (!aliveU(u)) return 0;
   if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state)*eyeTaken(state,u,src);
   if (state.rb && src?.eid != null && !info?.role) amount *= chipOf(state, data);
+  if (state.learn) amount *= learnTaken(state, data, styleOf(u) === 'bruiser', src);
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
   const cb = cbCfg(state);
   if (src && src.eid != null) amount *= (state.form?.adv < 0 ? 1 + (cbForm(state)?.adv ?? 0) / 100 : 1) * (state.routed?.e ? 1 - (state.dataRef?.config?.gauntlet?.rout?.teamDmg ?? 0) / 100 : 1) * (1 + (state.grit?.e ?? 0) / 100) * ((state.eRallyBuff ?? 0) > state.time ? 1 + (cb?.rally?.eDmg ?? 0) / 100 : 1);
@@ -2286,7 +2309,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   if (a>0) u.lastHitAt=state.time;
   chargeUltG(u, data, 'hurt', (a / u.maxHp) * 100);
   if (u.hp <= 0 && !state.phoenixUsed && state.dataRef && eco(state, state.dataRef, 'phoenix')) { state.phoenixUsed = true; u.hp = 0; setHp(state, u, u.maxHp * 0.3, 'revive', u, 'phoenix'); state.events.push({ type: 'phoenix', uid: u.uid }); say(state, `${u.stats.name} 불사조 깃털로 일어남!`); return a; }
-  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeLastPiece(state, data, u, slimeSplit(state, data, u)); }
+  if (u.hp <= 0) { u.hp = 0; u.down = true; u.downAt = state.time; state.downs += 1; state.firstDown ??= styleOf(u); state.events.push({ type: 'down', uid: u.uid }); say(state, `${u.stats.name} 쓰러짐`); if (u.kind === 'weak') slimeLastPiece(state, data, u, slimeSplit(state, data, u)); }
   return a;
 }
 
@@ -2310,23 +2333,24 @@ function isBackstab(state, atk, atkTarget, tgt, tgtTarget, melee) {
   return ((tgt.deepT ?? 0) > now && tgtTarget !== atk) || ((atk.deepT ?? 0) > now && atkTarget !== tgt && colOf(tgt.seat) === 0);
 }
 
-function unitAct(state, data, u, g) {
-  const cfg = data.config;
-  const wanted=pickUnitTarget(state,u);
-  const t=strikeTarget(state,u,wanted,state.enemies.filter(e=>aliveE(e)&&!isAway(e)),u.diveMark?.eid===wanted?.eid||state.cmd?.eid===wanted?.eid);
-  if (!t) return;
+/** 우리 동물의 한 번. relay = 이어치기로 부름({ t: 노리는 적, k: 위력 배수 }): 제 차례와 따로 덤으로 치고, 다 식은 스킬이 있으면 그 스킬을, 없으면 속성 스킬을 씀 */
+function unitAct(state, data, u, g, relay = null) {
+  const cfg = data.config, mine = u.gauge;
+  const wanted=relay && (!relay.t.flying || reachesAir(u)) ? relay.t : pickUnitTarget(state,u);
+  const t=relay ? wanted : strikeTarget(state,u,wanted,state.enemies.filter(e=>aliveE(e)&&!isAway(e)),u.diveMark?.eid===wanted?.eid||state.cmd?.eid===wanted?.eid);
+  if (!t) return null;
   u.gauge = 0;
-  if (u.kind === 'weak' && slimeSwallow(state, data, u, t)) return;   // 꿀꺽: 약해진 적을 통째로 삼킴(보스 빼고)
+  if (!relay && u.kind === 'weak' && slimeSwallow(state, data, u, t)) return;   // 꿀꺽: 약해진 적을 통째로 삼킴(보스 빼고)
   strikeWard(state,u);
-  let move = pickMoveG(state, u, t, cfg);
+  let move = relay ? (u.stats.element && cfg.elements?.defs?.[u.stats.element] ? 'el' : 'a2') : pickMoveG(state, u, t, cfg);
   // 하이브리드: every번째 공격은 곁일 차례 — 다른 부모의 기술을 쓰고 그 부모의 일을 함
-  const H = isHybrid(u) ? hyOf(data) : null, duty = H ? dutyOf(u, u.stance ?? nativeStance(u)) : null, BT = beatOf(data), sideNow = !!duty && (BT.on ? (move === 'a2' || move === 'el') && (u.hyN = (u.hyN ?? 0) + 1) % 2 === 1 : move !== 'ult' && sideTurn(u, H));   // 박자가 켜져 있으면 센 공격 차례를 두 부모가 번갈아
+  const H = isHybrid(u) ? hyOf(data) : null, duty = H ? dutyOf(u, u.stance ?? nativeStance(u)) : null, BT = beatOf(data), sideNow = !relay && !!duty && (BT.on ? (move === 'a2' || move === 'el') && (u.hyN = (u.hyN ?? 0) + 1) % 2 === 1 : move !== 'ult' && sideTurn(u, H));   // 박자가 켜져 있으면 센 공격 차례를 두 부모가 번갈아
   if (sideNow) move = 'a2';
   // 스킬셋(2026-12-30): 센 차례에 다 식은 스킬이 있으면 강타·속성 스킬 대신 그것을 씀(하이브리드는 이번 차례 부모 것부터)
   const kit = BT.on ? fightKit(state, data, u) : null, KH = kit ? kitHands(state, data, u) : null;
-  const ks = kit && (move === 'a2' || move === 'el') ? pickKit(state, u, kit, { part: duty ? (sideNow ? duty.sidePart : duty.mainPart) : null, hurt: fighters(state).some((x) => x.hp / x.maxHp < 0.82) }) : null;
+  const ks = kit && (move === 'a2' || move === 'el') ? pickKit(state, u, kit, { part: duty && !relay ? (sideNow ? duty.sidePart : duty.mainPart) : null, hurt: fighters(state).some((x) => x.hp / x.maxHp < 0.82) }) : null;
   if (ks) move = 'kit';
-  countBeat(u, ks ? 'skill' : move);
+  if (!relay) countBeat(u, ks ? 'skill' : move);
   const part = duty ? (sideNow ? duty.sidePart : duty.mainPart) : null, sideJob = sideNow ? duty.side : null;
   const melee = u.stats.range <= 1;
   const st = styleOf(u);
@@ -2339,10 +2363,10 @@ function unitAct(state, data, u, g) {
   if (st === 'support') mult *= sideJob === 'deal' ? 1 : g.supportDmg ?? 0.6;
   else if (st === 'ranged' && !melee) mult *= g.rangedDmg ?? 0.8;
   // 선봉(2026-12-04 노림수 자리): 1열에 선 근접 딜러는 교전 첫 공격이 셈(어린진 끝 = 1열 가운데면 더) — 대신 많이 맞음(lineup.exposed)
-  if (u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
+  if (!relay && u.vanguard && !u.vanguardUsed) { u.vanguardUsed = true; const lu = g.lineup ?? {}; const tip = u.seat === 1 && state.form?.u === 'eo'; mult *= 1 + ((tip ? lu.vanguardTip : lu.vanguard) ?? 0) / 100; state.events.push({ type: 'vanguard', uid: u.uid, eid: t.eid, tip }); dstat(state, 'vanguard'); }
   const pay = u.payTo === t.eid; u.payTo = null; if (pay) mult *= 1 + guardCfg(data).pay / 100;      // 지켜 준 보답(서로 지키기)
   mult = Math.min(mult, g.multCap ?? 1.85);   // 배수 쌓임 한도(자세·버프·저주·선봉이 겹쳐도 1.85배까지 — 피해 부풀기 막기)
-  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' && !ks ? H.deal : 1) * powOf(BT, ultTier(u), move) * (kit ? kitPower(state, data, u, t, kit, KH) : 1);   // 곁일 때리기: 센 한 방 · 스킬셋 패시브
+  const base = hitDamage(state, u, t) * mult * (sideJob === 'deal' && !ks ? H.deal : 1) * powOf(BT, ultTier(u), move) * (kit ? kitPower(state, data, u, t, kit, KH) : 1) * (relay?.k ?? 1);   // 곁일 때리기: 센 한 방 · 스킬셋 패시브
   // 같은 적을 이어서 치면 쌓임(까마귀 '쪼고 또 쪼기' — hitDamage가 sameTargetN을 읽음)
   u.sameTargetN = u.lastTargetEid === t.eid ? (u.sameTargetN ?? 0) + 1 : 0; u.lastTargetEid = t.eid;
   const hits = [];
@@ -2422,9 +2446,9 @@ function unitAct(state, data, u, g) {
     }
   }
   // 우리 돌파: 적 후열을 노렸을 때 적 브루저가 막을 수 있음(무리 성향에 따라, 넋 없음). 막으면 그 브루저가 맞고 힘싸움을 우리가 밀어붙임
-  const dived = u.diveMark?.eid === t.eid; u.diveMark = null;
+  const dived = !relay && u.diveMark?.eid === t.eid; if (!relay) u.diveMark = null;
   // 예고 없이 돌아 들어감(지휘로 뒷줄을 찍었을 때 등, 2026-12-12): 근접 딜러가 탱커 줄 뒤를 치러 가면 똑같이 막힐 수 있음(급소 보너스는 없음)
-  const sneak = !dived && melee && st === 'skirm' && !((t.deepT ?? 0) > state.time) && !t.advance && state.enemies.some((x) => aliveE(x) && x.style === 'bruiser' && x !== t);
+  const sneak = !relay && !dived && melee && st === 'skirm' && !((t.deepT ?? 0) > state.time) && !t.advance && state.enemies.some((x) => aliveE(x) && x.style === 'bruiser' && x !== t);
   if ((dived || sneak) && (t.style === 'ranged' || t.style === 'support')) {
     // 빈 라인(2026-11-27): 적이 비워 둔 라인으로 파고들면 막기·낚아채기를 반쯤 피하지만, 옆 라인 적에게 옆구리를 맞음(매복)
     const lg = gcfg(data).lineup ?? {}, openE = emptyLanes(state, 'e').has(lane(state,u));
@@ -2521,11 +2545,13 @@ function unitAct(state, data, u, g) {
   }
   const links = dealt.some(h => h.eid === t.eid && h.dmg > 0)
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
+  if (relay) u.gauge = mine;
   if (ks) say(state, `${u.stats.name} · ${name}`);
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move: ks ? 'skill' : move, name, big, el, melee, style: st, cheer, hits: ks ? sumHits(dealt) : dealt, back, area, links, ...(ks && { kit: { sp: ks.sp, slot: ks.slot, rank: ks.rank, fuse: ks.fuse?.map((f) => f.sp) ?? null, eids: cast.eids, uids: cast.uids } }), ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}) });
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move: ks ? 'skill' : move, name, big, el, melee, style: st, cheer, hits: ks ? sumHits(dealt) : dealt, back, area, links, ...(ks && { kit: { sp: ks.sp, slot: ks.slot, rank: ks.rank, fuse: ks.fuse?.map((f) => f.sp) ?? null, eids: cast.eids, uids: cast.uids } }), ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}), ...(relay && { relay: true }) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100 * fieldHeal(state,u)), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
+  return { t, base, dmg: tot };
 }
 
 /** 보스 기본 공격(2026-12-25): 단일·범위 기술을 번갈아 씀. 맞는 규칙(막아서기·피하기·상성)은 단일 공격과 같고, 범위는 둘레 친구에게 나눠 줌 */
@@ -3109,6 +3135,7 @@ function endEncounter(state, data, win) {
   if (win) {
     trainFusions(state);
     state.wins += 1;
+    if (climbOn(state, data)) { const k = rankFight(state, data); state.gold += k.pay; (state.ranks ??= []).push(k.rank); state.events.push({ type: 'rank', enc: state.enc, ...k }); }          // 교전 평가
     state.gold += Math.round((g.goldWin + g.goldPerEnc * state.enc) * (spec.boss ? 1 : pressure?.gold ?? 1)) + (eco(state, data, 'goldWin') ?? 0);
     state.events.push({ type: 'encWin', enc: state.enc, boss: spec.boss });
     if (spec.boss && !state.endless) { state.phase = 'ended'; state.result = 'clear'; state.wavesCleared = state.stage.waves.length; return; }
@@ -3116,6 +3143,7 @@ function endEncounter(state, data, win) {
     state.losses += 1; state.life -= 1;
     state.gold += g.goldLose;
     state.why = lossWhy(state, data);   // 왜 졌나 + 바꿔 볼 것(한 줄)
+    if (climbOn(state, data)) state.root = rootCause(state, data, state.knownTastes ?? {});
     state.events.push({ type: 'encLose', enc: state.enc, life: state.life, why: state.why });
     if (state.life <= 0 || state.hard) { state.life = Math.max(0, state.life); state.phase = 'ended'; state.result = 'lose'; state.wavesCleared = state.endless ? state.wins : Math.round((state.enc * state.stage.waves.length) / state.plan.length); return; }
   }
@@ -3295,6 +3323,12 @@ export function rollRewards(state, data) {
   return o;
 }
 
+/** 깃발에서 다시(climb.js): 그때의 팀 + 새로 뽑은 보상 + 지원군(다시 할 때마다 공짜 보상이 하나씩 늘어남) */
+export function resumeFlag(save, data) {
+  const s = fromFlag(save, data); if (!s) return null; for (let i = 0; i < 5 * save.flag.tries; i++) s.rng();          // 다시 할 때마다 다른 보상 · 다른 싸움
+  s.offer = rollRewards(s, data); s.offer.free = flagAid(save.flag, data); refreshMods(s, data); return s;
+}
+
 /** 금화 쓰기 ①: 회복 물약 — 출전 동물 모두 체력 +potionHeal%(정비마다 한 번) */
 export function buyPotion(state, data) {
   const g = gcfg(data);
@@ -3322,12 +3356,13 @@ export function trainUnit(state, data, uid) {
 }
 
 /** 보상 하나 더(금화): 기본은 하나, 금화로 더 고를 수 있음(값은 살 때마다 오름) */
-export const extraCost = (state, data) => { const g = gcfg(data); return Math.round(g.extraCost * (1 + g.extraUp * (state.offer?.bought ?? 0)) * (campPressure(state,data)?.extra ?? 1)); };
+export const freePicks = (state) => Math.max(0, (state.offer?.free ?? 0) - (state.offer?.bought ?? 0));          // 깃발 지원군(climb.js): 공짜로 더 고를 수 있는 수
+export const extraCost = (state, data) => { const g = gcfg(data), o = state.offer; return freePicks(state) ? 0 : Math.round(g.extraCost * (1 + g.extraUp * ((o?.bought ?? 0) - (o?.free ?? 0))) * (campPressure(state,data)?.extra ?? 1)); };
 export function buyExtraReward(state, data) {
   const o = state.offer;
   if (state.phase !== 'regroup' || !o) return fail('noOffer');
   if (!o.taken) return fail('notTaken');
-  if ((o.bought ?? 0) >= gcfg(data).extraMax) return fail('max');
+  if ((o.bought ?? 0) >= gcfg(data).extraMax + (o.free ?? 0)) return fail('max');
   const cost = extraCost(state, data);
   if (state.gold < cost) return fail('gold');
   state.gold -= cost; o.bought = (o.bought ?? 0) + 1; (o.takenKinds ??= []).push(o.taken); o.taken = null;

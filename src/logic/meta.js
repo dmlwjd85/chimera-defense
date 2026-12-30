@@ -1,3 +1,5 @@
+import { learnOf, learnFrom, dropFlag } from './climb.js';
+import { keepReacts } from './relayInfo.js';
 import { spellsUnlocked } from './spells.js';
 import { migrateSpiritGrades, settleSpiritGrades, GRADE_RESET } from './spiritGrade.js';
 import { migrateChimeraGrades, settleChimeraGrades } from './chimeraGrade.js';
@@ -203,6 +205,8 @@ export function setCarry(save, data, stageId, inst) {
 }
 
 /** Options for createBattle from the save. */
+/** 이 스테이지 보스의 약점을 하나라도 알아냈나 */
+const bossSeen = (save, data, stageId) => { const b = data.stageById[stageId]?.boss; return !!b && Object.entries(save.tastes ?? {}).some(([k, v]) => v > 0 && k.startsWith(b + ':')); };
 export function battleOptions(save, data, stageId = null) {
   migrateChimeraGrades(save, data);   // 등급 없는 옛 키메라 → 재료 영물 등급으로 추정(한 번만 적음)
   const u = data.config.unlocks;
@@ -230,6 +234,9 @@ export function battleOptions(save, data, stageId = null) {
     spiritPity: save.spiritPity ?? 0,   // 신화급 등급: 햇빛 밑 연속 횟수(판을 넘어 이어짐)
     spiritGrades: { ...(save.codex.spiritGrades ?? {}) },   // 키메라가 재료 종의 도감 영물 등급을 이어받음
     foundRelics: [...(save.codex.relics ?? [])],
+    reacts: { ...(save.reacts ?? {}) }, tastes: { ...(save.tastes ?? {}) },   // 이어치기: 반응마다 쓴 횟수 · 알아낸 보스 약점
+    knowWeak: stageId ? bossSeen(save, data, stageId) : false,
+    learn: stageId ? learnOf(save, stageId) : {},   // 진 판에서 배운 것(노멀. 다른 난이도는 장면이 바꿔 넣음)
   };
 }
 
@@ -246,7 +253,7 @@ export function starGoals(state, data) {
   const par = state.stage.par ?? sc.par;
   return { clear, life: clear && state.life >= (state.maxLife ?? data.config.life) * sc.life / 100, time: clear && state.time <= par, par, lifeNeed: sc.life };
 }
-export const starsFor = (state, data) => { const g = starGoals(state, data); return g.clear ? 1 + (g.life ? 1 : 0) + (g.time ? 1 : 0) : 0; };
+export const starsFor = (state, data) => { const g = starGoals(state, data); return g.clear ? state.flagUsed ? 1 : 1 + (g.life ? 1 : 0) + (g.time ? 1 : 0) : 0; };   // 깃발에서 다시 시작해 깨면 별 하나까지
 
 /** 해금된 동물(2026-11-26 해금 게이지): 처음 6종 + 게이지로 고른 동물. 예전 저장(별 해금)은 그때 별로 열린 동물을 그대로 둠. */
 export function unlockedAnimals(save, data) {
@@ -469,6 +476,12 @@ export function settleRun(save, state, data) {
   if (flagDone(save, data, 'allRecipes')) give('allRecipes');
   if (flawlessBoss(state)) give('flawlessBoss');
 
+  keepReacts(save, state);
+  const learned = learnFrom(save, state, data, state.root?.key ?? state.why?.key ?? 'weak');   // 져도 배움이 하나 자람
+  if (clear && !special) dropFlag(save, stageId);
+  if (!special && state.ranks?.length) { const B = (rec.ranks ??= {}); for (const k of ['S', 'A']) B[k] = Math.max(B[k] ?? 0, state.ranks.filter((x) => x === k).length); }
+  const farBefore = special ? 0 : rec.far ?? 0;
+  if (!special) rec.far = Math.max(rec.far ?? 0, clear ? state.plan?.length ?? 0 : state.enc ?? 0);   // 가장 멀리 간 교전
   const starsBefore = totalStars(save);
   const goals = starGoals(state, data), stars = starsFor(state, data);
   const spellsBefore = spellsUnlocked(save, data);
@@ -549,7 +562,7 @@ export function settleRun(save, state, data) {
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
   const after = wallet(save);
-  return { tactics:state.tacticTotals ? {...state.tacticTotals} : null, bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { learned, farBefore, root: state.root ?? null, ranks: [...(state.ranks ?? [])], flagUsed: state.flagUsed ?? 0, relay: state.relayRun ?? null, tactics:state.tacticTotals ? {...state.tacticTotals} : null, bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

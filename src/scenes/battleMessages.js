@@ -129,6 +129,7 @@ export function reserveHud(sc) {
   for(const b of sc.clashBars??[])busy.push(box(b.x,b.y,2*(b.hw??80),2*(b.hh??34)));
   for(const r of sc.raidFx?.castRects??[])busy.push(box(r.x+r.w/2,r.y+r.h/2,r.w+12,r.h+12));
   if(sc.state?.bossWarn)busy.push(box(565,161,560,86));
+  for(const r of sc.relay?.rects()??[])busy.push(box(...r));      // 이어치기: 머리 위 표와 반응 이름
   if(sc.inRally)busy.push(box(...(sc.rallyBox??[670,163,702,104])));
   if(lane?.seal?.zone?.visible)busy.push(bounds(lane.seal.zone));
   protectUnits(sc,busy);

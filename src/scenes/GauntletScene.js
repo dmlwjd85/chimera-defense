@@ -61,9 +61,9 @@ import { relayOn } from '../logic/relay.js';
 import { keepReacts } from '../logic/relayInfo.js';
 import { flagDue, setFlag, flagOf, flagAid, dropFlag, learnOf, learnGold } from '../logic/climb.js';   // 깃발 · 배움(2026-12-30)
 import { stampRank, flagPlate } from './defeatUi.js';
-import { Prologue } from './prologue.js';   // 맛보기(2026-12-30)
+import { goalStart, tasteCut, Prologue } from './prologue.js';   // 맛보기(2026-12-30)
 import { prologueState, prologueKinds, PROLOGUE } from '../logic/prologue.js';
-import { queueCuts, cutsReady, faceClash, dropCuts } from './fuseCut.js';   // 얼굴 컷(2026-12-30)
+import { queueCuts, cutsReady, faceClash, dropCuts, queueFaces } from './fuseCut.js';   // 얼굴 컷(2026-12-30)
 import { brushTitle, dropBrush } from './brushTitle.js';
 import { EL_INK } from './relayStage.js';
 import { roleCfg } from '../logic/roleBeats.js';
@@ -116,7 +116,7 @@ import { jobOf, JOBS, xpCfg } from '../logic/growth.js';
 import { sfx, sfxSpirit, unlockAudio, isMuted, setMuted, warmSfx, voiceLine, animalSfxSpecies, BASE_ANIMAL_IDS } from './sfx.js';
 import { bgmFight } from './bgm.js';
 import { musicToggleButton } from './musicBtn.js';
-import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX } from './feel.js';
+import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX, calmFlash } from './feel.js';
 import { isHybrid, dutyOf, JOB_ICON } from '../logic/hybrid.js';   // 하이브리드 키메라
 import { queueUltFx, dropUltFx } from './ultActs.js';   // 영물·키메라 시그니처 필살기
 import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
@@ -304,6 +304,7 @@ export default class GauntletScene extends Phaser.Scene {
   preload() {
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
+    if (!this.bootData?.duel && !this.bootData?.prologue) queueFaces(this);      // 정비 화면의 운명의 짝에 쓰는 작은 얼굴
     const sheets = (sc, ids) => { queueMotionSheets(sc, ids); queueUltFx(sc, ids); };   // 동작 그림 + 그 종의 필살기 이펙트
     try {
       const d = this.bootData ?? {};
@@ -335,7 +336,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   create(d) {
-    this.phone = phoneLayout();
+    this.phone = phoneLayout(); calmFlash(this.cameras.main);
     this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); dropTrue(this); dropHanta(this); dropCuts(this); dropBrush(this); this.cutAsked = null; this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
@@ -660,7 +661,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.drawHud(); this.dressBoss();
     // 스테이지 1 튜토리얼: 처음 한 번, 하나씩 따라 하며 진행
     this.tut = this.stageId === 'forest-1' && !this.save.tutorialDone && !hard && !this.special ? { fights: 0, regroups: 0, wait: null, learned: [] } : null;
-    this.state.tutorial = !!this.tut;
+    this.state.tutorial = !!this.tut; goalStart(this);
     // 첫 교전도 정비 화면부터: 자리·작전·다음 적을 보고 ▶ 출발
     this.state.events.length = 0;
     this.time.delayedCall(80, () => { this.showRegroup(); if (this.tut) this.tutShow(this.phone ? '출발을 눌러요!' : '따라 해 봐요! ▶ 출발', 1170, this.phone ? 650 : 660, this.phone ? '친구들이 알아서 싸워요' : '처음 판은 하나씩 배워요'); });
@@ -3369,7 +3370,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (msg) {
       const compact = this.phone && lanes.length && (p?.roles?.bruiser ?? 1) > 0;
       if (compact) msg = ['위', '가운데', '아래'][lanes[0]]+' 줄에 막기 친구가 없어요';
-      const hint = this.addUi(this.add.text(323, 114, '💡 '+msg, style(this.phone ? 18 : 14, '#0d1222',
+      const hint = this.addUi(this.add.text(323, this.destinyOn ? (this.phone ? 141 : 128) : 114, '💡 '+msg, style(this.phone ? 18 : 14, '#0d1222',
         { backgroundColor: '#ffe27add', padding: { x: 8, y: 2 } })).setOrigin(.5, 0).setDepth(2001));
       fitLine(hint, 304); // 왼쪽 합치기, 오른쪽 전술판과 닿지 않게
     }
@@ -6033,7 +6034,7 @@ export default class GauntletScene extends Phaser.Scene {
       this.reviewInjuries(true);
       return;
     }
-    const first = s.prelude;
+    const first = s.prelude; if (first && tasteCut(this, () => this.goNext(true))) return;
     if (s.endless && !first) {
       const nx = s.plan[s.enc];
       if (nx?.stageId && nx.stageId !== this.stageId && unitsIn(s).some(Boolean)) {

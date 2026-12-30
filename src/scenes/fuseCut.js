@@ -2,7 +2,7 @@
 //  영물이 깨어날 때는 한쪽만 들어오고 나머지는 이름 자리. 필살기는 화면을 안 가리게 얼굴 띠만(midstage.js)
 // 그림: art-src/cut_in(제미나이 원본) → public/assets/cut(tools/cutin/build.py). 이번 덱에 있는 동물 것만 받음. 못 받았으면 예전 장면 그대로
 // 쓰는 동안에만 캔버스 두 장을 만들고 바로 지움. 번쩍임은 부딪힐 때와 열릴 때 두 번뿐
-import { CUT_H, CUT_W, FACE_X, FACE_Y } from './cutMeta.js';
+import { CUT_H, CUT_W, FACE_ORDER, FACE_X, FACE_Y } from './cutMeta.js';
 import { brushTitle, loadBrush } from './brushTitle.js';
 import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
@@ -13,6 +13,10 @@ export const cutKey = (id) => 'cutface-' + id;
 export function queueCuts(sc, ids) {
   loadBrush(); let any = false; for (const id of new Set(ids)) if (FACE_Y[id] && !sc.textures.exists(cutKey(id)) && !(sc.cutAsked ??= new Set()).has(id)) { sc.cutAsked.add(id); any = true; sc.load.image(cutKey(id), `assets/cut/${globalThis.__artHalf ? 'm/' : ''}${id}.webp`); } return any;
 }
+/** 작은 동그란 얼굴 16칸(정비 화면의 운명의 짝). 큰 얼굴 그림과 같은 원본에서 잘라 냄 */
+const FACES = 'cutfaces';
+export const queueFaces = (sc) => { if (!sc.textures.exists(FACES)) sc.load.spritesheet(FACES, 'assets/cut/faces.webp', { frameWidth: 128, frameHeight: 128 }); };
+export const faceImage = (sc, id, x, y, size) => { const i = FACE_ORDER.indexOf(id); return i < 0 || !sc.textures.exists(FACES) ? null : sc.add.image(x, y, FACES, i).setDisplaySize(size, size); };
 export const cutsReady = (sc, ids) => ids.length > 0 && ids.every((id) => FACE_Y[id] && sc.textures.exists(cutKey(id)));
 export function dropCuts(sc) { for (const k of sc.textures.getTextureKeys()) if (/^(cutface|cutpane)-/.test(k)) sc.textures.remove(k); }
 const seamX = (y) => TOP + (BOT - TOP) * y / H;

@@ -1,6 +1,10 @@
 // 맛보기의 차례와 연출(2026-12-30 시안 2). 팀과 세기는 logic/prologue.js. 싸움은 진짜 전투 화면 그대로, 단추는 이어치기만 남김
 //  ① 지구본이 보여 주는 앞날 ② 이어치기 배우기 ③ 해태의 합체기 ④ 한 번 더 이어치기 ⑤ 파괴의 왕이 앞날을 깨뜨림 → 강아지와 어린 양 → 1스테이지
 import { prologueHold, prologueFire, PROLOGUE } from '../logic/prologue.js';
+import { guideOn, destinyWish } from '../logic/destiny.js';
+import { tasteCfg, tastePair } from '../logic/fuse.js';
+import { pairKey } from '../logic/data.js';
+import { cutsReady, faceClash } from './fuseCut.js';
 import { rush, rushBlock } from '../logic/hanta.js';
 import { brushTitle } from './brushTitle.js';
 import { button, speciesImage, style, titleStyle } from './ui.js';
@@ -11,6 +15,16 @@ import { sfx } from './sfx.js';
 import { vibe } from './feel.js';
 
 const TOP = 3400;
+/** 새 판을 열 때: 이 장면에서 본 해태가 1스테이지의 목표(운명의 짝)가 됨. 전부터 하던 사람은 이 장면 대신 다음 판 첫 교전에서 맛보기를 한 번 */
+export function goalStart(sc) {
+  const s = sc.state, sv = sc.save, D = sc.D; if (sc.special || !guideOn(D)) return; const old = Object.values(sv.stages ?? {}).some((q) => q?.cleared);
+  if (!old && sv.prologueSeen && PROLOGUE.hero.every((id) => s.pool.includes(id))) { s.destiny = { ids: PROLOGUE.hero.slice(), mine: true }; destinyWish(s, D); } else if (old && !sv.prologueSeen && !sv.tasted && tasteCfg(D)) s.tasteDue = true;
+}
+/** 맛보기로 시작하는 판: 두 부모의 얼굴이 먼저 부딪히고 그 뒤에 전장이 열림(갑자기 바뀌어 당황하지 않게). 보여 주면 true */
+export function tasteCut(sc, go) {
+  const s = sc.state, p = s.tasteDue && !s.enc && !sc.tasteOn ? tastePair(s, sc.D) : null, ids = p?.map((u) => u.speciesId); if (!p || !cutsReady(sc, ids)) return false; sc.tasteOn = true;
+  faceClash(sc, ids, { hold: 1500, ink: sc.cutInk(ids), name: sc.D.recipeByPair[pairKey(...ids)].name, sub: '지구본이 앞날을 잠깐 보여 줘요', depth: 3010, onOpen: go }); return true;
+}
 export class Prologue {
   constructor(sc) {
     this.sc = sc; this.t = 0; this.step = 0; this.at = 0; this.over = false; this.rushAt = 0; const ph = !!sc.phone; this.relayN = 0; sc.save.relayTaught = false;

@@ -1,5 +1,5 @@
 {
-  "meet": { "note": "진키메라 만나기 시안(2026-12-30). 모두 꺼 둠: guide=운명의 짝, taste=맛보기, fuse=합체!", "guide": false, "taste": false, "fuse": false },
+  "meet": { "note": "진키메라 만나기(2026-12-30). guide=운명의 짝(정비 화면). taste=맛보기: 전부터 하던 사람에게 다음 판 첫 교전에서 한 번(처음 하는 사람은 첫 1분 장면이 대신함), dur=규칙 시간(초). fuse=싸우는 중 합체!(꺼 둠)", "guide": true, "taste": { "dur": 9 }, "fuse": false },
  "duel": {
     "cpuBonus": 3.36,
     "planAdv": 20,

@@ -28,7 +28,7 @@ export function splitNow(state, data, enter) {
   state.events.push({ type: 'unfuse', uid: q.uid, a: q.a.uid, b: q.b.uid, taste: q.taste }); return true;
 }
 export function tickFuse(state, data, enter) { const q = state.fuse; if (!q) return; if (q.taste && state.hanta?.beat === 'face') q.until = state.time + q.dur; const c = state.field.find((x) => x.uid === q.uid); if (!c || c.down || c.hp <= 0 || state.time >= q.until) splitNow(state, data, enter); }
-// 시안 2 「맛보기」: 스테이지에 처음 들어간 판의 첫 교전은 이미 진키메라로 시작하고, 시간이 다 되면 어린 두 친구로 풀림. 그 짝이 이번 판의 목표가 됨
+// 시안 2 「맛보기」: 첫 교전을 이미 진키메라로 시작하고, 시간이 다 되면 어린 두 친구로 풀림. 그 짝이 이번 판의 목표가 됨. 장면이 state.tasteDue를 켠 판에서만(prologue.js goalStart: 사람마다 한 번)
 export const tasteCfg = (data) => { const T = data?.config?.meet?.taste; return T ? { dur: 14, ...(T === true ? {} : T) } : null; };
 export function tastePair(state, data) {
   const L = state.field.filter((u) => u.kind === 'base' && !u.companion && !u.legend && !u.down && !u.resting), want = state.destiny?.ids;
@@ -38,4 +38,4 @@ export function tastePair(state, data) {
   return null;
 }
 /** 첫 교전이 시작될 때 부름 */
-export function tasteStart(state, data, make, enter) { const T = tasteCfg(data); if (!T || state.duel || state.enc || state.tasted || state.tasteSkip) return false; state.tasted = true; const r = fuseNow(state, data, make, enter, T); if (r.ok) { state.fuse.until = state.time + T.dur; state.destiny = { ids: r.unit.parts.slice(), mine: true }; r.unit.gauge = 1; } return r.ok; }
+export function tasteStart(state, data, make, enter) { const T = tasteCfg(data); if (!T || state.duel || state.enc || state.tasted || !state.tasteDue) return false; state.tasted = true; const r = fuseNow(state, data, make, enter, T); if (r.ok) { state.fuse.until = state.time + T.dur; state.destiny = { ids: r.unit.parts.slice(), mine: true }; r.unit.gauge = 1; } return r.ok; }

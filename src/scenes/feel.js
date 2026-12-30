@@ -23,3 +23,9 @@ const MAT_OF = Object.fromEntries(Object.entries(MAT).flatMap(([m, ids]) => ids.
 /** 'bone' | 'metal' | 'stone' | 'ghost' | 'soft' | null(털·살: 기본 '통') */
 export const materialOf = (id) => MAT_OF[id] ?? (/slime/.test(id ?? '') ? 'soft' : null);
 export const MAT_SFX = { bone: 'matBone', metal: 'matMetal', stone: 'matStone', ghost: 'matGhost', soft: 'matSoft' };
+
+/** 화면 전체가 번쩍이는 것을 눈이 편하게: 밝기는 절반 남짓, 1초에 세 번까지만 */
+export function calmFlash(cam) {
+  if (!cam || cam.calm) return; cam.calm = true; const go = cam.flash; let at = [];
+  cam.flash = (...a) => { const t = cam.scene.time.now; at = at.filter((x) => t - x < 1000 && x <= t); if (at.length > 2) return cam; at.push(t); cam.flashEffect.alpha = 0.55; return go.apply(cam, a); };
+}

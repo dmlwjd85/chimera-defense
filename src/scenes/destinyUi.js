@@ -4,6 +4,7 @@ import { cardImage, speciesImage, style } from './ui.js';
 import { PAL } from './tokens.js';
 import { guideOn, destinyOf, nextDestiny, destinyWants, destinyWish } from '../logic/destiny.js';
 import { ULT_INK } from './animalUlts.js';
+import { faceImage } from './fuseCut.js';
 import { sfx } from './sfx.js';
 
 const GOLD = 0xffd84d, X0 = 170, Y0 = 65, W = 308, H = 58;
@@ -16,12 +17,12 @@ function pip(g, x, y, r, v, col) {
 }
 /** 정비 화면에 그림. 그렸으면 true(원래 단추는 안 그림) */
 export function destinyCard(sc, openForge) {
-  const s = sc.state, D = sc.D; if (!guideOn(D) || s.prelude) return false; const d = destinyOf(s, D); if (!d) return false;
-  destinyWish(s, D); const z = 2003, add = (o) => sc.addUi(o), hot = d.ready;
+  const s = sc.state, D = sc.D; sc.destinyOn = false; if (!guideOn(D) || s.prelude) return false; const d = destinyOf(s, D); if (!d) return false;
+  sc.destinyOn = true; destinyWish(s, D); const z = 2003, add = (o) => sc.addUi(o), hot = d.ready;
   add(cardImage(sc, X0, Y0, W, H, { depth: z, sel: hot, rim: PAL.gold })); const g = add(sc.add.graphics().setDepth(z + 1));
   d.halves.forEach((h, i) => {
     const x = X0 + 34 + i * 108, col = ULT_INK[h.id] ?? GOLD; g.fillStyle(col, h.spirit ? 0.5 : 0.2).fillCircle(x, Y0 + 28, 23);
-    const im = speciesImage(sc, h.id, h.spirit ? 'spirit' : 'adult', x, Y0 + 27, 46); if (im) { add(im.setDepth(z + 2)); if (!h.spirit && !h.dots && !h.kids) im.setTint(0x8a84a0).setAlpha(0.8); }
+    const im = faceImage(sc, h.id, x, Y0 + 28, 46) ?? speciesImage(sc, h.id, h.spirit ? 'spirit' : 'adult', x, Y0 + 27, 46); if (im) { add(im.setDepth(z + 2)); if (!h.spirit) im.setTint(h.dots || h.kids ? 0xb4acc8 : 0x6e6786); }      // 얼굴은 영물이 된 모습(목표). 아직이면 어둡게
     const v = h.spirit ? [2, 2] : [0, 1].map((k) => (k < h.dots ? 2 : k < h.dots + h.kids ? 1 : 0)); v.forEach((q, k) => pip(g, x + 38, Y0 + 19 + k * 20, 7, q, col));
   });
   add(sc.add.text(X0 + 95, Y0 + 28, '+', style(26, '#ffe6b0')).setOrigin(0.5).setDepth(z + 2)); add(sc.add.text(X0 + 206, Y0 + 28, '▶', style(18, '#ffe6b0')).setOrigin(0.5).setDepth(z + 2));

@@ -1,4 +1,4 @@
-import { planStoryFights, draftGuest, rallyDraft } from './storyFights.js';
+import { planStoryFights, draftGuest, rallyDraft, inviteNow } from './storyFights.js';
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
 import { climbOn, beginLearn, learnTaken, learnDmg, learnGold, rankFight, rootCause, fromFlag, flagAid } from './climb.js';   // 배움 · 교전 평가(2026-12-30)
@@ -1855,6 +1855,24 @@ export const COL_NAMES = ['1열 막기', '2열 때리기', '3열 응원하기'];
 export const COL_ICONS = ['🛡', '⚔', '✚'];
 /** 그 동물이 설 열(0·1·2): 추천 배치(autoSeat)가 먼저 세우는 열 */
 export const homeCol = (u) => (STRICT_COLS[baseStyle(u)] ?? STRICT_COLS.skirm)[0];
+// The cave scout is an explicit deploy action on the card. Prefer an
+// empty spot on the upper tunnel. Never replace or merge another unit.
+export function scoutSeat(s, data) {
+  if (s.stage?.id !== 'stage-11' || inviteNow(s,data)?.id !== 'crow' ||
+      s.field.length >= fieldMax(s,data) || s.field.some(u => !u.resting && u.stats?.flyer)) return -1;
+  return [3,6,0,5,8,2,4,7,1].find(i => s.seats[i] === null) ?? -1;
+}
+
+function guestPick(s, data) {
+  const sp = inviteNow(s,data);
+  if (!sp || s.offer.dropped === 'globe') return null;
+  const team = [...s.field, ...s.bench].filter(Boolean);
+  const mate = team.some(u => u.kind === 'base' && !u.resting && u.speciesId === sp.id && u.stage !== 'spirit');
+  const why = scoutSeat(s,data) >= 0 ? '두더지가 숨어도 공격해요' :
+    mate ? '성체 둘로 '+sp.stageNames.spirit+' 만들기' : null;
+  return why ? { kind:'globe', index:s.offer.globe.findIndex(c=>c.speciesId===sp.id), why } : null;
+}
+
 /**
  * 지구본 후보 가운데 누구를 데려올까(2026-11-30 "추천도 해줘. 없거나 약한 라인쪽으로").
  * 우리 편(싸우는 동물 + 대기 케이지)을 열마다 세어, 비었거나(마릿수 0) 가장 약한(힘 = 체력 × 초당 피해 합) 열을 채우는 후보를 고름.
@@ -1872,16 +1890,20 @@ export function globeAdvice(state, data) {
     const a = cols[i], b = cols[best];
     if (count[a] < count[b] || (count[a] === count[b] && power[a] < power[b])) best = i;
   }
+  const guest = guestPick(state,data);
+  if (guest) best = guest.index;
   const col = cols[best], sp = data.unitById[cands[best].speciesId];
   const weakest = [0, 1, 2].every((c) => c === col || count[col] < count[c] || (count[col] === count[c] && power[col] <= power[c]));
   const why = count[col] === 0 ? `${COL_NAMES[col]} 자리가 비었어요` : weakest ? `${COL_NAMES[col]} 쪽이 가장 약해요` : `${COL_NAMES[col]} 쪽을 채워요`;
-  return { index: best, col, name: sp?.name ?? '', why, cols, count };
+  return { index: best, col, name: sp?.name ?? '', why:guest?.why ?? why, cols, count };
 }
 
 export function recommendReward(state, data) {
   const o = state.offer;
   if (!o || o.taken) return null;
   const ok = (k) => o[k] && o.dropped !== k;
+  const guest = guestPick(state, data);
+  if (guest && (state.bench.includes(null) || (state.field.length < fieldMax(state,data) && state.seats.includes(null)))) return guest;
   const g = gcfg(data);
   const half = state.field.filter((u) => u.kind === 'base' && u.stage === 'teen' && mealInfo(u, data)?.left === 1).sort((a, b) => xpOf(b, data) - xpOf(a, data))[0];
   if (half && ok('food')) return { kind: 'food', uid: half.uid, why: josa(`${half.stats.name}이(가) 고기 하나만 더 먹으면 어른이 돼요`) };
@@ -3411,7 +3433,13 @@ export function takeReward(state, data, kind, arg, drop = null) {
     // 지구본: 중반(교전 globeTeenAt~)부터는 성장기로 와서 바로 한몫함
     const u = newAnimal(state, data, c.speciesId, arrivalStage(state, gcfg(data)));
     u.traits = c.traits;
-    if (slot < 0) { state.field.push(u); state.seats[seat] = u.uid; u.seat = seat; }
+    const scout = c.speciesId === 'crow' ? scoutSeat(state,data) : -1;
+    if (scout >= 0 || slot < 0) {
+      u.seat = scout >= 0 ? scout : seat;
+      state.field.push(u);
+      state.seats[u.seat] = u.uid;
+      if (scout >= 0) refreshMods(state,data);
+    }
     else state.bench[slot] = u;
     if(o.globe.some(x=>x.memory)){
       delete state.slimeMemory;

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { loadData } from './helpers.js';
 import { storyPool } from '../src/logic/stageStory.js';
 import { storyInvites, inviteNow, specialDraft, storyWaves, draftAdvice, autoReport } from '../src/logic/storyFights.js';
-import { createGauntlet, startEncounter, rollRewards, takeReward, buyExtraReward, resumeFlag, enemyLayout, globeOdds, nextPreview } from '../src/logic/gauntlet.js';
+import { createGauntlet, startEncounter, rollRewards, takeReward, buyExtraReward, resumeFlag, enemyLayout, globeOdds, nextPreview, globeAdvice, recommendReward, scoutSeat, fieldMax } from '../src/logic/gauntlet.js';
 import { prepareChoices, draftGoal, featured } from '../src/logic/deckChoices.js';
 import { restoreRun, snapshotRun } from '../src/logic/runSave.js';
 import { setFlag } from '../src/logic/climb.js';
@@ -142,4 +142,49 @@ test('성장 기록은 보고 싶을 때 열고 이미 고른 설정은 양쪽 �
   reward(s,3);
   assert.match(draftAdvice(s,{}),/키메라/);
   assert.equal(draftAdvice(s,{stages:{'stage-4':{spiritSeal:true}}}),null);
+});
+
+test('성체 영입 추천이 두 화면에서 같고 두더지용 까마귀는 위 샛굴 빈칸으로 바로 출전한다',()=>{
+  for (const [id, enc, animal] of [['forest-2',2,'fox'],['stage-11',9,'crow']]) {
+    const s=run(id);
+    reward(s,enc);
+    const i=s.offer.globe.findIndex(c=>c.speciesId===animal);
+    assert.ok(i>=0);
+    assert.equal(recommendReward(s,D).kind,'globe');
+    assert.equal(recommendReward(s,D).index,i);
+    assert.equal(globeAdvice(s,D).index,i);
+    const seat=scoutSeat(s,D);
+    const before=s.seats.slice();
+    const {unit}=takeReward(s,D,'globe',i);
+    if (animal==='crow') {
+      assert.equal(seat,3);
+      assert.equal(unit.seat,seat);
+      assert.equal(s.seats[seat],unit.uid);
+      assert.ok(s.field.includes(unit) && !s.bench.includes(unit));
+      before[seat]=unit.uid;
+    } else {
+      assert.equal(seat,-1);
+      assert.ok(s.bench.includes(unit));
+    }
+    assert.deepEqual(s.seats,before);
+    assert.equal(scoutSeat(s,D),-1);
+  }
+});
+
+test('출전 정원이 차면 까마귀가 대기하고 다른 보상을 고르면 출전 동물이 바뀌지 않는다',()=>{
+  const s=run('stage-11');
+  reward(s,9);
+  const full={...D,config:{...D.config,maxDeployed:s.field.length}};
+  assert.equal(fieldMax(s,full),s.field.length);
+  assert.equal(scoutSeat(s,full),-1);
+  const before=s.seats.slice();
+  const {unit}=takeReward(s,full,'globe',0);
+  assert.equal(unit.speciesId,'crow');
+  assert.ok(s.bench.includes(unit));
+  assert.deepEqual(s.seats,before);
+  const t=run('stage-11');
+  reward(t,9);
+  assert.ok(takeReward(t,D,'food',t.field[0].uid).ok);
+  assert.equal(scoutSeat(t,D),-1);
+  assert.ok(!t.field.some(u=>u.speciesId==='crow'));
 });

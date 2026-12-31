@@ -49,7 +49,7 @@ import { contactGap, stayFor, pushShare, allowed, easeSep, easeRoom, LEAN } from
 import { queueShots, flyShot, muzzle, shotClip, shotOf, castAid } from './shots.js';
 import { shotCount } from '../logic/shotKind.js';
 import { applyStroke, beginStroke, releaseStroke, strikeFor, attackClip, exchangePath } from './animalMotion.js';
-import { perfectWindow, fieldMax, withConfig } from '../logic/gauntlet.js';
+import { perfectWindow, fieldMax, withConfig, scoutSeat } from '../logic/gauntlet.js';
 import { FrameWatch, writeLight } from '../logic/power.js';
 import { leaderOf, leaderSkill, leaderLine } from '../logic/leader.js';   // 리더 스킬(2026-12-17)
 import { entryProgress, runFraction } from './engagement.js';
@@ -707,7 +707,14 @@ export default class GauntletScene extends Phaser.Scene {
     const f = flagOf(this.save, this.stageId), st = f ? resumeFlag(this.save, this.D) : null; if (!st) { dropFlag(this.save); this.toast('깃발을 찾지 못했어요', '#ff8a7a'); this.chooseDifficulty(); return; }
     turnStart(); clearRun(this.save); this.keepSave(); this.bindCheer(); this.state = st; this.runKept = true; window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
     this.drawHud(); this.dressBoss(); this.tut = null; st.tutorial = false; st.events.length = 0; this.cameras.main.fadeIn(180, 0, 0, 0);
-    st.xpLast = null; st.mvp = null; this.time.delayedCall(60, () => { this.showRegroup(); flagPlate(this, '깃발에서 다시!', `모두 기운을 되찾고 지원군도 왔어요. 보상을 ${1 + (st.offer?.free ?? 0)}개 골라요`, 3800); sfx('companion'); });
+    st.xpLast = null; st.mvp = null;
+    this.time.delayedCall(60, () => {
+      this.showRegroup();
+      const n = 1 + (st.offer?.free ?? 0);
+      if (this.phone) this.toast('깃발에서 다시!  ·  체력 회복  ·  보상 '+n+'개', '#8affc4',2400);
+      else flagPlate(this, '깃발에서 다시!', '모두 기운을 되찾고 지원군도 왔어요. 보상을 '+n+'개 골라요', 3800);
+      sfx('companion');
+    });
   }
   resumeSaved() {
     const rs = savedRunOf(this.save, this.stageId), st = rs ? savedRegroup(this.save,this.D) : null;
@@ -1373,7 +1380,11 @@ export default class GauntletScene extends Phaser.Scene {
       msg, style(font, color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0d1530', padding: { x: 14, y: this.phone ? 4 : 7 } })).setOrigin(.5).setDepth(2600);
     if (desk && this.toastT.width > 584) this.toastT.setScale(584 / this.toastT.width);
     if (this.phone) fitLine(this.toastT, prep ? 604 : this.state?.phase==='fight'?640:1160);
-    this.tweens.add({ targets: this.toastT, alpha: 0, delay: hold, duration: 400 });
+    const current = this.toastT;
+    if (prep && this.regroupHint?.scene) this.regroupHint.setVisible(false);
+    this.tweens.add({ targets: current, alpha: 0, delay: hold, duration: 400, onComplete: () => {
+      if (this.toastT === current && this.regroupHint?.scene) this.regroupHint.setVisible(true);
+    } });
   }
 
   // ---------- views ----------
@@ -3380,6 +3391,8 @@ export default class GauntletScene extends Phaser.Scene {
       if (compact) msg = ['위', '가운데', '아래'][lanes[0]]+' 줄에 막기 친구가 없어요';
       const hint = this.addUi(this.add.text(323, this.destinyOn ? (this.phone ? 141 : 128) : 114, '💡 '+msg, style(this.phone ? 18 : 14, '#0d1222',
         { backgroundColor: '#ffe27add', padding: { x: 8, y: 2 } })).setOrigin(.5, 0).setDepth(2001));
+      this.regroupHint = hint;
+      if (this.phone && this.toastT?.scene && this.toastT.alpha > 0) hint.setVisible(false);
       fitLine(hint, 304); // 왼쪽 합치기, 오른쪽 전술판과 닿지 않게
     }
     // 안내 끄기
@@ -5083,7 +5096,18 @@ export default class GauntletScene extends Phaser.Scene {
         writeSave(this.registry.get('storage'), this.save);
         this.time.delayedCall(400, () => this.toast(`💾 ${RUN_SAVE_AT}웨이브 저장! 나갔다 와도 여기서 이어 해요`, '#9fe0ff'));
       } }
-    { const s1 = this.state; if (s1 && !this.special && !this.tut && flagDue(s1, this.D)) { setFlag(this.save, s1); this.keepSave(); this.time.delayedCall(360, () => flagPlate(this, '깃발을 꽂았어요!', s1.plan[s1.enc]?.boss ? '져도 보스 앞에서 다시 할 수 있어요' : '져도 여기서 다시 할 수 있어요')); } }
+    const checkpoint = this.state;
+    if (checkpoint && !this.special && !this.tut && flagDue(checkpoint, this.D)) {
+      setFlag(this.save, checkpoint);
+      this.keepSave();
+      const enc = checkpoint.enc;
+      this.time.delayedCall(360, () => {
+        if (this.state !== checkpoint || checkpoint.enc !== enc || checkpoint.phase !== 'regroup') return;
+        const place = checkpoint.plan[enc]?.boss ? '보스 앞에서' : '여기서';
+        if (this.phone) this.toast('깃발 저장  ·  져도 '+place+' 다시 시작해요', '#8affc4',2200);
+        else flagPlate(this, '깃발을 꽂았어요!', '져도 '+place+' 다시 할 수 있어요');
+      });
+    }
     this.hideRally();   // 남은 역전 버튼이 정비 화면에 남지 않게
     if (this.leaving || this.state.phase !== 'regroup') return;
     // 적진에서 걸어오는 중 정비가 열리면 짧은 자리 바꾸기 동작으로 마무리한다.
@@ -5221,6 +5245,7 @@ export default class GauntletScene extends Phaser.Scene {
         const challenge = !this.tut && challengeLine(s, this.save);
         const showChallenge = challenge && (s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2));
         const tip = hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
+          : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
           : reason || fightNote(s.plan[s.enc]?.storyFight) || showChallenge || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
@@ -5907,7 +5932,8 @@ export default class GauntletScene extends Phaser.Scene {
       const next = p.boss ? '다음은 보스!' : s.endless ? '다음 '+(s.enc+1)+'층' : '다음 싸움 '+(s.enc+1)+' / '+s.plan.length;
       const battle = !hidden && story ? (s.enc + 1) + '전  ·  ' + story.title : next;
       fitLine(this.addUi(this.add.text(706,y+13,battle,style(32,story ? TXT.gold : p.boss ? TXT.danger : TXT.magic)).setDepth(2002)),352);
-      const hint = hidden ? '적이 숨어 있어요' : this.tut && s.prelude ? '막는 친구를 앞에 둬요' : wetland ? wetlandLine(s).split(' · ')[1] :
+      const hint = hidden ? '적이 숨어 있어요' :
+        p.boss && s.stage.id==='stage-11' && s.plan.some(q=>q.storyFight) ? '가운데 방패 · 위쪽 샛굴 봉쇄' : this.tut && s.prelude ? '막는 친구를 앞에 둬요' : wetland ? wetlandLine(s).split(' · ')[1] :
         fo?.adv>0 ? '우리 진형이 유리해요' : fo?.adv<0 ? '적이 유리해요' : fo?.win ? shapeName(this.D,fo.win)+' 추천' : '앞줄을 채워 보세요';
       fitLine(this.addUi(this.add.text(706,y+62,story && !hidden ? story.hint : hint,style(28,TXT.main)).setDepth(2002)),352);
       if (!hidden) {

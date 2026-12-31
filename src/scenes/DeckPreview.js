@@ -6,7 +6,7 @@ import { reachOf } from '../logic/reach.js';
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
-import { forgeFusion, wetlandTip } from '../logic/gauntlet.js';
+import { forgeFusion, wetlandTip, scoutSeat } from '../logic/gauntlet.js';
 import { nicheImage, panel, style, titleStyle, speciesImage, button } from './ui.js';
 import { portraitOf, sourceBox } from './portraitArt.js';
 import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
@@ -47,7 +47,8 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
   const lesson=String(sc.tut?.wait??'').startsWith('globe');
   text(640,45,lesson?'친구를 골라요 · 자유 선택':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
   const tip=wetlandTip(s), invited=inviteNow(s,d);
-  const path = invited && invited.name + ' 성체 둘을 합치면 ' + invited.stageNames.spirit + ' 탄생';
+  const deploy = scoutSeat(s,d) >= 0;
+  const path = deploy ? '까마귀를 골라 바로 출전시켜요. 두더지가 숨어도 공격해요.' : invited && invited.name + ' 성체 둘을 합치면 ' + invited.stageNames.spirit + ' 탄생';
   if (path && !lesson) text(640,85,path,28,'#acf1bd',1000);
   else if (phone) text(640,85,'그림을 눌러 살펴보고, 데려올 친구를 골라요',28,'#cbdff9',1020);
   else if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
@@ -70,20 +71,30 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     if (phone) text(cx+14,y+78,job,28,colors[col],205);
     else text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사정거리 '+tiles+'칸',16,colors[col],205);
     const guest = !lesson && sp === invited;
+    const join = guest && deploy ? '까마귀 바로 출전' : null;
     if(rec || c.memory || guest){
       g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
-      text(cx,y-2,c.memory?'유전자 기억':guest?'성체':lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
+      text(cx,y-2,c.memory?'유전자 기억':guest?(rec?'성체 추천':'성체'):lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
     }
-    if(goal && !goal.same && goal.art?.speciesId) {
+    if(!join && goal && !goal.same && goal.art?.speciesId) {
       const seen=s.previewRecipes ??= [];
       if (!seen.includes(goal.art.speciesId)) seen.push(goal.art.speciesId);
     }
     const chance=goal && (goal.first?'이번 판 첫 키메라 확정':goal.stone?'연성석 확정':goal.same?'영물 확정':'현재 성공률 '+goal.chance+'%');
+    // A deploy action shows the actual reinforcement, not an optional fusion.
+    if (join) {
+      const scout = speciesImage(sc,sp.id,tier,cx,y+191,148);
+      if (scout) add(scout.setDepth(3002));
+      text(cx,y+277,'비행 · 샛굴 봉쇄',phone?32:24,'#ffdb87',328,true);
+      text(cx,y+318,'가운데는 방패로 지켜요',phone?26:19,'#92efdd',326);
+    }
     if (phone) {
-      if (goal) showPortrait(sc,g,goal.art,cx,y+186);
-      else text(cx,y+196,'어른 둘을 모아요',28);
-      text(cx,y+279,goal ? '→ '+goal.name : '아직 짝이 없어요',32,'#ffdb87',328,true);
-      text(cx,y+323,goal?.same && goal.cost ? '먹이 ' + goal.cost + '개 뒤 합성' : goal?.first ? '첫 키메라 100%' : chance || '다른 친구가 필요해요',28,'#92efdd',326);
+      if (!join) {
+        if (goal) showPortrait(sc,g,goal.art,cx,y+186);
+        else text(cx,y+196,'어른 둘을 모아요',28);
+        text(cx,y+279,goal ? '→ '+goal.name : '아직 짝이 없어요',32,'#ffdb87',328,true);
+        text(cx,y+323,goal?.same && goal.cost ? '먹이 ' + goal.cost + '개 뒤 합성' : goal?.first ? '첫 키메라 100%' : chance || '다른 친구가 필요해요',28,'#92efdd',326);
+      }
       g.fillStyle(0x221536,.96).fillRoundedRect(x+209,y+201,132,54,10);
       text(x+275,y+228,'자세히',28,'#fff5d9',126,true);
       const inspect = () => readDetails(sc, sp.name+' · '+job, [
@@ -94,21 +105,21 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       ]);
       add(sc.add.zone(cx,y+172,W,344).setInteractive({useHandCursor:true}).setDepth(3004))
         .on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();inspect();});
-      add(button(sc,cx,y+392,320,76,sp.name+' 데려오기',()=>onTake(i,sp),{depth:3004,variant:rec?'jade':'primary'}));
+      add(button(sc,cx,y+392,320,76,join ?? sp.name+' 데려오기',()=>onTake(i,sp),{depth:3004,variant:rec?'jade':'primary'}));
     } else {
-      if(goal){
+      if(!join && goal){
         showPortrait(sc,g,goal.art,cx,y+191);
         const role=draftRole(d.recipeById[goal.art?.speciesId]?.role);
         text(cx,y+276,goal.partner+' × '+sp.name+'  →  '+goal.name+(role?' · '+role:''),21,'#ffdb87',324,true);
         text(cx,y+308,chance+'   ·   '+(partner?'영입 시 둘 다 성체':goal.cost?'성체까지 먹이 총 '+goal.cost+'개':'지금 합성 가능'),16,'#92efdd');
-      }else{
+      }else if(!join){
         text(cx,y+206,'다른 종의 성체가 필요해요',18);
         text(cx,y+268,sp.baseSkillDesc??'',15);
       }
-      const desc=add(sc.add.text(cx,y+350,goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
+      const desc=add(sc.add.text(cx,y+350,join ? '합성하지 않고 빈자리에 출전해요' : goal?.desc||sp.baseSkillDesc||'',style(15,'#d1d8e9',{align:'center',wordWrap:{width:312,useAdvancedWrap:true},lineSpacing:2})).setOrigin(.5).setDepth(3003));
       if(desc.height>52)desc.setScale(52/desc.height);
       add(skinImage(sc,'btn',x+16,y+378,W-32,46,{v:rec?'jade':'secondary',s:''},BTN_PAD).setDepth(3001.5));
-      text(cx,y+398,sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
+      text(cx,y+398,join ?? sp.name+' 영입하기'+(boss.good.includes(sp.id)?'  ·  보스 추천':''),19,'#fff0c9',300,true);
       add(sc.add.zone(cx,y+H/2,W,H).setInteractive({useHandCursor:true}).setDepth(3004)).on('pointerdown',()=>onTake(i,sp));
     }
     if(canRoll && !c.memory){

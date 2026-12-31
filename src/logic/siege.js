@@ -1,3 +1,4 @@
+import { storyWaves } from './storyFights.js';
 // 성문 대 차원문(2026-12-26 "롤처럼 성문과 차원문을 서로 공격해서 먼저 깨면 이기는 걸로 하자. 성문 치는 동안 적은 추가 병력이 나올 수도 있고
 //  우리도 후퇴한 병력이 생기면 대기열에서 바로 출동하거나 체력이 빠진 동물을 교체할 수도 있게"). 한타 전장(hanta.js) 위에 얹음.
 //  · 전선 line(−1 우리 성문 ~ +1 차원문)이 앞선 쪽으로 밀림. 문 앞까지 밀면, 적을 막고 남는 친구가 문을 침(막을 적이 없으면 모두)
@@ -25,7 +26,7 @@ export function beginSiege(s) {
   const h = s.hanta, spec = s.plan[s.enc], us = s.field.filter(up), boss = spec.boss ? s.enemies.find((e) => e.id === s.stage.boss) ?? null : null;
   if (!boss) for (const e of s.enemies) toughen(e, S, s);
   h.gate = makeGates(us, s.enemies, S.gate, boss); h.target = null; h.line = 0; h.bossEid = boss?.eid ?? null;
-  h.waves = boss ? [] : (S.waves[Math.min(S.waves.length - 1, s.enc)] ?? []).slice(); h.wave = 0; h.siegers = { u: new Set(), e: new Set() }; h.pickAt = -9; h.swapAt = -99; h.moves = 0;
+  h.waves = boss ? [] : storyWaves(spec, S.waves[Math.min(S.waves.length - 1, s.enc)] ?? []); h.wave = 0; h.siegers = { u: new Set(), e: new Set() }; h.pickAt = -9; h.swapAt = -99; h.moves = 0;
   // 이번 교전의 적 가운데 뒤쪽 몇은 차원문 안에서 기다렸다가 첫 추가 병력으로 나옴(전체 수는 그대로)
   h.hold = []; if (h.waves[0]?.hold) for (const e of s.enemies.filter((e) => !e.boss).sort((a, b) => b.seat - a.seat || b.eid - a.eid).slice(0, Math.min(s.enemies.length - 2, Math.round(s.enemies.length * h.waves[0].hold)))) { h.hold.push(e); s.eSeats[e.seat] = null; }
   if (h.hold.length) s.enemies = s.enemies.filter((e) => !h.hold.includes(e)); else if (h.waves[0]?.hold) h.waves.shift();

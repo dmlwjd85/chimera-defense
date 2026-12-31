@@ -32,5 +32,5 @@ export const DRIFT = {
   'stage-10': { n: 8, v: [18, -60], dot: 'bit', c: [0xd890ff, 0xff7ac0], sway: 24 },
   'stage-11': { n: 7, v: [-10, 46], dot: 'bit', c: [0xd8b890, 0x9cdcf0], sway: 14 },
   'stage-12': { n: 10, v: [-20, -120], dot: 'bit', c: [0xffc058, 0xff6a34], sway: 24 },
-  'stage-13': { n: 10, v: [24, -130], dot: 'bit', c: [0xffa060, 0xff5048], sway: 28 },
+  'stage-13': { n: 10, v: [24, -85], dot: 'glow', c: [0x78ffe0, 0xffdb79], sway: 28 },
 };

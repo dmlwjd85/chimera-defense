@@ -1,3 +1,4 @@
+import { planStoryFights, draftGuest, rallyDraft } from './storyFights.js';
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
 import { climbOn, beginLearn, learnTaken, learnDmg, learnGold, rankFight, rootCause, fromFlag, flagAid } from './climb.js';   // 배움 · 교전 평가(2026-12-30)
@@ -730,6 +731,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
   if (opts.duel) { state.duel = { ...opts.duel, basePlan: opts.duel.basePlan ?? opts.duel.foePlan ?? 'front', myPlan: opts.duel.myPlan ?? 'front', foeBench: [...(opts.duel.foeBench ?? [])] }; state.life = state.maxLife = 99; }
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
+  if (!opts.plan && !opts.lesson && opts.prelude) planStoryFights(state, data);
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
   const lvStage = (id) => startStageOf(state, data, id);
@@ -956,7 +958,9 @@ export function enemyLayout(state, data, spec) {
   const styleE = (id) => { const def = data.enemyById[id]; return rule(state, 'giants') && !def?.boss ? 'bruiser' : roleOfEnemy(g, id, def); };
   const legacy = spec?.seats || ids.some((id) => data.enemyById[id]?.boss) || g.formation?.shapes === false || !g.formation;
   let seats;
-  if (g.teamwork && !state.duel && !spec?.seats && spec?.boss && ids[0]==='boss_boar') {
+  if (spec?.storySeats && spec.storySeats.length === ids.length) {
+    seats = spec.storySeats.slice();
+  } else if (g.teamwork && !state.duel && !spec?.seats && spec?.boss && ids[0]==='boss_boar') {
     seats=[1,0,2,4,3,5,7,6,8].slice(0,ids.length);
   } else if (legacy) {
     const used = new Set();
@@ -3258,10 +3262,13 @@ export function globeOdds(state, data) {
   const W = globeWeights(state, data);
   const parent=state.slimeMemory;
   if(parent && data.unitById[parent] && !W.some(([id])=>id===parent))W.push([parent,0,0]);
+  const guest = state.plan?.[state.enc]?.storyFight?.guest;
+  if (guest && data.unitById[guest] && !W.some(([id]) => id === guest)) W.push([guest,0,0]);
   const inc = Object.fromEntries(W.map(([id]) => [id, 0]));
   const walk = (left, p, k) => { if (k === 0 || !left.length) return; const tot = left.reduce((a, [, w]) => a + w, 0); left.forEach(([id, w], i) => { const q = p * (w / tot); inc[id] += q; walk([...left.slice(0, i), ...left.slice(i + 1)], q, k - 1); }); };
-  if(parent)inc[parent]=1;
-  walk(W.filter(([id])=>id!==parent).map(([id, w]) => [id, w]), 1, parent ? 2 : 3);
+  const fixed = new Set([parent, guest].filter(id => id && id in inc));
+  for (const id of fixed) inc[id] = 1;
+  walk(W.filter(([id])=>!fixed.has(id)).map(([id, w]) => [id, w]), 1, 3 - fixed.size);
   return W.map(([id, , have]) => ({ id, pct: Math.round(inc[id] * 100), have, favor: state.favor?.[id] ?? 0, wish: state.wish === id }));
 }
 /** 찜: 덱 동물 하나를 골라 두면 지구본에 더 잘 나옴(다시 누르면 풂). 한 번에 하나 */
@@ -3305,11 +3312,12 @@ export function rerollGlobe(state, data, keep = null) {
   return { ok: true, cost };
 }
 
-export function rollRewards(state, data) {
+export function rollRewards(state, data, guest = draftGuest(state)) {
   // 같은 종 쏠림 방지 · 정들기 · 찜: globeWeights
   const parent=state.slimeMemory;
   const picks = parent && data.unitById[parent] ? [parent] : [];
-  const left = globeWeights(state, data).filter(([id])=>id!==parent).map(([id,w])=>[id,w]);
+  if (guest && data.unitById[guest] && !picks.includes(guest)) picks.push(guest);
+  const left = globeWeights(state, data).filter(([id])=>!picks.includes(id)).map(([id,w])=>[id,w]);
   while (picks.length < 3 && left.length) {
     let t = state.rng() * left.reduce((s, [, v]) => s + v, 0);
     let i = left.findIndex(([, v]) => (t -= v) < 0); if (i < 0) i = 0;
@@ -3328,13 +3336,19 @@ export function rollRewards(state, data) {
   // 일일 미션: 삼총사(새 친구 없음) · 맨몸(유물 없음) · 흉년(먹이 없음) — 그 보상이 막힘
   { const ban = rule(state, 'trio') ? 'globe' : rule(state, 'bare') ? 'relic' : rule(state, 'famine') ? 'food' : null; if (ban) o.dropped = ban; }
   pinParent(state,data,o,rollTraits);
+  if (guest && picks.includes(guest)) o.invited = guest;
   return o;
 }
 
 /** 깃발에서 다시(climb.js): 그때의 팀 + 새로 뽑은 보상 + 지원군(다시 할 때마다 공짜 보상이 하나씩 늘어남) */
 export function resumeFlag(save, data) {
   const s = fromFlag(save, data); if (!s) return null; for (let i = 0; i < 5 * save.flag.tries; i++) s.rng();          // 다시 할 때마다 다른 보상 · 다른 싸움
-  s.offer = rollRewards(s, data); s.offer.free = flagAid(save.flag, data); refreshMods(s, data); return s;
+  const again = rallyDraft(s, save.flag.tries, data);
+  s.offer = rollRewards(s, data, draftGuest(s) ?? again);
+  if (s.offer.invited) s.offer.featured = true;
+  s.offer.free = flagAid(save.flag, data);
+  refreshMods(s, data);
+  return s;
 }
 
 /** 금화 쓰기 ①: 회복 물약 — 출전 동물 모두 체력 +potionHeal%(정비마다 한 번) */

@@ -1,3 +1,4 @@
+import { draftAdvice, inviteNow } from '../logic/storyFights.js';
 import { skinImage } from './uiSkin.js';
 import { BTN_PAD } from './dotgen.js';
 import { readDetails } from './readingUi.js';
@@ -45,8 +46,10 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
   const phone = sc.phone && !sc.live;
   const lesson=String(sc.tut?.wait??'').startsWith('globe');
   text(640,45,lesson?'친구를 골라요 · 자유 선택':featured(s)?'특별 보상  ·  성체 한 마리 영입':'새 친구를 골라 보세요',32,'#ffe1a0',900,true);
-  const tip=wetlandTip(s);
-  if (phone) text(640,85,'그림을 눌러 살펴보고, 데려올 친구를 골라요',28,'#cbdff9',1020);
+  const tip=wetlandTip(s), invited=inviteNow(s,d);
+  const path = invited && invited.name + ' 성체 둘을 합치면 ' + invited.stageNames.spirit + ' 탄생';
+  if (path && !lesson) text(640,85,path,28,'#acf1bd',1000);
+  else if (phone) text(640,85,'그림을 눌러 살펴보고, 데려올 친구를 골라요',28,'#cbdff9',1020);
   else if(tip || boss.tip)text(640,87,tip?.advice ?? boss.name+'   ·   '+boss.tip,19,'#cbdff9',1020);
   const W=352,H=437,gap=22,y=126,x0=640-(cands.length*(W+gap)-gap)/2;
   cands.forEach((c,i)=>{
@@ -66,9 +69,10 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
     const job=['막기','공격','응원'][col];
     if (phone) text(cx+14,y+78,job,28,colors[col],205);
     else text(cx+29,y+70,stageTitle[tier]+'  ·  '+['막기','공격','응원'][col]+'  ·  사정거리 '+tiles+'칸',16,colors[col],205);
-    if(rec || c.memory){
+    const guest = !lesson && sp === invited;
+    if(rec || c.memory || guest){
       g.fillStyle(0xacf1bd).fillRoundedRect(cx-66,y-16,132,29,10);
-      text(cx,y-2,c.memory?'유전자 기억':lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
+      text(cx,y-2,c.memory?'유전자 기억':guest?'성체':lesson?'따라 하기':'추천',phone ? 24 : 16,'#102431',125);
     }
     if(goal && !goal.same && goal.art?.speciesId) {
       const seen=s.previewRecipes ??= [];
@@ -79,7 +83,7 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       if (goal) showPortrait(sc,g,goal.art,cx,y+186);
       else text(cx,y+196,'어른 둘을 모아요',28);
       text(cx,y+279,goal ? '→ '+goal.name : '아직 짝이 없어요',32,'#ffdb87',328,true);
-      text(cx,y+323,goal?.first ? '첫 키메라 100%' : chance || '다른 친구가 필요해요',28,'#92efdd',326);
+      text(cx,y+323,goal?.same && goal.cost ? '먹이 ' + goal.cost + '개 뒤 합성' : goal?.first ? '첫 키메라 100%' : chance || '다른 친구가 필요해요',28,'#92efdd',326);
       g.fillStyle(0x221536,.96).fillRoundedRect(x+209,y+201,132,54,10);
       text(x+275,y+228,'자세히',28,'#fff5d9',126,true);
       const inspect = () => readDetails(sc, sp.name+' · '+job, [
@@ -112,7 +116,9 @@ export function draftCards(sc,add,cands,adv,cfg,colors,canRoll,onTake,onPin) {
       add(sc.add.zone(x+W-35,y+33,64,62).setInteractive({useHandCursor:true}).setDepth(3006)).on('pointerdown',(_p,_x,_y,e)=>{e.stopPropagation();onPin(i,kept);});
     }
   });
-  if (phone) text(640,592,lesson?'어떤 친구를 골라도 괜찮아요!':adv ? adv.name+' 추천 · '+adv.why : '한 마리를 골라 보세요',26,'#baf1bd',1120);
+  const advice = invited && !lesson && draftAdvice(s, sc.save);
+  if (advice) text(640,592,advice,25,'#ffe1a0',1110);
+  else if (phone) text(640,592,lesson?'어떤 친구를 골라도 괜찮아요!':adv ? adv.name+' 추천 · '+adv.why : '한 마리를 골라 보세요',26,'#baf1bd',1120);
   else text(640,593,lesson?'첫 카드는 따라 하기용이에요. 다른 친구를 골라도 계속 진행돼요.':adv?adv.name+' 추천  ·  '+adv.why:'한 마리를 골라 보세요',18,'#baf1bd',1120);
 }
 

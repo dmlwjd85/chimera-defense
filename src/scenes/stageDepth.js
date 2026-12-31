@@ -28,3 +28,39 @@ export class StageDepth {
   }
   off() { for (const o of this.objs) o.destroy(); this.objs = []; this.g = null; }
 }
+
+// Only the last battlefield has the split crystal. Draw behind the actors,
+// below the HUD. One gem lights up per encounter, then the crown closes.
+export function heartCrown(sc, s, calm) {
+  if (s.stage.id !== 'stage-13' || !sc.hantaHere || s.special || sc.duelIn || window.__light) return;
+  if (!sc.crown?.scene) {
+    sc.crown = sc.add.graphics().setDepth(-11);
+    sc.deco.push(sc.crown);
+  }
+  const g = sc.crown.clear(), last = s.plan[s.enc]?.boss;
+  const gold = 0xffdb79, jade = 0x84ffe4;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 72; i++) {
+      const t = i / 71, a = (t - .5) * 2.36;
+      const x = 640 + side * snap(104 * Math.cos(a) + 36);
+      const y = 178 + snap(85 * Math.sin(a));
+      const hot = last || t < (s.enc + 1) / s.plan.length;
+      g.fillStyle(0x22142c, .75).fillRect(x-3, y-3, 7, 7);
+      g.fillStyle(hot ? jade : gold, hot ? .94 : .48).fillRect(x-1, y-1, 3, 3);
+    }
+    for (let i = 0; i < 6; i++) {
+      const angle = (i/5 - .5)*2.36;
+      const x = 640 + side * snap(104 * Math.cos(angle) + 36), y = 178 + snap(85 * Math.sin(angle));
+      const lit = last || (2*i + Number(side > 0)) <= s.enc;
+      if (lit) g.fillStyle(jade, .23).fillCircle(x,y,17);
+      for (let j = -4; j <= 4; j++) {
+        const half = 2 * (4 - Math.abs(j));
+        g.fillStyle(0x22142c, .92).fillRect(x-half-2, y+j*3, half*2+4, 3);
+        g.fillStyle(lit ? (j < 0 ? 0xe1fff8 : jade) : gold, lit ? 1 : .55).fillRect(x-half, y+j*3, half*2, 3);
+      }
+    }
+  }
+  sc.tweens.killTweensOf(g);
+  g.setAlpha(1);
+  if (!calm) sc.tweens.add({ targets:g, alpha:.62, duration:last ? 950 : 2100, ease:'Sine.inOut', repeat:-1, yoyo:true });
+}

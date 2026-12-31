@@ -1,3 +1,4 @@
+import { specialDraft } from './storyFights.js';
 // PvE reward paths use the existing one-of-three economy. No extra RNG draws.
 import { pairKey } from './data.js';
 import { geneCtx } from './genes.js';
@@ -16,7 +17,7 @@ export function prepareChoices(s, data, spec) {
     s.stones=(s.stones??0)+1;
     s.lastStoneAt=s.enc;
   }
-  if ((s.tutorial && s.enc===3) || ![3,6,9].includes(s.enc)) return;
+  if ((s.tutorial && s.enc===3) || !specialDraft(s)) return;
   s.offer.featured = true;
   // Preserve a blocked choice on hard difficulty and never duplicate an item.
   const list = s.offer.relic;
@@ -63,6 +64,12 @@ export function draftGoal(s, data, id, cfg) {
       name:same ? mate.stageNames.spirit : recipe.name, base:odds.base??0, chance:odds.chance, first:odds.first, stone:odds.stone,
       art:same ? {kind:'base',stage:'spirit',speciesId:id} : {kind:'chimera',speciesId:recipe.id},
       same, desc:same ? mate.baseSkillDesc : recipe.desc });
+  }
+  // The chapter draft should show the promised spirit even if a different
+  // partner is already grown. The player can still choose either fusion.
+  if (featured(s) && s.offer.invited === id) {
+    const spirit = choices.filter(c => c.same).sort((a,b) => a.cost - b.cost)[0];
+    if (spirit) return spirit;
   }
   return choices.sort((a,b)=>a.cost-b.cost || b.chance-a.chance || Number(a.same)-Number(b.same) || b.base-a.base)[0];
 }

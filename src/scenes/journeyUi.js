@@ -1,3 +1,4 @@
+import { storyInvites } from '../logic/storyFights.js';
 import { josa } from '../logic/josa.js';
 import { journey, nextJourney, mapGuide, sealCount } from '../logic/stageJourney.js';
 import { reducedMotion } from '../logic/gait.js';
@@ -49,7 +50,7 @@ export function showJourney(sc, j, { depart, refresh } = {}) {
   }
   const fx = add(sc.add.graphics().setDepth(z+3));
   const skill = text(370, 459, '', 27, TXT.jade, 554);
-  const recipe = text(370, 502, '같은 동물의 성체 둘을 합치면 영물에 도전해요', 24, TXT.main, 555);
+  const recipe = text(370, 502, '같은 동물의 성체 둘을 합치면 영물이 돼요', 24, TXT.main, 555);
   const hero = text(370, 186, '', 36, TXT.gold, 520, true);
   const guest = text(370, 546, '', 24, TXT.info, 545);
   const single = j.actors.length === 1;
@@ -92,7 +93,10 @@ export function showJourney(sc, j, { depart, refresh } = {}) {
     const { unit: u, guest: visiting } = j.actors[k];
     selectors.forEach((o, i) => o.setVariant(k === i ? 'jade' : 'secondary'));
     hero.setText(u.name + '  →  ' + u.stageNames.spirit);
-    guest.setText(visiting ? '이 땅에서만 손님으로 합류해요' : '이 땅에서 함께할 친구  ·  ' + names(j));
+    const fights = storyInvites(j.st.id, j.actors.map(a => a.unit.id))
+      .filter(event => event.id === u.id).map(event => event.fight);
+    const visit = visiting ? '이번 땅 손님' : u.name;
+    guest.setText(fights.length ? visit + '  ·  노멀 ' + fights.join('·') + '번째 전투 뒤 성체 등장' : names(j));
     skill.setText(u.spiritSkill.desc.replace(': ', '  ·  '));
     // Long passive descriptions get a second row before any font scaling.
     // A different animal in the same window can go back to a single row.

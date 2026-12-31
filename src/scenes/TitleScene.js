@@ -1,3 +1,4 @@
+import { launchCover } from './arrival.js';
 import { phoneLayout } from '../logic/reading.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceZone } from './resourceUi.js';
@@ -101,10 +102,14 @@ export default class TitleScene extends Phaser.Scene {
       const at = this.add.text(X0 + sw / 2, rowA + 12, `🏆 업적 ${save.achievements.length}/${total} ▸`, style(TYPE.caption, TXT.gold)).setOrigin(0.5).setDepth(7).setInteractive({ useHandCursor: true });
       at.on('pointerup', () => this.scene.start('Achieve')); }
     // 접속 시 자동 확인과 별개로 수동 복구용 단추를 남긴다. 누르면 저장해 둔 옛 파일을 지우고 새로 받아 다시 켬. 진행 기록은 그대로
-    const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', () => hardUpdate({
-      fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
-      setButton: (label) => { try { up.set(label); } catch { /* */ } },
-    }), { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
+    const up = button(this, 1018, 28, 164, 42, '🔄 업데이트', async () => {
+      const cover = launchCover(true);
+      try {
+        await hardUpdate({
+          fetch, caches: window.caches, location, serviceWorker: navigator.serviceWorker, sessionStorage,
+        });
+      } catch { cover.close(); }
+    }, { size: TYPE.body, variant: 'secondary', tip: '최신 게임으로 바꿔요(진행 기록은 그대로)' });
     // 스토어 앱은 게임 파일이 앱 안에 들어 있어 스토어에서 업데이트함 → 이 단추를 숨김
     if (isNativeApp()) up.setVisible(false);
     accountButton(this, 838, 28);

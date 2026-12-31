@@ -55,12 +55,17 @@
 @media (prefers-reduced-motion: reduce) {
   #arrival progress:indeterminate { animation: none; background-position: 50% 0; }
 }
-@media (max-aspect-ratio: 5/4) {
-  #arrival .scene { width: 100%; height: 65%; }
-  #arrival img { object-fit: contain; }
-  #arrival .scene::after { box-shadow: none; }
-  #arrival header { top: 9%; }
-  #arrival footer { bottom: 9%; }
-  #arrival strong { font-size: min(9vw, 2.45em); }
+@media (min-aspect-ratio: 17/9) {
+  #arrival .scene { mask-image:linear-gradient(to right,transparent,#000 9% 91%,transparent); }
+}
+@media (max-aspect-ratio: 1/1) {
+  #arrival { background:radial-gradient(ellipse at 50% 44%,#372944 0,#19162d 39%,#070715 75%); }
+  #arrival .scene { width: 100%; height: 56.25vw; mask-image:linear-gradient(transparent,#000 10% 90%,transparent); }
+  #arrival .scene::after { background:none; box-shadow:none; }
+  #arrival header { top: max(5%,min(23%,calc(50% - 29vw - 6em))); text-align:center; }
+  #arrival footer { bottom: max(4%,min(21%,calc(50% - 29vw - 7em))); }
+  #arrival strong { font-size: min(11vw, 2.75em); }
   #arrival.updating strong { font-size: min(7.5vw, 1.95em); }
+  #arrival p { line-height:1.5; text-align:center; text-wrap:balance; margin-bottom:1.25em; }
+  #arrival [role=status] { justify-content:center; }
 }

@@ -49,7 +49,7 @@ export function showJourney(sc, j, { depart, refresh } = {}) {
   }
   const fx = add(sc.add.graphics().setDepth(z+3));
   const skill = text(370, 459, '', 27, TXT.jade, 554);
-  text(370, 502, '같은 동물의 성체 둘을 합치면 영물에 도전해요', 24, TXT.main, 555);
+  const recipe = text(370, 502, '같은 동물의 성체 둘을 합치면 영물에 도전해요', 24, TXT.main, 555);
   const hero = text(370, 186, '', 36, TXT.gold, 520, true);
   const guest = text(370, 546, '', 24, TXT.info, 545);
   const single = j.actors.length === 1;
@@ -94,7 +94,23 @@ export function showJourney(sc, j, { depart, refresh } = {}) {
     hero.setText(u.name + '  →  ' + u.stageNames.spirit);
     guest.setText(visiting ? '이 땅에서만 손님으로 합류해요' : '이 땅에서 함께할 친구  ·  ' + names(j));
     skill.setText(u.spiritSkill.desc.replace(': ', '  ·  '));
+    // Long passive descriptions get a second row before any font scaling.
+    // A different animal in the same window can go back to a single row.
+    const long = skill.width > 650;
+    if (long) {
+      const words = skill.text.split(' ');
+      let split = 1, best = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const a = words.slice(0, i).join(' '), b = words.slice(i).join(' ');
+        const gap = Math.abs(a.length - b.length);
+        if (gap < best) { best = gap; split = i; }
+      }
+      skill.setText([words.slice(0, split).join(' '), words.slice(split).join(' ')]).setAlign('center');
+    }
     fitLine(skill, 545);
+    skill.setY(long ? 465 : 459);
+    recipe.setY(long ? 518 : 502);
+    guest.setY(long ? 552 : 546);
     fitLine(hero, 520);
     fitLine(guest, 545);
     updateGuide();

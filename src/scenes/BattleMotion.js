@@ -1,3 +1,5 @@
+import { cell, strokeKind } from '../rig/actionFrames.js';
+import { reducedMotion } from '../logic/gait.js';
 import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { drawAlpha, drawAlphaGround } from './alphaFx.js';
 import { bossArts } from '../logic/bossArts.js';
@@ -35,6 +37,9 @@ export class BattleMotion {
     this.mirrors = [];
     this.zoom = 0;
     this.ghosts = [];
+    this.strokes = [];
+    this.pixelHits = sc.textures.exists('action-strips') && !reducedMotion();
+    if (this.pixelHits) sc.textures.get('action-strips').setFilter(1); // NEAREST
     this.flare = sc.textures.exists('fx-flare') ? sc.add.image(0,0,'fx-flare').setDepth(12).setBlendMode('ADD').setVisible(false) : null;
     this.history = new WeakMap();
     this.lastWind = -1000;
@@ -87,6 +92,20 @@ export class BattleMotion {
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
     if (ev.alpha || drive || heavy || ev.melee) this.sc.fx.onHit?.(x, y, ev.ink ?? ev.strike?.ink ?? ink, { heavy: .95, skill: 1.2, ult: 1.4 }[ev.alpha?.tier ?? (drive || heavy ? 'heavy' : '')] ?? .5);      // 맞는 순간의 빛(stageLight.js): 평타는 은은하게, 셀수록 넓게
+    // Replace the contact stroke, keeping the lineage motif on ranged shots.
+    // Skills, boss attacks and charges retain their full choreography.
+    const basic = ev.alpha ? ev.alpha.tier === 'basic'
+      : !ev.big && !ev.boss && !drive && !['el','skill','ult'].includes(ev.move);
+    if (this.pixelHits && basic && (ev.strike || ev.alpha)) {
+      const strike = ev.strike, move = ev.alpha?.fx ?? strike?.k;
+      if (!ev.alpha && strike?.lineage) {
+        this.add('bloom', 357, { x, y, lineage: strike.lineage, reverse: true, r: 36 });
+      }
+      const kind = strokeKind(move, enemy, strike?.id);
+      const size = ev.alpha ? ev.alpha.size / 48 : (heavy ? 2.18 : 1.65) * (this.sc.fx?.k ?? 1);
+      this.add('pixels',heavy ? 306 : 255,{x,y:y-(kind==='quake'?0:7),dir,size,kindName:kind});
+      return;
+    }
     if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
       const plan=ev.alpha, col=ev.ink ?? ev.strike?.ink ?? ink;
       this.zoom=Math.max(this.zoom,plan.zoom);
@@ -251,6 +270,13 @@ export class BattleMotion {
     Object.assign(track,{x,y,top:c.y,lift});
     this.history.set(v,track);
   }
+  pixels(kind, x, y, dir, p, size) {
+    const frame = cell(kind, p);
+    let o = this.strokes[this.strokeCount++];
+    if (!o) this.strokes.push(o = this.sc.add.image(x,y,'action-strips',frame).setDepth(1171));
+    o.setFrame(frame).setPosition(Math.round(x),Math.round(y)).setFlipX(dir < 0)
+      .setScale(size).setAlpha(clamp((1-p)*3)).setVisible(true);
+  }
   paint(f, dt) {
     const K=f.gk ?? 1, on=GROWS.has(f.kind) ? [this.front,this.ground] : [], X0=f.x ?? f.b?.c?.x, Y0=f.y ?? (f.b?.c ? f.b.c.y-51 : null);
     if (K === 1 || !on.length || X0 == null || Y0 == null) return this.draw(f, dt);
@@ -260,6 +286,9 @@ export class BattleMotion {
   draw(f, dt) {
     const g=this.front, p=clamp(dt/f.life), a=1-p, {ink, x, y}=f;
     switch(f.kind) {
+      case 'pixels':
+        this.pixels(f.kindName,x,y,f.dir,p,f.size);
+        break;
       case 'ghost': {
         if(!this.sc.textures.exists(f.tex))break;
         let o=this.ghosts[this.copies++];
@@ -384,6 +413,7 @@ export class BattleMotion {
       case 'blockPulse': {
         if(!visible(f.b))break;
         const b=f.b.c, dir=facing(f.b), X=b.x+dir*37, Y=b.y-17;
+        if (this.pixelHits) { this.pixels('ward', X, Y, dir, p, 1.95); break; }
         shield(g,X,Y,35+14*Math.sin(p*PI),ink,a);
         g.lineStyle(3,0xe6ffff,a).strokeEllipse(X+dir*15,Y,24+28*p,76+70*p,18);
         sparks(g,X+dir*21,Y,ink,p,62,9);break;
@@ -520,7 +550,7 @@ export class BattleMotion {
     const {sc}=this,s=sc.state, time=sc.time.now;
     const fight=s.phase==='fight';
     this.front.clear();this.ground.clear().setAlpha(1);
-    this.used=this.copies=0;
+    this.used=this.copies=this.strokeCount=0;
     this.flare?.setVisible(false);
     this.zoom=fight ? Math.max(0,this.zoom-dt*3.9) : 0;
     const boss=fight && (s.enemies.find(e=>e.eid===s.raidBoss && e.hp>0) ?? s.enemies.find(e=>e.boss && e.hp>0));
@@ -553,6 +583,7 @@ export class BattleMotion {
       sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
+    for(let i=this.strokeCount;i<this.strokes.length;i++)this.strokes[i].setVisible(false);
     for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
     if(this.layer){this.layer.flush(fight?this.bounds():null);this.floor.flush(fight?this.field():null);}
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);

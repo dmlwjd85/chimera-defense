@@ -1,3 +1,4 @@
+import { reducedMotion } from '../logic/gait.js';
 import { repertoire, formKey } from '../rig/repertoire.js';
 import { bossArts } from '../logic/bossArts.js';
 // No simulation RNG. A visual sequence can be replayed in the collection.
@@ -58,22 +59,28 @@ export function strikeFor(unit, turn, ev = {}) {
 // -1..0 preparation / 0..1 recovery. The two curves meet at the hit frame.
 // Keep the supporting foot planted while the shoulders load, then follow through.
 export function attackPose(s,p) {
-  const wind = Math.sin(Math.PI * ease((p+1)/.68));
+  // A short negative step, a fast acceleration to contact, then a single
+  // settling step. A hand-animated boss with a zero stroke stays planted.
+  const chase = s.k==='claw' || s.k==='bite' || s.k==='dive';
+  const weighty = s.k==='push' || s.k==='slam';
+  const wind = Math.sin(Math.PI * ease((p+1)/(weighty ? .77 : .66)));
+  const snap = Math.sin(Math.PI * ease((p+.42)/.42));
+  const follow = Math.sin(Math.PI * ease((p-.04)/.96));
   const hit = ease((p+.56)/.56) * (1-ease((p-.1)/.9));
   const lift = Math.sin(Math.PI * ease((p+.86)/(.86+(s.k==='kick'?.46:s.k==='dive'?.21:0))));
   const recoil = Math.sin(Math.PI * ease(p));
-  const pull = s.k==='bite' ? 12*recoil : s.k==='shot' ? 7*recoil : 0;
-  const plant = s.k==='slam' ? 5 : s.k==='push' ? 3 : 0;
+  const pull = (s.k==='bite' ? 12*recoil : s.k==='shot' ? 7*recoil : 0) * Math.min(1,s.reach/5);
+  const plant = (s.k==='slam' ? 5 : s.k==='push' ? 3 : 0) * Math.min(1,s.arc/2);
   const weight = s.boss ? 1.28 : 1;
   return {
-    x:(s.reach*hit-s.back*wind-pull)*weight,
-    y:(wind*4-lift*s.arc+plant*hit)*weight,
-    tilt: s.angle*(hit-.71*wind-.24*recoil) - lift*(s.k==='slam'?13:4),
+    x:(s.reach*(hit+snap*.17-follow*.13)-s.back*wind*(chase?1.48:1.24)-pull)*weight,
+    y:(wind*Math.min(6,s.back)-lift*s.arc*(chase?1.23:1)+plant*hit)*weight,
+    tilt: s.angle*(hit-.94*wind-.31*recoil+.23*snap) - lift*Math.min(s.arc,s.k==='slam'?13:4),
   };
 }
 export function beginStroke(v,s,dir,ms,speed) {
   const wait = Math.max(0,ms)/1000;
-  return v.stroke = {s,dir,wait,elapsed:0,speed,wind:Math.min(wait,.32/speed),landed:false};
+  return v.stroke = {s,dir,wait,elapsed:0,speed,weight:reducedMotion() ? .45 : 1,wind:Math.min(wait,.32/speed),landed:false};
 }
 export function releaseStroke(v,stroke) {
   if (stroke && v.stroke===stroke) { stroke.landed=true; stroke.elapsed=0; }
@@ -88,9 +95,9 @@ export function applyStroke(v,body,dt,active) {
   if (p>=1 || a.elapsed>a.wait+1) {v.stroke=null;return;}
   if (p<=-1) return;
   const pose = attackPose(a.s,p);
-  body.x = pose.x*a.dir;
-  body.y += pose.y;
-  body.angle += pose.tilt*a.dir;
+  body.x = pose.x*a.dir*a.weight;
+  body.y += pose.y*a.weight;
+  body.angle += pose.tilt*a.dir*a.weight;
 }
 
 // Seats still belong to the simulation. Both animals walk opposite arcs about

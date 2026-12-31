@@ -463,3 +463,49 @@
   color: #f4c4ff;
   box-shadow: 0 0 10px #bb74f8bd;
 }
+.ex-world button.counter {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+.ex-world button.counter:active:not(:disabled),
+.ex-world button.counter:hover:not(:disabled) {
+  transform: none;
+  filter: none;
+}
+.ex-world .counter[data-cue='gold'] {
+  box-shadow:
+    inset 0 0 0 2px #ffe688,
+    inset 0 0 25px #ffb4274a;
+}
+.ex-world [data-cue='gold'] #threat {
+  background: #ffe990;
+  border-color: #fff7d6;
+  color: #47220f;
+  text-shadow: none;
+  box-shadow:
+    0 3px #9c4317,
+    0 0 12px #f98d33bd;
+}
+.ex-world [data-cue='armed'] #threat {
+  border-color: #87fffe;
+  background: #102a3c;
+  color: #89ffe3;
+}
+.ex-world #effect {
+  pointer-events: none;
+}
+@media (orientation: portrait) {
+  .ex-world #effect {
+    top: 14%;
+  }
+}

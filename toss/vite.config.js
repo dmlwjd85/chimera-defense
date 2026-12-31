@@ -1,9 +1,13 @@
+import { FX_FILE } from '../src/rig/actionFrames.js';
 import { defineConfig } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { artIds } from '../src/expedition/rules.js';
 
 const assets = [
+  FX_FILE,
+  'assets/sfx/real/SOURCES.txt',
+  ...['hit', 'slam', 'shield'].map((id) => 'assets/sfx/real/' + id + '_1.ogg'),
   'fonts/CDBody-ExtraBold.woff2',
   'fonts/CDTitle-Regular.woff2',
   'fonts/OFL-Pretendard.txt',
@@ -29,6 +33,11 @@ export default defineConfig({
         server.middlewares.use((req, res, next) => {
           const name = req.url?.split('?')[0].slice(1);
           if (!files.has(name)) return next();
+          if (name.endsWith('.png') || name.endsWith('.ogg')) {
+            res.setHeader('Content-Type', name.endsWith('.png') ? 'image/png' : 'audio/ogg');
+            res.end(read(name));
+            return;
+          }
           res.setHeader(
             'Content-Type',
             name.endsWith('.json')

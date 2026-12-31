@@ -1,5 +1,6 @@
 // The expedition has its own deterministic combat clock. Campaign levels,
 // purchases and frame rate never enter the result.
+import { attack, fixedStep } from './choreography.js';
 import reactions from '../../public/data/reactions.json' with { type: 'json' };
 
 export const team = {
@@ -55,7 +56,7 @@ export const artIds = [
   ...recipes.map((x) => x.id),
   ...Object.keys(foes).map((k) => 'en_' + k),
 ];
-export const fixedStep = 0.05;
+export { fixedStep };
 const living = (x) => x.hp > 0;
 const fraction = (x) => x.hp / x.max;
 const any = (s, role) => s.units.find((u) => living(u) && u.roles.includes(role));
@@ -82,6 +83,7 @@ export function startRun(ids, day = dayOf()) {
     score: 0,
     time: 0,
     chains: 0,
+    counters: 0,
     events: [],
     relics: [],
     roster: ids.slice(),
@@ -103,6 +105,9 @@ export function begin(s) {
   s.rush = 0;
   s.fragile = 0;
   s.attack = 0;
+  s.counterAt = 0;
+  s.armed = false;
+  s.early = false;
   s.nextPulse = 2;
   s.foe = { id: 'en_' + id, name: foes[id], hp: max, max, next: 2.4, poseUntil: 0 };
   s.units.forEach((u, i) => {
@@ -110,6 +115,8 @@ export function begin(s) {
     u.poseUntil = 0;
     u.stagger = 0;
     u.count = 0;
+    u.action = null;
+    u.start = null;
   });
   return true;
 }
@@ -119,13 +126,13 @@ export function chargeTime(s) {
 export function seconds(s) {
   return Math.max(0, Math.ceil(limits[s.round] - s.clock));
 }
-function pose(s, u, move, duration = 0.58) {
-  u.pose = move;
+function pose(s, u, move) {
+  u.action = move;
   u.start = s.clock;
-  u.poseUntil = s.clock + duration;
+  u.poseUntil = s.clock + move.hold + move.recover;
 }
-function fx(s, kind, index, amount, text = '') {
-  s.events.push({ kind, index, amount, text, t: s.clock });
+function fx(s, kind, index, amount, text = '', motion) {
+  s.events.push({ kind, index, amount, text, t: s.clock, motion });
 }
 function heal(s, u, n) {
   if (!u || !living(u)) return;
@@ -135,14 +142,14 @@ function heal(s, u, n) {
     fx(s, 'heal', s.units.indexOf(u), n);
   }
 }
-function damage(s, power, index, skill = false) {
+function damage(s, power, index, move = null, kind = 'hit') {
   const barrier = s.round === 5 && !s.joins ? 0.7 : 1;
   const n = Math.min(
     s.foe.hp,
     Math.round(power * barrier * (s.fragile > s.clock ? 1.4 : 1) * (s.relics.includes('claw') ? 1.22 : 1)),
   );
   s.foe.hp -= n;
-  fx(s, skill ? 'skill' : 'hit', index, n);
+  fx(s, kind, index, n, '', move);
   s.foe.stagger = s.clock + 0.13;
 }
 export function relation(a, b) {
@@ -154,7 +161,8 @@ export function tapUnit(s, i) {
   const prev = s.units[s.order.at(-1)];
   s.order.push(i);
   s.window = s.clock + 2.3;
-  pose(s, u, u.parts ? 'ult' : 'el', 0.85);
+  const move = attack(u, u.count, true);
+  pose(s, u, move);
   if (u.roles.includes('방패')) s.guard = s.clock + 3.8;
   if (u.roles.includes('치료')) for (const x of s.units) heal(s, x, x.max * 0.18);
   const reaction = prev && relation(prev, u);
@@ -173,7 +181,7 @@ export function tapUnit(s, i) {
     power += fam === 'burst' ? 44 : 16;
     fx(s, 'link', i, 0, reaction.name);
   }
-  damage(s, power, i, true);
+  damage(s, power, i, move, 'skill');
   if (s.order.length === s.units.filter(living).length) resetChain(s);
   if (!s.foe.hp) finishFight(s, true);
   return true;
@@ -189,10 +197,43 @@ export function incoming(s) {
     s.path[s.round] === 'fast' && s.attack % 2 === 1 ? hurt(s) : (any(s, '방패') ?? s.units.find(living));
   return { aoe, target: s.units.indexOf(aim), left: Math.max(0, s.foe.next - s.clock) };
 }
+// One attempt per telegraph. A success spends the next attack recovering.
+// The target and area are read at contact, even when a combo delays the blow.
+export function counterWindow(s) {
+  if (s.phase !== 'fight') return 'off';
+  if (s.armed) return 'armed';
+  const left = s.foe.next - s.clock;
+  if (left > 1.3 + 1e-6) return 'off';
+  if (s.early) return 'early';
+  if (s.attack < s.counterAt) return 'cooling';
+  return left <= 0.5 + 1e-6 ? 'gold' : 'wait';
+}
+export function brace(s) {
+  const mode = counterWindow(s);
+  if (mode === 'wait') s.early = true;
+  if (mode !== 'gold') return false;
+  s.armed = true;
+  return true;
+}
 function strike(s) {
   const { aoe, target } = incoming(s);
   const strength = [32, 44, 56, 67, 88, 123][s.round];
-  pose(s, s.foe, aoe ? 'smash' : 'claw', 0.75);
+  const move = { ...attack(s.foe, s.attack), target };
+  pose(s, s.foe, move);
+  const counter = s.armed;
+  if (counter) {
+    s.counterAt = s.attack + 2;
+    s.counters++;
+    const u = s.units[target];
+    fx(s, 'parry', target, 0, u.roles.includes('방패') ? '쳐내기' : '회피');
+    damage(
+      s,
+      Math.round(strength * 0.4),
+      target,
+      { ...move, fx: 'counter', heavy: true, enemy: false },
+      'counter',
+    );
+  }
   s.units.forEach((u, i) => {
     if (!living(u) || (!aoe && target !== i)) return;
     const n = Math.min(
@@ -200,15 +241,19 @@ function strike(s) {
       Math.round(
         strength *
           (aoe ? 0.74 : 1) *
+          (counter ? (aoe ? 0.5 : 0) : 1) *
           (s.guard > s.clock ? 0.35 : 1) *
           (u.roles.includes('방패') ? 0.78 : 1) *
           (s.relics.includes('shell') ? 0.78 : 1),
       ),
     );
+    if (!n) return;
     u.hp -= n;
     u.stagger = s.clock + 0.21;
-    fx(s, 'hurt', i, n);
+    fx(s, 'hurt', i, n, '', s.guard > s.clock ? { ...move, fx: 'ward' } : move);
   });
+  s.armed = false;
+  s.early = false;
   s.attack++;
   s.foe.next = s.clock + (s.round === 5 ? 2.2 : 2.65);
 }
@@ -241,14 +286,15 @@ export function step(s) {
   for (const [i, u] of s.units.entries()) {
     if (!living(u) || u.next > t || !s.foe.hp) continue;
     u.next = t + u.speed * (s.rush > t ? 0.68 : 1);
-    u.count++;
+    const move = attack(u, u.count++);
     const healing = u.roles.includes('치료') && fraction(hurt(s)) < 0.91;
-    if (ready(u) <= t) pose(s, u, healing ? 'el' : u.count % 3 ? 'a1' : 'a2');
+    if (ready(u) <= t) pose(s, u, move);
     if (healing) heal(s, hurt(s), 21 + (u.parts ? 9 : 0));
-    damage(s, u.power * (u.count % 3 ? 1 : 1.4), i);
+    damage(s, u.power * (u.count % 3 ? 1 : 1.4), i, move);
   }
   if (!s.foe.hp) return finishFight(s, true);
   if (s.foe.next <= t) strike(s);
+  if (!s.foe.hp) return finishFight(s, true);
   if (!s.units.some(living) || t >= limits[s.round]) finishFight(s, false);
 }
 export function choices(s) {

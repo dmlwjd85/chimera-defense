@@ -12,7 +12,12 @@ function stop() {
 }
 function sound(id) {
   if (muted || document.hidden) return;
-  if (!sounds.has(id)) sounds.set(id, new Audio('./assets/sfx/' + id + '.mp3'));
+  if (!sounds.has(id)) {
+    const impact = ['hit', 'slam', 'shield'].includes(id);
+    const audio = new Audio('./assets/sfx/' + (impact ? 'real/' + id + '_1.ogg' : id + '.mp3'));
+    if (impact) audio.volume = id === 'hit' ? 0.38 : 0.56;
+    sounds.set(id, audio);
+  }
   const audio = sounds.get(id);
   audio.currentTime = 0;
   audio.play().catch(() => {});

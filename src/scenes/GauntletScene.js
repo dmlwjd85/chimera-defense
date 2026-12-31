@@ -1,3 +1,4 @@
+import { FX_FILE, CELL_W, CELL_H } from '../rig/actionFrames.js';
 import { josa } from '../logic/josa.js';
 import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
@@ -302,6 +303,7 @@ export default class GauntletScene extends Phaser.Scene {
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
   init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : d?.prologue ? PROLOGUE.stage : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
+    if (!this.textures.exists('action-strips')) this.load.spritesheet('action-strips', FX_FILE, { frameWidth: CELL_W, frameHeight: CELL_H });
     const art = buildData(this.registry.get('raw')).stageById[this.bootStage]?.art ?? this.bootStage;
     queueArt(this, lazyKeys(this.bootData?.endless || this.bootData?.resume ? 'lm-' : 'lm-' + art + '-'));
     const illustration = stageArt[this.bootStage];

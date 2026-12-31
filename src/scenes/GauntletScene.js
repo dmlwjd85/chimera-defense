@@ -1,3 +1,5 @@
+import { challengeLine } from '../logic/stageJourney.js';
+import { FX_FILE, CELL_W, CELL_H } from '../rig/actionFrames.js';
 import { josa } from '../logic/josa.js';
 import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
@@ -302,6 +304,7 @@ export default class GauntletScene extends Phaser.Scene {
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
   init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : d?.prologue ? PROLOGUE.stage : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
+    if (!this.textures.exists('action-strips')) this.load.spritesheet('action-strips', FX_FILE, { frameWidth: CELL_W, frameHeight: CELL_H });
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
     if (!this.bootData?.duel && !this.bootData?.prologue) queueFaces(this);      // 정비 화면의 운명의 짝에 쓰는 작은 얼굴
@@ -3497,7 +3500,9 @@ export default class GauntletScene extends Phaser.Scene {
       v.healAcc = 0;
       if (v.c.scene && n >= 1) this.pop(v.c.x - 39, v.c.y - 55, `+${n}`, '#7dff9a', n >= 60 ? 32 : 26, 30, 620);
     });
-    this.fx.ring(v.c.x, v.c.y + 30, 0x7dff9a, 0.8, 380);
+    if (amt > 0 && this.motionFX?.pixelHits && this.state.phase === 'fight') {
+      this.motionFX.add('mendPulse', 380, { b: v });
+    } else this.fx.ring(v.c.x, v.c.y + 30, 0x7dff9a, 0.8, 380);
   }
 
   /** 버프·빨라짐: 몸을 타고 올라가는 화살표 + 그림 글자(⚔▲ 세짐 · 🛡▲ 단단 · 💨 빨라짐) */
@@ -5156,7 +5161,7 @@ export default class GauntletScene extends Phaser.Scene {
     const plan = bossPlan(s, D);
     if (simple && s.prelude) {
       const story = storyOf(this.D,this.stageId);
-      const details = [story?.animals?.length && '사연 친구 '+story.animals.map(id=>D.unitById[id].name).join(' · ')+' · 체력과 공격 +'+(gcfg(D).storyBuff ?? 10)+'%',
+      const details = [challengeLine(s, this.save), story?.animals?.length && '사연 친구 '+story.animals.map(id=>D.unitById[id].name).join(' · ')+' · 체력과 공격 +'+(gcfg(D).storyBuff ?? 10)+'%',
         campaign(s) && '보스전에는 이번 판에 합성한 영물이나 키메라가 필요해요.',
         campaign(s) && s.field.some(u=>u.legend) && '★는 지난 판에 데려온 친구예요. 이번 판 합성에 포함되지 않아요.',
         plan.name, plan.tip, '동물을 끌면 자리를 바꿔요. 동물을 눌러서 능력을 살펴보세요.'];
@@ -5194,12 +5199,14 @@ export default class GauntletScene extends Phaser.Scene {
       if (simple) {
         const hurt = s.field.filter(u=>u.resting);
         const reason = !win && s.why?.tip;
+        const challenge = !this.tut && challengeLine(s, this.save);
+        const showChallenge = challenge && (s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2));
         const tip = hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
-          : reason || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
+          : reason || showChallenge || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
           const special = featured(s);
-          const lines = [lineSummary(s.fronts),laneAdvice(s,D),special ? '친구 뽑기 · 다 자란 친구를 데려와요.' : '친구 뽑기 · 새 친구 한 마리를 데려와요.',
+          const lines = [challenge, lineSummary(s.fronts),laneAdvice(s,D),special ? '친구 뽑기 · 다 자란 친구를 데려와요.' : '친구 뽑기 · 새 친구 한 마리를 데려와요.',
             special ? '먹이 주기 · 바로 어른이 돼요.' : '먹이 주기 · 고기 하나는 경험치 '+xpCfg(this.D).meat+'이에요. 싸워서 쌓은 만큼 덜 먹어도 자라요.',
             '유물 보기 · 이번 판이 끝날 때까지 우리 팀이 강해져요.'+(special?' 유전자 물약도 받아요.':''),
             '부상 치료로 쉬는 친구를 복귀시킨 뒤, 체력을 더 채울 수 있어요.', trainHintText(s,D),
@@ -5273,12 +5280,13 @@ export default class GauntletScene extends Phaser.Scene {
     const s = this.state, D = this.D, ch = starterChoices(s, D);
     if (!ch) return;
     const small = y0 > 200, cw = small ? 84 : 96, chh = small ? 78 : 100, gap = 10;
-    this.addUi(this.add.text(684, y0, '🎯 첫 출전 고르기', style(20, '#ffd84d')).setDepth(2002));
+    const challenge = !small && challengeLine(s, this.save);
+    const suggest = !small && frontSuggestion(s, D);
+    fitLine(this.addUi(this.add.text(684, y0, challenge || '🎯 첫 출전 고르기', style(22, TXT.gold)).setDepth(2002)), suggest ? 252 : 550);
     const change = (uid, sp) => {
       const r = swapStarter(s, D, uid, sp);
       if (r.ok) { sfx('evolve'); this.toast(`🔁 ${D.unitById[r.out]?.name ?? ''} → ${D.unitById[sp]?.name ?? ''} 출전!`, '#9cff6b'); this.uViews.forEach((v) => v.c.destroy()); this.uViews.clear(); }
     };
-    const suggest = !small && frontSuggestion(s, D);
     if (suggest) {
       const { uid, from, to } = suggest;
       const label = `막기 보강 · ${D.unitById[from].name} → ${D.unitById[to].name}`;

@@ -1,3 +1,4 @@
+import { sealWon } from './stageJourney.js';
 import { learnOf, learnFrom, dropFlag, noteTrail } from './climb.js';
 import { keepReacts } from './relayInfo.js';
 import { spellsUnlocked } from './spells.js';
@@ -405,6 +406,7 @@ export function settleRun(save, state, data) {
   // 무제한·일일 도전은 스테이지 기록(클리어·별·난이도 왕관)을 건드리지 않음 — 버리는 기록 칸에 적음
   const special = state.special ?? null;
   const rec = special ? { cleared: true, hard: true, hardcore: true, god: true, bestWave: 0, stars: 0 } : (save.stages[stageId] ??= { cleared: false, bestWave: 0 });
+  if (!rec.spiritSeal && sealWon(state)) rec.spiritSeal = true;
   const wasClear = { normal: !!rec.cleared, hard: !!rec.hard, hardcore: !!rec.hardcore, god: !!rec.god };   // 첫 클리어 조각 보너스용(아래에서 기록이 바뀌기 전)
   const waves = state.wavesCleared ?? 0;
   const lines = [];

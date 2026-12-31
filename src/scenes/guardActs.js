@@ -67,7 +67,7 @@ export class GuardActs {
   block(cov, v, ev) {
     const sc = this.sc, { g, f, side } = cov; if (!alive(g)) return;
     sc.playAny(g, ['block', 'push', 'attack']); g.kick = { t: 0, dur: 0.24, px: -side * (ev.heavy ? 20 : 12) };
-    sc.motionFX.add('blockPulse', 420, { b: g, ink: cov.close ? 0xffdd72 : 0x83faff }); sc.fx.impact?.(g.c.x + side * 40, g.c.y - 20, cov.close ? 0xffe066 : 0x9fe8ff, ev.heavy ? 1.3 : 1);
+    sc.motionFX.add('blockPulse', 420, { b: g, repel: cov.close && ev.melee && !ev.boss, ink: cov.close ? 0xffdd72 : 0x83faff }); sc.fx.impact?.(g.c.x + side * 40, g.c.y - 20, cov.close ? 0xffe066 : 0x9fe8ff, ev.heavy ? 1.3 : 1);
     if (ev.melee && alive(v) && !ev.boss) { v.kick = { t: 0, dur: 0.46, px: side * (ev.heavy ? 88 : 64), hop: 26 }; sc.hitReact(v, false, false, 'basic'); }
     if (alive(f)) { if (!f.dash && !f.dive) f.kick = { t: 0, dur: 0.4, px: 0, hop: 20 }; this.say(f, 'thanks', GREEN, 0.28, 0.62, cov.close ? 1 : 2); if (cov.close) sc.fx.burst?.('heart', f.c.x, f.c.y - 62, 4, 0xff8fb0); }
     sc.cameras.main.shake(cov.close ? 150 : 90, cov.close ? 0.005 : 0.0028); sfx('shield'); vibe(cov.close ? 34 : 18); sc.freeze(g, 60); if (ev.melee) sc.freeze(v, 60);

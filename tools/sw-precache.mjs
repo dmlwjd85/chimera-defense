@@ -2,9 +2,10 @@
 // and stamp the cache name with a content hash so each deploy replaces the old copy.
 import { existsSync, readdirSync, statSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { FX_FILE } from '../src/rig/actionFrames.js';
 import { createHash } from 'node:crypto';
 const dist = new URL('../dist/', import.meta.url).pathname;
-const skip = (p) => p === 'sw.js' || p === 'version.json' || p.startsWith('assets/rig/') || p.startsWith('assets/units/') || p.startsWith('assets/bg/') || p.startsWith('assets/fx/') || p.startsWith('assets/temp/') || p.startsWith('assets/m/') || p.startsWith('assets/bgm/') || p.startsWith('assets/codex/') || p.startsWith('assets/art-pack') || (p.startsWith('data/alive/') && p !== 'data/alive/index.json');   // 살아 있는 도트(37MB)는 전투에 나온 동물 것만 그때 저장
+const skip = (p) => p === 'sw.js' || p === 'version.json' || p.startsWith('assets/rig/') || p.startsWith('assets/units/') || p.startsWith('assets/bg/') || (p.startsWith('assets/fx/') && p !== FX_FILE) || p.startsWith('assets/temp/') || p.startsWith('assets/m/') || p.startsWith('assets/bgm/') || p.startsWith('assets/codex/') || p.startsWith('assets/art-pack') || (p.startsWith('data/alive/') && p !== 'data/alive/index.json');   // 살아 있는 도트(37MB)는 전투에 나온 동물 것만 그때 저장
 const files = [];
 const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else { const r = relative(dist, p).split('\\').join('/'); if (!skip(r)) files.push(r); } } };
 walk(dist);

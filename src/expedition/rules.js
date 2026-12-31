@@ -1,6 +1,7 @@
 // The expedition has its own deterministic combat clock. Campaign levels,
 // purchases and frame rate never enter the result.
 import { attack, fixedStep } from './choreography.js';
+import { deploy, advance, target, distance, escortIds, alive as living } from './skirmish.js';
 import reactions from '../../public/data/reactions.json' with { type: 'json' };
 
 export const team = {
@@ -33,7 +34,8 @@ export const pairKey = (a, b) => [a, b].sort().join('+');
 export const recipes = Object.entries(twins).map(([key, name]) => ({
   key,
   name,
-  id: { 'bighorn+rabbit': 'jackalope', 'bighorn+wolf': 'wolf_in_sheep' }[key] ?? 'auto_' + key.replace('+', '_'),
+  id:
+    { 'bighorn+rabbit': 'jackalope', 'bighorn+wolf': 'wolf_in_sheep' }[key] ?? 'auto_' + key.replace('+', '_'),
 }));
 export const foes = {
   normal: '꼬마 도깨비',
@@ -47,7 +49,7 @@ export const dayOf = (ms = Date.now()) => new Date(ms + 9 * 3600000).toISOString
 export const relics = {
   claw: ['호랑이 발톱', '모든 공격 +22%'],
   dew: ['달빛 이슬', '전투마다 2초에 체력 4% 회복'],
-  drum: ['천둥 북', '이어치기 충전 1.5초 단축'],
+  drum: ['천둥 북', '각 기술 재사용 1.5초 단축'],
   shell: ['돌 방패', '받는 피해 22% 감소'],
 };
 export const limits = [27, 27, 27, 27, 27, 45];
@@ -57,9 +59,7 @@ export const artIds = [
   ...Object.keys(foes).map((k) => 'en_' + k),
 ];
 export { fixedStep };
-const living = (x) => x.hp > 0;
 const fraction = (x) => x.hp / x.max;
-const any = (s, role) => s.units.find((u) => living(u) && u.roles.includes(role));
 const hurt = (s) => s.units.filter(living).sort((a, b) => fraction(a) - fraction(b))[0];
 const ready = (x) => x.poseUntil || 0;
 const fresh = (id) => {
@@ -95,12 +95,13 @@ export function begin(s) {
   if (s.phase !== 'ready') return false;
   const r = s.round,
     id = s.path[r],
-    max = [528, 900, 1290, 1680, 2420, 5340][r];
+    max = [405, 720, 1050, 1390, 2070, 4780][r];
   s.phase = 'fight';
   s.clock = 0;
   s.events = [];
   s.order = [];
-  s.charge = 2.5;
+  s.window = 0;
+  s.nextAid = 1.45;
   s.guard = 0;
   s.rush = 0;
   s.fragile = 0;
@@ -110,8 +111,15 @@ export function begin(s) {
   s.early = false;
   s.nextPulse = 2;
   s.foe = { id: 'en_' + id, name: foes[id], hp: max, max, next: 2.4, poseUntil: 0 };
-  s.units.forEach((u, i) => {
-    u.next = 0.75 + i * 0.33;
+  s.foes = [
+    s.foe,
+    ...escortIds(id).map((key, i) => {
+      const hp = Math.round(max * (r === 5 ? 0.095 : 0.155));
+      return { id: 'en_' + key, name: foes[key], hp, max: hp, count: 0, poseUntil: 0, next: i ? 1.65 : 1.05 };
+    }),
+  ];
+  deploy(s);
+  s.units.forEach((u) => {
     u.poseUntil = 0;
     u.stagger = 0;
     u.count = 0;
@@ -131,71 +139,83 @@ function pose(s, u, move) {
   u.start = s.clock;
   u.poseUntil = s.clock + move.hold + move.recover;
 }
-function fx(s, kind, index, amount, text = '', motion) {
-  s.events.push({ kind, index, amount, text, t: s.clock, motion });
+function fx(s, kind, index, amount, text = '', motion, enemy = 0, source = null) {
+  s.events.push({ kind, index, amount, text, t: s.clock, motion, enemy, source });
 }
-function heal(s, u, n) {
+function heal(s, u, n, source = null) {
   if (!u || !living(u)) return;
   n = Math.min(u.max - u.hp, Math.round(n));
   if (n > 0) {
     u.hp += n;
-    fx(s, 'heal', s.units.indexOf(u), n);
+    fx(s, 'heal', s.units.indexOf(u), n, '', null, 0, source);
   }
 }
-function damage(s, power, index, move = null, kind = 'hit') {
-  const barrier = s.round === 5 && !s.joins ? 0.7 : 1;
+function damage(s, power, index, move = null, kind = 'hit', enemy = 0) {
+  const victim = s.foes[enemy];
+  if (!victim?.hp) return;
+  const barrier = !enemy && s.round === 5 && !s.joins ? 0.7 : 1;
   const n = Math.min(
-    s.foe.hp,
+    victim.hp,
     Math.round(power * barrier * (s.fragile > s.clock ? 1.4 : 1) * (s.relics.includes('claw') ? 1.22 : 1)),
   );
-  s.foe.hp -= n;
-  fx(s, kind, index, n, '', move);
-  s.foe.stagger = s.clock + 0.13;
+  victim.hp -= n;
+  fx(s, kind, index, n, '', move, enemy);
+  victim.stagger = s.clock + 0.13;
+  if (!victim.hp) {
+    victim.downAt = s.clock;
+    target(s);
+  }
 }
+export const cooldown = (s, u) => Math.max(0, u.skillAt - s.clock);
 export function relation(a, b) {
   return a.kind === b.kind ? reactions.same : reactions.list[pairKey(a.kind, b.kind)];
 }
 export function tapUnit(s, i) {
   const u = s.units[i];
-  if (s.phase !== 'fight' || !u?.hp || s.charge < chargeTime(s) || s.order.includes(i)) return false;
+  if (s.phase !== 'fight' || !u?.hp || cooldown(s, u) > 0) return false;
+  if (s.order.includes(i)) resetChain(s);
   const prev = s.units[s.order.at(-1)];
+  u.skillAt = s.clock + chargeTime(s);
   s.order.push(i);
   s.window = s.clock + 2.3;
-  const move = attack(u, u.count, true);
+  if (u.roles.includes('방패')) {
+    s.guard = s.clock + 3.8;
+    s.taunt = i;
+    target(s);
+    fx(s, 'peel', i, 0, '내가 막을게!');
+  }
+  if (u.roles.includes('치료')) for (const x of s.units) heal(s, x, x.max * 0.18, i);
+  const move = { ...attack(u, u.count, true), target: u.aim };
   pose(s, u, move);
-  if (u.roles.includes('방패')) s.guard = s.clock + 3.8;
-  if (u.roles.includes('치료')) for (const x of s.units) heal(s, x, x.max * 0.18);
   const reaction = prev && relation(prev, u);
   let power = u.power * (u.roles.includes('공격') ? 2.15 : 1.55);
   if (reaction) {
     const fam = reaction.fam;
     s.chains++;
-    // A raid always has one marked foe. Spreading fire continues to burn that foe.
     if (fam === 'break') s.fragile = s.clock + 4;
     if (fam === 'push') {
       s.foe.next += 1.3;
       s.rush = s.clock + 3;
     }
     if (fam === 'spread') s.burn = s.clock + 3;
-    if (fam === 'same') s.refund = 2;
+    if (fam === 'same') {
+      for (const j of s.order) s.units[j].skillAt = Math.max(s.clock + 0.3, s.units[j].skillAt - 2);
+    }
     power += fam === 'burst' ? 44 : 16;
     fx(s, 'link', i, 0, reaction.name);
   }
-  damage(s, power, i, move, 'skill');
+  damage(s, power, i, move, 'skill', move.target);
   if (s.order.length === s.units.filter(living).length) resetChain(s);
   if (!s.foe.hp) finishFight(s, true);
   return true;
 }
 function resetChain(s) {
   s.order = [];
-  s.charge = s.refund || 0;
-  s.refund = 0;
+  s.window = 0;
 }
 export function incoming(s) {
   const aoe = s.attack % 3 === 2;
-  const aim =
-    s.path[s.round] === 'fast' && s.attack % 2 === 1 ? hurt(s) : (any(s, '방패') ?? s.units.find(living));
-  return { aoe, target: s.units.indexOf(aim), left: Math.max(0, s.foe.next - s.clock) };
+  return { aoe, target: s.foe.aim, left: Math.max(0, s.foe.next - s.clock) };
 }
 // One attempt per telegraph. A success spends the next attack recovering.
 // The target and area are read at contact, even when a combo delays the blow.
@@ -216,46 +236,38 @@ export function brace(s) {
   return true;
 }
 function strike(s) {
-  const { aoe, target } = incoming(s);
-  const strength = [32, 44, 56, 67, 88, 123][s.round];
-  const move = { ...attack(s.foe, s.attack), target };
+  const { aoe, target: hitIndex } = incoming(s);
+  const strength = [28, 38, 48, 59, 74, 111][s.round];
+  const move = {
+    ...attack(s.foe, s.attack),
+    target: hitIndex,
+    ranged: aoe || distance(s.foe, s.units[hitIndex]) > 249,
+  };
   pose(s, s.foe, move);
   const counter = s.armed;
   if (counter) {
     s.counterAt = s.attack + 2;
     s.counters++;
-    const u = s.units[target];
-    fx(s, 'parry', target, 0, u.roles.includes('방패') ? '쳐내기' : '회피');
+    const u = s.units[hitIndex];
+    fx(s, 'parry', hitIndex, 0, u.roles.includes('방패') ? '쳐내기' : '회피');
     damage(
       s,
       Math.round(strength * 0.4),
-      target,
+      hitIndex,
       { ...move, fx: 'counter', heavy: true, enemy: false },
       'counter',
     );
   }
   s.units.forEach((u, i) => {
-    if (!living(u) || (!aoe && target !== i)) return;
-    const n = Math.min(
-      u.hp,
-      Math.round(
-        strength *
-          (aoe ? 0.74 : 1) *
-          (counter ? (aoe ? 0.5 : 0) : 1) *
-          (s.guard > s.clock ? 0.35 : 1) *
-          (u.roles.includes('방패') ? 0.78 : 1) *
-          (s.relics.includes('shell') ? 0.78 : 1),
-      ),
-    );
-    if (!n) return;
-    u.hp -= n;
-    u.stagger = s.clock + 0.21;
-    fx(s, 'hurt', i, n, '', s.guard > s.clock ? { ...move, fx: 'ward' } : move);
+    if (!living(u) || (!aoe && hitIndex !== i)) return;
+    hurtUnit(s, i, strength * (aoe ? 0.74 : 1) * (counter ? (aoe ? 0.5 : 0) : 1), move, 0);
   });
+  s.foe.lock = null;
   s.armed = false;
   s.early = false;
   s.attack++;
   s.foe.next = s.clock + (s.round === 5 ? 2.2 : 2.65);
+  target(s);
 }
 function finishFight(s, win) {
   if (!win) {
@@ -271,30 +283,95 @@ function finishFight(s, win) {
   s.phase = s.clears === 6 ? 'won' : 'reward';
   s.order = [];
 }
+function hurtUnit(s, i, base, move, enemy) {
+  const u = s.units[i];
+  if (!u?.hp) return;
+  const guarded = s.guard > s.clock;
+  const n = Math.min(
+    u.hp,
+    Math.round(
+      base *
+        (guarded ? 0.35 : 1) *
+        (u.roles.includes('방패') ? 0.78 : 1) *
+        (s.relics.includes('shell') ? 0.78 : 1),
+    ),
+  );
+  if (!n) return;
+  u.hp -= n;
+  u.stagger = s.clock + 0.21;
+  if (!u.hp) u.downAt = s.clock;
+  fx(s, 'hurt', i, n, '', guarded ? { ...move, fx: 'ward' } : move, enemy);
+}
+
+function engage(s, u, i) {
+  const enemy = u.aim,
+    victim = s.foes[enemy];
+  if (!victim?.hp) return;
+  const move = { ...attack(u, u.count), target: enemy };
+  const range = distance(u, victim);
+  if (!move.ranged && range > (s.round >= 4 && !enemy ? 231 : 197)) {
+    if (!u.roles.includes('치료')) {
+      u.next = s.clock + 0.16;
+      return;
+    }
+    move.ranged = true;
+    move.fx = 'moon';
+  }
+  // Recovery from a manual skill never cancels an attack or blocks a teammate.
+  if (ready(u) > s.clock) {
+    u.next = u.poseUntil + 0.18;
+    return;
+  }
+  u.next = s.clock + u.speed * (s.rush > s.clock ? 0.68 : 1);
+  u.count++;
+  pose(s, u, move);
+  damage(s, u.power * (u.count % 3 ? 1 : 1.4), i, move, 'hit', enemy);
+}
+function escort(s, e, j) {
+  if (!e.hp || s.clock < e.next) return;
+  const victim = s.units[e.aim];
+  if (!victim?.hp) return;
+  if (j === 2 && distance(e, victim) > 201) {
+    e.next = s.clock + 0.19;
+    return;
+  }
+  const move = { ...attack(e, e.count++), target: e.aim, ranged: j === 1 };
+  if (move.ranged) {
+    move.fx = 'venom';
+    move.lift = 4;
+  }
+  pose(s, e, move);
+  e.next = s.clock + (j === 1 ? 1.85 : 1.38);
+  hurtUnit(s, e.aim, [7, 10, 13, 16, 19, 25][s.round] * (j === 2 ? 1.22 : 1), move, j);
+}
+
 export function step(s) {
   if (s.phase !== 'fight') return;
   const t = (s.clock = +(s.clock + fixedStep).toFixed(2));
   s.time = +(s.time + fixedStep).toFixed(2);
   s.events = s.events.filter((e) => e.t > t - 1.25);
   if (s.order.length && t >= s.window) resetChain(s);
-  s.charge = Math.min(chargeTime(s), s.charge + fixedStep);
+  advance(s);
   if (t >= s.nextPulse) {
     if (s.relics.includes('dew')) for (const u of s.units) heal(s, u, 0.04 * u.max);
     if (s.burn >= t) damage(s, 24, -1);
     s.nextPulse += 2;
   }
   for (const [i, u] of s.units.entries()) {
-    if (!living(u) || u.next > t || !s.foe.hp) continue;
-    u.next = t + u.speed * (s.rush > t ? 0.68 : 1);
-    const move = attack(u, u.count++);
-    const healing = u.roles.includes('치료') && fraction(hurt(s)) < 0.91;
-    if (ready(u) <= t) pose(s, u, move);
-    if (healing) heal(s, hurt(s), 21 + (u.parts ? 9 : 0));
-    damage(s, u.power * (u.count % 3 ? 1 : 1.4), i, move);
+    if (!living(u) || !s.foe.hp) continue;
+    if (u.roles.includes('치료') && s.nextAid <= t) {
+      const ally = hurt(s);
+      if (fraction(ally) < 0.93 && distance(u, ally) < 535) {
+        heal(s, ally, 21 + (u.parts ? 9 : 0), i);
+        s.nextAid = t + 1.62;
+      }
+    }
+    if (u.next <= t) engage(s, u, i);
   }
   if (!s.foe.hp) return finishFight(s, true);
   if (s.foe.next <= t) strike(s);
   if (!s.foe.hp) return finishFight(s, true);
+  for (let j = 1; j < 3; j++) escort(s, s.foes[j], j);
   if (!s.units.some(living) || t >= limits[s.round]) finishFight(s, false);
 }
 export function choices(s) {
@@ -348,7 +425,6 @@ export function pickReward(s, index) {
     s.joins++;
   }
   s.burn = 0;
-  s.refund = 0;
   s.round++;
   s.phase = 'ready';
   return true;

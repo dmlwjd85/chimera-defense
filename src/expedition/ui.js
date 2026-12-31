@@ -10,24 +10,26 @@ import {
   tapUnit,
   brace,
   counterWindow,
-  chargeTime,
+  cooldown,
   fixedStep,
   incoming,
   seconds,
   relics,
   relation,
 } from './rules.js';
+import { escortIds, focus } from './skirmish.js';
 import { ExpeditionArt, ink } from './art.js';
 import './ui.css';
 
 const names = Object.keys(team);
 const portrait = (id) =>
   `<canvas class="portrait" width="240" height="190" data-art="${id}" aria-hidden="true"></canvas>`;
-const btn = (id, label, tone = '') => `<button type="button" data-act="${id}" class="${tone}">${label}</button>`;
+const btn = (id, label, tone = '') =>
+  `<button type="button" data-act="${id}" class="${tone}">${label}</button>`;
 const pad = (n) => String(n).padStart(2, '0');
 const number = (n) => Number(n || 0).toLocaleString('ko-KR');
 
-const tip = { 방패: '피해 65% 감소', 치료: '모두 회복', 공격: '강한 일격' };
+const tip = { 방패: '도발 · 피해 −65%', 치료: '모두 회복', 공격: '강한 일격' };
 const actionLabel = (u) => u.roles.map((r) => tip[r]).join(' · ');
 const actorName = (k) => team[k][0];
 
@@ -39,7 +41,8 @@ export function mountExpedition(platform) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', '키메라 디펜스 3분 원정대');
-  const background = (file) => 'url("' + new URL('assets/hanta/' + file + '.webp', document.baseURI).href + '")';
+  const background = (file) =>
+    'url("' + new URL('assets/hanta/' + file + '.webp', document.baseURI).href + '")';
   root.style.setProperty('--land', background('bg-forest-1'));
   root.style.setProperty('--boss', background('bg-stage-13'));
   document.body.append(root);
@@ -153,10 +156,11 @@ export function mountExpedition(platform) {
       'help',
       top('놀이 방법', '', 'lobby') +
         `<div class="paper">
-      <h2>이어치기로 적을 막아요</h2>
-      <p><b>1.</b> 자동으로 싸워요. 아래 친구가 빛나면 2.3초 안에 다음 친구를 눌러 이어치기! 방패는 피해를 줄이고 토끼는 모두를 치료해요.</p>
-      <p><b>2.</b> 금빛 신호가 뜨면 전장 아무 곳이나 눌러 반격해요. 단일 공격은 막고, 전체 공격은 피해를 절반으로 줄여요. 성공하면 다음 한 번은 쉬어요.</p>
-      <p><b>3.</b> 이기면 두 동물을 합치거나 먹이와 유물을 골라요. 키메라가 있으면 마지막 보스의 방어막이 깨져요.</p>
+      <h2>셋이 함께 적 대장을 잡아요</h2>
+      <p><b>1.</b> 왕관을 쓴 적을 쓰러뜨리면 승리해요. 적을 누르면 공격 담당이 3초간 그 적을 노려요. 후방 사수나 뒤로 파고든 적부터 잡아도 돼요.</p>
+      <p><b>2.</b> 기술은 각자 충전돼요. 방패로 적을 끌어오고 다친 친구는 치료해요. 다른 기술을 2.3초 안에 쓰면 이어치기가 터져요.</p>
+      <p><b>3.</b> 테두리가 금빛일 때는 어디를 눌러도 대장에게 반격해요. 단일 공격은 막고 전체 공격은 피해를 절반으로 줄여요. 성공하면 다음 한 번은 쉬어요.</p>
+      <p><b>4.</b> 이기면 합성, 먹이, 유물 중 하나를 골라요. 키메라가 있으면 마지막 보스의 방어막이 깨져요.</p>
       <p>승리 횟수와 남은 시간, 체력으로 점수를 매겨요. 준비와 정비 중엔 시간이 멈춰요. 매일 한국 시간 자정에 적과 보상이 바뀌어요.</p>
       </div><footer>${btn('lobby', '다시 고르기', 'gold')}</footer>`,
     );
@@ -181,7 +185,7 @@ export function mountExpedition(platform) {
     const s = state,
       id = s.path[s.round];
     render('wait', top('원정 준비 중') + '<h2>친구들이 모이고 있어요…</h2>');
-    const pack = [...s.units.map((x) => x.id), 'en_' + id];
+    const pack = [...s.units.map((x) => x.id), ...[id, ...escortIds(id)].map((key) => 'en_' + key)];
     try {
       await Promise.all(pack.map((k) => art.load(k)));
       if (events.signal.aborted || version !== serial || state !== s) return;
@@ -216,7 +220,7 @@ export function mountExpedition(platform) {
       'fight',
       top((s.round === 5 ? '최종 보스' : '교전 ' + (s.round + 1) + ' / 5') + ' · ' + s.foe.name, '', 'pause') +
         `<div class="boss-strip"><b id="time"></b><div class="bar"><i></i><strong></strong></div></div>
-      <div class="field"><canvas width="1000" height="425" aria-hidden="true"></canvas><button class="counter" type="button" data-act="brace" aria-label="전장 터치로 반격"><strong id="threat"></strong></button><div id="effect"></div></div>
+      <div class="field"><canvas width="1000" height="425" aria-hidden="true"></canvas><button class="counter" type="button" data-act="brace" aria-label="적을 눌러 집중 공격, 금빛에 전장 터치로 대장 반격"><strong id="threat"></strong></button><div id="effect"></div></div>
       <div id="call" class="command"></div>
       <div class="squad">${s.units
         .map((u, i) =>
@@ -233,7 +237,6 @@ export function mountExpedition(platform) {
   }
   function drawFight() {
     const s = state,
-      charged = s.charge >= chargeTime(s),
       last = s.units[s.order.at(-1)];
     const threat = incoming(s);
     label('#time', seconds(s) + '초');
@@ -269,7 +272,8 @@ export function mountExpedition(platform) {
                     : ''),
     );
     const link = s.events.findLast((e) => e.kind === 'link' && s.clock - e.t < 1.15);
-    label('#effect', link ? link.text + '!' : s.round === 0 && s.clock < 1.12 ? '금빛에 전장 터치' : '');
+    const peel = s.events.findLast((e) => e.kind === 'peel' && s.clock - e.t < 0.93);
+    label('#effect', peel ? '도발!' : link ? link.text + '!' : s.focus >= 0 ? '집중 공격' : '');
     const sounds = s.events.filter((e) => !heard.has(e));
     if (sounds.length) {
       sounds.forEach((e) => heard.add(e));
@@ -281,23 +285,34 @@ export function mountExpedition(platform) {
     label(
       '#call',
       s.phase !== 'fight'
-        ? s.phase === 'lost' ? s.reason : '승리!'
-        : !charged
-          ? '자동 전투 중 · ' + Math.ceil(chargeTime(s) - s.charge) + '초 후 이어치기'
-          : last
-            ? '다음 친구를 눌러요  ' + Math.max(0, s.window - s.clock).toFixed(1) + '초'
-            : '빛나는 친구를 차례로 눌러요!',
+        ? s.phase === 'lost'
+          ? s.reason
+          : '승리!'
+        : mode === 'gold'
+          ? '지금 전장을 눌러 대장에게 반격!'
+          : s.focus >= 0
+            ? s.foes[s.focus].name + ' 집중 공격 · ' + Math.ceil(s.focusUntil - s.clock) + '초'
+            : last && s.units.some((u) => u.hp && !cooldown(s, u))
+              ? '다른 기술로 이어치기 · ' + Math.max(0, s.window - s.clock).toFixed(1) + '초'
+              : s.foes.slice(1).some((e) => e.hp)
+                ? s.units.some((u) => u.hp && u.roles.includes('공격'))
+                  ? '적을 누르면 집중 공격 · 대장을 잡으면 승리!'
+                  : '대장을 잡으면 승리!'
+                : '대장을 쓰러뜨려요!',
     );
     for (const [i, el] of [...root.querySelectorAll('.hero')].entries()) {
       const u = s.units[i],
-        used = s.order.includes(i);
-      el.disabled = s.phase !== 'fight' || !u.hp || used || !charged;
+        wait = cooldown(s, u);
+      el.disabled = s.phase !== 'fight' || !u.hp || wait > 0;
       el.style.setProperty('--ink', ink[u.kind]);
       el.querySelector('small').textContent = !u.hp
         ? '쓰러짐'
-        : used
-          ? '공격 완료'
-          : last
+        : wait > 0
+          ? (u.roles.includes('방패') ? '도발' : u.roles.includes('치료') ? '회복' : '강타') +
+            ' · ' +
+            Math.ceil(wait) +
+            '초'
+          : last && last !== u
             ? relation(last, u).name
             : actionLabel(u);
       el.querySelector('.hp i').style.width = (100 * u.hp) / u.max + '%';
@@ -418,7 +433,9 @@ export function mountExpedition(platform) {
       if (busy) return;
       if (id === 'brace') {
         if (state.phase === 'fight') {
-          brace(state);
+          const pick = art.pick(e.clientX, e.clientY, one('.field canvas'));
+          if (counterWindow(state) === 'gold' || pick < 0) brace(state);
+          else if (focus(state, pick)) sound('click');
           drawFight();
         }
         return;

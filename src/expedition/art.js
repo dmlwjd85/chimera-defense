@@ -100,28 +100,70 @@ export class ExpeditionArt {
   }
   // Pose a jointed sprite around its actual strike frame. Movement is
   // sampled at display rate, while time and results still advance in ticks.
-  actor(s, u, i, t, bx, by, size, parry) {
-    const enemy = i === -1,
-      dir = enemy ? -1 : 1;
+  pick(clientX, clientY, canvas) {
+    // object-fit:contain leaves letterboxing on tall phones. Aim in game space.
+    const r = canvas.getBoundingClientRect();
+    const scale = Math.min(r.width / canvas.width, r.height / canvas.height);
+    const x = (clientX - r.left - r.width / 2) / scale + canvas.width / 2;
+    const y = (clientY - r.top - r.height / 2) / scale + canvas.height / 2;
+    let best = 1,
+      pick = -1;
+    for (const { u, x: cx, y: cy, size, i } of this.targets ?? []) {
+      if (!u.hp) continue;
+      const d = Math.hypot(
+        (x - cx) / Math.max(73, 0.63 * size),
+        (y - cy + size * 0.46) / Math.max(77, 0.72 * size),
+      );
+      if (d < best) {
+        best = d;
+        pick = -1 - i;
+      }
+    }
+    return pick;
+  }
+  actor(s, u, i, t, offset, size, parry) {
+    const enemy = i < 0,
+      index = enemy ? -1 - i : i;
     const clips = this.sheet.get(u.id).alive.clips;
     const inAction = u.action && t < u.poseUntil;
-    const move = inAction ? u.action : attack(u, enemy ? s.attack : u.count);
+    const move = inAction ? u.action : attack(u, i === -1 ? s.attack : u.count);
+    if (!inAction && (i === -2 || u.id === 'rabbit')) {
+      move.lift = 6;
+      move.ranged = true;
+    }
+    const aim = inAction ? move.target : u.aim;
+    const victim = (enemy ? s.units : s.foes)[aim];
+    const dir = victim && Math.abs(victim.x - u.x) > 12 ? Math.sign(victim.x - u.x) : enemy ? -1 : 1;
     const age = t - (inAction ? u.start : impactAt(u.next));
-    const active = inAction || (age < 0 && age >= -move.lead);
+    const active = u.hp > 0 && (inAction || (age < 0 && age >= -move.lead));
     const path = pathAt(move, active ? age : -1);
-    let motion = active ? move.clip : clips.rdy ? 'rdy' : 'idle';
-    let phase = active ? contactPhase(clips[motion] ?? clips.a1, path) : (t * 0.89 + i * 0.15 + 1) % 1;
-    let x = bx + path.x * dir,
-      y = by + path.y;
+    const speed = Math.hypot(u.vx, u.vy);
+    const elapsed = u.hp ? Math.max(0, Math.min(0.05, t - s.clock)) : 0;
+    const moving = speed > 72 && u.hp;
+    const gait = speed > 208 ? 'run' : clips.walk ? 'walk' : 'move';
+    let motion = active ? move.clip : moving ? gait : clips.rdy ? 'rdy' : 'idle';
+    let phase = active
+      ? contactPhase(clips[motion] ?? clips.a1, path)
+      : moving
+        ? ((u.travel + speed * elapsed) / 156) % 1
+        : (t * 0.91 + index * 0.26) % 1;
+    const bx = u.x + u.vx * elapsed,
+      by = offset + u.y + u.vy * elapsed;
+    const power = this.quiet ? 0.36 : 1;
+    // The root stays where the fighter actually moved. Only a short final
+    // stride and the airborne arc are applied on top of that position.
+    const gap = victim ? Math.abs(victim.x - u.x) : 0;
+    const lunge = clamp((gap - (size * 0.49 + 44)) / 125) * Math.min(76, gap * 0.38);
+    let x = bx + dir * (path.x * 0.7 + lunge * path.reach),
+      y = by + path.y * 0.66;
     const since = t - (u.stagger || 0) + (enemy ? 0.13 : 0.21);
     const hit = u.stagger > 0 && since >= 0 && since < 0.26;
-    const power = this.quiet ? 0.36 : 1;
     const counter = parry?.index === i ? t - parry.t : Infinity;
     const isGuard = u.roles?.includes('방패');
     if (hit) {
       const recoil = Math.sin(Math.PI * Math.sqrt(since / 0.26));
-      x -= dir * recoil * (move.boss ? 16 : 32) * power;
-      y -= recoil * 9 * power;
+      x -= dir * recoil * (move.boss ? 13 : 22) * power;
+      y -= recoil * 8 * power;
       if (!active) {
         motion = 'hit';
         phase = clamp((since - 0.035) / 0.22);
@@ -131,158 +173,223 @@ export class ExpeditionArt {
       const p = counter / 0.43;
       motion = isGuard && clips.riposte ? 'riposte' : 'dodge';
       phase = clamp(0.19 + p * 0.81);
-      x += (isGuard ? 20 : -78) * Math.sin(p * Math.PI) * power;
-      if (!isGuard) y -= 48 * Math.sin(p * Math.PI) * power;
+      x += dir * (isGuard ? 20 : -52) * Math.sin(p * Math.PI) * power;
+      if (!isGuard) y -= 40 * Math.sin(p * Math.PI) * power;
     } else if (s.armed && !enemy && incoming(s).target === i && !active) {
       motion = isGuard && clips.riposte ? 'riposte' : 'dodge';
       phase = 0.18;
     }
-    if (u.hp <= 0) {
-      const end = enemy ? t - s.clock : since;
+    if (!u.hp) {
       motion = 'down';
-      phase = clamp(end / 0.51);
-      x -= dir * 74 * power * Math.sin(phase * 1.57);
-      y -= power * 41 * Math.sin(phase * Math.PI);
-      path.reach = 0;
+      phase = clamp((t - u.downAt) / 0.51);
+      x = bx - dir * 41 * power * Math.sin(phase * 1.57);
+      y = by - power * 30 * Math.sin(phase * Math.PI);
     }
-    return { u, i, enemy, dir, x, y, by, size, motion, phase, hit: hit && since < 0.068, path, move, age, active };
+    return {
+      u,
+      i,
+      index,
+      enemy,
+      dir,
+      x,
+      y,
+      bx,
+      by,
+      size,
+      motion,
+      phase,
+      hit: hit && since < 0.068,
+      path,
+      move,
+      age,
+      active,
+      aim,
+      speed,
+    };
+  }
+  // Team feet, tiny health strips and a crown stay attached to their owner.
+  badge(c, a, s, t) {
+    const { x, y, size, u, enemy, i } = a;
+    if (!u.hp) return;
+    const color = enemy ? '#ff695d' : '#57f5d5';
+    const h = Math.round(Math.max(i === -1 ? 43 : 20, y - size - 13));
+    const w = i === -1 ? 94 : 72;
+    c.fillStyle = '#160e1f';
+    c.fillRect(Math.round(x - w / 2 - 3), h - 3, w + 6, 14);
+    c.fillStyle = color;
+    c.fillRect(Math.round(x - w / 2), h, Math.ceil((w * u.hp) / u.max), 8);
+    if (i === -1) {
+      c.save();
+      c.translate(Math.round(x), h - 4);
+      c.beginPath();
+      c.moveTo(-15, 0);
+      c.lineTo(-20, -20);
+      c.lineTo(-8, -12);
+      c.lineTo(0, -25);
+      c.lineTo(8, -12);
+      c.lineTo(20, -20);
+      c.lineTo(15, 0);
+      c.closePath();
+      c.lineWidth = 6;
+      c.strokeStyle = '#451e19';
+      c.stroke();
+      c.fillStyle = '#ffda55';
+      c.fill();
+      c.restore();
+    }
+    if (enemy && a.index === s.focus) {
+      c.strokeStyle = '#ffe466';
+      c.lineWidth = 5;
+      const r = 0.53 * size + Math.sin(t * 8) * 4;
+      for (const sign of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(x + sign * r, y - size * 0.63);
+        c.lineTo(x + sign * (r - 14), y - size * 0.51);
+        c.lineTo(x + sign * r, y - size * 0.39);
+        c.stroke();
+      }
+    }
   }
   battlefield(canvas, s, subtick = 0) {
     const c = canvas.getContext('2d'),
       t = s.clock + subtick;
-    const tall = canvas.clientHeight > canvas.clientWidth * 0.63;
-    const h = tall ? 750 : 425;
+    const h = canvas.clientHeight > canvas.clientWidth * 0.63 ? 750 : 425;
     if (canvas.height !== h) canvas.height = h;
     c.clearRect(0, 0, 1000, h);
-    const y = h * 0.735,
-      tx = 798,
-      ty = y - 7;
-    const base = [
-      [391, y + 11],
-      [124, y - 61],
-      [206, y + 66],
-    ];
-    const front = Math.max(
-      0,
-      s.units.findIndex((u) => u.roles.includes('방패')),
-    );
-    [base[front], base[0]] = [base[0], base[front]];
+    const offset = Math.round((h - 425) * 0.52);
     const parry = s.events.findLast((e) => e.kind === 'parry');
-    const allies = s.units.map((u, i) => this.actor(s, u, i, t, ...base[i], u.parts ? 169 : 145, parry));
-    const foe = this.actor(s, s.foe, -1, t, tx, ty, s.round >= 4 ? 246 : 185, parry);
+    const allies = s.units.map((u, i) => this.actor(s, u, i, t, offset, u.parts ? 138 : 123, parry));
+    const foes = s.foes.map((u, i) =>
+      this.actor(s, u, -i - 1, t, offset, i ? 112 : s.round >= 4 ? 188 : 148, parry),
+    );
+    this.targets = foes;
+    const actors = [...allies, ...foes].sort((a, b) => a.by - b.by);
     const { target, aoe, left } = incoming(s);
-    // A diving assassin follows the marked animal. On recovery the simulation
-    // already reports the NEXT target, so retain the one actually struck.
-    const near = allies[foe.move.target ?? target] ?? allies[front],
-      rush = foe.path.reach;
-    const gap = s.round >= 4 ? 189 : 168;
-    // When both sides dash at once, split the distance. They meet snout
-    // to snout instead of crossing and attacking empty space.
-    const closing = rush / Math.max(1, rush + near.path.reach);
-    foe.x -= (tx - near.x - gap) * closing;
-    foe.y += (near.by - ty) * closing;
-    foe.by += (near.by - ty) * closing;
-    for (const a of allies) {
-      const k = a.path.reach;
-      a.x += (foe.x - a.x - gap) * k;
-      a.y += (ty - a.by) * k * 0.7;
-    }
     const burst = s.events.findLast((e) => e.kind === 'counter' || e.kind === 'skill' || e.motion?.heavy);
     c.save();
     if (!this.quiet && burst && t - burst.t < 0.17) {
       const q = (t - burst.t) / 0.17;
-      c.translate(Math.round(7 * Math.sin(14 * q) * (1 - q)), Math.round(-4 * Math.sin(9 * q) * (1 - q)));
+      c.translate(Math.round(5 * Math.sin(14 * q) * (1 - q)), Math.round(-3 * Math.sin(9 * q) * (1 - q)));
     }
     const gold = counterWindow(s) === 'gold' || s.armed;
-    for (const a of [...allies, foe]) {
-      const { x, by, i } = a;
-      const floor = a.enemy ? by : by + (ty - by) * a.path.reach * 0.7;
+    for (const a of actors) {
+      const { bx: x, by, i, size } = a;
+      if (!a.u.hp) continue;
       c.fillStyle = 'rgba(8,6,26,.45)';
       c.beginPath();
-      c.ellipse(x, floor + 5, a.enemy ? 122 : 75, 15, 0, 0, Math.PI * 2);
+      c.ellipse(x, by + 3, size * 0.51, 13, 0, 0, 2 * Math.PI);
       c.fill();
-      if (!a.enemy && a.u.hp && (aoe || target === i) && left <= 1.3 && s.phase === 'fight') {
+      c.strokeStyle = a.enemy ? '#ff7164aa' : '#64ffeabb';
+      c.lineWidth = 4;
+      c.beginPath();
+      c.ellipse(x, by + 3, size * 0.46, 12, 0, 0.06, Math.PI - 0.06);
+      c.stroke();
+      if (!a.enemy && (aoe || target === i) && left <= 1.3 && s.phase === 'fight') {
         c.strokeStyle = gold ? '#ffeb82' : aoe ? '#ff5659' : '#ff945e';
         c.lineWidth = gold ? 9 : 6;
         c.beginPath();
-        c.ellipse(x, floor + 5, 91, 23, 0, 0, Math.PI * 2 * clamp(1 - (left - subtick) / 1.3));
+        c.ellipse(x, by + 2, 78, 20, 0, 0, Math.PI * 2 * clamp(1 - (left - subtick) / 1.3));
         c.stroke();
       }
       if (!this.quiet && a.active && a.move.lead && !a.move.ranged) {
         const p = (a.age + a.move.lead * 0.67) / 0.32;
-        this.burst(c, 'dust', p, a.enemy ? tx + 60 : base[i][0] - 37, by, 2.3, a.enemy, 0.93);
+        this.burst(c, 'dust', p, x - a.dir * 50, by, 1.55, a.dir < 0, 0.83);
       }
     }
-    const actors = [...allies, foe].sort((a, b) => a.by - b.by);
+    // The tank's call visibly changes the divers' aggro, and a heal has an
+    // origin as well as a destination. Neither waits for the current attack.
+    for (const e of s.events) {
+      const age = t - e.t;
+      if (age > 0.56) continue;
+      const heal = e.kind === 'heal' && e.source !== null;
+      if (!heal && e.kind !== 'peel') continue;
+      const src = allies[heal ? e.source : e.index];
+      for (const d of heal ? [allies[e.index]] : foes) {
+        if (!d?.u.hp || src === d) continue;
+        const ax = src.x,
+          ay = src.y - src.size * 0.6,
+          dx = d.x - ax,
+          dy = d.y - d.size * 0.55 - ay;
+        const p = clamp(age / 0.43);
+        c.save();
+        c.globalAlpha = 0.9 * (1 - p * p);
+        c.strokeStyle = heal ? '#70ffb7' : '#63e2ff';
+        c.lineWidth = 4;
+        c.setLineDash([9, 7]);
+        c.lineDashOffset = -age * 88;
+        c.beginPath();
+        c.moveTo(ax, ay);
+        c.quadraticCurveTo(ax + dx * 0.5, ay + dy * 0.5 - 72, ax + dx, ay + dy);
+        c.stroke();
+        c.fillStyle = '#f9fff3';
+        c.fillRect(ax + dx * p - 5, ay + dy * p - 144 * p * (1 - p) - 5, 10, 10);
+        c.restore();
+      }
+    }
     for (const a of actors) {
-      const { u, i, enemy, x, y, size, motion, phase, dir, path, move, age } = a;
-      if (!this.quiet && u.hp && path.reach > 0 && path.reach < 1) {
-        const trail = age < 0 ? -1 : 1;
-        const d = dir * trail * 66 * Math.sin(Math.PI * path.reach);
+      const { u, i, x, y, size, motion, phase, dir, move, age, enemy } = a;
+      const flip = dir < 0;
+      if (!u.hp && phase >= 1) continue;
+      if (!this.quiet && u.hp && a.active && !move.ranged && age < 0 && a.path.reach > 0.08) {
+        const d = -dir * 49 * Math.sin(Math.PI * a.path.reach);
         this.sprite(
           c,
           u.id,
-          x + 1.6 * d,
+          x + d,
           y + 4,
           size,
           motion,
           phase,
-          enemy,
-          0.18,
-          enemy ? [224, 64, 109] : [79, 224, 253],
-        );
-        this.sprite(
-          c,
-          u.id,
-          x + d * 0.77,
-          y + 2,
-          size,
-          motion,
-          phase,
-          enemy,
-          0.33,
-          enemy ? [255, 151, 81] : [255, 201, 95],
+          flip,
+          0.27,
+          enemy ? [235, 95, 80] : [79, 224, 253],
         );
       }
-      this.sprite(c, u.id, x, y, size, motion, phase, enemy, u.hp ? 1 : 1 - 0.6 * phase);
-      if (a.hit && !this.quiet) this.sprite(c, u.id, x, y, size, motion, phase, enemy, 0.59, [255, 247, 194]);
+      this.sprite(c, u.id, x, y, size, motion, phase, flip, u.hp ? 1 : 1 - phase * 0.95);
+      if (a.hit && u.hp && !this.quiet)
+        this.sprite(c, u.id, x, y, size, motion, phase, flip, 0.56, [255, 246, 199]);
       if (!enemy && u.hp && s.guard > t) {
         c.strokeStyle = '#64ffef';
         c.lineWidth = 5;
+        const side = flip ? Math.PI : 0;
         c.beginPath();
-        c.arc(x, y - 70, 87, -1.05, 1.05);
+        c.arc(x, y - size * 0.49, size * 0.57, side - 0.92, side + 0.92);
         c.stroke();
       }
-      if (!enemy && move.ranged && a.active && age < 0) {
-        const p = clamp(1 + age / 0.21);
+      const victim = (enemy ? allies : foes)[a.aim];
+      if (victim && a.active && age < 0 && (move.ranged || Math.abs(x - victim.x) > 249)) {
+        const p = clamp(1 + age / 0.26);
         if (p > 0)
           this.burst(
             c,
-            'bolt',
-            p * 0.63,
-            x + 57 + (foe.x - 125 - x) * p,
-            y - 76 + (foe.y - y) * p - 69 * Math.sin(Math.PI * p),
-            1.95,
+            enemy ? 'venom' : 'bolt',
+            p * 0.64,
+            x + dir * 42 + (victim.x - dir * 77 - x) * p,
+            y - 61 + (victim.y - y) * p - 51 * Math.sin(Math.PI * p),
+            enemy ? 1.05 : 1.34,
+            flip,
           );
       }
     }
-    this.impacts(c, s, t, allies, foe);
+    this.impacts(c, s, t, allies, foes);
+    for (const a of actors) this.badge(c, a, s, t);
     c.restore();
   }
-  impacts(c, s, t, allies, foe) {
+  impacts(c, s, t, allies, foes) {
     const labels = [];
     for (const e of s.events) {
       const a = t - e.t;
-      if (a > 0.83 || e.kind === 'link') continue;
+      if (a > 0.64 || !e.amount) continue;
       const heal = e.kind === 'heal',
         hurt = e.kind === 'hurt',
         parry = e.kind === 'parry';
       if (parry) continue;
       const local = heal || hurt;
-      const who = local ? allies[e.index] : foe;
+      const who = local ? allies[e.index] : foes[e.enemy];
       if (!this.points.has(e)) {
         // Save the world point ON contact. Recoil must leave the mark behind.
-        const x = who.x + (local ? (heal ? 0 : 45) : e.kind === 'counter' ? -83 : -54);
+        const src = local ? foes[e.enemy] : allies[e.index];
+        const x = who.x + (heal ? 0 : ((src?.x ?? 0) > who.x ? 1 : -1) * (e.kind === 'counter' ? 58 : 36));
         const y = who.y - (e.motion?.fx === 'quake' ? 40 : who.size * 0.51);
         this.points.set(e, [x, y]);
       }
@@ -297,8 +404,8 @@ export class ExpeditionArt {
           a / dur,
           x,
           y,
-          (kind === 'counter' ? 2.36 : skill ? 3.25 : heal ? 2.45 : 2.67) * (this.quiet ? 0.74 : 1),
-          hurt,
+          (kind === 'counter' ? 1.94 : skill ? 2.17 : heal ? 1.45 : 1.66) * (this.quiet ? 0.74 : 1),
+          x > who.x,
         );
       }
       const tint = heal
@@ -309,13 +416,13 @@ export class ExpeditionArt {
             ? '#ffde6e'
             : (ink[allies[e.index]?.u.kind] ?? '#ffc56d');
       const msg = (heal ? '+' : '−') + e.amount;
-      const px = Math.max(60, Math.min(936, x + (local ? 0 : e.kind === 'counter' ? 105 : 80 * (e.index - 1))));
-      let py = Math.max(50, y - (local ? 56 : 65) - 78 * Math.sqrt(a));
-      while (labels.some((o) => Math.abs(o[0] - px) < 92 && Math.abs(o[1] - py) < 42)) py += 45;
+      const px = Math.max(60, Math.min(936, x + (local ? 0 : e.kind === 'counter' ? 68 : 33 * (e.index - 1))));
+      let py = Math.max(45, y - who.size * 0.5 - 30 - 49 * Math.sqrt(a));
+      while (labels.some((o) => Math.abs(o[0] - px) < 73 && Math.abs(o[1] - py) < 34)) py += 35;
       labels.push([px, py]);
       c.save();
-      c.globalAlpha = clamp((0.8 - a) * 3);
-      c.font = '900 ' + (skill ? 54 : 40) + 'px sans-serif';
+      c.globalAlpha = clamp((0.64 - a) * 4);
+      c.font = '900 ' + (skill ? 46 : 33) + 'px sans-serif';
       c.lineWidth = 8;
       c.textAlign = 'center';
       c.strokeStyle = '#22102b';

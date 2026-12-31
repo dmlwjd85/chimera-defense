@@ -509,3 +509,23 @@
     top: 14%;
   }
 }
+.ex-world #effect,
+.ex-world #threat {
+  pointer-events: none;
+}
+.ex-world .command {
+  font-size: min(1.1em, 4.15vw);
+}
+@media (max-width: 520px) {
+  .ex-world #effect,
+  .ex-world #threat {
+    font-size: 1em;
+    padding: 0.3em 0.4em;
+  }
+  .ex-world #effect {
+    left: 2%;
+  }
+  .ex-world #threat {
+    right: 2%;
+  }
+}

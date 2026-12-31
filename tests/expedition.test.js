@@ -9,6 +9,7 @@ import {
   startRun,
   recipes,
   chargeTime,
+  cooldown,
   choices,
   dayOf,
   fixedStep,
@@ -90,7 +91,9 @@ test('어느 세 동물로 시작해도 첫 보상에는 세 조합과 먹이, �
             assert.equal(other.units[x.i].id, x.recipe.id);
             assert.ok(!s.roster.includes(x.guest));
             assert.equal(other.units[x.j].id, x.guest);
-            assert.deepEqual(other.units[x.i].roles, [...new Set([...s.units[x.i].roles, ...s.units[x.j].roles])]);
+            assert.deepEqual(other.units[x.i].roles, [
+              ...new Set([...s.units[x.i].roles, ...s.units[x.j].roles]),
+            ]);
           }
           if (x.type === 'relic') assert.deepEqual(other.relics, [x.key]);
           if (x.type === 'food') assert.equal(other.units[0].power, s.units[0].power + 3);
@@ -103,16 +106,18 @@ test('이어치기는 중복 탭을 막고 공명은 재충전, 달과 불은 �
   const s = startRun(lineup, day);
   begin(s);
   assert.equal(tapUnit(s, 0), false);
-  while (s.charge < chargeTime(s)) step(s);
+  while (s.units.some((u) => cooldown(s, u) > 0)) step(s);
   assert.ok(tapUnit(s, 0));
   assert.ok(s.guard > s.clock);
   assert.equal(tapUnit(s, 0), false);
   assert.ok(tapUnit(s, 1));
   assert.ok(tapUnit(s, 2));
   assert.equal(s.chains, 2);
-  assert.equal(s.charge, 2);
+  assert.equal(cooldown(s, s.units[0]), chargeTime(s) - 2);
+  assert.equal(cooldown(s, s.units[1]), chargeTime(s) - 2);
+  assert.equal(cooldown(s, s.units[2]), chargeTime(s));
   assert.ok(s.burn > s.clock);
-  while (s.charge < chargeTime(s) && s.phase === 'fight') step(s);
+  while (cooldown(s, s.units[1]) > 0 && s.phase === 'fight') step(s);
   assert.ok(tapUnit(s, 1));
   const until = s.window;
   while (s.clock < until && s.phase === 'fight') step(s);

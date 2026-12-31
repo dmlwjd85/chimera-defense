@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { aliveDot } from '../src/rig/alive/aliveData.js';
 import { attack, contactPhase, impactAt, pathAt } from '../src/expedition/choreography.js';
-import { startRun, begin, artIds, brace, step, recipes, incoming, counterWindow } from '../src/expedition/rules.js';
+import {
+  startRun,
+  begin,
+  artIds,
+  brace,
+  step,
+  recipes,
+  incoming,
+  counterWindow,
+} from '../src/expedition/rules.js';
 import { FX_FILE, CELL_W, CELL_H, strips, CELLS, cell } from '../src/rig/actionFrames.js';
 
 test('동작 시트의 각 효과는 독립적인 9개 프레임을 사용한다', () => {
@@ -70,9 +79,12 @@ test('금빛 0.5초에 한 번, 단일 공격은 완전 방어하고 다음 공�
   assert.ok(brace(s));
   assert.equal(brace(s), false);
   assert.equal(counterWindow(s), 'armed');
+  until(s, 2.35);
+  const before = s.units[0].hp;
+  assert.ok(before < s.units[0].max); // The independent diver already hit the tank.
   until(s, 2.4);
   until(plain, 2.4);
-  assert.equal(s.units[0].hp, s.units[0].max);
+  assert.equal(s.units[0].hp, before);
   assert.ok(plain.units[0].hp < s.units[0].hp);
   assert.ok(s.foe.hp < plain.foe.hp);
   assert.equal(s.counters, 1);
@@ -80,7 +92,7 @@ test('금빛 0.5초에 한 번, 단일 공격은 완전 방어하고 다음 공�
   assert.equal(counterWindow(s), 'cooling');
   assert.equal(brace(s), false);
   until(s, 5.1);
-  assert.ok(s.units[0].hp < s.units[0].max);
+  assert.ok(s.events.some((e) => e.kind === 'hurt' && e.enemy === 0 && e.index === 0 && e.t >= 5));
 });
 test('조기 입력은 한 공격에서 연타로 만회할 수 없고 전체 공격은 절반만 막는다', () => {
   const s = run();
@@ -95,7 +107,8 @@ test('조기 입력은 한 공격에서 연타로 만회할 수 없고 전체 �
   const plain = run();
   until(plain, 7.8);
   until(s, 7.8);
-  const loss = (x) => x.events.filter((e) => e.kind === 'hurt' && e.t > 7).map((e) => e.amount);
+  const loss = (x) =>
+    x.events.filter((e) => e.kind === 'hurt' && e.enemy === 0 && e.t > 7).map((e) => e.amount);
   assert.equal(loss(s).length, 3);
   for (const [i, n] of loss(s).entries()) assert.ok(Math.abs(n * 2 - loss(plain)[i]) <= 1);
   assert.equal(s.counters, 1);

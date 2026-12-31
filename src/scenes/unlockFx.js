@@ -1,4 +1,6 @@
-// 해금 게이지(2026-11-26): 게이지 막대 그리기 + 다 차면 실루엣 2마리 중 1마리 고르기 → 화려한 해금 연출
+// 해금 게이지(2026-11-26): 게이지 막대 그리기 + 다 차면 영물까지 보고 한 마리 영입 → 화려한 해금 연출
+import { fitLine } from './readingUi.js';
+import { TXT, PAL } from './tokens.js';
 import Phaser from 'phaser';
 import { button, style, speciesImage } from './ui.js';
 import { FX } from './fx.js';
@@ -63,40 +65,65 @@ export function drawGauge(scene, x, y, w, data, save, rep = null, depth = 20) {
   return { g, label, right, refresh };
 }
 
-/** 실루엣 2마리 중 하나 고르기 → 해금 연출. onDone(id) */
+/** 영입 후보 2마리 중 하나 고르기 → 해금 연출. onDone(id) */
 export function showUnlockPicker(scene, data, save, storage, onDone = () => {}) {
   const ids = unlockCandidates(save, data);
   if (!ids.length || !(unlockGauge(save, data).pending > 0)) return null;
   const D = 5000, objs = [];
   const add = (o) => { objs.push(o); return o.setDepth?.(o.depth > D ? o.depth : D) ?? o; };
-  const close = () => { objs.forEach((o) => o.destroy()); };
+  const close = () => { for (const o of objs) { scene.tweens.killTweensOf(o); o.destroy(); } };
   const bg = add(scene.add.rectangle(640, 360, 1280, 720, 0x05060c, 0.88).setInteractive());
   bg.setAlpha(0); scene.tweens.add({ targets: bg, alpha: 1, duration: 250 });
   add(scene.add.text(640, 90, '🎁 새 친구를 만날 시간이에요!', style(34, '#ffe066', { stroke: '#000', strokeThickness: 6 })).setOrigin(0.5));
-  add(scene.add.text(640, 132, ids.length===1 ? '마지막 친구를 깨워요' : '그림자 속 두 친구 중 하나를 깨워요', style(17, '#cfe8ff')).setOrigin(0.5));
+  add(scene.add.text(640, 132, ids.length===1 ? '영입하면 앞으로 덱에 넣을 수 있어요' : '한 마리를 골라 내 덱에 영구 영입해요', style(25, '#cfe8ff')).setOrigin(0.5));
   const E = data.config.elements?.defs ?? {};
   const cards = ids.map((id, i) => {
     const u = data.unitById[id], x = ids.length===1 ? 640 : 640 + (i === 0 ? -200 : 200), y = 370;
     const c = scene.add.container(x, y).setDepth(D + 2);
     const gfx = scene.add.graphics();
     gfx.fillStyle(0x141a2e, 1).fillRoundedRect(-150, -170, 300, 340, 18).lineStyle(3, 0xd4b06a, 1).strokeRoundedRect(-150, -170, 300, 340, 18);
-    const im = speciesImage(scene, id, 'adult', 0, -30, 190);
-    if (im) im.setTint(0x000000);
-    const q = scene.add.text(0, 92, '???', style(30, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
+    const im = speciesImage(scene, id, 'adult', -72, -14, 108);
+    const spirit = speciesImage(scene, id, 'spirit', 62, -36, 154);
+    const q = scene.add.text(0, 86, u.name + ' → ' + u.stageNames.spirit, style(28, '#ffffff', { stroke: '#000', strokeThickness: 5 })).setOrigin(0.5);
     const hint = scene.add.text(0, 132, `${ROLE[u.role] ?? ''}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   ${CONT[u.continent] ?? ''}`, style(14, '#aabbcc')).setOrigin(0.5);
-    c.add([gfx, im, q, hint].filter(Boolean));
+    fitLine(q, 278);
+    const badge = scene.add.text(0, -135, u.spiritSkill.name, style(24, TXT.gold)).setOrigin(.5);
+    fitLine(badge, 265);
+    hint.setFontSize(21);
+    fitLine(hint, 268);
+    c.add([gfx, im, spirit, badge, q, hint].filter(Boolean));
     c.setSize(300, 340).setInteractive({ useHandCursor: true });
     c.setScale(0.6).setAlpha(0);
     scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 380, delay: 150 + i * 120, ease: 'Back.out' });
     scene.tweens.add({ targets: c, y: y - 8, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut', delay: i * 300 });
     c.on('pointerover', () => c.setScale(1.05)); c.on('pointerout', () => c.setScale(1));
-    c.on('pointerdown', () => choose(i));
+    c.on('pointerup', () => inspect(i));
     objs.push(c);
-    return { c, id, im, q, hint, gfx };
+    return { c, id, im, q, hint, gfx, spirit, badge };
   });
-  let chosen = false;
+  let selected = -1, chosen = false;
+  const detail = add(scene.add.text(640, 573, '카드를 누르면 영물 기술을 볼 수 있어요', style(25, TXT.main)).setOrigin(.5).setDepth(D+3));
+  const later = button(scene, 438, 644, 250, 72, '나중에', close, { depth:D+4, variant:'secondary', size:25 });
+  const recruit = button(scene, 782, 644, 408, 72, '친구를 고르세요', () => choose(selected), { depth:D+4, variant:'primary', size:27 });
+  recruit.setEnabled(false);
+  objs.push(later, recruit);
+  function inspect(i) {
+    if (chosen) return;
+    selected = i;
+    const u = data.unitById[cards[i].id];
+    for (const [idx, card] of cards.entries()) {
+      card.gfx.clear().fillStyle(PAL.s0).fillRoundedRect(-150,-170,300,340,18)
+        .lineStyle(5, idx === i ? PAL.jade : PAL.rim).strokeRoundedRect(-150,-170,300,340,18);
+    }
+    fitLine(detail.setText(u.spiritSkill.desc.replace(': ', '  ·  ')), 1040);
+    recruit.set(u.name + ' 영구 영입').setEnabled(true);
+  }
   const choose = (i) => {
-    if (chosen) return; chosen = true;
+    if (chosen || i < 0) return;
+    chosen = true;
+    recruit.setVisible(false);
+    later.setVisible(false);
+    detail.setVisible(false);
     const pick = cards[i], other = cards[1 - i];
     const r = pickUnlock(save, data, pick.id);
     if (!r.ok) { close(); return; }
@@ -121,9 +148,11 @@ function reveal(scene, data, save, storage, pick, objs, close, onDone) {
   scene.time.delayedCall(500, () => { fx.pillar?.(640, 420, 0xffe066); fx.shockwave?.(640, 400, 0xffe066, 2, 2.6); sfx('reveal'); });
   scene.time.delayedCall(1100, () => {
     scene.tweens.add({ targets: pick.c, scaleX: 0, duration: 180, ease: 'Cubic.in', onComplete: () => {
-      pick.im?.clearTint();
+      pick.spirit?.setVisible(false);
+      pick.badge.setVisible(false);
+      if (pick.im) pick.im.setPosition(0,65).setScale(pick.im.scaleX*1.72);
       pick.q.setText(u.name).setColor('#ffe066');
-      pick.hint.setText(`${pick.hint.text}`);
+      fitLine(pick.q, 270);
       scene.tweens.add({ targets: pick.c, scaleX: 1.15, duration: 220, ease: 'Back.out' });
       scene.cameras.main.flash(260, 255, 250, 210);
       scene.cameras.main.shake(300, 0.008);

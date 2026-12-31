@@ -1,3 +1,4 @@
+import { resultJourney } from './journeyUi.js';
 import { fsGap } from './fullscreenBtn.js';
 import { phoneLayout } from '../logic/reading.js';
 import { fitLine, readDetails } from './readingUi.js';
@@ -14,7 +15,7 @@ import { achName, journeyGoal } from '../logic/achievements.js';
 import { showShop } from './shopUi.js';
 import { button, title, style, panel } from './ui.js';
 import { buildData } from '../logic/data.js';
-import { writeSave, unlockGauge, setLegend, legendDeparture, legendShown } from '../logic/meta.js';
+import { writeSave, unlockGauge, unlockCandidates, setLegend, legendDeparture, legendShown } from '../logic/meta.js';
 import { traitView } from '../logic/traits.js';
 import { DAILY_RULES } from '../logic/gauntlet.js';
 import { drawGauge, showUnlockPicker } from './unlockFx.js';
@@ -167,8 +168,8 @@ export default class ResultScene extends Phaser.Scene {
       const gauge = drawGauge(this, 340, y + 20, 600, D, save, r.gauge, 25);
       resourceZone(this, 'gauge', 640, y + 18, 620, 44, { depth: 27 });
       if (unlockGauge(save, D).pending > 0) {
-        const invite = () => '🎁 새 친구 선택  ·  '+unlockGauge(save, D).pending+'회';
-        const pb = button(this, 640, y + 75, 320, 58, invite(), () => showUnlockPicker(this, D, save, storage, () => {
+        const invite = () => '영입  ·  ' + unlockCandidates(save, D).map(id=>D.unitById[id].name).join(' 또는 ');
+        const pb = button(this, 640, y + 75, 408, 58, invite(), () => showUnlockPicker(this, D, save, storage, () => {
           gauge.refresh();
           if (!unlockGauge(save,D).pending) pb.destroy(); else pb.set(invite());
         }), { size: 22, variant: 'jade', depth: 30 });
@@ -189,12 +190,12 @@ export default class ResultScene extends Phaser.Scene {
     // 지면 힌트(2026-11-29): 내 상태에 맞는 다음 행동 1~2줄(문구·기준은 public/data/hints.json)
     if (!r.clear && d.hints?.length) this.showHints(d, d.hints, 424);
 
-    // 버튼 셋
+    const offset = resultJourney(this, d) ? 137 : 0;
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
-    button(this, 330, 650, 200, phone ? 76 : 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
-    button(this, 550, 650, 200, phone ? 76 : 56, '↻ 다시', retry, { size: 22 });
-    { const sv = shopView(save); button(this, 770, 650, 200, phone ? 76 : 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
-    button(this, 990, 650, 200, phone ? 76 : 56, '📋 자세히', () => this.details(r), { size: 20 });
+    button(this, 330 - offset, 650, 200, phone ? 76 : 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
+    button(this, 550 - offset, 650, 200, phone ? 76 : 56, '↻ 다시', retry, { size: 22 });
+    { const sv = shopView(save); button(this, 770 - offset, 650, 200, phone ? 76 : 56, sv === VIEW.DONE ? doneLabel('🛒 상점') : `🛒 상점 💰${save.pouch ?? 0}`, () => showShop(this, D, save, this.registry.get('storage'), () => this.scene.restart(d)), { size: 18, ...(sv === VIEW.DONE ? DONE_BTN : { fill: 0x5a4a14, stroke: 0xffd84d }) }); }
+    button(this, 990 - offset, 650, 200, phone ? 76 : 56, '📋 자세히', () => this.details(r), { size: 20 });
     if (phone && d.gauntlet && !E && !DY) resourceText(this, this.add.text(640,590,'저금한 금화 +'+(r.pouchIn??0)+'   ·   가진 금화 '+(save.pouch??0),style(24,'#ffd95e')).setOrigin(.5), 'pouch', { height: 40 });
     else if (d.gauntlet && !E && !DY) resourceText(this, this.add.text(640, 598, `금화 이월 +${r.pouchIn ?? 0}   ·   주머니 총 ${save.pouch ?? 0}   ·   다음 출전이나 상점에서 써요`, style(17, '#ffd84d')).setOrigin(0.5), 'pouch', { height: 36 });
     // 딜 미터기: 이번 판 전체·마지막 교전(항목별 막대·숫자·1등)
@@ -203,8 +204,8 @@ export default class ResultScene extends Phaser.Scene {
       const open = () => { if (this.meterCard) return; this.meterCard = showMeterCard(this, { tabs: [{ label: T('meter.run'), meter: d.meter.run, nameOf: (uid) => meterNameOf(uid, { names: d.meter.runNames ?? names, runNames: d.meter.runNames, fallback: '이름 없음' }) }, ...(d.meter.last ? [{ label: T('meter.last'), meter: d.meter.last }] : [])], nameOf: (uid) => meterNameOf(uid, { names, runNames: d.meter.runNames, fallback: '이름 없음' }), depth: 4500, onClose: () => { this.meterCard = null; } }); };
       button(this, 1150, 40, 200, 40, T('meter.button'), open, { size: 16, fill: 0x24303f });
     }
-    this.input.keyboard.on('keydown-R', retry);
-    this.input.keyboard.on('keydown-ESC', () => this.scene.start('Title'));
+    this.input.keyboard.on('keydown-R', () => { if (!this.closeJourney) retry(); });
+    this.input.keyboard.on('keydown-ESC', () => this.closeJourney ? this.closeJourney() : this.scene.start('Title'));
   }
 
   /** 패배 힌트 칸: 줄마다 짧은 글 + (있으면) 그 화면으로 가는 단추. 버튼 줄(y 650)·남은 금화 줄(y 600) 위에 둠 */

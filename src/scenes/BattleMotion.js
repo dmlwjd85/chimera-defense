@@ -1,3 +1,6 @@
+import { tierOf } from '../logic/blowTiers.js';
+import { cell, strokeKind } from '../rig/actionFrames.js';
+import { reducedMotion } from '../logic/gait.js';
 import { bloom, catastrophe, releaseTrail } from './lineageFX.js';
 import { drawAlpha, drawAlphaGround } from './alphaFx.js';
 import { bossArts } from '../logic/bossArts.js';
@@ -35,6 +38,9 @@ export class BattleMotion {
     this.mirrors = [];
     this.zoom = 0;
     this.ghosts = [];
+    this.strokes = [];
+    this.pixelHits = sc.textures.exists('action-strips') && !reducedMotion();
+    if (this.pixelHits) sc.textures.get('action-strips').setFilter(1); // NEAREST
     this.flare = sc.textures.exists('fx-flare') ? sc.add.image(0,0,'fx-flare').setDepth(12).setBlendMode('ADD').setVisible(false) : null;
     this.history = new WeakMap();
     this.lastWind = -1000;
@@ -87,6 +93,20 @@ export class BattleMotion {
     const x = b.c.x - dir * 19, y = b.c.y - (ev.boss && !enemy ? 45 : 21);
     const role=u && styleOf(u);
     if (ev.alpha || drive || heavy || ev.melee) this.sc.fx.onHit?.(x, y, ev.ink ?? ev.strike?.ink ?? ink, { heavy: .95, skill: 1.2, ult: 1.4 }[ev.alpha?.tier ?? (drive || heavy ? 'heavy' : '')] ?? .5);      // 맞는 순간의 빛(stageLight.js): 평타는 은은하게, 셀수록 넓게
+    // Replace the contact stroke, keeping the lineage motif on ranged shots.
+    // Skills, boss attacks and charges retain their full choreography.
+    const basic = !ev.boss && (ev.alpha ? ev.alpha.tier === 'basic'
+      : !drive && !ev.big && tierOf(ev) === 'basic');
+    if (this.pixelHits && basic && (ev.strike || ev.alpha)) {
+      const strike = ev.strike, move = ev.alpha?.fx ?? strike?.k;
+      if (!ev.alpha && strike?.lineage) {
+        this.add('bloom', 357, { x, y, lineage: strike.lineage, reverse: true, r: 36 });
+      }
+      const kind = strokeKind(move, enemy, strike?.id);
+      const size = ev.alpha ? ev.alpha.size / 33 : 1.72 * (this.sc.fx?.k ?? 1);
+      this.add('pixels', ev.alpha?.life ?? 250, { x, y: kind === 'quake' ? b.c.y : y, dir, size, kindName: kind });
+      return;
+    }
     if (ev.alpha) {   // 우두머리 공격: 자잘한 별·긁힘 대신 큰 이펙트 하나(겹치면 난잡)
       const plan=ev.alpha, col=ev.ink ?? ev.strike?.ink ?? ink;
       this.zoom=Math.max(this.zoom,plan.zoom);
@@ -213,14 +233,34 @@ export class BattleMotion {
     }
     const track=old ?? { trail:[], step:0, lift:0 };
     const moving = v.drive || v.lunge || v.walking || v.dash || v.dive || v.sortie || v.wind || v.kick;
-    if (old && moving && Math.hypot(x-old.x,y-old.y)<110) {
+    // Read the stride without consuming the footstep used for sound.
+    const plant = v.gaitStride ? Math.floor(2 * (v.gaitDist || 0) / v.gaitStride) : 0;
+    if (old && (moving || old.lift > 5) && Math.hypot(x-old.x,y-old.y)<110) {
       const landing=old.lift>5 && lift<=5;
       const rush=!!(v.drive || v.lunge || v.dash || v.dive || v.wind || v.kick);
-      if ((landing || (time>track.step && Math.abs(x-old.x)>1.2)) && lift<9 && !unit.flying) {
-        this.add('step',landing ? 478 : 327,{x,y,ink:this.dust,land:landing,dir:x>=old.x?-1:1});
+      const dry = this.pixelHits && !this.wet && this.theme !== 'ice';
+      const planted = plant > old.plant && v.gait === 'run';
+      const stamp = dry && (landing || planted || rush && !v.kick);
+      if ((landing || (time>track.step && (planted || Math.abs(x-old.x)>1.2))) && lift<9 && !unit.flying) {
+        this.add('step',landing ? 478 : 327,{x,y,ink:this.dust,land:landing,dir:x>=old.x?-1:1,stamp});
         track.step=time+144;
       }
-      if (rush && Math.hypot(c.x-old.x,c.y-old.top)>2) {
+      const travel = Math.hypot(c.x-old.x,c.y-old.top);
+      if (this.pixelHits && !v.kick && rush && travel > 2 && time > old.time) {
+        const force = clamp((1000*travel/(time-old.time) - 165)/325);
+        if (force > .05) {
+          const dx = (x-old.x)/travel, dy = (c.y-old.top)/travel;
+          // Thin speed strokes trail the moving body, never point at a
+          // predicted target. Opponents can change direction mid-dash.
+          for (const side of [-1,0,1]) {
+            const X = x-dx*24-dy*side*13, Y = c.y-8-dy*24+dx*side*13;
+            const len = (side ? 40 : 68)*force;
+            this.ground.lineStyle(side ? 3 : 5, side ? ink : warm, force*.82)
+              .lineBetween(X,Y,X-dx*len,Y-dy*len);
+          }
+        }
+      }
+      if (rush && travel>2) {
         track.trail.push({x:c.x,y:c.y-19,time});
         if (sprite?.visible && (v.drive || v.dash || v.dive || v.wind) && time>(track.echo ?? 0)) {
           track.echo=time+39;
@@ -248,8 +288,17 @@ export class BattleMotion {
       edge(g,a.x,a.y,b.x,b.y,ink,2+i*.95,.52*i/trail.length);
       g.lineStyle(2,ink,.48).lineBetween(a.x,a.y+12,b.x,b.y+12);
     }
-    Object.assign(track,{x,y,top:c.y,lift});
+    Object.assign(track,{x,y,top:c.y,lift,plant,time});
     this.history.set(v,track);
+  }
+  pixels(kind, x, y, dir, p, size) {
+    const frame = cell(kind, p);
+    let o = this.strokes[this.strokeCount++];
+    if (!o) this.strokes.push(o = this.sc.add.image(x,y,'action-strips',frame));
+    const depth = kind === 'dust' ? 2 : 1171;
+    if (o.depth !== depth) o.setDepth(depth);
+    o.setFrame(frame).setPosition(Math.round(x),Math.round(y)).setFlipX(dir < 0)
+      .setScale(size).setAlpha(clamp((1-p)*3)).setVisible(true);
   }
   paint(f, dt) {
     const K=f.gk ?? 1, on=GROWS.has(f.kind) ? [this.front,this.ground] : [], X0=f.x ?? f.b?.c?.x, Y0=f.y ?? (f.b?.c ? f.b.c.y-51 : null);
@@ -260,6 +309,9 @@ export class BattleMotion {
   draw(f, dt) {
     const g=this.front, p=clamp(dt/f.life), a=1-p, {ink, x, y}=f;
     switch(f.kind) {
+      case 'pixels':
+        this.pixels(f.kindName,x,y,f.dir,p,f.size);
+        break;
       case 'ghost': {
         if(!this.sc.textures.exists(f.tex))break;
         let o=this.ghosts[this.copies++];
@@ -327,6 +379,12 @@ export class BattleMotion {
             const X=x+f.dir*(55+69*r)*cos(i*.29),Y=y+(47+58*r)*sin(i*.29);
             edge(g,X,Y,X+f.dir*(13+23*blast),Y+i*6,i%2?warm:ink,3,blast);
           }
+        } else if (this.pixelHits) {
+          // Two opposing arcs belong to the existing first clash, not a
+          // second damage event. Keep the fighters' faces clear in the middle.
+          this.pixels('slash', x-25, y, 1, p, 1.84);
+          this.pixels('moon', x+25, y, -1, p, 1.84);
+          break;
         }else{
           slash(g,x,y,-.6,79,ink,p,1);
           slash(g,x,y,.6,79,roleInk.enemy,p,1);
@@ -381,9 +439,13 @@ export class BattleMotion {
         }
         break;
       }
+      case 'mendPulse':
+        if (visible(f.b)) this.pixels('mend', f.b.c.x, f.b.c.y+4, 1, p, 1.26);
+        break;
       case 'blockPulse': {
         if(!visible(f.b))break;
         const b=f.b.c, dir=facing(f.b), X=b.x+dir*37, Y=b.y-17;
+        if (this.pixelHits) { this.pixels(f.repel ? 'counter' : 'ward', X, Y, dir, p, 1.62); break; }
         shield(g,X,Y,35+14*Math.sin(p*PI),ink,a);
         g.lineStyle(3,0xe6ffff,a).strokeEllipse(X+dir*15,Y,24+28*p,76+70*p,18);
         sparks(g,X+dir*21,Y,ink,p,62,9);break;
@@ -449,6 +511,10 @@ export class BattleMotion {
         sparks(g,x,y,ink,p,320,25);
         break;
       case 'step': {
+        if (f.stamp) {
+          this.pixels('dust', x, y-3, -f.dir, p, f.land ? 1.36 : .97);
+          break;
+        }
         const r=f.land?55:29;
         if(this.wet) g.lineStyle(2,ink,.89*a).strokeEllipse(x,y,r*p*2,r*p*.41,14);
         for(let i=0;i<(f.land?15:6);i++){
@@ -520,7 +586,7 @@ export class BattleMotion {
     const {sc}=this,s=sc.state, time=sc.time.now;
     const fight=s.phase==='fight';
     this.front.clear();this.ground.clear().setAlpha(1);
-    this.used=this.copies=0;
+    this.used=this.copies=this.strokeCount=0;
     this.flare?.setVisible(false);
     this.zoom=fight ? Math.max(0,this.zoom-dt*3.9) : 0;
     const boss=fight && (s.enemies.find(e=>e.eid===s.raidBoss && e.hp>0) ?? s.enemies.find(e=>e.boss && e.hp>0));
@@ -553,6 +619,7 @@ export class BattleMotion {
       sc.fieldBackdrop.setDisplaySize(1280*k,720*k).setY(360-6*this.zoom);
     }
     if(this.zoom>0)sc.stageShade.setAlpha(.38+.61*this.zoom);
+    for(let i=this.strokeCount;i<this.strokes.length;i++)this.strokes[i].setVisible(false);
     for(let i=this.copies;i<this.ghosts.length;i++)this.ghosts[i].setVisible(false);
     if(this.layer){this.layer.flush(fight?this.bounds():null);this.floor.flush(fight?this.field():null);}
     for(let i=this.used;i<this.mirrors.length;i++)this.mirrors[i].setVisible(false);

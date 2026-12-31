@@ -33,3 +33,7 @@ art-src/card_art/fine/face/
 
 # 마법 이펙트 엔진(실행할 때 스스로 만듦)
 tools/dotpaint/magic/*.so
+
+# Apps in Toss local build bundles
+toss/*.ait
+toss/.apps-in-toss/

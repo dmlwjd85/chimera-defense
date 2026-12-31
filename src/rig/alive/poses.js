@@ -13,7 +13,7 @@ const PICK = {
   two: { a: ['b1', 0.065], b: ['b2', 0.075], p: ['taunt', 0.13], dip: [0.58, 0.60, 0.16], l: ['itch', 0.5, 0.42], r: ['itch', 0.95, 0.95], z: ['itch', 0.95], cut: 0.62 },
   serp: { a: ['leap', 0.10], b: ['grab', 0.11], p: ['taunt', 0.30], dip: [0.74, 0.78, 0.38], l: ['stagger', 0.1, 0.55], r: ['itch', 0.45, 0.95], z: ['stagger', 0.1], cut: 0.60 },
 };
-export const POSES = ['rdy', 'rdy2', 'sh', 'dz'];
+export const POSES = ['rdy', 'rdy2', 'sh', 'dz', 'spring', 'riposte'];
 
 /**
  * 구운 자료에는 뼈가 어디에 매달렸는지가 없음 → 여러 장의 움직임을 보고 알아냄: 두 뼈에서 늘 같은 자리에 있는 점이 관절.
@@ -36,7 +36,7 @@ export function skeleton(M, nb, nf, C, K = 56) {
   return { order, up, px, py };
 }
 
-/** 자료 o에 네 동작을 더함(한 번만). 재료가 없으면 그대로 둠 */
+/** 자료 o에 전투 동작을 더함(한 번만). 재료가 없으면 그대로 둠 */
 export function addPoses(o) {
   if (o._posed) return o; o._posed = true; const P = PICK[kindOf(o)], c = o.clips; if (!P || c.rdy || !c.leap || !c.grab || !c.taunt || !c.block || !c.idle || !c.jab || !c.b1 || !o.vert) return o;
   const nb = o.nb, nf = o.nf, M = o._mat ?? i16(o.mat), X = o._ext ?? i16(o.ext), R = o._rect ?? i16(o.rect), rows = [], pad = (o.pad ?? 2) + 2;
@@ -74,6 +74,30 @@ export function addPoses(o) {
   { const L = []; let t = 0; for (let i = 0; i < c.block.n && t < 0.3; i++) { const w = 0.66 * (1 - ease((t - 0.14) / 0.18)); L.push([mix([[c.block.f + i, w], [rest, 1 - w]], w > 0.3 ? c.block.f + i : rest), c.block.d[i]]); t += c.block.d[i]; } for (let i = 1; i <= 2; i++) L.push([mix([[a, 0.22 / i], [rest, 1 - 0.22 / i]], rest), 0.05]); add('sh', L); }
   // dz: 눈을 감고 앞뒤로 휘청휘청, 몸은 낮게
   add('dz', Array.from({ length: 24 }, (_, i) => { const s = Math.sin(2 * Math.PI * i / 24), w = s > 0 ? P.l[2] * s ** 1.2 : P.r[2] * (-s) ** 1.2, low = 0.18 + 0.10 * Math.cos(4 * Math.PI * i / 24); return [mix([[s > 0 ? l : r, w * (1 - low)], [rest, (1 - w) * (1 - low)], [a, low]], z), 0.055]; }), { loop: 1 });
+  // Joint keyframes, in the animal's own skeleton. Keep the front leg
+  // loaded for one extra beat, then transfer the weight into the paw or jaw.
+  // Indices in this sequence reference only the original (baked) poses.
+  const contact = clip => clip.f + (clip.hit ?? Math.floor(clip.n * .45));
+  const guard = contact(c.block), lunge = contact(c.b1), jab = contact(c.jab);
+  const reach = kindOf(o) === 'serp' || o.fx === 'bite' ? contact(c.grab) : contact(c.b2 ?? c.jab);
+  const landing = at('leap', c.leap.d.reduce((sum,d) => sum+d,0)*.79);
+  function sequence(name, keys, hit) {
+    const list = keys.map(([from,to,w,d]) => [mix([[from,1-w],[to,w]], w < .54 ? from : to),d]);
+    add(name, list, { hit, hold:.058 });
+  }
+  sequence('spring', [
+    [rest,a,.12,.035],[rest,a,.61,.04],[a,b,.26,.038],
+    [b,lunge,.36,.03],[lunge,reach,.32,.023],
+    [reach,lunge,.06,.035],[reach,jab,.18,.034],[reach,jab,.45,.034],
+    [jab,landing,.26,.036],[jab,landing,.62,.04],[landing,a,.46,.044],
+    [a,rest,.54,.042],[a,rest,.86,.04],[a,rest,1,.034],
+  ], 5);
+  sequence('riposte', [
+    [rest,guard,.32,.035],[rest,guard,.72,.04],[guard,b,.05,.052],[guard,a,.26,.035],
+    [guard,b,.43,.034],[b,jab,.48,.025],[jab,reach,.36,.035],
+    [jab,reach,.75,.04],[reach,lunge,.38,.044],[lunge,landing,.36,.04],
+    [landing,a,.5,.04],[a,rest,.62,.04],[a,rest,1,.04],
+  ], 6);
   const n = rows.length, M2 = new Int16Array((nf + n) * nb * 6), X2 = new Int16Array((nf + n) * 8), R2 = new Int16Array((nf + n) * 4); M2.set(M); X2.set(X); R2.set(R);
   rows.forEach(([m, x, q], i) => { M2.set(m, (nf + i) * nb * 6); X2.set(x, (nf + i) * 8); R2.set(q, (nf + i) * 4); }); o._mat = M2; o._ext = X2; o._rect = R2; o.nf = nf + n; return o;
 }

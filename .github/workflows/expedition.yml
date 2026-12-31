@@ -1,0 +1,33 @@
+name: Expedition
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/expedition.yml'
+      - 'src/expedition/**'
+      - 'toss/**'
+      - 'public/data/reactions.json'
+      - 'public/data/recipes.json'
+      - 'src/rig/alive/**'
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: toss/package-lock.json
+      - run: npm ci --prefix toss
+      - run: npm run build --prefix toss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chimera-defense-toss
+          path: toss/chimera-defense.ait
+          if-no-files-found: error
+          retention-days: 30

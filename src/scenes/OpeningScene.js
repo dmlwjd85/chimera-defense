@@ -1,5 +1,5 @@
 import { phoneLayout } from '../logic/reading.js';
-import { queueArt, lazyKeys } from './lazyArt.js';
+import { queueArt } from './lazyArt.js';
 import Phaser from 'phaser';
 import { button, style } from './ui.js';
 import { fadeBand } from './pixelShapes.js';
@@ -16,8 +16,8 @@ import { prologueDue } from '../logic/prologue.js';
 export default class OpeningScene extends Phaser.Scene {
   constructor() { super('Opening'); }
 
-  // 오프닝 그림(story-op-*, story-forest-N)·숲 배경은 이 화면이 열릴 때만 올림(lazyArt.js)
-  preload() { queueArt(this, [...lazyKeys(/^story-op-/), ...lazyKeys(/^story-forest-\d+$/), ...lazyKeys(/^bg-forest-/)]); }
+  // The illustrated opening uses its own pages. Forest maps belong to the campaign.
+  preload() { queueArt(this, this.registry.get('raw').story.opening.map(page => page.bg)); }
 
   create(d) {
     this.next = d?.next ?? 'StageSelect';

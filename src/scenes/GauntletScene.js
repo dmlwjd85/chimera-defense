@@ -1,3 +1,4 @@
+import { FX_FILE, CELL_W, CELL_H } from '../rig/actionFrames.js';
 import { josa } from '../logic/josa.js';
 import { captionRise } from './battleMessages.js';
 import {lob} from '../logic/terrain.js';
@@ -119,7 +120,7 @@ import { musicToggleButton } from './musicBtn.js';
 import { vibe, setVibe, soundMode, soundLabel, materialOf, MAT_SFX, calmFlash } from './feel.js';
 import { isHybrid, dutyOf, JOB_ICON } from '../logic/hybrid.js';   // 하이브리드 키메라
 import { queueUltFx, dropUltFx } from './ultActs.js';   // 영물·키메라 시그니처 필살기
-import { queueArt, hasLazyArt } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
+import { queueArt, hasLazyArt, lazyKeys } from './lazyArt.js';   // 손맛 1단계: 진동(끌 수 있음)
 import { dashPlan, dashOffset, dashBusy, smooth, strideCurve } from '../logic/dashMotion.js';
 import { button, panel, style, titleStyle, unitToken, hex, COLORS, speciesImage, pixIcon, relicIcon, hideTip, drawPanel, drawBadge, drawBubble, cardImage, nicheImage, twinkle } from './ui.js';
 import { PAL, TXT, TYPE, RADIUS, BORDER } from './tokens.js';
@@ -302,6 +303,9 @@ export default class GauntletScene extends Phaser.Scene {
   // Phaser preload()에는 장면 시작 값(어떤 판인지)이 인자로 안 넘어옴. init에서 받아 둔다.
   init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : d?.prologue ? PROLOGUE.stage : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
+    if (!this.textures.exists('action-strips')) this.load.spritesheet('action-strips', FX_FILE, { frameWidth: CELL_W, frameHeight: CELL_H });
+    const art = buildData(this.registry.get('raw')).stageById[this.bootStage]?.art ?? this.bootStage;
+    queueArt(this, lazyKeys(this.bootData?.endless || this.bootData?.resume ? 'lm-' : 'lm-' + art + '-'));
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
     if (!this.bootData?.duel && !this.bootData?.prologue) queueFaces(this);      // 정비 화면의 운명의 짝에 쓰는 작은 얼굴
@@ -310,7 +314,7 @@ export default class GauntletScene extends Phaser.Scene {
       const d = this.bootData ?? {};
       const data = buildData(this.registry.get('raw'));
       { const st0 = data.stageById?.[this.bootStage]; const a0 = st0?.art ?? st0?.id ?? this.bootStage; if (d.duel || !hantaOn(gcfg(data), this.bootStage)) queueArt(this, ['bg-' + a0, 'floor-' + a0]); }   // 이 판 배경과 바뀌는 바닥 조각만 올림(한타 전장은 queueHanta가 넓은 바닥을 올림)
-      if (d.prologue) { const kinds = prologueKinds(data), foes = data.stageById[this.bootStage].boss; sheets(this, kinds); queueMotionSheets(this, prologueState(data).enemies.map((e) => 'en_' + e.id)); queueBossKit(this, [foes]); queueCuts(this, kinds.filter((id) => data.unitById[id])); }      // 맛보기: 셋과 파괴의 왕만
+      if (d.prologue) { const kinds = prologueKinds(data), foes = data.stageById[this.bootStage].boss; queueMotionSheets(this, kinds, true, true); queueUltFx(this, kinds); queueMotionSheets(this, prologueState(data).enemies.map((e) => 'en_' + e.id)); queueBossKit(this, [foes]); queueCuts(this, kinds.filter((id) => data.unitById[id])); }      // 맛보기: 셋과 파괴의 왕만
       else {
       let pool = battleOptions(this.registry.get('save'), data, this.bootStage).pool ?? [];
       if (!d?.duel && !d?.endless && !d?.daily && !d?.resume) pool = storyPool(pool, data, this.bootStage, data.config.soul?.deckSize ?? 6).pool;   // 사연 동물(손님 포함)의 동작 그림도 미리
@@ -327,7 +331,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.load.on('loaderror', (f) => console.warn('motion sheet missing', f.key));
     // 힘싸움 투닥 구름(2026-12-02, 제미나이 그림 → 도트 칸 단위로 정리): 큰 구름은 두 캐릭터 뒤, 발밑 작은 조각만 앞
     for (const k of BRAWL_KEYS) if (!this.textures.exists('brawl-' + k)) this.load.image('brawl-' + k, `assets/fx/brawl/${k}.png`);
-    queueBossFx(this); queueShots(this); queueBoarFx(this);
+    queueBossFx(this); queueShots(this); if (!this.bootData?.prologue) queueBoarFx(this);
     { const d = this.bootData ?? {}, B = roleCfg(buildData(this.registry.get('raw'))); if (B.on && !d.duel && !d.endless && !d.daily && (!B.stages.length || B.stages.includes(this.bootStage))) queueRoleFx(this); if (!d.duel && relayOn({}, buildData(this.registry.get('raw')))) { queueRoleFx(this); queueReactFx(this); } }
     if (hantaOn(gcfg(buildData(this.registry.get('raw'))), this.bootStage) && !this.bootData?.duel) queueHanta(this, this.bootStage);
     try {   // 직접 그린 보스의 이펙트 그림(그 판 보스 것만)
@@ -393,7 +397,7 @@ export default class GauntletScene extends Phaser.Scene {
 
   /** 맛보기(logic/prologue.js): 난이도 창도 정비도 없이 바로 파괴의 왕과 */
   beginPrologue() {
-    this.bindCheer(); const st = this.state = prologueState(this.D); this.runKept = true; this.tut = null; window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D }; this.drawHud(); this.prologue = new Prologue(this); st.events.length = 0; this.cameras.main.fadeIn(420, 0, 0, 0); this.time.delayedCall(60, () => { if (!this.leaving) this.startFightView(); });
+    this.bindCheer(); const st = this.state = prologueState(this.D); this.warmBossVo(); this.runKept = true; this.tut = null; window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D }; this.drawHud(); this.prologue = new Prologue(this); st.events.length = 0; this.cameras.main.fadeIn(420, 0, 0, 0); this.time.delayedCall(60, () => { if (!this.leaving) this.startFightView(); });
   }
 
   // ---------- 배경: 어둡게 깔고 가운데만 밝게(다키스트 던전 느낌) ----------

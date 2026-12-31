@@ -48,7 +48,7 @@ export default class GardenScene extends Phaser.Scene {
 
   preload() {
     try { queueMotionSheets(this, G.gardenOf(this.registry.get('save')).animals.map((a) => a.id)); } catch (e) { console.warn('garden sheets', e); }
-    queueArt(this, Object.values(G.THEME_BG));   // 테마 배경(상점 미리보기에도 씀)
+    queueArt(this, [...Object.values(G.THEME_BG), ...Object.values(G.PROP_ART)]);   // 테마 배경(상점 미리보기에도 씀)
   }
 
   create({ shop = false } = {}) {

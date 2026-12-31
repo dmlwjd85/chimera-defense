@@ -1,0 +1,17 @@
+{
+  "name": "chimera-expedition-toss",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && ait build && node verify.mjs",
+    "dev": "vite --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "3.13.0"
+  },
+  "devDependencies": {
+    "@apps-in-toss/ait-format": "1.0.0",
+    "vite": "7.3.8"
+  }
+}

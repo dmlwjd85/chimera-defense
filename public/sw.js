@@ -1,4 +1,4 @@
-// 오프라인 실행용 서비스 워커: 처음 열 때 게임 파일을 저장해 두고, 이후엔 인터넷 없이도 실행.
+// 오프라인 실행용 서비스 워커: 이미 연 화면의 파일만 저장하고, 새 화면은 처음 열 때 받음.
 // 페이지·데이터·그림은 네트워크 먼저(끊기면 저장본), 이름에 해시가 붙은 코드 파일만 저장본 먼저.
 // 네트워크로 받을 때는 HTTP 저장본을 그냥 쓰지 않고 서버에 물어봄(cache: 'no-cache').
 // GitHub Pages가 max-age=600을 보내서, 예전엔 배포 직후 최대 10분 동안 옛 파일이 다시 떴음.
@@ -26,6 +26,19 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data === 'skip') self.skipWaiting();
+  if (e.data?.type === 'boot-files' && 'chimera-' + e.data.version === CACHE && Array.isArray(e.data.files)) {
+    // A cache miss here must never start a network request or warm other games.
+    const scope = self.registration.scope;
+    const files = e.data.files.slice(0, 250).filter(url =>
+      typeof url === 'string' && url.startsWith(scope) &&
+      /^(?:bichum-trial\.js|(?:data|assets|fonts|icons)\/[a-zA-Z0-9_./-]+)$/.test(url.slice(scope.length)) &&
+      new URL(url).href === url);
+    e.waitUntil(caches.open(CACHE).then(c => Promise.allSettled(files.map(async url => {
+      if (await c.match(url)) return;
+      const res = await fetch(url, { mode: 'same-origin', cache: 'only-if-cached' });
+      if (res.ok) await c.put(url, res);
+    }))));
+  }
 });
 
 self.addEventListener('fetch', (e) => {

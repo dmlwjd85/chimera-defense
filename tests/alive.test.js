@@ -37,9 +37,9 @@ test('네 단계 공격: 평타는 짧게 번갈아, 강타와 스킬은 크게,
     if (set.shot) assert.ok(len(set.shot) < .6 && len(set.shot3) > len(set.shot2), `${n} 쏘기`);
   }
 });
-test('같은 공격도 부를 때마다 다음 동작으로 돌아감', () => {
-  const n = all.find((x) => x.endsWith('_spirit')), i = new DotInstance(aliveDot(read(n), 'spirit'), { stage: 'spirit' }), f = () => { i.play('attack'); return i.getPose().frame; }, L = Array.from({ length: 4 }, f);
-  assert.equal(new Set(L.slice(0, 3)).size, 3); assert.equal(L[0], L[3]);
+test('영물 평타는 원투, 뛰어들기, 다리 걸기 네 동작이 순환한다', () => {
+  const n = all.find((x) => x.endsWith('_spirit')), i = new DotInstance(aliveDot(read(n), 'spirit'), { stage: 'spirit' }), f = () => { i.play('attack'); return i.getPose().frame; }, L = Array.from({ length: 5 }, f);
+  assert.equal(new Set(L.slice(0, 4)).size, 4); assert.equal(L[0], L[4]);
 });
 test('보스 열넷: 자료가 온전하고, 한 장이 그림판 안에 들고, 발이 땅 밑으로 안 내려감', () => {
   const list = all.filter((n) => BOSS.test(n)); assert.equal(list.length, 14);

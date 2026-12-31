@@ -15,9 +15,9 @@ export function aliveDot(o, stage, scale = 1) {
   Object.assign(set, { idle: clip('idle', { loop: true }), move: clip('walk', { loop: true, steady: true }), run: clip('run', { loop: true, steady: true }), attack: big('a1', 1), attack2: big('a2', 1.45), hit: clip('hit'), stagger: clip('stagger'), down: clip('down', { stay: true }) });
   const t = at('el'); set.skill = { ...big('el', 1.45), events: [[+t.toFixed(3), 'cast'], [+(t + .01).toFixed(3), 'hit']] };
   if (c.fall) set.fall = clip('fall');
-  // 네 단계 공격(2026-12-27, tools/alive/tiers.py): 평타는 짧은 원투(b1·b2)와 다리 걸기, 강타는 큰 동작(a2·a1), 스킬은 기를 모았다가(el2·s1). 부를 때마다 차례로 바뀜(next)
+  // 네 단계 공격(2026-12-27, tools/alive/tiers.py): 평타는 짧은 원투(b1·b2), 도약과 다리 걸기, 강타는 큰 동작(a2·a1), 스킬은 기를 모았다가(el2·s1). 부를 때마다 차례로 바뀜(next)
   const loop = (key, L) => { L.forEach((x, i) => { x.next = L[(i + 1) % L.length]; }); set[key] = L[0]; }, skillOf = (m, power) => { const q = at(m); return { ...big(m, power), events: [[+q.toFixed(3), 'cast'], [+(q + .01).toFixed(3), 'hit']] }; }, tiers = !!c.b1;
-  if (tiers) { loop('attack', [big('b1', .8), big('b2', .8), ...(c.sweep ? [big('sweep', .8)] : [])]); loop('attack2', [set.attack2, big('a1', 1.2)]); loop('skill', [skillOf('el2', 1.7), skillOf('s1', 1.7)]); }
+  if (tiers) { loop('attack', [big('b1', .8), big('b2', .8), ...(c.spring ? [big('spring', .8)] : []), ...(c.sweep ? [big('sweep', .8)] : [])]); loop('attack2', [set.attack2, big('a1', 1.2)]); loop('skill', [skillOf('el2', 1.7), skillOf('s1', 1.7)]); }
   if (c.hit2) loop('hit', [set.hit, clip('hit2')]);
   if (c.toss) set.toss = clip('toss');
   // 기본 동작 더하기(tools/alive/base.py): 툭 치기 · 막기 · 깡충 · 피하기 · 다리 걸기 · 붙잡기 · 두리번 · 몸 털기 · 으름장 · 밀기 · 신남

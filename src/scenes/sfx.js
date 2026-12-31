@@ -229,7 +229,8 @@ function listMappedFiles() {
 function scheduleIdlePrefetch() {
   if (prefetchStarted || !ctx) return;
   prefetchStarted = true;
-  const kick = () => { for (const f of listMappedFiles()) loadQ.want(f, false); };
+  // Only preload general effects. Each fight warms its own cast and boss.
+  const kick = () => { for (const f of listMappedFiles()) if (!f.startsWith('voice/')) loadQ.want(f, false); };
   if (typeof requestIdleCallback === 'function') requestIdleCallback(kick, { timeout: 1200 });
   else setTimeout(kick, 0);
 }

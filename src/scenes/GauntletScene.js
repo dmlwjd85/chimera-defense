@@ -5265,10 +5265,11 @@ export default class GauntletScene extends Phaser.Scene {
         const hurt = s.field.filter(u=>u.resting);
         const reason = !win && s.why?.tip;
         const challenge = !this.tut && challengeLine(s, this.save);
-        const showChallenge = challenge && (s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2));
+        const showChallenge = s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2);
+        const counterTip = volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
         const tip = !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
           : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
-          : reason || fightNote(s.plan[s.enc]?.storyFight) || showChallenge || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
+          : reason || counterTip || fightNote(s.plan[s.enc]?.storyFight) || (showChallenge && challenge) || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
           const special = featured(s);
@@ -5963,7 +5964,7 @@ export default class GauntletScene extends Phaser.Scene {
         '발사 3초 전부터 돌격을 누르면 한 발을 끊어요.',
         siege.counter && '보스 체력 40%에 반격포가 열리면 배치를 무시해요. 돌격을 아껴요.',
         siege.counter && '반격포는 돌격이나 완벽 방어로 멈춰요. 그동안 천적이 보호막을 더 잘 뚫어요.',
-        story?.title, story?.hint,plan?.detail,bossHint,
+        story?.title, story?.hint,plan?.detail,bossHint,challengeLine(this.state,this.save),
       ]);
       const x=this.phone ? 836 : 885;
       const area=this.add.zone(x,y+57,this.phone?280:390,110).setDepth(2003).setInteractive({useHandCursor:true});

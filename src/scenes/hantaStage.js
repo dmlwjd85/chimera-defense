@@ -169,7 +169,8 @@ function shellLabel(s,v,danger,interrupt) {
   if (v.until>s.encTime) {
     if (v.last==='hit') return '포격! 성벽 '+Math.ceil(s.hanta.gate.u.hp/s.hanta.gate.u.max*100)+'%';
     if (v.last==='rush'||v.last==='parry') return '포격 차단!';
-    return v.stops===1?'배치 성공 · 포격 방어':'';
+    if (v.stops!==1) return '';
+    return v.key==='guard'?'성벽 방어 성공!':'배치 성공 · 포격 방어';
   }
   if (!danger) {
     if (v.counter&&!v.used && s.encTime<4.5) return '보스 40% · 돌격 아껴요';

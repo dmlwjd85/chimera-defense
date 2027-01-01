@@ -27,7 +27,7 @@ import { finishTactics, supportEvent } from './tacticReport.js';
 import { gateLost, damageGate } from './bases.js';
 import { beginLaneBases, inGateRange, raidingBase } from './laneBases.js';
 import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, siegeLimit, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
-import { beginHanta, PERKS as HANTA_PERKS, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
+import { beginHanta, hantaOn, PERKS as HANTA_PERKS, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -733,7 +733,9 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.gold += eco(state, data, 'startGold') ?? 0;   // 특성 '씨앗 주머니'
   state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
   if (opts.duel) { state.duel = { ...opts.duel, basePlan: opts.duel.basePlan ?? opts.duel.foePlan ?? 'front', myPlan: opts.duel.myPlan ?? 'front', foeBench: [...(opts.duel.foeBench ?? [])] }; state.life = state.maxLife = 99; }
-  state.campaignOrders = !!opts.prelude && !opts.plan && !opts.lesson && !state.special && !opts.duel && g.deckChoices !== false;
+  // The earlier three-road rules keep their own targeting and damage model.
+  state.huntBattle=hantaOn(g,stageId);
+  state.campaignOrders = state.huntBattle && !!opts.prelude && !opts.plan && !opts.lesson && !state.special && !opts.duel && g.deckChoices !== false;
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   if (!opts.plan && !opts.lesson && opts.prelude) planStoryFights(state, data);
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.

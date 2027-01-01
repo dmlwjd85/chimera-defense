@@ -42,7 +42,8 @@ const chart = {
 };
 
 export const predatorIds = id => chart[id] ?? [];
-export const huntMode = s => s?.mode === 'gauntlet' && !s.duel && !s.lesson;
+export const huntMode = s => s?.mode === 'gauntlet' && !s.duel && !s.lesson &&
+  (s.huntBattle ?? s.dataRef?.config?.gauntlet?.hanta?.on ?? true);
 export const huntPercent = (data, id) => data.enemyById[id]?.boss ? 12 : 20;
 
 // The original hunting multiplier occupies the same slot. Two parents

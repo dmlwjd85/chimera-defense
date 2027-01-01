@@ -25,7 +25,7 @@ export const orderFor = id => {
 export const tacticAt = s => s.orders?.key === 'cycle'
   ? ['middle','medic','gate'][Math.floor(s.encTime/6)%3] : s.orders?.key;
 export const campaignStage = s => s.mode==='gauntlet' && !s.duel && !s.special && !s.daily && !s.endless &&
-  !s.practice && s.dataRef?.config?.gauntlet?.deckChoices!==false && !!book[s.stage?.id] &&
+  !s.practice && (s.huntBattle ?? s.dataRef?.config?.gauntlet?.hanta?.on) && s.dataRef?.config?.gauntlet?.deckChoices!==false && !!book[s.stage?.id] &&
   (s.campaignOrders ?? !!s.storyAnimals?.length);
 export function startOrders(s,style) {
   const order = campaignStage(s) && !s.lesson ? orderFor(s.stage.id) : null;

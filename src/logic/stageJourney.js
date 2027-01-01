@@ -28,7 +28,7 @@ const stages = {
     '교전 패배 없이 승리', s => s.losses === 0, s => (s.losses ?? 0) + '패'],
   'stage-10': ['마계의 문을 열어라', '키메라를 일찍 키워 문지기의 보호막을 빠르게 벗겨요.',
     '보스 보호막을 12초 안에 깨기', s => s.bossReview?.firstBreak != null && s.bossReview.firstBreak <= 12],
-  'stage-11': ['땅속의 사냥꾼', '땅굴 대왕이 숨으면 다음 표식을 살피고 비행 동물을 활용해요.',
+  'stage-11': ['땅속의 사냥꾼', '땅굴 대왕이 숨으면 근접 공격이 약해져요. 노멀 9전 뒤 까마귀를 골라 보세요.',
     '웅녀 또는 산군 출전', (_, t) => t.some(u => spirit(u) && ['bear','tiger'].includes(u.speciesId))],
   'stage-12': ['왕의 군세를 갈라라', '독수리의 급강하와 키메라의 공격을 함께 쓰세요.',
     '독수리와 키메라 따로 출전', (_, t) => t.some(u => u.kind === 'base' && u.speciesId === 'eagle') && t.some(mix)],

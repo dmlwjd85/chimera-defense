@@ -17,6 +17,7 @@
   <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-167.png">
   <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-152.png">
   <link rel="apple-touch-icon" sizes="120x120" href="./icons/apple-touch-icon-120.png">
+  <link rel="stylesheet" href="/src/arrival.css">
   <style>
     /* 게임 글꼴(SIL OFL 1.1, public/fonts · 출처 docs/에셋_출처.md) */
     @font-face { font-family: "CD Body"; src: url("./fonts/CDBody-SemiBold.woff2") format("woff2"); font-weight: 100 699; font-display: swap; }
@@ -26,6 +27,15 @@
   </style>
 </head>
 <body style="margin:0; background:#000;">
+  <div id="arrival">
+    <div class="scene"><img alt="" fetchpriority="high"></div>
+    <header><small>지구의 심장을 지켜라</small><strong>키메라 디펜스</strong></header>
+    <footer>
+      <p>같은 종의 성체 둘을 합치면 영물이 돼요. 다른 종끼리는 키메라에 도전해요.</p>
+      <div role="status">게임 준비 중</div>
+      <progress aria-label="게임 파일 불러오기" max="1"></progress>
+    </footer>
+  </div>
   <div id="game"></div>
   <script type="module" src="/src/main.js"></script>
 </body>

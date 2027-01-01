@@ -23,6 +23,8 @@ export function canvasPaint(r, cap = (globalThis.navigator?.deviceMemory ?? 8) <
     });
   };
   r.batchSprite = function (sp, f, cam, parent) {
+    // A scene restart may retire a temporary portrait after the draw list was built.
+    if (!f?.source?.image) return;
     const alpha = cam.alpha * sp.alpha; if (alpha === 0) return; const src = f.source, text = sp.type === 'Text';
     // ① 물들이기
     const tint = sp.tintTopLeft ?? WHITE, fill = !!sp.tintFill; let q = f, dye = false;

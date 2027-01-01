@@ -67,10 +67,11 @@ export function showUltResult(sc,act,report){
 }
 
 // One punchy number per enemy, including a final blow after its view vanishes.
-export function ultNumber(sc,x,y,n,kill){
+export function ultNumber(sc,x,y,n,kill,hunt=false){
   const small=reducedMotion(), color=kill?PAL.warning:gold;
-  const tx=Math.max(68,Math.min(1212,x+(x>1120?-55:55)));
-  const text=sc.add.text(tx,Math.max(sc.inRally?304:256,y-51),'−'+n,{
+  const edge=hunt ? 132 : 68;
+  const tx=Math.max(edge,Math.min(1280-edge,x+(x>1120?-55:55)));
+  const text=sc.add.text(tx,Math.max(sc.inRally?304:256,y-51),(hunt?'천적 ':'')+'−'+n,{
     fontFamily:FONT,fontStyle:'bold',fontSize:kill?'44px':'39px',color:hex(color),stroke:'#2a1020',strokeThickness:7
   }).setOrigin(.5).setDepth(1842);
   if(!small){

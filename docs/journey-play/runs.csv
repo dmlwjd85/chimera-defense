@@ -1,0 +1,38 @@
+구분,전장,시드,도전,교전 수,결과,동행 배지,마지막 출전 동물 ID와 성장 단계
+배포판 브라우저,forest-1,42000,1,8,승리,획득,rooster.adult / auto_dog_fox.adult
+배포판 브라우저,forest-2,42100,1,13,패배,,auto_bighorn_fox.adult / auto_crow_dog.adult
+배포판 브라우저,forest-2,42101,2,1,승리,획득,auto_bighorn_fox.adult / auto_crow_dog.adult
+배포판 브라우저,forest-3,42200,1,12,승리,,auto_dog_rabbit.adult / auto_bighorn_rooster.adult
+배포판 브라우저,stage-4,42300,1,12,승리,획득,jackalope.adult / auto_ant_grasshopper.adult
+배포판 브라우저,stage-5,42400,1,13,승리,,auto_bighorn_dog.adult / auto_bison_grasshopper.adult
+배포판 브라우저,stage-6,42500,1,12,승리,획득,auto_bighorn_dog.adult / auto_fox_grasshopper.adult
+배포판 브라우저,stage-7,42600,1,11,패배,,auto_bighorn_monkey.adult / dog.spirit
+배포판 브라우저,stage-7,42601,2,3,패배,,auto_bighorn_monkey.adult / dog.spirit
+배포판 브라우저,stage-7,42602,3,5,패배,,auto_bighorn_monkey.adult / dog.spirit
+배포판 브라우저,stage-7,42603,4,1,승리,획득,auto_bighorn_monkey.adult / dog.spirit
+배포판 브라우저,stage-8,42700,1,12,승리,획득,auto_bighorn_dog.adult / auto_bighorn_frog.adult
+배포판 브라우저,stage-9,42800,1,12,승리,획득,auto_bighorn_fox.adult / auto_bighorn_dog.adult
+배포판 브라우저,stage-10,42900,1,12,승리,획득,auto_bighorn_dog.adult / auto_frog_rabbit.adult
+배포판 브라우저,stage-11,43000,1,12,패배,,bear.adult / auto_bighorn_tiger.adult
+배포판 브라우저,stage-11,43001,2,2,패배,,bear.adult / auto_bighorn_tiger.adult
+배포판 브라우저,stage-11,43002,3,1,승리,,bear.adult / auto_bighorn_tiger.adult
+배포판 브라우저,stage-12,43100,1,12,승리,,auto_bighorn_dog.adult / auto_bighorn_dog.adult
+배포판 브라우저,stage-13,43200,1,12,승리,,auto_bighorn_dog.adult / auto_bighorn_fox.adult
+수정판 영물 우선,forest-1,42000,1,8,승리,획득,bighorn.teen / auto_dog_fox.adult / fox.teen / rooster.spirit
+수정판 영물 우선,forest-2,42100,1,12,승리,획득,fox.spirit / crow.spirit / auto_dog_rabbit.adult / bighorn.adult
+수정판 영물 우선,forest-3,42200,1,12,승리,획득,rabbit.spirit / auto_bighorn_dog.adult / auto_dog_rooster.adult / dog.adult
+수정판 영물 우선,stage-4,42300,1,12,승리,,ant.spirit / grasshopper.spirit / auto_bighorn_frog.adult / bighorn.adult
+수정판 영물 우선,stage-5,42400,1,12,승리,획득,auto_crow_dog.adult / bison.spirit / auto_bighorn_dog.adult / rooster.adult
+수정판 영물 우선,stage-6,42500,1,10,패배,,cheese_thief.adult / bighorn.spirit / dog.spirit / bighorn.adult
+수정판 영물 우선,stage-6,42501,2,3,패배,,cheese_thief.adult / dog.spirit / fox.teen / dog.teen
+수정판 영물 우선,stage-6,42502,3,4,승리,획득,cheese_thief.adult / bighorn.spirit / dog.spirit / bighorn.adult
+수정판 영물 우선,stage-7,42600,1,13,패배,,monkey.spirit / ant.adult / auto_bighorn_dog.adult / monkey.adult
+수정판 영물 우선,stage-7,42601,2,2,패배,,monkey.spirit / ant.adult / auto_bighorn_dog.adult / monkey.adult
+수정판 영물 우선,stage-7,42602,3,2,패배,,monkey.spirit / ant.adult / auto_bighorn_dog.adult / monkey.spirit
+수정판 영물 우선,stage-7,42603,4,2,승리,획득,monkey.spirit / ant.adult / auto_bighorn_dog.adult / monkey.spirit
+수정판 영물 우선,stage-8,42700,1,12,승리,획득,auto_dog_fox.adult / frog.spirit / auto_ant_dog.adult / dog.adult
+수정판 영물 우선,stage-9,42800,1,12,승리,획득,auto_bighorn_dog.adult / wolf.spirit / auto_dog_rabbit.adult / rooster.adult
+수정판 영물 우선,stage-10,42900,1,12,승리,획득,dog.spirit / jackalope.adult / auto_ant_fox.adult / auto_bighorn_frog.adult
+수정판 영물 우선,stage-11,43000,1,13,승리,획득,bear.spirit / tiger.spirit / jackalope.adult / crow.adult
+수정판 영물 우선,stage-12,43100,1,12,승리,획득,eagle.spirit / auto_bighorn_dog.adult / auto_dog_frog.adult / fox.adult
+수정판 영물 우선,stage-13,43200,1,12,승리,획득,snake.spirit / bighorn.adult / auto_bighorn_dog.adult / snake.adult

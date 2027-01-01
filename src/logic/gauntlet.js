@@ -1,3 +1,4 @@
+import { planStoryFights, draftGuest, rallyDraft, inviteNow } from './storyFights.js';
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
 import { climbOn, beginLearn, learnTaken, learnDmg, learnGold, rankFight, rootCause, fromFlag, flagAid } from './climb.js';   // 배움 · 교전 평가(2026-12-30)
@@ -26,7 +27,7 @@ import { finishTactics, supportEvent } from './tacticReport.js';
 import { gateLost, damageGate } from './bases.js';
 import { beginLaneBases, inGateRange, raidingBase } from './laneBases.js';
 import { beginSiege, tickSiege, siegeOn, sieging, hitGate, siegeEnd, siegeLimit, gateFrac, restoreRoster, swapIn, sneaking, inSight, sendSneak, callTank, guarding, eyeTarget, eyeTaken } from './siege.js';
-import { beginHanta, PERKS as HANTA_PERKS, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
+import { beginHanta, hantaOn, PERKS as HANTA_PERKS, tickHanta, hantaPace, hantaTaken, hantaCalm, holdsBack, inReach } from './hanta.js';
 import { beginFronts, tickFronts, laneTarget, lanePatient, giveOrder, mobilize, linePush, laneSpeed, defendLane } from './lanes.js';
 import { interruptLine } from './laneMaps.js';
 import { eco, rollOffer, chooseRelic } from './relics.js';
@@ -42,7 +43,9 @@ import { beatOf, beatMove, countBeat, powOf, ultTurn } from './beat.js';   // �
 import { hyOf, isHybrid, jobsOf, hybridStyle, dutyOf, sideTurn, wantJob, ultNeedOf, pickUltPart, parentJobs } from './hybrid.js';   // 하이브리드 키메라: 두 부모의 일과 필살기
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
-import { mcfg, elemMult, enemyElement, foodChain, hitsOf, bodyOf, hitMult } from './matchup.js';
+import { startOrders, markTarget, notePressure, pressureLoss, campaignStage } from './enemyOrders.js';
+import { huntMode, requiredPrey, fieldHunter, predatorIds, huntRoster } from './predators.js';
+import { mcfg, elemMult, enemyElement, foodChain, huntMatch, hitsOf, bodyOf, hitMult } from './matchup.js';
 import { castEncounters, foeLooks, kinOf, lookName, lookSize } from './enemyKin.js';
 import { nextBossMove, splashOf } from './bossMoves.js';
 import { setRaidApi, raidEncStart, raidTick, raidBusy, raidHitMult, raidTakenMult, raidUlt, raidMarkOf, raidTapMax, raidHoldTime, raidBossDown, moveMiniboss, raidSlamFx, raidTap, bossFit, raidSpellCut } from './raid.js';
@@ -512,6 +515,7 @@ const HPLOG_MAX = 400;
 const refOf = (x) => (x ? (x.eid != null ? { side: 'e', id: x.eid } : x.uid != null ? { side: 'u', id: x.uid } : null) : null);
 export function hpNote(state, entry) {
   state.hpLog ??= []; state.hpN = (state.hpN ?? 0) + 1;
+  notePressure(state,entry);
   const row = { n: state.hpN, seq: state.curSeq ?? null, t: state.time, ...entry };
   state.hpLog.push(row);
   if (state.hpLog.length > HPLOG_MAX) state.hpLog.splice(0, state.hpLog.length - HPLOG_MAX);
@@ -729,7 +733,11 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.gold += eco(state, data, 'startGold') ?? 0;   // 특성 '씨앗 주머니'
   state.plan = opts.plan ?? (state.endless ? endlessSegment(state, data, 0) : planEncounters(stage, data, state.rng, tierKey(state)));
   if (opts.duel) { state.duel = { ...opts.duel, basePlan: opts.duel.basePlan ?? opts.duel.foePlan ?? 'front', myPlan: opts.duel.myPlan ?? 'front', foeBench: [...(opts.duel.foeBench ?? [])] }; state.life = state.maxLife = 99; }
+  // The earlier three-road rules keep their own targeting and damage model.
+  state.huntBattle=hantaOn(g,stageId);
+  state.campaignOrders = state.huntBattle && !!opts.prelude && !opts.plan && !opts.lesson && !state.special && !opts.duel && g.deckChoices !== false;
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
+  if (!opts.plan && !opts.lesson && opts.prelude) planStoryFights(state, data);
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
   const lvStage = (id) => startStageOf(state, data, id);
@@ -927,6 +935,9 @@ export function startEncounter(state, data) {
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
+  startOrders(state,styleOf);
+  const prey=requiredPrey(state);
+  state.huntSeal=prey ? {id:prey, struck:false} : null;
   beginFronts(state,data);
   beginLaneBases(state,g.hanta?.siege);
   beginLinks(state);
@@ -956,7 +967,11 @@ export function enemyLayout(state, data, spec) {
   const styleE = (id) => { const def = data.enemyById[id]; return rule(state, 'giants') && !def?.boss ? 'bruiser' : roleOfEnemy(g, id, def); };
   const legacy = spec?.seats || ids.some((id) => data.enemyById[id]?.boss) || g.formation?.shapes === false || !g.formation;
   let seats;
-  if (g.teamwork && !state.duel && !spec?.seats && spec?.boss && ids[0]==='boss_boar') {
+  if (spec?.storySeats && spec.storySeats.length === ids.length) {
+    seats = spec.storySeats.slice();
+  } else if (!legacy && campaignStage(state) && state.stage.id==='stage-7') {
+    seats=[1,4,7,0,2,3,5,6,8].slice(0,ids.length);
+  } else if (g.teamwork && !state.duel && !spec?.seats && spec?.boss && ids[0]==='boss_boar') {
     seats=[1,0,2,4,3,5,7,6,8].slice(0,ids.length);
   } else if (legacy) {
     const used = new Set();
@@ -1284,6 +1299,19 @@ function sub(state, data, d, g) {
     state.events.push({ type: 'collide', pairs: state.clashes.map((c) => ({ uid: c.uid, eid: c.eid })) });
     { const op = eco(state, data, 'openPush') ?? 0; if (op) for (const c of state.clashes) c.push = Math.min(0.95, c.push + op / 100); }
   }
+  // A single opening strike, including the normal shield and raid modifiers.
+  // Wait through invulnerability. An untouched seal also blocks portal wins.
+  if (state.huntSeal && !state.huntSeal.struck) {
+    const hunter=fieldHunter(state,data), boss=state.enemies.find(e=>e.id===state.huntSeal.id && aliveE(e));
+    if (hunter && boss && !isAway(boss) && !(hunter.stunLeft>0)) {
+      const k=matchK(state,data,hunter,boss);
+      const dealt=hurtEnemy(state,data,boss,effDamage(hunter)*k.mult,hunter,false,{cause:'천적 선제타',hunt:k.hunt,eff:k.tag});
+      if (dealt>0) {
+        state.huntSeal.struck=true;
+        state.events.push({type:'hunterStrike',uid:hunter.uid,eid:boss.eid});
+      }
+    }
+  }
   if (state.fronts) tickFronts(state,d,fighters(state),state.enemies.filter(e=>aliveE(e)&&!isAway(e)),{
     styleOf,healA,aid,spawn:(id,seat)=>addEnemy(state,data,id,state.plan[state.enc].wave,seat)
   });
@@ -1398,7 +1426,7 @@ function sub(state, data, d, g) {
     if (state.rng() > (state.temper?.diveChance ?? 0.65)) { e.diveMark = { skip: true }; state.diveAt.e = state.time - g.diveGap / 2; continue; }
     const back = fighters(state).filter(isBack);
     if (!back.length) continue;
-    const t = lowest(back); e.diveMark = { uid: t.uid }; state.diveAt.e = state.time;
+    const t = markTarget(state,e,back,styleOf) ?? lowest(back); e.diveMark = { uid: t.uid }; state.diveAt.e = state.time;
     dstat(state, 'eMark'); state.events.push({ type: 'diveMark', side: 'e', from: e.eid, to: t.uid });
   }
   // 한 번에 하나: 게이지가 가득 찬 쪽 중 가장 오래 기다린 하나만, stagger 간격으로
@@ -1689,7 +1717,7 @@ function fireClashUlt(state,c,data,auto) {
   const mk = matchK(state, data, u, e);
   const dmgK = Math.max(H.dmg ?? 1.2, ...defs.map((d) => d.dmg ?? 0));
   const mainPower = effDamage(u) * balanceOf(data).clashUlt * dmgK * mk.mult * K;
-  const a = hurtEnemy(state, data, e, mainPower, u, false, { big: true, cause: 'clashUlt', eff: mk.tag });
+  const a = hurtEnemy(state, data, e, mainPower, u, false, { big: true, cause: 'clashUlt', eff: mk.tag, hunt:mk.hunt });
   const stunOf = (t, sec) => { if (aliveE(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, sec * K * (t.boss ? 0.4 : 1)); };
   stunOf(e, Math.max(H.stun ?? 0.6, ...defs.map((d) => d.stun ?? 0)));
   let push = (defs.length ? Math.max(...defs.map((d) => d.push ?? 0.3)) : H.push ?? 0.4) * K;
@@ -1713,7 +1741,7 @@ function fireClashUlt(state,c,data,auto) {
   const rowIndex = lane(state,u), mates = state.field.filter((x) => x !== u && aliveU(x) && !x.resting && x.seat != null && x.seat < SEATS && lane(state,x) === rowIndex && colOf(x.seat) > 0);
   const join = [];
   for (const m of mates) {
-    if (colOf(m.seat) === 1 && aliveE(e)) { const k2 = matchK(state, data, m, e); const d2 = hurtEnemy(state, data, e, effDamage(m) * k2.mult, m, false, { cause: '추격', eff: k2.tag }); join.push({ uid: m.uid, kind: 'chase', dmg: Math.round(d2) }); }
+    if (colOf(m.seat) === 1 && aliveE(e)) { const k2 = matchK(state, data, m, e); const d2 = hurtEnemy(state, data, e, effDamage(m) * k2.mult, m, false, { cause: '추격', eff: k2.tag, hunt:k2.hunt }); join.push({ uid: m.uid, kind: 'chase', dmg: Math.round(d2) }); }
     else if (colOf(m.seat) === 2) { push += 0.1; const h = healA(state, u, u.maxHp * 0.05, m, 'cheer'); join.push({ uid: m.uid, kind: 'chorus', heal: Math.round(h ?? 0) }); }
   }
   // 1열 버팀목: 보스 필살기 예고 중에 그 보스와 힘싸움하던 동물이 필살기를 쓰면 보스 필살기가 끊김
@@ -1731,7 +1759,7 @@ function fireClashUlt(state,c,data,auto) {
   if(finish)result.unshift({kind:'finish',n:1});
   if(broke)result.unshift({kind:'interrupt',n:1});
   const echo=a>0 && slimeEcho(state,data,u,clashUltName(u),[[e,mainPower]]);
-  state.events.push({ type: 'clashUlt', ultEffects:result, ...(echo && {echo}), uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hit: mk.hit });
+  state.events.push({ type: 'clashUlt', ultEffects:result, ...(echo && {echo}), uid: c.uid, eid: c.eid, dmg: Math.round(a), finish, auto, kinds, name: clashUltName(u), extra, join, broke, eff: mk.tag, hunt:mk.hunt, hit: mk.hit });
   say(state, `${u.stats.name} ${clashUltName(u)}! → ${e.name} ${Math.round(a)}`);
   return { ok: true, finish };
 }
@@ -1851,6 +1879,24 @@ export const COL_NAMES = ['1열 막기', '2열 때리기', '3열 응원하기'];
 export const COL_ICONS = ['🛡', '⚔', '✚'];
 /** 그 동물이 설 열(0·1·2): 추천 배치(autoSeat)가 먼저 세우는 열 */
 export const homeCol = (u) => (STRICT_COLS[baseStyle(u)] ?? STRICT_COLS.skirm)[0];
+// The cave scout is an explicit deploy action on the card. Prefer an
+// empty spot on the upper tunnel. Never replace or merge another unit.
+export function scoutSeat(s, data) {
+  if (s.stage?.id !== 'stage-11' || inviteNow(s,data)?.id !== 'crow' ||
+      s.field.length >= fieldMax(s,data) || s.field.some(u => !u.resting && u.stats?.flyer)) return -1;
+  return [3,6,0,5,8,2,4,7,1].find(i => s.seats[i] === null) ?? -1;
+}
+
+function guestPick(s, data) {
+  const sp = inviteNow(s,data);
+  if (!sp || s.offer.dropped === 'globe') return null;
+  const team = [...s.field, ...s.bench].filter(Boolean);
+  const mate = team.some(u => u.kind === 'base' && !u.resting && u.speciesId === sp.id && u.stage !== 'spirit');
+  const why = scoutSeat(s,data) >= 0 ? '두더지가 숨어도 공격해요' :
+    mate ? '성체 둘로 '+sp.stageNames.spirit+' 만들기' : null;
+  return why ? { kind:'globe', index:s.offer.globe.findIndex(c=>c.speciesId===sp.id), why } : null;
+}
+
 /**
  * 지구본 후보 가운데 누구를 데려올까(2026-11-30 "추천도 해줘. 없거나 약한 라인쪽으로").
  * 우리 편(싸우는 동물 + 대기 케이지)을 열마다 세어, 비었거나(마릿수 0) 가장 약한(힘 = 체력 × 초당 피해 합) 열을 채우는 후보를 고름.
@@ -1868,16 +1914,20 @@ export function globeAdvice(state, data) {
     const a = cols[i], b = cols[best];
     if (count[a] < count[b] || (count[a] === count[b] && power[a] < power[b])) best = i;
   }
+  const guest = guestPick(state,data);
+  if (guest) best = guest.index;
   const col = cols[best], sp = data.unitById[cands[best].speciesId];
   const weakest = [0, 1, 2].every((c) => c === col || count[col] < count[c] || (count[col] === count[c] && power[col] <= power[c]));
   const why = count[col] === 0 ? `${COL_NAMES[col]} 자리가 비었어요` : weakest ? `${COL_NAMES[col]} 쪽이 가장 약해요` : `${COL_NAMES[col]} 쪽을 채워요`;
-  return { index: best, col, name: sp?.name ?? '', why, cols, count };
+  return { index: best, col, name: sp?.name ?? '', why:guest?.why ?? why, cols, count };
 }
 
 export function recommendReward(state, data) {
   const o = state.offer;
   if (!o || o.taken) return null;
   const ok = (k) => o[k] && o.dropped !== k;
+  const guest = guestPick(state, data);
+  if (guest && (state.bench.includes(null) || (state.field.length < fieldMax(state,data) && state.seats.includes(null)))) return guest;
   const g = gcfg(data);
   const half = state.field.filter((u) => u.kind === 'base' && u.stage === 'teen' && mealInfo(u, data)?.left === 1).sort((a, b) => xpOf(b, data) - xpOf(a, data))[0];
   if (half && ok('food')) return { kind: 'food', uid: half.uid, why: josa(`${half.stats.name}이(가) 고기 하나만 더 먹으면 어른이 돼요`) };
@@ -2024,7 +2074,8 @@ function updateClashes(state, data, d, g) {
     c.push += dp>=0 ? dp : (c.guardT ?? 0)>state.time ? 0 : dp/resist;   // 곰 껴안기: 안 밀림
     if (c.push >= 1) {
       c.push = 0;
-      const a = hurtEnemy(state, data, e, effDamage(u) * balanceOf(data).clashHit * g.clashBonus * matchK(state, data, u, e).mult, u, false, { big: true, cause: 'clash' });
+      const match = matchK(state,data,u,e);
+      const a = hurtEnemy(state, data, e, effDamage(u) * balanceOf(data).clashHit * g.clashBonus * match.mult, u, false, { big: true, cause: 'clash', hunt:match.hunt });
       if (aliveE(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, (e.boss ? g.clashStun * 0.4 : g.clashStun) + (eco(state, data, 'clashStun') ?? 0)); e.gauge = 0; }
       let fin2 = null;
       if (c.finisher) {   // 결정타: 날아간 적이 같은 줄 뒤에 선 적과 부딪힘(잠깐 비틀)
@@ -2163,6 +2214,8 @@ function pickEnemyTarget(state, e, g) {
   }
   if (e.diveMark?.uid != null) { const u = findU(state, e.diveMark.uid); if (aliveU(u)) return u; }
   if (e.pinnedBy != null) { const u = findU(state, e.pinnedBy); if (aliveU(u)) return u; }
+  const markedUnit=markTarget(state,e,us,styleOf);
+  if (markedUnit) return markedUnit;
   if (state.focusUntil && state.time > state.focusUntil) { state.focus = null; state.focusUntil = 0; }
   if (state.focus != null && state.rng() < g.focusChance) { const u = findU(state, state.focus); if (aliveU(u)) return u; }
   { const local=laneTarget(state,e,us,styleOf); if (local) return local; }
@@ -2280,7 +2333,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
     relayGainOf(state, data, 'kill');
     state.events.push({ type: 'kill', eid: e.eid, boss: e.boss, by: src?.uid ?? null });
   } else if (quiet && a > 0.5 && state.rng() < 0.15) state.events.push({ type: 'dot', eid: e.eid, dmg: a });
-  if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
+  if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, ...(info?.hunt && {hunt:info.hunt}), eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
   return a;
 }
 
@@ -2324,12 +2377,12 @@ function hurtUnit(state, data, u, amount, src, info = null) {
 function matchK(state, data, u, e) {
   const m = mcfg(data);
   const em = elemMult(u.stats.element, e.element, m);
-  const fc = foodChain(u, e.id, data);
-  // 때리는 유형 × 몸(2026-12-05): 주된 상성. 표시도 이것을 먼저
+  const fc = huntMatch(u, e.id, data, huntMode(state));
+  // 천적은 피해 숫자 옆에 표시한다. 타격 유형과 속성 판정은 유지한다.
   const hm = hitMult(u.hits ?? hitsOf(u, data), e.body ?? bodyOf(data, e.id), data);
-  const tag = hm.tag ?? (fc.tag === 'prey' ? 'prey' : em > 1 ? 'strong' : em < 1 ? 'weak' : fc.tag);
+  const tag = fc.hunt ? 'prey' : hm.tag ?? (fc.tag === 'prey' ? 'prey' : em > 1 ? 'strong' : em < 1 ? 'weak' : fc.tag);
   if (hm.mult > 1 || em > 1 || fc.tag === 'prey') state.matchHits = (state.matchHits ?? 0) + 1;
-  return { mult: em * fc.mult * hm.mult, tag, hit: hm.hit };
+  return { mult: em * fc.mult * hm.mult, tag, hit: hm.hit, hunt:fc.hunt };
 }
 
 /** 등 뒤 공격(2026-11-27 사용자 "뒤에서 공격하면 멘트와 이펙트와 추가 데미지"): 근접으로
@@ -2503,9 +2556,9 @@ function unitAct(state, data, u, g, relay = null) {
   const direct = move==='ult' && u.kind==='chimera' ? [] : null;
   const dealt = hits.filter(([e, a]) => a > 0 && (move==='ult'||move==='kit'||clearLine(state,u,e,lob(u)))).map(([e, a]) => {
     const k=matchK(state,data,u,e), power=a*k.mult*aw;
-    const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
+    const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,hunt:k.hunt,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
     if(dmg>0)direct?.push([e,power]);
-    return {eid:e.eid,dmg:Math.round(dmg),eff:k.tag,hit:k.hit,gap:gap && e===t};
+    return {eid:e.eid,dmg:Math.round(dmg),eff:k.tag,hit:k.hit,hunt:k.hunt,gap:gap && e===t};
   });
   const echo=direct && slimeEcho(state,data,u,name,direct);
   if (ultAfter) {
@@ -3079,6 +3132,28 @@ export function lossWhy(state, data) {
   const g = gcfg(data), spec = state.plan?.[state.enc], fc = g.formation;
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
+  if (state.huntSeal && !state.huntSeal.struck) return W('hunt','천적의 선제타가 빗나갔어요','보스의 천적을 출전시켜요');
+  const report=pressureLoss(state,data);
+  if (report) {
+    if (report.threat) {
+      const choices=huntRoster(state,data,report.threat);
+      const counter=choices.find(r=>r.active) ?? choices.find(r=>r.status==='대기석') ??
+        choices.find(r=>state.pool.includes(r.id)) ?? choices.find(r=>data.config.roster.starter.includes(r.id));
+      if (counter) {
+        const name=counter.unit?.stats?.name ?? data.unitById[counter.id].name;
+        const action=counter.status==='치료 필요' ? '천적 '+name+' 치료' :
+          counter.active ? '천적 '+name+' 앞을 지켜요' :
+          counter.status==='공중 공격 불가' ? '천적 '+data.unitById[counter.id].name+' 출전' : '천적 '+name+' 출전';
+        report.counter=action;
+        if (report.plan==='air' && !data.enemyById[report.threat].flying) {
+          report.tip=action;
+          report.counter=null;
+          report.advice='이번엔 지상 적의 피해가 컸어요. '+report.tip;
+        }
+      }
+    }
+    return report;
+  }
   if (gateLost(state)==='u') return W('gate', '우리 성벽이 먼저 무너졌어요', '성벽의 방어를 눌러 적을 막아요');
   if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
   const boss = spec?.boss && state.enemies.find(e => e.id === state.stage?.boss && aliveE(e));
@@ -3114,6 +3189,7 @@ function duelReport(state) {
 }
 
 function endEncounter(state, data, win) {
+  if (requiredPrey(state) && !state.huntSeal?.struck) win=false;
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.fuse) splitNow(state, data, (u) => joinFight(state, data, u)); state.fuseUsed = false;      // 합체한 채 끝나면 먼저 둘로
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
@@ -3123,6 +3199,14 @@ function endEncounter(state, data, win) {
   const pressure = pressureAt(state,data);
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   { const I = cbCfg(state)?.injury; restoreRoster(state, I ? (win ? I.win : I.lose) : 0); }   // 성문 대 차원문: 출동·교체한 친구를 처음 자리로
+  if (state.huntLoan) {
+    const {uid,seat,swap}=state.huntLoan;
+    state.field=state.field.filter(x=>x.uid!==uid);
+    state.bench=state.bench.map(x=>x?.uid===uid?null:x);
+    state.seats=state.seats.map(k=>k===uid?null:k);
+    if (swap) { state.field.push(swap); state.seats[seat]=swap.uid; swap.seat=seat; }
+    state.huntLoan=null;
+  }
   const tired = state.bench.filter((u) => u?.fought && !u.resting).map((u) => [u, u.hp]);
   // 대결: 3판 2선승. 판 사이엔 보상 없이 자리·작전만 고치고, 체력은 모두 가득
   if (state.duel) {
@@ -3258,10 +3342,13 @@ export function globeOdds(state, data) {
   const W = globeWeights(state, data);
   const parent=state.slimeMemory;
   if(parent && data.unitById[parent] && !W.some(([id])=>id===parent))W.push([parent,0,0]);
+  const guest = state.plan?.[state.enc]?.storyFight?.guest;
+  if (guest && data.unitById[guest] && !W.some(([id]) => id === guest)) W.push([guest,0,0]);
   const inc = Object.fromEntries(W.map(([id]) => [id, 0]));
   const walk = (left, p, k) => { if (k === 0 || !left.length) return; const tot = left.reduce((a, [, w]) => a + w, 0); left.forEach(([id, w], i) => { const q = p * (w / tot); inc[id] += q; walk([...left.slice(0, i), ...left.slice(i + 1)], q, k - 1); }); };
-  if(parent)inc[parent]=1;
-  walk(W.filter(([id])=>id!==parent).map(([id, w]) => [id, w]), 1, parent ? 2 : 3);
+  const fixed = new Set([parent, guest].filter(id => id && id in inc));
+  for (const id of fixed) inc[id] = 1;
+  walk(W.filter(([id])=>!fixed.has(id)).map(([id, w]) => [id, w]), 1, 3 - fixed.size);
   return W.map(([id, , have]) => ({ id, pct: Math.round(inc[id] * 100), have, favor: state.favor?.[id] ?? 0, wish: state.wish === id }));
 }
 /** 찜: 덱 동물 하나를 골라 두면 지구본에 더 잘 나옴(다시 누르면 풂). 한 번에 하나 */
@@ -3305,11 +3392,12 @@ export function rerollGlobe(state, data, keep = null) {
   return { ok: true, cost };
 }
 
-export function rollRewards(state, data) {
+export function rollRewards(state, data, guest = draftGuest(state)) {
   // 같은 종 쏠림 방지 · 정들기 · 찜: globeWeights
   const parent=state.slimeMemory;
   const picks = parent && data.unitById[parent] ? [parent] : [];
-  const left = globeWeights(state, data).filter(([id])=>id!==parent).map(([id,w])=>[id,w]);
+  if (guest && data.unitById[guest] && !picks.includes(guest)) picks.push(guest);
+  const left = globeWeights(state, data).filter(([id])=>!picks.includes(id)).map(([id,w])=>[id,w]);
   while (picks.length < 3 && left.length) {
     let t = state.rng() * left.reduce((s, [, v]) => s + v, 0);
     let i = left.findIndex(([, v]) => (t -= v) < 0); if (i < 0) i = 0;
@@ -3328,13 +3416,19 @@ export function rollRewards(state, data) {
   // 일일 미션: 삼총사(새 친구 없음) · 맨몸(유물 없음) · 흉년(먹이 없음) — 그 보상이 막힘
   { const ban = rule(state, 'trio') ? 'globe' : rule(state, 'bare') ? 'relic' : rule(state, 'famine') ? 'food' : null; if (ban) o.dropped = ban; }
   pinParent(state,data,o,rollTraits);
+  if (guest && picks.includes(guest)) o.invited = guest;
   return o;
 }
 
 /** 깃발에서 다시(climb.js): 그때의 팀 + 새로 뽑은 보상 + 지원군(다시 할 때마다 공짜 보상이 하나씩 늘어남) */
 export function resumeFlag(save, data) {
   const s = fromFlag(save, data); if (!s) return null; for (let i = 0; i < 5 * save.flag.tries; i++) s.rng();          // 다시 할 때마다 다른 보상 · 다른 싸움
-  s.offer = rollRewards(s, data); s.offer.free = flagAid(save.flag, data); refreshMods(s, data); return s;
+  const again = rallyDraft(s, save.flag.tries, data);
+  s.offer = rollRewards(s, data, draftGuest(s) ?? again);
+  if (s.offer.invited) s.offer.featured = true;
+  s.offer.free = flagAid(save.flag, data);
+  refreshMods(s, data);
+  return s;
 }
 
 /** 금화 쓰기 ①: 회복 물약 — 출전 동물 모두 체력 +potionHeal%(정비마다 한 번) */
@@ -3397,7 +3491,13 @@ export function takeReward(state, data, kind, arg, drop = null) {
     // 지구본: 중반(교전 globeTeenAt~)부터는 성장기로 와서 바로 한몫함
     const u = newAnimal(state, data, c.speciesId, arrivalStage(state, gcfg(data)));
     u.traits = c.traits;
-    if (slot < 0) { state.field.push(u); state.seats[seat] = u.uid; u.seat = seat; }
+    const scout = c.speciesId === 'crow' ? scoutSeat(state,data) : -1;
+    if (scout >= 0 || slot < 0) {
+      u.seat = scout >= 0 ? scout : seat;
+      state.field.push(u);
+      state.seats[u.seat] = u.uid;
+      if (scout >= 0) refreshMods(state,data);
+    }
     else state.bench[slot] = u;
     if(o.globe.some(x=>x.memory)){
       delete state.slimeMemory;
@@ -3904,11 +4004,34 @@ export function releaseUnit(state, data, uid) {
 }
 
 /** Leave the regroup for the next encounter. */
-export function nextEncounter(state, data) {
+// A temporary young starter can cover a missed draft, never a substitute
+// for the required fusion. The player confirms the exact swap before launch.
+export function huntSupport(s,data) {
+  const id=requiredPrey(s);
+  if (!id || fieldHunter(s,data) || needsFusion(s)) return null;
+  const species=predatorIds(id).find(k=>data.config.roster.starter.includes(k));
+  if (!species) return null;
+  const spare=s.field.length<fieldMax(s,data) && s.seats.includes(null);
+  const rank=u=>Number(!u.resting && !u.down && u.hp>0)*8+Number(fused(u))*4+Number(!!u.soul)*2+u.hp/u.maxHp;
+  const swap=spare ? null : [...s.field].sort((a,b)=>rank(a)-rank(b))[0];
+  const seat=spare?s.seats.indexOf(null):swap?.seat;
+  return seat>=0 ? {species,seat,swap} : null;
+}
+export function nextEncounter(state, data, support = null) {
   if (state.phase !== 'regroup') return fail('notRegroup');
   if (!fighters(state).length && !unitsIn(state).some(Boolean)) return fail('empty');
   if (!unitsIn(state).some(Boolean)) return fail('empty');
   if (needsFusion(state)) return fail('fusionRequired');
+  if (requiredPrey(state) && !fieldHunter(state,data)) {
+    const loan=huntSupport(state,data);
+    if (!loan || support!==loan.species) return fail('hunterRequired');
+    const {species,seat,swap}=loan;
+    const u=prep(makeUnit(state,data,{kind:'base',speciesId:species,stage:'young',parts:null,traits:[]}));
+    if (swap) state.field=state.field.filter(x=>x!==swap);
+    state.field.push(u);
+    state.seats[seat]=u.uid; u.seat=seat;
+    state.huntLoan={uid:u.uid,seat,swap};
+  }
   state.offer = null; state.relicOffer = null; state.prelude = false;
   startEncounter(state, data);
   return { ok: true };
@@ -4053,7 +4176,7 @@ export function autoRun(state, data, pick = null) {
       const plan=forgeOptions(state,data).find(x=>x.ready);
       if(plan) forgeFusion(state,data,plan.key);
     }
-    if (!nextEncounter(state, data).ok) break;
+    if (!nextEncounter(state, data, huntSupport(state,data)?.species).ok) break;
   }
   return state;
 }

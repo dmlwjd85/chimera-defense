@@ -2,6 +2,7 @@
 //  ① 속성: 물→불·땅, 불→풀·바람·달, 풀→물·땅, 땅→번개·불, 번개→물·바람, 바람→풀·땅, 빛↔달 — 강하면 ×1.5, 약하면 ×0.6 (적이 칠 때도 ×1.3 / ×0.8)
 //  ② 먹이사슬: 사냥꾼 → 먹잇감 ×1.3, 천적 앞에서는 ×0.8 + 벌벌 떪
 //  ③ 스테이지 성격: 그 판에 많이 나오는 적·속성·저항을 덱 화면에 미리 보여 주고, 동물마다 효과 좋음/별로
+import { predatorOf, huntPercent } from './predators.js';
 import { raidElement } from './raid.js';
 import { castFor, kinOf } from './enemyKin.js';
 
@@ -90,6 +91,14 @@ export function foodChain(u, enemyId, data) {
   // 신화급·키메라는 천적도 두려워하지 않음(뒤집힘)
   if (u.stage !== 'spirit' && u.kind === 'base' && ids.some((id) => m.fears[id]?.includes(enemyId))) return { mult: m.fear, tag: 'fear' };
   return { mult: 1, tag: null };
+}
+
+/** The battle, preview, and roster all use the same non-stacking bonus. */
+export function huntMatch(u, id, data, enabled = true) {
+  const chain = foodChain(u,id,data);
+  if (!enabled || !predatorOf(u,id)) return chain;
+  const mult = Math.max(chain.mult, 1 + huntPercent(data,id) / 100);
+  return { mult, tag:'prey', hunt:Math.round((mult-1)*100) };
 }
 
 /** 그 스테이지에 나오는 적 무게(웨이브 섞임 비율 합 + 보스). */

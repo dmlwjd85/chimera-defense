@@ -43,7 +43,17 @@ export function drawDefeat(sc, d) {
   });
   T(96, py + h - 22, `${stage?.name ?? '이 스테이지'}에서 계속 통해요`, ph ? 21 : 16, '#b9aed0', { ox: 0, th: 4 });
   // 다음에 할 것 하나
-  card(650, 560, '다음엔 이렇게', 0x6fe0c8); const why = T(676, py + 74, r.root.why, ph ? 26 : 21, '#ffd6a8', { ox: 0 }); if (why.width > 508) why.setScale(508 / why.width); const tip = T(676, py + 100, r.root.tip, ph ? 32 : 26, '#ffffff', { ox: 0, oy: 0, wrap: 508, th: 5 }); if (tip.height > h - 116) tip.setScale((h - 116) / tip.height);
+  const cause=d.why?.measured ? d.why : r.root;
+  card(650,560,cause.measured ? '다음 작전 · '+cause.order : '다음엔 이렇게',0x6fe0c8);
+  const why=T(676,py+74,cause.why,ph?26:21,'#ffd6a8',{ox:0});
+  if (why.width>508) why.setScale(508/why.width);
+  const tip=T(676,py+100,cause.tip,ph?32:26,'#ffffff',{ox:0,oy:0,wrap:508,th:5});
+  const limit=h-(cause.measured?171:116);
+  if (tip.height>limit) tip.setScale(limit/tip.height);
+  if (cause.measured) {
+    const note=T(676,py+h-31,cause.counter || cause.detail,ph?25:21,'#95f7d9',{ox:0});
+    if (note.width>508) note.setScale(508/note.width);
+  }
   // 이번 판 한 줄
   const rk = ['S', 'A', 'B', 'C'].map((k) => [k, (r.ranks ?? []).filter((x) => x === k).length]).filter(([, n]) => n), my = ph ? 470 : 446; let mx = 84; const say = (t, c, s = ph ? 25 : 20) => { const o = T(mx, my, t, s, c, { ox: 0 }); mx += o.width + 14; };
   for (const [k, n] of rk) say(`${k} ${n}`, RANK_INK[k], ph ? 30 : 25); if (r.relay?.best > 1) say(`이어치기 최고 ${r.relay.best}이음`, '#ffb4e0'); say(`에센스 +${r.essence}`, '#d9c8ff'); if (r.shards) say(`조각 +${r.shards}`, '#d9c8ff');

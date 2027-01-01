@@ -40,7 +40,7 @@ function unlockBuyable(save, data) {
 /** 합칠 수 있는 짝 중 가장 좋은 것(영물 > 키메라 > 성장). 쓰러진 동물도 셈 */
 function bestMerge(state, data) {
   const list = [...(state.field ?? []), ...(state.bench ?? [])].filter((u) => u && !u.resting);
-  const rank = { spirit: 0, chimera: 1, evolve: 2 };
+  const rank = { truth: -1, spirit: 0, chimera: 1, evolve: 2 };
   let best = null;
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
     const kind = mergeKind(list[i], list[j], data);

@@ -1,6 +1,8 @@
 // 동물·영물·키메라의 화면 표시 크기. 숫자는 config.gauntlet.bodySize 한 곳.
 // 어린 < 성장기 < 성체 < 영물 = 키메라. 영물·키메라는 성체보다 한 체급만 위.
 
+import { isTrue } from './chimeraGrade.js';
+
 export const GAUNTLET_UNIT_SCALE = 0.374;
 export const BATTLE_UNIT_SCALE = 0.242;
 export const FIT_MIN = 0.22;
@@ -29,6 +31,9 @@ export function idleNativeMetrics(dot, setName) {
 export function screenPx(native, unitScale, stageScale) {
   return native * 2 * (unitScale / 0.22) * (stageScale ?? 0.5);
 }
+
+/** 진키메라는 보통 키메라보다 이만큼 크게(2027-01-02 사용자 "진키메라 크기 기존 키메라보다 10프로 크게"). config.gauntlet.bodySize.truth */
+export const truthScale = (unit, bodySize) => (isTrue(unit) ? (bodySize ?? {}).truth ?? 1.1 : 1);
 
 export function fitTo(target, screen) {
   return screen > 0 ? clamp(target / screen, FIT_MIN, FIT_MAX) : 1;
@@ -81,7 +86,7 @@ export function sizeFixOf(unit, { bodySize = {}, spiritK = 1, unitScale = GAUNTL
   const areaScreen = screenPx(metrics.area, unitScale, stageScale);
   const heightScreen = screenPx(metrics.height, unitScale, stageScale);
   if (unit?.kind === 'chimera' || unit?.stage === 'spirit') {
-    return mythicFit({
+    return truthScale(unit, bodySize) * mythicFit({
       areaScreen, heightScreen,
       classArea: stageTarget(unit, bodySize, spiritK),
       classHeight: mythicHeight(bodySize, spiritK),

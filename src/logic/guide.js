@@ -3,6 +3,7 @@
 import { makeT } from '../text.js';
 import { pairKey } from './data.js';
 import { mergeKind, mergeOdds } from './merge.js';
+import { isTrue } from './chimeraGrade.js';
 import { geneCtx, genesOf, classOf, className, chromoOf } from './genes.js';
 import { gcfg, mealInfo } from './gauntlet.js';
 import { xpCfg } from './growth.js';
@@ -42,19 +43,19 @@ export function craftOptions(state, data) {
     const o = mergeOdds(a, b, data, ctx);
     out.push({ kind, a: a.uid, b: b.uid, chance: o.chance, cross: !!o.cross });
   }
-  const rank = { spirit: 0, chimera: 1, reslime: 2, evolve: 3 };
+  const rank = { truth: -1, spirit: 0, chimera: 1, reslime: 2, evolve: 3 };
   return out.sort((x, y) => rank[x.kind] - rank[y.kind] || y.chance - x.chance);
 }
 
 /** 처음 알려 줄 것 하나: 아직 안 본 안내 중, 지금 할 수 있는 합치기가 있는 것 */
 export function nextPrompt(state, data, seen = {}) {
   const opts = craftOptions(state, data);
-  for (const kind of ['spirit', 'chimera', 'evolve']) {
+  for (const kind of ['truth', 'spirit', 'chimera', 'evolve']) {
     if (seen[kind]) continue;
     const o = opts.find((x) => x.kind === kind);
     if (!o) continue;
     const ua = unitsOf(state).find((u) => u.uid === o.a), ub = unitsOf(state).find((u) => u.uid === o.b);
-    return { key: kind, a: o.a, b: o.b, vars: { name: nameOf(ua, data), a: nameOf(ua, data), b: nameOf(ub, data), chance: o.chance }, page: kind === 'chimera' ? 2 : kind === 'spirit' ? 1 : 0 };
+    return { key: kind, a: o.a, b: o.b, vars: { name: nameOf(ua, data), a: nameOf(ua, data), b: nameOf(ub, data), chance: o.chance }, page: kind === 'chimera' || kind === 'truth' ? 2 : kind === 'spirit' ? 1 : 0 };
   }
   return null;
 }
@@ -65,6 +66,7 @@ export function swapReason(a, b, data) {
   if (mergeKind(a, b, data) !== 'swap') return null;
   if (a.resting || b.resting) return { key: 'why.rest', vars: {} };
   if (a.stage === 'spirit' || b.stage === 'spirit') return { key: 'why.spirit', vars: {} };
+  if (a.kind === 'chimera' && b.kind === 'chimera') return { key: isTrue(a) || isTrue(b) ? 'why.truth' : a.legend || b.legend || a.companion || b.companion ? 'why.legend' : 'why.chimera', vars: {} };
   if (a.kind === 'chimera' || b.kind === 'chimera') return { key: 'why.chimera', vars: {} };
   if (a.kind === 'weak' || b.kind === 'weak') return { key: 'why.slime', vars: {} };
   if (a.speciesId === b.speciesId) return { key: 'why.stage', vars: {} };

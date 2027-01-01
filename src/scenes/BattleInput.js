@@ -124,12 +124,12 @@ export function attachInput(scene) {
         // 성체끼리 합성: 그림·이름이 있는 확인 창. 옛 전투 화면에서도 같은 창을 씀(합성이 교전 중에 열리면 paused로 잠깐 멈춤).
         if (needsMergeConfirm(from, to, data)) {
           const result = mergeResultView(from, to, data, s.known);
-          const resultName = result.unknown
+          const resultName = kind === 'truth' ? result.name : result.unknown
             ? (result.chance != null ? T('merge.chance', { chance: result.chance }) : T('merge.resultUnknown'))
             : ((result.name ?? (p.textKey === 'merge.weakKnown' ? T('merge.weakKnown') : T('merge.resultUnknown'))) + (result.chance != null ? `\n${T('merge.chance', { chance: result.chance })}` : ''));
           const parts = (from.parts?.length === 2 ? from.parts : null) ?? (to.parts?.length === 2 ? to.parts : null) ?? (from.speciesId && to.speciesId ? [from.speciesId, to.speciesId] : null);
           const cgp = (kind === 'chimera' || kind === 'reslime') && parts ? previewChimeraGrade(s, data, parts) : null;
-          const warn = (kind === 'spirit' ? T('merge.spiritConfirm') : T('merge.confirmWarn')) + (cgp ? `\n등급: ${chimeraGradeLine(data, cgp)}` : '');
+          const warn = (kind === 'truth' ? T(p.textKey === 'merge.truthSame' ? 'merge.truthSameConfirm' : 'merge.truthConfirm') : kind === 'spirit' ? T('merge.spiritConfirm') : T('merge.confirmWarn')) + (cgp ? `\n등급: ${chimeraGradeLine(data, cgp)}` : '');
 
           mergeConfirmBox(scene, {
             data, from, to, result,

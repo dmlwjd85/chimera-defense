@@ -5,7 +5,7 @@ import { sellPrice } from '../logic/economy.js';
 // Pure drop rules for the battle screen (no Phaser): what a drag-and-drop or tap should do.
 export const DRAG_MIN = 8;
 export const DROP_RADIUS = 40;
-export const RING = { evolve: 0x2ecc71, spirit: 0x2ecc71, known: 0x9b59b6, unknown: 0xaaaaaa };
+export const RING = { evolve: 0x2ecc71, spirit: 0x2ecc71, truth: 0xff8a6b, known: 0x9b59b6, unknown: 0xaaaaaa };
 
 /** Where a unit lives: { where: 'field', uid } or { where: 'bench', index }, or null. */
 export function refOf(state, uid) {
@@ -52,7 +52,7 @@ export function planDrop(state, data, uid, x, y, ctx) {
     const to = unitOf(state, toRef);
     if (to) {
       const p = mergePreview(from, to, data, state.known);
-      return { action: 'merge', fromRef, toRef, preview: p, confirm: p.kind === 'spirit' ? 'spirit' : p.kind === 'chimera' || p.kind === 'weak' ? 'preview' : null };
+      return { action: 'merge', fromRef, toRef, preview: p, confirm: p.kind === 'spirit' ? 'spirit' : p.kind === 'chimera' || p.kind === 'truth' || p.kind === 'weak' ? 'preview' : null };
     }
   }
   if (ctx.inSell) {
@@ -79,7 +79,7 @@ export function planDrop(state, data, uid, x, y, ctx) {
 /** Ring colour for a drag hint, and whether to draw '?'. */
 export function ringFor(dragged, other, data, known) {
   const kind = mergeKind(dragged, other, data);
-  if (kind === 'evolve' || kind === 'spirit') return { color: RING[kind], question: false };
+  if (kind === 'evolve' || kind === 'spirit' || kind === 'truth') return { color: RING[kind], question: false };
   if (kind === 'chimera') {
     const p = mergePreview(dragged, other, data, known);
     return p.textKey === 'merge.chimera' ? { color: RING.known, question: false } : { color: RING.unknown, question: true };

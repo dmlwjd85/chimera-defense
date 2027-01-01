@@ -1,4 +1,4 @@
-import { volleyPlan } from '../logic/siegeVolley.js';
+import { volleyPlan, BARRIER_MANA } from '../logic/siegeVolley.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
 import { huntSupport } from '../logic/gauntlet.js';
 import { huntGuide, huntMode, requiredPrey, predatorIds, fieldHunter } from '../logic/predators.js';
@@ -109,6 +109,7 @@ import { queueBossFx, bossWarnMarks, bossSlamFx, bossWarnColor } from './bossfx.
 import { spellDef, spellCost } from '../logic/spells.js';
 import { hintContext, pickHints } from '../logic/hints.js';   // 패배 힌트
 import { spellCdLeft, spellWhy } from '../logic/magic.js';   // 마법 개편: 재사용 대기·쓸 만한 때
+import { spellColor } from './manaArt.js';
 import { SpellFX } from './spellfx.js';
 import { spendMsg } from '../logic/spendMsg.js';
 import { prepAnimal } from '../logic/prepAnimal.js';
@@ -1087,7 +1088,8 @@ export default class GauntletScene extends Phaser.Scene {
       const lab = spellLabel({id,def,rows,w}, this.phone, mp, 0);
       return { id, def, x, y, w, h, rows, glow, label: lab, btn: button(this, x, y, w, h, lab, () => this.doSpell(id), { depth: 1802, size: rows === 2 ? TYPE.body : TYPE.label, variant: 'secondary', tip: `${def.icon} ${def.name}\n${def.desc}\n🔮 마력 ${mp} 필요 · 재사용 ${def.cd ?? 0}초\n💡 ${def.role ?? ''} — ${def.when ?? ''}` }) };
     });
-    this.manaText = this.add.text(SPELL.x + 14, SPELL.y + 17, '', style(TYPE.caption, TXT.info, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1802);
+    this.manaLeft = slots[0] ? slots[0].x-slots[0].w/2 : SPELL.x+10;
+    this.manaText = this.add.text(this.manaLeft, SPELL.y + 11, '', style(TYPE.caption, TXT.info, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1802);
     if (!this.spellBtns.length) this.manaText.setVisible(false);
     if (this.phone) {
       this.hudEnc.setFontSize(s.duel || s.endless ? 24 : 32);
@@ -1174,7 +1176,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.setVisible(fight && (this.hpFrames ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere)));
     const max = this.D.config.spells?.max ?? 100;
     this.manaText.setText(this.phone ? '마력 '+Math.floor(s.mana) : `🔮 마력 ${Math.floor(s.mana)}/${max}`);
-    { const mb = this.manaBar, bx = SPELL.x + 150, bw = SPELL.w - 164, by = SPELL.y + 12; mb.clear();
+    { const mb = this.manaBar, bx = this.manaLeft + (this.phone?114:148), bw = 1258-bx, by = this.manaText.y-5; mb.clear();
       if (fight && this.spellBtns.length) { mb.fillStyle(PAL.ink, 1).fillRoundedRect(bx, by, bw, 10, 5); mb.fillStyle(0x6fb8ff, 1).fillRoundedRect(bx + 1, by + 1, Math.max(0, (bw - 2) * Math.min(1, s.mana / max)), 8, 4); mb.fillStyle(0xffffff, 0.3).fillRect(bx + 4, by + 2, Math.max(0, (bw - 8) * Math.min(1, s.mana / max)), 1); } }
     for (const b of this.spellBtns) {
       const why = spellBlockG(s, this.D, b.id);
@@ -1444,6 +1446,7 @@ export default class GauntletScene extends Phaser.Scene {
     const barBg = this.add.rectangle(0, 48, 66, 8, PAL.shade).setOrigin(0.5);
     const bar = this.add.rectangle(-33, 48, 66, 8, PAL.success).setOrigin(0, 0.5);
     const gBg = this.add.rectangle(0, 55, 66, 4, PAL.shade).setOrigin(0.5);
+    const hpT = this.add.text(0, 44, '', style(this.phone?19:17, '#edfff2', { stroke: '#110c24', strokeThickness: 5 })).setOrigin(.5,1).setVisible(false);
     const gBar = this.add.rectangle(-33, 55, 66, 4, PAL.info).setOrigin(0, 0.5);
     // 필살기 게이지(2026-12-06 "게이지 모이면 필살기"): 행동 줄 바로 아래 주황 줄, 차면 머리 위 ⚡ — 톡 누르면 다음 공격이 필살기
     const uBg = this.add.rectangle(0, 60, 66, 3, PAL.shade).setOrigin(0.5).setVisible(false);
@@ -1486,7 +1489,7 @@ export default class GauntletScene extends Phaser.Scene {
     // 진키메라: 두 부모 빛깔의 아우라가 몸을 감쌈(그림은 그대로)
     const holy = isTrue(u) && rig ? trueAura(this, u.parts, { h: bodyH, w: bodyH * 1.2, view: rig.view, out: () => { const q = this.uViews.get(u.uid)?.uRef; return !!(q ?? u).down; }, calm: () => this.state?.phase === 'regroup' }) : null; if (holy) { holy.back.setPosition(0, 36); holy.front.setPosition(0, 36); }
     const slimeGlow = u.kind === 'weak' ? slimeAura(this, u) : null;   // 슬라임 등급 오라(발밑 빛)
-    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, holy?.back, tok, holy?.front, barBg, bar, gBg, gBar, uBg, uBar, name, tag, ultI, ultP, crown, pref, tac, stat, meal, xpb].filter(Boolean));
+    c.add([shadow, slimeGlow, rainbow, gring, aura, ring, holy?.back, tok, holy?.front, barBg, bar, gBg, gBar, uBg, uBar, hpT, name, tag, ultI, ultP, crown, pref, tac, stat, meal, xpb].filter(Boolean));
     c.setSize(90, 110).setInteractive({ draggable: true, useHandCursor: true });
     c.on('drag', (p, x, y) => { if (this.state.phase !== 'regroup' || this.modalOpen || liveLock(this)) return; this.prepInspector?.close(); c.x = x; c.y = y; c.setDepth(2500); if (!v.dragging && !faceoffOn(this) && !this.tut) enterFaceoff(this, seatXY, true); v.dragging = true; this.showDropHint(v, x, y); });   // 끄는 동안 적 대열이 보임(진영 대치)
     c.on('dragend', () => { if (!v.dragging) return; v.dragging = false; if (this._foAuto) exitFaceoff(this); this.dropUnit(v); if (faceoffOn(this)) dragFaceoff(this, seatXY, null); else this.refreshPreview(); });
@@ -1517,7 +1520,7 @@ export default class GauntletScene extends Phaser.Scene {
         else this.unitMenu(u);
       }
     });
-    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, ultI, ultP, name, tag, ring, top, aura, pref, tac, stat, meal, xpb, key: unitViewKey(u), ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
+    const v = { c, rig, tok, bar, barBg, gBar, gBg, uBg, uBar, hpT, ultI, ultP, name, tag, ring, top, aura, pref, tac, stat, meal, xpb, key: unitViewKey(u), ox: 0, oy: 0, z: 1, lastHp: u.hp, uid: u.uid, lunge: null, cu: null };
     rig?.inst.play('idle', { loop: true });
     return v;
   }
@@ -1609,10 +1612,17 @@ export default class GauntletScene extends Phaser.Scene {
     } else v.barLane=0;
     b.y+=shift; b.gy+=shift;
     if(v.name) v.name.y=67+shift;
-    if(v.hpT) v.hpT.y=48+shift;
+    if(v.hpT) v.hpT.y=b.y-4;
     if(v.uBg) v.uBg.y=v.uBar.y=60+shift;
     if (v.barBg) { v.barBg.setSize(w, b.h); v.barBg.y = b.y; }
     if (v.bar) { v.bar.setSize(w, b.h); v.bar.y = b.y; }
+    // The role HUD widens the health track to 88. All fills must share
+    // that left edge even when a summon or swap changes the track width.
+    for (const track of [v.gBg,v.uBg]) if (track && track.width!==w) track.setSize(w,track.height);
+    for (const fill of [v.bar,v.gBar,v.uBar]) if (fill) {
+      if (fill.width!==w) fill.setSize(w,fill.height);
+      fill.x=-w/2;
+    }
     if (v.gBg) v.gBg.y = b.gy;
     if (v.gBar) v.gBar.y = b.gy;
     const one = !!this.fightHud?.on; if (one !== !!v.oneBar) { v.oneBar = one; v.gBg?.setVisible(!one); v.barBg?.setFillStyle(one ? 0x140c22 : PAL.shade, one ? 0.95 : 1); if (!one) v.uBar?.setSize(w, 3); }
@@ -2391,6 +2401,11 @@ export default class GauntletScene extends Phaser.Scene {
       { // 체력바 = 실제 체력(맞는 순간이 아직 안 온 변화는 빼고) + 잔상·회복·보호막 줄(#96) · 회복 순간 환해짐(#97)
         const fight = s.phase === 'fight', fr = this.clar ? this.clar.decorate(v, this.clar.frac('u' + u.uid, u), fight && !u.down && ((u.shieldT ?? 0) > s.time || (s.allyBuffs ?? []).some((b) => b.stat === 'taken' && b.percent < 0)), this.realDt || 0.016) : u.hp / u.maxHp;
         v.bar.setScale(Math.max(0, fr), 1).setFillStyle((v.healFlash ?? 0) > this.time.now ? 0xe6fff0 : fr < 0.3 ? PAL.danger : fr < 0.6 ? 0xe6c14a : PAL.success);
+        if (v.hpT) {
+          const n=Math.max(0,Math.ceil(fr*u.maxHp-1e-8));
+          if (v.hpN!==n) { v.hpN=n; v.hpT.setText(n.toLocaleString('en-US')); }
+          v.hpT.setVisible(fight && u.hp>0 && !u.down && !v.hidRest && !v.onBench && !this.finaleOn?.()).setY(v.bar.y-4);
+        }
         this.aidStatus(v, u);
         // 머리 위 아이콘+남은 초(#96)는 차분한 전투가 꺼졌을 때만: 켜져 있으면 #97 그림 글자(⚔▲ 🛡▲ 💨)·보호막 방울이 같은 걸 보여 줌
         this.clar?.icons(v, fight && !u.down ? this.clar.unitStatus(u, s) : [], (v.gBg?.y ?? 55) + (v.uBg?.visible ? 9 : 5) + (v.name?.visible ? 16 : 0));   // 체력바 아래 상태 표시
@@ -2827,7 +2842,7 @@ export default class GauntletScene extends Phaser.Scene {
     const took = !!e.boss && this.awe.fall(v);      // 보스의 마지막 모습(먹빛 한 장 → 무너짐 → 부서져 흩어짐)은 bossAwe가
     if (e.boss && !(took && this.awe.out?.full)) { const bx = v.c.x; this.time.delayedCall(250, () => this.bossVo(e, 'down', bx)); }
     // 여운 있게(2026-11-27): 튕겨 나가며 하얗게 번쩍 → 옆으로 쓰러져 잠깐 누움 → 빛 가루가 되어 천천히 사라짐
-    v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.uBg?.setVisible(false); v.uBar?.setVisible(false); v.ultI?.setVisible(false); v.ultP?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false); v.hpT?.setVisible(false);
+    v.hpT?.setVisible(false); v.bar?.setVisible(false); v.barBg?.setVisible(false); v.gBg?.setVisible(false); v.uBg?.setVisible(false); v.uBar?.setVisible(false); v.ultI?.setVisible(false); v.ultP?.setVisible(false); v.name?.setVisible(false); v.tag?.setVisible(false); v.hpT?.setVisible(false);
     // 체력바 잔상·머리 위 글자·아이콘·기절 별도 같이 숨김(마지막 적은 규칙 목록에서 빠져 더는 안 고쳐지므로)
     for (const o of v.c.list) if (o.type === 'Text' || (o.type === 'Rectangle' && o.height <= 10)) o.setVisible(false);
     this.stunStars(v, false);
@@ -2904,7 +2919,7 @@ export default class GauntletScene extends Phaser.Scene {
         sfx(parried?'shield':'slam');
         break;
       }
-      case 'salvoStart': this.ticker('반격포 준비 · 차단 신호를 기다려요','#ffae88'); break;
+      case 'salvoStart': this.ticker('반격포 두 발! 차단 신호에 돌격','#ffae88'); break;
       case 'changeOrder': this.ticker('적 작전 · '+ev.name,'#ffbb83'); break;
       case 'hunterStrike': {
         const target=this.eViews.get(ev.eid),source=this.uViews.get(ev.uid);
@@ -4667,7 +4682,7 @@ export default class GauntletScene extends Phaser.Scene {
     const def = spellDef(this.D, ev.id);
     const SPELL_SFX = { meteor: 'meteor', chain: 'chain', wall: 'wall', drum: 'drum', guard: 'guard', hourglass: 'hourglass', snare: 'snare', gust: 'gust' };
     sfx(SPELL_SFX[ev.id] ?? 'magic');
-    this.fx.cutIn(`${ev.icon ?? ''} ${ev.name}`, 0x8fd3ff, def?.tale ?? '');
+    this.fx.cutIn(`${ev.icon ?? ''} ${ev.name}`, spellColor(def?.effect), def?.role ?? '');
     this.slow = 0.5;
     // 새 마법 화면(spellfx.js): 시전 → 비행 → 타격. 처리되면 아래 예전 간단 연출은 건너뜀(실패하면 예전 연출로)
     if (!this.spellfx) this.spellfx = new SpellFX(this);
@@ -5961,7 +5976,8 @@ export default class GauntletScene extends Phaser.Scene {
       const more=()=>readDetails(this,siege.name+' · 차원문 포격',[
         siege.how,
         siege.prepared?'배치 성공! 일반 포격을 모두 막아요.':'한 발에 성벽 최대 체력의 '+siege.pct+'%를 잃어요.',
-        '발사 3초 전부터 돌격을 누르면 한 발을 끊어요.',
+        '발사 4초 전, 포격 방어로 한 발을 막아요. 교전마다 첫 방어는 무료, 이후 마력 '+BARRIER_MANA+'이 들어요.',
+        '중앙을 차지하면 무료 방어가 한 번 채워져요. 발사 3초 전부터는 돌격으로도 막아요.',
         siege.counter && '보스 체력 40%에 반격포가 열리면 배치를 무시해요. 돌격을 아껴요.',
         siege.counter && '반격포는 돌격이나 완벽 방어로 멈춰요. 그동안 천적이 보호막을 더 잘 뚫어요.',
         story?.title, story?.hint,plan?.detail,bossHint,challengeLine(this.state,this.save),

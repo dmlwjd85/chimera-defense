@@ -117,6 +117,18 @@ export function tickHanta(s, dt, style) {
   if (!h.owner && Math.abs(h.grab) >= 1) {
     h.ownAt = s.time; const side = (h.owner = h.grab > 0 ? 'u' : 'e'), P = H.prize, free = side === 'e' && h.perks.feather; if (!free) h.pace[side === 'u' ? 'e' : 'u'] = [1 - P.slow / 100, s.time + P.dur];
     for (const x of free ? [] : (side === 'u' ? es : us).filter((x) => !sneaking(s, x))) { x.stunLeft = Math.max(x.stunLeft ?? 0, P.stun * (x.boss ? 0.35 : 1)); x.frozenT = s.time + P.dur; }
-    s.events.push({ type: 'prize', side, ids: free ? [] : (side === 'u' ? es : us).map((x) => x.eid ?? x.uid), free: !!free });
+    const recharge = side==='u' && !!h.volley && !h.volley.barrier;
+    if (recharge) h.volley.barrier=true;
+    s.events.push({ type: 'prize', side, recharge, ids: free ? [] : (side === 'u' ? es : us).map((x) => x.eid ?? x.uid), free: !!free });
   }
+}
+
+// The owner is locked until the next contest. The movement penalty expires
+// earlier, and the feather can prevent it altogether.
+export function prizeStatus(s) {
+  const h=s.hanta, side=h?.owner;
+  if (!side || s.phase!=='fight') return null;
+  const [pace,until]=h.pace[side==='u'?'e':'u'];
+  const left=pace<1 ? Math.max(0,until-s.time) : 0;
+  return {side,seconds:Math.ceil(left),remaining:Math.min(1,left/h.H.prize.dur)};
 }

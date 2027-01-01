@@ -1,3 +1,4 @@
+import { manaArt } from './manaArt.js';
 // 플레이어 마법 화면(2026-11-29 "마법 이펙트 확실하게"): 쓰는 순간(시전) → 날아감(비행) → 맞는 순간(타격) 세 단계.
 //  규칙은 logic/gauntlet.js castG · 수치는 config.json spells · 여기는 그리기만(코드로 찍는 도트, 외부 그림 없음).
 //  모두 skillfx.js 의 도트 도구(링·별·번개·기둥·입자)를 재사용 — 한 번에 하나의 마법만 그려서(공통 대기 1.5초) 화면이 복잡해지지 않음.
@@ -11,7 +12,7 @@ export class SpellFX {
   th(n) { return this.K.theme(n); }
   later(ms, fn) { this.sc.time.delayedCall(ms, () => { try { fn(); } catch (e) { console.warn('spellfx', e); } }); }
   eviews(ids) { return (ids ?? []).map((id) => this.sc.eViews.get(id)).filter(ok); }
-  allies() { return [...this.sc.uViews.values()].filter(ok); }
+  allies() { return [...this.sc.uViews.values()].filter(v=>ok(v) && v.c.visible && !v.onBench && !v.hidRest); }
   enemies() { return [...this.sc.eViews.values()].filter((v) => ok(v) && !v.dying); }
   /** 마법 단추 위치(시전 빛이 시작하는 곳) */
   origin(id) { const b = this.sc.spellBtns?.find((x) => x.id === id); return [b?.x ?? 1030, 640]; }
@@ -47,6 +48,7 @@ export class SpellFX {
     const front = hv.length ? hv : all, [tx, ty] = this.avg(front);
     K.emit('fire', 'ember', 'rise', tx, ty - 30, 6, 3);
     K.ring(tx, ty + 34, 150, th, { flat: 0.4, dur: 520, px: 3, from: 0.6, to: 1, depth: 40 });   // 떨어질 자리 표시
+    manaArt(this.sc,def.effect,front);
     this.castOrb(def.id, th, [tx, 40], 240);
     const sx = tx - 260, sy = -90, T = 470;
     const g = this.sprite(sx, sy, (gg) => {
@@ -60,7 +62,7 @@ export class SpellFX {
       for (let i = 0; i < 3; i++) K.ring(tx + (i - 1) * 40, ty + 34, 120 + i * 60, th, { flat: 0.4, dur: 520, delay: i * 90, px: 3, depth: 40 });
       K.emit('fire', 'flame', 'burst', tx, ty, 14, 3); K.emit('earth', 'rock', 'burst', tx, ty + 24, 8, 3);
       K.crack(tx - 160, ty + 36, tx + 160, ty + 40, th);
-      K.flash(th, 0.3); K.shake(320, 0.011);
+      K.flash(th, 0.2); K.shake(280, 0.01);
       for (const v of front) { K.star(v.c.x, v.c.y - 10, 54, th, 300); K.emit('fire', 'ember', 'burst', v.c.x, v.c.y, 5, 3); }
       for (const h of ev.hits ?? []) { const v = this.sc.eViews.get(h.eid); if (ok(v)) v.kick = { t: 0, dur: 0.35, px: 22 }; }
     });
@@ -70,6 +72,7 @@ export class SpellFX {
   chain(ev, def) {
     const K = this.K, th = this.th('thunder'), vs = this.eviews(ev.hits?.map((h) => h.eid));
     if (!vs.length) return;
+    manaArt(this.sc,def.effect,vs);
     this.castOrb(def.id, th, [vs[0].c.x, vs[0].c.y - 30], 230);
     K.bolt(vs[0].c.x - 60, -30, vs[0].c.x, vs[0].c.y - 40, th, 5);   // 하늘에서 첫 번째로 꽂힘
     vs.forEach((v, i) => this.later(230 + i * 130, () => {
@@ -90,6 +93,7 @@ export class SpellFX {
     const K = this.K, th = this.th('grass'), front = this.enemies().filter((v) => v.eRef && Math.floor((v.eRef.seat ?? 1) / 3) === 0);
     const vs = front.length ? front : this.enemies();
     const [cx, cy] = this.avg(vs);
+    manaArt(this.sc,def.effect,vs);
     this.castOrb(def.id, th, [cx - 40, cy + 30], 220);
     vs.forEach((v, i) => this.later(240 + i * 70, () => {
       if (!ok(v)) return;
@@ -116,6 +120,7 @@ export class SpellFX {
   // ---------- 🥁 응원의 북: 모든 아군에게 박자 파동 + 음표 ----------
   drum(ev, def) {
     const K = this.K, th = this.th('sound'), us = this.allies(), [cx, cy] = this.avg(us);
+    manaArt(this.sc,def.effect,us);
     this.castOrb(def.id, th, [cx, cy - 20], 220);
     for (let b = 0; b < 3; b++) this.later(240 + b * 240, () => {
       K.ring(cx, cy + 40, 260 + b * 30, th, { flat: 0.45, dur: 600, px: 3, from: 0.1, depth: 40 });
@@ -130,6 +135,7 @@ export class SpellFX {
   // ---------- 🛡 수호의 빛: 하늘에서 빛기둥이 내려 모두를 감쌈(쓰러진 동물은 더 크게 일어남) ----------
   guard(ev, def) {
     const K = this.K, th = this.th('light'), us = this.allies(), [cx, cy] = this.avg(us);
+    manaArt(this.sc,def.effect,us);
     this.castOrb(def.id, th, [cx, cy - 40], 230);
     us.forEach((v, i) => this.later(250 + i * 60, () => {
       if (!ok(v)) return;
@@ -144,6 +150,7 @@ export class SpellFX {
   // ---------- ⏳ 느린 모래시계: 적 한가운데 커다란 도트 모래시계가 나타나 모래가 흐르고 뒤집힘 ----------
   hourglass(ev, def) {
     const K = this.K, th = this.th('moon'), es = this.enemies(), [cx, cy] = this.avg(es, 10);
+    manaArt(this.sc,def.effect,es);
     this.castOrb(def.id, th, [cx, cy - 120], 240);
     const g = K.shape(1614); if (!g) return;
     const paint = (sand) => {   // sand: 윗칸에 남은 모래 0~1
@@ -185,6 +192,7 @@ export class SpellFX {
   snare(ev, def) {
     const K = this.K, th = this.th('grass'), all = this.allies(), back = (this.state()?.field ?? []).filter((u) => !u.down && Math.floor((u.seat ?? 1) / 3) >= 1).map((u) => this.sc.uViews.get(u.uid)).filter(ok), us = back.length ? back : all, es = this.enemies();
     const [cx, cy] = this.avg(us);
+    manaArt(this.sc,def.effect,us);
     this.castOrb(def.id, th, [cx + 30, cy + 30], 220);
     const vine = (x, y, h, dir) => this.sprite(x, y, (g) => {
       const pts = []; for (let i = 0; i <= 8; i++) pts.push({ x: Math.round(Math.sin(i * 0.9 + dir) * 12 / PX) * PX, y: -i * h / 8 });
@@ -199,6 +207,7 @@ export class SpellFX {
   // ---------- 🌬 되돌이 바람: 우리 쪽에서 큰 바람줄기가 휘몰아쳐 적 전체가 뒤로 밀림(보스 시전 끊김 표시) ----------
   gust(ev, def) {
     const K = this.K, th = this.th('wind'), es = this.enemies(), us = this.allies(), [ax, ay] = this.avg(us);
+    manaArt(this.sc,def.effect,es);
     this.castOrb(def.id, th, [ax + 90, ay - 30], 220);
     for (let i = 0; i < 12; i++) {
       const y = 250 + i * 26 + (i % 3) * 7, len = 70 + (i % 4) * 26, x0 = ax + 40 + (i % 5) * 18;

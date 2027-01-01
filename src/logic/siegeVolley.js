@@ -62,10 +62,32 @@ export function volleyPlan(s) {
   return {key,name,hint,how,pct,prepared,counter:chapter>=7 && !!s.plan[s.enc]?.boss,at:chapter===3?7:6,period:chapter===3?10:9};
 }
 export function armVolley(s,v) {
-  if (s.hanta?.gate && v) s.hanta.volley={...v,hits:0,stops:0,damage:0,contested:0};
+  if (s.hanta?.gate && v) s.hanta.volley={...v,barrier:true,hits:0,stops:0,damage:0,contested:0};
 }
 export const volleyBlocked=(s,v)=>!v.enraged && (v.prepared || v.key==='guard' && s.hanta.target==='u');
 export const volleyWindow=(s,v)=>s.encTime>=v.at-3 && s.encTime<=v.at;
+// This shield is independent of the rush cooldown. One free charge per
+// encounter, restored (never stacked) by taking the central objective.
+export const BARRIER_MANA=20;
+export function barrierOffer(s) {
+  const v=s.hanta?.volley;
+  if (!v || s.phase!=='fight' || s.charging || gateLost(s) || volleyBlocked(s,v)) return null;
+  const left=v.at-s.encTime;
+  if (left<0 || left>4) return null;
+  const cost=v.barrier ? 0 : BARRIER_MANA;
+  return {cost,ready:!cost || s.mana>=cost,seconds:Math.max(1,Math.ceil(left))};
+}
+export function defendVolley(s) {
+  const offer=barrierOffer(s);
+  if (!offer?.ready) return false;
+  const v=s.hanta.volley;
+  if (offer.cost) s.mana-=offer.cost;
+  else v.barrier=false;
+  resolve(s,v,'barrier');
+  // A shield absorbs one projectile. Rush and perfect parry cancel the salvo.
+  if (v.enraged && v.rageShots>=2) breakSalvo(s,'spent');
+  return true;
+}
 export function interceptVolley(s) {
   const v=s.hanta?.volley;
   if(!v || volleyBlocked(s,v) || !volleyWindow(s,v))return;
@@ -73,6 +95,7 @@ export function interceptVolley(s) {
   resolve(s,v,'rush');
 }
 function resolve(s,v,how) {
+  if (v.enraged) v.rageShots++;
   if (how) v.stops++;
   else {
     const gate=s.hanta.gate.u, before=gate.hp;
@@ -98,6 +121,7 @@ export function counterDamage(s,e,damage,hunter) {
   v.used=true;
   v.enraged=true;
   v.rageHits=0;
+  v.rageShots=0;
   v.at=s.encTime+4;
   v.until=0;
   s.events.push({type:'salvoStart',eid:e.eid});
@@ -114,7 +138,7 @@ export function tickVolley(s) {
   const v=s.hanta?.volley;
   if (!v || s.phase!=='fight' || gateLost(s) || s.encTime<v.at || s.charging) return;
   resolve(s,v,volleyBlocked(s,v)?'block':null);
-  if (v.enraged && v.rageHits>=2) breakSalvo(s,'spent');
+  if (v.enraged && v.rageShots>=2) breakSalvo(s,'spent');
 }
 export function volleyLoss(s) {
   const v=s.hanta?.volley;
@@ -123,5 +147,5 @@ export function volleyLoss(s) {
   return {key:'gate',order:counter?'보스 반격포':v.name,measured:true,short:'포격 '+v.hits+'회',
     why:'포격 '+v.hits+'회 · 성벽 피해 '+Math.round(100*v.damage/s.hanta.gate.u.max)+'%',
     tip:counter?'반격포 예고까지 돌격을 아껴요.':v.how,
-    detail:counter?'돌격으로 끊거나 최후의 반격을 완벽 방어해요.':'포격 3초 전부터 돌격으로 한 발을 막아요.'};
+    detail:'발사 4초 전부터 포격 방어를 눌러요. 첫 방어는 무료, 다음은 마력 '+BARRIER_MANA+'이 들어요.'};
 }

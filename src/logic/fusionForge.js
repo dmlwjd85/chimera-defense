@@ -1,7 +1,7 @@
 // 공방은 보유한 두 마리를 실제로 합친다. 미리보기에는 난수를 쓰지 않는다.
 import { pairKey } from './data.js';
 import { geneCtx } from './genes.js';
-import { mergeOdds } from './merge.js';
+import { mergeOdds, truthPair, truthIds } from './merge.js';
 import { campaign, mealsLeft, teamLinks } from './deckChoices.js';
 
 export const fused = u => !!u && !u.legend && !u.companion && (u.kind==='chimera' || u.stage==='spirit');
@@ -63,6 +63,18 @@ export function forgeOptions(s,data) {
     // One ingredient must occupy a seat so the result can enter combat.
     if(s.field.includes(a) || (emergency && !pool.some(u=>s.field.includes(u))))propose(a,b);
   }
+  // 키메라끼리: 진키메라 확정(모습은 둘 중 하나). 보스 앞 구조 상황에서는 먼저 출전부터 시킴
+  if(!rescue) {
+    const mix=all.filter(u=>fused(u)&&u.kind==='chimera');
+    for(let i=0;i<mix.length;i++)for(let j=i+1;j<mix.length;j++) {
+      const [a,b]=s.field.includes(mix[i])?[mix[i],mix[j]]:[mix[j],mix[i]];
+      if(!s.field.includes(a)||!truthPair(a,b,data))continue;
+      const ids=truthIds(b,a), rs=ids.map(id=>data.recipeById[id]), injured=!!(a.down||a.resting||b.down||b.resting);
+      plans.push({key:a.uid+'-'+b.uid,truth:true,a,b,cost:0,injured,odds:mergeOdds(b,a,data,ctx),ready:!injured,
+        art:{kind:'chimera',stage:'adult',speciesId:ids[0],parts:rs[0].parts,grade:6},links:[],
+        name:rs.map(r=>r.name).join(' 또는 '),desc:'키메라 둘이 하나가 되어 진키메라가 꼭 태어나요. 두 부모의 스킬을 모두 써요.'+(ids.length>1?' 모습은 둘 중 하나예요.':'')});
+    }
+  }
   if(emergency&&!plans.length) {
     const a=pool[0];
     if(a)propose(a,{...a,uid:-1,stage:'adult',down:false,resting:false},true);
@@ -75,6 +87,6 @@ export function forgeOptions(s,data) {
         name:r.name,desc:r.desc,art:{kind:'chimera',speciesId:r.id},links:[]});
     }
   }
-  return plans.sort((x,y)=>Number(y.ready)-Number(x.ready)||Number(!!x.assist)-Number(!!y.assist)||
+  return plans.sort((x,y)=>Number(!!y.truth&&y.ready)-Number(!!x.truth&&x.ready)||Number(y.ready)-Number(x.ready)||Number(!!x.assist)-Number(!!y.assist)||
     x.cost-y.cost||(y.links?.length??0)-(x.links?.length??0));
 }

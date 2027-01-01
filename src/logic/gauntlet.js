@@ -3612,8 +3612,9 @@ function replace(state, old, n) {
 /**
  * Drag in the regroup: { where: 'seat', index } or { where: 'bench', index }.
  * Onto an empty place = move. Onto another animal = merge (evolve / spirit / chimera / weak) or swap.
+ * swapOnly = 합칠 수 있어도 자리만 바꿈(키메라끼리 확인 창의 '자리만 바꾸기')
  */
-export function moveAnimal(state, data, from, to) {
+export function moveAnimal(state, data, from, to, { swapOnly = false } = {}) {
   if (state.phase !== 'regroup') return fail('notRegroup');
   const at = (r) => (r.where === 'seat' ? state.field.find((u) => u.uid === state.seats[r.index]) ?? null : state.bench[r.index] ?? null);
   const a = at(from), b = at(to);
@@ -3641,7 +3642,7 @@ export function moveAnimal(state, data, from, to) {
     state.events.push({ type: 'moved', uid: a.uid });
     return { ok: true, kind: 'move' };
   }
-  const kind = state.duel ? 'swap' : mergeKind(a, b, data);   // 덱 대결: 합성 없음(모두 성체라 바로 키메라가 되지 않게, 2026-12-10)
+  const kind = state.duel || swapOnly ? 'swap' : mergeKind(a, b, data);   // 덱 대결: 합성 없음(모두 성체라 바로 키메라가 되지 않게, 2026-12-10)
   if (kind === 'swap' || a.resting || b.resting) {
     const put = (r, u) => { if (r.where === 'seat') { state.seats[r.index] = u.uid; u.seat = r.index; if (!state.field.includes(u)) state.field.push(u); } else { state.bench[r.index] = u; state.field = state.field.filter((x) => x !== u); u.seat = null; } };
     put(from, b); put(to, a);
@@ -3670,7 +3671,7 @@ export function moveAnimal(state, data, from, to) {
   r.unit.hp = r.unit.maxHp;
   refreshMods(state, data);
   // 확률·실패 눈금·기적·확정 여부도 화면에 넘김(실패 글에 '성공 undefined%'가 뜨던 것 고침, 2026-11-29)
-  return { ok: true, kind: r.kind, unit: r.unit, chance: r.chance, fails: r.fails, miracle: r.miracle, king: r.king, sure: r.sure, retry: r.retry, tease: r.tease ?? null, tier: r.tier ?? null };
+  return { ok: true, kind: r.kind, unit: r.unit, chance: r.chance, fails: r.fails, miracle: r.miracle, king: r.king, sure: r.sure, truth: r.truth ?? null, retry: r.retry, tease: r.tease ?? null, tier: r.tier ?? null };
 }
 
 // ---------- 빈 라인: 뚫린 길과 매복 (2026-11-27) ----------

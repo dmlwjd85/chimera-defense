@@ -1,5 +1,7 @@
 import { pairKey } from './data.js';
 import { genesOf, sameClass, chanceWith } from './genes.js';
+import { isTrue } from './chimeraGrade.js';
+import { trueDef, TRUE_GRADE } from './spiritGrade.js';
 
 export const NEXT_STAGE = { young: 'teen', teen: 'adult', adult: 'spirit' };
 /** 영물 합성(2026-12-02 사용자 "같은 영물을 합치면 등급을 올려주고, 다른 영물을 합치면 좀 더 높은 확률로 키메라"): config.genes.spiritPair */
@@ -17,6 +19,14 @@ export const spiritExtra = (a, b, data, cross) => {
 /** 같은 영물끼리 합치면 오를 등급 */
 export const gradeUpOf = (a, b, data) => Math.min(spiritGradeTop(data), Math.max(+a.grade || 1, +b.grade || 1) + 1);
 
+/** 키메라끼리 합성(2027-01-02 사용자 "키메라끼리 합성할 수 있게, 부모 개체 중에 랜덤으로 진키메라 확정"): config.chimeraGrade.true.fuse.
+ *  이미 진키메라인 친구와 지난 판에서 데려온 친구(legend·companion)는 재료가 안 됨(실수로 잃지 않게) */
+const truthMate = (u) => u?.kind === 'chimera' && !isTrue(u) && !u.legend && !u.companion;
+export const truthOn = (data) => !!trueDef(data) && trueDef(data).fuse !== false;
+export const truthPair = (a, b, data) => truthOn(data) && truthMate(a) && truthMate(b);
+/** 태어날 수 있는 모습: 두 부모 키메라(같은 종이면 하나) */
+export const truthIds = (a, b) => [...new Set([b.speciesId, a.speciesId])];
+
 const recipeFor = (a, b, data) => data.recipeByPair[pairKey(a.speciesId, b.speciesId)] ?? null;
 
 /** Decide what dropping dragged onto target does (plan chapter 6 table). */
@@ -32,6 +42,7 @@ export function slimeRetry(dragged, target) {
 
 export function mergeKind(dragged, target, data) {
   if (genesOf(data) && slimeRetry(dragged, target)) return 'reslime';
+  if (dragged.uid !== target.uid && truthPair(dragged, target, data)) return 'truth';
   if (dragged.uid === target.uid || dragged.kind !== 'base' || target.kind !== 'base') return 'swap';
   if (dragged.speciesId === target.speciesId) {
     if (dragged.stage !== target.stage) return 'swap';
@@ -69,12 +80,16 @@ function naturalOdds(dragged,target,data,ctx) {
     const r = slimeRetry(dragged, target), m = genesOf(data).miracle ?? {};
     return { kind, retry: r, ...chanceWith(r.parts[0], r.parts[1], data, ctx, r.pair ? { mult: m.slimePair ?? 2 } : { add: m.slimeAdult ?? 10 }) };
   }
+  if (kind === 'truth') return { kind, chance: 100, cross: false, sure: true, bonus: [], ids: truthIds(dragged, target) };
   return { kind, chance: kind === 'weak' ? 0 : 100, cross: false };
 }
 
-/** New merged instance, or null when the drop is a swap. `kind` forces the result (a failed gene roll → 'weak'). */
-export function mergeUnits(dragged, target, data, uid, kind = mergeKind(dragged, target, data)) {
+/** New merged instance, or null when the drop is a swap. `kind` forces the result (a failed gene roll → 'weak').
+ *  `heir` = 진키메라 합성에서 모습을 물려주는 쪽(굴림은 battle.merge) */
+export function mergeUnits(dragged, target, data, uid, kind = mergeKind(dragged, target, data), heir = target) {
   switch (kind) {
+    case 'truth':
+      return { uid, kind: 'chimera', speciesId: heir.speciesId, stage: 'adult', parts: [...(heir.parts ?? data.recipeById[heir.speciesId].parts)], grade: TRUE_GRADE };
     case 'evolve':
     case 'spirit':
       return { uid, kind: 'base', speciesId: target.speciesId, stage: NEXT_STAGE[target.stage], parts: null };
@@ -91,7 +106,7 @@ export function mergeUnits(dragged, target, data, uid, kind = mergeKind(dragged,
   }
 }
 
-/** 성체(stage === 'adult')끼리의 합성(영물·키메라·슬라임·다시 합성)은 확인이 필요. 아기·성장기 진화는 바로. */
+/** 성체(stage === 'adult')끼리의 합성(영물·키메라·슬라임·다시 합성·키메라끼리)은 확인이 필요. 아기·성장기 진화는 바로. */
 export function needsMergeConfirm(dragged, target, data) {
   const kind = mergeKind(dragged, target, data);
   return kind !== 'swap' && kind !== 'evolve' && ((dragged.stage === 'adult' && target.stage === 'adult') || (dragged.stage === 'spirit' && target.stage === 'spirit'));
@@ -112,6 +127,12 @@ export function mergeResultView(dragged, target, data, known = { recipes: new Se
     const gn = data.config?.spiritGrade?.grades?.find((x) => x.g === g)?.name ?? '';
     const name = `${def.stageNames.spirit} · ${gn}`;
     return draft({ kind: 'base', speciesId: target.speciesId, stage: 'spirit', parts: null, grade: g, stats: { name, color: def.color } }, name, false, { grade: g });
+  }
+  if (kind === 'truth') {
+    const ids = truthIds(dragged, target), names = ids.map((id) => data.recipeById[id].name), tn = trueDef(data).name;
+    const r = data.recipeById[ids[0]];
+    if (ids.length === 1) return draft({ kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts], grade: TRUE_GRADE, stats: { name: r.name, grade: TRUE_GRADE } }, `${tn} ${r.name}`, false, { ids, names });
+    return draft(null, `${tn} 확정\n${names.join(' 또는 ')}`, true, { ids, names });
   }
   if (kind === 'chimera') {
     const r = recipeFor(dragged, target, data);
@@ -153,6 +174,7 @@ export function mergePreview(dragged, target, data, known) {
     const g = gradeUpOf(dragged, target, data);
     return view('merge.gradeUp', { name: data.unitById[target.speciesId].stageNames.spirit, grade: data.config?.spiritGrade?.grades?.find((x) => x.g === g)?.name ?? g });
   }
+  if (kind === 'truth') return view(truthIds(dragged, target).length > 1 ? 'merge.truth' : 'merge.truthSame', { name: truthIds(dragged, target).map((id) => data.recipeById[id].name).join(' · ') });
   if (kind === 'chimera') {
     const r = recipeFor(dragged, target, data);
     const chance = mergeOdds(dragged, target, data).chance;

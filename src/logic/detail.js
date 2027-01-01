@@ -158,7 +158,7 @@ export function animalDetail(u, data) {
     const next = isChim || gN < gradeCfg(data).grades.length ? gradeDef(data, gN + 1) : null;
     const rows = [{ name: `✦ ${gD.name} 등급  ${gradePips(gN, gradeCfg(data).grades.length)}`, desc: isChim && chimeraCfg(data)?.galaxy ? power : `${gD.desc} — ${power}` }];
     rows.push(next
-      ? { name: `다음: ${next.name} 등급`, desc: (kitCfg(data) ? `🎯 ${kitGain(data, u.kind, gN, gN + 1).join(' · ') || '능력치가 올라요'}\n` : '') + (next.g === TRUE_GRADE ? '서로 다른 영물 둘을 합치면 태어나요. 이 등급은 재료로만 정해져요' : isChim ? '재료로 쓴 두 종의 영물 등급을 이어받아요. 정을 붙이고 별자리 나무를 밝히거나, 재료 중 은하수가 있으면 한 단계 오를 기회가 있어요' : '이 동물에게 정을 붙이고, 별자리 나무를 밝히면(성장 가지 \'영물의 기품\') 신화급이 될 때 더 높은 등급이 잘 나와요') }
+      ? { name: `다음: ${next.name} 등급`, desc: (kitCfg(data) ? `🎯 ${kitGain(data, u.kind, gN, gN + 1).join(' · ') || '능력치가 올라요'}\n` : '') + (next.g === TRUE_GRADE ? '키메라 둘을 합치면 꼭 태어나고, 서로 다른 영물 둘을 합쳐도 태어나요. 이 등급은 재료로만 정해져요' : isChim ? '재료로 쓴 두 종의 영물 등급을 이어받아요. 정을 붙이고 별자리 나무를 밝히거나, 재료 중 은하수가 있으면 한 단계 오를 기회가 있어요' : '이 동물에게 정을 붙이고, 별자리 나무를 밝히면(성장 가지 \'영물의 기품\') 신화급이 될 때 더 높은 등급이 잘 나와요') }
       : { name: '가장 높은 등급', desc: isChim ? '영물 둘의 힘을 하나도 잃지 않았어요. 도감에 기록돼요' : '은하수는 아주 드물어요. 도감에 기록돼요' });
     sections2.splice(1, 0, { icon: '💫', title: isChim ? '키메라 등급' : '신화급 등급', rows });   // 타고난 스킬 바로 아래
   }

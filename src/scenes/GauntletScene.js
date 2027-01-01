@@ -82,7 +82,7 @@ import { reachOf, foeReach, reachPx, meleeExtra, standOff, closeInX } from '../l
 import { drivePlan, drivePose, recoil, footwork, pursuit, chaseFlank, followDash, dashBounce, arrivalMs, walkTo, whereAt } from './frontline.js';
 import { pickGait, planFor, gaitFor, footing, stepGait, carryGait, lockClip, clearGait, plantTick, reducedMotion, bodyPxOf, STEP_OFF, RUN_DIST, RUN_SPEED, GAIT_RUN } from '../logic/gait.js';
 import { unitSizeFix } from './unitSize.js';
-import { GAUNTLET_UNIT_SCALE, stageTarget } from '../logic/bodySize.js';
+import { GAUNTLET_UNIT_SCALE, stageTarget, truthScale } from '../logic/bodySize.js';
 import { BattleMotion } from './BattleMotion.js';
 import { SignatureCut } from './SignatureCut.js';
 import { huntingMove, travel, stageArt, backdrop } from './combatStyle.js';
@@ -176,7 +176,7 @@ const ULT_JOB = { bruiser: JOB_ICON.tank, dealer: JOB_ICON.deal, buffer: JOB_ICO
 const STYLE_ICON = { bruiser: '🛡', skirm: '⚔', ranged: '🏹', support: '✚' };
 const ROLE = { bruiser: '🛡 막기', dealer: '⚔ 때리기', technician: '🎯 기술 때리기', buffer: '🎺 응원하기', weak: '약체' };
 const unitViewKey = u => `${u.uid}:${u.kind}:${u.speciesId}:${u.stage}:${u.copy?.id ?? ''}:${u.slimeRole ?? ''}`;
-const MERGE_NAME = { evolve: '진화', spirit: '신화급!', gradeUp: '✦ 등급 올리기!', chimera: '키메라!', weak: '🧬 슬라임…', reslime: '🫠 다시 합성', swap: '자리 바꾸기' };
+const MERGE_NAME = { evolve: '진화', spirit: '신화급!', gradeUp: '✦ 등급 올리기!', truth: '✦ 진키메라 확정!', chimera: '키메라!', weak: '🧬 슬라임…', reslime: '🫠 다시 합성', swap: '자리 바꾸기' };
 // 자리: 0~2 앞줄, 3~5 뒷줄. 세 줄 깊이(위·가운데·아래)를 살짝 엇갈려 세움
 // 3×3 자리(seat = 열×3 + 라인): 1열 브루저 · 2열 딜러 · 3열 응원. 정비 때 칸, 교전 때는 라인별로 가운데에 모여 붙음
 // 원근(2026-11-27 사용자 "성문 앞 땅 위에서 배치하는 느낌, 입체감"): 위 라인 = 멀리(작고 가운데로 모임), 아래 라인 = 가까이(크고 넓게)
@@ -1537,7 +1537,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (e.boss) e.lookTier = this.state.tier ? 2 : this.state.hard ? 1 : 0;
     if (R0) e.rankTint = R0.tint; else if (TIER && !e.boss) e.rankTint = TIER.c;
     // 친구 덱의 동행 키메라는 키메라 그림으로
-    const art = def?.chimera ? { kind: 'chimera', speciesId: def.chimera.id, parts: def.chimera.parts, stage: 'adult' } : def?.animal ? { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' } : null;
+    const art = def?.chimera ? { kind: 'chimera', speciesId: def.chimera.id, parts: def.chimera.parts, stage: 'adult', grade: e.grade ?? def.grade } : def?.animal ? { kind: 'base', speciesId: def.animal, stage: def.stage ?? 'teen' } : null;
     const rig = art ? unitRig(this, { ...art, uid: e.eid }, holder, UNIT_SCALE * this.sizeFix(art)) : enemyRig(this, e, holder, px, UNIT_SCALE);
     if (art) rig?.inst.setFacing?.(-1);
     if (rig && !rig.dot && dotOn()) dotify(this, holder);
@@ -4082,7 +4082,7 @@ export default class GauntletScene extends Phaser.Scene {
     const rg = unitRig(this, u, body, 0.75);
     if (isTrue(u) && rg) { const h = Math.abs(rg.view.topY?.() ?? 260), A = trueAura(this, u.parts, { h, w: h * 1.2, view: rg.view, max: 2.8, tall: 1, out: () => over }); body.addAt(A.back.setPosition(0, 4), 0); body.add(A.front.setPosition(0, 4)); }
     if (rg) rg.view.update(0); else body.add(this.add.text(0, -60, '✨', style(160)).setOrigin(0.5));
-    const tall = rg?.view?.topY ? Math.abs(rg.view.topY()) : 0, fit = tall > 320 ? 320 / tall : 1;   // 큰 키메라가 이름·등급 글자를 가리지 않게
+    const tall = rg?.view?.topY ? Math.abs(rg.view.topY()) : 0, big = truthScale(u, gcfg(this.D).bodySize), fit = tall * big > 320 ? Math.max(320 / tall, Math.min(1, 332 / tall)) : big;   // 진키메라는 1.1배(자리가 있을 때만). 큰 키메라가 이름·등급 글자를 가리지 않게
     const three = sub.split('\n').length > 2;   // 글이 석 줄이면(진키메라의 새 스킬) 이름을 올려 겹치지 않게
     const name = brushTitle(this, u.stats.name, { size: 138, a: inks?.[0] ?? color, b: inks?.[1] ?? inks?.[0] ?? color, x: 640, y: three ? 94 : 124 }), nk = name.k * Math.min(1, 1080 / name.w1); name.setScale(nk * 2.6).setAlpha(0);
     const s2 = this.add.text(640, three ? 222 : 228, sub, style(22, '#efe3c8', { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setAlpha(0);
@@ -6224,7 +6224,7 @@ export default class GauntletScene extends Phaser.Scene {
     const cgp = (k === 'chimera' || k === 'reslime') ? this.chimeraGradeFor(from, to) : null;
     const cgl = cgp ? `\n등급: ${chimeraGradeLine(this.D, cgp)}` : '';
     const gup = k === 'gradeUp' ? mergeResultView(...[from, to].map((r) => (r.where === 'seat' ? this.state.field.find((u) => u.uid === this.state.seats[r.index]) : this.state.bench[r.index])), this.D) : null;
-    const label = gup ? `✦ 등급 올리기! → ${gradeDef(this.D, gup.grade)?.name ?? ''}\n(두 영물이 한 마리로)` : k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 햇빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + (o.spiritPair ? ' ✦영물' : '') + extra + cgl : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra + cgl : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
+    const label = k === 'truth' ? `${MERGE_NAME.truth}\n${o.ids.map((id) => this.D.recipeById[id].name).join(' 또는 ')}` : gup ? `✦ 등급 올리기! → ${gradeDef(this.D, gup.grade)?.name ?? ''}\n(두 영물이 한 마리로)` : k === 'spirit' && sgo ? `${MERGE_NAME.spirit}\n${oddsLine(this.D, sgo)}${sgo.pity?.sure ? '\n✨ 이번엔 햇빛 이상 확정!' : ''}` : k === 'chimera' ? (o.cross ? `🌈 강이 달라요… 기적 ${o.chance}%` : `🧬 키메라 도전! 성공 ${o.chance}%`) + (o.spiritPair ? ' ✦영물' : '') + extra + cgl : k === 'reslime' ? `🫠 슬라임 다시 합성! ${o.chance}%` + extra + cgl : k === 'weak' ? MERGE_NAME.weak : MERGE_NAME[k];
 
     const col = k === 'weak' ? '#aaaaaa' : k === 'chimera' || k === 'reslime' ? (o.sure ? '#ffd84d' : o.cross && k === 'chimera' ? '#e8a0ff' : o.chance >= 70 ? '#9cff6b' : o.chance >= 45 ? '#ffd84d' : '#ff9f6b') : '#ffd84d';
     if (k === 'swap') { const why = to ? dropWhyText(this, v.uid, to) : null; if (why) this.hintT = this.add.text(x, y - 110, why, style(17, '#ffb27a', { stroke: '#000', strokeThickness: 4, align: 'center', wordWrap: { width: 360 } })).setOrigin(0.5).setDepth(2600); }
@@ -6242,7 +6242,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (v2) dragFaceoff(this, seatXY, seats);
       }
     }
-    if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
+    if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(this.phone ? 24 : 18, col, { stroke: '#000', strokeThickness: 4, align: 'center', backgroundColor: '#120a18d9', padding: { x: 10, y: 5 } })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
   }
 
   dropUnit(v) {
@@ -6269,12 +6269,12 @@ export default class GauntletScene extends Phaser.Scene {
       const role = revealed && this.D.recipeById[result.unit.speciesId]?.role;
       const roleText = draftRole(role);
       if (roleText) result.name += ' · '+roleText;
-      const resultName = result.unknown
+      const resultName = preview.kind === 'truth' ? result.name : result.unknown
         ? (result.chance != null ? T('merge.chance', { chance: result.chance }) : T('merge.resultUnknown'))
         : ((result.name ?? (preview.textKey === 'merge.weakKnown' ? T('merge.weakKnown') : T('merge.resultUnknown'))) + (result.chance != null ? `\n${T('merge.chance', { chance: result.chance })}` : ''));
       const sgo = preview.kind === 'spirit' ? this.spiritOddsFor(from, to) : null;
       const cgp = (preview.kind === 'chimera' || preview.kind === 'reslime') ? this.chimeraGradeFor(from, to) : null;
-      const warn = odds?.stone ? '연성석 1개로 성공을 보장합니다. 유전자 물약은 남습니다.' : odds?.first ? '이번 판 첫 키메라입니다. 100% 성공하며 유전자 물약은 남습니다.' : preview.kind === 'gradeUp' ? T('merge.gradeUpConfirm') : a.stage === 'spirit' && preview.kind === 'chimera' ? (gradeDef(this.D, TRUE_GRADE) ? T('merge.truePairConfirm') : T('merge.spiritPairConfirm', { galaxy: Math.round(spiritGalaxyChance(this.D) * 100) })) : preview.kind === 'spirit' ? T('merge.spiritConfirm') + (sgo ? `\n등급 확률: ${oddsLine(this.D, sgo)}` : '') : T('merge.confirmWarn') + (cgp ? `\n등급: ${chimeraGradeLine(this.D, cgp)}` : '');
+      const warn = odds?.stone ? '연성석 1개로 성공을 보장합니다. 유전자 물약은 남습니다.' : odds?.first ? '이번 판 첫 키메라입니다. 100% 성공하며 유전자 물약은 남습니다.' : preview.kind === 'truth' ? T(preview.textKey === 'merge.truthSame' ? 'merge.truthSameConfirm' : 'merge.truthConfirm') : preview.kind === 'gradeUp' ? T('merge.gradeUpConfirm') : a.stage === 'spirit' && preview.kind === 'chimera' ? (gradeDef(this.D, TRUE_GRADE) ? T('merge.truePairConfirm') : T('merge.spiritPairConfirm', { galaxy: Math.round(spiritGalaxyChance(this.D) * 100) })) : preview.kind === 'spirit' ? T('merge.spiritConfirm') + (sgo ? `\n등급 확률: ${oddsLine(this.D, sgo)}` : '') : T('merge.confirmWarn') + (cgp ? `\n등급: ${chimeraGradeLine(this.D, cgp)}` : '');
 
       mergeConfirmBox(this, {
         data: this.D, from: a, to: b, result,
@@ -6285,6 +6285,7 @@ export default class GauntletScene extends Phaser.Scene {
         unknownLabel: T('merge.resultUnknown'),
         onYes: () => this.applyDrop(from, to),
         onNo: () => {},
+        ...(preview.kind === 'truth' ? { swapLabel: '자리만 바꾸기', onSwap: () => this.applyDrop(from, to, { swapOnly: true }) } : {}),
       });
       return;
     }
@@ -6312,14 +6313,14 @@ export default class GauntletScene extends Phaser.Scene {
     return p;
   }
 
-  applyDrop(from, to) {
+  applyDrop(from, to, opts) {
     const peek = (r) => (r.where === 'seat' ? this.state.field.find((u) => u.uid === this.state.seats[r.index]) : this.state.bench[r.index]);
     const pair = [peek(from),peek(to)];
     const [a, b] = pair;
     const mismatch = !this.state.duel && a?.kind === 'base' && b?.kind === 'base' &&
       a.speciesId === b.speciesId && a.stage !== b.stage && !a.resting && !b.resting;
     const placing = (from.where === 'bench' && to.where === 'seat') ? peek(from) : null;
-    const r = moveAnimal(this.state, this.D, from, to);
+    const r = moveAnimal(this.state, this.D, from, to, opts);
     const DB = { duelBenchFirst: '후보는 라운드를 진 뒤에 바꿀 수 있어요', duelBenchWinner: '이긴 쪽은 그대로 싸워요. 자리와 작전을 바꿔 봐요', duelBenchUsed: '이번 라운드 교체는 다 썼어요', duelBenchPair: '후보는 출전 동물 위에 놓아 맞바꿔요', companion: '데려온 친구는 못 바꿔요' };
     if (!r.ok && DB[r.reason]) { this.toast(DB[r.reason]); return; }
     if (r.ok && this.state.duel && from.where !== to.where) { sfx('evolve'); duelRedraw(this); return; }
@@ -6347,7 +6348,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (r.kind === 'gradeUp') { this.fx.evolve(at.x, at.y, true); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${pip}으로 올랐다!${this.kitNews(r.unit, gd.g - 1)}` : '등급이 올랐다!', () => sfxSpirit(gd?.g), high); }
     else if (r.kind === 'spirit') { this.fx.evolve(at.x, at.y, true); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xffd84d, gd ? `${pip} 신화급이 깨어남!${this.kitNews(r.unit)}` : '신화급이 깨어남', () => sfxSpirit(gd?.g), high); }
     else if (r.kind === 'chimera' && r.miracle) { this.fx.chimera(at.x, at.y); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xff7ad9, `🌈 있을 수 없는 일이 일어났다! (${r.chance}%)${gd ? `\n${pip}${this.kitNews(r.unit)}` : ''}`, () => sfx('spirit'), [255, 200, 255]); }
-    else if (r.kind === 'chimera') { this.fx.chimera(at.x, at.y); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '확정 합성 성공!' : '새 이야기가 태어남') + (gd ? `\n${pip}${this.kitNews(r.unit)}` : ''), () => sfx('chimera'), high); }
+    else if (r.kind === 'chimera') { this.fx.chimera(at.x, at.y); cut = this.birthCut(r.unit, gd ? hex(gd.color) : 0xc77dff, (r.truth ? (r.truth.same ? '두 키메라가 하나로 깨어났다!' : `${r.truth.from[0]} × ${r.truth.from[1]}`) : r.retry ? '슬라임이 다시 태어났다!' : r.sure ? '확정 합성 성공!' : '새 이야기가 태어남') + (gd ? `\n${pip}${this.kitNews(r.unit)}` : ''), () => sfx('chimera'), high); }
     else if (r.kind === 'weak') {
       this.fx.weak(at.x, at.y); if (r.king) { sfx('kingSlime'); sfx('crown'); } else sfx('weak');
       const pity = gcfg(this.D) && this.D.config.genes?.miracle?.pity;

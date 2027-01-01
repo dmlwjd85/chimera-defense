@@ -91,6 +91,7 @@ def draw(n, eyes=True):
 MAG, MAG2, EYE2, PAL, FACES = set(), set(), {}, {}, {}
 SPECK = ('auto_bighorn_crow', 'auto_bear_crow', 'auto_bison_crow', 'auto_crow_dog', 'auto_crow_rabbit', 'auto_crow_frog', 'auto_ant_crow', 'auto_crow_rooster', 'auto_crow_grasshopper', 'crow')
 from fine_eyes import *      # 손으로 찍은 눈·코
+MAG = MAG - M.FZ.IDS; MAG2 = (MAG2 - M.FZ.IDS) | set(M.FZ.MAGENTA); EYE2 = {k: v for k, v in EYE2.items() if k not in M.FZ.IDS}; PAL = {k: v for k, v in PAL.items() if k not in M.FZ.IDS}; SPECK = tuple(n for n in SPECK if n not in M.FZ.IDS)
 sys.path.insert(0, os.path.join(HERE, '..', 'alive')); import specs
 for _n in specs.FINE:
     if specs.face(_n): FACES[_n] = big_face(specs.face(_n), den(_n))

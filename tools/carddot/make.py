@@ -148,6 +148,10 @@ CUT = {
 CSOFT = ('auto_crow_wolf',)      # 가장 밝은 색이 몸에 흰 줄로 남는 것: 그 색을 한 단계 어두운 색으로(눈은 그 뒤에 찍음)
 CFLIP = ('auto_crow_tiger', 'auto_rabbit_rooster', 'auto_fox_rooster', 'auto_fox_rabbit', 'auto_dog_rabbit', 'auto_dog_rooster', 'auto_dog_tiger', 'auto_bison_monkey', 'auto_bison_rabbit', 'auto_bison_rooster', 'auto_bison_tiger', 'auto_bison_dog', 'auto_bear_rooster', 'auto_bighorn_bison', 'auto_ant_dog', 'auto_ant_eagle', 'auto_ant_rooster', 'auto_ant_tiger', 'auto_ant_wolf', 'auto_ant_frog', 'auto_ant_grasshopper', 'auto_bighorn_frog', 'auto_dog_grasshopper', 'auto_eagle_grasshopper', 'auto_grasshopper_monkey', 'auto_frog_tiger')      # 카드에서 왼쪽을 보는 키메라(아군은 오른쪽을 봄)
 CTHIN = lambda c: 'ant_' in c.replace('auto_', '') or 'grasshopper' in c      # 더듬이·곤충 다리
+import fierce_ids as FZ      # 다시 그린 키메라는 옛 그림에 맞춘 손질을 안 씀
+for _t in (CPOP, CTOL, CEDGE, CMUST, CUT, EYES):
+    for _n in FZ.IDS: _t.pop(_n, None)
+CFLIP, CSOFT = tuple(n for n in CFLIP if n not in FZ.IDS), tuple(n for n in CSOFT if n not in FZ.IDS)
 def chimera(cid, key='green'):
     h = os.path.join(ROOT, 'art-src', 'card_art', 'hand', cid + '.png')
     if os.path.exists(h): from PIL import Image; return Image.open(h)      # 카드 그림 자체가 틀려서(꼬리 둘 등) 직접 고쳐 그린 것은 그대로 씀

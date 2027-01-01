@@ -7,7 +7,7 @@ import { mergeKind, mergePreview } from '../logic/merge.js';
 import { refOf, unitOf } from './dropPlan.js';
 
 const CELL_W = 42, CELL_H = 50;
-const KIND_LABEL = { evolve: '⬆ 진화', spirit: '🌟 영물', chimera: '🧪 키메라', weak: '🧪 모험', swap: '⇄ 교체' };
+const KIND_LABEL = { evolve: '⬆ 진화', spirit: '🌟 영물', chimera: '🧪 키메라', truth: '✦ 진키메라', weak: '🧪 모험', swap: '⇄ 교체' };
 
 /** Dock background (drawn once). */
 export function drawSidebars(scene) {

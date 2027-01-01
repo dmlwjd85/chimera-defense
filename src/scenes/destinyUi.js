@@ -39,4 +39,4 @@ export function destinyMark(sc, id, x, y) {
   sc.subUi(sc.add.text(x + 90, sc.phone ? y - 8 : y, '운명의 짝', style(sc.phone ? 22 : 15, '#2a1408', { backgroundColor: '#ffd84d', padding: { x: 8, y: 2 } })).setOrigin(0.5).setDepth(2004));
 }
 /** 다 자란 다른 두 종을 바로 합치려 할 때 한 줄: 더 나은 길이 있음 */
-export const destinyWarn = (sc, a, b) => (guideOn(sc.D) && a.stage === 'adult' && b.stage === 'adult' && a.speciesId !== b.speciesId ? '\n각각 영물로 키워 합치면 진키메라가 돼요' : '');
+export const destinyWarn = (sc, a, b) => (guideOn(sc.D) && a.kind === 'base' && b.kind === 'base' && a.stage === 'adult' && b.stage === 'adult' && a.speciesId !== b.speciesId ? '\n영물끼리 또는 키메라끼리 합치면 진키메라가 돼요' : '');

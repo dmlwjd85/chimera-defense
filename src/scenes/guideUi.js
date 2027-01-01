@@ -154,7 +154,8 @@ export function openGuideHelp(scene, page = 0) {
         const A = byId(o.a), B = byId(o.b);
         const sig = `${o.kind}:${[A.speciesId ?? A.parts, B.speciesId ?? B.parts].map(String).sort().join('+')}`;
         if (seen.has(sig)) continue; seen.add(sig);
-        if (o.kind === 'spirit') lines.push(T('p4.canSpirit', { name: nameOf(A, D) }));
+        if (o.kind === 'truth') lines.push(T('p4.canTruth', { a: nameOf(A, D), b: nameOf(B, D) }));
+        else if (o.kind === 'spirit') lines.push(T('p4.canSpirit', { name: nameOf(A, D) }));
         else if (o.kind === 'chimera') lines.push(T('p4.canChimera', { a: nameOf(A, D), b: nameOf(B, D), chance: o.chance }));
         else if (o.kind === 'reslime') lines.push(T('p4.canReslime', { chance: o.chance }));
         else if (o.kind === 'evolve') lines.push(T('p4.canEvolve', { name: nameOf(A, D) }));

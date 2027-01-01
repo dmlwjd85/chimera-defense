@@ -1,4 +1,4 @@
-// 도감 카드 그림: 3차본(2026-12-05, 영물 14 + 이야기 키메라 6) + 4차본(2026-12-05, 금와 + 황소개구리·기적·자동 키메라 99).
+// 도감 카드 그림: 3차본(2026-12-05, 영물 14 + 이야기 키메라 6) + 4차본(2026-12-05, 금와 + 황소개구리·기적·자동 키메라 99) + 강하게 다시 그린 59종(2027-01-02, 뱀 짝 15종은 이때 처음).
 // 목록 칸은 이름판·다이아 없는 작은 그림(list, 192px), 자세히 화면은 이름판까지 있는 큰 카드(card, 512px).
 // 카드가 없는 종(성체 단계·앞으로 새로 생길 키메라 등)은 null → 예전 그림을 그대로 씀.
 // 그림은 도감을 열 때만 불러옴: 목록 그림은 '찾은 칸'만, 미발견은 미리 만든 검은 실루엣(assets/codex/sil, 보이는 칸만), 큰 카드는 칸을 누를 때 하나씩.
@@ -28,6 +28,10 @@ export const CODEX_CARDS = {
     'auto_dog_eagle', 'auto_bighorn_frog', 'auto_bighorn_grasshopper', 'auto_ant_bighorn', 'auto_frog_grasshopper',
     'auto_ant_frog', 'auto_dog_frog', 'auto_frog_monkey', 'auto_dog_grasshopper', 'auto_grasshopper_monkey',
     'auto_ant_dog',
+    // 뱀 짝 15종(2027-01-02, 강하게 다시 그리며 카드도 만듦: tools/story_art/fierce_card.py)
+    'auto_bear_snake', 'auto_snake_tiger', 'auto_fox_snake', 'auto_rabbit_snake', 'auto_bison_snake', 'auto_snake_wolf',
+    'auto_dog_snake', 'auto_bighorn_snake', 'auto_monkey_snake', 'auto_rooster_snake', 'auto_crow_snake', 'auto_eagle_snake',
+    'auto_frog_snake', 'auto_grasshopper_snake', 'auto_ant_snake',
   ],
   // 보스 카드: 도감 '적' 탭에서 찾은 보스 칸 그림 + 누르면 큰 카드. 실루엣은 없음(못 찾은 칸은 예전처럼 초상화를 검게)
   // 2026-12-30: 새 디자인으로 다시 그리고 보스 14종 모두로 늘림(만들기 tools/story_art/boss_card.py)
@@ -39,7 +43,7 @@ const KINDS = { spirits: 'spirit', chimeras: 'chimera' };
 // 미발견 실루엣을 안 쓰는 칸: rembg로 캐릭터만 가려 내지 못해(풍경 배경·금빛 오라가 한 덩어리). 이 칸은 예전 검은 실루엣을 씀.
 export const CODEX_SIL_SKIP = {
   spirit: ['eagle'],
-  chimera: ['auto_dog_rabbit', 'auto_fox_rabbit'],
+  chimera: ['auto_fox_rabbit'],
 };
 
 /** kind: 'spirit' | 'chimera', size: 'list' | 'card' → 그림 경로(없으면 null) */

@@ -232,9 +232,9 @@ export function forgeBook(sc,page=0,selected=-1) {
     label(cx,223,phone ? parent.replace(/(어린|성장기|성체) /g,'') : parent,18,'#c6daf3',310);
     showPortrait(sc,card,p.art,cx,322,3202);
     label(cx,424,p.name,23,'#ffdc87',303);
-    label(cx,459,p.deploy?(p.a.resting||p.a.down||p.a.hp<=0?'무료 복귀 · 체력 50%':'대기석에서 무료 출전'):p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
+    label(cx,459,p.truth?(p.injured?'먼저 치료하세요':'진키메라 확정'):p.deploy?(p.a.resting||p.a.down||p.a.hp<=0?'무료 복귀 · 체력 50%':'대기석에서 무료 출전'):p.assist?'보스 지원  ·  성장과 합성 보장':p.injured?'먼저 치료하세요':p.cost?'성체까지 먹이 총 '+p.cost+'개':
       p.odds.first?'첫 키메라 확정':p.odds.stone?'연성석 1개 사용':p.ready?'확정 합성':'다음 연성석을 기다리세요',17,p.ready?'#90f5cd':'#ffbc98',307);
-    label(cx,495,p.links?.length?'출전 연계   '+p.links.join(' · '):p.art.stage==='spirit'?'영물   ·   같은 종 합성':'키메라   ·   서로 다른 종',16,'#b9d6f7',308);
+    label(cx,495,p.truth?'진키메라   ·   키메라끼리 합성':p.links?.length?'출전 연계   '+p.links.join(' · '):p.art.stage==='spirit'?'영물   ·   같은 종 합성':'키메라   ·   서로 다른 종',16,'#b9d6f7',308);
     put(sc.add.zone(cx,360,342,334).setDepth(3205).setInteractive({useHandCursor:true}))
       .on('pointerdown',(_p,_x,_y,ev)=>{ev.stopPropagation();refresh(page,idx);});
   });

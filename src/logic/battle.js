@@ -2,7 +2,7 @@ import { makeRng } from './rng.js';
 import { tickMana, castSpell } from './spells.js';
 import { tickSoul } from './soul.js';
 import { gradeCfg, rollGrade } from './spiritGrade.js';
-import { chimeraCfg, rollChimeraGrade, rollSpiritPairGrade, recordChimeraGrade } from './chimeraGrade.js';
+import { TRUE_GRADE, chimeraCfg, rollChimeraGrade, rollSpiritPairGrade, recordChimeraGrade } from './chimeraGrade.js';
 import { pairKey } from './data.js';
 import { summonCost, waveReward, sellPrice, skipGold } from './economy.js';
 import { newRollCtx, rollSummon, advanceRollCtx, ownedSpecies } from './roulette.js';
@@ -297,10 +297,18 @@ export function merge(state, data, fromRef, toRef) {
     else if (!win) kind = 'weak';
     miracle = win && odds.cross && !odds.first && !odds.stone;
   }
-  let inst;
+  let inst, heir = null;
   if (parts) {
     const r = data.recipeByPair[pairKey(...parts)];
     inst = kind === 'chimera' ? { uid: 0, kind: 'chimera', speciesId: r.id, stage: 'adult', parts: [...r.parts] } : { uid: 0, kind: 'weak', speciesId: null, stage: 'adult', parts: [...parts], king };
+  } else if (kind === 'truth') {   // 키메라끼리: 진키메라 확정. 모습과 타고난 특성은 두 부모 키메라 중 하나(반반, 판의 난수)
+    heir = from.speciesId === to.speciesId ? to : state.rng() < 0.5 ? from : to;
+    const mate = heir === from ? to : from;
+    inst = mergeUnits(from, to, data, 0, kind, heir);
+    inst.traits = inheritEvolve(heir.traits, mate.traits);
+    inst.white = !!heir.white;
+    if (heir.practice || mate.practice) inst.practice = Math.max(heir.practice ?? 0, mate.practice ?? 0);   // 결계 깨기 연습은 더 익힌 쪽
+    kind = 'chimera'; sure = true; chance = 100;
   } else inst = mergeUnits(from, to, data, 0, kind);
   // 슬라임 반전: 등급(같은 짝 슬라임끼리 또 실패하면 한 등급 위) · 뻘하게 웃긴 별명(slime.json)
   let tease = null;
@@ -313,12 +321,12 @@ export function merge(state, data, fromRef, toRef) {
   }
   if (kind === 'evolve') inst.traits = inheritEvolve(to.traits, from.traits);
   else if (kind === 'spirit' || kind === 'gradeUp') inst.traits = inheritSpirit(to.traits, from.traits);
-  else if (kind === 'chimera') inst.traits = inheritChimera(to.traits, from.traits);
+  else if (kind === 'chimera' && !heir) inst.traits = inheritChimera(to.traits, from.traits);
   else if (kind === 'weak') { const w = inheritWeak(to.traits, from.traits, data, state.rng); const always = eco(state, data, 'alwaysReversal'); inst.traits = always ? w.traits.map((t) => ({ ...t, flipped: true })) : w.traits; inst.reversal = w.reversal || !!always; }
   if (kind === 'evolve' || kind === 'spirit' || kind === 'gradeUp') inst.white = !!(to.white || (kind === 'gradeUp' && from.white));
   if (kind === 'spirit' && gradeCfg(data)) inst.grade = rollGrade(state, data, to.speciesId, !!(to.white || from.white));   // 신화급 등급 굴림(정·특성·흰 털)
   if (kind === 'chimera' && chimeraCfg(data) && inst.parts) {
-    inst.grade = from.stage === 'spirit' && to.stage === 'spirit'
+    inst.grade = heir ? TRUE_GRADE : from.stage === 'spirit' && to.stage === 'spirit'
       ? rollSpiritPairGrade(state, data, inst.parts, from.grade, to.grade)   // 영물끼리: 높은 확률로 은하수(2026-12-11)
       : rollChimeraGrade(state, data, inst.parts);   // 키메라 등급: 재료 두 종의 영물 등급 평균 올림(+1 기회)
     recordChimeraGrade(state, inst.speciesId, inst.grade);
@@ -352,7 +360,7 @@ export function merge(state, data, fromRef, toRef) {
     }
   }
   state.events.push({ type: 'merge', kind, uid: unit.uid, chance, geneFail, miracle, king, sure, retry: !!parts });
-  return { ok: true, kind, unit, chance, geneFail, miracle, king, sure, retry: !!parts, tease, tier: kind === 'weak' ? slimeTier(unit) : null, fails: odds ? state.genePity?.[odds.key] ?? 0 : 0 };
+  return { ok: true, kind, unit, chance, geneFail, miracle, king, sure, truth: heir ? { from: [from.stats?.name, to.stats?.name], same: from.speciesId === to.speciesId } : null, retry: !!parts, tease, tier: kind === 'weak' ? slimeTier(unit) : null, fails: odds ? state.genePity?.[odds.key] ?? 0 : 0 };
 }
 
 /** Swap two units (bench or field) without merging. */

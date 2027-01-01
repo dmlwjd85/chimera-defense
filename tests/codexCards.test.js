@@ -30,16 +30,16 @@ test('카드가 없는 id·크기는 null → 예전 그림을 씀', () => {
 test('탭을 열 때는 목록 그림만, 키메라는 찾은 칸만 불러온다', () => {
   assert.equal(codexCardsForTab('spirits').length, 15);
   assert.ok(codexCardsForTab('spirits').every(([k, p]) => k.startsWith('codex-list-') && p.includes('/list/')));
-  assert.equal(codexCardsForTab('chimeras').length, 105);
+  assert.equal(codexCardsForTab('chimeras').length, 120);
   assert.deepEqual(codexCardsForTab('chimeras', new Set()), []);
   const some = codexCardsForTab('chimeras', ['phoenix', 'auto_bear_wolf', 'auto_no_such']);
   assert.deepEqual(some.map(([k]) => k), ['codex-list-chimera-phoenix', 'codex-list-chimera-auto_bear_wolf']);
 });
 
-test('카드 120종(영물 15 + 키메라 105)은 실제 게임 데이터에 있고, 그림 파일이 다 있으며 작다', () => {
+test('카드 135종(영물 15 + 키메라 120)은 실제 게임 데이터에 있고, 그림 파일이 다 있으며 작다', () => {
   assert.equal(CODEX_CARDS.spirit.length, 15);
-  assert.equal(CODEX_CARDS.chimera.length, 105);
-  assert.equal(new Set(CODEX_CARDS.chimera).size, 105);
+  assert.equal(CODEX_CARDS.chimera.length, 120);
+  assert.equal(new Set(CODEX_CARDS.chimera).size, 120);
   for (const id of CODEX_CARDS.spirit) assert.ok(unitIds.includes(id), id);
   for (const id of CODEX_CARDS.chimera) assert.ok(recipeIds.includes(id), id);
   let n = 0;
@@ -49,7 +49,7 @@ test('카드 120종(영물 15 + 키메라 105)은 실제 게임 데이터에 있
     assert.ok(statSync(f).size < 120000, p + ' 너무 큼');
     n++;
   }
-  assert.equal(n, 120 * 2);
+  assert.equal(n, 135 * 2);
 });
 
 // 카드가 없는 새 키메라가 생겨도 예전 그림으로 보이므로(위 null 테스트) 여기서 막지 않음
@@ -62,11 +62,11 @@ test('도감 카드는 서비스 워커 미리 저장에서 빠진다', () => {
 test('미발견 실루엣 경로는 sil 폴더를 가리키고, 건너뛰는 칸·없는 id는 null → 예전 실루엣', () => {
   assert.equal(codexSilPath('chimera', 'auto_fox_grasshopper'), 'assets/codex/sil/chimera-auto_fox_grasshopper.webp');
   assert.equal(codexSilKey('spirit', 'fox'), 'codex-sil-spirit-fox');
-  assert.equal(codexSilPath('chimera', 'auto_dog_rabbit'), null);   // 풍경 배경이라 캐릭터만 가려 내지 못함
-  assert.equal(codexSilPath('chimera', 'auto_fox_rabbit'), null);
+  assert.equal(codexSilPath('chimera', 'auto_dog_rabbit'), 'assets/codex/sil/chimera-auto_dog_rabbit.webp');   // 다시 그린 원화의 윤곽(2027-01-02)
+  assert.equal(codexSilPath('chimera', 'auto_fox_rabbit'), null);   // 풍경 배경이라 캐릭터만 가려 내지 못함
   assert.equal(codexSilPath('spirit', 'eagle'), null);
   assert.equal(codexSilPath('chimera', 'auto_no_such'), null);
-  assert.deepEqual(CODEX_SIL_SKIP.chimera, ['auto_dog_rabbit', 'auto_fox_rabbit']);
+  assert.deepEqual(CODEX_SIL_SKIP.chimera, ['auto_fox_rabbit']);
   assert.deepEqual(CODEX_SIL_SKIP.spirit, ['eagle']);
 });
 
@@ -76,8 +76,8 @@ test('실루엣은 보이는 못 찾은 칸만 불러오고, 찾은 칸은 빼�
   const visible = visibleChimeraIds(D, none);
   const sils = codexSilsForIds('chimera', visible, none);
   assert.ok(sils.every(([k, p]) => k.startsWith('codex-sil-') && p.includes('/sil/')));
-  assert.ok(sils.every(([, p]) => !p.includes('auto_dog_rabbit') && !p.includes('auto_fox_rabbit')));
-  assert.ok(!sils.map(([k]) => k).includes('codex-sil-chimera-auto_dog_rabbit'));
+  assert.ok(sils.every(([, p]) => !p.includes('auto_fox_rabbit')));
+  assert.ok(sils.map(([k]) => k).includes('codex-sil-chimera-auto_dog_rabbit'));
   const found = new Set(['phoenix', 'auto_bear_wolf']);
   const some = codexSilsForIds('chimera', ['phoenix', 'auto_bear_wolf', 'bullfrog'], found);
   assert.deepEqual(some.map(([k]) => k), ['codex-sil-chimera-bullfrog']);
@@ -94,8 +94,8 @@ test('실루엣은 보이는 못 찾은 칸만 불러오고, 찾은 칸은 빼�
     assert.ok(sz < 20000, pth + ' 너무 큼');
     n++; bytes += sz;
   }
-  assert.equal(n, 120 - 3);   // 건너뛴 3칸 제외
-  assert.ok(bytes < 200000, '실루엣 합계가 너무 큼');
+  assert.equal(n, 135 - 2);   // 건너뛴 2칸 제외
+  assert.ok(bytes < 260000, '실루엣 합계가 너무 큼');
 });
 
 test('키메라 탭 목록은 이야기·늘 보이는 기적/아이들·같은 강 자동을 포함하고, 못 찾은 이종 자동은 빼 둔다', () => {

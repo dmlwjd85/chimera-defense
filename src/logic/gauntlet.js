@@ -1,3 +1,4 @@
+import { volleyPlan, armVolley, volleyLoss, counterDamage, breakSalvo } from './siegeVolley.js';
 import { planStoryFights, draftGuest, rallyDraft, inviteNow } from './storyFights.js';
 import { josa } from './josa.js';
 import { beginRoles, tickRoles, roleHit, roleTap, restTo, chipOf, songOf } from './roleBeats.js';   // 역할 박자(2026-12-29)
@@ -873,7 +874,7 @@ export const fuseFight = (state, data) => fuseNow(state, data, (inst) => prep(ma
 export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
 
 /** Put the encounter's enemies on their seats. */
-export function startEncounter(state, data) {
+export function startEncounter(state, data, siegePlan=volleyPlan(state)) {
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
   state.bossReview = null;
@@ -936,6 +937,7 @@ export function startEncounter(state, data) {
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
   startOrders(state,styleOf);
+  armVolley(state,siegePlan);
   const prey=requiredPrey(state);
   state.huntSeal=prey ? {id:prey, struck:false} : null;
   beginFronts(state,data);
@@ -2312,7 +2314,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   // 보호막(보스 보호막 ×0.3, 방패 정예 ×0.65)이 막은 양: 장부에 따로(화면 파란 '막음')
   const shK = (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1);
   const hp0 = e.hp, blocked = shK < 1 ? Math.max(0, Math.min(a / shK, hp0) - Math.min(a, hp0)) : 0;
-  a = Math.min(a, e.hp);
+  a = Math.min(counterDamage(state,e,a,!!info?.hunt), e.hp);
   e.hp -= a; if (state.rb?.cast) roleHit(state, data, who, e, a, styleOf);
   if (state.bossReview && state.bossReview.eid === e.eid) state.bossReview.damage += a;
   if (a>0 && src?.kind==='base' && src.speciesId==='wolf' && data.config.gauntlet?.formationBonds!==false) e.wolfHitAt=state.time;
@@ -3133,6 +3135,8 @@ export function lossWhy(state, data) {
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
   if (state.huntSeal && !state.huntSeal.struck) return W('hunt','천적의 선제타가 빗나갔어요','보스의 천적을 출전시켜요');
+  const volley=volleyLoss(state);
+  if(volley)return volley;
   const report=pressureLoss(state,data);
   if (report) {
     if (report.threat) {
@@ -3722,6 +3726,7 @@ function bossSlam(state, data, g) {
   }
   if (w.counter && hits.some(h => h.perfect)) {
     e.stunLeft = Math.max(e.stunLeft ?? 0, e.pressure.counter.stun);
+    breakSalvo(state,'parry');
     state.events.push({type:'counterParried',eid:e.eid});
   }
   raidSlamFx(state, data, e, hits);
@@ -4022,6 +4027,8 @@ export function nextEncounter(state, data, support = null) {
   if (!fighters(state).length && !unitsIn(state).some(Boolean)) return fail('empty');
   if (!unitsIn(state).some(Boolean)) return fail('empty');
   if (needsFusion(state)) return fail('fusionRequired');
+  // Lock the displayed formation before a temporary hunter takes a seat.
+  const siegePlan=volleyPlan(state);
   if (requiredPrey(state) && !fieldHunter(state,data)) {
     const loan=huntSupport(state,data);
     if (!loan || support!==loan.species) return fail('hunterRequired');
@@ -4033,7 +4040,7 @@ export function nextEncounter(state, data, support = null) {
     state.huntLoan={uid:u.uid,seat,swap};
   }
   state.offer = null; state.relicOffer = null; state.prelude = false;
-  startEncounter(state, data);
+  startEncounter(state, data, siegePlan);
   return { ok: true };
 }
 

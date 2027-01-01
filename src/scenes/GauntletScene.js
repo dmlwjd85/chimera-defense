@@ -1,3 +1,4 @@
+import { volleyPlan } from '../logic/siegeVolley.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
 import { huntSupport } from '../logic/gauntlet.js';
 import { huntGuide, huntMode, requiredPrey, predatorIds, fieldHunter } from '../logic/predators.js';
@@ -2903,6 +2904,7 @@ export default class GauntletScene extends Phaser.Scene {
         sfx(parried?'shield':'slam');
         break;
       }
+      case 'salvoStart': this.ticker('반격포 준비 · 차단 신호를 기다려요','#ffae88'); break;
       case 'changeOrder': this.ticker('적 작전 · '+ev.name,'#ffbb83'); break;
       case 'hunterStrike': {
         const target=this.eViews.get(ev.eid),source=this.uViews.get(ev.uid);
@@ -5263,10 +5265,11 @@ export default class GauntletScene extends Phaser.Scene {
         const hurt = s.field.filter(u=>u.resting);
         const reason = !win && s.why?.tip;
         const challenge = !this.tut && challengeLine(s, this.save);
-        const showChallenge = challenge && (s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2));
+        const showChallenge = s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2);
+        const counterTip = volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
         const tip = !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
           : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
-          : reason || fightNote(s.plan[s.enc]?.storyFight) || showChallenge || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
+          : reason || counterTip || fightNote(s.plan[s.enc]?.storyFight) || (showChallenge && challenge) || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
         this.addUi(button(this,1110,438,248,76,'보상 설명',()=>{
           const special = featured(s);
@@ -5942,6 +5945,9 @@ export default class GauntletScene extends Phaser.Scene {
     const p = nextPreview(this.state, this.D);
     if (!p) return;
     const y = 500, prevStart = this.ui.length;
+    const siege=volleyPlan(this.state);
+    const status=siege && ((siege.prepared?'✓ ':'')+siege.hint);
+    const ink=siege?.prepared ? TXT.success : TXT.gold;
     const targets = huntMode(this.state) ? huntGuide(this.state,this.D,p) : [];
     const plan = campaignStage(this.state) && orderFor(this.state.stage.id);
     const bossHint = requiredPrey(this.state) && (fieldHunter(this.state,this.D)?'천적 출전 준비 완료':'천적 1마리 필수');
@@ -5951,16 +5957,30 @@ export default class GauntletScene extends Phaser.Scene {
     const wetland=this.state.stage.id==='forest-2' && !this.state.special && !this.state.duel;
     const g = this.addUi(this.add.graphics().setDepth(2001));
     this.addUi(cardImage(this, 684, y, 552, 116, { depth: 2000.5 }));
+    if (siege) {
+      const more=()=>readDetails(this,siege.name+' · 차원문 포격',[
+        siege.how,
+        siege.prepared?'배치 성공! 일반 포격을 모두 막아요.':'한 발에 성벽 최대 체력의 '+siege.pct+'%를 잃어요.',
+        '발사 3초 전부터 돌격을 누르면 한 발을 끊어요.',
+        siege.counter && '보스 체력 40%에 반격포가 열리면 배치를 무시해요. 돌격을 아껴요.',
+        siege.counter && '반격포는 돌격이나 완벽 방어로 멈춰요. 그동안 천적이 보호막을 더 잘 뚫어요.',
+        story?.title, story?.hint,plan?.detail,bossHint,challengeLine(this.state,this.save),
+      ]);
+      const x=this.phone ? 836 : 885;
+      const area=this.add.zone(x,y+57,this.phone?280:390,110).setDepth(2003).setInteractive({useHandCursor:true});
+      area.on('pointerdown',(p,a,b,e)=>{e.stopPropagation();more();});
+      this.addUi(area);
+    }
     if (this.phone && !this.state.duel) {
       const s = this.state, hidden = p.hidden || !p.cells;
       const fo = hidden ? null : faceoff(s,this.D), v = hidden ? null : verdictLine(this.D,fo);
       const next = p.boss ? '다음은 보스!' : s.endless ? '다음 '+(s.enc+1)+'층' : '다음 싸움 '+(s.enc+1)+' / '+s.plan.length;
-      const battle = bossHint ? '보스 · '+plan.title : plan && !story && !hidden ? (s.enc+1)+'전 · '+plan.title : !hidden && story ? (s.enc + 1) + '전  ·  ' + story.title : next;
+      const battle = siege ? (p.boss?'보스':(s.enc+1)+'전')+' · '+siege.name+' ⓘ' : bossHint ? '보스 · '+plan.title : plan && !story && !hidden ? (s.enc+1)+'전 · '+plan.title : !hidden && story ? (s.enc + 1) + '전  ·  ' + story.title : next;
       fitLine(this.addUi(this.add.text(706,y+13,battle,style(32,story ? TXT.gold : p.boss ? TXT.danger : TXT.magic)).setDepth(2002)),hunt?268:352);
       const hint = hidden ? '적이 숨어 있어요' :
         p.boss && s.stage.id==='stage-11' && s.plan.some(q=>q.storyFight) ? '가운데 방패 · 위쪽 샛굴 봉쇄' : this.tut && s.prelude ? '막는 친구를 앞에 둬요' : wetland ? wetlandLine(s).split(' · ')[1] :
         fo?.adv>0 ? '우리 진형이 유리해요' : fo?.adv<0 ? '적이 유리해요' : fo?.win ? shapeName(this.D,fo.win)+' 추천' : '앞줄을 채워 보세요';
-      fitLine(this.addUi(this.add.text(706,y+62,bossHint || (story && !hidden ? story.hint : plan && !this.tut && !hidden ? plan.hint : hint),style(28,TXT.main)).setDepth(2002)),hunt?268:352);
+      fitLine(this.addUi(this.add.text(706,y+62,status || bossHint || (story && !hidden ? story.hint : plan && !this.tut && !hidden ? plan.hint : hint),style(28,siege ? ink : TXT.main)).setDepth(2002)),hunt?268:352);
       if (hidden && hunt) this.addUi(button(this,1122,y+54,192,70,'보스 천적',guide,{depth:2003,variant:'jade',size:29}));
       if (!hidden) {
         const full = () => readDetails(this,next,[
@@ -5993,7 +6013,9 @@ export default class GauntletScene extends Phaser.Scene {
     this.addUi(this.add.text(800, y + 38, this.state.duel ? `작전  ${planHintLine(this.state)}` : `적 ${shapeName(this.D, fo?.e)}  ·  우리 ${shapeName(this.D, fo?.u)}`, style(17, '#ffe2b8')).setDepth(2002));
     // 2026-12-05 "진영 보기 버튼 겹침": 글 줄은 상자 안쪽 오른끝(1220)까지, 진영 보기 단추는 위 오른쪽(역할 수는 작은 판이 이미 보여 줘서 뺌)
     { const t = this.addUi(this.add.text(800, y + 64, v.text, style(14, v.col)).setDepth(2002)); if (t.width > 416) t.setScale(416 / t.width); }
-    if (story) {
+    if (siege) {
+      fitLine(this.addUi(this.add.text(800,y+86,siege.name+' ⓘ · '+status,style(18,ink)).setDepth(2002)),376);
+    } else if (story) {
       this.addUi(this.add.text(800,y+86,story.hint,style(18,TXT.gold)).setDepth(2002));
     } else if (plan) {
       fitLine(this.addUi(this.add.text(800,y+86,plan.title+' · '+(bossHint || plan.hint),style(18,TXT.gold)).setDepth(2002)),415);

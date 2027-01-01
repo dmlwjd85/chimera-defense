@@ -1,3 +1,4 @@
+import { interceptVolley } from './siegeVolley.js';
 // 한타 전장(2026-12-26 "3개의 길이 전략이 될 지 피곤함이 될지 … 롤 한타 하는 것처럼 하는게 좋을 것 같아" → "진행").
 // 교전 하나 = 한타 한 번. 세 길·길 지휘·표적 찍기 대신 단추 하나(돌격!)를 '언제' 누르나가 전략.
 //  ① 대치 face: 탱커끼리 보물 앞에서 밀고, 쏘는 친구는 쏘고, 발 빠른 친구는 위·아래 옆구리에서 노려봄. 적은 보물을 만지려고 모였다 흩어졌다 함
@@ -64,6 +65,7 @@ export function rushBlock(s) {
 export function rush(s) {
   const why = rushBlock(s); if (why) return { ok: false, reason: why };
   const h = s.hanta, R = h.H.rush, signs = hantaSigns(s), q = +signs.crowd + +signs.spent + +signs.ahead;
+  interceptVolley(s);
   h.ready = false; h.used++; s.rushes = (s.rushes ?? 0) + 1; h.q = q; h.at = s.time; h.readyAt = s.time + (h.gate || s.enemies.some((e) => up(e) && e.boss) ? Math.max(R.again / 2, R.again - (h.perks.banner ? h.H.perk.banner * h.perks.banner : 0)) : Infinity); open(s, 'u');
   if (h.perks.oath) perkShield(s, 'oath', false);
   for (const u of s.field) if (up(u)) { u.gauge = Math.max(u.gauge ?? 0, q ? 1 : 0.6); if (u.stage === 'spirit' || u.kind === 'chimera') u.beatN = 9; }   // 영물·키메라는 돌격하자마자 스킬부터(kits.js)

@@ -1,4 +1,4 @@
-// node tools/story-play.mjs [mid|good] [seed]
+// node tools/story-play.mjs [mid|good] [seed] [--adapt] [--starter]
 // Continuous normal campaign. Fail closed on a locked or unwinnable stage.
 // The player uses the existing input helpers, not the simulator's unlock fallback.
 import assert from 'node:assert/strict';
@@ -12,6 +12,10 @@ import { storyPool } from '../src/logic/stageStory.js';
 import * as G from '../src/logic/gauntlet.js';
 import * as M from '../src/logic/meta.js';
 
+import { respond, defend, tactics } from './story-defence.mjs';
+
+const adapt = process.argv.includes('--adapt');
+const starter = process.argv.includes('--starter');
 const save = M.defaultSave();
 const skill = SKILL[process.argv[2] ?? 'mid'];
 const base = Number(process.argv[3] ?? 42000);
@@ -56,6 +60,7 @@ function prepare(s) {
     }
   }
   G.botArrange(s,D,skill.seat);
+  if (adapt) respond(s,D);
   const support=G.huntSupport(s,D);
   if (support) s.assists=(s.assists??0)+1;
   assert.ok(G.nextEncounter(s,D,support?.species).ok);
@@ -70,7 +75,7 @@ for (const [i, stage] of D.stages.entries()) {
     if (flagOf(save,id,'normal')) s = G.resumeFlag(save,D);
     else {
       const roster = M.rosterPool(save,D);
-      save.deck = bestDeck(stage,D,roster);
+      save.deck = starter ? D.config.roster.starter.slice(0,D.config.soul.deckSize) : bestDeck(stage,D,roster);
       assert.ok(save.deck.every(k => roster.includes(k)));
       save.soulPet = save.deck[0];
       const bo = M.battleOptions(save,D,id);
@@ -83,7 +88,9 @@ for (const [i, stage] of D.stages.entries()) {
     while (s.phase === 'regroup' && fights < 40) {
       if (flagDue(s,D)) setFlag(save,s);
       prepare(s);
-      fight(s,D,skill,rng);
+      if (adapt) defend(s);
+      const [player, hooks] = adapt ? tactics(s,skill) : [skill,{}];
+      fight(s,D,player,rng,hooks);
       seconds += s.encTime;
       fights++;
     }

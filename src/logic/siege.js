@@ -1,3 +1,4 @@
+import { tickVolley } from './siegeVolley.js';
 import { pressureMass, tacticAt } from './enemyOrders.js';
 import { storyWaves } from './storyFights.js';
 // 성문 대 차원문(2026-12-26 "롤처럼 성문과 차원문을 서로 공격해서 먼저 깨면 이기는 걸로 하자. 성문 치는 동안 적은 추가 병력이 나올 수도 있고
@@ -192,6 +193,7 @@ export function tickSiege(s, dt, C) {
   if (tacticAt(s)==='gate' && !h.gateAssault) { h.sneakAt.e=s.time; h.gateAssault=true; }
   if (tacticAt(s)!=='gate' && h.gateAssault) { h.gateAssault=false; h.sneakAt.e=s.time+S.sneak.first; }
   tickSneak(s, dt, C);
+  tickVolley(s);
   if (h.perks?.bastion && h.gate.u.hp > 0 && frac(h.gate.u) < 0.5) perkShield(s, 'bastion', true);
   if (gateLost(s)) return;
   if (s.time - h.pickAt >= 0.4) { h.pickAt = s.time; for (const side of ['u', 'e']) h.siegers[side] = pickSiegers(s, side, side === 'u' ? C.style : (e) => e.style); }

@@ -26,9 +26,17 @@ export function orderBase(s, target) {
 export function damageGate(s,x,amount,style,sneak=false) {
   const b = baseState(s);
   if (!b || gateLost(s) || s.phase !== 'fight' || x.hp <= 0 || x.down || x.resting || x.stunLeft > 0) return;
-  const side = x.uid != null ? 'e' : 'u', gate = b.gate[side];
+  x.gauge=0;
+  applyHit(s,b,x,amount,style,sneak);
+}
+export function portalHit(s,amount) {
+  const b=baseState(s);
+  if (!b || gateLost(s) || s.phase!=='fight') return;
+  applyHit(s,b,null,amount,'portal',false);
+}
+function applyHit(s,b,x,amount,style,sneak) {
+  const side = x?.uid != null ? 'e' : 'u', gate = b.gate[side];
   const was = gate.hp/gate.max, dmg = Math.min(gate.hp,Math.max(1,Math.round(amount)));
-  x.gauge = 0;
   if (side==='u' && s.orders) {
     s.orders.gateHits++;
     // Attacks after a wipe are the consequence, not the cause.
@@ -39,11 +47,11 @@ export function damageGate(s,x,amount,style,sneak=false) {
   }
   gate.hp -= dmg; (gate.by ??= { sneak: 0, siege: 0 })[sneak ? 'sneak' : 'siege'] += dmg;
   const left = gate.hp/gate.max;
-  s.events.push({ type:'gateHit',side,uid:x.uid,eid:x.eid,dmg,left,style,sneak,lane:post(s,x)?.at });
+  s.events.push({ type:'gateHit',side,uid:x?.uid,eid:x?.eid,dmg,left,style,sneak,lane:x?post(s,x)?.at:undefined });
   for (const k of [2/3,1/3]) if (was > k && left <= k && left > 0)
     s.events.push({ type:'gateCrack',side,stage:k > .5 ? 1 : 2 });
   if (!left) {
     b.broken = side;
-    s.events.push({type:'gateDown',side,uid:x.uid,eid:x.eid});
+    s.events.push({type:'gateDown',side,uid:x?.uid,eid:x?.eid});
   }
 }

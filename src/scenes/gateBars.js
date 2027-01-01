@@ -55,7 +55,10 @@ export class GateBars {
       const q = this.side[k], d = v[k]; if (d.f < q.f - 0.0005) q.shake = 1; q.f = d.f; q.lag = Math.max(d.f, q.lag - dt * 0.32); q.shake = Math.max(0, q.shake - dt * 2.6);
       const selected=b.target===k;
       const danger = k==='u' && (b.runners?.e || b.sneak?.e?.seen && b.sneak.e.phase!=='back' || b.siegers?.e.size);
-      const label = k==='u' ? (danger && !selected ? '성벽 위험!' : '성벽 방어') : '차원문 공격';
+      // Keep the order visible through the whole direct-fire countdown.
+      const direct=k==='u' && b.volley?.key==='guard' && !b.volley.enraged;
+      const label = direct ? (selected ? '방어 중' : '성벽 방어') :
+        k==='u' ? (danger && !selected ? '성벽 위험!' : '성벽 방어') : '차원문 공격';
       const color = danger ? TXT.danger : selected ? TXT.jade : k==='u' ? TXT.gold : TXT.magic;
       if (q.name.style.color!==color) q.name.setColor(color);
       if (q.name.text!==label) q.name.setText(label);
@@ -66,7 +69,7 @@ export class GateBars {
       g.fillStyle(0x140c22, 0.75); for (const c of d.cuts) g.fillRect(Math.round(x + 3 + (W - 6) * c) - 1, y + 3, 2, H - 6);
       q.name.setPosition(x - 1, y - 1); q.num.setPosition(x + W / 2, y + H / 2); if (q.num.text !== d.text) q.num.setText(d.text);
       // 글자는 필요할 때만(2026-12-30): 이름은 교전 첫머리·위험할 때·지시했을 때, 숫자는 맞고 있을 때, %는 다친 뒤부터
-      if (q.shake > 0.9) q.seen = sc.time.now + 2200; q.name.setVisible(selected || !!danger || s.encTime < 2.2); q.num.setVisible((q.seen ?? 0) > sc.time.now); q.pct.setVisible(d.f < 0.995);
+      if (q.shake > 0.9) q.seen = sc.time.now + 2200; q.name.setVisible(direct || selected || !!danger || s.encTime < 2.2); q.num.setVisible((q.seen ?? 0) > sc.time.now); q.pct.setVisible(d.f < 0.995);
       const pc = `${Math.ceil(d.f * 100)}%`; q.pct.setPosition(x + W + 1, y - 1); if (q.pct.text !== pc) q.pct.setText(pc);
     }
   }

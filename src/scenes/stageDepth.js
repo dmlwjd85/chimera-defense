@@ -14,6 +14,7 @@ export class StageDepth {
   }
   /** 큰 알갱이: 가까운 것일수록 크고 빠름. 모두 도트 네모로만 */
   update(dt) {
+    const calm = this.sc.state?.phase === 'regroup'; if (calm !== this.calm) { this.calm = calm; for (const o of this.objs) if (o.type === 'Image') o.setVisible(!calm); }      // 정비에서는 걷어 냄: 왼쪽 귀퉁이 나무가 대기석 첫 칸을 가렸음(2027-01-02)
     if (!this.g?.scene) return; const g = this.g.clear(), K = this.K; if ((this.sc.stageLoad?.tier ?? 0) > 1) return;
     for (const f of this.bits) {
       const k = 0.45 + 0.8 * f.d; f.w += dt; f.x += (K.v[0] * k + K.sway * Math.sin(f.w * 1.3)) * dt; f.y += (K.v[1] * k + (K.v[1] < 0 ? 6 * Math.sin(f.w * 2.1) : 0)) * dt;

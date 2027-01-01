@@ -6226,7 +6226,7 @@ export default class GauntletScene extends Phaser.Scene {
         if (v2) dragFaceoff(this, seatXY, seats);
       }
     }
-    if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(18, col, { stroke: '#000', strokeThickness: 4, align: 'center' })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
+    if (k && k !== 'swap') { this.hintT = this.add.text(x, y - 110, label, style(this.phone ? 24 : 18, col, { stroke: '#000', strokeThickness: 4, align: 'center', backgroundColor: '#120a18d9', padding: { x: 10, y: 5 } })).setOrigin(0.5).setDepth(2600); const hw = this.hintT.width / 2 + 8; this.hintT.x = Math.max(hw, Math.min(1280 - hw, x)); }   // 화면 밖으로 잘리지 않게(대기 칸은 왼쪽 끝)
   }
 
   dropUnit(v) {

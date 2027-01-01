@@ -547,26 +547,29 @@ export class FX {
 
   // 전투 중에는 양옆의 지도와 기록판, 윗길을 비우고 같은 상단 공간만 사용한다.
   fightBand(title,sub,color,cut){
-    const sc=this.scene, c=sc.add.container(667,162).setDepth(cut?1900:2400);
+    const sc=this.scene, c=sc.add.container(640,162).setDepth(cut?1900:2400);
     sc.mid.clearBand(114,210);
     const slim=!!sc.fightHud?.on&&!cut; if(slim)c.setPosition(640,sc.phone?138:126);      // 화면을 비운 전투: 판 없이 굵은 글자만
+    const frame=sc.roleActs?.frame;
+    const [left,right]=frame?.shown ? frame.gap() : [298,982];
+    const width=Math.min(684,right-left),half=width/2;
     const ink=cut?color:0xffd783;
     const bg=sc.add.graphics();
-    if(!slim)bg.fillStyle(0x090918,.9).fillRoundedRect(-342,-46,684,92,15)
-      .lineStyle(2,ink,.9).strokeRoundedRect(-342,-46,684,92,15);
+    if(!slim)bg.fillStyle(0x090918,.9).fillRoundedRect(-half,-46,width,92,15)
+      .lineStyle(2,ink,.9).strokeRoundedRect(-half,-46,width,92,15);
     c.add(bg);
     if(cut)for(let i=0;i<10;i++){
-      const l=sc.add.rectangle(Phaser.Math.Between(-126,274),Phaser.Math.Between(-38,38),
+      const l=sc.add.rectangle(Phaser.Math.Between(218-half,half-61),Phaser.Math.Between(-38,38),
         Phaser.Math.Between(40,110),2,0xffffff,.34).setAngle(-3);
       c.add(l);sc.tweens.add({targets:l,x:l.x-156,duration:420,repeat:1});
     }
     const t=slim?sc.add.text(0,sub?-15:0,title,titleStyle(sc.phone?50:46,color,{stroke:'#0b0814',strokeThickness:10,padding:{x:8,y:6}})).setOrigin(.5):sc.add.text(0,sub?-15:0,title,{fontFamily:FONT,fontSize:'38px',fontStyle:'bold',
-      color:cut?'#ffffff':color,stroke:cut?'#'+ink.toString(16).padStart(6,'0'):'#000000',strokeThickness:5}).setOrigin(.5);
-    const scale=slim?Math.min(1,860/t.width):Math.min(1,550/t.width,52/t.height);
+      color:cut?'#ffffff':color,stroke:cut?'#241434':'#000000',strokeThickness:5}).setOrigin(.5);
+    const scale=slim?Math.min(1,(width-72)/t.width):Math.min(1,(width-100)/t.width,52/t.height);
     t.setScale(scale);c.add(t);
     if(sub){
       const hint=sc.add.text(0,slim?24:25,sub,{fontFamily:FONT,fontSize:slim&&!sc.phone?'21px':'24px',color:'#ffeac3',...(slim?{stroke:'#0b0814',strokeThickness:6}:{})}).setOrigin(.5);
-      hint.setScale(Math.min(1,642/hint.width,33/hint.height));c.add(hint);
+      hint.setScale(Math.min(1,(width-32)/hint.width,33/hint.height));c.add(hint);
     }
     c.setAlpha(0);
     sc.tweens.add({targets:c,alpha:1,duration:100});

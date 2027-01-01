@@ -1,3 +1,4 @@
+import { wardArt } from './manaArt.js';
 // 성문 대 차원문의 그림(2026-12-26). 규칙은 logic/siege.js. 문 그림 네 단계 · 문 때리기 · 두 문 체력 막대 · 싸우며 교체하는 대기열.
 import { stepGait, lockClip } from '../logic/gait.js';
 import { aimAt } from '../logic/aim.js';
@@ -76,8 +77,10 @@ export class SiegeStage {
     if (!siegeOn(s)) return;
     if (ev.type==='volley' && ev.how!=='hit') {
       const left=gateSpot(sc,'u'), right=gateSpot(sc,'e');
+      const h=s.hanta;
       const stop=()=>{
-        if(!sc.sys?.isActive())return;
+        if(!sc.sys?.isActive() || sc.state.hanta!==h || sc.state.phase!=='fight')return;
+        if(ev.how==='barrier') wardArt(sc,left.x+130,left.y-50);
         sc.fx.impact?.(left.x+130,left.y-50,0x79ffda,1.05);
         sfx('shield',-5);
       };

@@ -5,10 +5,15 @@ from PIL import Image
 from scipy.ndimage import label,binary_dilation
 R='/home/claude/chimera-defense'; ex={}; exec(open('/home/claude/st/fierce/orders.py').read().split("if __name__")[0],ex); G=dict(ex['G'])
 G['g15']=('#FF00FF',[('auto_eagle_snake',''),('auto_grasshopper_snake',''),('auto_ant_snake',''),('auto_bison_dog','')])
-FLIP={'auto_dog_tiger','jackalope'}; SKIP={('g2','auto_bison_dog')}
+FLIP={'auto_dog_tiger','auto_bear_monkey','auto_bison_monkey','auto_rabbit_rooster'}; SKIP={('g2','auto_bison_dog'),('g6','jackalope'),('g4','auto_eagle_rabbit'),('g6','auto_bighorn_monkey'),('g4','auto_eagle_monkey')}      # 더 세게 다시 받은 것
+G['g16']=('#00FF00',[('jackalope',''),('auto_eagle_rabbit',''),('auto_bighorn_monkey',''),('auto_eagle_monkey','')])
+def wash(im):
+    """반짝이 표식 지우기. 1024칸으로 받은 것은 표식도 반 크기(오른쪽·아래에서 145칸)"""
+    if im.width>=2048: return clean(im)
+    import mark; m=np.asarray(Image.fromarray((mark.M*255).astype(np.uint8)).resize((50,50),Image.BOX)).astype(float)/255; a=np.asarray(im.convert('RGB')).astype(float); y=x=im.width-145; r=a[y:y+50,x:x+50]; al=np.where(m>.012,m*.65,0)[...,None]; a[y:y+50,x:x+50]=np.clip((r-255*al)/(1-al),0,255); return Image.fromarray(a.round().astype(np.uint8))
 os.makedirs('/tmp/fz/big',exist_ok=True)
 for g in sys.argv[1:]:
-    bgc,L=G[g]; key='green' if bgc=='#00FF00' else 'magenta'; im=clean(Image.open(f'/tmp/fz/{g}.webp'))
+    bgc,L=G[g]; key='green' if bgc=='#00FF00' else 'magenta'; im=wash(Image.open(f'/tmp/fz/{g}.webp'))
     if im.width<2048: im=im.resize((2048,2048),Image.LANCZOS)
     a=np.asarray(im).astype(int); r,gg,b=a[...,0],a[...,1],a[...,2]
     fg=(gg-np.maximum(r,b) if key=='green' else np.minimum(r,b)-gg)<60

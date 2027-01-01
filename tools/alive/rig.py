@@ -127,7 +127,7 @@ class Rig:
         """다리 없는 몸에서 팔·날개가 매달린 목 마디(armb x2 x1_1 …)"""
         v = str(s.J.get('armb', '')).split(); return dict(zip(v[::2], v[1::2])).get(l, s.chain[min(1, len(s.chain) - 1)])
     def build(s):
-        J_serp = s.J['kind'] == 'serp'; H, W = s.H, s.W; m = s.b >= 0; yy, xx = np.mgrid[0:H + 1, 0:W + 1].astype(float); s.B = B = s.bones(); names = list(B); s.names = names; s.onhead = str(s.J.get('onhead', '')).split(); s.hold = str(s.J.get('hold', '')).split(); q9 = str(s.J.get('inhand', '')).split(); s.inhand = dict(zip(q9[::2], q9[1::2])); s.grp = str(s.J.get('grp', '')).split()
+        J_serp = s.J['kind'] == 'serp'; H, W = s.H, s.W; m = s.b >= 0; yy, xx = np.mgrid[0:H + 1, 0:W + 1].astype(float); s.B = B = s.bones(); names = list(B); s.names = names; s.onhead = str(s.J.get('onhead', '')).split(); s.hold = str(s.J.get('hold', '')).split(); q9 = str(s.J.get('inhand', '')).split(); s.inhand = dict(zip(q9[::2], q9[1::2])); s.grp = str(s.J.get('grp', '')).split(); s.hips = str(s.J.get('hips', '')).split()      # hips x3: 엉덩이에 붙은 곁가지(곤충 뒷다리·꽁지깃)
         def dist(px, py, b): a, c, ra, rc, _ = b; d = c - a; L = max(1e-6, d @ d); t = np.clip(((px - a[0]) * d[0] + (py - a[1]) * d[1]) / L, 0, 1); return np.hypot(px - a[0] - t * d[0], py - a[1] - t * d[1]) / (ra + (rc - ra) * t), t
         cy, cx = np.mgrid[0:H, 0:W] + .5; C = np.stack([dist(cx, cy, B[n])[0] for n in names]); s.C = C
         lay = [B[n][4] for n in names]; s.layers = [l for l in ('wf', 'x4', 'x5', 'x6', 'ff', 'mf', 'hf', 'tail', 'x3', 'x2', 'body', 'x1', 'head', 'wn', 'hn', 'mn', 'fn') if l in lay]; order = s.J.get('order'); s.layers = [l for l in order.split() if l in lay] if isinstance(order, str) else s.layers
@@ -169,7 +169,7 @@ class Rig:
             if l == 'tail' and 'fan' in s.J:      # 부채 꼬리: 뿌리 둘레는 엉덩이를 따라감
                 c0 = s.J['fan'][0]; g = 1 - smooth((np.hypot(xx - c0[0], yy - c0[1]) - 8 * s.u) / 26 / s.u); w /= w.sum(0); w *= 1 - g; w[names.index('pelvis')] += g
             elif l in s.LIMB or l == 'tail' or l in s.EXT:      # 뿌리 관절에서는 몸통 무게로 이어짐
-                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; am = s.J['r'].get('arm', [0])[0] if l in ('fn', 'ff') else 0; g = 1 - smooth((t + ra * am) / (2 * ra * am)) if am else 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); g = g * np.clip(w[own[0]] / w[own].sum(0) * 1.2, 0, 1) if l in s.LIMB or l == 'tail' and (s.J['r'].get('curl', [0])[0] or s.art is not None) else g * 0 if l in s.inhand and (s.steady(l) or s.art is not None) else g; par = [names.index(n) for n in (('headb',) if l in s.onhead else tuple(s.coil) if J_serp and l == 'x1' else (str(s.J.get('tailb', s.coil[0])).split()[0],) if J_serp and l == 'tail' else (s.armb(l),) if J_serp else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
+                a, c, ra, rc, _ = B[names[own[0]]]; d = c - a; LL = np.hypot(*d); t = ((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / LL; am = s.J['r'].get('arm', [0])[0] if l in ('fn', 'ff') else 0; g = 1 - smooth((t + ra * am) / (2 * ra * am)) if am else 1 - smooth((t + ra * .35) / (ra * .35 + LL * .75)); g = g * np.clip(w[own[0]] / w[own].sum(0) * 1.2, 0, 1) if l in s.LIMB or l == 'tail' and (s.J['r'].get('curl', [0])[0] or s.art is not None) else g * 0 if l in s.inhand and (s.steady(l) or s.art is not None) else g; par = [names.index(n) for n in (('headb',) if l in s.onhead else tuple(s.coil) if J_serp and l == 'x1' else (str(s.J.get('tailb', s.coil[0])).split()[0],) if J_serp and l == 'tail' else (s.armb(l),) if J_serp else (s.inhand[l] + '3',) if l in s.inhand else (s.grp[0] + '1',) if l in s.grp else ('pelvis',) if l[0] in 'ht' or l in s.hips else ('pelvis', 'chestb') if l[0] in 'mw' else ('chestb', 'neckb'))]
                 q = np.exp(-k * (CV[par] - CV[par].min(0))); q /= q.sum(0); own_sum = w.sum(0); w /= own_sum; w *= (1 - g)
                 for i, z in zip(par, q): w[i] += g * z
             elif l == 'head':      # 목과 머리 사이
@@ -331,7 +331,7 @@ class Rig:
                 par = T['chestb']; sg = 1 if q5[-1][0] > q5[0][0] else -1; w0, w1 = g('wing'), g('wing2', g('wing')); c = [1.0, .5, .35, .25] if n5 > 1 else [1.0]
                 for i in range(n5): par = par.then(q5[i], sg * (w0 if i == 0 else w1) * c[min(i, 3)] * s.J['r'].get('flap', [1])[0]); T[f'{l}_{i}'] = par
             else:      # 곁가지: 몸이 기울면 스스로 바로 서려 하고(다른 머리), 꼬리처럼 살랑임
-                par = pv if l in s.grp else T['headb'] if l in s.onhead else T[s.inhand[l] + '3'] if l in s.inhand else T['chestb']; W5 = np.degrees(np.arctan2(par.A[0, 1], par.A[0, 0])); t5 = np.ravel(g('tail', [[0, 0]] * 4)); sw = g('sway') * (1 if l in ('x1', 'x3', 'x5') else -1)
+                par = pv if l in s.grp else T['headb'] if l in s.onhead else T[s.inhand[l] + '3'] if l in s.inhand else T['pelvis'] if l in s.hips else T['chestb']; W5 = np.degrees(np.arctan2(par.A[0, 1], par.A[0, 0])); t5 = np.ravel(g('tail', [[0, 0]] * 4)); sw = g('sway') * (1 if l in ('x1', 'x3', 'x5') else -1)
                 aim9 = g('wp' if l == 'x1' else 'wq', None) if l in s.inhand else None
                 if aim9 is not None and abs(aim9[0]) > 1e-3: v5 = q5[-1] - q5[0]; a9 = np.degrees(np.arctan2(-v5[1], v5[0])); par = par.then(J[s.inhand[l]][3], (aim9[1] - a9 - W5) * aim9[0])      # 무기 끝이 가리키는 각도 [따르는 정도, 각도(0 앞 · 90 위)]
                 if aim9 is not None and not g('rest') and not g('spin') and abs(aim9[0]) > 1e-3:
@@ -361,7 +361,7 @@ class Rig:
         J = s.J; k = s.k; r = J['r']; g = lambda n, d=0: q.get(n, d); T = {}; hd = J['head'][0]; coil = J['coil']; G = s.H - 2.; cx = coil[:, 0].mean(); yv = g('y'); up = max(0, yv); dn = max(0, -yv); sy = 1 - min(.34, dn * .013) + .010 * g('sq'); sx = 1 + g('sx') + (1 - sy) * .45
         c0 = np.array([cx, G]); A = np.array([[sx, -g('sh')], [0, sy]]); R = M(A, c0 - A @ c0 + np.array([g('x'), -up]) * k)
         if g('pitch'): R = R.then(np.array([coil[0][0] * .35 + cx * .65, G]), g('pitch'))
-        n = len(s.coil); wv, wp = g('wv') * k * .5, g('wp')
+        n = len(s.coil); wv, wp = g('wv') * k * .5, float(np.ravel(g('wp'))[0])      # (무기 각도와 이름이 같아 두 값으로 올 때가 있음: 첫 값이 물결)
         for i, b in enumerate(s.coil): m = (coil[i] + coil[i + 1]) / 2; T[b] = R.then(m, 1.5 * g('wv') * np.cos(wp - i * 1.35), move=(0, -wv * max(-.25, np.sin(wp - i * 1.35))))
         q1 = J['x1']; ch = np.vstack([q1, hd]); ib = int(np.argmin([abs((coil[i] + coil[i + 1])[0] / 2 - q1[0][0]) for i in range(n)])); par = M(None, T[s.coil[ib]](q1[0]) - q1[0]).then(q1[0], g('pitch') * .7); cc = list(np.ravel(g('c', [0]))) + [0] * 6; bend = r.get('lim', [1])[0]
         if len(s.chain) == 3: cc = [cc[0], cc[1] + cc[2] * .5, cc[3] + cc[2] * .5]

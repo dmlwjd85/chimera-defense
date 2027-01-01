@@ -26,7 +26,7 @@ def fade(im, y0, y1):
     w, h = im.size; a = np.asarray(im).astype(float); t = np.clip((np.arange(h) / h - y0) / (y1 - y0), 0, 1); t = (t * t * (3 - 2 * t))[:, None, None]
     return Image.fromarray((a * (1 - t) + np.array(NAVY) * t).round().astype(np.uint8))
 
-def plate(card, name):
+def plate(card, name, gem=True):
     S = card.width; s = S / 512; big = card.convert('RGB'); sz = big.size
     sh = Image.new('L', sz, 0); ImageDraw.Draw(sh).rounded_rectangle((100 * s, 410 * s, 412 * s, 477 * s), radius=33 * s, fill=150); big.paste((6, 10, 22), (0, 0), sh.filter(ImageFilter.GaussianBlur(5 * s)))
     gold = grad(sz, [(0, (240, 210, 116)), (.797, (244, 214, 122)), (.86, (214, 168, 70)), (.92, (168, 116, 34)), (1, (168, 116, 34))])
@@ -35,7 +35,7 @@ def plate(card, name):
     f = ImageFont.truetype(FONT, int(26 * s), index=1); d = ImageDraw.Draw(big); x0, y0, x1, y1 = d.textbbox((0, 0), name, font=f)
     while x1 - x0 > 262 * s: f = ImageFont.truetype(FONT, f.size - 2, index=1); x0, y0, x1, y1 = d.textbbox((0, 0), name, font=f)
     d.text((256 * s - (x0 + x1) / 2, 440 * s - (y0 + y1) / 2), name, font=f, fill=(255, 255, 255))
-    for cx in (217, 256, 295):
+    for cx in (217, 256, 295) if gem else ():
         g = Image.new('L', sz, 0); ImageDraw.Draw(g).polygon([(cx * s, 475 * s), ((cx + 14) * s, 491 * s), (cx * s, 507 * s), ((cx - 14) * s, 491 * s)], fill=120); big.paste((92, 56, 8), (0, 0), g.filter(ImageFilter.GaussianBlur(2.2 * s)))
         p = [(cx * s, 477.5 * s), ((cx + 12) * s, 491 * s), (cx * s, 504.5 * s), ((cx - 12) * s, 491 * s)]
         m = Image.new('L', sz, 0); ImageDraw.Draw(m).polygon(p, fill=255); big.paste(grad(sz, [(0, (255, 214, 92)), (.93, (255, 214, 92)), (.96, (240, 178, 40)), (.985, (196, 132, 20)), (1, (196, 132, 20))]), (0, 0), m)

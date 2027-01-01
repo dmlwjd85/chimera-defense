@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { loadData } from './helpers.js';
 import * as G from '../src/logic/gauntlet.js';
 import { orderBase, gateLost } from '../src/logic/bases.js';
-import { rush } from '../src/logic/hanta.js';
+import { rush, tickHanta, prizeStatus } from '../src/logic/hanta.js';
 import { snapshotRun, restoreRun } from '../src/logic/runSave.js';
 import { forgeOptions } from '../src/logic/fusionForge.js';
-import { volleyPlan, tickVolley, counterDamage, breakSalvo } from '../src/logic/siegeVolley.js';
+import { volleyPlan, tickVolley, counterDamage, breakSalvo, barrierOffer, defendVolley, BARRIER_MANA } from '../src/logic/siegeVolley.js';
 
 const D=loadData();
 function camp(stage=7,n=9,opts={}) {
@@ -84,5 +84,87 @@ test('배치 판정은 무료 천적 합류 전으로 고정되고 늦은 보스
     assert.equal(v.enraged,false);
     assert.equal(v.hits,how==='spent'?2:0);
     assert.equal(counterDamage(s,boss,99999,false),99999);
+  }
+});
+
+test('포격 방어는 돌격 대기 중에도 한 발씩, 처음은 무료, 이후 마력 20',()=>{
+  const s=camp(),v=start(s);
+  assert.ok(rush(s).ok);
+  s.mana=0;
+  s.encTime=v.at-4.01;
+  assert.equal(defendVolley(s),false);
+  s.encTime=v.at-4;
+  assert.deepEqual(barrierOffer(s),{ready:true,cost:0,seconds:4});
+  assert.ok(defendVolley(s));
+  assert.equal(defendVolley(s),false);
+  assert.equal(s.mana,0);
+  assert.equal(v.stops,1);
+  assert.equal(s.hanta.used,1);
+  s.encTime=v.at-1;
+  s.mana=BARRIER_MANA-1;
+  assert.equal(defendVolley(s),false);
+  s.mana=BARRIER_MANA;
+  assert.ok(defendVolley(s));
+  tickVolley(s);
+  assert.equal(s.mana,0);
+  assert.equal(v.stops,2);
+  assert.equal(s.hanta.gate.u.hp,s.hanta.gate.u.max);
+  s.encTime=v.at-1;
+  s.phase='regroup';
+  assert.equal(barrierOffer(s),null);
+});
+
+test('자동 배치나 수비로 막은 포격은 무료 방어를 소모하지 않는다',()=>{
+  for (const s of [camp(),camp(10,2)]) {
+    if (s.stage.id==='stage-7') { move(s,1,0);move(s,4,2); }
+    const v=start(s);
+    if (v.key==='guard') orderBase(s,'u');
+    s.encTime=v.at-1;
+    assert.equal(defendVolley(s),false);
+    s.encTime=v.at;
+    tickVolley(s);
+    assert.equal(v.stops,1);
+    assert.ok(v.barrier);
+  }
+});
+
+test('반격포 한 발을 방어한 뒤 남은 한 발만 발사하고 끝난다',()=>{
+  for (const first of [true,false]) {
+    const s=camp(7,12);
+    s.firstFusion=true;
+    const pair=forgeOptions(s,D).find(o=>o.ready);
+    assert.ok(G.forgeFusion(s,D,pair.key).ok);
+    const v=start(s),boss=s.enemies.find(e=>e.id===s.stage.boss);
+    counterDamage(s,boss,boss.maxHp,false);
+    assert.ok(v.enraged);
+    for(const shield of [first,!first]) {
+      s.encTime=v.at-1;
+      if (shield) assert.ok(defendVolley(s));
+      else { s.encTime=v.at;tickVolley(s); }
+    }
+    assert.equal(v.rageHits,1);
+    assert.equal(v.enraged,false);
+    assert.equal(v.stops,1);
+    assert.equal(gateLost(s),null);
+  }
+});
+
+test('점령 표식은 소유권과 실제 감속 시간을 구별하고 우리 점령만 무료 방어를 채운다',()=>{
+  for (const side of ['u','e','immune']) {
+    const s=camp(),v=start(s),h=s.hanta;
+    assert.equal(prizeStatus(s),null);
+    h.perks.feather=side==='immune';
+    h.grab=side==='u'?1:-1;
+    v.barrier=false;
+    tickHanta(s,0,G.styleOf);
+    const p=prizeStatus(s);
+    assert.equal(p.side,side==='u'?'u':'e');
+    assert.equal(p.seconds,side==='immune'?0:4);
+    assert.equal(v.barrier,side==='u');
+    h.grab=-h.grab;
+    s.time+=5;
+    assert.deepEqual(prizeStatus(s),{side:p.side,seconds:0,remaining:0});
+    h.owner=null;
+    assert.equal(prizeStatus(s),null);
   }
 });

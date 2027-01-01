@@ -6,7 +6,7 @@ import { roleTaps } from '../logic/roleBeats.js';
 import { commandTarget, styleOf } from '../logic/gauntlet.js';
 import { LiveMeter } from './meterUi.js';
 import { fxCell } from './ultActs.js';
-import { dotIcon } from './ui.js';
+import { dotIcon, style } from './ui.js';
 
 const INK = 0x140c22, ROLE = { bruiser: 0, skirm: 1, ranged: 1, support: 2 }, ICON = ['🛡', '⚔', '✚'], TINT = [0x5cb0f0, 0xff9a5a, 0x7cc85a], CAST = { smash: 0xff6a4a, wave: 0xffc45a, charge: 0xc07aff };
 const GAP = 4, SLOTS = 8, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -21,7 +21,7 @@ export class RoleFrame {
   /** 두 창 사이의 빈 가로 자리(안내판·끊기 막대가 창을 가리지 않게) */
   gap() { const { w } = this.box(); return [8 + w * 2 + GAP * 2 + 6, 1280 - 8 - w * 2 - GAP * 2 - 6]; }
   reset() { for (const r of this.rows.values()) this.drop(r); this.rows.clear(); this.g.clear(); this.top.clear(); this.hand.setVisible(false); this.shown = false; this.foes = []; this.foeRect = null; this.rects = []; }
-  drop(r) { r.pic?.destroy(); r.ico?.destroy(); r.zone?.destroy(); }
+  drop(r) { r.hp?.destroy(); r.pic?.destroy(); r.ico?.destroy(); r.zone?.destroy(); }
   destroy() { this.reset(); this.g.destroy(); this.top.destroy(); this.hand.destroy(); }
   /** 맞는 순간 칸이 덜컥 */
   jolt(uid, k) { const r = this.rows.get('u' + uid); if (r) { r.jt = this.sc.time.now; r.jk = k; } }
@@ -80,12 +80,22 @@ export class RoleFrame {
     if (r.fill > 0) { part(0, r.fill, o.foe ? 0xb064f4 : f < 0.35 ? 0xff5648 : f < 0.65 ? 0xf0c040 : 0x55d060); part(0, r.fill, 0xffffff, 0.35, 0, Math.max(2, Math.round(bh * 0.22))); part(0, r.fill, 0x000000, 0.18, bh - 3, 3); }
     if (f > r.fill + 0.002) part(r.fill, f, 0xc8ffb8, 0.75 + 0.25 * Math.sin(now / 60));
     if (o.wound && !o.dead) { G.fillStyle(0xa052ee, 0.85); for (let q = 2; q < bw * r.fill - 4; q += 9) G.fillTriangle(bx + q, by + bh, bx + q + 3, by + bh, bx + q + 7, by).fillTriangle(bx + q + 7, by, bx + q + 4, by, bx + q, by + bh); }
+    if (!o.foe) {
+      // Use the same delayed impact fraction as the green fill. Never show
+      // future damage while the projectile is still travelling.
+      const value=Math.max(0,Math.ceil(f*x.maxHp-1e-8))+'/'+Math.ceil(x.maxHp);
+      r.hp ??= sc.add.text(0,0,'',style(22,'#ffffff',{stroke:'#110e21',strokeThickness:4,fontStyle:'bold'}))
+        .setDepth(this.D+3).setOrigin(.5);
+      if (r.hp.text!==value) r.hp.setText(value);
+      r.hp.setScale(Math.min(1,(bw-3)/r.hp.width,(bh+6)/r.hp.height))
+        .setPosition(Math.round(bx+bw/2),Math.round(by+bh/2)).setAlpha(o.dead ? .72 : 1);
+    }
     if (o.shield && !o.dead) G.fillStyle(0x8fd3ff, 1).fillRect(bx - 3, by - 5, bw + 6, 3);
     if (!o.foe || o.cast) { G.fillStyle(INK, 1).fillRect(bx - 3, by + bh + 4, bw + 6, 7); if (o.line > 0 && !o.dead) { const L = bw * clamp(o.line); G.fillStyle(o.ink(o.line), 1).fillRect(o.foe ? bx + bw - L : bx, by + bh + 5, L, 5); } }
     T.lineStyle(o.strong || o.cast ? 4 : 2, o.edge, o.dead ? 0.35 : o.cast ? 0.6 + 0.4 * Math.sin(now / 70) : 0.9).strokeRect(X + 1, Y + 1, w - 2, h - 2); if (low) T.lineStyle(4, 0xff3b3b, 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now / 95))).strokeRect(X + 2, Y + 2, w - 4, h - 4);
     const gq = (now - (r.gt ?? -1e9)) / (r.gb ? 620 : 420); if (gq >= 0 && gq < 1) T.fillStyle(r.gb ? 0xffe58a : 0x9cffa8, 0.6 * (1 - gq)).fillRect(X, Y, w, h);
     if (o.glow != null) { T.lineStyle(6, INK, 0.8).strokeRect(X - 2, Y - 2, w + 4, h + 4).lineStyle(4, o.glow, 0.6 + 0.4 * Math.sin(now / 90 + id)).strokeRect(X - 1, Y - 1, w + 2, h + 2); }          // 이어치기: 지금 누를 수 있는 친구
-    if (o.tap) { T.lineStyle(5, 0xffd84d, 0.55 + 0.45 * Math.sin(now / 80)).strokeRect(X - 1, Y - 1, w + 2, h + 2); this.point ??= [o.foe ? X + 22 : X + w - 20, Y + h * 0.36]; }
+    if (o.tap) { T.lineStyle(5, 0xffd84d, 0.55 + 0.45 * Math.sin(now / 80)).strokeRect(X - 1, Y - 1, w + 2, h + 2); this.point ??= [o.foe ? X + 22 : X + 20, Y + h * 0.36]; }
     r.zone.setPosition(X0, Y).setSize(w, h); r.zone.input?.hitArea?.setSize?.(w, h);
   }
 }

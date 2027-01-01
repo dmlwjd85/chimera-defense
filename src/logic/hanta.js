@@ -4,6 +4,7 @@
 //  ② 한타 clash: 돌격! 하면 모두 한꺼번에 덮침. 좋은 때(뭉침·빈틈·우리가 앞섬)가 많이 겹칠수록 셈
 //  ③ 보물: 한타에서 앞선 쪽이 차지해 그 땅의 힘을 한 번 씀(상대 발을 그 땅의 것이 붙잡음: 덩굴·모래·얼음 …, scenes/hantaLook.js)
 // 숫자만 다룸(Phaser 없음, 시험 tests/hanta.test.js). 값은 config.gauntlet.hanta. 그림은 scenes/hantaStage.js
+import { tacticAt } from './enemyOrders.js';
 import { relayGainOf } from './relay.js';
 import { sneaking, eyedBy } from './siege.js';   // 문을 털러 간 적은 한타에 없으므로 돌격·보물에 안 맞음
 const cap = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x));
@@ -94,16 +95,22 @@ export function tickHanta(s, dt, style) {
   const H = h.H, us = s.field.filter(up), es = s.enemies.filter(up);
   // 대치 중에 한쪽이 다 쓰러지면 기다릴 상대가 없음 → 바로 몰려감(2026-12-28: 돌격 전에 적을 다 잡으면 아무도 차원문을 안 치고 90초를 서 있다가 졌음)
   if (!us.length || !es.length) { if (h.beat === 'face' && (us.length || es.length)) open(s, us.length ? 'u' : 'e'); return; }
+  const approach=tacticAt(s);
+  const deadline=approach==='middle'?3.6:approach==='gate'?4.2:H.wait;
+  if (s.orders?.key==='cycle' && approach!==h.lastOrder) {
+    h.lastOrder=approach;
+    s.events.push({type:'changeOrder',name:{middle:'중앙 총돌격',medic:'치료사 급습',gate:'성문 직행'}[approach]});
+  }
   h.phase += dt; h.solo = { u: us.every((x) => style(x) === 'skirm'), e: es.every((x) => x.style === 'skirm') };   // 앞에 설 친구가 없으면 기다리지 않음
   const want = h.beat === 'face' ? gatherAt(h.phase, H.gather) : 0.55 + 0.45 * gatherAt(h.phase, H.gather); h.gather += (want - h.gather) * Math.min(1, dt * 6);
   // 적이 모일 때마다 보물이 조금씩 적 쪽으로: 마냥 기다리면 손해
-  if (h.beat === 'face') h.grab = cap(h.grab - (h.gather > 0.6 ? H.gather.take * dt : 0));
+  if (h.beat === 'face') h.grab = cap(h.grab - (h.gather > 0.6 ? H.gather.take * dt * (approach==='prize'?2.1:1) : 0));
   else {
-    const w = (x) => (x.boss ? 2.2 : 1) * (0.35 + 0.65 * x.hp / x.maxHp) * (x.stunLeft > 0 ? 0.35 : 1), A = us.reduce((a, x) => a + w(x), 0), B = es.reduce((a, x) => a + w(x), 0);
+    const w = (x) => (x.boss ? 2.2 : 1) * (0.35 + 0.65 * x.hp / x.maxHp) * (x.stunLeft > 0 ? 0.35 : 1), A = us.reduce((a, x) => a + w(x), 0), B = es.reduce((a, x) => a + w(x), 0)*(approach==='prize'?1.25:1);
     const push = (s.clashes ?? []).reduce((a, c) => a + c.push, 0) / Math.max(1, (s.clashes ?? []).length); h.grab = cap(h.grab + ((A - B) / (A + B) * H.prize.rate + push * H.prize.push) * dt);
   }
   h.signs = hantaSigns(s);
-  if (h.beat === 'face' && s.encTime >= H.wait) { open(s, 'e'); h.grab = cap(h.grab - H.late.grab); h.hurtT = s.time + H.late.dur; for (const e of es) e.gauge = Math.max(e.gauge ?? 0, e.style === 'skirm' ? 1 : e.gauge ?? 0); s.events.push({ type: 'rush', side: 'e', q: 0 }); }
+  if (h.beat === 'face' && s.encTime >= deadline) { open(s, 'e'); h.grab = cap(h.grab - H.late.grab); h.hurtT = s.time + H.late.dur; for (const e of es) e.gauge = Math.max(e.gauge ?? 0, e.style === 'skirm' ? 1 : e.gauge ?? 0); s.events.push({ type: 'rush', side: 'e', q: 0 }); }
   if (!h.ready && s.time >= h.readyAt) { h.ready = true; s.events.push({ type: 'rushReady' }); }
   if (!h.owner && Math.abs(h.grab) >= 1) {
     h.ownAt = s.time; const side = (h.owner = h.grab > 0 ? 'u' : 'e'), P = H.prize, free = side === 'e' && h.perks.feather; if (!free) h.pace[side === 'u' ? 'e' : 'u'] = [1 - P.slow / 100, s.time + P.dur];

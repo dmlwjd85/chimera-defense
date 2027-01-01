@@ -9,7 +9,7 @@ export function fitLine(t, width) {
 // Use HomeOverlay so the same back/escape handling works for all details.
 // Own only the pause created here. Closing on release keeps the finger from
 // choosing a reward or moving an animal under the button.
-export function readDetails(source, title, lines) {
+export function openReader(source, title, prepare) {
   const overlay = source.scene.get('HomeOverlay');
   const key = source.scene.key;
   if (!overlay || overlay.guide || overlay.ask || source.live || source.leaving) return;
@@ -35,11 +35,8 @@ export function readDetails(source, title, lines) {
     add(dimmer(overlay, 100, .88));
     add(panel(overlay, 72, 32, 1136, 656, { depth:101, tone:'dark', alpha:1 }));
     fitLine(add(overlay.add.text(140, 103, title, titleStyle(TYPE.display, TXT.gold)).setOrigin(0,.5).setDepth(102)), 804);
-    const body = add(overlay.add.text(140, 182, '', style(36, TXT.main, {
-      wordWrap:{ width:1000, useAdvancedWrap:true }, lineSpacing:12,
-    })).setDepth(102));
-    const pages = readingPages(lines, line => body.getWrappedText(line));
-    body.setWordWrapWidth(0).setText(pages[0]);
+    const { count, draw } = prepare(overlay,add);
+    draw(0);
     const exit = add(button(overlay, 1060, 104, 192, 80, '닫기 ×', null, { depth:103, variant:'jade' }));
     let pressed;
     exit.zone.on('pointerdown', p => { pressed = p; });
@@ -49,7 +46,7 @@ export function readDetails(source, title, lines) {
       e.stopPropagation();
       close();
     });
-    if (pages.length > 1) {
+    if (count > 1) {
       let index = 0;
       const number = add(overlay.add.text(640, 606, '', style(TYPE.h1, TXT.gold)).setOrigin(.5).setDepth(102));
       const prev = add(button(overlay, 286, 606, 292, 84, '◀ 이전', () => show(index-1), { depth:103 }));
@@ -57,11 +54,23 @@ export function readDetails(source, title, lines) {
       function show(i) {
         index = i;
         prev.setEnabled(i > 0);
-        next.setEnabled(i < pages.length-1);
-        number.setText((i+1)+' / '+pages.length);
-        body.setText(pages[i]);
+        next.setEnabled(i < count-1);
+        number.setText((i+1)+' / '+count);
+        draw(i);
       }
-      show(0);
+      number.setText('1 / '+count);
+      prev.setEnabled(false);
     }
   } catch (e) { close(); throw e; }
+}
+
+export function readDetails(source, title, lines) {
+  openReader(source,title,(overlay,add)=>{
+    const body = add(overlay.add.text(140, 182, '', style(36, TXT.main, {
+      wordWrap:{ width:1000, useAdvancedWrap:true }, lineSpacing:12,
+    })).setDepth(102));
+    const pages = readingPages(lines, line => body.getWrappedText(line));
+    body.setWordWrapWidth(0);
+    return { count:pages.length, draw:i=>body.setText(pages[i]) };
+  });
 }

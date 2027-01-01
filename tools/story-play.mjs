@@ -56,7 +56,9 @@ function prepare(s) {
     }
   }
   G.botArrange(s,D,skill.seat);
-  assert.ok(G.nextEncounter(s,D).ok);
+  const support=G.huntSupport(s,D);
+  if (support) s.assists=(s.assists??0)+1;
+  assert.ok(G.nextEncounter(s,D,support?.species).ok);
 }
 
 for (const [i, stage] of D.stages.entries()) {
@@ -89,7 +91,7 @@ for (const [i, stage] of D.stages.entries()) {
     const report = M.settleRun(save,s,D);
     growUp(save,D,rng);
     console.log(JSON.stringify({id, seed, try:t+1, fights, seconds:Math.round(seconds), result:s.result,
-      seal:!!save.stages[id]?.spiritSeal, lineup:s.field.map(u=>u.speciesId+'.'+u.stage)}));
+      assists:s.assists??0, why:s.why, strike:s.huntSeal?.struck, seal:!!save.stages[id]?.spiritSeal, lineup:s.field.map(u=>u.speciesId+'.'+u.stage)}));
     if (report.clear) break;
   }
   assert.ok(save.stages[id]?.cleared, id);

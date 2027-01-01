@@ -1,3 +1,4 @@
+import { showPredators } from './huntUi.js';
 import { storyInvites } from '../logic/storyFights.js';
 import { josa } from '../logic/josa.js';
 import { journey, nextJourney, mapGuide, sealCount } from '../logic/stageJourney.js';
@@ -56,7 +57,8 @@ export function showJourney(sc, j, { depart, refresh } = {}) {
   const single = j.actors.length === 1;
   const selectors = j.actors.map(({unit}, k) => btn(single ? 370 : 231 + 278*k, 608, single ? 414 : 254, 66,
     single ? '진화 다시 보기' : unit.name + ' → ' + unit.stageNames.spirit, () => select(k)));
-  text(927, 175, '보스  ·  ' + j.boss, 30, TXT.danger, 470, true);
+  text(851, 175, '보스  ·  ' + j.boss, 30, TXT.danger, 327, true);
+  btn(1100, 173, 130, 56, '천적', () => showPredators(sc,[{id:j.st.boss}]), 'jade');
   const tip = add(sc.add.text(927, 248, j.tip, style(26, TXT.main, {
     align: 'center', lineSpacing: 5, wordWrap: { width: 478, useAdvancedWrap: true },
   })).setOrigin(.5).setDepth(z+5));

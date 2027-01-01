@@ -26,7 +26,7 @@ export class CombatClarity {
 
   /** 새 교전: 장부 읽은 곳을 지금으로, 묶어 둔 것 비움 */
   reset() {
-    const s = this.sc.state; this.lastN = s?.hpN ?? 0; this.holds.clear(); this.merge.clear(); this.stack.clear();
+    const s = this.sc.state; this.lastN = s?.hpN ?? 0; this.holds.clear(); this.merge.clear(); this.stack.clear(); this.huntAt?.clear();
   }
 
   // ---------- 동작 묶기: 이벤트가 오면 그 동작 번호(seq)의 변화를 잡아 둠 ----------
@@ -95,7 +95,7 @@ export class CombatClarity {
       // 차분한 전투(#97 gauntlet.calm): 피해 숫자는 체력 dmgPct 이상·약점·큰 기술·치명·쓰러뜨림만. 작은 것은 체력바 잔상으로만
       // 독·불(지속 피해)과 원인이 따로 있는 피해(힘싸움·옆구리·가시…)는 늘 원인 그림과 함께(2026-12-13 "체력이 왜 주는지 알 수 있게")
       if (r.kind === 'dot') return this.mergeAdd(key + ':dot:' + r.cause, key, -r.d, this.C(r.cause === 'burn' ? 'dotBurn' : 'dotPoison', '#b07cff'), this.N('small', 15) + 1, this.N('dotMs', 700) + 300, (v) => `${r.cause === 'burn' ? '🔥' : '☠'}${Math.round(v)}`);
-      { const W = this.cfg.causeIcons?.[r.cause]; if (W && !r.big && !r.crit && !r.kill) return this.mergeAdd(key + ':cause:' + r.cause, key, -r.d, r.side === 'u' ? this.C('hitAlly', '#ff6b5a') : this.C('hitEnemy', '#ffffff'), this.N('small', 15), 900, (v) => `${W}${Math.round(v)}`); }
+      { const W = this.cfg.causeIcons?.[r.cause]; if (W && !r.hunt && !r.big && !r.crit && !r.kill) return this.mergeAdd(key + ':cause:' + r.cause, key, -r.d, r.side === 'u' ? this.C('hitAlly', '#ff6b5a') : this.C('hitEnemy', '#ffffff'), this.N('small', 15), 900, (v) => `${W}${Math.round(v)}`); }
       const C = this.sc.calm?.();
       if (C && !opts?.ultimate && !opts?.frontline && !(opts?.heavy && r.side === 'e') && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
         const x = r.side === 'u' ? this.sc.state?.field?.find((y) => y?.uid === r.id) : this.sc.state?.enemies?.find((y) => y.eid === r.id);
@@ -107,7 +107,13 @@ export class CombatClarity {
       if (n >= 1) {
         if (opts?.ultimate) {
           const p=this.posOf(key);
-          if(p)ultNumber(this.sc,p[0],p[1],n,r.kill);
+          if(p)ultNumber(this.sc,p[0],p[1],n,r.kill,!!r.hunt);
+        } else if (r.hunt) {
+          // One label per target, then keep just the colored damage numbers.
+          const now = this.sc.time.now;
+          const label = this.huntAt?.get(key) ?? -Infinity;
+          if (now-label >= 2400) (this.huntAt ??= new Map()).set(key,now);
+          this.text(key,(now-label >= 2400 ? '천적 ' : '')+(r.crit ? '✦' : '')+n,'#8fffd0',big ? 30 : 24,big);
         } else if (opts?.frontline && !big && r.side === 'e' && !r.eff) this.text(key, String(n), '#82e9ff', this.N('normal', 19) + 5, false);
         else if (opts?.heavy && !big && r.side === 'e' && !r.eff) this.text(key, String(n), '#ffb27a', this.N('normal', 19) + 6, false);      // 강타: 평타보다 큰 숫자가 늘 보임
         else if (!big && r.side === 'e' && !r.eff) this.mergeAdd(key + ':hit', key, -r.d, this.C('hitEnemy', '#ffffff'), this.N('small', 15), this.N('mergeMs', 260), (v) => String(Math.round(v)));

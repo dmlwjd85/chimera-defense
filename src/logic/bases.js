@@ -29,6 +29,14 @@ export function damageGate(s,x,amount,style,sneak=false) {
   const side = x.uid != null ? 'e' : 'u', gate = b.gate[side];
   const was = gate.hp/gate.max, dmg = Math.min(gate.hp,Math.max(1,Math.round(amount)));
   x.gauge = 0;
+  if (side==='u' && s.orders) {
+    s.orders.gateHits++;
+    // Attacks after a wipe are the consequence, not the cause.
+    if (s.field.some(u=>!u.resting && !u.down && u.hp>0)) {
+      s.orders.contested++;
+      if (sneak) s.orders.sneakHits++;
+    }
+  }
   gate.hp -= dmg; (gate.by ??= { sneak: 0, siege: 0 })[sneak ? 'sneak' : 'siege'] += dmg;
   const left = gate.hp/gate.max;
   s.events.push({ type:'gateHit',side,uid:x.uid,eid:x.eid,dmg,left,style,sneak,lane:post(s,x)?.at });

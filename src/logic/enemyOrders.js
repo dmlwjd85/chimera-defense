@@ -27,9 +27,10 @@ export const tacticAt = s => s.orders?.key === 'cycle'
 export const campaignStage = s => s.mode==='gauntlet' && !s.duel && !s.special && !s.daily && !s.endless &&
   !s.practice && s.dataRef?.config?.gauntlet?.deckChoices!==false && !!book[s.stage?.id] &&
   (s.campaignOrders ?? !!s.storyAnimals?.length);
-export function startOrders(s) {
+export function startOrders(s,style) {
   const order = campaignStage(s) && !s.lesson ? orderFor(s.stage.id) : null;
-  s.orders = order ? {...order, hits:{}, gateHits:0, contested:0, sneakHits:0} : null;
+  const anchor=order && s.field.some(u=>u.seat===1 && u.hp>0 && !u.resting && !u.down && style(u)==='bruiser');
+  s.orders = order ? {...order, anchor, hits:{}, gateHits:0, contested:0, sneakHits:0} : null;
 }
 
 const row = u => u.seat % 3;
@@ -81,8 +82,10 @@ export function notePressure(s,r) {
   if (!o || r.side!=='u' || r.by?.side!=='e' || !(r.d<0) || r.kind==='dot') return;
   const u=s.field.find(a=>a.uid===r.id);
   if (!u) return;
-  const hit=o.hits[r.id]??={name:u.stats.name, n:0, damage:0, attackers:{}, row:row(u)};
+  const hit=o.hits[r.id]??={name:u.stats.name, n:0, damage:0, attackers:{}, plans:{}, row:row(u)};
   hit.n++; hit.damage-=r.d;
+  const plan=tacticAt(s);
+  hit.plans[plan]=(hit.plans[plan]??0)-r.d;
   const e=s.enemies.find(a=>a.eid===r.by.id);
   if(e)hit.attackers[e.id]=(hit.attackers[e.id]??0)-r.d;
 }
@@ -108,6 +111,13 @@ export function pressureLoss(s,data) {
     middle:'가운데 앞에 탱커를 둬요', isolate:'같은 줄에 둘씩 모아요',ace:'딜러 앞을 탱커로 막아요',
     gate:'앞줄에 탱커를 보강해요', flank:'위아래에 호위를 나눠요',myth:'합성한 친구를 뒤로 빼요',
   };
-  return reason('focus',why,hint[tacticAt(s)]??o.hint,hit.name+' '+hit.n+'회',
-    ['위','가운데','아래'][hit.row]+' 줄에서 받은 피해 '+Math.round(hit.damage)+' · '+o.detail);
+  // In the last chapter the phase that hurt us most can end long
+  // before the gate falls. Recommend a response to that phase.
+  const [plan]=Object.keys(hit.plans).sort((a,b)=>hit.plans[b]-hit.plans[a]);
+  if (o.anchor) hint.middle='중앙 탱커를 제때 교대해요';
+  if (id==='boss_mole') hint.flank='까마귀로 숨은 두더지를 노려요';
+  const detail=['위','가운데','아래'][hit.row]+' 줄 · 피격 피해 '+Math.round(hit.damage);
+  return {...reason('focus',why,hint[plan]??o.hint,hit.name+' '+hit.n+'회',detail),
+    threat:id, plan, advice:o.detail};
+
 }

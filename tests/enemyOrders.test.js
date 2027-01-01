@@ -112,3 +112,12 @@ test('패배 분석은 피격 실측 기반으로, 전멸 후 공성·아군 피
   assert.match(why.why,/4회/);assert.ok(why.why.includes(u.stats.name));assert.match(why.tip,/탱커/);
   assert.equal(s.orders.contested,0);
 });
+test('가운데가 이미 막혔을 때는 교대를, 습지에서 지상 적이 주적이면 그 천적을 추천',()=>{
+  for(const [id,expected] of [['stage-7',/교대/],['forest-2',/천적/]]){
+    const s=prepare(id);G.nextEncounter(s,D);
+    const u=s.field[0],e=s.enemies[0];
+    e.id='tough';
+    for(let i=0;i<5;i++)notePressure(s,{side:'u',by:{side:'e',id:e.eid},id:u.uid,d:-20});
+    assert.match(G.lossWhy(s,D).tip,expected);
+  }
+});

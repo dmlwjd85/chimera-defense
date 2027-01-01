@@ -44,7 +44,7 @@ import { hyOf, isHybrid, jobsOf, hybridStyle, dutyOf, sideTurn, wantJob, ultNeed
 import { shapeOf, shapeAdv, pickShape, shapeSeats, laneDuel, laneScore, isBraceSeat, isVanguardSeat, counterOf } from './faceoff.js';   // 진영 대치(2026-12-04)
 import { duelStart, duelHit, duelHeal, duelHeat, duelRoundEnd, swapAllowed, foeSwap, cpuSwapPick, cpuPlan, cpuShout, canShout, shoutHeal, dcfg, preyTag, BENCH_MAX } from './duelRules.js';
 import { startOrders, markTarget, notePressure, pressureLoss, campaignStage } from './enemyOrders.js';
-import { huntMode, requiredPrey, fieldHunter, predatorIds } from './predators.js';
+import { huntMode, requiredPrey, fieldHunter, predatorIds, huntRoster } from './predators.js';
 import { mcfg, elemMult, enemyElement, foodChain, huntMatch, hitsOf, bodyOf, hitMult } from './matchup.js';
 import { castEncounters, foeLooks, kinOf, lookName, lookSize } from './enemyKin.js';
 import { nextBossMove, splashOf } from './bossMoves.js';
@@ -933,7 +933,7 @@ export function startEncounter(state, data) {
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
-  startOrders(state);
+  startOrders(state,styleOf);
   const prey=requiredPrey(state);
   state.huntSeal=prey ? {id:prey, struck:false} : null;
   beginFronts(state,data);
@@ -3132,7 +3132,26 @@ export function lossWhy(state, data) {
   const W = (key, why, tip) => ({ key, why, tip });
   if (state.huntSeal && !state.huntSeal.struck) return W('hunt','천적의 선제타가 빗나갔어요','보스의 천적을 출전시켜요');
   const report=pressureLoss(state,data);
-  if (report) return report;
+  if (report) {
+    if (report.threat) {
+      const choices=huntRoster(state,data,report.threat);
+      const counter=choices.find(r=>r.active) ?? choices.find(r=>r.status==='대기석') ??
+        choices.find(r=>state.pool.includes(r.id)) ?? choices.find(r=>data.config.roster.starter.includes(r.id));
+      if (counter) {
+        const name=counter.unit?.stats?.name ?? data.unitById[counter.id].name;
+        const action=counter.status==='치료 필요' ? '천적 '+name+' 치료' :
+          counter.active ? '천적 '+name+' 앞을 지켜요' :
+          counter.status==='공중 공격 불가' ? '천적 '+data.unitById[counter.id].name+' 출전' : '천적 '+name+' 출전';
+        report.counter=action;
+        if (report.plan==='air' && !data.enemyById[report.threat].flying) {
+          report.tip=action;
+          report.counter=null;
+          report.advice='이번엔 지상 적의 피해가 컸어요. '+report.tip;
+        }
+      }
+    }
+    return report;
+  }
   if (gateLost(state)==='u') return W('gate', '우리 성벽이 먼저 무너졌어요', '성벽의 방어를 눌러 적을 막아요');
   if (state.noWall) return W('noWall', '앞을 막아 줄 🛡 브루저가 없었어요', '곰·들소 같은 브루저를 1열(막기)에 세워요');
   const boss = spec?.boss && state.enemies.find(e => e.id === state.stage?.boss && aliveE(e));

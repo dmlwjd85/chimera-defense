@@ -5207,7 +5207,7 @@ export default class GauntletScene extends Phaser.Scene {
     const simple = this.phone && !s.duel;
     if (!s.prelude && !s.lastWin && s.why?.measured) {
       this.addUi(button(this,919,simple?118:110,188,simple?56:46,'패인 보기',()=>
-        readDetails(this,'다음 전투 작전',[s.why.order,s.why.why,s.why.tip,s.why.detail]),{depth:2002,variant:'jade',size:26}));
+        readDetails(this,'다음 전투 작전',[s.why.order,s.why.why,s.why.detail,s.why.tip,s.why.counter,s.why.advice]),{depth:2002,variant:'jade',size:26}));
     } else if(!s.prelude&&!s.duel&&s.lastTactics){
       this.addUi(button(this,919,simple?118:110,174,simple?56:46,'전술 분석',()=>
         readDetails(this,'방금 교전 · 전술 분석',tacticLines(s.lastTactics)),{depth:2002,variant:'jade',size:26}));

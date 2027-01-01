@@ -1,3 +1,4 @@
+import { volleyBlocked, volleyWindow } from '../logic/siegeVolley.js';
 // 한타 전장의 그림(2026-12-26). 규칙은 logic/hanta.js. 자리·보물·돌격 단추를 맡음.
 // 자리: 탱커는 가운데 마당에서 밀고, 발 빠른 친구는 위·아래 옆길에서 노려보다가 돌격 때 적의 옆구리로 휘감아 들어감. 쏘는 친구와 응원은 뒤.
 import { HANTA_FEET as F, rush, rushBlock, hantaSigns } from '../logic/hanta.js';
@@ -75,6 +76,9 @@ export class HantaStage {
     this.sneak = two ? button(sc, 664 - this.shift, 675, 118, 74, '빈집털이', () => this.siege.sendSneak(), { depth: 1812, size: 25, variant: 'jade' }).setVisible(false) : null;
     this.btn = button(sc, X, 675, two ? 172 : 252, 74, '돌격!', () => this.press(), { depth: 1812, size: two ? 36 : 40, variant: 'ghost' }).setVisible(false);
     this.W = sc.phone ? 96 : 76; this.H = sc.phone ? 36 : 30;
+    this.shell=sc.add.text(X-20,584,'',titleStyle(sc.phone?28:24,'#ffefa8',{
+      backgroundColor:'#40142a',padding:{x:10,y:5},stroke:'#140c22',strokeThickness:4,
+    })).setOrigin(.5).setDepth(1812).setVisible(false);
     this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.key = sc.input.keyboard?.addKey('SPACE'); this.onKey = () => this.press(); this.key?.on('down', this.onKey);
     this.siege = new SiegeStage(sc, this.id, (t, c, n) => this.call(t, c, n));
@@ -139,12 +143,41 @@ export class HantaStage {
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
     const show = fight && !sc.prologue && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
     this.drawSneak(show);
-    const pills = show && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(false); p.on = null; } }
+    // Use the rush signals' space for imminent shots, including during boss HUD.
+    const v=show && h.volley;
+    const danger=v && !volleyBlocked(s,v);
+    const interrupt=danger && volleyWindow(s,v) && !rushBlock(s);
+    const label=v && shellLabel(s,v,danger,interrupt);
+    this.shell.setVisible(!!label);
+    if(label && label!==this.shell.text){
+      this.shell.setText(label).setColor(danger?'#ffe4aa':'#98ffcf');
+      this.shell.setScale(Math.min(1,334/this.shell.width));
+    }
+    if(!!interrupt!==this.interrupt) { this.q=null; this.interrupt=!!interrupt; }
+    const pills = show && !label && !rushBlock(s); if (pills !== this.shownPills) { this.shownPills = pills; for (const p of this.pills) { p.bg.setVisible(pills); p.tx.setVisible(false); p.on = null; } }
     if (!show) { this.q = null; return; }
-    const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(LOOKS[q]); if (can) this.btn.set(q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
+    const can = !rushBlock(s), now = can ? hantaSigns(s) : {}, q = can ? +now.crowd + +now.spent + +now.ahead : -1; if (q !== this.q) { const up = q > (this.q ?? 0) && q >= 2; this.q = q; this.btn.setEnabled(can); if (can) this.btn.setVariant(interrupt?'jade':LOOKS[q]); if (can) this.btn.set(interrupt?'차단!':q >= 2 ? '돌격!!' : '돌격!'); if (up) { this.pulse = 1; sfx('drum', -6); } }
     if (!can) { const n = Math.max(1, Math.ceil(h.readyAt - s.time)); if (n !== this.n) this.btn.set((this.siege ? '쉼 ' : '숨 고르기 ') + (this.n = n)); } else this.n = null;
     this.pulse = Math.max(0, (this.pulse ?? 0) - dt * 3); const beat = q >= 2 ? 1 + 0.03 * Math.sin(t * 11) + 0.08 * this.pulse : 1; this.btn.text.setScale(beat);
     // 켜진 신호만 글자로, 꺼진 것은 작은 점(2026-12-30 화면 글자 줄이기)
+    if (!pills) return;
     for (const p of this.pills) { const on = !!now[p.k]; if (p.on === on) continue; p.on = on; const { W, H } = this; p.bg.clear(); if (on) p.bg.fillStyle(0x140c22, 0.9).fillRoundedRect(p.x - W / 2, 584 - H / 2, W, H, 9).fillStyle(0xffb52e, 1).fillRoundedRect(p.x - W / 2 + 3, 587 - H / 2, W - 6, H - 6, 7); else p.bg.fillStyle(0x140c22, 0.75).fillRoundedRect(p.x - 17, 580, 34, 9, 4).fillStyle(0x6a5a86, 0.9).fillRoundedRect(p.x - 15, 582, 30, 5, 2); p.tx.setVisible(on).setColor('#fff8dc'); }
   }
+}
+
+function shellLabel(s,v,danger,interrupt) {
+  if (v.until>s.encTime) {
+    if (v.last==='hit') return '포격! 성벽 '+Math.ceil(s.hanta.gate.u.hp/s.hanta.gate.u.max*100)+'%';
+    if (v.last==='rush'||v.last==='parry') return '포격 차단!';
+    return v.stops===1?'배치 성공 · 포격 방어':'';
+  }
+  if (!danger) {
+    if (v.counter&&!v.used && s.encTime<4.5) return '보스 40% · 돌격 아껴요';
+    return s.encTime<2.8?'포격 방어 준비':'';
+  }
+  const left=Math.max(1,Math.ceil(v.at-s.encTime));
+  if (left>5) return '';
+  if (v.enraged && left>3) return '반격포 '+left+'초 · 차단 대기';
+  const tip=v.key==='guard' && !v.enraged ? '성벽 방어!' : interrupt?'지금 차단!':v.enraged?'완벽 방어!':'돌격 대기';
+  return (v.enraged?'반격포 ':'포격 ')+left+'초 · '+tip;
 }

@@ -74,6 +74,15 @@ export class SiegeStage {
     const sc = this.sc, s = this.s;
     if (ev.type === 'encStart') { this.focus = null; this.lagu = this.lage = 1; for (const k of ['u', 'e']) this.setStage(k, 0, false); this.freeLeaving(); return; }
     if (!siegeOn(s)) return;
+    if (ev.type==='volley' && ev.how!=='hit') {
+      const left=gateSpot(sc,'u'), right=gateSpot(sc,'e');
+      const stop=()=>{
+        if(!sc.sys?.isActive())return;
+        sc.fx.impact?.(left.x+130,left.y-50,0x79ffda,1.05);
+        sfx('shield',-5);
+      };
+      if(!flyShot(sc,'violet',[right.x-34,right.y-48],[left.x+130,left.y-50],{big:true,onHit:stop}))stop();
+    }
     if (ev.type === 'gateHit') drawGateHit(sc,ev,this.gates[ev.side]);
     else if (ev.type === 'gateCrack') { sc.time.delayedCall(320, () => this.setStage(ev.side, ev.stage)); if (ev.side === 'u') this.call('성문이 흔들려요!', '#ff9a8a', 56); }
     else if (ev.type === 'wave') { this.call('적의 추가 병력!', '#dcb4ff', 60); sfx('bossSummon'); vibe(40); const P = AT.e; for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 130, () => { sc.fx.ring?.(P.x - 10, P.y + 20, 'purple', 1.6 + k * 0.8, 460); sc.fx.burst?.('rise', P.x, P.y + 40, 8, 0xb06cff); }); sc.cameras.main.shake(260, 0.006); }
@@ -196,6 +205,19 @@ export class SiegeStage {
 
 /** 문을 치는 한 방: 달려들어 치거나 쏨. 숫자와 흔들림은 닿는 순간 */
 export function drawGateHit(sc,ev,g=null) {
+  if (ev.style==='portal') {
+    const left=gateSpot(sc,'u'), right=gateSpot(sc,'e');
+    const land=()=>{
+      if(!sc.sys?.isActive())return;
+      if(g)g.shake=1;
+      sc.fx.impact?.(left.x+28,left.y-48,0xff9261,1.15);
+      popGate(sc,left.x+72,left.y-82,ev.dmg,false);
+      sfx('slam',-3);
+    };
+    sfx('shoot',-4);
+    if(!flyShot(sc,'fire',[right.x-34,right.y-48],[left.x+28,left.y-48],{big:true,size:1.3,onHit:land}))land();
+    return;
+  }
   const mine = ev.side === 'e', v = mine ? sc.uViews.get(ev.uid) : sc.eViews.get(ev.eid), P = gateSpot(sc, ev.side); if (!v?.c?.scene) return;
   const who = mine ? sc.state.field.find((u) => u.uid === ev.uid) : v.eRef, r = v.rig?.inst, turn = (v.attackTurn = (v.attackTurn ?? 0) + 1), far = ev.style === 'ranged' || ev.style === 'support', dir = mine ? 1 : -1, y = ev.lane == null ? P.y + ((turn * 37) % 90) - 40 : Math.max(246,Math.min(550,v.c.y-32));
   const by = (f) => sc.fx.by?.(sc.growOf?.(who) ?? 1, f) ?? f, land = by(() => { if (!sc.sys?.isActive()) return; if (g) g.shake = Math.min(1, g.shake + 0.45); sc.fx.impact?.(P.x - dir * 26, y, mine ? 0xe6b0ff : 0xffd08a, 0.9); sc.fx.burst?.('spark', P.x - dir * 20, y, 5, mine ? 0xb06cff : 0xaab4c6); popGate(sc,P.x - dir * 10, y - 46, ev.dmg, mine); sfx(mine ? 'matStone' : 'slam', -4); if (!mine) vibe(12); });

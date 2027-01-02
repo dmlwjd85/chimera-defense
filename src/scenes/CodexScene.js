@@ -3,11 +3,13 @@ import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
 import { resourceText } from './resourceUi.js';
 import { MotionBook } from './MotionBook.js';
-import { PAL, BORDER } from './tokens.js';
+import { phoneLayout } from '../logic/reading.js';
+import { fitLine, readDetails } from './readingUi.js';
+import { PAL, BORDER, TXT } from './tokens.js';
 import Phaser from 'phaser';
 import { debutOf } from '../logic/enemyKin.js';
 import { makePagedView } from './pagedView.js';
-import { button, title, style, panel, unitToken, speciesImage, tab } from './ui.js';
+import { button, title, style, panel, cardImage, unitToken, speciesImage, tab } from './ui.js';
 import { enemyPortraitFlip, queueMotionSheets, dropMotionSheets } from './rigs.js';
 import { ULTS, nativeStance, tuneOf, gcfg, CLASH_ULT, previewAnimal } from '../logic/gauntlet.js';
 import { kitCfg } from '../logic/kits.js';
@@ -100,6 +102,8 @@ export default class CodexScene extends Phaser.Scene {
   }
 
   create(d) {
+    this.phone = phoneLayout();
+    this.detail = this.detailObjs = null;
     this.cardLoading = false;
     this.events.once('shutdown', () => { dropMotionSheets(this); dropTrue(this); (this.cardKeys ?? []).forEach((k) => this.textures.exists(k) && this.textures.remove(k)); });
     this.data2 = buildData(this.registry.get('raw'));
@@ -120,7 +124,7 @@ export default class CodexScene extends Phaser.Scene {
     const help = { traits:'traits', spirits:'spirit', chimeras:'chimera', flops:'slime', bonds:'bonds', legends:'legend', enemies:'boss' };
     helpButton(this, 466, 42, help[this.tab] ?? 'codex');
     button(this,258 + fsGap(14),42,223,49,'▶ 동작 도감',()=>this.scene.restart({tab:'motion',from:this.tab}));
-    const TP = Math.min(148, 1214 / TABS.length); TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * TP / 2 + i * TP, 100, TP - 8, 40, label, id === this.tab, () => this.scene.restart({ tab: id })));   // UI 2차: 공용 탭
+    const TP = Math.min(148, 1214 / TABS.length); TABS.forEach(([id, label], i) => tab(this, 640 - (TABS.length - 1) * TP / 2 + i * TP, 100, TP - 8, 48, label, id === this.tab, () => this.scene.restart({ tab: id }), { size: 23 }));   // UI 2차: 공용 탭
     panel(this, 40, 130, 1200, 520);
     // 탭 내용은 한 판에 모아 장으로 나눠 봄(2026-12-13 "스크롤이 뻑뻑해" → 스크롤 대신 ◀ 이전 / 다음 ▶ · 쓸어 넘기기)
     const before = new Set(this.children.list);
@@ -164,72 +168,90 @@ export default class CodexScene extends Phaser.Scene {
   units() {
     const D = this.data2, S = this.save;
     D.units.forEach((u, i) => {
-      const c = this.cell(i, 4, 290, 120), seen = S.codex.units.includes(u.id);
-      const lv = levelInfo(S.speciesXp[u.id] ?? 0, D.config);
-      const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: lv.level >= 10 ? 'spirit' : 'adult', stats: { color: u.color } }, D);
-      tok.setPosition(c.x + 40, c.y + 45).setAlpha(seen ? 1 : 0.5);
-      if (!seen) tok.list.forEach((o) => o.setTint?.(PAL.shade));
-      this.add.text(c.x + 80, c.y + 8, seen ? `${u.name}  Lv.${lv.level}${S.favor?.[u.id] ? '  ' + '♥'.repeat(S.favor[u.id]) : ''}` : '???', style(17, lv.level >= 10 ? '#ffd84d' : '#ffffff'));
-      if (seen) { const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true }); z.on('pointerup', () => { if (!this.scrollDragged) this.showDetail(u); }); this.add.text(c.x + c.w - 8, c.y + c.h - 18, '자세히 ▸', style(11, '#d4b06a')).setOrigin(1, 0); }
-      this.add.text(c.x + 80, c.y + 32, `${CONT[u.continent]} · 영물 ${seen ? u.stageNames.spirit : '???'}`, style(12, '#aabbcc'));
-      if (seen) {
-        this.add.text(c.x + 80, c.y + 52, `"${u.codex}"`, style(12, '#dddddd', { wordWrap: { width: 200 } }));
-        if (u.nickname && u.nickname !== '없음') this.add.text(c.x + 10, c.y + 100, `별명: ${u.nickname}`, style(11, '#8899aa'));
-      }
+      const c = this.cell(i, 3, 383, 158), seen = S.codex.units.includes(u.id);
+      const lv = levelInfo(S.speciesXp[u.id] ?? 0, D.config).level;
+      const favor = S.favor?.[u.id] ?? 0;
+      const spirit = (S.codex.spirits ?? []).includes(u.id);
+      cardImage(this, c.x, c.y, c.w, c.h, { on: seen, rim: spirit ? PAL.rim : undefined });
+      const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: lv >= 10 ? 'spirit' : 'adult', stats: { color: u.color } }, D);
+      tok.setPosition(c.x + 64, c.y + 70).setScale(1.24).setAlpha(seen ? 1 : .42);
+      if (!seen) tok.list.forEach(o => o.setTint?.(PAL.shade));
+      const label = (x, y, text, size, color, width) => fitLine(this.add.text(c.x + x, c.y + y, text,
+        style(size, color)).setOrigin(0, .5), width);
+      label(130, 37, seen ? u.name : '???', 32, seen ? TXT.main : TXT.muted, 134);
+      if (seen) label(278, 37, 'Lv.' + lv, 24, TXT.gold, 86);
+      label(130, 80, seen ? '→ ' + u.stageNames.spirit : '아직 만나지 못했어요', 24, spirit ? TXT.gold : TXT.jade, 238);
+      label(130, 122, CONT[u.continent], 20, TXT.sub, 122);
+      if (!seen) return;
+      if (favor) label(38, 136, '♥ ' + favor, 20, TXT.accent, 70);
+      label(261, 122, '자세히 ›', 22, TXT.info, 108);
+      const z = this.add.zone(c.x + c.w / 2, c.y + c.h / 2, c.w, c.h).setInteractive({ useHandCursor: true });
+      z.on('pointerup', () => { if (!this.scrollDragged) this.showDetail(u); });
     });
   }
 
-  /** 동물 한 마리의 도감 쪽: 사는 곳·먹이·천적, 먹이사슬 인연, 신화급 모습, 에센스로 정 붙이기. */
+  /** 큰 초상과 성장 정보는 바로 보여 주고 긴 설명은 주제별로 펼친다. */
   showDetail(u) {
     this.playEntry('unit', u.id);
-    this.detail?.forEach((o) => o.destroy());
+    this.detail?.forEach(o => o.destroy());
     const D = this.data2, S = this.save, T = D.tales ?? {}, objs = [];
-    const add = (o) => { objs.push(o.setDepth?.(3002) ?? o); return o; };
-    objs.push(this.add.rectangle(640, 360, 1280, 720, PAL.shade, 0.72).setInteractive().setDepth(3000));
-    objs.push(panel(this, 190, 70, 900, 580, { depth: 3001, alpha: 0.98 }));
-    const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'adult', stats: { color: u.color } }, D); tok.setPosition(270, 150).setScale(1.5); add(tok);
-    const sp = unitToken(this, { kind: 'base', speciesId: u.id, stage: 'spirit', stats: { color: u.color } }, D); sp.setPosition(1000, 150).setScale(1.3); add(sp);
+    const close = () => { objs.splice(0).forEach(o => o.destroy()); this.detail = null; };
+    const add = o => { objs.push(o); return o; };
+    const label = (x, y, msg, size, col, max) => fitLine(add(this.add.text(x, y, msg, style(size, col))
+      .setOrigin(.5).setDepth(3002)), max);
+    const btn = (x, y, w, name, act, variant = 'secondary') =>
+      add(button(this, x, y, w, 74, name, act, { depth: 3003, size: 28, variant }));
+    add(this.add.rectangle(640, 360, 1280, 720, PAL.shade, .8).setInteractive().setDepth(3000));
+    add(panel(this, 96, 50, 1088, 620, { depth: 3001, alpha: 1 }));
     const gotSp = (S.codex.spirits ?? []).includes(u.id);
-    if (!gotSp) sp.list.forEach((o) => o.setTint?.(PAL.shade));
-    add(this.add.text(350, 100, u.name, style(30, '#ffe6b0', { stroke: '#2a1a08', strokeThickness: 5 })));
-    add(this.add.text(350, 142, `${CONT[u.continent]} · ${{ bruiser: '브루저', dealer: '딜러', technician: '테크니션', buffer: '버퍼' }[u.role]} · ${D.config.elements.defs[u.element]?.icon ?? ''} ${D.config.elements.defs[u.element]?.name ?? ''} 속성`, style(14, '#d4b06a')));
-    add(this.add.text(350, 166, `"${u.codex}"`, style(13, '#cfd8dc', { wordWrap: { width: 520 } })));
-    add(this.add.text(1000, 210, gotSp ? `🌟 ${u.stageNames.spirit}` : '🌟 ???', style(15, '#ffd84d')).setOrigin(0.5));
-    add(this.add.text(1000, 232, T.myth?.[u.id] ? `${T.myth[u.id].flag} ${T.myth[u.id].source}` : '', style(12, '#cfd8dc')).setOrigin(0.5));
-    let y = 228;
-    const row = (icon, label, text, col = '#efe3c8') => { add(this.add.text(230, y, `${icon} ${label}`, style(14, '#9fd8ff'))); const o = add(this.add.text(340, y, text, style(14, col, { wordWrap: { width: 540 } }))); y += Math.max(24, o.height + 6); };
-    row('🏡', '사는 곳', u.eco.home); row('🍽', '먹이', u.eco.diet); row('⚠', '천적', u.eco.foes); row('💡', '한마디', u.eco.fact);
-    { const M = mcfg(D), H = M.hits[M.hitOf[u.id]], B = (l) => l.map((b) => `${M.bodies[b].icon}${M.bodies[b].name}`).join('·') || '없음', cu = CLASH_ULT[u.id];
-      if (H) row(H.icon, H.name, `잘 들음 ${B(H.strong)}  /  안 들음 ${B(H.weak)}`, '#ffe6b0');
-      if (cu) row('⚡', '힘싸움', `${cu.name} — ${cu.desc}`, '#ffb84d'); }
-    y += 6; add(this.add.text(230, y, '🔗 먹이사슬과 인연', style(15, '#ffe6b0'))); y += 26;
-    const rel = D.lore.bonds.filter((b) => b.pair.includes(u.id));
-    if (!rel.length) { add(this.add.text(240, y, '아직 알려진 인연 없음.', style(13, '#8fa1b3'))); y += 22; }
-    for (const b of rel.slice(0, 5)) {
-      const other = D.unitById[b.pair.find((p) => p !== u.id)]?.name ?? '';
-      const clash = b.kind === 'clash';
-      add(this.add.text(240, y, josa(`${clash ? '⚡' : '♥'} ${b.name} — ${other}와(과)  ·  ${T.bonds?.[b.id] ?? b.desc}`), style(13, clash ? '#ffb27a' : '#ff9fbf', { wordWrap: { width: 800 } }))); y += 20;
-      if (b.flip && (b.flip.by ?? b.pair).includes(u.id)) { add(this.add.text(262, y, `✨ 신화급이 되면 → ${b.flip.name}: ${T.flips?.[b.id] ?? ''}`, style(12, '#ffd84d', { wordWrap: { width: 780 } }))); y += 20; }
-    }
-    y += 6; add(this.add.text(230, y, '🧬 타고나는 특성 (둘을 갖고 태어나요)', style(15, '#ffe6b0'))); y += 24;
-    const tr = D.traits[u.id];
-    if (tr) {
-      add(this.add.text(240, y, '강점  ' + tr.str.map((d) => d.name).join(' · '), style(13, '#7CFC9A'))); y += 20;
-      add(this.add.text(240, y, '약점  ' + tr.weak.map((d) => `${d.name} ➜ ${d.flip.name}`).join(' · '), style(12, '#ffb27a', { wordWrap: { width: 820 } }))); y += 38;
-    }
-    const f = D.config.favor, st = favorState(S, D, u.id);
-    const lv = st.level ?? 0;
-    add(this.add.text(230, 596, `💗 정 붙이기 ${'♥'.repeat(lv)}${'♡'.repeat(f.max - lv)}  — ${u.name} 소환 확률 무게 +${lv * f.perLevel}%`, style(14, '#ff9fbf')));
-    const close = () => { objs.forEach((o) => o.destroy()); fb.destroy(); cb.destroy(); this.detail = null; };
-    const fb = button(this, 880, 606, 230, 40, st.reason === 'max' ? doneLabel('정 붙이기') : `정 붙이기 · 에센스 ${st.cost ?? f.costs[lv]}`, () => {
-      const r = buyFavor(S, D, u.id);
-      if (!r.ok) return;
-      writeSave(this.registry.get('storage'), S); close(); this.scene.restart({ tab: 'units', open: u.id, page: this.pager?.page ?? 0 });
-    }, { depth: 3003, size: 14, fill: 0x5a2a4a, stroke: 0xff9fbf });
+    const portrait = (stage, x) => {
+      const tok = unitToken(this, { kind: 'base', speciesId: u.id, stage, stats: { color: u.color } }, D);
+      add(tok.setDepth(3002).setPosition(x, 232).setScale(1.8));
+      if (stage === 'spirit' && !gotSp) tok.list.forEach(o => o.setTint?.(PAL.shade));
+    };
+    portrait('adult', 260); portrait('spirit', 524);
+    label(392, 226, '➜', 44, TXT.gold, 74);
+    label(260, 346, u.name, 34, TXT.main, 236);
+    label(524, 346, gotSp ? u.stageNames.spirit : '미발견 영물', 32, TXT.gold, 232);
+    const role = { bruiser: '브루저', dealer: '딜러', technician: '테크니션', buffer: '버퍼' }[u.role];
+    const element = D.config.elements.defs[u.element];
+    label(392, 114, [CONT[u.continent], role, element?.name && element.name + ' 속성'].filter(Boolean).join('  ·  '), 25, TXT.sub, 518);
+    const f = D.config.favor, st = favorState(S, D, u.id), lv = st.level ?? 0;
+    label(392, 420, '♥'.repeat(lv) + '♡'.repeat(f.max - lv) + '   소환 보너스 +' + (lv * f.perLevel) + '%', 26, TXT.accent, 512);
+    const et = label(392, 487, '보유 에센스  ' + S.essence, 26, TXT.gold, 458);
+    objs.push(...resourceText(this, et, 'essence', { depth: 3003, height: 56 }));
+    const fb = btn(392, 575, 458, st.reason === 'max' ? doneLabel('정 붙이기') : '정 붙이기  ·  에센스 ' + (st.cost ?? f.costs[lv]), () => {
+      if (!buyFavor(S, D, u.id).ok) return;
+      writeSave(this.registry.get('storage'), S);
+      close(); this.scene.restart({ tab: 'units', open: u.id, page: this.pager?.page ?? 0 });
+    }, 'primary');
     fb.setEnabled(st.ok);
-    { const et = add(this.add.text(590, 596, `가진 에센스 ${S.essence}`, style(12, '#ffd84d'))); resourceText(this, et, 'essence', { depth: 3003, height: 36 }).forEach(add); }
-    const cb = button(this, 1050, 100, 44, 44, '✕', close, { depth: 3003, size: 18 });
-    this.detail = [...objs, { destroy: () => { fb.destroy(); cb.destroy(); } }];
+    const bio = [u.codex, u.nickname && u.nickname !== '없음' && '별명  ·  ' + u.nickname,
+      '사는 곳  ·  ' + u.eco.home, '먹이  ·  ' + u.eco.diet, '천적  ·  ' + u.eco.foes, u.eco.fact];
+    const myth = T.myth?.[u.id];
+    if (myth) bio.push(myth.flag + ' ' + myth.source);
+    const M = mcfg(D), hit = M.hits[M.hitOf[u.id]], cu = CLASH_ULT[u.id], tr = D.traits[u.id];
+    const bodies = list => list.map(id => M.bodies[id].icon + M.bodies[id].name).join(' · ') || '없음';
+    const fights = [];
+    if (hit) fights.push(hit.icon + ' ' + hit.name, '효과적인 상대  ·  ' + bodies(hit.strong), '불리한 상대  ·  ' + bodies(hit.weak));
+    if (cu) fights.push('힘싸움  ·  ' + cu.name, cu.desc);
+    if (tr) fights.push('타고나는 특성 중 둘을 갖고 태어나요.', '강점  ·  ' + tr.str.map(t => t.name).join(' · '),
+      '약점과 극복  ·  ' + tr.weak.map(t => t.name + ' ➜ ' + t.flip.name).join(' · '));
+    const bonds = [];
+    for (const b of D.lore.bonds.filter(b => b.pair.includes(u.id))) {
+      const other = D.unitById[b.pair.find(id => id !== u.id)]?.name ?? '';
+      bonds.push(josa(`${b.kind === 'clash' ? '⚡' : '♥'} ${b.name}  ·  ${other}와(과)  ${T.bonds?.[b.id] ?? b.desc}`));
+      if (b.flip && (b.flip.by ?? b.pair).includes(u.id)) bonds.push('신화급  ➜  ' + b.flip.name + '  ' + (T.flips?.[b.id] ?? ''));
+    }
+    if (!bonds.length) bonds.push('아직 알려진 인연이 없어요.');
+    label(812, 122, u.name + ' 도감', 34, TXT.gold, 286);
+    btn(1050, 121, 164, '닫기 ×', close, 'ghost');
+    for (const [i, [name, rows]] of [['생태와 이야기', bio], ['전투 상성과 특성', fights], ['먹이사슬과 인연', bonds]].entries()) {
+      btn(900, 228 + i * 100, 460, name + '   ›', () => readDetails(this, u.name + '  ·  ' + name, rows));
+    }
+    if (kitCfg(D)) btn(900, 575, 460, '성체 능력치와 기술', () =>
+      showAnimalDetail(this, previewAnimal(D, u.id, 'adult', null, 1), D), 'jade');
+    this.detail = objs;
   }
 
   /** 신화급(영물) 도감: 만든 적 있으면 이름·고향·기술·설화, 아니면 실루엣과 '성체 둘을 합치면' 힌트. */

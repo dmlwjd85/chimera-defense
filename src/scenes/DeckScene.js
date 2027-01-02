@@ -1,3 +1,4 @@
+import { fitLine, readDetails } from './readingUi.js';
 import { josa } from '../logic/josa.js';
 import { fsGap } from './fullscreenBtn.js';
 import { helpButton } from './systemGuideUi.js';
@@ -8,7 +9,7 @@ import { speciesImage, button, title, style, panel, cardImage } from './ui.js';
 import { buildData } from '../logic/data.js';
 import { rosterProgress, gateText, rosterPool, favorState, buyFavor, writeSave } from '../logic/meta.js';
 import { deckOf, soulGaps, soulSig } from '../logic/soul.js';
-import { leaderSkill, leaderDef, leaderDeckFit } from '../logic/leader.js';
+import { leaderSkill, leaderDeckFit } from '../logic/leader.js';
 import { reachOf } from '../logic/reach.js';
 import { speciesFit, stageProfile } from '../logic/matchup.js';
 import { previewStats, BUILDS, BUILD_SETS, tuneOf, gcfg } from '../logic/gauntlet.js';
@@ -70,33 +71,44 @@ export default class DeckScene extends Phaser.Scene {
     const u = D.unitById[this.sel], sig = soulSig(D, u.id), isSoul = S.soulPet === u.id, open = unlocked.includes(u.id);
     const lv = S.favor?.[u.id] ?? 0;
     { const im0 = speciesImage(this, u.id, 'adult', 110, 150, 120); if (im0) { const im = add(im0); if (!open) im.setTint(PAL.shade).setAlpha(0.5); } }
-    add(this.add.text(180, 96, `${isSoul ? '👑 ' : ''}${open ? u.name : '???'}`, style(26, isSoul ? '#ffd84d' : '#ffffff')));
-    add(this.add.text(180, 132, `${ROLE[u.role]}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   사정거리 ${reachOf({ speciesId: u.id, range: u.range, stage: 'adult' }, D)}칸`, style(14, '#cfe8ff')));
-    add(this.add.text(180, 156, open ? u.baseSkillDesc : progress.slots ? '🔒 게이지를 채우고 지도에서 후보 중 한 마리를 고르세요.' : '🔒 다음 자리  '+gateText(progress.next)+' · 선택권은 보관돼요.', style(14, '#aabbcc', { wordWrap: { width: 265 }, maxLines: 2 })));
-    // 수치 한 줄(출전 단계 기준, 고급 모드면 고른 빌드 반영): ❤ 체력 ⚔ 공격 ⚡ 빠르기 🛡 막기 💨 피하기
-    { const lvl = levelsOf(S, D)[u.id] ?? 1, gl = cfg.gauntlet?.growLv ?? { teen: 3, adult: 6 };
-      const stg = lvl >= (gl.adult ?? 99) ? 'adult' : 'young';   // 늘 어린 동물부터(레벨은 경험치를 더 빨리)
-      const b = S.advanced ? S.builds?.[u.id] ?? null : null, p = previewStats(D, u.id, stg, b);
-      { const tn = tuneOf({ kind: 'base', speciesId: u.id }, gcfg(D)); if (tn && open) add(this.add.text(180, 198, `👍 ${tn.pro}   👎 ${tn.con}`, style(14, '#ffe9a8', { wordWrap: { width: 270 }, maxLines: 1 }))); }
-      add(this.add.text(50, 234, `❤${p.hp}  ⚔${p.atk}  ⚡${p.spd}/초${p.def ? `  🛡${p.def}%` : ''}${p.dodge ? `  💨${p.dodge}%` : ''}   Lv${lvl}`, style(15, '#ffffff', { stroke: '#000', strokeThickness: 3 }))); }
-    let y = 262;
-    // 리더 스킬: 이 동물을 👑 리더로 세우면 연전 내내 팀 전체에 듣는 효과(정 ♥마다 수치가 커짐)
+    const line = (x, y, text, size, color, width) => fitLine(add(this.add.text(x, y, text, style(size, color))), width);
+    const name = open ? u.name : '???';
+    const role = `${ROLE[u.role]}   ${E[u.element]?.icon ?? ''} ${E[u.element]?.name ?? ''}   사거리 ${reachOf({ speciesId: u.id, range: u.range, stage: 'adult' }, D)}칸`;
+    const base = open ? u.baseSkillDesc : progress.slots ? '🔒 게이지를 채우고 지도에서 후보 중 한 마리를 고르세요.' : '🔒 다음 자리  '+gateText(progress.next)+' · 선택권은 보관돼요.';
+    line(180, 92, (isSoul ? '👑 ' : '') + name, 29, isSoul ? '#ffd84d' : '#ffffff', 136);
+    line(180, 135, role, 20, '#cfe8ff', 265);
+    add(this.add.text(180, 166, base, style(17, '#d9e5f5', { wordWrap: { width: 265 }, maxLines: 2 })));
+    const lvl = levelsOf(S, D)[u.id] ?? 1, gl = cfg.gauntlet?.growLv ?? { teen: 3, adult: 6 };
+    const stg = lvl >= (gl.adult ?? 99) ? 'adult' : 'young';
+    const build = S.advanced ? S.builds?.[u.id] ?? null : null, stats = previewStats(D, u.id, stg, build);
+    const tn = open && tuneOf({ kind: 'base', speciesId: u.id }, gcfg(D));
+    const numbers = `❤ ${stats.hp}   ⚔ ${stats.atk}   ⚡ ${stats.spd}/초${stats.def ? `   🛡 ${stats.def}%` : ''}${stats.dodge ? `   💨 ${stats.dodge}%` : ''}   Lv.${lvl}`;
+    line(50, 224, numbers, 21, '#ffffff', 390);
+
+    // 요약에서는 리더 효과와 보완할 역할을 먼저 보여 주고, 긴 문장은 원문 그대로 큰 글씨로 연다.
     const lead = leaderSkill(D, u.id, lv);
-    if (lead) {
-      add(this.add.text(50, y, `👑 리더 스킬 · ${lead.icon} ${lead.name}`, style(18, '#ffd84d'))); y += 28;
-      { const t0 = add(this.add.text(50, y, `· ${lead.desc}`, style(14, '#ffffff', { wordWrap: { width: 390 }, maxLines: 3 }))); y += Math.ceil(t0.height) + 6; }
-      { const t0 = add(this.add.text(50, y, `💡 ${lead.tip}`, style(14, '#9cff6b', { wordWrap: { width: 390 }, maxLines: 2 }))); y += Math.ceil(t0.height) + 4; }
-      const fit = leaderDeckFit(D, u.id, deck);
-      if (fit) { add(this.add.text(50, y, `내 덱에서 이 스킬을 받는 동물 ${fit.n}/${fit.of}마리`, style(14, fit.n ? '#7fd1ff' : '#ff9f9f'))); y += 22; }
-    }
-    { const t0 = add(this.add.text(50, y, `🔥 리더 본인 · ${sig.name} · 적을 쓰러뜨릴 때마다 피해 +${sc.perKill}% (최대 ${sc.maxKills}번), 정 ♥마다 피해 +${sc.favorDmg}%·체력 +${sc.favorHp}%`, style(13, '#ffb27a', { wordWrap: { width: 390 }, maxLines: 2 }))); y += Math.ceil(t0.height) + 6; }
-    if (y <= 450) {
-      add(this.add.text(50, y, '⚠ 혼자서는 힘든 것', style(14, '#ff9f9f'))); y += 21;
-      for (const gp of soulGaps(D, u.id, stage).slice(0, 1)) { if (y > 470) break; const t0 = add(this.add.text(58, y, `· ${gp.text}  →  ${gp.need}`, style(14, '#ffd0c0', { wordWrap: { width: 380 }, maxLines: 1 }))); y += Math.ceil(t0.height) + 4; }
-    }
+    const fit = lead && leaderDeckFit(D, u.id, deck);
+    const effect = fit ? `내 덱에서 이 스킬을 받는 동물 ${fit.n}/${fit.of}마리` : '';
+    const gaps = soulGaps(D, u.id, stage).map(gp => gp.text + ' → ' + gp.need);
+    const personal = `🔥 리더 본인 · ${sig.name} · 적을 쓰러뜨릴 때마다 피해 +${sc.perKill}% (최대 ${sc.maxKills}번), 정 ♥마다 피해 +${sc.favorDmg}%·체력 +${sc.favorHp}%`;
+    const heading = lead ? `👑 리더 스킬 · ${lead.icon} ${lead.name}` : sig.name;
+    line(50, 264, heading, 23, '#ffd84d', 390);
+    add(this.add.text(50, 299, lead?.desc ?? personal, style(20, '#ffffff', { wordWrap: { width: 390 }, maxLines: 3 })));
+    if (lead) line(50, 386, '💡 ' + lead.tip, 19, '#9cffaa', 390);
+    if (fit) line(50, 420, effect, 19, fit.n ? '#9adfff' : '#ffaaaa', 390);
+    if (gaps.length) line(50, 454, '⚠ ' + gaps[0], 19, '#ffbeaa', 390);
+    const description = [
+      role, base, numbers, tn && `👍 ${tn.pro}   👎 ${tn.con}`,
+      heading, lead?.desc, lead && '💡 ' + lead.tip, effect, personal,
+      gaps.length && '⚠ 혼자서는 힘든 것', ...gaps,
+      ...['a','b'].map(k => sig.paths[k].name + ' · ' + sig.paths[k].desc),
+    ];
+    this.btns.push(button(this, 385, 106, 124, 44, '크게 읽기',
+      () => readDetails(this, open ? name + '  ·  리더 정보' : '해금 안내', description),
+      { size: 20, variant: 'jade' }));
     // 갈림길: 정 2단계부터 둘 중 하나
     const forkOpen = lv >= sc.pathAt && open, cur = S.soulPath?.[u.id] ?? null;
-    add(this.add.text(50, 498, `🔀 갈림길${forkOpen ? '' : `  (정 ${sc.pathAt}단계에 열림)`}`, style(14, forkOpen ? '#7fd1ff' : '#667788')));
+    add(this.add.text(50, 492, `🔀 갈림길${forkOpen ? '' : `  (정 ${sc.pathAt}단계에 열림)`}`, style(18, forkOpen ? '#7fd1ff' : '#acbbd0')));
     ['a', 'b'].forEach((k, i) => {
       const p = sig.paths[k], on = cur === k;
       const pb = button(this, 145 + i * 200, 540, 192, 36, `${on ? '✔ ' : ''}${p.name}`, () => { (S.soulPath ??= {})[u.id] = k; this.save(); this.paint(); }, { size: 14, fill: on ? 0x1f4d6b : 0x1a2636, stroke: on ? PAL.info : 0x55657a, tip: p.desc });
@@ -115,7 +127,10 @@ export default class DeckScene extends Phaser.Scene {
     // ---- right: roster grid ----
     add(panel(this, 476, 76, 774, 572));
     const plusN = S.soulPet ? leaderSkill(D, S.soulPet, S.favor?.[S.soulPet] ?? 0)?.eco?.fieldPlus ?? 0 : 0;   // 호랑이 리더: 처음부터 한 마리 더
-    add(this.add.text(496, 88, `덱 ${deck.length}/${sc.deckSize}${(this.D?.config?.gauntlet?.startUnits ?? 6) < sc.deckSize ? `  (처음엔 앞 ${this.D.config.gauntlet.startUnits + plusN}마리만 출전${plusN ? ' 👑+' + plusN : ''}, 나머지는 보상으로 합류)` : ''}${S.legend ? `   ⭐ 데려가는 친구: ${S.legend.name} (한 칸, 어른으로 출전)` : ''}`, style(14, '#ffe2b8')));
+    const startN = cfg.gauntlet?.startUnits ?? sc.deckSize;
+    const orderHint = startN < sc.deckSize ? `  ·  앞 ${startN + plusN}마리 출전, 나머지는 보상으로 합류` : '';
+    const guestHint = S.legend ? '  ·  ⭐ ' + S.legend.name + ' 동행' : '';
+    line(496, 83, `덱 ${deck.length}/${sc.deckSize}` + orderHint + guestHint, 20, '#ffe2b8', S.legend ? 610 : 730);
     if (S.legend) this.btns.push(button(this, 1180, 96, 110, 26, '⭐ 두고 가기', () => { S.legend = null; this.save(); this.paint(); }, { size: 12, fill: 0x4a3d14 }));
     // 동물 칸: 한 줄에 여섯(세 줄 = 18칸). 다섯씩 놓으면 16번째 동물이 넷째 줄로 내려가 아래 '덱 점검' 글을 덮었음(2026-12-17 화면 확인)
     const GW = 116, GP = 124, GN = 6;
@@ -124,8 +139,8 @@ export default class DeckScene extends Phaser.Scene {
       const cx = 496 + (i % GN) * GP, cy = 116 + Math.floor(i / GN) * 138, has = unlocked.includes(id), inDeck = deck.includes(id), soul = S.soulPet === id;
       add(cardImage(this, cx, cy, GW, 128, { sel: this.sel === id, sunk: !inDeck, on: inDeck || this.sel === id, ...(this.sel === id ? {} : soul ? { rim: PAL.gold } : inDeck ? { rim: PAL.info } : {}) }));
       { const im0 = speciesImage(this, id, 'adult', cx + GW / 2, cy + 46, 72); if (im0) { const im = add(im0); if (!has) im.setTint(PAL.shade).setAlpha(0.45); else if (!inDeck) im.setAlpha(0.55); } }
-      add(this.add.text(cx + GW / 2, cy + 92, has ? `${soul ? '👑 ' : ''}${a.name}` : '🔒 '+(progress.slots?'해금 게이지':gateText(progress.next)), style(14, soul ? '#ffd84d' : has ? '#ffffff' : '#8899aa')).setOrigin(0.5));
-      add(this.add.text(cx + GW / 2, cy + 112, has ? `${ROLE[a.role].split(' ')[0]}${E[a.element]?.icon ?? ''} ${leaderDef(D, id)?.name ?? soulSig(D, id).name}` : '', style(11, '#aabbcc')).setOrigin(0.5));
+      fitLine(add(this.add.text(cx + GW / 2, cy + 87, has ? `${soul ? '👑 ' : ''}${a.name}` : '🔒 '+(progress.slots?'해금 게이지':gateText(progress.next)), style(has ? 20 : 16, soul ? '#ffd84d' : has ? '#ffffff' : '#bac7da')).setOrigin(0.5)), GW - 8);
+      if (has) fitLine(add(this.add.text(cx + GW / 2, cy + 111, `${ROLE[a.role]}  ${E[a.element]?.icon ?? ''}`, style(16, '#cfe2ff')).setOrigin(0.5)), GW - 8);
       if (inDeck) add(this.add.text(cx + 8, cy + 6, '✔', style(14, '#7CFC9A')));
       if (S.advanced && S.builds?.[id]) add(this.add.text(cx + 8, cy + 26, BUILDS[S.builds[id]].icon, style(14)));
       if (stage && has) { const f = speciesFit(id, stage, D); if (f.label !== 'mid') add(this.add.text(cx + GW - 8, cy + 8, f.label === 'good' ? '▲좋음' : '▼별로', style(12, f.label === 'good' ? '#7CFC9A' : '#ff8a80', { stroke: '#000', strokeThickness: 3 })).setOrigin(1, 0)); }
@@ -136,21 +151,33 @@ export default class DeckScene extends Phaser.Scene {
     // coverage of the deck
     const du = deck.map((id) => D.unitById[id]);
     const cover = [['🛡 막기', du.some((a) => a.block >= 2)], ['🏹 대공', du.some((a) => a.range >= cfg.flyingMinRange)], ['💥 광역', du.some((a) => a.aoeRadius > 0)], ['🧊 둔화·제어', du.some((a) => a.role === 'technician')], ['🎺 응원', du.some((a) => a.role === 'buffer')], ['⚔ 근접', du.some((a) => a.range <= 1)]];
-    add(this.add.text(496, 540, '덱 점검', style(14, '#ffe2b8')));
-    const bossCard = !!(stage && D.raid?.bosses?.[stage.boss]), cp = bossCard ? 96 : 112;   // 🎯 보스 카드 단추가 있으면 점검 글을 좁혀 놓음(단추가 맨 끝 '근접'을 가렸음)
-    cover.forEach(([name, ok], i) => add(this.add.text(566 + i * cp, 540, `${ok ? '✔' : '✘'} ${name}`, style(14, ok ? '#8ee69c' : '#ff9a8a', { stroke: '#1c1024', strokeThickness: 3 }))));
+    const missing = cover.filter(([,ok]) => !ok).map(([name]) => name.split(' ')[1]);
     const rec = D.recipes.filter((r) => r.parts.every((p) => deck.includes(p)));
     const story = rec.filter((r) => !r.auto), autoN = rec.length - story.length;
-    add(this.add.text(496, 566, `🧬 만들 수 있는 키메라: ${story.length ? story.map((r) => (S.codex.recipes.includes(r.id) ? r.name : '???')).join(', ') : '이야기 조합 없음'}${autoN ? `  + 같은 강 짝 ${autoN}쌍` : ''}`, style(13, '#d7bde2')));
+    const recipes = story.map(r => S.codex.recipes.includes(r.id) ? r.name : '???');
+    const bossCard = !!(stage && D.raid?.bosses?.[stage.boss]);
+    const checkRow = items => items.map(([label,ok]) => (ok ? '✔ ' : '✘ ') + label).join('   ');
+    const analysis = [
+      checkRow(cover.slice(0, 3)), checkRow(cover.slice(3)),
+      '🧬 이야기 조합 · ' + (recipes.join(', ') || '없음'), autoN && `같은 강 짝 ${autoN}쌍`,
+      S.legend && `⭐ ${S.legend.name} · 한 칸, 어른으로 출전`,
+    ];
+    line(496, 535, missing.length ? '보완할 역할  ·  ' + missing.join(' / ') : '✔ 여섯 역할을 모두 갖췄어요', 22, missing.length ? '#ffb296' : '#9af6be', 512);
+    line(496, 570, `🧬 이야기 조합 ${story.length}개   ·   같은 강 짝 ${autoN}쌍`, 20, '#e6ccff', 510);
     if (stage) {
-      const c = cfg.climates[stage.climate];
-      { const t0 = add(this.add.text(496, 590, `${stage.name} · ${c.icon} ${c.name} · ${stageProfile(stage, D).tags.join('  ')}`, style(13, '#cfe8ff'))); if (t0.width > 524) t0.setScale(524 / t0.width); }   // 특징이 많은 판(13)은 줄이 길어 오른쪽 단추 밑으로 들어갔음 → 단추 앞까지만 차게 줄임
-      if (bossCard) this.btns.push(button(this, 1182, 552, 128, 32, this.registry.get('T')?.('raid.card.button') ?? 'raid.card.button', () => showBossCard(this, D, stage, 3100), { size: 13, fill: 0x3a2a6a, stroke: 0x9b6cf0 }));
-      const f = speciesFit(u.id, stage, D);
-      add(this.add.text(496, 612, `${u.name}: ${f.label === 'good' ? '▲ 이 판에 좋음' : f.label === 'bad' ? '▼ 이 판엔 별로' : '보통'}${f.why.length ? '  · ' + f.why.slice(0, 3).join('  · ') : ''}`, style(12, f.label === 'good' ? '#7CFC9A' : f.label === 'bad' ? '#ff8a80' : '#aabbcc', { wordWrap: { width: 520 } })));
+      const c = cfg.climates[stage.climate], f = speciesFit(u.id, stage, D);
+      const verdict = name + '  ·  ' + (f.label === 'good' ? '▲ 이 판에 좋음' : f.label === 'bad' ? '▼ 이 판엔 별로' : '보통');
+      line(496, 604, verdict, 20, f.label === 'good' ? '#9af6be' : f.label === 'bad' ? '#ffaba3' : '#cfe8ff', 510);
+      analysis.push(`${stage.name} · ${c.icon} ${c.name}`, stageProfile(stage, D).tags.join('  '), verdict, ...f.why);
+      if (bossCard) this.btns.push(button(this, 1126, 551, 204, 44, this.registry.get('T')?.('raid.card.button') ?? '🎯 보스 카드', () => showBossCard(this, D, stage, 3100), { size: 21, variant: 'jade' }));
     }
+    if (relayCfg(D).on && D.reactions) {
+      const q = deckReacts(D, deck), F = D.reactions.fams;
+      analysis.push(`이어치기 반응 ${q.list.length}가지`, ...FAMS.map(f => F[f].name + '  ·  ' + q.fams[f] + '가지'));
+    }
+    this.btns.push(button(this, 336, 676, 204, 44, '덱 점검', () => readDetails(this, '덱 점검  ·  조합과 상성', analysis), { size: 22, variant: 'jade' }));
     const inDeck = deck.includes(u.id), full = deck.length >= sc.deckSize;
-    const tb = button(this, 1130, 604, 200, 40, isSoul ? '👑 리더' : inDeck ? '➖ 빼기' : full ? '가득 참' : '➕ 넣기', () => {
+    const tb = button(this, 1126, 606, 204, 48, isSoul ? '👑 리더' : inDeck ? '➖ 빼기' : full ? '가득 참' : '➕ 넣기', () => {
       S.deck = inDeck ? deck.filter((x) => x !== u.id) : [...deck, u.id];
       this.save(); this.paint();
     }, { size: 15, fill: inDeck ? 0x4a2a2a : 0x2a4a6a });
@@ -174,7 +201,7 @@ export default class DeckScene extends Phaser.Scene {
       if (sp.story.length) {
         const nm = (ids) => ids.map((id) => D.unitById[id]?.name ?? id).join(' · ');
         const guest = sp.story.filter((id) => !unlocked.includes(id));
-        add(this.add.text(640, 676, josa(`🔒 사연 친구 ${nm(sp.story)}: 꼭 함께 가요 (체력·공격 +${cfg.gauntlet?.storyBuff ?? 10}%)${guest.length ? ` · ${nm(guest)}: 이 판만 손님` : ''}${sp.rest.length ? `\n덱이 가득이라 ${nm(sp.rest)}은(는) 이번 판에 쉬어요` : ''}`), style(13, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 10, y: 5 } })).setOrigin(0.5));
+        fitLine(add(this.add.text(738, 676, josa(`🔒 사연 친구 ${nm(sp.story)}: 꼭 함께 가요 (체력·공격 +${cfg.gauntlet?.storyBuff ?? 10}%)${guest.length ? ` · ${nm(guest)}: 이 판만 손님` : ''}${sp.rest.length ? `\n덱이 가득이라 ${nm(sp.rest)}은(는) 이번 판에 쉬어요` : ''}`), style(18, '#0d1222', { align: 'center', backgroundColor: '#ffe27aee', padding: { x: 10, y: 5 } })).setOrigin(0.5)), 570);
       }
     }
   }

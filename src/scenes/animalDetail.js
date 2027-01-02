@@ -2,7 +2,7 @@
 // 내용은 logic/detail.js 의 animalDetail(u, data) — 기술·필살기·타고난 스킬·패시브·특성·능력치. 글자는 15~17px 이상.
 import { helpButton } from './systemGuideUi.js';
 import Phaser from 'phaser';
-import { button, style, unitToken, hideTip } from './ui.js';
+import { button, style, unitToken, hideTip, panel } from './ui.js';
 import { animalDetail } from '../logic/detail.js';
 import { sfx } from './sfx.js';
 import { kitIcon, swapSkill, RANK_INK } from './kitUi.js';
@@ -20,9 +20,9 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   hideTip(scene);
   const close = () => { closeDetail(scene); opts.onClose?.(); };
   add(scene.add.rectangle(640, 360, 1280, 720, 0x000000, 0.66).setDepth(DEPTH).setInteractive().on('pointerdown', close));
-  const g = add(scene.add.graphics().setDepth(DEPTH + 1));
-  g.fillStyle(0x121a2e, 0.98).fillRoundedRect(PX, PY, PW, PH, 18).lineStyle(3, 0xd4b06a, 1).strokeRoundedRect(PX, PY, PW, PH, 18);
-  g.fillStyle(0x0d1424, 1).fillRoundedRect(PX + 14, PY + 14, 300, PH - 28, 12);
+  add(panel(scene, PX, PY, PW, PH, { depth: DEPTH + 1, alpha: 1 }));
+  add(panel(scene, PX + 14, PY + 14, 300, PH - 28,
+    { depth: DEPTH + 1, alpha: 1, plain: true, tone: 'dark', stroke: 0x415472 }));
   // 막이 되어 바깥 클릭으로 안 닫히게
   add(scene.add.zone(PX + PW / 2, PY + PH / 2, PW, PH).setInteractive().setDepth(DEPTH + 1));
 
@@ -33,7 +33,7 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   // 신화급 등급 배지(역할 설명 아래 빈 줄): ✦ 햇빛 등급 ◆◆◆◇◇ — 그림 위에 두면 동그란 테두리에 겹쳐서 아래로
   if (d.grade) add(scene.add.text(lx, PY + 296, `${d.grade.kind === 'chimera' ? '🧬' : '✦'} ${d.grade.name} 등급  ${d.grade.pips}`, style(16, d.grade.color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0b1020cc', padding: { x: 10, y: 3 } })).setOrigin(0.5).setDepth(DEPTH + 3));
   add(scene.add.text(lx, PY + 196, `${d.legend ? '⭐ ' : ''}${d.name}`, style(26, '#ffe9a8', { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(DEPTH + 2));
-  add(scene.add.text(lx, PY + 228, `${d.stageLabel}${d.roleLabel ? ' · ' + d.roleLabel : ''}${d.elem ? ' · ' + d.elem : ''}`, style(16, '#cfe8ff')).setOrigin(0.5).setDepth(DEPTH + 2));
+  add(scene.add.text(lx, PY + 228, `${d.stageLabel}${d.roleLabel ? ' · ' + d.roleLabel : ''}${d.elem ? ' · ' + d.elem : ''}`, style(phone ? 19 : 16, '#cfe8ff')).setOrigin(0.5).setDepth(DEPTH + 2));
   add(scene.add.text(lx, PY + 254, d.styleLabel, style(15, '#9cff6b', { wordWrap: { width: 270 }, align: 'center' })).setOrigin(0.5, 0).setDepth(DEPTH + 2));
   const s = d.stats;
   const lines = [
@@ -82,11 +82,14 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
     }
     maxScroll = Math.max(0, y - CH);
     arrow.setVisible(maxScroll > 0);
-    tabBtns.forEach((b, i) => b.set(i === tabIdx ? `▶ ${d.tabs[i].title}` : d.tabs[i].title));
+    tabBtns.forEach((b, i) => b.setVariant(i === tabIdx ? 'primary' : 'tab'));
   };
-  const arrow = add(scene.add.text(CX + CW - 6, CY + CH - 2, phone ? '위로 밀어 보세요' : '▼ 더 있어요 (휠·끌기)', style(phone ? 24 : 14, '#ffd84d', { backgroundColor: '#121a2eee', padding: { x: 6, y: 2 } })).setOrigin(1, 1).setDepth(DEPTH + 4));
+  // 스크롤 안내는 마스크 아래 전용 줄에 놓고 본문과 닫기 버튼을 비워 둔다.
+  const arrow = add(scene.add.text(PX + PW - 188, PY + PH - 34,
+    phone ? '↑ 위로 밀어 보기' : '▼ 휠 또는 드래그', style(phone ? 22 : 18, '#ffd84d')
+  ).setOrigin(1, .5).setDepth(DEPTH + 4));
   d.tabs.forEach((t, i) => {
-    const b = button(scene, CX + 90 + i * 190, TAB_Y, 176, phone ? 56 : TAB_H, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 16, fill: 0x1f2a4a });
+    const b = button(scene, CX + 90 + i * 190, TAB_Y, 176, phone ? 56 : TAB_H, t.title, () => { tabIdx = i; sfx('click'); paintTab(); }, { depth: DEPTH + 3, size: 20, variant: 'tab' });
     tabBtns.push(b); objs.push(b);
   });
   paintTab();
@@ -103,9 +106,9 @@ export function showAnimalDetail(scene, u, data, opts = {}) {
   scene.input.keyboard?.once('keydown-ESC', esc);
   scene.detailOff = () => { scene.input.off('wheel', wheel); scene.input.off('pointerdown', down); scene.input.off('pointermove', move); scene.input.off('pointerup', up); scene.input.keyboard?.off('keydown-ESC', esc); };
 
-  const cb = button(scene, PX + PW - 90, PY + PH - 34, 150, phone ? 58 : 40, '닫기 ✕', close, { depth: DEPTH + 3, size: 18, fill: 0x4a2a2a });
+  const cb = button(scene, PX + PW - 90, PY + PH - 34, 150, phone ? 58 : 40, '닫기 ✕', close, { depth: DEPTH + 3, size: 22, variant: 'ghost' });
   objs.push(cb);
-  add(scene.add.text(CX, PY + PH - 34, scene.state?.phase === 'fight' ? '전투는 멈춰 있어요 · 닫으면 이어져요' : '', style(14, '#9fb0c8')).setOrigin(0, 0.5).setDepth(DEPTH + 2));
+  add(scene.add.text(CX, PY + PH - 34, scene.state?.phase === 'fight' ? '닫으면 전투가 이어져요' : '', style(20, '#9fb0c8')).setOrigin(0, 0.5).setDepth(DEPTH + 2));
   return { close };
 }
 

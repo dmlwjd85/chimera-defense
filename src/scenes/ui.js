@@ -8,7 +8,7 @@ import { FONT, FONT_TITLE } from '../text.js';
 import { PAL, TXT, RADIUS, BORDER, SHADOW, SPACE, TYPE, STROKE } from './tokens.js';
 import { slimeDot, dotDataFor } from './rigs.js';
 import { stillFrame } from './stillArt.js';
-import { skinImage, VINE_PAD } from './uiSkin.js';
+import { skinImage } from './uiSkin.js';
 import { ICO_ROWS, ICO_AT } from './icoMap.js';
 import { BTN_PAD } from './dotgen.js';
 import { stepBox } from './pixelShapes.js';
@@ -22,6 +22,7 @@ export const titleStyle = (size, color = TXT.title, extra = {}) => ({ fontSize: 
 
 // 단추 종류: primary(주홍·화면에 하나뿐인 주요 행동) · secondary(자두·보통) · jade(비취·확인/좋은 일) · danger(빨강·지우기/되돌리기) · ghost(작은 아이콘 단추) · tab(탭 꺼짐)
 export const VARIANTS = {
+  dock: { mid: 0x20334b, hi: 0x304861, lo: 0x111b31 },
   primary: { mid: 0xf0703c, hi: 0xffa66c, lo: 0xa63f1b },
   secondary: { mid: 0x67508a, hi: 0x8c74b0, lo: 0x3d2b56 },
   jade: { mid: 0x26a08c, hi: 0x5fd2bc, lo: 0x14665a },
@@ -74,18 +75,19 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const phone = phoneLayout();
   const requested = opts.size ?? (h >= 44 ? TYPE.label : TYPE.body);
   const size = phone ? phoneButtonSize(h, requested) : requested;
-  // 도트 단추 그림(2026-12-25 "메뉴 UI가 너무 구린데"): 놋쇠 테 + 칠보·나무 판. 상태(평소·올림·누름)마다 한 장씩 찍어 둠
+  // 버튼의 표시 크기와 누르는 영역은 같다.
   const lip = h < 34 ? 3 : 4;
   let enabled = true, hover = false, down = false, ox = 0, oy = 0;   // ox·oy: moveTo로 옮긴 만큼
   const look = () => ({ v: enabled ? (VARIANTS[v] ? v : 'secondary') : 'off', s: enabled ? (down ? 'down' : hover ? 'hover' : '') : '' });
   const g = skinImage(scene, 'btn', x0, y0, w, h, look(), BTN_PAD).setDepth(depth);
-  const text = scene.add.text(x, y, label, titleStyle(size, opts.color ?? TXT.main, { align: 'center', strokeThickness: STROKE.text })).setOrigin(0.5).setDepth(depth + 1);
+  const ink = () => enabled && v === 'primary' ? TXT.ink : opts.color ?? TXT.main;
+  const text = scene.add.text(x, y, label, titleStyle(size, ink(), { align: 'center', strokeThickness: 0 })).setOrigin(0.5).setDepth(depth + 1);
   const fit = () => {
     if (phone) text.setScale(Math.min(1, (w-14)/Math.max(1,text.width), (h-6)/Math.max(1,text.height)));
     else if (text.width > w - 10) text.setScale(Math.max(0.7, (w - 10) / text.width)); else if (text.scaleX !== 1) text.setScale(1);
   };
   fit();
-  text.setShadow(0, 2, '#1c1024', 0, true, false);
+
   const draw = () => { g.skin(look()); text.setY(y + oy - lip / 2 + (down && enabled ? lip - 1 : 0)); };
   draw();
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true }).setDepth(depth + 1);
@@ -103,8 +105,8 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
   const api = {
     bg: g, text, zone,
     set(label2) { text.setText(label2); fit(); return api; },
-    setEnabled(b) { if (b === enabled) return api; enabled = b; draw(); text.setAlpha(b ? 1 : 0.6); return api; },
-    setVariant(nv) { v = nv; draw(); return api; },
+    setEnabled(b) { if (b === enabled) return api; enabled = b; draw(); text.setColor(ink()).setAlpha(b ? 1 : 0.74); return api; },
+    setVariant(nv) { v = nv; text.setColor(ink()); draw(); return api; },
     setVisible(b) { g.setVisible(b); zone.setVisible(b); text.setVisible(b); if (b) zone.setInteractive(); else zone.disableInteractive(); return api; },
     /** 가운데를 (nx, ny)로 옮김 */
     moveTo(nx, ny) { ox = nx - x; oy = ny - y; g.setPosition(ox, oy); zone.setPosition(nx, ny); text.setX(nx); draw(); return api; },
@@ -118,14 +120,13 @@ export function button(scene, x, y, w, h, label, onClick, opts = {}) {
 /** 그림 단추: 큰 도트 아이콘 위, 이름 아래(메뉴 칸). opts는 button과 같음 + icon(이모지) · iconSize */
 export function tileButton(scene, x, y, w, h, icon, label, onClick, opts = {}) {
   const b = button(scene, x, y, w, h, label, onClick, opts), S = opts.iconSize ?? Math.min(w - 16, h - 44), top = y - h / 2 + 7 + (h - 40) / 2 + 2;
-  const d0 = opts.depth ?? 10, nw = Math.min(w - 14, S + 12), nh = h - 40;
-  const niche = skinImage(scene, 'niche', x - nw / 2, y - h / 2 + 7, nw, nh, { rim: opts.glow ?? 0xffb84a, seed: Math.round(x) }).setDepth(d0 + 0.5);
+  const d0 = opts.depth ?? 10;
   const im = dotIcon(scene, icon, x, top, S)?.setDepth(d0 + 1);
   const dy = y + h / 2 - 21 - y, set0 = b.text.setY.bind(b.text); b.text.setY = (v) => set0(v + dy);      // 글자를 아래로
   const fit = () => { b.text.setScale(Math.min(1, (w - 12) / Math.max(1, b.text.width))); }; fit(); b.text.setY(y - 2);
   if (im) { b.zone.on('pointerover', () => { scene.tweens.killTweensOf(im); scene.tweens.add({ targets: im, y: top - 4, duration: 120, ease: 'Quad.out' }); }); b.zone.on('pointerout', () => { scene.tweens.killTweensOf(im); scene.tweens.add({ targets: im, y: top, duration: 140 }); }); }
   const { setVisible, destroy, setEnabled } = b;
-  b.setVisible = (v) => { setVisible(v); im?.setVisible(v); niche.setVisible(v); return b; }; b.destroy = () => { destroy(); im?.destroy(); niche.destroy(); }; b.setEnabled = (v) => { setEnabled(v); im?.setAlpha(v ? 1 : 0.45); return b; }; b.icon = im;
+  b.setVisible = (v) => { setVisible(v); im?.setVisible(v); return b; }; b.destroy = () => { destroy(); im?.destroy(); }; b.setEnabled = (v) => { setEnabled(v); im?.setAlpha(v ? 1 : 0.45); return b; }; b.icon = im;
   return b;
 }
 
@@ -133,7 +134,7 @@ export function tileButton(scene, x, y, w, h, icon, label, onClick, opts = {}) {
 export function tab(scene, x, y, w, h, label, active, onClick, opts = {}) {
   const b = button(scene, x, y, w, h, label, onClick, { ...opts, variant: active ? 'primary' : 'tab' });
   if (!active) b.text.setColor(TXT.sub);
-  b.setActive = (on) => { b.setVariant(on ? 'primary' : 'tab'); b.text.setColor(on ? TXT.main : TXT.sub); return b; };
+  b.setActive = (on) => { b.setVariant(on ? 'primary' : 'tab'); b.text.setColor(on ? TXT.ink : TXT.sub); return b; };
   return b;
 }
 
@@ -177,11 +178,13 @@ export function drawBadge(g, x, y, w, h, fill = null, rimA = 0.55, rim = null) {
 /** 글자 뱃지(누를 수 없음) */
 export function badge(scene, x, y, label, opts = {}) { return chip(scene, x, y, label, opts.tip ?? null, { ...opts, onClick: null }); }
 
-/** 패널: 옻칠 바탕 + 놋쇠 테 + 모서리 장석(도트 그림). 돌려주는 것은 그림이지만 예전처럼 setDepth·setVisible·destroy로 다룸.
- *  opts: depth · alpha · r · stroke(뜻이 있는 색 — 안쪽에 가는 줄) · plain(장식 없음) · tone('dark' 가림막용) */
+/** 메뉴 패널. 전장·동물 도트와 별개로 그린다. */
 export function panel(scene, x, y, w, h, opts = {}) {
-  const small = h < 150 || w < 220 || !!opts.plain, a = opts.alpha ?? 0.94, vine = small || opts.vine === false ? null : opts.vine ?? (w >= 560 && h >= 300 ? 'bloom' : 'leaf');
-  const im = skinImage(scene, 'panel', x, y, w, h, { alpha: Math.max(0.5, a), dark: opts.tone === 'dark', thin: small, mini: small && !opts.plain && h >= 44, plain: true, ...(vine ? { vine } : {}), dull: a < 0.7, r: small ? Math.min(8, opts.r ?? 8) : 10, ...(opts.stroke != null && opts.stroke !== PAL.rim ? { accent: opts.stroke } : {}) }, vine ? VINE_PAD : 0);
+  const small = h < 150 || w < 220 || !!opts.plain;
+  const im = skinImage(scene, 'panel', x, y, w, h, {
+    alpha: Math.max(.5, opts.alpha ?? .97), dark: opts.tone === 'dark', thin: small,
+    ...(opts.stroke != null && opts.stroke !== PAL.rim ? { accent: opts.stroke } : {}),
+  });
   return im.setDepth(opts.depth ?? 0);
 }
 /** 그래픽스에 그리는 패널(내용이 자주 바뀌는 판) */

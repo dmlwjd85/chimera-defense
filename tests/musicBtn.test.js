@@ -90,7 +90,7 @@ test('음악 단추: 메뉴 제목·글자가 왼쪽 위 단추(80,30 · 52×48 
 
 test('음악 단추: 일시정지 창 글 단추 앞에 같은 음표 아이콘을 붙임', () => {
   assert.match(btn, /musicLabeledButton/);
-  assert.match(overlay, /musicLabeledButton\(this, half \? 558 : 640, 358, half \? 156 : 320, 46/);      // 2026-12-30: 소리 크기 두 줄이 들어가며 한 칸 위로
+  assert.match(overlay, /musicLabeledButton\(this, half \? 769 : 881, 349, half \? 212 : 436, 72/);      // 일시정지 오른쪽의 화면 설정 줄
   assert.match(btn, /pixIcon\(scene, isMusicMuted\(\) \? 'musicOff' : 'musicOn'/);
 });
 

@@ -6,7 +6,8 @@ import { vibe } from './feel.js';
 import { raidTap, bossCard } from '../logic/raid.js';
 import { enemyPortraitFlip } from '../logic/enemyFace.js';
 import { laneOf } from '../logic/gauntlet.js';
-import { style, button } from './ui.js';
+import { style, button, tab, panel, dimmer } from './ui.js';
+import { fitLine } from './readingUi.js';
 import { sfx } from './sfx.js';
 
 const DEPTH = 1450;
@@ -221,44 +222,64 @@ export function showBossCard(sc, D, stage, depth = 3100) {
   if (!card) return null;
   const dict = sc.cache.json.get('text') ?? {};
   const T = sc.registry.get('T') ?? ((k, v = {}) => String(dict[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? ''));
-  const parts = [];
-  const add = (o) => { parts.push(o); return o; };
-  const close = () => { parts.forEach((p) => { sc.tweens.killTweensOf(p); p.destroy(); }); };
-  const g = add(sc.add.graphics().setDepth(depth));
-  g.fillStyle(0x000000, 0.72).fillRect(0, 0, 1280, 720);
-  g.fillStyle(0x16122a, 1).fillRoundedRect(250, 50, 780, 620, 18).lineStyle(3, 0x9b6cf0, 1).strokeRoundedRect(250, 50, 780, 620, 18);
-  const blocker = add(sc.add.zone(0, 0, 1280, 720).setOrigin(0).setDepth(depth).setInteractive());
-  blocker.on('pointerdown', (p, x, y, e) => e?.stopPropagation?.());
-  const txt = (x, y, t, c = '#ffffff', size = 15, o = {}) => add(sc.add.text(x, y, t, style(size, c, { stroke: '#000', strokeThickness: 3, ...o })).setDepth(depth + 1));
-  txt(640, 84, T('raid.card.title', { name: card.name }), '#e6d4ff', 26).setOrigin(0.5);
-  // 보스 그림(2026-12-02 "보스 카드에 보스 이미지 넣어줘"): 오른쪽 위에 크게, 발밑 그림자·뒤 보라 빛
+  const parts = [], overview = [], skills = [];
+  const add = o => { parts.push(o); return o; };
+  const item = (o, list = overview) => { list.push(o); return add(o); };
+  const close = () => { parts.splice(0).forEach(p => { sc.tweens.killTweensOf(p); p.destroy(); }); };
+  add(dimmer(sc, depth, .84)).on('pointerdown', (p, x, y, e) => e.stopPropagation());
+  add(panel(sc, 70, 38, 1140, 644, { depth: depth + 1, alpha: 1 }));
+  const txt = (x, y, t, c, size, opts = {}) => sc.add.text(x, y, t, style(size, c, opts)).setDepth(depth + 3);
+  fitLine(add(txt(118, 71, T('raid.card.title', { name: card.name }), '#ffe4a1', 38)), 812);
+  add(button(sc, 1078, 92, 186, 70, T('raid.card.close') + ' ×', close, { depth: depth + 4, size: 29, variant: 'jade' }));
+  // 약점과 대응법은 따로 펼쳐서 가장 긴 공략도 작은 글씨로 줄이지 않는다.
+  const choose = patterns => {
+    overview.forEach(o => o.setVisible(!patterns));
+    skills.forEach(o => o.setVisible(patterns));
+    summaryTab.setActive(!patterns);
+    skillTab?.setActive(patterns);
+  };
+  const summaryTab = add(tab(sc, 272, 166, 314, 62, '약점과 추천 동물', true, () => choose(false), { depth: depth + 4, size: 27 }));
+  const skillTab = card.patterns.length ? add(tab(sc, 613, 166, 332, 62, '기술과 대처법  ·  ' + card.patterns.length, false, () => choose(true), { depth: depth + 4, size: 27 })) : null;
   const key = 'enemy-' + card.id;
   if (sc.textures.exists(key)) {
-    const bx = 912, by = 222, S = 200;
-    const glow = add(sc.add.graphics().setDepth(depth));
+    const bx = 988, by = 364, S = 296;
+    const glow = item(sc.add.graphics().setDepth(depth + 2));
     glow.fillStyle(0x9b6cf0, 0.18).fillCircle(bx, by - 6, S * 0.52).fillStyle(0x9b6cf0, 0.12).fillCircle(bx, by - 6, S * 0.38);
     glow.fillStyle(0x000000, 0.45).fillEllipse(bx, by + S * 0.42, S * 0.7, 22);
-    const im = add(sc.add.image(bx, by, key).setDepth(depth + 1).setFlipX(enemyPortraitFlip(card.id)));
+    const im = item(sc.add.image(bx, by, key).setDepth(depth + 3).setFlipX(enemyPortraitFlip(card.id)));
     im.setScale(S / Math.max(im.width, im.height));
     sc.tweens.add({ targets: im, y: by - 5, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
   }
   const el = (k) => T(`raid.el.${k ?? 'none'}`);
   const elLine = card.phaseElements ? T('raid.card.phases', { list: card.phaseElements.map(el).join(' → ') }) : T('raid.card.element', { el: el(card.element) });
-  txt(290, 122, `${elLine}   ·   ${T('raid.card.weak', { list: (card.weak ?? []).map(el).join('·') || '-' })}`, '#ffd84d', 16);
-  txt(290, 150, T('raid.card.need', { list: card.need.map((n) => T(`raid.need.${n}`)).join(', ') }), '#9cff6b', 16);
-  // 이어치기의 약점 반응(2026-12-30): 알아낸 것만. 아직이면 어떻게 알아내는지
-  const K = bossKnown(D, card.id, sc.registry.get('save')?.tastes ?? {}), F = D.reactions?.fams ?? {}; let y = 212;
-  if (K) { const got = K.weak.filter((w) => w.seen); txt(290, 178, got.length ? `약점 반응: ${K.weak.map((w) => (w.seen ? F[w.fam].name : '?')).join(' → ')}   ·   ${K.hint}` : '약점 반응: ?   ·   이어치기로 여러 반응을 써 보면 알아내요', '#ffe14d', 16, { wordWrap: { width: 520 } }); if (K.resist.seen) txt(290, 200, `잘 버티는 반응: ${F[K.resist.fam].name}`, '#c9c2e0', 14); y += K.resist.seen ? 44 : 28; }
-  txt(290, y - 28, T('raid.card.patterns'), '#ffffff', 17);
-  for (const p of card.patterns) {
+  const stat = (y, text, color, w = 690) => fitLine(item(txt(121, y, text, color, 30)), w);
+  stat(232, elLine, '#f2f7ff');
+  stat(286, T('raid.card.weak', { list: (card.weak ?? []).map(el).join(' · ') || '-' }), '#ffd84d');
+  stat(340, T('raid.card.need', { list: card.need.map(n => T(`raid.need.${n}`)).join(', ') }), '#9cedc3');
+  const K = bossKnown(D, card.id, sc.registry.get('save')?.tastes ?? {}), F = D.reactions?.fams ?? {};
+  if (K) {
+    const known = K.weak.some(w => w.seen);
+    stat(406, '약점 반응  ·  ' + K.weak.map(w => w.seen ? F[w.fam].name : '?').join(' → '), '#ffe390');
+    stat(450, known ? K.hint : '여러 가지 이어치기를 써 보면 알 수 있어요.', '#dce6ff');
+    if (K.resist.seen) stat(501, '잘 버티는 반응  ·  ' + F[K.resist.fam].name, '#d7ccff');
+  }
+  if (card.good.length) {
+    item(panel(sc, 109, 565, 1058, 83, { depth: depth + 2, tone: 'dark', plain: true }));
+    stat(587, T('raid.card.good') + '   ' + card.good.map(id => D.unitById[id]?.name ?? id).join(' · '), '#9df7d5', 1020);
+  }
+  card.patterns.forEach((p, i) => {
+    const x = 108 + (i % 2) * 540, y = 220 + Math.floor(i / 2) * 217;
+    item(panel(sc, x, y, 524, 204, { depth: depth + 2, tone: 'dark', plain: true }), skills);
     const icon = p.telegraph === 'bar' ? '🟪' : p.telegraph === 'barHard' ? '🟥' : p.telegraph === 'mark' ? '🎯' : p.telegraph === 'zone' ? '🔥' : '▫';
     const ph = p.phase > 1 ? `  (${T('raid.card.phase', { n: p.phase })})` : '';
     const learned = sc.registry.get('raidLearned')?.[`${card.id}:${p.id}`] ? `  ${T('raid.card.learned')}` : '';
-    txt(300, y, `${icon} ${T(`raid.pat.${card.id}.${p.id}`)}${ph}${learned}`, '#e6d4ff', 16);
-    txt(330, y + 22, T(`raid.hint.${card.id}.${p.id}`), '#c9c2e0', 13, { wordWrap: { width: 470 } });   // 오른쪽 보스 그림과 안 겹치게
-    y += 62;
-  }
-  txt(290, Math.max(y + 6, 520), `${T('raid.card.good')}: ${card.good.map((id) => D.unitById[id]?.name ?? id).join(' · ')}`, '#7CFC9A', 16, { wordWrap: { width: 700 } });
-  add(button(sc, 640, 630, 180, 40, T('raid.card.close'), close, { depth: depth + 2, size: 16 }));
+    const label = `${icon} ${T(`raid.pat.${card.id}.${p.id}`)}${ph}${learned}`;
+    fitLine(item(txt(x + 19, y + 15, label, '#ffe4a1', 29), skills), 488);
+    const hint = item(txt(x + 22, y + 65, T(`raid.hint.${card.id}.${p.id}`), '#eef4ff', 26, {
+      wordWrap: { width: 480, useAdvancedWrap: true }, lineSpacing: 4,
+    }), skills);
+    if (hint.height > 128) hint.setScale(128 / hint.height);
+  });
+  choose(false);
   return close;
 }

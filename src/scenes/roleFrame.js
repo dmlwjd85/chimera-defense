@@ -1,3 +1,4 @@
+import { activeJobs } from '../logic/professions.js';
 import { combatLine } from './professionFx.js';
 // 공격대 창(2026-12-29 "체력이 닳는게 안보여서 위기가 전혀 안느껴지는데", "적도 체력 게이지 … 오른쪽 상단에 표시해줘"): 양쪽 체력을 한눈에.
 //  왼쪽 위 = 우리 친구들(초상화 · 역할 · 큰 체력 막대 · 가는 필살기 줄), 오른쪽 위 = 적(거울처럼 뒤집어 놓음. 보스는 두 칸 너비)
@@ -36,7 +37,7 @@ export class RoleFrame {
   update(dt, on) {
     const sc = this.sc, s = sc.state, want = on && !sc.rbMeter && !sc.fightHud?.fin; if (!want) { if (this.shown) this.reset(); return; } this.shown = true;
     this.now = sc.time.now; this.dt = dt; this.point = null; this.g.clear(); this.top.clear(); this.live = new Set(); const taps = roleTaps(s, sc.D, styleOf);
-    this.team(s, taps); this.enemy(s, taps); if (s.hanta && !s.special) combatLine(this,s,this.rects[0]); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
+    this.team(s, taps); this.enemy(s, taps); if (activeJobs(s)) combatLine(this,s,this.rects[0]); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
     const c = this.point && fxCell(sc.textures, 'hand', this.now / 1000); if (c) this.hand.setVisible(true).setTexture(c.key, c.id).setOrigin(c.ox, c.oy).setPosition(...this.point); else this.hand.setVisible(false);
   }
   back(x, y, w, h, n) { this.g.fillStyle(INK, 0.62).fillRect(x - GAP, y - GAP, w * 2 + GAP * 3, n * (h + GAP) + GAP); return { x0: x - GAP, y0: y - GAP, x1: x + w * 2 + GAP * 2, y1: y + n * (h + GAP) }; }
@@ -91,7 +92,7 @@ export class RoleFrame {
       r.hp.setScale(Math.min(1,(bw-3)/r.hp.width,(bh+6)/r.hp.height))
         .setPosition(Math.round(bx+bw/2),Math.round(by+bh/2)).setAlpha(o.dead ? .72 : 1);
     }
-    if (!o.foe && !o.dead) {
+    if (!o.foe && !o.dead && activeJobs(sc.state)) {
       const b=sc.state.rb, t=sc.state.time, ward=b.aegis?.[id];
       if (ward?.until>t && ward.size>0) part(0,clamp(ward.size/x.maxHp/.16),0x60ddff,1,-6,4);
       if (b.armor?.[id]?.until>t || b.bulwarks?.[id]>t) T.lineStyle(3,0xffd57a,1).strokeRect(bx-2,by-2,bw+4,bh+4);

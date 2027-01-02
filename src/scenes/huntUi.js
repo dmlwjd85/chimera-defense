@@ -1,3 +1,4 @@
+import { operation } from '../logic/stageTactics.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
 import { huntRoster, requiredPrey } from '../logic/predators.js';
 import { huntMatch } from '../logic/matchup.js';
@@ -48,7 +49,8 @@ export function showPredators(sc, targets, state = null, loan = null) {
         txt(916,y,status || '직접 공격',25,active?TXT.success:TXT.muted,148);
         txt(1070,y,'+'+bonus+'%',34,TXT.jade,136,true);
       });
-      const tip=plan?.detail || '영물·키메라도 천적을 이어받아요. 사냥 효과와 겹치면 큰 값만 적용돼요.';
+      const op=!state && operation(stage?.id);
+      const tip=op?'노멀 · '+op.name+'   '+op.paths.join(' 또는 '):plan?.detail || '영물·키메라도 천적을 이어받아요. 사냥 효과와 겹치면 큰 값만 적용돼요.';
       txt(640,509,loan ? (loan.swap ? loan.swap.stats.name+' 대신 이번 보스전에만 지원해요.' : '이번 보스전만 빈자리에 합류해요.')+' 내 천적을 쓰려면 닫고 배치해요.' : tip,27,TXT.main,1030);
       if (loan) {
         const label='어린 '+d.unitById[loan.species].name+' 무료 지원으로 출전';

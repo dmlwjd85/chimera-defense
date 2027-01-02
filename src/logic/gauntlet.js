@@ -1,3 +1,4 @@
+import { fieldCards, assessment, classTags, beginOperation, tickOperation, tacticalPick, attackFactor, incomingFactor, operationLoss, stageBrief } from './stageTactics.js';
 import { activeJobs, cadence, coverArea, protect, supportCast, tankUltimate, weaponHit, weight } from './professions.js';
 import { volleyPlan, armVolley, volleyLoss, counterDamage, breakSalvo } from './siegeVolley.js';
 import { planStoryFights, draftGuest, rallyDraft, inviteNow } from './storyFights.js';
@@ -579,6 +580,20 @@ function divesE(state, e, g) { return isDiverE(e, g) && (state.temper?.diveChanc
 export const canStance = (u) => !!u && (u.kind === 'chimera' || (u.kind === 'base' && u.stage === 'spirit'));
 /** 교전을 시작하는 태세: 골라 둔 것(하이브리드는 부모의 일일 때만) → 타고난 것 */
 export const startStance = (u) => (!canStance(u) ? null : isHybrid(u) && !jobsOf(u).includes(u.prefStance) ? nativeStance(u) : u.prefStance ?? nativeStance(u));
+export const prepStyle = u => styleOf({...u,stance:startStance(u)});
+export const stageStrategy = s => stageBrief(s,prepStyle);
+// 공방에서 재료를 소모하기 전에 결과물의 직업과 남은 출전 동물만으로 작전을 지킬 수 있는지 판정한다.
+export function fusionRisk(s,data,plan) {
+  if(!plan?.art || plan.deploy || plan.truth || plan.assist)return null;
+  const op=stageStrategy(s);
+  if(!op?.roles)return null;
+  const {a,b,art}=plan;
+  const cards=fieldCards(s,prepStyle).filter(c=>c.id!==a.uid && c.id!==b?.uid);
+  const child=previewAnimal(data,art.speciesId,art.kind==='chimera'?'chimera':art.stage);
+  cards.push({tags:classTags(child,prepStyle)});
+  if(assessment(s.stage.id,cards).roles)return null;
+  return op.name+' · 합성 후 직업 보강 필요';
+}
 export const nativeStance = (u) => ({ bruiser: 'tank', skirm: 'deal', ranged: 'deal', support: 'support' })[baseStyle(u)];
 /** 타고난 일인가: 하이브리드 키메라는 두 부모의 일이 다 타고난 일 */
 const isNative = (u, st) => nativeStance(u) === st || jobsOf(u).includes(st);
@@ -875,7 +890,7 @@ export const fuseFight = (state, data) => fuseNow(state, data, (inst) => prep(ma
 export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(state, data, u));
 
 /** Put the encounter's enemies on their seats. */
-export function startEncounter(state, data, siegePlan=volleyPlan(state)) {
+export function startEncounter(state, data, siegePlan=volleyPlan(state), brief=stageStrategy(state)) {
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
   state.bossReview = null;
@@ -938,6 +953,7 @@ export function startEncounter(state, data, siegePlan=volleyPlan(state)) {
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
   beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
   startOrders(state,styleOf);
+  beginOperation(state,brief);
   armVolley(state,siegePlan);
   const prey=requiredPrey(state);
   state.huntSeal=prey ? {id:prey, struck:false} : null;
@@ -1316,6 +1332,7 @@ function sub(state, data, d, g) {
     state.events.push({ type: 'collide', pairs: state.clashes.map((c) => ({ uid: c.uid, eid: c.eid })) });
     { const op = eco(state, data, 'openPush') ?? 0; if (op) for (const c of state.clashes) c.push = Math.min(0.95, c.push + op / 100); }
   }
+  tickOperation(state);
   // A single opening strike, including the normal shield and raid modifiers.
   // Wait through invulnerability. An untouched seal also blocks portal wins.
   if (state.huntSeal && !state.huntSeal.struck) {
@@ -1933,11 +1950,14 @@ export function globeAdvice(state, data) {
     if (count[a] < count[b] || (count[a] === count[b] && power[a] < power[b])) best = i;
   }
   const guest = guestPick(state,data);
+  const op=state.offer.specialist && stageStrategy(state);
+  const need=op && !op.roles && !op.help.length ? cands.findIndex(c=>c.speciesId===state.offer.specialist) : -1;
   if (guest) best = guest.index;
+  else if(need>=0) best=need;
   const col = cols[best], sp = data.unitById[cands[best].speciesId];
   const weakest = [0, 1, 2].every((c) => c === col || count[col] < count[c] || (count[col] === count[c] && power[col] <= power[c]));
   const why = count[col] === 0 ? `${COL_NAMES[col]} 자리가 비었어요` : weakest ? `${COL_NAMES[col]} 쪽이 가장 약해요` : `${COL_NAMES[col]} 쪽을 채워요`;
-  return { index: best, col, name: sp?.name ?? '', why:guest?.why ?? why, cols, count };
+  return { index: best, col, name: sp?.name ?? '', why:guest?.why ?? (need>=0 ? op.name+' 작전 추천' : why), cols, count };
 }
 
 export function recommendReward(state, data) {
@@ -2330,6 +2350,11 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
   // 보호막(보스 보호막 ×0.3, 방패 정예 ×0.65)이 막은 양: 장부에 따로(화면 파란 '막음')
   const shK = (e.shieldLeft > 0 ? 0.3 : 1) * (e.elite === 'shield' ? 0.65 : 1);
   const hp0 = e.hp, blocked = shK < 1 ? Math.max(0, Math.min(a / shK, hp0) - Math.min(a, hp0)) : 0;
+  if (state.operation) {
+    const k=attackFactor(state,e,who);
+    if(k<1)state.operation.held+=Math.max(0,Math.min(a,e.hp)-Math.min(a*k,e.hp));
+    a*=k;
+  }
   a = Math.min(counterDamage(state,e,a,!!info?.hunt), e.hp);
   e.hp -= a; if (state.rb?.cast) roleHit(state, data, who, e, a, styleOf);
   if (state.bossReview && state.bossReview.eid === e.eid) state.bossReview.damage += a;
@@ -2358,6 +2383,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
 function hurtUnit(state, data, u, amount, src, info = null) {
   if (!aliveU(u)) return 0;
   if (src?.eid!=null) amount=defendLane(state,u,amount)*hantaTaken(state)*hantaCalm(state)*eyeTaken(state,u,src);
+  if (state.operation && src?.eid!=null) amount*=incomingFactor(state,u,styleOf);
   if (state.rb && src?.eid != null && !info?.role) amount *= chipOf(state, data);
   if (state.learn) amount *= learnTaken(state, data, styleOf(u) === 'bruiser', src);
   // 역전: 지는 쪽 적의 투지(피해 +), 우리 투지(받는 피해 −), 동물 역전 특성(받는 피해)
@@ -3181,6 +3207,8 @@ export function lossWhy(state, data) {
   if (state.huntSeal && !state.huntSeal.struck) return W('hunt','천적의 선제타가 빗나갔어요','보스의 천적을 출전시켜요');
   const volley=volleyLoss(state);
   if(volley)return volley;
+  const missed=operationLoss(state);
+  if(missed && state.operation.boss)return missed;
   const report=pressureLoss(state,data);
   if (report) {
     if (report.threat) {
@@ -3445,6 +3473,8 @@ export function rollRewards(state, data, guest = draftGuest(state)) {
   const parent=state.slimeMemory;
   const picks = parent && data.unitById[parent] ? [parent] : [];
   if (guest && data.unitById[guest] && !picks.includes(guest)) picks.push(guest);
+  const recruit=tacticalPick(state,data,prepStyle);
+  if (recruit && !picks.includes(recruit)) picks.push(recruit);
   const left = globeWeights(state, data).filter(([id])=>!picks.includes(id)).map(([id,w])=>[id,w]);
   while (picks.length < 3 && left.length) {
     let t = state.rng() * left.reduce((s, [, v]) => s + v, 0);
@@ -3464,6 +3494,7 @@ export function rollRewards(state, data, guest = draftGuest(state)) {
   // 일일 미션: 삼총사(새 친구 없음) · 맨몸(유물 없음) · 흉년(먹이 없음) — 그 보상이 막힘
   { const ban = rule(state, 'trio') ? 'globe' : rule(state, 'bare') ? 'relic' : rule(state, 'famine') ? 'food' : null; if (ban) o.dropped = ban; }
   pinParent(state,data,o,rollTraits);
+  if (recruit && o.globe.some(c=>c.speciesId===recruit)) o.specialist=recruit;
   if (guest && picks.includes(guest)) o.invited = guest;
   return o;
 }
@@ -4075,7 +4106,7 @@ export function nextEncounter(state, data, support = null) {
   if (!unitsIn(state).some(Boolean)) return fail('empty');
   if (needsFusion(state)) return fail('fusionRequired');
   // Lock the displayed formation before a temporary hunter takes a seat.
-  const siegePlan=volleyPlan(state);
+  const siegePlan=volleyPlan(state), brief=stageStrategy(state);
   if (requiredPrey(state) && !fieldHunter(state,data)) {
     const loan=huntSupport(state,data);
     if (!loan || support!==loan.species) return fail('hunterRequired');
@@ -4087,7 +4118,7 @@ export function nextEncounter(state, data, support = null) {
     state.huntLoan={uid:u.uid,seat,swap};
   }
   state.offer = null; state.relicOffer = null; state.prelude = false;
-  startEncounter(state, data, siegePlan);
+  startEncounter(state, data, siegePlan,brief);
   return { ok: true };
 }
 

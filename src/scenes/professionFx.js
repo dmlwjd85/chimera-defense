@@ -137,7 +137,9 @@ export function jobEffect(sc, e) {
 // 체력 창 밑 한 줄. 판정 장부에서 실제로 줄어든 피해·찬 체력만 1초 단위로 합친다.
 export function combatLine(frame, s, box) {
   const now = frame.now;
-  if (!frame.report || now >= frame.report.until) {
+  const op=s.operation;
+  const change=op && frame.report?.live!==op.live;
+  if (change || !frame.report || now >= frame.report.until) {
     const from = frame.report?.last ?? frame.sc.meterEnc?.startN ?? 0,
       rows = (s.hpLog ?? []).filter((r) => r.n > from && r.side === 'u');
     const sums = new Map();
@@ -161,12 +163,16 @@ export function combatLine(frame, s, box) {
       show = q && (q.block || !lead?.d || !frame.report?.aid);
     let text = '',
       color = '#ffda87';
-    if (show) {
+    if (change) {
+      color = op.live ? '#94ffac' : '#ffcb86';
+      text = op.live ? '✓ '+op.name+' 발동' : !op.ready ? (op.roles?'배치':'직업')+' 부족 · 적 강화' :
+        op.act==='rush'?'돌격으로 돌파!':'성벽 방어를 켜요';
+    } else if (show) {
       color = q.block ? '#8de7ff' : '#94ffac';
       const to = q.to.size > 1 ? q.to.size + '명' : name([...q.to][0]);
       text = name(q.id) + ' → ' + to + (q.block ? ' 방어 ' : ' +') + Math.round(q.amount);
     } else if (lead?.d) text = name(lead.id) + '  ·  초당 피해 ' + Math.round(lead.d / Math.max(1, s.encTime));
-    frame.report = { aid: !!show, last: show ? s.hpN : from, until: now + (text ? 1280 : 240) };
+    frame.report = { live:op?.live, aid: !change && !!show, last: !change && show ? s.hpN : from, until: now + (text ? 1280 : 240) };
     frame.line ??= frame.sc.add
       .text(0, 0, '', style(23, color, { fontStyle: 'bold' }))
       .setDepth(frame.D + 3)

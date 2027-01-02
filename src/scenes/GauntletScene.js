@@ -1,7 +1,8 @@
 import { jobEffect, weaponImpact } from './professionFx.js';
 import { volleyPlan, BARRIER_MANA } from '../logic/siegeVolley.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
-import { huntSupport } from '../logic/gauntlet.js';
+import { guidance, strategyLines, strategyState } from './stageBrief.js';
+import { huntSupport, stageStrategy } from '../logic/gauntlet.js';
 import { huntGuide, huntMode, requiredPrey, predatorIds, fieldHunter } from '../logic/predators.js';
 import { showPredators } from './huntUi.js';
 import { autoReport, fightNote, inviteNow } from '../logic/storyFights.js';
@@ -5245,6 +5246,7 @@ export default class GauntletScene extends Phaser.Scene {
         return guest ? [(i + 1) + '전 뒤 친구 뽑기  ·  ' + guest.name + ' 성체 → ' + guest.stageNames.spirit] : [];
       });
       const details = [campaignStage(s) && orderFor(s.stage.id)?.detail,
+        ...strategyLines(s,D,stageStrategy(s)),
         campaignStage(s) && '보스 천적 필수 · '+predatorIds(s.stage.boss).map(k=>D.unitById[k].name).join(' / ')+' 중 하나를 출전시켜요.',
         campaignStage(s) && '천적이 선제타로 봉인을 깨요. 없으면 보스전에서 어린 천적을 무료로 불러요.',
         challengeLine(s, this.save), ...invitations, story?.animals?.length && '사연 친구 '+story.animals.map(id=>D.unitById[id].name).join(' · ')+' · 체력과 공격 +'+(gcfg(D).storyBuff ?? 10)+'%',
@@ -5287,8 +5289,10 @@ export default class GauntletScene extends Phaser.Scene {
         const reason = !win && s.why?.tip;
         const challenge = !this.tut && challengeLine(s, this.save);
         const showChallenge = s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2);
+        const op=stageStrategy(s);
         const counterTip = volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
         const tip = !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
+          : op && !op.ready && !op.roles ? op.name+' · '+guidance(s,D,op)
           : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
           : reason || counterTip || fightNote(s.plan[s.enc]?.storyFight) || (showChallenge && challenge) || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
         fitLine(this.addUi(this.add.text(960,368,tip,style(28,win ? TXT.success : TXT.warning)).setOrigin(.5).setDepth(2002)),540);
@@ -5966,7 +5970,7 @@ export default class GauntletScene extends Phaser.Scene {
     const p = nextPreview(this.state, this.D);
     if (!p) return;
     const y = 500, prevStart = this.ui.length;
-    const siege=volleyPlan(this.state);
+    const siege=volleyPlan(this.state), op=stageStrategy(this.state);
     const status=siege && ((siege.prepared?'✓ ':'')+siege.hint);
     const ink=siege?.prepared ? TXT.success : TXT.gold;
     const targets = huntMode(this.state) ? huntGuide(this.state,this.D,p) : [];
@@ -5978,31 +5982,41 @@ export default class GauntletScene extends Phaser.Scene {
     const wetland=this.state.stage.id==='forest-2' && !this.state.special && !this.state.duel;
     const g = this.addUi(this.add.graphics().setDepth(2001));
     this.addUi(cardImage(this, 684, y, 552, 116, { depth: 2000.5 }));
-    if (siege) {
-      const more=()=>readDetails(this,siege.name+' · 차원문 포격',[
-        siege.how,
+    if (siege || op) {
+      const more=()=>readDetails(this,op?op.name+(siege?' · '+siege.name:''):siege.name+' · 차원문 포격',[
+        ...strategyLines(this.state,this.D,op),
+        ...(!siege?[]:[siege.how,
         siege.prepared?'배치 성공! 일반 포격을 모두 막아요.':'한 발에 성벽 최대 체력의 '+siege.pct+'%를 잃어요.',
         '발사 4초 전, 포격 방어로 한 발을 막아요. 교전마다 첫 방어는 무료, 이후 마력 '+BARRIER_MANA+'이 들어요.',
         '중앙을 차지하면 무료 방어가 한 번 채워져요. 발사 3초 전부터는 돌격으로도 막아요.',
         siege.counter && '보스 체력 40%에 반격포가 열리면 배치를 무시해요. 돌격을 아껴요.',
-        siege.counter && '반격포는 돌격이나 완벽 방어로 멈춰요. 그동안 천적이 보호막을 더 잘 뚫어요.',
+        siege.counter && '반격포는 돌격이나 완벽 방어로 멈춰요. 그동안 천적이 보호막을 더 잘 뚫어요.']),
         story?.title, story?.hint,plan?.detail,bossHint,challengeLine(this.state,this.save),
       ]);
-      const x=this.phone ? 836 : 885;
-      const area=this.add.zone(x,y+57,this.phone?280:390,110).setDepth(2003).setInteractive({useHandCursor:true});
+      const compact=this.phone||op;
+      const x=compact ? 836 : 885;
+      const area=this.add.zone(x,y+57,compact?280:390,110).setDepth(2003).setInteractive({useHandCursor:true});
       area.on('pointerdown',(p,a,b,e)=>{e.stopPropagation();more();});
       this.addUi(area);
     }
-    if (this.phone && !this.state.duel) {
+    if ((this.phone || op) && !this.state.duel) {
       const s = this.state, hidden = p.hidden || !p.cells;
       const fo = hidden ? null : faceoff(s,this.D), v = hidden ? null : verdictLine(this.D,fo);
       const next = p.boss ? '다음은 보스!' : s.endless ? '다음 '+(s.enc+1)+'층' : '다음 싸움 '+(s.enc+1)+' / '+s.plan.length;
       const battle = siege ? (p.boss?'보스':(s.enc+1)+'전')+' · '+siege.name+' ⓘ' : bossHint ? '보스 · '+plan.title : plan && !story && !hidden ? (s.enc+1)+'전 · '+plan.title : !hidden && story ? (s.enc + 1) + '전  ·  ' + story.title : next;
-      fitLine(this.addUi(this.add.text(706,y+13,battle,style(32,story ? TXT.gold : p.boss ? TXT.danger : TXT.magic)).setDepth(2002)),hunt?268:352);
-      const hint = hidden ? '적이 숨어 있어요' :
-        p.boss && s.stage.id==='stage-11' && s.plan.some(q=>q.storyFight) ? '가운데 방패 · 위쪽 샛굴 봉쇄' : this.tut && s.prelude ? '막는 친구를 앞에 둬요' : wetland ? wetlandLine(s).split(' · ')[1] :
-        fo?.adv>0 ? '우리 진형이 유리해요' : fo?.adv<0 ? '적이 유리해요' : fo?.win ? shapeName(this.D,fo.win)+' 추천' : '앞줄을 채워 보세요';
-      fitLine(this.addUi(this.add.text(706,y+62,status || bossHint || (story && !hidden ? story.hint : plan && !this.tut && !hidden ? plan.hint : hint),style(28,siege ? ink : TXT.main)).setDepth(2002)),hunt?268:352);
+      if (op) {
+        const line=(dy,msg,sz,color)=>fitLine(this.addUi(this.add.text(702,y+dy,msg,style(sz,color)).setDepth(2002)),hunt?268:348);
+        const phase=p.boss?'보스':(s.enc+1)+'전';
+        line(5,phase+' · '+(siege?.name || (!hidden && story?.title) || plan.title),25,p.boss?TXT.danger:TXT.magic);
+        line(39,(op.ready?'✓ ':'')+op.name+' · '+strategyState(op)+' ›',27,op.ready?TXT.success:op.active?TXT.warning:TXT.gold);
+        line(76,status || (p.boss && bossHint && !fieldHunter(s,this.D)?bossHint:guidance(s,this.D,op)),24,status?ink:TXT.main);
+      } else {
+        fitLine(this.addUi(this.add.text(706,y+13,battle,style(32,story ? TXT.gold : p.boss ? TXT.danger : TXT.magic)).setDepth(2002)),hunt?268:352);
+        const hint = hidden ? '적이 숨어 있어요' :
+          p.boss && s.stage.id==='stage-11' && s.plan.some(q=>q.storyFight) ? '가운데 방패 · 위쪽 샛굴 봉쇄' : this.tut && s.prelude ? '막는 친구를 앞에 둬요' : wetland ? wetlandLine(s).split(' · ')[1] :
+          fo?.adv>0 ? '우리 진형이 유리해요' : fo?.adv<0 ? '적이 유리해요' : fo?.win ? shapeName(this.D,fo.win)+' 추천' : '앞줄을 채워 보세요';
+        fitLine(this.addUi(this.add.text(706,y+62,status || bossHint || (story && !hidden ? story.hint : plan && !this.tut && !hidden ? plan.hint : hint),style(28,siege ? ink : TXT.main)).setDepth(2002)),hunt?268:352);
+      }
       if (hidden && hunt) this.addUi(button(this,1122,y+54,192,70,'보스 천적',guide,{depth:2003,variant:'jade',size:29}));
       if (!hidden) {
         const full = () => readDetails(this,next,[
@@ -6079,7 +6093,7 @@ export default class GauntletScene extends Phaser.Scene {
     if (u.resting || u.down) items.push([`🩹 치료 💰${s.feathers > 0 ? 0 : treatCost(s, this.D, u)}${u.injured ? ` (부상 ${u.injured})` : ''}`, () => { const r = reviveUnit(s, this.D, u.uid); if (!r.ok) this.toast(spendMsg('treat', r.reason)); else { if (campaign(s)) this.showRegroup(); this.toast(`🩹 ${u.stats.name} 복귀 · 체력 ${Math.ceil(u.hp/u.maxHp*100)}%`, '#9cff6b'); sfx('heal'); } }]);
     else if (u.hp < u.maxHp && s.phase === 'regroup' && !s.prelude) items.push([`회복 💰${healCost(s, this.D, [u])}`, () => { const r = healUnits(s, this.D, u.uid); this.toast(r.ok ? `🩹 ${u.stats.name} 체력 가득` : spendMsg('heal', r.reason), r.ok ? '#9cff6b' : '#ffffff'); if (r.ok) { sfx('heal'); if (campaign(s)) this.showRegroup(); } }]);
     const care = items[careIndex];
-    if (canStance(u)) items.push([`${STANCE_NAME[u.prefStance] ?? '자동'} 태세`, () => cyclePrefStance(s, u.uid)]);
+    if (canStance(u)) items.push([`${STANCE_NAME[u.prefStance] ?? '자동'} 태세`, () => { cyclePrefStance(s, u.uid); this.refreshPreview(); }]);
     if (this.save?.advanced && buildSet(u)) { const B = u.build ? BUILDS[u.build] : null; items.push([`🔧 ${B ? `${B.icon} ${B.name}` : '추천'}`, () => { const r = cycleBuild(s, this.D, u.uid); if (r.ok) { const nb = r.build ? BUILDS[r.build] : null; this.toast(nb ? `${u.stats.name} ${nb.icon} ${nb.name} — ${nb.tip}` : `${u.stats.name} 추천 역할`, '#c4a6ff'); if (this.save) { this.save.builds ??= {}; if (r.build) this.save.builds[u.speciesId] = r.build; else delete this.save.builds[u.speciesId]; } } }]); }
     if (isShown(unitTrainView(u, s, this.D))) items.push([`🔨 단련 💰${trainCost(s, this.D, u)}`, () => { const r = trainUnit(s, this.D, u.uid); this.toast(r.ok ? `🔨 ${u.stats.name} 피해 +${gcfg(this.D).trainDmg}% (${r.n}번째)` : spendMsg('train', r.reason), r.ok ? '#ffd84d' : '#ffffff'); }]);
     items.push([s.star === u.uid ? '⭐ 주인공 해제' : '⭐ 주인공', () => { setStar(s, this.D, u.uid); this.toast(s.star === u.uid ? `⭐ ${u.stats.name} 주인공! 혼자 세지고 동료는 조금 약해짐` : '주인공 해제', '#ffd84d'); }]);
@@ -6190,6 +6204,15 @@ export default class GauntletScene extends Phaser.Scene {
       }
     }
     if (s.duel) { (this.save.duel ??= { wins: 0, losses: 0, foes: {}, plan: 'front' }).lastPlan = s.duel.myPlan; writeSave(this.registry.get('storage'), this.save); }
+    const op=s.plan[s.enc]?.boss && stageStrategy(s);
+    if (op && !op.ready && !needsFusion(s) && !support && this.warnedBoss!==s.offer) {
+      this.warnedBoss=s.offer;
+      readDetails(this,'보스 작전 확인',[
+        '이대로 가면 보스가 공격을 대부분 막아요. 닫고 배치를 바꾸거나, 다음을 다시 눌러 도전할 수 있어요.',
+        ...strategyLines(s,this.D,op)
+      ]);
+      return;
+    }
     const loan=huntSupport(s,this.D);
     if (loan && !support) {
       showPredators(this,[{id:s.stage.boss}],s,loan);

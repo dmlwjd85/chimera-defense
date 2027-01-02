@@ -1,3 +1,4 @@
+import { siegeFactor } from './stageTactics.js';
 import { tickVolley } from './siegeVolley.js';
 import { pressureMass, tacticAt } from './enemyOrders.js';
 import { storyWaves } from './storyFights.js';
@@ -140,7 +141,7 @@ function tickSneak(s, dt, C) {
 /** 문 때리기. atk = 그 친구의 한 방 */
 export function hitGate(s, x, atk, style, sneak = false) {
   const h = s.hanta, S = cfgOf(s), side = x.uid != null ? 'u' : 'e', foes = (side === 'u' ? s.enemies : s.field).some(up), empty = !foes && (side === 'u' ? h.wave >= h.waves.length : !s.bench.some(ready));
-  damageGate(s,x,atk * (S.role[style] ?? 1) * S.hit[side] * (empty && !sneak ? S.empty : 1),style,sneak);
+  damageGate(s,x,atk * siegeFactor(s,x) * (S.role[style] ?? 1) * S.hit[side] * (empty && !sneak ? S.empty : 1),style,sneak);
 }
 
 /** 대기열에서 나갈 수 있나 */

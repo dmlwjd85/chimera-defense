@@ -1,3 +1,5 @@
+import { worldOpen, WORLD_KEYS, WORLD_IDS, WORLDS } from '../logic/worlds.js';
+import { realmLines } from './realmBoard.js';
 import { jobEffect, weaponImpact } from './professionFx.js';
 import { volleyPlan, BARRIER_MANA } from '../logic/siegeVolley.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
@@ -402,7 +404,8 @@ export default class GauntletScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-TWO', () => { this.speed = 2; this.speedBtn?.set('×2'); });
     this.input.keyboard.on('keydown-THREE', () => { this.speed = 1.5; this.speedBtn?.set('×1.5'); });
     this.prologue = null; if (d?.prologue) { this.beginPrologue(); return; }
-    if (this.duelIn) this.beginDuel(); else if (d?.resume) this.resumeEndless(d.resume); else if (d?.endless) this.begin(false, null, { endless: true }); else if (d?.daily) this.begin(true, null, { daily: d.daily }); else if (d?.flag) this.resumeFlag(); else if (d?.hard != null) this.begin(!!d.hard, d.tier ?? null); else if (d?.continueRun) this.resumeSaved(); else this.chooseDifficulty();
+    if (this.duelIn) this.beginDuel(); else if (d?.resume) this.resumeEndless(d.resume); else if (d?.endless) this.begin(false, null, { endless: true }); else if (d?.daily) this.begin(true, null, { daily: d.daily }); else if (d?.flag) this.resumeFlag(); else if (d?.worldPick && worldOpen(this.save,d.worldPick,this.stageId) && !this.save.runSave) this.begin(true,d.worldPick==='hard'?null:d.worldPick);
+    else if (d?.hard != null) this.begin(!!d.hard, d.tier ?? null); else if (d?.continueRun) this.resumeSaved(); else this.chooseDifficulty();
   }
 
   /** 맛보기(logic/prologue.js): 난이도 창도 정비도 없이 바로 파괴의 왕과 */
@@ -520,16 +523,23 @@ export default class GauntletScene extends Phaser.Scene {
       { key: 'hardcore', label: '하드코어', open: !!rec.hard, fill: 0x3a0f2a, stroke: 0xff4fa0, desc: rec.hard ? '정예 2배 · 다음 적 짐작 없음 · 부활 2배 값 · 에센스 ×2' : '하드를 깨면 열림' },
       { key: 'god', label: '⚡ 신계', open: !!rec.hardcore, fill: 0x2a2a6a, stroke: PAL.magic, desc: rec.hardcore ? `이번 주 · ${rule.name}: ${rule.desc}${best ? ` · 내 최고 ${best.enc}교전` : ''}` : '하드코어를 깨면 열림' },
     ];
+    if(WORLD_IDS.includes(this.stageId)){
+      for(const [i,row] of rows.entries()) {
+        row.open=worldOpen(this.save,row.key,this.stageId);
+        if(i && !row.open)row.desc=this.stageId==='forest-1' ? WORLDS[WORLD_KEYS[i-1]].mode+' 13장 결전 승리 후 개방' : row.label+' 이전 장을 먼저 깨세요';
+        if(row.open && i)row.desc=row.key==='god'?rule.name+' · '+rule.desc:WORLDS[row.key].goal+' · 한 번 지면 끝';
+      }
+    }
     const debut = (k) => { const L = (this.D.config.gauntlet?.foeMix?.debut?.[k] ?? []).map((id) => this.D.enemyById[id]?.name).filter(Boolean); return L.length ? `처음 만나는 적: ${L.join(' · ')}` : ''; };      // 난이도마다 새로 나오는 졸개(enemyKin.js)
     const btns = [];
     const close = () => { parts.forEach((p) => p.destroy()); btns.forEach((b) => b.destroy()); };
     // 💾 저장한 판이 있으면 맨 위에 이어 하기(새로 시작하면 지워짐)
-    const rs = savedRunOf(this.save, this.stageId), fg = rs ? null : flagOf(this.save, this.stageId, 'normal');
+    const rs = savedRunOf(this.save), fg = rs ? null : flagOf(this.save, this.stageId, 'normal');
     if (fg) { btns.push(button(this, phone ? 374 : 640, 186, phone ? 464 : 420, 48, `깃발에서 이어서 · ${fg.enc === fg.of - 1 ? '보스부터' : `${fg.enc + 1}번째 교전부터`} · 지원군 +${flagAid(fg, this.D, true)}`, () => { close(); this.resumeFlag(); }, { depth: 3003, size: 18, variant: 'jade' })); add(this.add.text(phone ? 870 : 640, phone ? 186 : 220, '깃발로 깨면 별은 하나까지', style(phone ? 24 : 13, '#c8f0dc')).setOrigin(0.5).setDepth(3001)); }
     if (rs) {
       const lab = { normal: '노멀', hard: '하드', hardcore: '하드코어', god: '신계' }[rs.tier ?? (rs.hard ? 'hard' : 'normal')] ?? '';
       const ago = Math.max(1, Math.round((Date.now() - rs.at) / 60000)), when = ago < 60 ? `${ago}분 전` : ago < 1440 ? `${Math.round(ago / 60)}시간 전` : `${Math.round(ago / 1440)}일 전`;
-      btns.push(button(this, phone ? 374 : 640, 186, phone ? 464 : 420, 48, `💾 이어 하기 · ${lab} ${rs.enc}/${rs.of}교전 (${when})`, () => { close(); this.resumeSaved(); }, { depth: 3003, size: 17, fill: 0x1d4a6a, stroke: 0x9fe0ff }));
+      btns.push(button(this, phone ? 374 : 640, 186, phone ? 464 : 420, 48, `💾 이어 하기 · ${lab} ${rs.enc}/${rs.of}교전 (${when})`, () => { close(); if(rs.stageId===this.stageId)this.resumeSaved();else this.scene.restart({stageId:rs.stageId,continueRun:true}); }, { depth: 3003, size: 17, fill: 0x1d4a6a, stroke: 0x9fe0ff }));
       add(this.add.text(phone ? 870 : 640, phone ? 186 : 220, phone ? '새로 시작하면 저장한 판이 사라져요' : '아래에서 새로 시작하면 저장한 판은 사라져요', style(phone ? 24 : 12, '#ffb0a0')).setOrigin(0.5).setDepth(3001));
     }
     rows.forEach((r, i) => {
@@ -658,6 +668,10 @@ export default class GauntletScene extends Phaser.Scene {
     const bag = daily ? { pouch: 0, prep: null } : takeOutForRun(this.save, this.D);
     if (!daily && !endless) clearRun(this.save);   // 새 판을 시작하면 저장해 둔 판은 지움(난이도 창에서 알림)
     writeSave(this.registry.get('storage'), this.save);
+    if(!endless && !daily){
+      if(hard)this.registry.set('atlas',{w:tier??'hard',id:this.stageId});
+      else this.registry.remove('atlas');
+    }
     const bo = battleOptions(this.save, this.D, this.stageId);
     // 사연 판(보통 스테이지): 사연 동물이 덱 맨 앞 칸에 꼭 서고(못 만난 동물은 손님), 체력·공격 +storyBuff%
     const sp = !endless && !daily ? storyPool(bo.pool ?? [], this.D, this.stageId, this.D.config.soul?.deckSize ?? 6) : null;
@@ -732,6 +746,8 @@ export default class GauntletScene extends Phaser.Scene {
     turnStart();
     this.bindCheer();
     this.state = st;
+    if(st.hard)this.registry.set('atlas',{w:st.tier??'hard',id:st.stage.id});
+    else this.registry.remove('atlas');
     this.runKept = true;
     window.__gauntlet = { scene: this, get state() { return this.scene.state; }, data: this.D };
     this.drawHud(); this.dressBoss();
@@ -1027,7 +1043,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.hudEnc = this.add.text(110 + fsGap(50), 27, '', titleStyle(TYPE.h2, TXT.main, { strokeThickness: 4 })).setOrigin(0, 0.5).setDepth(1801);   // 왼쪽 위 🏠 · ⏸ · 전체화면 자리 비움
     this.hudInfo = this.add.text(1256, 27, '', style(TYPE.label, TXT.main, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(1, 0.5).setDepth(1801);
     const modeX = s.duel ? 466 : s.endless ? 376 : 296;
-    this.hudMode = this.add.text(modeX + 12, 27, s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(TYPE.caption, s.endless ? TXT.info : s.daily ? TXT.gold : s.hard ? TXT.danger : TXT.success)).setOrigin(0, 0.5).setDepth(1802);
+    this.hudMode = this.add.text(modeX + 12, 27, s.world && s.hard ? WORLDS[s.world.w].mode+' · '+s.world.name : s.duel ? '덱 대결' : s.endless ? '♾ 무제한 도전' : s.daily ? `☀ 일일 · ${DAILY_RULES[s.daily.rule]?.name ?? ''} · 한 번 지면 끝` : s.tier === 'god' ? '⚡ 신계 · 한 번 지면 끝' : s.tier === 'hardcore' ? '하드코어 · 한 번 지면 끝' : s.hard ? '하드 · 한 번 지면 끝' : '노멀', style(TYPE.caption, s.endless ? TXT.info : s.daily ? TXT.gold : s.hard ? TXT.danger : TXT.success)).setOrigin(0, 0.5).setDepth(1802);
     // 난이도 뱃지: 공용 알약 모양(띠 가운데 줄에 딱 붙임)
     this.pressureKey = null;
     this.pressureHint = pressureAt(s,this.D) && !this.live ?
@@ -1683,11 +1699,11 @@ export default class GauntletScene extends Phaser.Scene {
     this.opening = null;
     this.cinema.clearEntry();
     try { this.sync(0); } finally { this.startingArmy = false; }
-    const title = spec.boss ? `보스 · ${this.D.enemyById[spec.ids[0]].name}` : s.endless ? `♾ ${s.enc + 1}층` : `교전 ${s.enc + 1}`;
+    const title = spec.trio ? '6 대 3  ·  최종 결전' : spec.boss ? `보스 · ${this.D.enemyById[spec.ids[0]].name}` : s.endless ? `♾ ${s.enc + 1}층` : `교전 ${s.enc + 1}`;
     // 처음 만나는 새 졸개·거대 변종은 교전 이름 밑에 알려 줌
     const met = this.metFoes ??= new Set(this.save?.codex?.enemies ?? []), news = spec.boss || s.duel ? [] : [...new Set(spec.ids)].filter((id) => this.D.enemyById[id]?.like && !met.has(id)), huge = s.enemies.find((e) => e.look?.size === 'giant');
     for (const id of spec.ids) met.add(id);
-    const sub = spec.boss ? '마계연합 우두머리가 나타남' : news.length ? `처음 보는 적 · ${news.slice(0, 2).map((id) => this.D.enemyById[id].name).join(' · ')}` : huge ? `${huge.name} 등장!` : spec.ids.length >= 5 ? '큰 무리' : '';
+    const sub = spec.trio ? '세 보스를 모두 쓰러뜨려요!' : spec.boss ? '마계연합 우두머리가 나타남' : news.length ? `처음 보는 적 · ${news.slice(0, 2).map((id) => this.D.enemyById[id].name).join(' · ')}` : huge ? `${huge.name} 등장!` : spec.ids.length >= 5 ? '큰 무리' : '';
     if (!s.duel) this.cinema.beginEntry(title,sub);   // 덱 대결은 작전 공개(planReveal)가 그 자리
     if (!s.duel && !this.cinema.entry) this.fx.banner(title, spec.boss ? '#ff8a7a' : '#ffffff', sub);
     sfx(spec.boss ? 'boss' : 'wave');
@@ -1817,14 +1833,16 @@ export default class GauntletScene extends Phaser.Scene {
     groups.forEach((c, i) => {
       // 힘싸움은 그 라인 가운데에서(같은 라인에 둘이면 위아래로 벌림). 대열 공통 이동에 각 줄의 밀고 당김을 더함
       const u = s.field.find((x) => x.uid === c.uid), lane = c.lane ?? (u?.seat ?? 1) % 3, k = perLane[lane]++;
-      const y = (s.hanta ? clashFeet(s, c.uid, styleOf, i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
-      const x = 640 + lineShiftX(s) + c.push * CLASH_PUSH_PX;
+      const bossPlace=s.council && s.enemies.find(e=>e.eid===c.eid);
+      const y = bossPlace ? fightHome('e',bossPlace,s).y : (s.hanta ? clashFeet(s, c.uid, styleOf, i) - (FORM_BF?.foot ?? 34) : FIGHT_LANE_Y[lane] + (k ? (k % 2 ? SP : -SP) : 0)) + Math.sin(t * 0.9 + i * 2.1) * 3;
+      const x = (bossPlace ? (bossPlace.councilIndex===0 ? 635 : 756) : 640 + lineShiftX(s)) + c.push * CLASH_PUSH_PX;
       const jig = (q) => Math.sin(t * 7 + q) * 3.5;
       out.u.set(c.uid, { x: x - CLASH_GAP + jig(c.uid), y, s: scaleAtY(y) });
       out.e.set(c.eid, { x: x + CLASH_GAP + jig(c.eid), y, s: scaleAtY(y) });
       (c.helpers ?? []).forEach((id, h) => { const hy = y + (h % 2 ? 1 : -1) * Math.min(36, SP); out.e.set(id, { x: x + CLASH_GAP + 34 + h * 16 + jig(id), y: hy, s: scaleAtY(hy) }); });
     });
     // 전진(상대 후열로 밀고 들어감)·붙잡힘(탱커 곁)·깊숙이: 기준점은 힘싸움 자리나 원래 칸(서로의 움직이는 위치를 따라가면 끝없이 밀려남)
+    if(s.council)for(const e of s.enemies)if(e.hp>0 && (!out.e.has(e.eid) || e.councilIndex>0))out.e.set(e.eid,fightHome('e',e,s));
     const baseU = new Map(out.u), baseE = new Map(out.e);
     const anchorU = (u) => baseU.get(u.uid) ?? fightHome('u', u, s);
     const anchorE = (e) => baseE.get(e.eid) ?? fightHome('e', e, s);
@@ -2579,7 +2597,7 @@ export default class GauntletScene extends Phaser.Scene {
       groundPose(this,v,e);
       if (!v._gen) { v.vx = v.vy = 0; v.bx = v.c.x; v.by = v.c.y; } v._gen = false;
       const peekE = this.labelOpen('e' + e.eid);
-      v.c.setScale((s.phase === 'fight' && !e.boss ? .84 : 1) * at.s * v.z * (v.look?.scale ?? 1) * (e.boss ? this.awe.sizeOf(v) : 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
+      v.c.setScale((s.council && e.boss ? (e.councilIndex===0?.76:.56) : s.phase === 'fight' && !e.boss ? .84 : 1) * at.s * v.z * (v.look?.scale ?? 1) * (e.boss ? this.awe.sizeOf(v) : 1)).setDepth((v.hlUntil ?? 0) > this.time.now ? 1486 : v.z > 1.01 ? 960 : peekE && s.phase === 'fight' ? 1700 : 100 + v.c.y);
       if (!v.dying && e.hp > 0) this.applyLabel(v, peekE);
       if ((v.lean || v.c.angle) && !v.dying && !(s.phase === 'fight' && cl) && !this.tweens.isTweening(v.c)) { v.lean = v.tilt = 0; v.c.setAngle(0); }
       { const fr = this.clar ? this.clar.decorate(v, this.clar.frac('e' + e.eid, e), s.phase === 'fight' && e.hp > 0 && (e.shieldLeft > 0 || e.elite === 'shield'), this.realDt || 0.016) : e.hp / e.maxHp;
@@ -5268,7 +5286,7 @@ export default class GauntletScene extends Phaser.Scene {
         const guest = D.unitById[p.storyFight?.guest];
         return guest ? [(i + 1) + '전 뒤 친구 뽑기  ·  ' + guest.name + ' 성체 → ' + guest.stageNames.spirit] : [];
       });
-      const details = [campaignStage(s) && orderFor(s.stage.id)?.detail,
+      const details = [...(s.world?realmLines(s.world,D,s.godRule):[]),campaignStage(s) && orderFor(s.stage.id)?.detail,
         ...strategyLines(s,D,stageStrategy(s)),
         campaignStage(s) && '보스 천적 필수 · '+predatorIds(s.stage.boss).map(k=>D.unitById[k].name).join(' / ')+' 중 하나를 출전시켜요.',
         campaignStage(s) && '천적이 선제타로 봉인을 깨요. 없으면 보스전에서 어린 천적을 무료로 불러요.',
@@ -5313,8 +5331,8 @@ export default class GauntletScene extends Phaser.Scene {
         const challenge = !this.tut && challengeLine(s, this.save);
         const showChallenge = s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2);
         const op=stageStrategy(s);
-        const counterTip = volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
-        const tip = !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
+        const counterTip = s.plan[s.enc]?.trio ? '빈자리엔 대기 동물과 지원군이 합류해요' : volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
+        const tip = s.plan[s.enc]?.trio ? '여섯 자리 · 빈칸은 대기 동물과 지원군이 채워요' : !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
           : op && !op.ready && !op.roles ? op.name+' · '+guidance(s,D,op)
           : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
           : reason || counterTip || fightNote(s.plan[s.enc]?.storyFight) || (showChallenge && challenge) || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');
@@ -6030,7 +6048,7 @@ export default class GauntletScene extends Phaser.Scene {
       if (op) {
         const line=(dy,msg,sz,color)=>fitLine(this.addUi(this.add.text(702,y+dy,msg,style(sz,color)).setDepth(2002)),hunt?268:348);
         const phase=p.boss?'보스':(s.enc+1)+'전';
-        line(5,phase+' · '+(siege?.name || (!hidden && story?.title) || plan.title),25,p.boss?TXT.danger:TXT.magic);
+        line(5,s.plan[s.enc].trio?'6 대 3  ·  최종 결전':phase+' · '+(siege?.name || (!hidden && story?.title) || plan.title),25,p.boss?TXT.danger:TXT.magic);
         line(39,(op.ready?'✓ ':'')+op.name+' · '+strategyState(op)+' ›',27,op.ready?TXT.success:op.active?TXT.warning:TXT.gold);
         line(76,status || (p.boss && bossHint && !fieldHunter(s,this.D)?bossHint:guidance(s,this.D,op)),24,status?ink:TXT.main);
       } else {

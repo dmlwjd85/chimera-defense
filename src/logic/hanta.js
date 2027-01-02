@@ -99,7 +99,7 @@ export function tickHanta(s, dt, style) {
   if (!us.length || !es.length) { if (h.beat === 'face' && (us.length || es.length)) open(s, us.length ? 'u' : 'e'); return; }
   const approach=tacticAt(s);
   const deadline=approach==='middle'?3.6:approach==='gate'?4.2:H.wait;
-  if (s.orders?.key==='cycle' && approach!==h.lastOrder) {
+  if (s.orders?.key==='cycle' && ['middle','medic','gate'].includes(approach) && approach!==h.lastOrder) {
     h.lastOrder=approach;
     s.events.push({type:'changeOrder',name:{middle:'중앙 총돌격',medic:'치료사 급습',gate:'성문 직행'}[approach]});
   }
@@ -119,7 +119,14 @@ export function tickHanta(s, dt, style) {
     for (const x of free ? [] : (side === 'u' ? es : us).filter((x) => !sneaking(s, x))) { x.stunLeft = Math.max(x.stunLeft ?? 0, P.stun * (x.boss ? 0.35 : 1)); x.frozenT = s.time + P.dur; }
     const recharge = side==='u' && !!h.volley && !h.volley.barrier;
     if (recharge) h.volley.barrier=true;
-    s.events.push({ type: 'prize', side, recharge, ids: free ? [] : (side === 'u' ? es : us).map((x) => x.eid ?? x.uid), free: !!free });
+    let mana=0;
+    if(side==='u' && s.campaignOrders && !h.firstPrize) {
+      const cap=s.dataRef?.config.spells?.max ?? 100;
+      mana=Math.min(15,Math.max(0,cap-s.mana));
+      s.mana+=mana;
+      h.firstPrize=true;
+    }
+    s.events.push({ type: 'prize', side, recharge, mana, ids: free ? [] : (side === 'u' ? es : us).map((x) => x.eid ?? x.uid), free: !!free });
   }
 }
 

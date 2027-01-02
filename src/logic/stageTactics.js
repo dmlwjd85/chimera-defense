@@ -194,6 +194,7 @@ export function stageBrief(s, style) {
   }
   return {
     ...operation(id),
+    ...(s.plan[s.enc]?.trio ? {effect:'여섯 동물이 세 보스를 모두 쓰러뜨려야 해요. 전열과 두 날개를 갖추면 적의 방어를 무너뜨려요.'} : {}),
     ...check,
     start,
     help,
@@ -241,7 +242,7 @@ export function beginOperation(s, brief) {
   if (s.lesson || !s.hanta || !brief?.active) return;
   const id = s.stage.id,
     boss = !!s.plan[s.enc].boss;
-  const act = id === 'stage-6' ? 'rush' : id === 'stage-10' ? 'guard' : id === 'stage-13' ? 'cycle' : null;
+  const act = s.council ? null : id === 'stage-6' ? 'rush' : id === 'stage-10' ? 'guard' : id === 'stage-13' ? 'cycle' : null;
   const part = (s.enc + 1 - brief.start) / Math.max(1, s.plan.length - brief.start);
   s.operation = {
     id,
@@ -252,7 +253,7 @@ export function beginOperation(s, brief) {
     live: brief.ready && (!act || act === 'cycle'),
     name: brief.name,
     ids: brief.pair.map((x) => x.id),
-    power: boss ? 1 : 0.12 + part * 0.38,
+    power: s.council ? .48 : boss ? 1 : 0.12 + part * 0.38,
     held: 0,
   };
 }
@@ -277,7 +278,7 @@ export function tickOperation(s) {
 }
 const guards = { 'forest-1': 0.52, 'forest-2': 0.97, 'stage-13': 0.98 };
 export const bossGuard = id => guards[id] ?? 0.925;
-export const guardLabel = id => '보스 피해 감소 ' + Number((100 * bossGuard(id)).toFixed(1)) + '%';
+export const guardLabel = (id, trio=false) => '보스 피해 감소 ' + Number((100 * bossGuard(id)*(trio?.48:1)).toFixed(1)) + '%';
 export function attackFactor(s, e, u) {
   const q = s.operation;
   if (!q) return 1;

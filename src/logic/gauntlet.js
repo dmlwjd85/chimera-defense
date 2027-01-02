@@ -1,3 +1,5 @@
+import { worldPlan } from './worlds.js';
+import { councilTeam, releaseTeam, prepareCouncil, beginWorldBattle, tickWorldBattle, worldNote, bannerTarget, worldPace, crossingTide } from './worldBattle.js';
 import { fieldCards, assessment, classTags, beginOperation, tickOperation, tacticalPick, attackFactor, incomingFactor, operationLoss, stageBrief } from './stageTactics.js';
 import { activeJobs, cadence, coverArea, protect, supportCast, tankUltimate, weaponHit, weight } from './professions.js';
 import { volleyPlan, armVolley, volleyLoss, counterDamage, breakSalvo } from './siegeVolley.js';
@@ -519,6 +521,7 @@ const refOf = (x) => (x ? (x.eid != null ? { side: 'e', id: x.eid } : x.uid != n
 export function hpNote(state, entry) {
   state.hpLog ??= []; state.hpN = (state.hpN ?? 0) + 1;
   notePressure(state,entry);
+  if (state.worldFight?.links) worldNote(state,entry,styleOf);
   const row = { n: state.hpN, seq: state.curSeq ?? null, t: state.time, ...entry };
   state.hpLog.push(row);
   if (state.hpLog.length > HPLOG_MAX) state.hpLog.splice(0, state.hpLog.length - HPLOG_MAX);
@@ -722,7 +725,7 @@ export function companionInst(data, c) {
 }
 
 /** 전투에 나갈 수 있는 마릿수: 기본 config.maxDeployed(6). 리더 스킬 '출전 인원 +1'(eco.fieldPlus)이면 그만큼 더(덱 대결은 같은 조건이라 그대로) */
-export const fieldMax = (state, data) => (data.config.maxDeployed ?? 6) + (state.duel ? 0 : eco(state, data, 'fieldPlus') ?? 0);
+export const fieldMax = (state, data) => state.plan?.[state.enc]?.trio ? 6 : (data.config.maxDeployed ?? 6) + (state.duel ? 0 : eco(state, data, 'fieldPlus') ?? 0);
 
 /** New run of one stage. opts: battleOptions(...) plus { hard }. */
 export function createGauntlet(data, stageId, seed = 1, opts = {}) {
@@ -755,6 +758,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.campaignOrders = state.huntBattle && !!opts.prelude && !opts.plan && !opts.lesson && !state.special && !opts.duel && g.deckChoices !== false;
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   if (!opts.plan && !opts.lesson && opts.prelude) planStoryFights(state, data);
+  worldPlan(state,data);
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
   const lvStage = (id) => startStageOf(state, data, id);
@@ -893,6 +897,12 @@ export const swapBench = (state, data, i) => swapIn(state, i, (u) => joinFight(s
 export function startEncounter(state, data, siegePlan=volleyPlan(state), brief=stageStrategy(state)) {
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.endless && spec.stageId && spec.stageId !== state.stage.id && data.stageById[spec.stageId]) { state.stage = data.stageById[spec.stageId]; state.events.push({ type: 'stageChange', stageId: spec.stageId, loop: spec.loop ?? 0 }); }
+  state.council = null;
+  if (spec.trio) councilTeam(state, speciesId => {
+    const u=prep(makeUnit(state,data,{kind:'base',speciesId,stage:'adult',parts:null,traits:[]}));
+    u.councilGuest=true;
+    return u;
+  },fieldHunter(state,data)?.uid);
   state.bossReview = null;
   state.enemies = []; state.eSeats = Array(SEATS).fill(null);
   { const lay = enemyLayout(state, data, spec); const looks = encLooks(state, data); spec.ids.forEach((id, i) => addEnemy(state, data, id, spec.wave, lay.seats[i] ?? null, looks[i])); }   // 적 대열은 정비 때 미리 보인 그대로(enemyLayout)
@@ -908,6 +918,7 @@ export function startEncounter(state, data, siegePlan=volleyPlan(state), brief=s
     if (factor !== 1) boss.hp = boss.maxHp = Math.round(boss.maxHp * factor);
   }
   // 쉬던 동물: 혼자 남지 않게, 싸울 동물이 둘보다 적으면 쉬던 동물도 나옴
+  if (spec.trio) prepareCouncil(state);
   if (fighters(state).length < 2) for (const u of unitsIn(state)) if (u?.resting) { u.resting = false; u.hp = Math.max(u.hp, u.maxHp * 0.3); }
   for (const u of state.field) {
     u.firstClashUsed = false;
@@ -951,10 +962,11 @@ export function startEncounter(state, data, siegePlan=volleyPlan(state), brief=s
   }
   for (const u of state.field) u.diveMark = null;
   // 돌격: 처음 charge초 동안 양쪽이 가운데로 달려와 쾅 부딪힌 뒤 싸움이 시작됨
-  beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); beginSiege(state);
+  beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); if (!spec.trio) beginSiege(state);
   startOrders(state,styleOf);
+  beginWorldBattle(state);
   beginOperation(state,brief);
-  armVolley(state,siegePlan);
+  if(!spec.trio) armVolley(state,siegePlan);
   const prey=requiredPrey(state);
   state.huntSeal=prey ? {id:prey, struck:false} : null;
   beginFronts(state,data);
@@ -1332,6 +1344,7 @@ function sub(state, data, d, g) {
     state.events.push({ type: 'collide', pairs: state.clashes.map((c) => ({ uid: c.uid, eid: c.eid })) });
     { const op = eco(state, data, 'openPush') ?? 0; if (op) for (const c of state.clashes) c.push = Math.min(0.95, c.push + op / 100); }
   }
+  if (state.worldFight) tickWorldBattle(state,styleOf);
   tickOperation(state);
   // A single opening strike, including the normal shield and raid modifiers.
   // Wait through invulnerability. An untouched seal also blocks portal wins.
@@ -1384,7 +1397,7 @@ function sub(state, data, d, g) {
     if (e.raid) inSeq(state, () => raidTick(state, data, e, d));   // 돌진 피해가 들이받는 순간에 보이게 번호로 묶음
     if (e.pressure) beginCounter(state,e,e.pressure);
     if (e.stunLeft > 0) { e.stunLeft -= d; continue; }
-    e.gauge = Math.min(1, e.gauge + d * laneSpeed(state,e) * hantaPace(state,e) / eInterval(e));
+    e.gauge = Math.min(1, e.gauge + d * laneSpeed(state,e) * hantaPace(state,e) * worldPace(state,e) / eInterval(e));
     inSeq(state, () => bossTimers(state, data, e, d));
   }
   for (const u of fighters(state)) {
@@ -1394,7 +1407,7 @@ function sub(state, data, d, g) {
     }
     if (u.elCd > 0) u.elCd -= d;
     if (u.stunLeft > 0) { u.stunLeft -= d; continue; }
-    u.gauge = Math.min(1, u.gauge + d * laneSpeed(state,u) * hantaPace(state,u) / uInterval(state, u));
+    u.gauge = Math.min(1, u.gauge + d * laneSpeed(state,u) * hantaPace(state,u) * worldPace(state,u) / uInterval(state, u));
     inSeq(state, () => timerSkills(state, data, u, d));
     inSeq(state, () => sigTick(state, data, u, d, g));
   }
@@ -1467,9 +1480,9 @@ function sub(state, data, d, g) {
   if (state.actGap <= 0 && !relayOpen(state)) {          // 이어치기 동안에는 다른 동물이 끼어들지 않음
     const gate = siegeOn(state), foes = !gate || state.enemies.some(aliveE), pals = !gate || fighters(state).length > 0;   // 상대가 하나도 없으면 문을 칠 친구만 움직임
     const ready = [
-      ...fighters(state).filter(u => !(gate && (sneaking(state,u) || guarding(state,u))) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
+      ...fighters(state).filter(u => !(gate && (sneaking(state,u) || guarding(state,u))) && (foes || sieging(state,u)) && u.uid !== state.teamwork?.aid?.from && u.gauge >= 1 && !crossingTide(state,u) && !holdsBack(state,u,styleOf(u)) && !(post(state,u)?.retry>state.encTime) && !(u.stunLeft > 0)).map(u => ({ u })),
       ...state.enemies.filter(e => aliveE(e) && !(gate && (sneaking(state,e) || guarding(state,e))) && (pals || sieging(state,e)) && (e.raidFor != null ? state.time >= e.raidAt : !holdsBack(state,e,e.style)) && (!e.chase || (e.chase.result && state.time >= e.chase.at + .44))
-        && e.gauge >= 1 && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
+        && e.gauge >= 1 && !crossingTide(state,e) && !(post(state,e)?.retry>state.encTime) && !(e.stunLeft > 0)).map(e => ({ e })),
     ];
     if (state.fronts?.bases) {
       for (let i=ready.length-1;i>=0;i--) {
@@ -2183,6 +2196,8 @@ function pickUnitTarget(state, u) {
   if (!(st === 'bruiser' && clashOfU(state, u.uid))) { const eyed = eyeTarget(state, u, (e) => !e.flying || u.stats.canHitFlying || u.stats.range > 1); if (eyed) return eyed; }      // 문을 터는 적: 모두 그쪽을 봄
   // 지휘(표적 찍기): 힘싸움에 묶인 브루저만 빼고 모두 찍힌 적부터
   { const cm = commandTarget(state); if (cm && !focusBlock(state,u,cm)) return cm; }
+  const herald=bannerTarget(state,u,es,st);
+  if (herald)return herald;
   const cover = state.teamwork?.aid;
   if (cover?.dealer === u.uid && cover.threat != null) {
     const threat = es.find(e=>e.eid===cover.threat);
@@ -2366,7 +2381,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
     if (src) { chargeUltG(src, data, 'kill', 1); if (src.soul) src.soulKills = (src.soulKills ?? 0) + 1; }
     // 반짝이 줍기·곳간 채우기: 그 동물이 쓰러뜨리면 금화
     { const gb = who && who.uid != null && who.stats ? findEffect(who, 'goldBonus') : null; if (gb && !state.duel) { state.gold += gb.amount; state.events.push({ type: 'sig', uid: who.uid, name: `💰 +${gb.amount}`, kind: 'gold' }); } }
-    if (e.boss && !e.miniboss && e.id === state.stage.boss && state.plan?.[state.enc]?.boss &&
+    if (e.boss && !e.miniboss && (state.council ? !state.enemies.some(aliveE) : e.id === state.stage.boss) && state.plan?.[state.enc]?.boss &&
         state.lastBossEncounter !== state.enc) {
       // 한 교전에서 부활하거나 같은 보스에 재도전해도 토벌은 한 번만 센다.
       state.lastBossEncounter = state.enc;
@@ -2856,7 +2871,7 @@ function bossTimers(state, data, e, d) {
   const g = gcfg(data);
   // 보스 필살 패턴: 한 라인을 예고(warn초) → 그 라인 동물 모두 큰 피해. 예고된 라인의 동물은 눌러서 🧿 막기
   const bs = g.bossSkill;
-  if (e.boss && bs && !state.bossWarn && !state.fronts?.warning && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
+  if (e.boss && (!state.council || e.eid===state.raidBoss) && bs && !state.bossWarn && !state.fronts?.warning && !raidBusy(state) && (bs.every[stageTier(state)] ?? 0) > 0) {
     // 강한 조합이 첫 예고 전에 결계를 깨면 바로 대응한다. 예고 시간과 다음 주기는 그대로 둔다.
     const from = e.pressure?.wardResponseFrom;
     const respond = from != null && !e.castCount && state.encTime >= from &&
@@ -3181,6 +3196,15 @@ function slimeRegroup(state, data, win) {
 function checkEnd(state, data, g) {
   const fallen = gateLost(state);
   if (fallen) return endEncounter(state,data,fallen==='e');
+  if (state.council) {
+    const living=state.enemies.filter(aliveE);
+    state.council.defeats=state.council.ids.length-living.length;
+    if (!living.length) return endEncounter(state,data,true);
+    if (!fighters(state).length || state.encTime >= (data.raid?.common?.enrage?.cap ?? 150))
+      return endEncounter(state,data,false);
+    if(!living.some(e=>e.eid===state.raidBoss))state.raidBoss=living[0].eid;
+    return;
+  }
   raidBossDown(state);
   if (siegeOn(state)) { const r = siegeEnd(state); if (r != null && !(state.encTime >= siegeLimit(state) && raidHoldTime(state, data) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0)) { if (state.encTime >= siegeLimit(state) && state.hanta.gate.u.hp > 0 && state.hanta.gate.e.hp > 0) { state.timeUp = true; state.events.push({ type: 'timeUp', ally: gateFrac(state, 'u'), enemy: gateFrac(state, 'e'), gate: true }); } endEncounter(state, data, r); } return; }   // 성문 대 차원문: 먼저 깨지는 쪽이 짐
   const eAlive = state.enemies.some(aliveE), uAlive = fighters(state).length > 0;
@@ -3275,6 +3299,7 @@ function endEncounter(state, data, win) {
   const pressure = pressureAt(state,data);
   slimeRegroup(state, data, win);   // 쪼개진 조각이 다시 뭉치고, 변신이 풀림
   { const I = cbCfg(state)?.injury; restoreRoster(state, I ? (win ? I.win : I.lose) : 0); }   // 성문 대 차원문: 출동·교체한 친구를 처음 자리로
+  releaseTeam(state);
   if (state.huntLoan) {
     const {uid,seat,swap}=state.huntLoan;
     state.field=state.field.filter(x=>x.uid!==uid);

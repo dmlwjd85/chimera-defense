@@ -1,3 +1,4 @@
+import { worldResult } from './realmBoard.js';
 import { resultJourney } from './journeyUi.js';
 import { fsGap } from './fullscreenBtn.js';
 import { phoneLayout } from '../logic/reading.js';
@@ -194,7 +195,7 @@ export default class ResultScene extends Phaser.Scene {
     // 지면 힌트(2026-11-29): 내 상태에 맞는 다음 행동 1~2줄(문구·기준은 public/data/hints.json)
     if (!r.clear && d.hints?.length) this.showHints(d, d.hints, 424);
 
-    const offset = resultJourney(this, d) ? 137 : 0;
+    const offset = (r.world ? worldResult(this,d) : resultJourney(this, d)) ? 137 : 0;
     const retry = () => (d.special === 'endless' ? this.scene.start('Gauntlet', { endless: true }) : d.special === 'daily' && d.dailyIn ? this.scene.start('Gauntlet', { daily: d.dailyIn }) : this.scene.start(d.gauntlet ? 'Gauntlet' : 'Battle', { stageId: d.stageId, hard: d.gauntlet ? !!d.hard : undefined, tier: d.tier ?? null }));
     button(this, 330 - offset, 650, 200, phone ? 76 : 56, '▶ 지도', () => this.scene.start('StageSelect'), { size: 22, fill: 0x3a7bd5 });
     button(this, 550 - offset, 650, 200, phone ? 76 : 56, '↻ 다시', retry, { size: 22 });

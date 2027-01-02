@@ -1,3 +1,4 @@
+import { worldOrder } from './worldBattle.js';
 // The campaign uses a single moving front. Centre/wing refer to the
 // formation seats, not three separate battlefields.
 const book = {
@@ -22,8 +23,8 @@ export const orderFor = id => {
   const [key,title,hint,detail]=row;
   return {key,title,hint,detail};
 };
-export const tacticAt = s => s.orders?.key === 'cycle'
-  ? ['middle','medic','gate'][Math.floor(s.encTime/6)%3] : s.orders?.key;
+export const tacticAt = s => worldOrder(s) ?? (s.orders?.key === 'cycle'
+  ? ['middle','medic','gate'][Math.floor(s.encTime/6)%3] : s.orders?.key);
 export const campaignStage = s => s.mode==='gauntlet' && !s.duel && !s.special && !s.daily && !s.endless &&
   !s.practice && (s.huntBattle ?? s.dataRef?.config?.gauntlet?.hanta?.on) && s.dataRef?.config?.gauntlet?.deckChoices!==false && !!book[s.stage?.id] &&
   (s.campaignOrders ?? !!s.storyAnimals?.length);

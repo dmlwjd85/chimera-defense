@@ -136,7 +136,15 @@ export function reserveHud(sc) {
   const banner=sc.fx?._banner,cut=sc.fx?.cutBand;
   for(const o of banner??[])if(o.active)o.setVisible(!danger);
   if(cut?.active)cut.setVisible(!danger);
-  if(!danger&&(banner||cut?.active))busy.push(box(667,162,686,96));
+  const announcing=!!(banner?.some(o=>o?.active)||cut?.active);
+  if(!danger&&announcing)busy.push(box(667,162,686,96));
+  // 유물 점령 배너의 윗줄과 전선 아래의 작전 안내가 같은 높이에 온다.
+  // 경고나 점령 효과를 우선하고, 남은 시간은 원래 전투 시계로 계속 센다.
+  for(const t of [sc.fightHud?.word,sc.hantaStage?.signs?.status]){
+    if(!active(t))continue;
+    if(danger||announcing)t.setVisible(false);
+    else busy.push(bounds(t));
+  }
 
   const important=sc.state?.fronts?.warning||sc.state?.fronts?.map?.warn!=null;
   const word=sc.hantaStage?.word;

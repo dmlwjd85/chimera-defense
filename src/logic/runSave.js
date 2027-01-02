@@ -1,3 +1,4 @@
+import { worldPlan } from './worlds.js';
 // 판 중간 저장(2026-12-04 "6웨이브에서 저장하기"): 6번째 교전을 이기고 정비에 들어오면 그 판을 통째로 기록에 남김.
 // 기록(save.runSave)은 기기에 저장되고, 로그인했으면 계정에도 올라감(웨이브마다가 아니라 이때 한 번이라 쓰기 횟수가 적음).
 // 나갔다 와도 그 정비 화면부터 이어 함. 판이 끝나면(이기든 지든) 지움.
@@ -24,6 +25,7 @@ export function restoreRun(raw, data) {
   // makeRng(seed)는 seed를 그대로 내부 자리로 씀 → 저장한 자리부터 같은 순서로 이어짐
   const st = { ...o, stage, dataRef: data, rng: makeRng(o.rngA), events: [], hpLog: [] };
   delete st.stageId; delete st.rngA;
+  if(!st.world && st.campaignOrders && st.phase==='regroup' && st.plan?.length)worldPlan(st,data);
   return st;
 }
 

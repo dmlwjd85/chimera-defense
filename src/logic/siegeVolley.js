@@ -52,6 +52,7 @@ function arranged(s,key) {
   }
 }
 export function volleyPlan(s) {
+  if(s.plan?.[s.enc]?.trio)return null;
   if(!campaignStage(s)||s.hard||s.tier||s.tutorial||s.lesson||s.special)return null;
   const key=waves[s.stage.id]?.[s.enc+1];
   if(!key)return null;

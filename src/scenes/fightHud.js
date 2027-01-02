@@ -1,3 +1,4 @@
+import { worldStatus } from '../logic/worldBattle.js';
 // 싸울 때 화면 비우기(2026-12-28 그래픽 제안 2번 "싸울 때 판 걷어내기"). 지금은 한타 전장에서만 켬.
 //  남기는 것: 교전·난이도 · 남은 시간 · 전선 막대 하나(보스 교전은 보스 체력) · 생명과 금화 · 누를 단추. 판(바탕)은 안 그리고 위아래에 옅은 그늘만 둠.
 //  성벽·차원문 체력은 문 바로 아래에(gateBars.js), 힘싸움과 전황은 전선 막대의 바늘 하나로. 소리·음악·안내는 ⏸ 안에 있고, 딜 미터는 📊 단추로 켜고 끔.
@@ -44,7 +45,8 @@ export class FightHud {
     const [text, col] = this.say(st, h, to); if (text !== this.said && s.time.now > (this.sayAt ?? 0)) { this.said = text; this.sayAt = s.time.now + 700; this.word.setText(text).setColor(col); }
   }
   say(st, h, to) {
-    if (h.siegers.e.size || h.sneak?.e?.phase === 'hit') return ['성문을 막아요!', RED]; if (h.siegers.u.size) return ['차원문을 쳐요!', WARM];
+    if (h.siegers?.e.size || h.sneak?.e?.phase === 'hit') return ['성문을 막아요!', RED]; if (h.siegers?.u.size) return ['차원문을 쳐요!', WARM];
+    if(st.worldFight && st.enemies.some(e=>e.hp>0))return [worldStatus(st,k=>k),WARM];
     if (!st.enemies.some((e) => e.hp > 0)) return ['차원문으로!', WARM]; if (h.beat === 'face') return ['대치 중', WHITE];
     return to > 0 ? ['밀어붙여요!', WARM] : to < 0 ? ['밀려요!', RED] : ['팽팽해요', WHITE];
   }

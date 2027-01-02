@@ -242,3 +242,20 @@ test('4스테이지에서 한타 지휘와 윗길 비행 적이 추천 자리를
   assert.ok(b.y0>=110&&b.y1<=600&&b.x0>=12&&b.x1<=1268);
   assert.ok(busy.slice(0,-1).every(r=>!overlaps(r,b)));
 });
+
+test('점령 보상과 전령 시계, 결전의 남은 보스 수가 같은 줄에 겹치지 않는다',()=>{
+  for(const boss of [false,true]){
+    const sc=scene(), timer=label(640,boss?123:101,218,32);
+    if(boss)sc.hantaStage={signs:{status:timer}};
+    else sc.fightHud={word:timer};
+    sc.fx={_banner:[label(640,138,482,84)]};
+    reserveHud(sc);
+    assert.equal(timer.visible,false);
+    assert.equal(sc.fx._banner[0].visible,true);
+    sc.fx._banner=null;
+    timer.setVisible(true);
+    const busy=reserveHud(sc);
+    assert.ok(busy.some(r=>r.x===640&&r.y===timer.y));
+    assert.equal(timer.visible,true);
+  }
+});

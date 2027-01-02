@@ -17,6 +17,8 @@ import { sfx, unlockAudio } from './sfx.js';
 /** 출발: 사연 시작 컷신을 아직 안 봤으면 컷신부터, 봤으면 바로 전투 */
 export function startStage(scene, stageId) {
   const save = scene.registry.get('save'), data = buildData(scene.registry.get('raw'));
+  const atlas=scene.registry.get('atlas');
+  if(atlas?.id===stageId) { scene.scene.start('Gauntlet',{stageId,worldPick:atlas.w}); return; }
   if (storyPending(save, data, stageId, 'intro')) scene.scene.start('Story', { stageId, parts: ['intro'], next: ['Gauntlet', { stageId }] });
   else scene.scene.start('Gauntlet', { stageId });
 }

@@ -64,7 +64,11 @@ export function raidEncStart(state, data) {
     // 진짜 보스가 미니보스로 잘못 잡혀 단계·광포화·호위 체력이 꺼져 있었음(2026-11-28 고침)
     const isStageBoss = e.id === state.stage?.boss;
     let def = R;
-    if (!isStageBoss && stageBoss) {
+    if (spec?.trio) {
+      // 결전은 세 보스만. 소환과 졸개 흡수 대신 각 보스 고유 기술을 첫 단계부터 교대로 쓴다.
+      const patterns = (R.patterns??[]).filter(p=>p.kind!=='summon' && p.id!=='devour');
+      def={...R,dropPattern:true,patterns:patterns.map((p,i)=>i===0 ? {...p,phase:1,first:4} : p)};
+    } else if (!isStageBoss && stageBoss) {
       // 미니보스: 그 스테이지 보스의 맛보기 기술 하나(위력 tastePower, 예고 tasteWarn배)
       const tp = (stageBoss.patterns ?? []).find((x) => x.id === stageBoss.taste);
       def = { ...R, patterns: [...(R.patterns ?? []), ...(tp ? [{ ...tp, phase: 1, power: C(data).tastePower ?? 0.5, warnX: C(data).tasteWarn ?? 1.5, first: 5, taste: true }] : [])], phases: [] };
@@ -262,7 +266,7 @@ function fire(state, data, e, p) {
     case 'zone': {
       const lane = p.lane === 'most' ? busiestLane(state) : Math.floor(state.rng() * 3);
       state.raidZones.push({ lane, until: state.time + (p.effect?.dur ?? 8), pct: (p.effect?.pct ?? 2) * (eco(state, data, 'raidZoneHalf') ? 0.5 : 1), eid: e.eid, acc: 0, pid: p.id, spawn: p.effect?.spawn ?? null, spawnN: p.effect?.spawnN ?? 0 });
-      if (p.effect?.spawn) for (let i = 0; i < (p.effect.spawnN ?? 1); i++) { const m = API.addEnemy(state, data, p.effect.spawn, state.plan[state.enc].wave); if (m) { m.minion = true; m.hp = m.maxHp = Math.max(1, Math.round(m.maxHp * (g.minionHp ?? 0.5))); } }
+      if (!state.council && p.effect?.spawn) for (let i = 0; i < (p.effect.spawnN ?? 1); i++) { const m = API.addEnemy(state, data, p.effect.spawn, state.plan[state.enc].wave); if (m) { m.minion = true; m.hp = m.maxHp = Math.max(1, Math.round(m.maxHp * (g.minionHp ?? 0.5))); } }
       ev({ type: 'raidZone', lane });
       break;
     }

@@ -144,6 +144,9 @@ export class WorldMap {
     readDetails(sc, s.name, [`${cl?.icon ?? ''} ${cl?.name ?? ''}  ${cl?.strong?.length ? (cl.strong.length < 8 ? el(cl.strong) + ' 강해짐' : '모든 속성 강해짐') : ''}${cl?.weak?.length ? '  ' + el(cl.weak) + ' 약해짐' : ''}`, cl?.tale && `“${cl.tale}”`, `별 셋: 깨기 · 생명 ${cfg.stars?.life ?? 60}% 넘게 남기기 · 쓰러짐 ${cfg.gauntlet?.lowStars ?? 5}번까지`, kinds.length && `조심할 적: ${kinds.join(' · ')}`, hz && `지형: ${hz.icon} ${hz.name}`, home.length && `이 땅의 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}`, sp && `${rec?.cleared ? '배운' : '깨면 배우는'} 마법: ${sp.icon} ${sp.name}`, sy && `사연 친구: ${sy.animals.map((id) => D.unitById[id].name).join(' · ')}`].filter(Boolean));
   }
   hud(d) {
+    button(this.sc,1116,42,272,64,'세계 선택  ›',()=>{
+      this.sc.scene.restart({realm:'hard'});
+    },{variant:'jade',depth:51,size:28});
     const sc = this.sc, { D, S, ph } = this, x0 = 172 + fsGap(18), T = sc.add.text(x0, 30, '이야기 땅', titleStyle(ph ? 34 : 30, '#ffe7b0', { stroke: '#140c22', strokeThickness: 8 })).setOrigin(0, 0.5).setDepth(50), max = D.stages.length * 3; void d;
     const st = dotIcon(sc, '⭐', T.x + T.width + 34, 30, 30)?.setDepth(50); void st; sc.add.text(T.x + T.width + 54, 30, `${totalStars(S)}/${max}`, style(ph ? 26 : 21, '#ffd95e', { stroke: '#140c22', strokeThickness: 5 })).setOrigin(0, 0.5).setDepth(50); helpButton(sc, 62, ph ? 86 : 78, 'map', { width: ph ? 116 : 104, height: ph ? 46 : 36, label: '?  안내', depth: 50 });
     const gx = T.x + T.width + (ph ? 158 : 140), { pending, progress: pg } = unlockGauge(S, D), gw = ph ? 236 : 196; if (pending || pg.joined < pg.total) { const q = drawGauge(sc, gx, 32, gw, D, S, null, 50); if (ph) q.label.setFontSize(20).setY(5); } if (pending) button(sc, gx + gw / 2, ph ? 74 : 68, gw + 20, ph ? 44 : 34, `🎁 새 친구 고르기 ×${pending}`, () => showUnlockPicker(sc, D, S, sc.registry.get('storage'), () => sc.scene.restart()), { size: ph ? 21 : 16, depth: 52, variant: 'jade' });

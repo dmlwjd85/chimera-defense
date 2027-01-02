@@ -171,7 +171,7 @@ export function combatLine(frame, s, box) {
     if (notice) {
       color = op.live ? '#94ffac' : '#ffcb86';
       if (op.live) text = '✓ ' + op.name + ' 발동';
-      else if (!op.ready) text = remind ? guardLabel(op.id) : (op.roles ? '자리 변경' : '직업 보강') + ' 필요 · 적 강화';
+      else if (!op.ready) text = remind ? guardLabel(op.id,op.act===null && op.id==='stage-13') : (op.roles ? '자리 변경' : '직업 보강') + ' 필요 · 적 강화';
       else text = op.act === 'rush' ? '신호 2개에 돌격!' : '성벽 방어를 켜요';
     } else if (show) {
       color = q.block ? '#8de7ff' : '#94ffac';

@@ -1,3 +1,5 @@
+import { realmBoard } from './realmBoard.js';
+import { WORLDS, WORLD_IDS } from '../logic/worlds.js';
 import { fsGap } from './fullscreenBtn.js';
 import { phoneLayout } from '../logic/reading.js';
 import { readDetails, fitLine } from './readingUi.js';
@@ -43,6 +45,14 @@ export default class StageSelectScene extends Phaser.Scene {
     const save = this.S = this.registry.get('save');
     const cfg = data.config;
     this.cameras.main.setBackgroundColor('#141a21'); this.phoneMap = phoneLayout(); this.world = null; this.picked = null;
+    const atlas=this.registry.get('atlas');
+    const world=d?.realm??atlas?.w;
+    if (!d?.list && !d?.challenges && WORLDS[world] && world!=='normal') {
+      realmBoard(this,world,d?.place??atlas?.id);
+      return;
+    }
+    this.registry.remove('atlas');
+    if(d?.realm==='normal' && WORLD_IDS.includes(d.place)) d={...d,at:WORLD_IDS.indexOf(d.place)};
     if (!d?.list && worldReady(this)) { this.world = new WorldMap(this, d ?? {}); if (d?.challenges) { this.world.closeSheet(); this.showChallenges(); } return; }          // 살아 있는 지도(worldMap.js). '목록'을 누르면 예전 칸으로
     if (this.textures.exists('bg-title')) this.add.image(640, 360, 'bg-title').setDisplaySize(1280, 720).setAlpha(0.45);
     title(this, 200 + fsGap(18), 31, '세계 지도', 30); if (worldReady(this)) button(this, 640 + 420, 469, 170, 32, '지도로 보기', () => this.scene.restart({}), { size: 14, variant: 'jade' });

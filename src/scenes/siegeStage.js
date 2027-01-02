@@ -162,6 +162,10 @@ export class SiegeStage {
   freeLeaving() { for (const v of this.leaving) v.c?.destroy(); this.leaving = []; }
   update(dt) {
     const sc = this.sc, s = this.s, on = siegeOn(s), fight = on && s.phase === 'fight';
+    if(this.trio!==!!s.council){
+      this.trio=!!s.council;
+      for(const g of Object.values(this.gates))g.im.setVisible(!this.trio);
+    }
     for (const g of Object.values(this.gates)) { g.shake = Math.max(0, g.shake - dt * 3.2); const a = g.shake > 0.02 ? Math.round(Math.sin(sc.time.now / 18) * 5 * g.shake) : 0; g.im.setPosition(g.x + a, g.y); }
     if (fight && !sc.opening) for (const k of ['u', 'e']) { const f = gateFrac(s, k), n = f > 2 / 3 ? 0 : f > 1 / 3 ? 1 : 2; if (n < (this.gates[k]?.stage ?? 0)) this.setStage(k, n, false); }
     this.leaving = this.leaving.filter((v) => { if (!v.c?.scene) return false; let d = Math.hypot(150 - v.c.x, 470 - v.c.y); const plan = sc.planGait(v, 999, 460, true), k = Math.min(1, 460 * dt / Math.max(1, d)); if (plan) { v.bx = v.c.x; v.by = v.c.y; stepGait(v, 150, 470, dt, plan); v.c.setPosition(v.bx, v.by); lockClip(v.rig.inst, v.gait, v.gaitPhase || 0, 1, v.gaitCycle); } else { v.c.x += (150 - v.c.x) * k; v.c.y += (470 - v.c.y) * k; } d = Math.hypot(150 - v.c.x, 470 - v.c.y); v.c.setDepth(100 + v.c.y); v.rig?.view.update(dt); if (d < 26) { v.c.destroy(); return false; } return true; });

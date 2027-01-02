@@ -1,4 +1,6 @@
-import { PrizeMark } from './prizeMark.js';
+import { WorldSigns } from './worldSigns.js';
+import { tideTrip } from '../logic/worldBattle.js';
+import { PrizeMark, PRIZE_Y } from './prizeMark.js';
 import { volleyBlocked, volleyWindow, barrierOffer, defendVolley } from '../logic/siegeVolley.js';
 // 한타 전장의 그림(2026-12-26). 규칙은 logic/hanta.js. 자리·보물·돌격 단추를 맡음.
 // 자리: 탱커는 가운데 마당에서 밀고, 발 빠른 친구는 위·아래 옆길에서 노려보다가 돌격 때 적의 옆구리로 휘감아 들어감. 쏘는 친구와 응원은 뒤.
@@ -44,6 +46,16 @@ export const clashFeet = (s, uid, styleOf, i) => frontFeet(groups(s, styleOf)['u
 /** 설 자리(발 높이 기준). reach = 쏘는 친구가 물러서는 거리 */
 export function hantaSpot(s, side, x, styleOf, reach = 250) {
   const h = s.hanta, sg = side === 'u' ? -1 : 1, q = groups(s, styleOf)[side + (x.uid ?? x.eid)] ?? { st: 'bruiser', i: 0 }, id = x.uid ?? x.eid, t = s.encTime, g = side === 'e' ? h.gather : 0, on = h.beat === 'clash', W = side === 'u' ? ROOM : ROOM * 0.4;      // W = 우리 동물이 크게 보이는 만큼 더 벌려 섬(적은 조금만)
+  if (s.council && x.boss) {
+    const [dx,py]=[[139,466],[270,363],[303,571]][x.councilIndex];
+    return {x:640+dx+6*Math.sin(t*1.8+id),y:py};
+  }
+  const leg=tideTrip(s,x);
+  if (leg) {
+    const step=Math.min(1,(s.encTime-leg.at)/(leg.until-leg.at));
+    const py=[F.top,F.mid,F.bot];
+    return {x:640+lineShiftX(s)+sg*(115+Math.sin(step*Math.PI)*97),y:mix(py[leg.from],py[leg.to],step)};
+  }
   if (siegeOn(s) && sneaking(s, x)) { const p = sneakSpot(s, side, x); if (p) return p; }
   if (guarding(s, x)) return guardSpot(s, side);
   if (siegeOn(s) && sieging(s, x)) return siegeSpot(s, side, x, q.st, side === 'u' ? ROOM : 0);
@@ -66,9 +78,9 @@ export class HantaStage {
     this.sc = sc; this.id = sc.stage.id; this.ice = []; this.look = lookOf(this.id); const M = META[this.id], key = artKey(this.id); this.M = M;
     if (M && sc.textures.exists(key)) {
       const tex = sc.textures.get(key); tex.setFilter(1); for (const [k, [x, y, w, h]] of Object.entries(M.at)) if (!tex.has(k)) tex.add(k, 0, x * 2, y * 2, w * 2, h * 2);
-      const [, , , h] = M.at.n, add = (k) => sc.add.image(640, F.prize, key, k).setOrigin(0.5, (h - M.base) / h).setScale(CELL / 2).setDepth(66 + F.prize).setVisible(false);
+      const [, , , h] = M.at.n, add = (k) => sc.add.image(640, PRIZE_Y, key, k).setOrigin(0.5, (h - M.base) / h).setScale(CELL / 2).setDepth(66 + PRIZE_Y).setVisible(false);
       this.gem = { n: add('n'), u: add('u'), e: add('e') };
-      this.halo = sc.add.image(640, F.prize - 52, 'fx-flare').setDepth(65 + F.prize).setBlendMode('ADD').setVisible(false);
+      this.halo = sc.add.image(640, PRIZE_Y - 52, 'fx-flare').setDepth(65 + PRIZE_Y).setBlendMode('ADD').setVisible(false);
     }
     // 돌격 단추: 좋은 때가 겹칠수록 색이 뜨거워짐
     this.shift = sc.phone ? 126 : 0;
@@ -82,6 +94,7 @@ export class HantaStage {
     })).setOrigin(.5).setDepth(1812).setVisible(false);
     this.pills = SIGNS.map(([k, t], i) => { const x = X + (i - 1) * (this.W + 6) - (two ? 22 : 0), bg = sc.add.graphics().setDepth(1811).setVisible(false), tx = sc.add.text(x, 584, t, style(sc.phone ? 27 : 20, '#ffffff', { stroke: '#140c22', strokeThickness: 4 })).setOrigin(0.5).setDepth(1812).setVisible(false); return { k, x, bg, tx, on: null }; });
     this.prizeMark = new PrizeMark(sc);
+    this.signs=new WorldSigns(sc);
     this.barrier = button(sc,X-24,579,310,62,'포격 방어',()=>{
       if (sc.opening || sc.modalOpen || sc.lessonHold || sc.detailHold) return;
       if (defendVolley(sc.state)) { sfx('shield'); vibe(25); }
@@ -102,8 +115,9 @@ export class HantaStage {
       if (mine && q) { sc.cameras.main.shake(180 + q * 90, 0.003 + q * 0.003); for (const e of s.enemies) { const v = sc.eViews.get(e.eid); if (v?.c?.scene && e.hp > 0) { v.kick = { t: 0, dur: 0.4, px: 14 + q * 12 }; if (q >= 2) sc.fx.impact?.(v.c.x - 12, v.c.y - 14, 0xffd84d, 0.9); } } }
       if (q >= 3) sc.cameras.main.flash(160, 255, 240, 190);
     } else if (ev.type === 'prize') {
-      const mine = ev.side === 'u', K = this.look; sc.fx.banner(mine ? K.name + ' 차지!' : K.name + '을 빼앗겼어요!', mine ? '#ffe066' : '#d7a8ff', mine ? (ev.recharge ? '적 감속 · 무료 방어 충전!' : K.u) : ev.free ? '천마의 깃털 덕에 발은 안 묶였어요!' : K.e); sfx(mine ? 'shatter' : 'chain'); vibe(24);
-      for (let k = 0; k < 3; k++) sc.time.delayedCall(k * 120, () => sc.fx.ring?.(640, F.prize - 40, mine ? 'gold' : 'purple', 2 + k, 520)); sc.fx.burst('shard', 640, F.prize - 60, 22, mine ? 0xffe28a : 0xd0a0ff);
+      this.prizeMark.capture(sc,ev);
+      const mine = ev.side === 'u', K = this.look; sc.fx.banner(mine ? K.name + ' 차지!' : K.name + '을 빼앗겼어요!', mine ? '#ffe066' : '#d7a8ff', mine ? ('적 감속'+(ev.mana?' · 마력 +'+Math.ceil(ev.mana):'')+(ev.recharge?' · 방어 충전':'')) : ev.free ? '천마의 깃털 덕에 발은 안 묶였어요!' : K.e); sfx(mine ? 'shatter' : 'chain'); vibe(24);
+      for (let k = 0; k < 2; k++) sc.time.delayedCall(k * 120, () => sc.fx.ring?.(640, PRIZE_Y - 40, mine ? 'gold' : 'purple', 1.5 + k, 440)); sc.fx.burst('shard', 640, PRIZE_Y - 60, 22, mine ? 0xffe28a : 0xd0a0ff);
       const L = mine ? sc.eViews : sc.uViews; for (const id of ev.ids) { const v = L.get(id); if (v?.c?.scene) this.freeze(v); }
     } else if (ev.type === 'perk') {      // 유물의 힘
       this.call({ snare: '사냥꾼의 덫!', oath: '수호자의 맹세!', bastion: '최후의 보루!' }[ev.kind] ?? '', '#9cff9a', 44); sfx(ev.kind === 'snare' ? 'weak' : 'shield');
@@ -128,7 +142,7 @@ export class HantaStage {
   }
   /** 빈집털이 단추: 보낼 수 있으면 비취색, 아니면 남은 시간 */
   drawSneak(show) {
-    if (!this.sneak) return; const s = this.sc.state, why = show ? this.siege.sneakWhy() : 'off', on = show && why !== 'off' && why !== 'boss'; if (on !== this.sneakOn) { this.sneakOn = on; this.sneak.setVisible(on); this.sneakT = null; } if (!on) return;
+    if (!this.sneak) return; const s = this.sc.state, why = show && siegeOn(s) ? this.siege.sneakWhy() : 'off', on = show && why !== 'off' && why !== 'boss'; if (on !== this.sneakOn) { this.sneakOn = on; this.sneak.setVisible(on); this.sneakT = null; } if (!on) return;
     const left = Math.max(0, s.hanta.sneakAt.u - s.time), t = why === 'cd' ? '빈집 ' + Math.ceil(left) : why === 'going' ? '터는 중' : '빈집털이', v = why ? 'ghost' : sneakOpen(s) ? 'jade' : 'secondary', key = t + v; if (key === this.sneakT) return; this.sneakT = key; this.sneak.setVariant(v); this.sneak.set(t); if (v === 'jade') this.sc.hintOnce?.('sneakOpen', '💡 힘싸움에서 밀고 있으면 적 탱커가 못 막아요. 초록일 때 빈집털이!');
   }
   /** 그 땅의 것(얼음·덩굴·모래 …)이 발을 붙잡음 */
@@ -142,15 +156,17 @@ export class HantaStage {
     this.ice = this.ice.filter((q) => { const live = fight && q.v.c?.scene && !q.v.dying && s.time < q.until; if (live) { q.im.setPosition(q.v.c.x, q.v.c.y + 36).setDepth(q.v.c.depth + 1); return true; } sc.fx.burst('shard', q.im.x, q.im.y - 8, 5, this.look.off); q.im.destroy(); return false; });
     const visible=fight && !sc.opening && !sc.prologue && !s.charging;
     this.prizeMark.update(s,t,visible);
+    this.signs.update(s,t,visible);
     if (this.gem) {
       const g=h?.owner ? (h.owner==='u'?1:-1) : h?.grab ?? 0, seen=!!h && s.phase!=='regroup';
       this.shown= !seen || h.owner ? g : (this.shown ?? 0)+(g-(this.shown ?? 0))*Math.min(1,dt*5); const k = this.shown, bob = 1 + 0.012 * Math.sin(t * 2.4);
       this.gem.n.setVisible(seen); for (const [side, a] of [['u', k], ['e', -k]]) { const v = Math.max(0, Math.min(1, a)); this.gem[side].setVisible(seen && v > 0.02).setAlpha(v); }
-      for (const o of Object.values(this.gem)) o.setScale(CELL / 2, CELL / 2 * bob);
-      this.halo.setVisible(seen).setTint(k > 0.15 ? 0xffd06a : k < -0.15 ? 0xb070ff : this.look.halo).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
+      this.gem.n.setAlpha(.9);
+      for (const o of Object.values(this.gem)) o.setScale(CELL * .36, CELL * .36 * bob);
+      this.halo.setVisible(seen).setTint(k > 0.15 ? 0x60ffdb : k < -0.15 ? 0xff90b7 : this.look.halo).setAlpha((0.16 + 0.16 * Math.abs(k)) * (0.85 + 0.15 * Math.sin(t * 3))).setScale(1.7 + 0.4 * Math.abs(k));
     }
     // 이번 한타에 이미 썼으면 단추도 치움(보스전은 다시 모임)
-    const show = fight && !sc.prologue && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
+    const show = fight && !sc.prologue && !sc.opening && !s.charging && (h.ready || h.readyAt !== Infinity); if (show !== this.on_) { this.on_ = show; this.btn.setVisible(show); this.shownPills = null; if (show && siegeOn(s)) sc.hintOnce?.('siege', '💡 적을 물리치고 차원문을 먼저 깨면 이겨요! 적이 뭉치면 「돌격!」'); }
     this.drawSneak(show);
     // Use the rush signals' space for imminent shots, including during boss HUD.
     const v=visible && h?.volley;

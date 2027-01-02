@@ -2,7 +2,7 @@ import { prepAnimal } from '../logic/prepAnimal.js';
 import { isTrue } from '../logic/chimeraGrade.js';
 import { showAnimalDetail } from './animalDetail.js';
 import { button, panel, style, titleStyle, unitToken, speciesImage, hideTip } from './ui.js';
-import { fitLine } from './readingUi.js';
+import { fitLine, readDetails } from './readingUi.js';
 import { PAL, TXT, RADIUS } from './tokens.js';
 import { drawChips } from './kitUi.js';
 
@@ -59,9 +59,14 @@ export function showPrepAnimal(sc, unit, { actions = [], care, swaps, preview = 
     btn(960,652,550,66,'기술과 역할 보기',()=>sc.unitMenu(unit),'jade');
     return;
   }
-  text(688,299,d.role,34,TXT.jade,350,0,true);
+  if (d.spec) {
+    const label = d.parents.length && d.role.includes('+') ? d.role : d.spec.tag;
+    text(688,299,label+' · '+d.spec.title+'  ›',31,TXT.jade,353,0,true);
+    add(sc.add.zone(962,318,578,82).setDepth(Z+4).setInteractive({useHandCursor:true}))
+      .on('pointerdown',(_p,_x,_y,e)=>{e?.stopPropagation();readDetails(sc,d.name+' · 직업',d.spec.lines);});
+  } else text(688,299,d.role,34,TXT.jade,350,0,true);
   text(1231,299,'추천 ' + d.col,26,TXT.gold,190,1,true);
-  text(688,338,d.tip,25,TXT.main,545);
+  text(688,338,d.spec?.tip ?? d.tip,25,TXT.main,545);
   if (d.kit) drawChips(sc, sc.D, d.kit, { x:680, y:361, w:566, h:60, depth:Z+2, add });      // 영물·키메라: 스킬셋 여섯 칸
   else d.parents.forEach((a,i)=>{
     const y = 363+i*95;

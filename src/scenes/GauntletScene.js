@@ -1,3 +1,4 @@
+import { jobEffect, weaponImpact } from './professionFx.js';
 import { volleyPlan, BARRIER_MANA } from '../logic/siegeVolley.js';
 import { orderFor, campaignStage } from '../logic/enemyOrders.js';
 import { huntSupport } from '../logic/gauntlet.js';
@@ -2399,10 +2400,10 @@ export default class GauntletScene extends Phaser.Scene {
       if (!v._gen) { v.vx = v.vy = 0; v.bx = v.c.x; v.by = v.c.y; } v._gen = false; v.onBench = !!at.bench;   // 다른 움직임(뛰어들기·끌기·걸어 돌아감) 뒤에는 그 자리에서 이어 달림
       if (!(s.phase === 'fight' && clashOfU(s, u.uid)) && (v.lean || v.c.angle) && !this.tweens.isTweening(v.c)) { v.lean = v.tilt = 0; v.c.setAngle(0); }   // 힘싸움이 끝나면 기울기를 꼭 되돌림
       { // 체력바 = 실제 체력(맞는 순간이 아직 안 온 변화는 빼고) + 잔상·회복·보호막 줄(#96) · 회복 순간 환해짐(#97)
-        const fight = s.phase === 'fight', fr = this.clar ? this.clar.decorate(v, this.clar.frac('u' + u.uid, u), fight && !u.down && ((u.shieldT ?? 0) > s.time || (s.allyBuffs ?? []).some((b) => b.stat === 'taken' && b.percent < 0)), this.realDt || 0.016) : u.hp / u.maxHp;
+        const fight = s.phase === 'fight', fr = this.clar ? this.clar.decorate(v, this.clar.frac('u' + u.uid, u), fight && !u.down && ((s.rb?.aegis?.[u.uid]?.until>s.time && s.rb.aegis[u.uid].size>0) || s.rb?.armor?.[u.uid]?.until>s.time || (u.shieldT ?? 0) > s.time || (s.allyBuffs ?? []).some((b) => b.stat === 'taken' && b.percent < 0)), this.realDt || 0.016) : u.hp / u.maxHp;
         v.bar.setScale(Math.max(0, fr), 1).setFillStyle((v.healFlash ?? 0) > this.time.now ? 0xe6fff0 : fr < 0.3 ? PAL.danger : fr < 0.6 ? 0xe6c14a : PAL.success);
         if (v.hpT) {
-          const n=Math.max(0,Math.ceil(fr*u.maxHp-1e-8));
+          const n=Math.max(0,Math.ceil((this.clar?.frac('u'+u.uid,u)??fr)*u.maxHp-1e-8));
           if (v.hpN!==n) { v.hpN=n; v.hpT.setText(n.toLocaleString('en-US')); }
           v.hpT.setVisible(fight && u.hp>0 && !u.down && !v.hidRest && !v.onBench && !this.finaleOn?.()).setY(v.bar.y-4);
         }
@@ -2903,6 +2904,7 @@ export default class GauntletScene extends Phaser.Scene {
     this.gateBars.onEvent(ev);
     if (ev.type === 'fuse' || ev.type === 'unfuse') return this.fuseStage?.on(ev);
     if (this.hantaStage && this.state?.hanta) { this.hantaStage.on(ev); if (HANTA_QUIET.has(ev.type)) return; }
+    if (ev.type==='profession') return jobEffect(this,ev);
     if (ev.type?.startsWith('rb')) return this.roleActs.on_(ev);
     if (ev.type?.startsWith('relay')) { this.prologue?.on(ev); return this.relay?.on(ev); }
     if (ev.type?.startsWith('raid')) this.boarRaid(ev);
@@ -3534,13 +3536,13 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   /** 회복: 초록 +숫자(같은 동물은 짧게 모아서) · 올라가는 초록 십자 · 체력바가 환해짐 · 발밑 초록 고리 */
-  healFx(v, amt) {
+  healFx(v, amt, pulse = false) {
     if (!v?.c?.scene) return;
     const now = this.time.now;
     v.healFlash = now + 420;
     v.healAcc = (v.healAcc ?? 0) + Math.max(0, amt);
     this.fx.burst?.('rise', v.c.x, v.c.y + 34, this.BF.healFx?.riseCount ?? 3, 0x7dff9a);   // 발밑에서 올라옴(몸 한가운데를 덮지 않게)
-    for (let i = 0; i < 3; i++) this.time.delayedCall(i * 90, () => { if (v.c.scene) this.pop(v.c.x - 22 + i * 22 + (Math.random() - 0.5) * 8, v.c.y - 30 - i * 8, '✚', '#7dff9a', 13, 34, 160); });
+    if (!pulse) for (let i = 0; i < 3; i++) this.time.delayedCall(i * 90, () => { if (v.c.scene) this.pop(v.c.x - 22 + i * 22 + (Math.random() - 0.5) * 8, v.c.y - 30 - i * 8, '✚', '#7dff9a', 13, 34, 160); });
     if (v.healPending) return;
     v.healPending = true;
     this.time.delayedCall(140, () => {
@@ -4324,7 +4326,8 @@ export default class GauntletScene extends Phaser.Scene {
         const t = this.eViews.get(h.eid);
         if (!t) continue;
         const eS = s.enemies.find((e) => e.eid === h.eid);
-        const heavy = big || ev.move === 'a2' || h.dmg >= 0.18 * (eS?.maxHp ?? 1e9);   // 강타는 늘 세게 맞은 반응(크게 밀림·먼지) — 기본기와 다르게 보이게
+        if (ev.weapon) weaponImpact(this,t,ev.weapon,h);
+        const heavy = (ev.weapon?.proc && ev.weapon.eid===h.eid) || big || ev.move === 'a2' || h.dmg >= 0.18 * (eS?.maxHp ?? 1e9);   // 강타는 늘 세게 맞은 반응(크게 밀림·먼지) — 기본기와 다르게 보이게
         const kill = !eS || eS.hp <= 0 || t.dying;
         feel = Math.max(feel, kill ? 2 : heavy ? 1 : 0);
         if (kill) {   // 쓰러질 때 더 멀리 튕김 + 막타 하이라이트 → 그때 쓰러짐
@@ -4766,6 +4769,7 @@ export default class GauntletScene extends Phaser.Scene {
   }
   meterStart() {
     this.meterEnc = newMeter(this.state.hpN ?? 0);
+    this.meterEnc.startN=this.meterEnc.lastN;
     this.meterRun ??= newMeter(this.state.hpN ?? 0);
     this.meterRemember();
     this.meterName = (uid) => this.meterLookup(uid);
@@ -4774,11 +4778,13 @@ export default class GauntletScene extends Phaser.Scene {
   meterRead() {
     if (!this.meterEnc) this.meterStart();
     meterPull(this.meterEnc, this.state.hpLog);
+    if (this.state.rb && this.state.hanta && !this.state.special) this.meterEnc.seconds=this.state.encTime;
     this.meterRemember();
   }
   meterEnd() {
     if (!this.meterEnc) return;
     this.meterRemember();
+    if (this.meterEnc.seconds) this.meterRun.seconds=(this.meterRun.seconds??0)+this.meterEnc.seconds;
     meterMerge(this.meterRun, this.meterEnc, this.meterRoot);
     this.meterLast = this.meterEnc; this.meterEnc = null; this.meterPending = true;
     this.meterPrev = this.meterRoster();

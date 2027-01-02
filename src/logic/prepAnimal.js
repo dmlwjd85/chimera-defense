@@ -1,3 +1,7 @@
+import { hantaOn } from './hanta.js';
+import { rolesOn } from './roleBeats.js';
+import { profession, weight } from './professions.js';
+import { effInterval } from './mods.js';
 // 정비 중에는 지난 교전이 끝날 때의 태세 대신 다음 출전 태세로 계산한다.
 // 공격 차례와 필살기 순서를 정하는 함수는 상태를 바꾸므로 호출하지 않는다.
 import { animalDetail, elementText } from './detail.js';
@@ -62,5 +66,20 @@ export function prepAnimal(unit, data, state = {}) {
     const count = ultMaxOf(state, u, data);
     rows.push(['필살기', a.ult, hasUltG(u, data) ? a.effect + (count < 99 ? ' · ' + count + '회' : '') : '신화급 해금']);
   }
-  return { u, ...d, role, col: COL[job], tip, parents, rows, note };
+  const spec = state.stage && !state.special && rolesOn(state,data) && hantaOn(data.config.gauntlet,state.stage.id) && u.kind!=='weak' ? profession(u,job) : null;
+  if (spec) {
+    const interval = effInterval(u)*(data.config.gauntlet.tempo??1)*spec.pace;
+    d.stats.spd = Math.round(100/interval)/100;
+    if (job==='deal') d.stats.atk = Math.round(d.stats.atk*weight(spec.pace));
+    spec.lines = [role+' · '+spec.tag+' '+spec.title, spec.info];
+    if (side) {
+      const other = profession(u,side);
+      spec.lines.push('곁일 · '+other.title+'   '+other.info);
+    }
+    if (job==='tank' || side==='tank') spec.lines.push('탱커 한 마리가 휩쓸기·폭발·보스 광역기를 막아요. 파티 공통 대기는 9초예요. 필살기를 쓰면 6초 안에 한 번 더 막고 방어율이 22%p 올라요.');
+    if (job==='support' || side==='support') spec.lines.push('뒤를 지키는 작전에서는 치유 대신 후열 보호막을 써요. 휩쓸기 뒤에는 상처를 지우고 네 번에 걸쳐 회복해요.');
+    if (job==='deal' || side==='deal') spec.lines.push(profession(u,'deal').condition,'평타·강타·속성 공격에 발동해요. 전투 기록의 초당 피해는 실제로 깎은 체력 기준이에요.');
+    spec.lines.push('기본 공격 간격 '+interval.toFixed(2)+'초 · 이동과 기절, 강화에 따라 달라져요.', tip);
+  }
+  return { u, ...d, spec, role, col: COL[job], tip, parents, rows, note };
 }

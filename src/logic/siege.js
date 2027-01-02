@@ -125,7 +125,8 @@ function tickSneak(s, dt, C) {
     if (q.phase === 'back') { if (t >= K.back) { done(); x.gauge = 0.3; s.events.push({ type: 'sneakBack', side, uid: x.uid, eid: x.eid }); } continue; }
     if (x.stunLeft > 0) { caught(s, side, 'hit'); continue; }
     if (!q.seen && t >= K.eye) { q.seen = true; q.seenAt = s.time; s.events.push({ type: 'eyes', side, uid: x.uid, eid: x.eid }); }
-    if (q.phase === 'go' && t >= K.go && side === 'e' && h.perks?.snare) { h.perks.snare = false; s.events.push({ type: 'perk', kind: 'snare', ids: [x.eid] }); caught(s, 'e', 'hit'); x.stunLeft = Math.max(x.stunLeft ?? 0, h.H.perk.snare); continue; }
+    // 첫 침입자가 드러나는 순간 덫을 건다. 전원이 쫓기 시작한 뒤엔 다른 기절이 덫을 앞지를 수 있다.
+    if (q.phase === 'go' && q.seen && side === 'e' && h.perks?.snare) { h.perks.snare = false; s.events.push({ type: 'perk', kind: 'snare', ids: [x.eid] }); caught(s, 'e', 'hit'); x.stunLeft = Math.max(x.stunLeft ?? 0, h.H.perk.snare); continue; }
     if (q.phase === 'go' && t >= K.go) { q.phase = 'hit'; q.at = s.time; q.next = s.time + 0.25; s.events.push({ type: 'sneakIn', side, uid: x.uid, eid: x.eid }); }
     else if (q.phase === 'hit' && s.time >= q.next) { q.next = s.time + K.gap; q.hits++; hitGate(s, x, C.atk(x) * K.mul[side], 'skirm', true); if (q.hits >= K.hits) { q.phase = 'back'; q.at = s.time; q.guard = null; continue; } }
     // 막으러 가는 탱커: 알아채고 조금 뒤, 손이 빈 탱커가 저절로 달려감. 휘청이는 동안에는 늦어짐

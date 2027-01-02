@@ -24,7 +24,7 @@ import { installTextTheme, loadFonts } from './scenes/textTheme.js';
 import { initBgm } from './scenes/bgm.js';
 import { isNativeApp } from './logic/nativeApp.js';
 import { canvasPaint } from './scenes/canvasPaint.js';
-import { gpuName, softwareGpu, sharpness, readLight, writeLight } from './logic/power.js';
+import { gpuName, renderDetail, sharpness, readLight, writeLight } from './logic/power.js';
 import { smallMemory } from './logic/stageLoad.js';
 
 const safeStore = () => { try { return window.localStorage; } catch { return null; } };
@@ -36,21 +36,25 @@ const fit = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * (wind
 // 폰(손가락 입력)은 메모리와 발열을 생각해 1.5배까지만.
 const touch = window.matchMedia?.('(pointer: coarse)').matches;
 // 힘이 약한 기기(src/logic/power.js): 지난번 전투가 느렸거나 메모리가 적으면 선명도 1, 그래픽 칩을 흉내만 내면 캔버스 방식
-const asked = new URLSearchParams(location.search).get('light'); if (asked != null) writeLight(safeStore(), asked === '1');
-const light = window.__light = readLight(safeStore());
-const software = window.__gpu = gpuName();
-const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory, software: !software || softwareGpu(software) });   // 이름이 비면 그래픽 장치를 아예 못 쓰는 브라우저
+const query = new URLSearchParams(location.search), asked = query.get('light');
+if (asked != null) writeLight(safeStore(), asked === '1');
+const standard = query.get('detail') === '1', forceGL = query.get('gl') === '1';
+const { cpu, light, density } = renderDetail({
+  gpu: window.__gpu = gpuName(), requested: asked, saved: readLight(safeStore()),
+  memory: navigator.deviceMemory, standard, forceGL,
+});
+window.__light = light;
+const K = qk ? Math.max(1, Math.min(3, +qk || 1)) : sharpness({ fit, touch, light, memory: navigator.deviceMemory, software: cpu });
 window.__K = K;
 // 이펙트 그림: 기억이 작은 기기는 넓이 1/4인 반쪽 그림(?fx=half·full로 바꿔 봄)
 const qf = new URLSearchParams(location.search).get('fx'); window.__smallFx = qf ? qf === 'half' : smallMemory({ memory: navigator.deviceMemory ?? null, touch, light });
 // 전장 전체 크기와 별개로 도트와 글자를 각각 찍는다. ?detail=1은 비교용.
-const standard = new URLSearchParams(location.search).get('detail') === '1';
-window.__dotDensity = standard || light || (navigator.deviceMemory && navigator.deviceMemory <= 3) ? 1 : 2;
+window.__dotDensity = density;
 installTextTheme(Phaser, standard ? K : Math.max(2, K));
 window.__fontsReady = loadFonts();
 
 const config = {
-  type: softwareGpu(software) && new URLSearchParams(location.search).get('gl') !== '1' ? Phaser.CANVAS : Phaser.AUTO,
+  type: cpu && !forceGL ? Phaser.CANVAS : Phaser.AUTO,
   parent: 'game',
   width: 1280 * K,
   height: 720 * K,

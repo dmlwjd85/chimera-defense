@@ -112,3 +112,17 @@ test('제자리에 보관한 한글은 같은 크기라도 내용이 바뀌면 �
   assert.equal(t._fit.n, 0);
   assert.equal(t.frame.texture._rev, 2);
 });
+
+test('가속을 쓸 수 없는 환경은 처음부터 입력을 우선하고 일반 기기는 두 배로 그린다', async () => {
+  const { renderDetail } = await import('../src/logic/power.js');
+  const gpu = 'Adreno (TM) 610';
+  assert.deepEqual(renderDetail({ gpu, memory: 8 }), { cpu: false, light: false, density: 2 });
+  for (const name of ['', 'SwiftShader']) {
+    assert.deepEqual(renderDetail({ gpu: name }), { cpu: true, light: true, density: 1 });
+    assert.equal(renderDetail({ gpu: name, requested: '0' }).density, 2);
+    assert.equal(renderDetail({ gpu: name, forceGL: true }).density, 2);
+  }
+  assert.equal(renderDetail({ gpu, memory: 2 }).density, 1);
+  assert.equal(renderDetail({ gpu, saved: true }).density, 1);
+  assert.equal(renderDetail({ gpu, standard: true }).density, 1);
+});

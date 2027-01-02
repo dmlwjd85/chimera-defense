@@ -4,6 +4,13 @@
 export const LIGHT_KEY = 'chimera-light';
 /** 그래픽 칩 이름이 소프트웨어 흉내인가 */
 export const softwareGpu = (name) => /swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen/i.test(String(name ?? ''));
+/** 가속 없는 브라우저는 첫 교전부터 장식을 줄인다. 자동 감지는 저장하지 않는다. */
+export function renderDetail({ gpu, saved = false, requested = null, forceGL = false, memory, standard = false }) {
+  const cpu = !gpu || softwareGpu(gpu);
+  const light = requested == null ? saved || (cpu && !forceGL) : requested === '1';
+  const density = standard || light || (memory && memory <= 3) ? 1 : 2;
+  return { cpu, light, density };
+}
 /** 이 기기의 그래픽 칩 이름(모르면 '') */
 export function gpuName(doc = globalThis.document) {
   try {

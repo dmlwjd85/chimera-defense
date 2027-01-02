@@ -9,7 +9,7 @@ const forced = () => { try { const q = new URLSearchParams(location.search).get(
 export class StageLoad {
   /** fighting() = 지금 싸우는 중인가(아니면 이 기기의 보통 빠르기를 배움) */
   constructor(scene, fighting) {
-    this.scene = scene; this.pacer = new Pacer({ floor: globalThis.__light ? 1 : 0 }); this.book = new Budget(); this.fixed = forced(); scene.stageLoad = this;
+    this.scene = scene; this.pacer = new Pacer({ floor: globalThis.__light ? (scene.renderer?.gl ? 1 : 2) : 0 }); this.book = new Budget(); this.fixed = forced(); scene.stageLoad = this;
     const beat = (t, dt) => (fighting() ? this.pacer.push(dt) : this.pacer.calm(dt)); scene.events.on('update', beat);
     scene.events.once('shutdown', () => { scene.events.off('update', beat); if (scene.stageLoad === this) scene.stageLoad = null; });
     if (typeof window !== 'undefined') window.__load = () => ({ tier: this.tier, base: +this.pacer.base.toFixed(1), live: this.book.live.size, area: +this.book.area.toFixed(2), shown: this.book.shown, cut: this.book.cut, mb: textureMB(scene) });

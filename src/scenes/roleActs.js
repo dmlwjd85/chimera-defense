@@ -66,11 +66,11 @@ export class RoleActs {
   rbGroup(ev) {
     const sc = this.sc, a = this.u(ev.uid); if (!ok(a)) return; const at = [a.c.x, a.c.y + FOOT]; if (sc.playAny) { if (a.dash) sc.landDash(a); sc.playAny(a, ['cheer', 'buff', 'skill', 'attack2', 'attack']); } a.kick = { t: 0, dur: 0.5, px: 0, hop: 34 };
     this.shot('bloom', at, { s: ev.tap ? 1.7 : 1.4 }); sfx('heal'); sfx('bond', -2); vibe(20);
-    ev.to.forEach((uid) => { const t = this.u(uid); if (!ok(t)) return; const wait = 90 + Math.hypot(t.c.x - at[0], t.c.y + FOOT - at[1]) * 0.75; this.shot('lift', t, { s: 1.05, wait, d: 1545 }); t.healFlash = sc.time.now + wait + 380; sc.time.delayedCall(wait, () => { if (ok(t) && t !== a && !t.dash && !t.dive && !t.kick) t.kick = { t: 0, dur: 0.36, px: 0, hop: 14 }; }); this.frame.glow(uid, wait); });
+    ev.to.forEach((uid,i) => { const t = this.u(uid); if (!ok(t)) return; if(ev.amts?.[i]>0) sc.healFx(t,ev.amts[i],true); const wait = 90 + Math.hypot(t.c.x - at[0], t.c.y + FOOT - at[1]) * 0.75; this.shot('lift', t, { s: 1.05, wait, d: 1545 }); t.healFlash = sc.time.now + wait + 380; sc.time.delayedCall(wait, () => { if (ok(t) && t !== a && !t.dash && !t.dive && !t.kick) t.kick = { t: 0, dur: 0.36, px: 0, hop: 14 }; }); this.frame.glow(uid, wait); });
   }
   rbRescue(ev) {
     const sc = this.sc, t = this.u(ev.uid), a = ev.by != null ? this.u(ev.by) : null; if (!ok(t)) return;
-    const land = () => { if (!ok(t)) return; this.shot('save', t, { s: 1, d: 1548 }); t.healFlash = sc.time.now + 520; this.frame.glow(ev.uid, 0, true); sfx('heal', 2); sfx('spirit', -10); vibe(26); if (this.said++ % 2 === 0 || ev.was < 0.2) sc.teamPlay.speak(t, SAVED[(this.said >> 1) % SAVED.length], 0x76ffc1, 0.12, 0.6, true); };
+    const land = () => { if (!ok(t)) return; this.shot('save', t, { s: 1, d: 1548 }); if(ev.amt>0) sc.healFx(t,ev.amt,true); t.healFlash = sc.time.now + 520; this.frame.glow(ev.uid, 0, true); sfx('heal', 2); sfx('spirit', -10); vibe(26); if (this.said++ % 2 === 0 || ev.was < 0.2) sc.teamPlay.speak(t, SAVED[(this.said >> 1) % SAVED.length], 0x76ffc1, 0.12, 0.6, true); };
     if (ev.was < 0.22) sc.spot([t, a].filter(Boolean), 520);          // 아슬아슬하게 살린 순간: 둘만 남기고 잠깐 느리게
     if (ok(a)) { if (!a.dash && !a.dive) { sc.playAny?.(a, ['cheer', 'buff', 'skill', 'attack']); a.kick = { t: 0, dur: 0.36, px: 0, hop: 20 }; } sc.aidLink(a, t, 0x7dff9a, land, true); } else land();
   }

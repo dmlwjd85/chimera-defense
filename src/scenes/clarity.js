@@ -97,7 +97,7 @@ export class CombatClarity {
       if (r.kind === 'dot') return this.mergeAdd(key + ':dot:' + r.cause, key, -r.d, this.C(r.cause === 'burn' ? 'dotBurn' : 'dotPoison', '#b07cff'), this.N('small', 15) + 1, this.N('dotMs', 700) + 300, (v) => `${r.cause === 'burn' ? '🔥' : '☠'}${Math.round(v)}`);
       { const W = this.cfg.causeIcons?.[r.cause]; if (W && !r.hunt && !r.big && !r.crit && !r.kill) return this.mergeAdd(key + ':cause:' + r.cause, key, -r.d, r.side === 'u' ? this.C('hitAlly', '#ff6b5a') : this.C('hitEnemy', '#ffffff'), this.N('small', 15), 900, (v) => `${W}${Math.round(v)}`); }
       const C = this.sc.calm?.();
-      if (C && !opts?.ultimate && !opts?.frontline && !(opts?.heavy && r.side === 'e') && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
+      if (C && !r.weapon && !opts?.ultimate && !opts?.frontline && !(opts?.heavy && r.side === 'e') && !(r.big || r.crit || r.kill || r.eff === 'strong' || r.eff === 'prey' || (opts?.plan && r.big))) {
         const x = r.side === 'u' ? this.sc.state?.field?.find((y) => y?.uid === r.id) : this.sc.state?.enemies?.find((y) => y.eid === r.id);
         const lim = (x?.maxHp ?? 0) * (C.dmgPct ?? 0.08);
         if (-r.d < lim) { if (nb >= lim && nb >= 1) this.text(key, this.T('clarity.blocked', { n: nb }), this.C('blocked', '#8fd3ff'), this.N('blocked', 14), false, 26); return; }
@@ -250,18 +250,15 @@ export class CombatClarity {
       v.clHeal = this.sc.add.rectangle(bar.x, bar.y, bar.width, bar.height, num(B.healColor, 0x6dff8a)).setOrigin(0, 0.5);
       v.clShield = this.sc.add.rectangle(bar.x, bar.y - bar.height / 2 - 2, bar.width, 3, num(B.shieldColor, 0x8fd3ff)).setOrigin(0, 0.5);
       const i = v.c.list.indexOf(bar); v.c.addAt(v.clGhost, Math.max(0, i)); v.c.addAt(v.clHeal, Math.max(0, i + 2)); v.c.add(v.clShield);
-      v.clTrail = frac; v.clDropAt = -1e9;
+      v.clFill = v.clTrail = frac; v.clDropAt = -1e9;
     }
     const w = bar.width, h = bar.height, vis = bar.visible;
     if (frac < v.clTrail - 1e-4 && (v.clLast ?? frac) > frac + 1e-4) v.clDropAt = now;   // 막 깎임
     v.clLast = frac;
-    let shown = frac;
-    if (frac < v.clTrail) {   // 깎임: 잠깐 멈췄다가 천천히 빠지는 잔상
-      if (now - v.clDropAt > (B.ghostDelay ?? 240)) v.clTrail = Math.max(frac, v.clTrail - (B.ghostSpeed ?? 0.55) * dt);
-    } else if (frac > v.clTrail) {   // 회복: 초록이 먼저 보이고 바가 따라 차오름
-      v.clTrail = Math.min(frac, v.clTrail + (B.healSpeed ?? 0.7) * dt);
-      shown = v.clTrail;
-    }
+    // 피격 잔상과 차오르는 막대는 서로 독립적이다. 같은 순간에 피해와 치료가 겹쳐도 둘 다 보인다.
+    const shown = v.clFill = Math.min(frac,(v.clFill??frac)+Math.min(.48,B.healSpeed??.48)*dt);
+    if (frac >= v.clTrail) v.clTrail=frac;
+    else if (now-v.clDropAt>(B.ghostDelay??240)) v.clTrail=Math.max(frac,v.clTrail-(B.ghostSpeed??.55)*dt);
     const ghostOn = vis && v.clTrail > frac + 1e-3, healOn = vis && frac > shown + 1e-3;
     v.clGhost.setVisible(ghostOn).setPosition(bar.x + w * frac, bar.y).setSize(Math.max(0, w * (v.clTrail - frac)), h)
       .setFillStyle(now - v.clDropAt < 180 ? num(B.ghostWhite, 0xffffff) : num(B.ghostRed, 0xff5a5a), 0.9);

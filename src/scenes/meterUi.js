@@ -106,7 +106,8 @@ export function showMeterCard(sc, { tabs, nameOf: nameOf0, depth = 3300, onClose
     rows.slice(page * per, (page + 1) * per).forEach((r, j) => {
       const y = top + 65 + j * rh;
       if (j % 2 === 0) gg.fillStyle(0xffffff, 0.04).fillRect(X + 14, y - 4, W - 28, rh - 2);
-      fitLine(b(sc.add.text(X + 24, y + rh / 2 - 16, r.name, tf(23, '#f6ead2'))),nameW-14);
+      fitLine(b(sc.add.text(X + 24, y + (m.seconds?0:rh / 2 - 16), r.name, tf(23, '#f6ead2'))),nameW-14);
+      if (m.seconds) fitLine(b(sc.add.text(X+24,y+24,'초당 피해 '+fmt(r.dmg/m.seconds),tf(20,'#ffda87'))),nameW-14);
       cols.forEach((k, c) => {
         const x = X + 24 + nameW + c * cw, bw = cw - 18, w = bw * r[k] / max[k];
         gg.fillStyle(PAL.shade, 0.5).fillRoundedRect(x, y + rh / 2 + 5, bw, 12, 5);

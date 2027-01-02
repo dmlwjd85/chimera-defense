@@ -1,3 +1,4 @@
+import { activeJobs, cadence, coverArea, protect, supportCast, tankUltimate, weaponHit, weight } from './professions.js';
 import { volleyPlan, armVolley, volleyLoss, counterDamage, breakSalvo } from './siegeVolley.js';
 import { planStoryFights, draftGuest, rallyDraft, inviteNow } from './storyFights.js';
 import { josa } from './josa.js';
@@ -1157,7 +1158,7 @@ export function closeRanks(state) {
 }
 
 const buffSum = (state, stat) => state.allyBuffs.reduce((s, b) => s + (b.stat === stat ? b.percent : 0), 0);
-const uInterval = (state, u) => effInterval(u) * (state.tempo ?? 1) * (1 - (clutchOf(state, u)?.speed ?? 0) / 100) * Math.max(0.3, 1 + buffSum(state, 'interval') / 100) * (u.awake?.speed ?? 1) * (u.suppressed ? 1.3 : 1);
+const uInterval = (state, u) => effInterval(u) * (activeJobs(state) ? cadence(u,styleOf(u)) : 1) * (state.tempo ?? 1) * (1 - (clutchOf(state, u)?.speed ?? 0) / 100) * Math.max(0.3, 1 + buffSum(state, 'interval') / 100) * (u.awake?.speed ?? 1) * (u.suppressed ? 1.3 : 1);
 const eInterval = (e) => e.interval * (e.tempo ?? 1) * (e.slowLeft > 0 ? 1 / Math.max(0.2, 1 - e.slowPct / 100) : 1) * (e.suppressed ? 1.3 : 1);
 
 /** Advance the current encounter by dt seconds. */
@@ -1262,6 +1263,20 @@ function tickTeamwork(s,g) {
 const roleView = (s, data, g) => ({
   fighters: () => fighters(s), styleOf, busy: () => raidBusy(s), clashOfE: (e) => +!!clashOfE(s, e.eid), far: (a, b) => Math.abs(laneOf(a.seat) - laneOf(b.seat)) * 10 + Math.abs(colOf(a.seat) - colOf(b.seat)),
   part: (e) => { const c = clashOfE(s, e.eid); if (c && s.bg) partClash(s, c, guardCfg(data).clash.part, 'role'); },
+  canAid: (by,x) => clearLine(s,by,x),
+  localHeal: (x,n,by,kind) => healA(s,x,n,by,kind),
+  // 시전 시 확인한 지속 효과·직전 대상에서 이어지는 연쇄는 시전자의 새 위치로 다시 검사하지 않는다.
+  pulseHeal: (x,n,by,kind) => {
+    const got = setHp(s,x,Math.min(x.maxHp,x.hp+n*(1+(s.formation?.heal??0)/100)),'heal',by,kind);
+    if (got>1e-9) s.hpLog.at(-1).aid=true;
+    return Math.round(got);
+  },
+  healFactor: () => 1+((s.formation?.heal ?? 0)+(eco(s,data,'cheerPlus') ?? 0))/100,
+  venom: (by,e,p) => {
+    const k = matchK(s,data,by,e);
+    const dmg = hurtEnemy(s,data,e,p.base*k.mult,null,false,{kind:'dot',credit:by,hunt:k.hunt,cause:'독니'});
+    if (dmg>0) s.events.push({type:'profession',kind:'venom',by:by.uid,eid:e.eid,amt:dmg});
+  },
   /** 외침처럼 온 전장에 닿는 회복(지형에 안 막힘). 화면 숫자는 roleActs가 띄움 */
   healA: (u, amt, by, cause) => { const v = amt * (1 + ((s.formation?.heal ?? 0) + (by ? eco(s, data, 'cheerPlus') ?? 0 : 0)) / 100), got = setHp(s, u, Math.min(u.maxHp, u.hp + v), 'heal', by, cause); if (got > 1e-9) s.hpLog[s.hpLog.length - 1].aid = true; return Math.round(got); },
   hurt: (u, amt, src, info) => { const n = s.hpN; hurtUnit(s, data, u, amt, src, info); if (s.hpN > n && info?.kind === 'dot') s.hpLog[s.hpLog.length - 1].aid = true; },
@@ -1458,7 +1473,7 @@ function sub(state, data, d, g) {
         else enemyAct(state, data, r.e, g);
       });
       // 길을 찾는 동안 다른 동물의 행동 순서를 빼앗지 않는다.
-      state.actGap = post(state,r.u??r.e)?.retry>state.encTime ? 0 : g.stagger;
+      state.actGap = post(state,r.u??r.e)?.retry>state.encTime ? 0 : activeJobs(state) ? Math.min(g.stagger,.22) : g.stagger;
     }
   }
   if (gateLost(state)) return checkEnd(state,data,g);
@@ -1713,6 +1728,7 @@ export function clashUlt(state, uid, data, auto = false) {
 function fireClashUlt(state,c,data,auto) {
   const before=beforeUlt(state);
   const u = findU(state, c.uid), e = findE(state, c.eid), g = gcfg(data), H = g.clashHold ?? {};
+  tankUltimate(state,u,styleOf(u));
   c.ult = 0; c.ultAt = null;
   const kinds = clashUltKinds(u), K = u.stage === 'spirit' ? 1.25 : 1, now = state.time;
   const defs = kinds.map((k) => CLASH_ULT[k]);
@@ -2335,7 +2351,7 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
     relayGainOf(state, data, 'kill');
     state.events.push({ type: 'kill', eid: e.eid, boss: e.boss, by: src?.uid ?? null });
   } else if (quiet && a > 0.5 && state.rng() < 0.15) state.events.push({ type: 'dot', eid: e.eid, dmg: a });
-  if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, ...(info?.hunt && {hunt:info.hunt}), eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
+  if (e.hp - hp0 < -1e-9 || blocked > 0) hpNote(state, { side: 'e', id: e.eid, d: e.hp - hp0, kind: info?.kind ?? (quiet ? 'dot' : 'hit'), by: refOf(who), blocked, ...(info?.hunt && {hunt:info.hunt}), ...(info?.weapon && {weapon:true}), eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, kill: e.hp <= 0 });
   return a;
 }
 
@@ -2363,8 +2379,12 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   // 막은 양 = 보호막(🧿 눌러 막기·응원 보호막 ×0.6)과 '받는 피해 −' 버프(곰 필살기·마법 방패 등)가 없었을 때와의 차이
   const negBuff = state.allyBuffs.reduce((s, b) => s + (b.stat === 'taken' && b.percent < 0 ? b.percent : 0), 0), shOn = (u.shieldT ?? 0) > state.time;
   const amtFull = info?.fullAmount ?? amount;   // 보스 필살기는 🧿 막기가 피해 자체도 줄임(bossSkill.shield) → 그만큼도 '막음'
-  const full = negBuff < 0 || shOn || amtFull !== amount ? Math.max(1, amtFull * Math.max(0.2, 1 + (taken - negBuff) / 100)) : a;
-  const hp0 = u.hp, lost = Math.min(a, Math.max(0, hp0)), blocked = Math.max(0, Math.min(full, Math.max(0, hp0)) - lost);
+  const beforeWard = a;
+  if (activeJobs(state) && a>0) a=protect(state,u,a,info?.wall,(by,blocked,cause)=>{
+    hpNote(state,{side:'u',id:u.uid,d:0,kind:'guard',by:refOf(src),blocked,cause,shieldBy:{side:'u',id:by}});
+  });
+  const full = negBuff < 0 || shOn || amtFull !== amount ? Math.max(1, amtFull * Math.max(0.2, 1 + (taken - negBuff) / 100)) : beforeWard;
+  const hp0 = u.hp, lost = Math.min(a, Math.max(0, hp0)), blocked = Math.max(0, Math.min(full, Math.max(0, hp0)) - Math.min(hp0,beforeWard));
   state.lastLost = lost;
   hpNote(state, { side: 'u', id: u.uid, d: -lost, kind: info?.kind ?? 'hit', by: refOf(src), blocked, eff: info?.eff ?? null, crit: !!info?.crit, big: !!info?.big, cause: info?.cause ?? null, shieldBy: shOn ? u.shieldBy ?? null : wardBy(state), kill: hp0 - a <= 0, raw: a });
   u.hp -= a;
@@ -2486,6 +2506,7 @@ function unitAct(state, data, u, g, relay = null) {
     const gU = pw === 1 ? g : { ...g, ultDmg: g.ultDmg * pw, ultPow: (g.ultPow ?? 1) * pw };
     const before = beforeUlt(state);
     const sk = teamUlt(state, data, u, t, gU);
+    tankUltimate(state,u,st);
     result = ultEffects(state, before, sk.fx);
     name = sk.name;
     const shape = { beam: 'lane', whirl: 'all', thunder: 'chain' }[sk.fx?.kind];
@@ -2556,9 +2577,26 @@ function unitAct(state, data, u, g, relay = null) {
   if (colOf(u.seat) === 1 && aliveE(t) && (t.stunLeft ?? 0) > 0) { const sharp = (u.hits ?? hitsOf(u, data)).some((h) => h === 'claw' || h === 'fang' || h === 'sting'); for (const h of hits) if (h[0] === t) h[1] *= sharp ? (g.lineGimmick?.gapSharp ?? 1.3) : (g.lineGimmick?.gap ?? 1.15); gap = true; dstat(state, 'gapHit'); }
   const aw = (u.awake?.dmg ?? 1) * (rule(state, 'myth') ? (u.kind === 'chimera' || u.stage === 'spirit' ? 1.4 : 0.85) : 1) * (rule(state, 'glass') ? 1.5 : 1);
   const direct = move==='ult' && u.kind==='chimera' ? [] : null;
+  let weapon = null;
+  if (activeJobs(state) && !relay && u.kind!=='weak' && move!=='ult' && move!=='kit' &&
+      (sideJob === 'deal' || (!sideJob && (st==='skirm' || st==='ranged')))) {
+    const main = hits.find(([e,a])=>a>0 && aliveE(e) && !isAway(e) && clearLine(state,u,e,lob(u)));
+    if (main) {
+      const [first] = main;
+      const w = weight(cadence(u,st));
+      for (const hit of hits) hit[1]*=w;
+      const {key,k,extra,proc}=weaponHit(state,u,first,main[1],()=>state.enemies.filter(e=>
+        aliveE(e) && !isAway(e) && (!e.flying || reachesAir(u)) && !hits.some(([x])=>x===e)
+        && tileDistance(e.seat,first.seat)<=2 && clearLine(state,u,e,lob(u)))
+        .sort((x,y)=>tileDistance(x.seat,first.seat)-tileDistance(y.seat,first.seat)),aw);
+      main[1]*=k;
+      hits.push(...extra);
+      weapon={key,proc,eid:first.eid};
+    }
+  }
   const dealt = hits.filter(([e, a]) => a > 0 && (move==='ult'||move==='kit'||clearLine(state,u,e,lob(u)))).map(([e, a]) => {
     const k=matchK(state,data,u,e), power=a*k.mult*aw;
-    const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,hunt:k.hunt,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
+    const dmg=hurtEnemy(state,data,e,power,u,false,{eff:k.tag,hunt:k.hunt,weapon:weapon?.eid===e.eid,crit:(back || dived || gap) && e===t,big,cause:name ?? move});
     if(dmg>0)direct?.push([e,power]);
     return {eid:e.eid,dmg:Math.round(dmg),eff:k.tag,hit:k.hit,hunt:k.hunt,gap:gap && e===t};
   });
@@ -2586,14 +2624,19 @@ function unitAct(state, data, u, g, relay = null) {
   } else if (st === 'support' || sideJob === 'support') {
     const patient=lanePatient(state,u,fighters(state));
     const c = patient ? clashOfU(state,patient.uid) : [...(state.clashes ?? [])].sort((a, b) => a.push - b.push)[0];
-    const to = patient ?? (c ? findU(state, c.uid) : lowest(fighters(state)));
+    const lead = patient ?? (c ? findU(state,c.uid) : lowest(fighters(state)));
+    const to = activeJobs(state) && (!lead || lead.hp>=lead.maxHp || !clearLine(state,u,lead))
+      ? lowest(fighters(state).filter(x=>x.hp<x.maxHp && clearLine(state,u,x))) ?? lead : lead;
     if (to && aliveU(to) && clearLine(state,u,to)) {
       const sk = sideJob === 'support' ? (g.cheerNative ?? 1.7) * H.cheer : u.stance === 'support' ? (isNative(u, 'support') ? (g.stanceRole === false ? 2.5 : g.cheerNative ?? 1.7) : 2) : 1;
       // 응원은 여럿이 겹치면 덜 듦(1/√응원 수): 응원만 잔뜩은 약함
       const nSup = fighters(state).filter((x) => styleOf(x) === 'support').length;
       const cp = 1 + (eco(state, data, 'cheerPlus') ?? 0) / 100;   // 특성 '큰 목청'
       const hb = cp * (u.kind === 'base' && u.build ? BUILDS[u.build]?.heal ?? 1 : 1) * (tuneOf(u, g)?.heal ?? 1) / Math.sqrt(Math.max(1, nSup));
-      const amt = healA(state, to, to.maxHp * g.cheerHeal * sk * hb * songOf(state, data) / 100, u, 'cheer');
+      const rate = g.cheerHeal*sk*hb*songOf(state,data)/100;
+      const amt = activeJobs(state) && u.kind!=='weak'
+        ? supportCast(state,u,to,rate*.63,roleView(state,data,g))
+        : healA(state,to,to.maxHp*rate,u,'cheer');
       if (c) { c.push = Math.min(0.95, c.push + g.cheerPush * cp * sk * (tuneOf(u, g)?.push ?? 1) / Math.sqrt(Math.max(1, nSup))); helped(state, u.uid, to.maxHp * 0.012 * sk); }   // 힘싸움 밀어주기도 도운 양
       cheer = to.uid;
       state.events.push({ type: 'cheer', uid: u.uid, to: to.uid, heal: amt, push: !!c, ...(sideJob && { side: true }) });
@@ -2609,7 +2652,7 @@ function unitAct(state, data, u, g, relay = null) {
     ? triggerLinks(state, u, t, mate => chargeUltG(mate, data, 'hit'), cfg.spells?.max ?? 100) : [];
   if (relay) u.gauge = mine;
   if (ks) say(state, `${u.stats.name} · ${name}`);
-  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move: ks ? 'skill' : move, name, big, el, melee, style: st, cheer, hits: ks ? sumHits(dealt) : dealt, back, area, links, ...(ks && { kit: { sp: ks.sp, slot: ks.slot, rank: ks.rank, fuse: ks.fuse?.map((f) => f.sp) ?? null, eids: cast.eids, uids: cast.uids } }), ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}), ...(relay && { relay: true }) });
+  state.events.push({ type: 'act', side: 'u', uid: u.uid, eid: t.eid, move: ks ? 'skill' : move, name, big, el, melee, style: st, cheer, ...(weapon && {weapon}), hits: ks ? sumHits(dealt) : dealt, back, area, links, ...(ks && { kit: { sp: ks.sp, slot: ks.slot, rank: ks.rank, fuse: ks.fuse?.map((f) => f.sp) ?? null, eids: cast.eids, uids: cast.uids } }), ...(sideNow && { hy: { job: sideJob, part } }), ...(result && {ultEffects:result}), ...(echo && {echo}), ...(pay && {pay}), ...(relay && { relay: true }) });
   const tot = dealt.reduce((s, h) => s + h.dmg, 0);
   { const ls = eco(state, data, 'lifesteal') ?? 0; if (ls && st === 'skirm' && tot > 0) setHp(state, u, Math.min(u.maxHp, u.hp + tot * ls / 100 * fieldHeal(state,u)), 'drain', t, 'lifesteal'); }
   if (name || big) say(state, `${u.stats.name} · ${name ?? '공격'} → ${t.name} ${tot}`);
@@ -2622,7 +2665,7 @@ function enemyAct(state, data, e, g) {
   const target=strikeTarget(state,e,pickEnemyTarget(state,e,g),fighters(state),!!(e.chase?.result||e.diveMark?.uid||e.raidFor!=null));
   if (!target) return;
   const mv = e.boss ? nextBossMove(data, e) : null, raid = e.raidFor === target.uid; e.raidFor = null;
-  const hero = mv?.area ? null : coverFor(state, data, e, target, guardView(state, g), raid), one = () => (hero ? coverHit(state, data, e, g, target, hero, raid) : repayTank(state, data, e, g, target) || enemyActOne(state, data, e, g, target));
+  const hero = mv?.area ? null : coverFor(state, data, e, target, guardView(state, g), raid), one = (wall) => (hero ? coverHit(state, data, e, g, target, hero, raid) : repayTank(state, data, e, g, target) || enemyActOne(state, data, e, g, target, wall));
   if (!mv) {
     const B = beatOf(data); if (!B.on || e.boss) return one();
     // 졸개도 툭, 툭, 쾅: 셋째 공격은 강타(평타를 그만큼 낮춰 넣는 피해의 합은 같음)
@@ -2633,8 +2676,9 @@ function enemyAct(state, data, e, g) {
     return;
   }
   const n0 = state.events.length;
+  const wall = mv.area ? coverArea(state,fighters(state),styleOf) : null;
   e.mvK = mv.dmg ?? 1;
-  try { one(); } finally { e.mvK = 1; }
+  try { one(wall); } finally { e.mvK = 1; }
   const ev = state.events.slice(n0).find((x) => x?.type === 'act' && x.side === 'e' && x.eid === e.eid);
   if (!ev) return;
   ev.bm = mv.id; ev.bmName = mv.name;
@@ -2645,7 +2689,7 @@ function enemyAct(state, data, e, g) {
   const m = mcfg(data);
   for (const { u, k } of splashOf(mv, main, fighters(state), u=>lane(state,u))) {
     if(mv.area!=='all'&&!clearLine(state,e,u)) continue;
-    hurtUnit(state, data, u, e.attack * k * elemMult(e.element, u.stats.element, m, m.eStrong, m.eWeak), e, { big: true, cause: mv.name });
+    hurtUnit(state, data, u, e.attack * k * elemMult(e.element, u.stats.element, m, m.eStrong, m.eWeak), e, { big: true, wall, cause: mv.name });
     ev.splash.push({ uid: u.uid, dmg: Math.round(state.lastLost ?? 0) });
   }
   dstat(state, 'bossArea');
@@ -2673,7 +2717,7 @@ function repayTank(state, data, e, g, t) {
   dstat(state, 'repay'); state.events.push({ type: 'peel', uid: u.uid, for: t.uid, eid: e.eid, dmg: Math.round(hit), hurt: 0, repay: true, melee: u.stats.range <= 1 }); say(state, `${u.stats.name} → ${t.stats.name} 도움!`);
   return true;
 }
-function enemyActOne(state, data, e, g, t) {
+function enemyActOne(state, data, e, g, t, wall = null) {
   // 홀림(여우 '홀리기'): 이번 한 번은 제 편을 침(없으면 멍하니 넘김). 피해는 홀린 여우 몫
   if ((e.charmLeft ?? 0) > 0) {
     e.gauge = 0; e.charmLeft = 0;
@@ -2762,7 +2806,7 @@ function enemyActOne(state, data, e, g, t) {
   if (back) { dmg *= g.backstab ?? 1.3; dstat(state, 'eBackstab'); }
   // 속성 상성 표시용(유리·불리 반응)
   const eff = e.element && t.stats.element ? (() => { const m = mcfg(data), k = elemMult(e.element, t.stats.element, m, m.eStrong, m.eWeak); return k > 1 ? 'strong' : k < 1 ? 'weak' : null; })() : null;
-  const a = hurtUnit(state, data, t, dmg * (e.style === 'support' ? 0.6 : 1), e, { eff, crit: back, big: !!e.boss }), lostA = state.lastLost ?? a;
+  const a = hurtUnit(state, data, t, dmg * (e.style === 'support' ? 0.6 : 1), e, { eff, crit: back, big: !!e.boss, wall }), lostA = state.lastLost ?? a;
   { const th = eco(state, data, 'thornsU') ?? 0; if (th && styleOf(t) === 'bruiser' && !e.ranged && a > 0) hurtEnemy(state, data, e, a * th / 100, t, true, { kind: 'reflect', cause: 'thorns' }); }
   if (!clash) assist(state, 'u', t.uid, g.assistPush * 1.5);
   // 적 지원: 칠 때마다 자기 편 중 가장 밀리는 브루저를 북돋움(체력 조금 + 힘겨루기 쪽으로)
@@ -3716,10 +3760,12 @@ function bossSlam(state, data, g) {
   const e = findE(state, w.eid);
   if (!e || !aliveE(e)) return;
   const hits = [];
-  for (const u of fighters(state).filter(x=>marked(w,x))) {
+  const targets = fighters(state).filter(x=>marked(w,x));
+  const wall = targets.length>1 ? coverArea(state,fighters(state),styleOf) : null;
+  for (const u of targets) {
     const k = (w.power ?? 1) * (bs.dmg + bs.dmgPerTier * stageTier(state)) * (styleOf(u) === 'bruiser' ? bs.bruiser : 1) * ((u.shieldT ?? 0) > state.time ? bs.shield : 1);
     const shK = (u.shieldT ?? 0) > state.time ? bs.shield : 1;
-    hurtUnit(state, data, u, e.attack * k, e, { big: true, cause: w.name, fullAmount: shK < 1 ? e.attack * k / shK : undefined }); const a = state.lastLost;
+    hurtUnit(state, data, u, e.attack * k, e, { big: true, wall, cause: w.name, fullAmount: shK < 1 ? e.attack * k / shK : undefined }); const a = state.lastLost;
     const shield=(u.shieldT ?? 0)>state.time;
     const perfect=shield && !!w.perfect?.includes(u.uid);
     if (aliveU(u) && !perfect) u.stunLeft = Math.max(u.stunLeft ?? 0, bs.stun*(w.power ?? 1));

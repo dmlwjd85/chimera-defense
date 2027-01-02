@@ -1,3 +1,4 @@
+import { activeJobs, aftercare, coverArea, groupCast, tickProfessions } from './professions.js';
 // 역할 박자(2026-12-29 사용자 "와우 공격대같은 느낌 … 각자 역할을 못하면 전멸로 이어지는 거지 … 체력들이 왔다갔다 하면서 보는 맛이 있게 응원할 맛이 있게").
 //  적 우두머리가 세 가지 큰 공격을 돌아가며 예고함. 하나가 끝나야 다음이 옴. 하나마다 맡은 역할이 있고, 맡을 친구가 없으면 크게 다침
 //  ① 내려찍기 smash = 탱커: 뒤 친구를 노린 큰 한 방을 앞에서 받아 냄 → 적이 휘청(딜러의 틈). 없으면 뒤 친구가 그대로 맞고 기절
@@ -54,6 +55,7 @@ const softOf = (us, A) => us.filter((u) => A.styleOf(u) !== 'bruiser');
 export function tickRoles(s, data, d, A) {
   const b = s.rb; if (!b || s.phase !== 'fight' || s.charging) return;
   const B = roleCfg(data), us = A.fighters(), es = s.enemies.filter(up); if (!us.length) return;
+  if (activeJobs(s)) tickProfessions(s,A);
   tickWound(s, B, b, d, us, A); rescue(s, B, b, us, A); group(s, B, b, us, A);
   if (!es.length) { b.cast = null; return; }
   if (b.cast) return tickCast(s, B, b, d, us, es, A);
@@ -89,8 +91,8 @@ function tickCast(s, B, b, d, us, es, A) {
       if (up(e)) { e.stunLeft = Math.max(e.stunLeft ?? 0, (e.boss ? 0.5 : 1) * B.smash.reel); e.markPct = Math.max(e.markPct ?? 0, B.smash.open); e.markLeft = Math.max(e.markLeft ?? 0, B.smash.openDur); }
     } else { A.strike(e, t, t.maxHp * B.smash.soft * k); if (up(t)) t.stunLeft = Math.max(t.stunLeft ?? 0, B.smash.stun * Math.min(1, k)); for (const u of us) if (u !== t) A.hurt(u, u.maxHp * B.smash.splash * k, e, { big: true, role: true, cause: 'smash' }); count(b, 'crush'); }
   } else {
-    const wave = c.kind === 'wave', hit = [];
-    for (const u of us) { const [a, z] = B[c.kind].hold; A.hurt(u, u.maxHp * B[c.kind].hit * k, e, { big: true, role: true, cause: wave ? 'sweep' : 'burst', keep: life(u) > a ? z : 0 }); hit.push({ uid: u.uid, dmg: Math.round(s.lastLost ?? 0) }); }
+    const wave = c.kind === 'wave', hit = [], wall = coverArea(s,us,A.styleOf);
+    for (const u of us) { const [a, z] = B[c.kind].hold; A.hurt(u, u.maxHp * B[c.kind].hit * k, e, { big: true, role: true, wall, cause: wave ? 'sweep' : 'burst', keep: life(u) > a ? z : 0 }); hit.push({ uid: u.uid, dmg: Math.round(s.lastLost ?? 0) }); }
     // 회복을 외칠 응원 하나는 그동안 보호막으로 지켜 줌(바로 쓰러져 손쓸 틈 없이 무너지지 않게)
     if (wave) { b.wound = { left: B.wave.dur, acc: 0, k }; b.group = { at: s.time + B.group.delay, tap: c.tap }; const h = us.filter((u) => awake(u) && A.styleOf(u) === 'support').sort((x, y) => life(y) - life(x))[0]; if (h) { h.shieldT = Math.max(h.shieldT ?? 0, b.group.at + 0.3); h.shieldBy = null; } } else for (const x of es) { x.attack *= 1 + B.charge.rage / 100 * Math.min(1, k); A.mend(x, x.maxHp * (x.boss ? 0.4 : 1) * B.charge.mend / 100 * Math.min(1, k)); }
     count(b, wave ? 'sweep' : 'burst'); s.events.push({ type: 'rbHit', kind: c.kind, eid: e.eid, hits: hit });
@@ -111,14 +113,22 @@ function group(s, B, b, us, A) {
   const all = us.filter((u) => A.styleOf(u) === 'support'), sup = all.filter(awake).sort((x, y) => life(y) - life(x));
   if (!sup.length) { if (!all.length || s.time > g.at + B.group.wait) { b.group = null; count(b, 'noGroup'); s.events.push({ type: 'rbNoHeal' }); } return; }
   b.group = null; b.wound = null; count(b, 'group');
-  const amt = B.group.heal / 100 * (1 + B.group.more * (sup.length - 1)) * (g.tap ? B.group.tap : 1), amts = us.map((u) => A.healA(u, u.maxHp * amt, sup[0], 'group'));
+  const amt = B.group.heal / 100 * (1 + B.group.more * (sup.length - 1)) * (g.tap ? B.group.tap : 1), amts = activeJobs(s)
+    ? groupCast(s,A,us,sup,Math.min(.39,amt*.79)) : us.map((u) => A.healA(u, u.maxHp * amt, sup[0], 'group'));
   s.events.push({ type: 'rbGroup', uid: sup[0].uid, tap: !!g.tap, to: us.map((u) => u.uid), amts });
 }
 /** 구원: 가장 위태로운 친구를 응원 하나가 크게 살림 */
 function rescue(s, B, b, us, A) {
-  const low = us.reduce((a, u) => (life(u) < life(a) ? u : a), us[0]); if (life(low) >= B.rescue.at) return;
+  const trained = activeJobs(s);
+  const low = us.filter(u => up(u) && (!trained || !(b.careUntil?.[u.uid]>s.time))).sort((x,y)=>life(x)-life(y))[0];
+  if (!low || life(low) >= (trained ? Math.min(.34,B.rescue.at) : B.rescue.at)) return;
   const h = us.find((u) => u !== low && A.styleOf(u) === 'support' && awake(u) && s.time - (u.rescueAt ?? -99) >= B.rescue.cd); if (!h) return;
-  h.rescueAt = s.time; save(s, B, b, low, h, B.rescue.heal, A);
+  h.rescueAt = s.time;
+  if (trained) {
+    (b.careUntil ??= {})[low.uid] = s.time+B.rescue.cd;
+    aftercare(s,low,h,B.rescue.heal*.0035);
+  }
+  save(s, B, b, low, h, B.rescue.heal*(trained?.45:1), A);
 }
 function save(s, B, b, u, by, heal, A, tap = false) {
   const was = life(u), amt = A.healA(u, u.maxHp * heal / 100, by, 'rescue'); u.shieldT = Math.max(u.shieldT ?? 0, s.time + B.rescue.shield); u.shieldBy = by ? { side: 'u', id: by.uid } : null;

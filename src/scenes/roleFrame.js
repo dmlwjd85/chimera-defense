@@ -1,3 +1,4 @@
+import { combatLine } from './professionFx.js';
 // 공격대 창(2026-12-29 "체력이 닳는게 안보여서 위기가 전혀 안느껴지는데", "적도 체력 게이지 … 오른쪽 상단에 표시해줘"): 양쪽 체력을 한눈에.
 //  왼쪽 위 = 우리 친구들(초상화 · 역할 · 큰 체력 막대 · 가는 필살기 줄), 오른쪽 위 = 적(거울처럼 뒤집어 놓음. 보스는 두 칸 너비)
 //  큰 한 방은 뭉텅이로 깎인 자리가 하얗다가 붉게 빠지고, 회복은 밝은 초록이 먼저 차오름. 우리 칸은 35% 아래에서 붉게 두근거림 · 상처는 보라 빗금
@@ -20,7 +21,7 @@ export class RoleFrame {
   box(n = 3) { const ph = this.sc.phone; return { y: ph ? 108 : 110, w: ph ? 176 : 156, h: n > 3 ? 34 : ph ? 50 : 46 }; }
   /** 두 창 사이의 빈 가로 자리(안내판·끊기 막대가 창을 가리지 않게) */
   gap() { const { w } = this.box(); return [8 + w * 2 + GAP * 2 + 6, 1280 - 8 - w * 2 - GAP * 2 - 6]; }
-  reset() { for (const r of this.rows.values()) this.drop(r); this.rows.clear(); this.g.clear(); this.top.clear(); this.hand.setVisible(false); this.shown = false; this.foes = []; this.foeRect = null; this.rects = []; }
+  reset() { this.report=null; this.line?.destroy(); this.line=null; for (const r of this.rows.values()) this.drop(r); this.rows.clear(); this.g.clear(); this.top.clear(); this.hand.setVisible(false); this.shown = false; this.foes = []; this.foeRect = null; this.rects = []; }
   drop(r) { r.hp?.destroy(); r.pic?.destroy(); r.ico?.destroy(); r.zone?.destroy(); }
   destroy() { this.reset(); this.g.destroy(); this.top.destroy(); this.hand.destroy(); }
   /** 맞는 순간 칸이 덜컥 */
@@ -35,7 +36,7 @@ export class RoleFrame {
   update(dt, on) {
     const sc = this.sc, s = sc.state, want = on && !sc.rbMeter && !sc.fightHud?.fin; if (!want) { if (this.shown) this.reset(); return; } this.shown = true;
     this.now = sc.time.now; this.dt = dt; this.point = null; this.g.clear(); this.top.clear(); this.live = new Set(); const taps = roleTaps(s, sc.D, styleOf);
-    this.team(s, taps); this.enemy(s, taps); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
+    this.team(s, taps); this.enemy(s, taps); if (!s.special) combatLine(this,s,this.rects[0]); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
     const c = this.point && fxCell(sc.textures, 'hand', this.now / 1000); if (c) this.hand.setVisible(true).setTexture(c.key, c.id).setOrigin(c.ox, c.oy).setPosition(...this.point); else this.hand.setVisible(false);
   }
   back(x, y, w, h, n) { this.g.fillStyle(INK, 0.62).fillRect(x - GAP, y - GAP, w * 2 + GAP * 3, n * (h + GAP) + GAP); return { x0: x - GAP, y0: y - GAP, x1: x + w * 2 + GAP * 2, y1: y + n * (h + GAP) }; }
@@ -67,7 +68,7 @@ export class RoleFrame {
     const sc = this.sc, G = this.g, T = this.top, now = this.now, key = side + id, r = this.row(key, side, id), ps = h - 10; this.live.add(key);
     const f = o.dead ? 0 : sc.clar ? sc.clar.frac(key, x) : x.hp / x.maxHp; if (r.f == null) r.f = r.trail = r.fill = f;
     if (f < r.f - 0.004) { r.dropAt = now; if (r.f - f > 0.12) { r.jt = now; r.jk = clamp((r.f - f) * 2, 0.4, 1); } } r.f = f;
-    if (r.trail > f) { if (now - r.dropAt > 420) r.trail = Math.max(f, r.trail - 0.75 * this.dt); } else r.trail = f; r.fill = r.fill > f ? f : Math.min(f, r.fill + 1.15 * this.dt);
+    if (r.trail > f) { if (now - r.dropAt > 420) r.trail = Math.max(f, r.trail - 0.75 * this.dt); } else r.trail = f; r.fill = r.fill > f ? f : Math.min(f, r.fill + .48 * this.dt);
     const jq = (now - (r.jt ?? -1e9)) / 300, X = X0 + (jq < 1 ? Math.round(6 * r.jk * (1 - jq) * Math.sin(jq * 26)) : 0), low = !o.foe && !o.dead && f < 0.35, M = (a, len) => (o.foe ? X + w - (a - X) - len : a);          // M = 적 칸은 거울처럼
     G.fillStyle(low ? 0x4a1420 : o.cast ? 0x3a2030 : o.foe ? 0x2a1636 : 0x271a3a, 0.96).fillRect(X, Y, w, h).fillStyle(0xffffff, 0.06).fillRect(X, Y, w, 3);
     if ((!r.pic || r.ps !== ps) && o.view) { r.pic?.destroy(); r.pic = LiveMeter.prototype.portrait.call(this, o.view, ps, o.foe); r.ps = ps; r.pic?.setDepth(this.D + 1); r.px = r.pic?.x ?? 0; r.py = r.pic?.y ?? 0; }
@@ -89,6 +90,11 @@ export class RoleFrame {
       if (r.hp.text!==value) r.hp.setText(value);
       r.hp.setScale(Math.min(1,(bw-3)/r.hp.width,(bh+6)/r.hp.height))
         .setPosition(Math.round(bx+bw/2),Math.round(by+bh/2)).setAlpha(o.dead ? .72 : 1);
+    }
+    if (!o.foe && !o.dead) {
+      const b=sc.state.rb, t=sc.state.time, ward=b.aegis?.[id];
+      if (ward?.until>t && ward.size>0) part(0,clamp(ward.size/x.maxHp/.16),0x60ddff,1,-6,4);
+      if (b.armor?.[id]?.until>t || b.bulwarks?.[id]>t) T.lineStyle(3,0xffd57a,1).strokeRect(bx-2,by-2,bw+4,bh+4);
     }
     if (o.shield && !o.dead) G.fillStyle(0x8fd3ff, 1).fillRect(bx - 3, by - 5, bw + 6, 3);
     if (!o.foe || o.cast) { G.fillStyle(INK, 1).fillRect(bx - 3, by + bh + 4, bw + 6, 7); if (o.line > 0 && !o.dead) { const L = bw * clamp(o.line); G.fillStyle(o.ink(o.line), 1).fillRect(o.foe ? bx + bw - L : bx, by + bh + 5, L, 5); } }

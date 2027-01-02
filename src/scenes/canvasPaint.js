@@ -30,7 +30,8 @@ export function canvasPaint(r, cap = (globalThis.navigator?.deviceMemory ?? 8) <
     const tint = sp.tintTopLeft ?? WHITE, fill = !!sp.tintFill; let q = f, dye = false;
     if ((fill || tint !== WHITE) && !text && !sp.isCropped && steady(f)) { const d = dyed(f, tint, fill); if (d) { const s = d.sub; s.source.resolution = src.resolution; s.source.scaleMode = src.scaleMode; s.x = f.x; s.y = f.y; s.realWidth = f.realWidth; s.realHeight = f.realHeight; s.customPivot = f.customPivot; q = s; dye = true; } }
     // ② 크기 맞춰 두기: 가만히 놓인 것만(움직이는 것은 그대로 그려야 매끄러움). 늘 그리던 것과 점 하나까지 같은 그림을 만들어 두고 옮겨 찍음
-    if (src.scaleMode || text || sp.rotation || sp.isCropped || sp.mask || cam.roundPixels || f.texture._live || !steady(f)) return plain.call(this, sp, q, cam, parent);
+    // 제자리에 놓인 고해상도 한글도 매번 축소하지 않는다. 내용이 바뀌면 다시 6장을 기다림.
+    if (src.scaleMode || (text && (src.resolution <= 1 || !sp.__sig)) || sp.rotation || sp.isCropped || sp.mask || cam.roundPixels || f.texture._live || !steady(f)) return plain.call(this, sp, q, cam, parent);
     B.applyITRS(sp.x, sp.y, 0, sp.scaleX * (sp.flipX ? -1 : 1), sp.scaleY * (sp.flipY ? -1 : 1)); A.copyFrom(cam.matrix);
     if (parent) { A.multiplyWithOffset(parent, -cam.scrollX * sp.scrollFactorX, -cam.scrollY * sp.scrollFactorY); B.e = sp.x; B.f = sp.y; } else { B.e -= cam.scrollX * sp.scrollFactorX; B.f -= cam.scrollY * sp.scrollFactorY; }
     A.multiply(B); const { a, d, e, f: v } = A, res = src.resolution, fw = f.cutWidth / res, fh = f.cutHeight / res, w = fw * Math.abs(a), h = fh * Math.abs(d);

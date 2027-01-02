@@ -38,7 +38,13 @@ export function installTextDedupe(Phaser) {
     fitBattleCounter(this, globalThis.__K, globalThis.__light);
     const sig = textSignature(this);
     if (sig !== null && sig === this.__sig && this.canvas) return this;
-    this.__sig = null; const r = draw.call(this); this.__sig = sig; return r;
+    this.__sig = null; const r = draw.call(this); this.__sig = sig;
+    if (this._fit && this.frame?.texture) {
+      this._fit.n = 0;
+      const tex = this.frame.texture;
+      tex._rev = (tex._rev ?? 0) + 1;
+    }
+    return r;
   };
   if (typeof document !== 'undefined') document.fonts?.addEventListener?.('loadingdone', refreshAllText);
 }

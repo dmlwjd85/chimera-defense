@@ -90,3 +90,25 @@ test('느린 전투에서는 숫자만 화면에 맞추고, 설명과 정비 화
   check('1,350', 1, false, 1);
   check('성벽 방어', 2, false, 1);
 });
+
+test('제자리에 보관한 한글은 같은 크기라도 내용이 바뀌면 즉시 새로 그린다', async () => {
+  const { installTextDedupe } = await import('../src/scenes/textDedupe.js');
+  class Text {
+    constructor() {
+      this.canvas = {}; this._text = '성벽'; this.style = { resolution: 2 };
+      this.padding = {}; this.frame = { texture: {} }; this._fit = { n: 6 };
+    }
+    updateText() { return this; }
+  }
+  installTextDedupe({ GameObjects: { Text } });
+  const t = new Text();
+  t.updateText();
+  t._fit.n = 7;
+  t.updateText();
+  assert.equal(t._fit.n, 7);
+  assert.equal(t.frame.texture._rev, 1);
+  t._text = '방어';
+  t.updateText();
+  assert.equal(t._fit.n, 0);
+  assert.equal(t.frame.texture._rev, 2);
+});

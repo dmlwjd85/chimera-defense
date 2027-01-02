@@ -31,7 +31,7 @@ function party(sp) {
     a = make(2, 'dog', 10),
     b = make(3, 'wolf', 20),
     c = make(4, 'tiger', 30);
-  const s = { rb: {}, field: [by, a, b, c], time: 0, events: [], enemies: [] };
+  const s = { rb: {}, hanta: {}, field: [by, a, b, c], time: 0, events: [], enemies: [] };
   const log = [];
   const heal = (x, n, who, kind) => {
     const got = Math.min(n, x.maxHp - x.hp);
@@ -64,6 +64,9 @@ test('16종과 키메라의 실제 출전 직업을 준비창에서 확인한다
     assert.doesNotMatch(spec.lines.join(' '), /undefined|NaN/);
   }
   assert.equal(keys.size, 19);
+  assert.equal(activeJobs({ rb: {}, fronts: {} }), false);
+  assert.equal(activeJobs({ rb: {}, hanta: {}, special: true }), false);
+  assert.equal(activeJobs({ rb: {}, hanta: {} }), true);
   for (const mode of ['duel', 'tutorial', 'endless', 'daily', 'special']) {
     const s = { stage, [mode]: true };
     assert.equal(prepAnimal(G.previewAnimal(D, 'frog', 'spirit'), D, s).spec, null);

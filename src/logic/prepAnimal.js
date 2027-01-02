@@ -1,3 +1,4 @@
+import { hantaOn } from './hanta.js';
 import { rolesOn } from './roleBeats.js';
 import { profession, weight } from './professions.js';
 import { effInterval } from './mods.js';
@@ -65,7 +66,7 @@ export function prepAnimal(unit, data, state = {}) {
     const count = ultMaxOf(state, u, data);
     rows.push(['필살기', a.ult, hasUltG(u, data) ? a.effect + (count < 99 ? ' · ' + count + '회' : '') : '신화급 해금']);
   }
-  const spec = state.stage && !state.special && rolesOn(state,data) && u.kind!=='weak' ? profession(u,job) : null;
+  const spec = state.stage && !state.special && rolesOn(state,data) && hantaOn(data.config.gauntlet,state.stage.id) && u.kind!=='weak' ? profession(u,job) : null;
   if (spec) {
     const interval = effInterval(u)*(data.config.gauntlet.tempo??1)*spec.pace;
     d.stats.spd = Math.round(100/interval)/100;

@@ -80,7 +80,7 @@ export function jobKey(u, job) {
   if (sp === 'grasshopper' || sp === 'snake') return 'song';
   return sp === 'rooster' || sp === 'crow' ? 'chain' : 'cure';
 }
-export const activeJobs = (s) => !!s.rb && !s.special;
+export const activeJobs = (s) => !!s.rb && !!s.hanta && !s.special;
 export function profession(u, job) {
   const key = jobKey(u, job),
     [title, tip, info, pace = 1, magic] = jobs[key];

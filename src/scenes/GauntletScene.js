@@ -4778,7 +4778,7 @@ export default class GauntletScene extends Phaser.Scene {
   meterRead() {
     if (!this.meterEnc) this.meterStart();
     meterPull(this.meterEnc, this.state.hpLog);
-    if (this.state.rb && !this.state.special) this.meterEnc.seconds=this.state.encTime;
+    if (this.state.rb && this.state.hanta && !this.state.special) this.meterEnc.seconds=this.state.encTime;
     this.meterRemember();
   }
   meterEnd() {

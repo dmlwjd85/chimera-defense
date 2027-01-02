@@ -2381,7 +2381,7 @@ function hurtUnit(state, data, u, amount, src, info = null) {
   const amtFull = info?.fullAmount ?? amount;   // 보스 필살기는 🧿 막기가 피해 자체도 줄임(bossSkill.shield) → 그만큼도 '막음'
   const beforeWard = a;
   if (activeJobs(state) && a>0) a=protect(state,u,a,info?.wall,(by,blocked,cause)=>{
-    hpNote(state,{side:'u',id:u.uid,d:0,kind:'guard',by:refOf(src),blocked,cause,shieldBy:{side:'u',id:by}});
+    hpNote(state,{side:'u',id:u.uid,d:0,raw:0,kind:'guard',by:refOf(src),blocked,cause,shieldBy:{side:'u',id:by}});
   });
   const full = negBuff < 0 || shOn || amtFull !== amount ? Math.max(1, amtFull * Math.max(0.2, 1 + (taken - negBuff) / 100)) : beforeWard;
   const hp0 = u.hp, lost = Math.min(a, Math.max(0, hp0)), blocked = Math.max(0, Math.min(full, Math.max(0, hp0)) - Math.min(hp0,beforeWard));

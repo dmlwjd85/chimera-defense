@@ -36,7 +36,7 @@ export class RoleFrame {
   update(dt, on) {
     const sc = this.sc, s = sc.state, want = on && !sc.rbMeter && !sc.fightHud?.fin; if (!want) { if (this.shown) this.reset(); return; } this.shown = true;
     this.now = sc.time.now; this.dt = dt; this.point = null; this.g.clear(); this.top.clear(); this.live = new Set(); const taps = roleTaps(s, sc.D, styleOf);
-    this.team(s, taps); this.enemy(s, taps); if (!s.special) combatLine(this,s,this.rects[0]); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
+    this.team(s, taps); this.enemy(s, taps); if (s.hanta && !s.special) combatLine(this,s,this.rects[0]); for (const [k, r] of this.rows) if (!this.live.has(k)) { this.drop(r); this.rows.delete(k); }
     const c = this.point && fxCell(sc.textures, 'hand', this.now / 1000); if (c) this.hand.setVisible(true).setTexture(c.key, c.id).setOrigin(c.ox, c.oy).setPosition(...this.point); else this.hand.setVisible(false);
   }
   back(x, y, w, h, n) { this.g.fillStyle(INK, 0.62).fillRect(x - GAP, y - GAP, w * 2 + GAP * 3, n * (h + GAP) + GAP); return { x0: x - GAP, y0: y - GAP, x1: x + w * 2 + GAP * 2, y1: y + n * (h + GAP) }; }

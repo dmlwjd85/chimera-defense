@@ -15,10 +15,27 @@ export function textSignature(t) {
   const p = t.padding, m = s.metrics; out += `|${p.left},${p.top},${p.right},${p.bottom}|${m?.ascent},${m?.descent},${m?.fontSize}`;
   return out + '\n' + t._text;
 }
+// 느린 전투에서 계속 다시 쓰는 체력·피해·시계 숫자만 실제 화면 배수로 찍는다.
+// 텍스트를 정비 화면에서 다시 쓸 때는 원래 배수를 되돌린다.
+export function fitBattleCounter(t, scale, light) {
+  if (!t.frame?.source || !(scale > 0) || scale >= 2) return;
+  const battle = t.scene?.state?.phase === 'fight';
+  const compact = battle && (light || !t.scene.sys?.game?.renderer?.gl)
+    && /^[+−-]?[0-9][0-9.,:/% ]*$/.test(t._text);
+  if (compact && t.style.resolution === 2) {
+    t.__fullCounter = true;
+    t.frame.source.resolution = t.style.resolution = scale;
+  } else if (!compact && t.__fullCounter) {
+    t.__fullCounter = false;
+    t.frame.source.resolution = t.style.resolution = 2;
+  }
+}
+
 export function installTextDedupe(Phaser) {
   const P = Phaser.GameObjects.Text.prototype; if (P.__dedupe) return; P.__dedupe = true;
   const draw = P.updateText;
   P.updateText = function () {
+    fitBattleCounter(this, globalThis.__K, globalThis.__light);
     const sig = textSignature(this);
     if (sig !== null && sig === this.__sig && this.canvas) return this;
     this.__sig = null; const r = draw.call(this); this.__sig = sig; return r;

@@ -349,6 +349,8 @@ export default class GauntletScene extends Phaser.Scene {
 
   create(d) {
     this.phone = phoneLayout(); calmFlash(this.cameras.main);
+    this.orderNotices = new Map();
+    this.events.once('shutdown', () => this.orderNotices.clear());
     this.events.once('shutdown', () => { this.stopGlobeSpin?.(true); dropMotionSheets(this); dropUltFx(this); dropTrue(this); dropHanta(this); dropCuts(this); dropBrush(this); this.cutAsked = null; this.stageFx?.drop(); this.tweens.timeScale = 1; this.finale = null; });   // 마무리 슬로우모션 도중 나가도 다음엔 제 속도
     this.D = buildData(this.registry.get('raw'));
     this.save = this.registry.get('save');
@@ -1378,15 +1380,36 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   toast(msg, color = '#ffd84d', hold = 900) {
-    this.toastT?.destroy();
+    // 같은 전투 지시를 번갈아 누를 때 글꼴 측정과 텍스처 생성을 반복하지 않는다.
+    const fight = this.state?.phase === 'fight', cache = this.orderNotices;
+    if (this.toastT?.scene) {
+      this.tweens.killTweensOf(this.toastT);
+      if (this.toastT.orderNotice) this.toastT.setVisible(false).setAlpha(0);
+      else this.toastT.destroy();
+    }
     if (this.phone) hold = Math.max(hold,1500);
     // 정비 알림은 왼쪽 안내 아래에 고정해 오른쪽의 선택 버튼을 가리지 않는다.
     const prep = this.phone && this.state?.phase === 'regroup' && !this.state.duel;
     const font = prep ? 26 : this.phone ? 32 : 18;
     // 어두운 판 위에 적음. PC·태블릿의 정비 때는 보상 카드 바로 아래(위쪽은 전술판·승리! 글자와 겹쳐 못 읽었음, 2026-12-28)
     const desk = !this.phone && this.state?.phase === 'regroup' && !this.state.duel; if (!this.phone) hold = Math.max(hold, 1400);
-    this.toastT = this.add.text(prep ? 324 : desk ? 960 : 640, prep ? 164 : desk ? 353 : this.phone ? 142 : 124,
-      msg, style(font, color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0d1530', padding: { x: 14, y: this.phone ? 4 : 7 } })).setOrigin(.5).setDepth(2600);
+    const key = fight ? color + '|' + msg : null;
+    const known = fight && cache.get(key);
+    if (known?.scene) {
+      this.toastT = known.setAlpha(1).setVisible(true);
+    } else {
+      this.toastT = this.add.text(prep ? 324 : desk ? 960 : 640, prep ? 164 : desk ? 353 : this.phone ? 142 : 124,
+        msg, style(font, color, { stroke: '#000', strokeThickness: 4, backgroundColor: '#0d1530', padding: { x: 14, y: this.phone ? 4 : 7 } })).setOrigin(.5).setDepth(2600);
+      if (fight) {
+        this.toastT.orderNotice = true;
+        cache.set(key, this.toastT);
+        if (cache.size > 4) {
+          const oldest = cache.keys().next().value;
+          cache.get(oldest).destroy();
+          cache.delete(oldest);
+        }
+      }
+    }
     if (desk && this.toastT.width > 584) this.toastT.setScale(584 / this.toastT.width);
     if (this.phone) fitLine(this.toastT, prep ? 604 : this.state?.phase==='fight'?640:1160);
     const current = this.toastT;

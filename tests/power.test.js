@@ -66,3 +66,27 @@ test('한글은 전장과 따로 처음부터 두 배로 찍고 스타일이나 
   assert.equal(menu.fontSize, hd.fontSize);
   assert.deepEqual(menu.wordWrap, text.wordWrap);
 });
+
+test('느린 전투에서는 숫자만 화면에 맞추고, 설명과 정비 화면은 선명하게 유지한다', async () => {
+  const { fitBattleCounter } = await import('../src/scenes/textDedupe.js');
+  const t = { scene: { state: { phase: 'fight' }, sys: { game: { renderer: { gl: {} } } } },
+    style: { resolution: 2 }, frame: { source: { resolution: 2 } } };
+  const check = (text, want, light = true, scale = 1.5) => {
+    t._text = text;
+    fitBattleCounter(t, scale, light);
+    assert.equal(t.style.resolution, want);
+    assert.equal(t.frame.source.resolution, want);
+  };
+  check('111/250', 2, false);
+  check('111/250', 1.5);
+  check('1:30', 1.5);
+  check('1:29 남음', 2);
+  check('체력 회복 +23', 2);
+  check('+23', 1.5);
+  t.scene.state.phase = 'regroup';
+  check('111/250', 2);
+  t.scene.state.phase = 'fight';
+  t.scene.sys.game.renderer.gl = null;
+  check('1,350', 1, false, 1);
+  check('성벽 방어', 2, false, 1);
+});

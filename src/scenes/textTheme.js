@@ -30,7 +30,14 @@ export function themeStyle(style, isNew) {
   return s;
 }
 
-export function installTextTheme(Phaser) {
+// Phaser가 처음부터 올바른 캔버스를 만들게 한다. 생성 후 setResolution을
+// 호출하면 한 번 더 칠하고 Canvas 렌더러의 source.resolution도 낡은 채 남는다.
+export function initialTextStyle(style, resolution) {
+  const s = themeStyle(style ?? {}, true);
+  return { ...s, resolution: Math.max(resolution, s.resolution || 1) };
+}
+
+export function installTextTheme(Phaser, resolution = 1) {
   const TS = Phaser.GameObjects.TextStyle.prototype;
   if (TS.__themed) return;
   TS.__themed = true;
@@ -38,7 +45,10 @@ export function installTextTheme(Phaser) {
   installPixelShapes(Phaser);   // 둥근 네모 → 도트 네모
   installTextDedupe(Phaser);   // 바뀌지 않은 글자는 다시 그리지 않음
   const setStyle = TS.setStyle;
-  TS.setStyle = function (style, updateText, setDefaults) { return setStyle.call(this, themeStyle(style, !!setDefaults), updateText, setDefaults); };
+  TS.setStyle = function (style, updateText, setDefaults) {
+    const themed = setDefaults ? initialTextStyle(style, resolution) : themeStyle(style, false);
+    return setStyle.call(this, themed, updateText, setDefaults);
+  };
   const setFontSize = TS.setFontSize;
   TS.setFontSize = function (size) {
     const n = pxOf(size);

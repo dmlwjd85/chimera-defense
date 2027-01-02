@@ -39,11 +39,30 @@ test('바뀌지 않은 글자는 다시 그리지 않는다: 글·색·크기·�
   t.style.color = { addColorStop() {} }; assert.equal(textSignature(t), null); t.updateText(); t.updateText(); assert.equal(n, 7);
 });
 
-test('그래픽 가속이 없는 큰 화면: 선명도는 1.5까지, 글자 배수를 그림 원본에도 적음(글자만 커져 밀리던 것 2026-12-28)', async () => {
+test('그래픽 가속이 없는 큰 화면은 전장 선명도를 1.5까지 올린다', () => {
   assert.equal(sharpness({ fit: 1.77, touch: false, memory: 8, software: true }), 1.5);
   assert.equal(sharpness({ fit: 1.77, touch: false, memory: 8, software: false }), 2);
   assert.equal(sharpness({ fit: 1, touch: false, software: true }), 1);
-  const { readFileSync } = await import('node:fs');
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
-  assert.match(main, /setResolution\(K\); o\.frame\.source\.resolution = K;/);
+});
+
+test('한글은 전장과 따로 처음부터 두 배로 찍고 스타일이나 줄바꿈은 유지한다', async () => {
+  const { initialTextStyle, installTextTheme } = await import('../src/scenes/textTheme.js');
+  const text = { fontSize: '18px', wordWrap: { width: 380 } };
+  const original = initialTextStyle(text, 1.5), hd = initialTextStyle(text, 2);
+  assert.equal(original.resolution, 1.5);
+  assert.equal(hd.resolution, 2);
+  assert.deepEqual({ ...original, resolution: 2 }, hd);
+  assert.equal(initialTextStyle({ raw: true, resolution: 3 }, 2).resolution, 3);
+  assert.equal(text.resolution, undefined);
+  class TextStyle {
+    setStyle(s) { Object.assign(this, s); }
+  }
+  installTextTheme({ GameObjects: { TextStyle, Text: class {}, Graphics: class {} } }, 2);
+  const menu = new TextStyle();
+  menu.setStyle(text, false, true);
+  assert.equal(menu.resolution, 2);
+  menu.setStyle({ color: '#ffffff' });
+  assert.equal(menu.resolution, 2);
+  assert.equal(menu.fontSize, hd.fontSize);
+  assert.deepEqual(menu.wordWrap, text.wordWrap);
 });

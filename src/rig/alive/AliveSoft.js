@@ -13,7 +13,7 @@ const rgba = (c) => (255 << 24 | c[2] << 16 | c[1] << 8 | c[0]) >>> 0;
 const ring = (ss) => [0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15].map((i) => [Math.floor(Math.cos(i * .3927) * 6 * ss + .5), Math.floor(Math.sin(i * .3927) * 6 * ss + .5)]);
 
 export class AliveSoft {
-  /** ss = 한 칸을 몇 × 몇으로 나누어 셀지. 3 = 그래픽 칩과 같은 그림, 2 = 일이 절반 */
+  /** ss = 한 칸을 몇 × 몇으로 나누어 셀지. 3 = 세 배 표본, 2 = 두 배 표본, 1 = 고해상도에서 중간 결과를 그대로 씀 */
   constructor(ss = 3) { this.ss = ss; this.ring = ring(ss); this.data = new Map(); this.big = new Int32Array(0); this.cell = new Int32Array(0); this.lo = new Int32Array(0); this.hi = new Int32Array(0); this.box = new Int32Array(4); this.nine = new Int32Array(9); }
 
   /** 종 자료 풀어 두기(한 번). o = tools/alive/bake.py의 json. 변종(look.js)은 색판만 새로 */
@@ -34,13 +34,13 @@ export class AliveSoft {
   }
   drop(id) { for (const [k, q] of [...this.data]) if (k === id || q.of === id) this.data.delete(k); }
 
-  /** 종 d의 k번째 자세를 찍어 { w, h, a(색 번호) }로. s(1 이하) = 화면에서 원화 한 칸이 차지하는 화소 */
+  /** 종 d의 k번째 자세를 찍어 { w, h, a(색 번호) }로. s = 원화 한 칸에 쓸 출력 화소(고해상도는 최대 2) */
   draw(d, k, s = 1) {
-    const S = this.ss, w = Math.min(Math.ceil(d.rect[k * 4 + 2] * s), CELL), h = Math.min(Math.ceil(d.rect[k * 4 + 3] * s), CELL), W = w * S, H = h * S, a = new Uint8Array(w * h), N = d.num; if (this.big.length < W * H) this.big = new Int32Array(W * H); if (this.cell.length < w * h) this.cell = new Int32Array(w * h); if (this.lo.length < H) { this.lo = new Int32Array(H); this.hi = new Int32Array(H); }
-    this.big.fill(0, 0, W * H); this.cell.fill(0, 0, w * h); this.lo.fill(W, 0, H); this.hi.fill(-1, 0, H); const tw = d.twin !== null, lift = N[7], R = d.rect, b = this.box; b[0] = W; b[1] = H; b[2] = b[3] = -1; this.bend(d, k, s * S, R[k * 4], R[k * 4 + 1]); this.fill(d, k, W, H, lift);      // 앞에 온 것부터 칠하므로 앞의 형제가 먼저
+    const S = this.ss, w = Math.min(Math.ceil(d.rect[k * 4 + 2] * s), CELL), h = Math.min(Math.ceil(d.rect[k * 4 + 3] * s), CELL), W = w * S, H = h * S, a = new Uint8Array(w * h), N = d.num; if (this.big.length < W * H) this.big = new Int32Array(W * H); if (S > 1 && this.cell.length < w * h) this.cell = new Int32Array(w * h); if (this.lo.length < H) { this.lo = new Int32Array(H); this.hi = new Int32Array(H); }
+    this.big.fill(0, 0, W * H); if (S > 1) this.cell.fill(0, 0, w * h); this.lo.fill(W, 0, H); this.hi.fill(-1, 0, H); const tw = d.twin !== null, lift = N[7], R = d.rect, b = this.box; b[0] = W; b[1] = H; b[2] = b[3] = -1; this.bend(d, k, s * S, R[k * 4], R[k * 4 + 1]); this.fill(d, k, W, H, lift);      // 앞에 온 것부터 칠하므로 앞의 형제가 먼저
     if (tw) { this.bend(d, d.twin[k], s * S, R[k * 4] - N[5], R[k * 4 + 1] - N[6]); this.fill(d, d.twin[k], W, H, 0); } if (b[2] < 0) return { w, h, a };
     const B = this.box; B[0] = Math.floor(B[0] / S); B[1] = Math.floor(B[1] / S); B[2] = Math.min(w - 1, Math.floor(B[2] / S)); B[3] = Math.min(h - 1, Math.floor(B[3] / S));
-    if (S === 2) this.count2(w, W, H); else this.count3(w, W, H);
+    if (S === 2) this.count2(w, W, H); else if (S === 3) this.count3(w, W, H);
     const lu = Math.min(N[0], 2); this.ink(a, w, h, lu * s > 1.5, (3.2 * lu / s / 2 ** d.sh) ** 2, lift << 8); return { w, h, a };
   }
   /** 색표. line = 외곽선 색, solid = 몸 전체를 칠할 한 색(맞는 순간·그림자) */
@@ -144,7 +144,7 @@ export class AliveSoft {
 
   /** ③ 겹침 선과 외곽선. dim = 이 부위 번호까지는 뒤에 선 쌍둥이라 통째로 어둡게 */
   ink(out, w, h, wide, seam, dim) {
-    const cell = this.cell, B = this.box, x0 = Math.max(0, B[0] - 2), y0 = Math.max(0, B[1] - 2), x9 = Math.min(w - 1, B[2] + 2), y9 = Math.min(h - 1, B[3] + 2);
+    const cell = this.ss === 1 ? this.big : this.cell, B = this.box, x0 = Math.max(0, B[0] - 2), y0 = Math.max(0, B[1] - 2), x9 = Math.min(w - 1, B[2] + 2), y9 = Math.min(h - 1, B[3] + 2);
     for (let y = y0; y <= y9; y++) for (let x = x0, q = y * w + x0; x <= x9; x++, q++) {
       const c = cell[q], a = y > 0 ? cell[q - w] : 0, b = y < h - 1 ? cell[q + w] : 0, l = x > 0 ? cell[q - 1] : 0, r = x < w - 1 ? cell[q + 1] : 0;
       if (c !== 0) { out[q] = (c & 255) + ((c & 0xff00) <= dim || ((a ^ c) | (b ^ c) | (l ^ c) | (r ^ c)) & 0xff00 && (behind(c, a, seam) || behind(c, b, seam) || behind(c, l, seam) || behind(c, r, seam)) ? COLORS + 1 : 1); continue; }

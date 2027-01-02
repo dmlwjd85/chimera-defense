@@ -78,17 +78,17 @@ export function restBox(o, v = bytes(o.vert)) { if (o.w <= 510 && o.h <= 510) re
 /** 외곽선 색(#291a1f). 적 등급은 여기에 등급 색을 살짝 섞어 씀 */
 export const LINE = [0x29, 0x1a, 0x1f];
 export class AliveGL {
-  constructor(gl) { this.gl = gl; this.data = new Map(); if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < MAX_BONES * 2 + 8) throw new Error('alive 뼈 자리가 모자람');
+  constructor(gl, direct = false) { this.direct = direct; this.gl = gl; this.data = new Map(); if (gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) < MAX_BONES * 2 + 8) throw new Error('alive 뼈 자리가 모자람');
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    this.a = this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = this.prog(QS, VOTE); this.ink = this.prog(QS, INK); this.skin = this.prog(VS(MAX_BONES), FS); this.warm(); }
+    this.a = direct ? this.target(1, 1) : this.target(CELL_W * SS, CELL_H * SS); this.b = this.target(CELL_W, CELL_H); this.vote = direct ? null : this.prog(QS, VOTE); this.ink = this.prog(QS, INK); this.skin = this.prog(VS(MAX_BONES), FS); this.warm(); }
   /** 그림판 넓히기: 큰 졸개가 크게 휘두르는 장을 화면이 촘촘한 기기에서 찍을 때만 */
-  widen(w, h) { const gl = this.gl, up = (n, m) => Math.min(CELL_MAX, Math.max(m, Math.ceil(n / 80) * 80)), W = up(w, this.b.w), H = up(h, this.b.h); if (W === this.b.w && H === this.b.h) return; for (const q of [this.a, this.b]) { gl.deleteFramebuffer(q.f); gl.deleteTexture(q.tex); } this.a = this.target(W * SS, H * SS); this.b = this.target(W, H); }
+  widen(w, h) { const gl = this.gl, up = (n, m) => Math.min(CELL_MAX, Math.max(m, Math.ceil(n / 80) * 80)), W = up(w, this.b.w), H = up(h, this.b.h); if (W === this.b.w && H === this.b.h) return; for (const q of this.direct ? [this.b] : [this.a, this.b]) { gl.deleteFramebuffer(q.f); gl.deleteTexture(q.tex); } if (!this.direct) this.a = this.target(W * SS, H * SS); this.b = this.target(W, H); }
   /** 스테이지 빛 코드: 빛이 있는 스테이지에 들어갈 때 한 번만 만들고 미리 한 점 그려 둠 */
   lightUp() { if (this.lit) return; const gl = this.gl; this.lit = this.prog(QS, LIT); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.useProgram(this.lit.p); this.full(this.lit, 0, 0, 1, 1, this.b.w, this.b.h); }
   /** 코드를 만들어 두기만 하면 그래픽 칩은 처음 그릴 때 번역을 시작함(느린 기기에서 몇 초) → 아무것도 안 보이는 한 점을 미리 그려 로딩 중에 끝냄 */
   warm() {
     const gl = this.gl; gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.a.tex);
-    for (const Q of [this.vote, this.ink]) { gl.useProgram(Q.p); this.full(Q, 0, 0, 1, 1, this.b.w, this.b.h); }
+    for (const Q of this.direct ? [this.ink] : [this.vote, this.ink]) { gl.useProgram(Q.p); this.full(Q, 0, 0, 1, 1, this.b.w, this.b.h); }
     const vb = gl.createBuffer(), P = this.skin, on = []; gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(60), gl.STATIC_DRAW); gl.uniform4f(P.u.view, 0, 0, 1, 1); gl.uniform2f(P.u.aw, 1, 1);
     for (const n of ['p', 'uv', 'bi', 'bw', 'ex']) if (P.a[n] != null) { gl.enableVertexAttribArray(P.a[n]); gl.vertexAttribPointer(P.a[n], 1, gl.UNSIGNED_BYTE, false, 20, 0); on.push(P.a[n]); }
     gl.uniform4f(P.u.rp, 0, 0, .5, 0); gl.drawArrays(gl.TRIANGLES, 0, 3); for (const i of on) gl.disableVertexAttribArray(i); gl.deleteBuffer(vb);
@@ -112,7 +112,7 @@ export class AliveGL {
   full(P, ox, oy, w, h, W, H) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(P.a.p); gl.vertexAttribPointer(P.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniform4f(P.u.o, 2 * w / W, 2 * h / H, 2 * ox / W - 1, 2 * oy / H - 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.disableVertexAttribArray(P.a.p); }
   /**
    * 종 d의 k번째 자세를 out(target)의 (ox, oy) 자리에 그림. 그린 네모 [x, y, w, h](원화 칸 기준) 돌려줌.
-   * s(1 이하) = 화면에서 원화 한 칸이 차지하는 화소. 그 크기에 맞춰 바로 찍으므로 찍은 점 하나가 화면 점 하나가 됨(2026-12-28).
+   * s = 원화 한 칸에 쓸 출력 화소. 고해상도는 표를 세지 않고 최대 2배로 바로 찍음.
    * 예전에는 원화 크기로 찍은 그림을 줄여 보여서, 줄마다 점이 빠져 외곽선이 끊기고 눈이 뭉개졌음. 작게 찍는 만큼 일도 줄어듦
    * L = 받는 빛(logic/stageLight.js lightAt, 폭은 원화 점 단위). 없으면 예전 그대로
    */
@@ -121,7 +121,9 @@ export class AliveGL {
     if (w > this.b.w || h > this.b.h) this.widen(w, h);
     const ms = o.ms ?? 6, ts = o.ts ?? 16;
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.activeTexture(gl.TEXTURE0);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.a.f); gl.viewport(0, 0, w * SS, h * SS); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w * SS, h * SS); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
+    // 2배 세부 묘사는 중간 결과를 축소하지 않고 바로 윤곽선·조명 단계에 넘긴다.
+    const target = this.direct ? this.b : this.a, samples = this.direct ? 1 : SS;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.f); gl.viewport(0, 0, w * samples, h * samples); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, w * samples, h * samples); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
     gl.useProgram(P.p); gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniform1i(P.u.tex, 0); gl.uniform2f(P.u.aw, o.aw, o.ah);
     gl.bindBuffer(gl.ARRAY_BUFFER, d.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, d.ib); const A = P.a, on = []; const at = (n, c, t, nz, of) => { if (A[n] == null) return; gl.enableVertexAttribArray(A[n]); gl.vertexAttribPointer(A[n], c, t, nz, 20, of); on.push(A[n]); };
     at('p', 2, gl.SHORT, false, 0); at('uv', 2, gl.SHORT, false, 4); at('bi', 4, gl.UNSIGNED_BYTE, false, 8); at('bw', 4, gl.UNSIGNED_BYTE, true, 12); at('ex', 4, gl.UNSIGNED_BYTE, false, 16);
@@ -131,7 +133,10 @@ export class AliveGL {
       gl.uniform4fv(P.u.B, U); gl.uniform4f(P.u.view, R[0] - dx, R[1] - dy, w / s, h / s); gl.uniform4f(P.u.head, E[0] / 1000, E[1] / 1000, ms === 8 ? E[2] : 0, o.drape ?? -1); gl.uniform4f(P.u.rp, d.rp[0], d.rp[1], d.rp[2], lift); gl.uniform4f(P.u.fuv, o.faces[E[3]][0], o.faces[E[3]][1], o.head, 0); gl.uniform4f(P.u.fx, E[4], E[5] / 1000, E[6] / 100, u);
       gl.drawElements(gl.TRIANGLES, part ? part[1] : d.n, gl.UNSIGNED_SHORT, part ? part[0] * 2 : 0);
     }, tw = o.twin; if (tw) pose(d.twin[k], tw.dx, tw.dy, 0); pose(k, 0, 0, tw ? tw.n : 0); for (const i of on) gl.disableVertexAttribArray(i);
-    let Q = this.vote; gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.uniform1i(Q.u.tex, 0); gl.uniform2f(Q.u.sz, this.a.w, this.a.h); gl.uniform2f(Q.u.at, 0, 0); this.full(Q, 0, 0, w, h, this.b.w, this.b.h);
+    let Q = this.vote;
+    if (!this.direct) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.b.f); gl.viewport(0, 0, this.b.w, this.b.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.a.tex); gl.uniform1i(Q.u.tex, 0); gl.uniform2f(Q.u.sz, this.a.w, this.a.h); gl.uniform2f(Q.u.at, 0, 0); this.full(Q, 0, 0, w, h, this.b.w, this.b.h);
+    }
     if (L) this.lightUp(); Q = L ? this.lit : this.ink; gl.bindFramebuffer(gl.FRAMEBUFFER, out.f); gl.viewport(0, 0, out.w, out.h); gl.useProgram(Q.p); gl.bindTexture(gl.TEXTURE_2D, this.b.tex); gl.uniform1i(Q.u.tex, 0); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, d.pal); gl.uniform1i(Q.u.pal, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform2f(Q.u.sz, this.b.w, this.b.h); gl.uniform2f(Q.u.at, ox, oy); gl.uniform2f(Q.u.rs, w, h); gl.uniform1f(Q.u.unit, Math.min(u, 2) * s); gl.uniform1f(Q.u.seam, 6.4 * d.rp[2] * Math.min(u, 2) / s); gl.uniform1f(Q.u.tw, tw ? (tw.n + .5) / 255 : 0); gl.uniform3f(Q.u.line, line[0] / 255, line[1] / 255, line[2] / 255);
     if (L) { const w1 = u * s; gl.uniform4f(Q.u.amb, ...L.amb); gl.uniform4f(Q.u.k1, L.k1[0], L.k1[1], L.k1[2] * w1, L.k1[3]); gl.uniform3f(Q.u.c1, ...L.c1); gl.uniform4f(Q.u.k2, L.k2[0], L.k2[1], L.k2[2] * w1, L.k2[3]); gl.uniform3f(Q.u.c2, ...L.c2); gl.uniform3f(Q.u.sh, L.sh[0] * w1, L.sh[1], L.sh[2]); gl.uniform2f(Q.u.gi, L.glow, L.ink); }
     this.full(Q, ox, oy, w, h, out.w, out.h);

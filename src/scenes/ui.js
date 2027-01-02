@@ -140,12 +140,18 @@ export function tab(scene, x, y, w, h, label, active, onClick, opts = {}) {
 /** 도움말 풍선(한 번에 하나) */
 export function showTip(scene, msg, x, y) {
   hideTip(scene);
-  const t = scene.add.text(0, 0, msg, style(TYPE.caption, TXT.main, { wordWrap: { width: 280 }, align: 'left', lineSpacing: 2 })).setDepth(5001);
-  const w = t.width + SPACE.lg + 4, h = t.height + SPACE.md;
-  const px = Math.max(8, Math.min(1272 - w, x - w / 2)), py = Math.max(8, y - h);
+  const phone = phoneLayout(), pad = phone ? 16 : 12;
+  const t = scene.add.text(0, 0, msg, style(phone ? 32 : 20, TXT.main, {
+    wordWrap: { width: phone ? 580 : 390, useAdvancedWrap: true }, align: 'left', lineSpacing: phone ? 8 : 5,
+  })).setDepth(5001);
+  // 긴 설명은 폭을 넓혀 읽을 크기를 유지한다. 위가 좁으면 손가락 아래에 표시한다.
+  if (t.height + 2 * pad > 688) t.setWordWrapWidth(1080, true);
+  const w = Math.ceil(t.width) + 2 * pad, h = Math.ceil(t.height) + 2 * pad;
+  const px = Math.round(Math.max(8, Math.min(1272 - w, x - w / 2)));
+  const py = Math.round(Math.max(8, y >= h + 8 ? y - h : Math.min(y + 90, 712 - h)));
   const g = scene.add.graphics().setDepth(5000);
   drawPanel(g, px, py, w, h, { alpha: 1 });
-  t.setPosition(px + (SPACE.lg + 4) / 2, py + SPACE.md / 2);
+  t.setPosition(px + pad, py + pad);
   scene.tipObjs = [g, t];
 }
 export function hideTip(scene) { scene.tipObjs?.forEach((o) => o.destroy()); scene.tipObjs = null; }
@@ -420,10 +426,16 @@ export function modal(scene, titleText, lines, onClose) {
   const objs = [];
   const bg = dimmer(scene, 4000);
   objs.push(bg, panel(scene, 290, 120, 700, 480, { depth: 4001 }));
-  objs.push(scene.add.text(640, 152, titleText, titleStyle(TYPE.h2)).setOrigin(0.5).setDepth(4002));
-  let y = 190;
-  for (const [t, col] of lines) { const o = scene.add.text(320, y, t, style(TYPE.body, col ?? TXT.sub, { wordWrap: { width: 640 } })).setDepth(4002); objs.push(o); y += o.height + 6; }
+  const phone = phoneLayout();
+  objs.push(scene.add.text(640, 174, titleText, titleStyle(phone ? 36 : 32)).setOrigin(0.5).setDepth(4002));
+  let y = 230;
+  for (const [t, col] of lines) {
+    const o = scene.add.text(330, y, t, style(phone ? 32 : 24, col ?? TXT.main, {
+      wordWrap: { width: 620, useAdvancedWrap: true }, lineSpacing: 8,
+    })).setDepth(4002);
+    objs.push(o); y += o.height + 18;
+  }
   const close = () => { objs.forEach((o) => o.destroy()); b.destroy(); scene.modalOpen = false; onClose?.(); };
-  const b = button(scene, 640, 560, 160, 48, '닫기', close, { depth: 4003 });
+  const b = button(scene, 640, 532, 212, 72, '닫기', close, { depth: 4003 });
   return close;
 }

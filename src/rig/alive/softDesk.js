@@ -4,16 +4,22 @@
 //  · 찍은 장은 색 번호로 모아 두고 다시 씀: 걷기·숨쉬기처럼 되풀이되는 동작은 한 바퀴 돈 뒤로 거저. 등급·속성이 다른 같은 졸개도 같이 씀
 // 화면도 Phaser도 모름(시험 tests/aliveSoft.test.js)
 import { AliveSoft } from './AliveSoft.js';
+import { CELL_MAX } from './AliveGL.js';
+
+// 실제 그림만 촘촘히 찍고 프레임의 좌표, 피격 범위와 동작 시간은 보존한다.
+export function rasterScale(dot, size, density) {
+  return Math.min(size * density, CELL_MAX / Math.max(dot.mw || 1, dot.mh || 1));
+}
 export const STEP = 1.01;      // 크기는 1% 눈금으로 끊어서 찍음: 같은 줄에 선 캐릭터들이 찍은 장을 같이 쓰게
 const BUDGET = 5, SIDE = 480;      // SIDE = 색을 입히는 종이의 처음 크기. 더 큰 장이 나오면 넓힘
 export const HEAVY = 7, EASE = [1, .87, .76, .66, .58];      // 보스 한 장에 쓸 시간(ms)과 줄여 찍는 걸음
 const cost = (e) => e ** 1.6;      // 줄여 찍을 때 드는 시간의 몫(재어 본 값)
 export class SoftDesk {
   /** r = 화면을 그리는 기계(그림판이 물어봄), cap = 모아 둘 양(바이트) */
-  constructor(r, { cap = null, now = () => performance.now() } = {}) { this.r = r; this.now = now; const m = globalThis.navigator?.deviceMemory; this.cap = cap ?? (m && m <= 4 ? 24e6 : 48e6); this.g = new AliveSoft(2); this.wait = new Set(); this.kept = new Map(); this.held = 0; this.tables = new Map(); this.im = null; this.ease = 1; this.full = 0; this.boss = 0; this.made = this.used = this.late = 0; }
+  constructor(r, { cap = null, now = () => performance.now(), density = 1 } = {}) { this.r = r; this.now = now; const m = globalThis.navigator?.deviceMemory; this.cap = cap ?? (m && m <= 4 ? 24e6 : 48e6); this.density = density; this.g = new AliveSoft(density === 2 ? 1 : 2); this.wait = new Set(); this.kept = new Map(); this.held = 0; this.tables = new Map(); this.im = null; this.ease = 1; this.full = 0; this.boss = 0; this.made = this.used = this.late = 0; }
   static snap(px) { return Math.min(1, STEP ** Math.round(Math.log(px) / Math.log(STEP))); }
   /** 찍을 크기 */
-  size(v) { return SoftDesk.snap(v.dot.alive.boss ? v.px * this.ease : v.px); }
+  size(v) { return rasterScale(v.dot, SoftDesk.snap(v.dot.alive.boss ? v.px * this.ease : v.px), this.density); }
   /** 보스 한 장에 든 시간을 모아(처음 서른 장은 브라우저가 몸을 푸는 동안이라 뺌) 아흔 장마다 크기를 다시 정함 */
   weigh(ms) { if (++this.boss <= 30) return; ms /= cost(this.ease); this.full = this.boss === 31 ? ms : this.full + (ms - this.full) * .06; if (this.boss % 90 === 0) this.ease = EASE.find((e) => this.full * cost(e) <= HEAVY) ?? EASE.at(-1); }
   key(v) { const o = v.dot.alive; return `${o.from?.id ?? o.id}|${v.k}|${this.size(v).toFixed(4)}`; }

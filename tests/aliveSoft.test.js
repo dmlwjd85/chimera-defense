@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { AliveSoft } from '../src/rig/alive/AliveSoft.js';
-import { COLORS } from '../src/rig/alive/AliveGL.js';
-import { SoftDesk, EASE } from '../src/rig/alive/softDesk.js';
+import { COLORS, CELL_MAX } from '../src/rig/alive/AliveGL.js';
+import { SoftDesk, EASE, rasterScale } from '../src/rig/alive/softDesk.js';
 import { aliveDot } from '../src/rig/alive/aliveData.js';
 import { lookDot } from '../src/rig/alive/look.js';
 import { Kept, step5 } from '../src/logic/paintCache.js';
@@ -74,4 +74,28 @@ test('책상: 보스가 버거운 기기에서만 보스를 조금 작게 찍음
     for (let i = 0; i < 400; i++) { const v = pad(boss, i % 40, 0.5); D.wait.add(v); D.run(); }
     assert.equal(D.ease, want, `한 장 ${ms}ms`); const v = pad(fox, 0, 0.5); D.wait.add(v); D.run(); assert.ok(Math.abs(v.s - 0.5) < 0.005);
   }
+});
+
+test('고해상도는 자세와 크기를 유지하고 가로 세로 두 배로 찍어 다시 쓴다', () => {
+  const normal = new SoftDesk({}, { now: () => 0 });
+  const hd = new SoftDesk({}, { now: () => 0, density: 2 });
+  for (const id of ['dog_baby', 'fox_spirit', 'auto_dog_rooster', 'en_boss_gate']) {
+    const dot = aliveDot(read(id), 'adult'), k = dot.alive.clips.idle.f;
+    const x = pad(dot, k, .5), y = pad(dot, k, .5);
+    const f = normal.frame(x), h = hd.frame(y);
+    assert.equal(y.s, 2 * x.s, id);
+    assert.ok(Math.abs(h.w - 2 * f.w) <= 1 && Math.abs(h.h - 2 * f.h) <= 1, id);
+    assert.ok(h.a.some(n => n > 0 && n < INK), id);
+    assert.equal(hd.frame(y), h);
+  }
+  assert.equal(hd.g.ss, 1);
+  assert.equal(hd.g.cell.length, 0);
+  assert.equal(hd.used, 4);
+});
+
+test('고해상도에서도 큰 자세는 그림판 경계 안에서 가로 세로 비율을 유지한다', () => {
+  const dot = { mw: CELL_MAX * .8, mh: CELL_MAX / 2 };
+  assert.equal(rasterScale(dot, 1, 2), 1.25);
+  assert.equal(rasterScale(dot, .5, 2), 1);
+  assert.equal(rasterScale(dot, .5, 1), .5);
 });

@@ -1,3 +1,4 @@
+import { spellBook, chapter, prizeFor } from './spellTree.js';
 import { importWorldAccess } from './worlds.js';
 import { sealWon } from './stageJourney.js';
 import { learnOf, learnFrom, dropFlag, noteTrail } from './climb.js';
@@ -227,7 +228,7 @@ export function battleOptions(save, data, stageId = null) {
     seenSpecies: save.codex.units, seenBonds: save.codex.bonds,
     pool: deckOf(save, data, rosterPool(save, data) ?? data.units.map((u) => u.id)),
     soul: save.soulPet && (rosterPool(save, data) ?? []).includes(save.soulPet) ? { id: save.soulPet, favor: save.favor?.[save.soulPet] ?? 0, path: save.soulPath?.[save.soulPet] ?? null } : null,
-    spells: spellsUnlocked(save, data),
+    spells: spellsUnlocked(save, data), spellBook:spellBook(save),
     legend: save.legend ?? null,
     // 고급 모드일 때만 고른 빌드가 적용됨(기본은 추천)
     builds: save.advanced ? { ...(save.builds ?? {}) } : {},
@@ -490,6 +491,10 @@ export function settleRun(save, state, data) {
   const starsBefore = totalStars(save);
   const goals = starGoals(state, data), stars = starsFor(state, data);
   const spellsBefore = spellsUnlocked(save, data);
+  const route=state.tier??(state.hard?'hard':'normal');
+  const chapterNo=chapter(route,stageId);
+  const spellPrize=clear && !special && state.spellBook && !spellBook(save).earned.includes(chapterNo)
+    ? prizeFor(chapterNo,data):null;
   if (clear) {
     if (state.world && !special) {
       if(state.worldMerit) (rec.worldMerit??={})[state.world.w]=Math.max(rec.worldMerit[state.world.w]??0,state.worldMerit);
@@ -571,7 +576,7 @@ export function settleRun(save, state, data) {
   addRunStats(save, state, essence);
   for (const x of checkAchievements(save, data)) ach.push(x.id);
   const after = wallet(save);
-  return { world:state.world, trio:state.council?.defeats, merit:state.worldMerit??0, learned, farBefore, root: state.root ?? null, ranks: [...(state.ranks ?? [])], flagUsed: state.flagUsed ?? 0, relay: state.relayRun ?? null, tactics:state.tacticTotals ? {...state.tacticTotals} : null, bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
+  return { spellPrize, world:state.world, trio:state.council?.defeats, merit:state.worldMerit??0, learned, farBefore, root: state.root ?? null, ranks: [...(state.ranks ?? [])], flagUsed: state.flagUsed ?? 0, relay: state.relayRun ?? null, tactics:state.tacticTotals ? {...state.tacticTotals} : null, bossReview: state.bossReview ? {...state.bossReview} : null, trainingXP, soulGain: after.soul - before.soul, sealGain: after.seal - before.seal, endless, daily, special, legendShards, spiritGrades, chimeraGrades, pouchIn, pouch: save.pouch ?? 0, clear, essence, lines, xp, newRecipes, newSpecies, newFlops, newBonds, achievements: ach, hintsMade, shards, shardLines, shardRelics: (state.relics ?? []).length,
     mvp: Object.values(state.dmgRun ?? {}).sort((a, b) => b.dmg - a.dmg).slice(0, 3).map((r) => ({ ...r, dmg: Math.round(r.dmg) })),
     stars, goals, totalStars: starsAfter, joined, gauge, legends: clear && state.mode === 'gauntlet' ? legendCandidates(state) : [], newSpells: spellsUnlocked(save, data).filter((id) => !spellsBefore.includes(id)), time: Math.round(state.time) };
 }

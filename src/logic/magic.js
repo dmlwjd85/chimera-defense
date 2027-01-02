@@ -11,7 +11,7 @@ export const spellCdLeft = (state, id) => Math.max(0, ((state.spellCds ?? {})[id
 /** 쓴 직후 호출: 이 마법의 대기 시작 */
 export function spellStartCd(state, data, id) {
   const def = spellDef(data, id);
-  (state.spellCds ??= {})[id] = (state.time ?? 0) + (def?.cd ?? 0);
+  (state.spellCds ??= {})[id] = (state.time ?? 0) + (def?.cd ?? 0)*(state.arc ? .82 : 1);
 }
 
 /**

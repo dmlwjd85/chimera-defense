@@ -1,3 +1,4 @@
+import { magicButton } from './grimoire.js';
 // 살아 있는 세계 지도(2026-12-30 트리플A 시안 3): 카드 목록 대신 한 장의 이야기 땅. 깬 곳은 밝고 아직 못 간 곳은 안개에 덮임
 //  · 깨고 돌아오면 다음 땅의 안개가 걷히고 우리 동물들이 그리로 걸어감 · 땅을 누르면 옆에 안내판(보스 · 약점 반응 · 별 · 깃발 · 출발)
 //  · 무릉도원(집) · 탄생 제단(키메라 도감) · 수련장(자연 반응표)이 지도 위에 있음. 예전 목록은 '목록' 단추로 그대로 볼 수 있음
@@ -144,6 +145,7 @@ export class WorldMap {
     readDetails(sc, s.name, [`${cl?.icon ?? ''} ${cl?.name ?? ''}  ${cl?.strong?.length ? (cl.strong.length < 8 ? el(cl.strong) + ' 강해짐' : '모든 속성 강해짐') : ''}${cl?.weak?.length ? '  ' + el(cl.weak) + ' 약해짐' : ''}`, cl?.tale && `“${cl.tale}”`, `별 셋: 깨기 · 생명 ${cfg.stars?.life ?? 60}% 넘게 남기기 · 쓰러짐 ${cfg.gauntlet?.lowStars ?? 5}번까지`, kinds.length && `조심할 적: ${kinds.join(' · ')}`, hz && `지형: ${hz.icon} ${hz.name}`, home.length && `이 땅의 유물 ${home.filter((id) => found.includes(id)).length}/${home.length}`, sp && `${rec?.cleared ? '배운' : '깨면 배우는'} 마법: ${sp.icon} ${sp.name}`, sy && `사연 친구: ${sy.animals.map((id) => D.unitById[id].name).join(' · ')}`].filter(Boolean));
   }
   hud(d) {
+    magicButton(this.sc,860,42,194,{h:64,depth:51});
     button(this.sc,1116,42,272,64,'세계 선택  ›',()=>{
       this.sc.scene.restart({realm:'hard'});
     },{variant:'jade',depth:51,size:28});

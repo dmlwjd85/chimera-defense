@@ -43,7 +43,7 @@ export function drawDefeat(sc, d) {
   });
   T(96, py + h - 22, `${stage?.name ?? '이 스테이지'}에서 계속 통해요`, ph ? 21 : 16, '#b9aed0', { ox: 0, th: 4 });
   // 다음에 할 것 하나
-  const cause=d.why?.measured ? d.why : r.root;
+  const cause=d.why?.measured || d.why?.magic ? d.why : r.root;
   card(650,560,cause.measured ? '다음 작전 · '+cause.order : '다음엔 이렇게',0x6fe0c8);
   const why=T(676,py+74,cause.why,ph?26:21,'#ffd6a8',{ox:0});
   if (why.width>508) why.setScale(508/why.width);

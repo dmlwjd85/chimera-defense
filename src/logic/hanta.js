@@ -74,6 +74,7 @@ export function rush(s) {
   if (!q) h.hurtT = s.time + R.dur * 0.6;
   if (q >= 2 && s.ward?.left > 0) { s.ward.left--; s.events.push({ type: 'wardHit', eid: s.ward.eid, left: s.ward.left }); }   // 좋은 때의 돌격은 보스 결계도 한 겹 깸
   h.grab = cap(h.grab + R.grab[q]);
+  if(s.arc&&q>=2)s.mana=Math.min(s.dataRef?.config.spells?.max??100,s.mana+5);
   if (s.dataRef) relayGainOf(s, s.dataRef, 'rush', q);          // 좋은 때의 돌격은 이어치기 기운도 채움 → 돌격 뒤에 바로 이어치기
   s.events.push({ type: 'rush', side: 'u', q, signs });
   return { ok: true, q };

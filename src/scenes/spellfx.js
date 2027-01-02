@@ -1,3 +1,4 @@
+import {hasImpact,paintImpact} from './impactSpells.js';
 import { manaArt } from './manaArt.js';
 // 플레이어 마법 화면(2026-11-29 "마법 이펙트 확실하게"): 쓰는 순간(시전) → 날아감(비행) → 맞는 순간(타격) 세 단계.
 //  규칙은 logic/gauntlet.js castG · 수치는 config.json spells · 여기는 그리기만(코드로 찍는 도트, 외부 그림 없음).
@@ -38,7 +39,12 @@ export class SpellFX {
     const M = { meteor: this.meteor, chain: this.chain, wall: this.thorns, drum: this.drum, guard: this.guard, hourglass: this.hourglass, snare: this.snare, gust: this.gust }[def?.effect];
     if (!M || !this.sc.skfx) return false;
     this.runs++;
-    try { M.call(this, ev, def); } catch (e) { console.warn('spellfx', def.effect, e); return false; }
+    try {
+      if(hasImpact(this.sc,ev.id)){
+        const vs=ev.id==='wall'?this.enemies().filter(v=>v.eRef?.seat<3):this.eviews(ev.hits.map(h=>h.eid));
+        paintImpact(this.sc,ev,vs.length?vs:this.enemies());
+      }else M.call(this, ev, def);
+    } catch (e) { console.warn('spellfx', def.effect, e); return false; }
     return true;
   }
 

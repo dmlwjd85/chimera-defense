@@ -44,11 +44,30 @@ export class CombatClarity {
     if (ev.type !== 'act') h.auto = true;   // 정해진 시간 뒤 저절로(막아서기·지형 등)
     this.holds.set(ev.seq, h);
   }
+  // 주문 한 번에 기본 피해와 각성 피해가 모두 붙어도 적마다 실제 체력 감소량만 한 번 표시한다.
+  waitSpell(seq){
+    if(seq!=null)this.holds.set(seq,{rows:[],spell:true,until:this.sc.time.now+900});
+  }
+  spellHit(seq,targets){
+    const h=this.holds.get(seq);
+    if(!h?.spell)return;
+    const sums=new Map();
+    h.rows=h.rows.filter(r=>{
+      if(targets&&!targets.has(r.id))return true;
+      const a=sums.get(r.id);
+      if(!a)sums.set(r.id,{...r});
+      else {a.d+=r.d;a.blocked=(a.blocked??0)+(r.blocked??0);a.kill||=r.kill;}
+      return false;
+    });
+    for(const hit of sums.values())this.show(hit,{ultimate:true});
+    if(!h.rows.length)this.holds.delete(seq);
+  }
   /** 맞는 순간: 묶어 둔 변화(숫자·바·연결)를 한꺼번에. opts.plan이면 신화급·키메라 숫자 모양 */
   release(seq, opts = null) {
     if (seq == null) return;
     const h = this.holds.get(seq);
     if (!h) return;
+    if(h.spell)return this.spellHit(seq);
     this.holds.delete(seq);
     if(h.ult){
       const report=ultImpact(h.rows,h.ult);
@@ -64,7 +83,9 @@ export class CombatClarity {
       if (r.n <= this.lastN) continue;
       this.lastN = r.n;
       const h = r.seq != null ? this.holds.get(r.seq) : null;
-      if (h) h.rows.push(r); else this.show(r, null);
+      if(h?.spell && (r.side!=='e'||r.kind!=='magic'||!(r.d<0)))this.show(r,null);
+      else if(h)h.rows.push(r);
+      else this.show(r,null);
     }
   }
   /** 아직 화면에 안 보인(묶인) 체력 변화 합: 바는 실제 체력 − 이 값 */

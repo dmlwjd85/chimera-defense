@@ -1,3 +1,7 @@
+import {queueImpacts,hasImpact} from './impactSpells.js';
+import { magicSetup, magicLine, magicHint } from './grimoire.js';
+import { sealed, sealSteps, sealPreview, sealTip, cracks, pairReady, spellBook } from '../logic/spellTree.js';
+import { runeArt } from './manaArt.js';
 import { worldOpen, WORLD_KEYS, WORLD_IDS, WORLDS } from '../logic/worlds.js';
 import { realmLines } from './realmBoard.js';
 import { jobEffect, weaponImpact } from './professionFx.js';
@@ -316,6 +320,8 @@ export default class GauntletScene extends Phaser.Scene {
   init(d) { this.bootData = d ?? {}; this._dressed = null; this.bootStage = d?.resume?.plan?.[d.resume.enc]?.stageId ?? d?.daily?.stageId ?? (d?.endless ? 'forest-1' : d?.prologue ? PROLOGUE.stage : null) ?? d?.stageId ?? 'forest-1'; }
   preload() {
     if (!this.textures.exists('action-strips')) this.load.spritesheet('action-strips', FX_FILE, { frameWidth: CELL_W, frameHeight: CELL_H });
+    const cleared=this.registry.get('save')?.stages;
+    queueImpacts(this,['meteor',...(cleared?.['forest-1']?.cleared?['wall']:[]),...(cleared?.['forest-3']?.cleared?['chain']:[])]);
     const illustration = stageArt[this.bootStage];
     if (illustration && !this.textures.exists(illustration)) this.load.image(illustration, 'assets/bg/' + illustration + '.webp');
     if (!this.bootData?.duel && !this.bootData?.prologue) queueFaces(this);      // 정비 화면의 운명의 짝에 쓰는 작은 얼굴
@@ -1110,6 +1116,7 @@ export default class GauntletScene extends Phaser.Scene {
     });
     this.manaLeft = slots[0] ? slots[0].x-slots[0].w/2 : SPELL.x+10;
     this.manaText = this.add.text(this.manaLeft, SPELL.y + 11, '', style(TYPE.caption, TXT.info, { stroke: TXT.ink, strokeThickness: 3 })).setOrigin(0, 0.5).setDepth(1802);
+    this.magicLine=s.spellBook?magicLine(this):null;
     if (!this.spellBtns.length) this.manaText.setVisible(false);
     if (this.phone) {
       this.hudEnc.setFontSize(s.duel || s.endless ? 24 : 32);
@@ -1196,19 +1203,22 @@ export default class GauntletScene extends Phaser.Scene {
     this.liveMeter?.setVisible(fight && (this.hpFrames ? this.rbMeter : this.save?.meterLive ?? !(this.phone || this.hantaHere)));
     const max = this.D.config.spells?.max ?? 100;
     this.manaText.setText(this.phone ? '마력 '+Math.floor(s.mana) : `🔮 마력 ${Math.floor(s.mana)}/${max}`);
+    magicHint(this,s,fight);
     { const mb = this.manaBar, bx = this.manaLeft + (this.phone?114:148), bw = 1258-bx, by = this.manaText.y-5; mb.clear();
-      if (fight && this.spellBtns.length) { mb.fillStyle(PAL.ink, 1).fillRoundedRect(bx, by, bw, 10, 5); mb.fillStyle(0x6fb8ff, 1).fillRoundedRect(bx + 1, by + 1, Math.max(0, (bw - 2) * Math.min(1, s.mana / max)), 8, 4); mb.fillStyle(0xffffff, 0.3).fillRect(bx + 4, by + 2, Math.max(0, (bw - 8) * Math.min(1, s.mana / max)), 1); } }
+      if (fight && this.spellBtns.length && !this.magicLine?.visible) { mb.fillStyle(PAL.ink, 1).fillRoundedRect(bx, by, bw, 10, 5); mb.fillStyle(0x6fb8ff, 1).fillRoundedRect(bx + 1, by + 1, Math.max(0, (bw - 2) * Math.min(1, s.mana / max)), 8, 4); mb.fillStyle(0xffffff, 0.3).fillRect(bx + 4, by + 2, Math.max(0, (bw - 8) * Math.min(1, s.mana / max)), 1); } }
+    const steps=fight?sealSteps(s):[];
     for (const b of this.spellBtns) {
       const why = spellBlockG(s, this.D, b.id);
       // UI 2차: 못 쓸 때도 아이콘이 또렷하게(회색 단추 대신 어두운 단추 + 비용 글자만 붉은 기운). 눌러 보면 이유를 알려 줌
-      b.btn.setVisible(fight); b.btn.setVariant(!why ? 'secondary' : 'ghost');
-      b.btn.text.setColor(!why ? TXT.main : TXT.danger);
+      const marked=steps.includes(b.id), chain=fight && !sealed(s) && pairReady(s,b.id);
+      b.btn.setVisible(fight); b.btn.setVariant(marked&&!why?'primary':chain&&!why?'jade':!why?'secondary':'ghost');
+      b.btn.text.setColor(marked?(!why?TXT.ink:'#ffe399'):chain&&!why?'#adffea':!why?TXT.main:TXT.danger);
       // 마력 소모량 + 재사용 대기 표시, 쓸 만한 순간엔 단추가 살짝 반짝임
       const cd = spellCdLeft(s, b.id), mp = spellCost(s, this.D, b.def);
       const lab = spellLabel(b, this.phone, mp, cd);
       if (b.label !== lab) { b.label = lab; b.btn.set(lab); }
       b.glow.clear();
-      if (fight && !why && spellWhy(s, this.D, b.id)) {
+      if (fight && (marked || (!why && (chain || (!sealed(s)&&spellWhy(s, this.D, b.id)))))) {
         const k = 0.5 + 0.5 * Math.sin(this.time.now / 260);
         b.glow.lineStyle(BORDER.outline, 0xfff2a8, 0.35 + 0.5 * k).strokeRoundedRect(b.x - b.w / 2 - 2, b.y - b.h / 2 - 2, b.w + 4, b.h + 4, Math.min(12, b.h / 2));
         b.glow.fillStyle(0xfff2a8, 0.06 + 0.1 * k).fillRoundedRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, Math.min(11, b.h / 2));
@@ -1388,10 +1398,17 @@ export default class GauntletScene extends Phaser.Scene {
   }
 
   doSpell(id) {
+    const off=sealed(this.state)&&!cracks(this.state,id);
     const r = castG(this.state, this.D, id);
+    if(r.ok&&off)this.toast('봉인은 표시된 순서와 등급을 맞춰요','#ffe09e',1100);
     if (!r.ok) { this.toast(r.reason === 'mana' ? '마력이 모자람' : r.reason === 'cooldown' ? '잠깐 기다림' : '지금은 못 씀'); sfx('leak'); return; }
-    // 손맛: 누르는 순간 0.08초 멈칫 + 흔들림 + 진동
-    this.paused = Math.max(this.paused ?? 0, 0.08); this.cameras.main.shake(140, 0.007); vibe(30);
+    // 손끝엔 짧은 응답을 주고, 큰 진동과 정지는 대상에 닿는 프레임에 맞춘다.
+    if(hasImpact(this,id))vibe(9);
+    else if(this.skfx?.motion!==false){
+      this.paused=Math.max(this.paused??0,.08);
+      this.cameras.main.shake(140,.007);
+      vibe(30);
+    }
     this.tutAt('cast');
   }
 
@@ -3417,6 +3434,10 @@ export default class GauntletScene extends Phaser.Scene {
     const losing = (s.clashes ?? []).find((c) => c.push < -0.3);
     if (losing && this.holdOn && (s.holdLeft ?? 0) > 0) return this.guideSay('cheer', '밀릴 땐 발밑 💪 단추를 꾹 누르고 있기! (컴퓨터는 스페이스바)');
     const ready = (this.spellBtns ?? []).find((b) => !spellBlockG(s, this.D, b.id));
+    if(sealed(s)){
+      const next=this.spellBtns.find(b=>cracks(s,b.id)&&!spellBlockG(s,this.D,b.id));
+      return next?this.guideSay('spellSeal','황금색 '+next.def.name+' 버튼으로 봉인을 풀어요!'):false;
+    }
     if (ready) {
       const divers = s.enemies.some((e) => e.hp > 0 && (e.style === 'skirm' || e.diveMark));
       const low = s.field.filter((u) => !u.down && u.hp < u.maxHp * 0.4).length >= 2;
@@ -3461,8 +3482,10 @@ export default class GauntletScene extends Phaser.Scene {
     else if (p?.hint === 'dive') msg = '날쌘 적이 많아요 → 🛡 지키기 작전을 눌러 봐요';
     else if (p?.hint === 'wall') msg = '단단한 벽이에요 → 🎯 노리기 작전을 눌러 봐요';
     else if (s.gold >= 30) msg = goldSpendHint(s, D);
+    const bossWard=s.spellBook&&s.plan[s.enc]?.boss?sealPreview(s):null;
+    if(bossWard)msg=sealTip(bossWard);
     if (msg) {
-      const compact = this.phone && lanes.length && (p?.roles?.bruiser ?? 1) > 0;
+      const compact = !bossWard && this.phone && lanes.length && (p?.roles?.bruiser ?? 1) > 0;
       if (compact) msg = ['위', '가운데', '아래'][lanes[0]]+' 줄에 막기 친구가 없어요';
       const hint = this.addUi(this.add.text(323, this.destinyOn ? (this.phone ? 141 : 128) : 114, '💡 '+msg, style(this.phone ? 18 : 14, '#0d1222',
         { backgroundColor: '#ffe27add', padding: { x: 8, y: 2 } })).setOrigin(.5, 0).setDepth(2001));
@@ -4727,11 +4750,15 @@ export default class GauntletScene extends Phaser.Scene {
     const def = spellDef(this.D, ev.id);
     const SPELL_SFX = { meteor: 'meteor', chain: 'chain', wall: 'wall', drum: 'drum', guard: 'guard', hourglass: 'hourglass', snare: 'snare', gust: 'gust' };
     sfx(SPELL_SFX[ev.id] ?? 'magic');
-    this.fx.cutIn(`${ev.icon ?? ''} ${ev.name}`, spellColor(def?.effect), def?.role ?? '');
+    const line=[ev.crack,ev.link?'연계기':ev.awaken?'각성':null,ev.rune?ev.name:def?.role].filter(Boolean).join(' · ');
+    this.fx.cutIn(`${ev.icon ?? ''} ${ev.rune??ev.name}`,spellColor(def?.effect),line);
+    const painted=hasImpact(this,ev.id);
+    if(!painted)runeArt(this,ev);
     this.slow = 0.5;
     // 새 마법 화면(spellfx.js): 시전 → 비행 → 타격. 처리되면 아래 예전 간단 연출은 건너뜀(실패하면 예전 연출로)
     if (!this.spellfx) this.spellfx = new SpellFX(this);
     const cast = this.spellfx.cast(ev, def);
+    if(cast&&painted)return;
     const showArea = () => { for (const area of ev.areas ?? []) areaFx(this, area); };
     if (cast && def?.effect === 'meteor') this.time.delayedCall(700, showArea);
     else showArea();
@@ -5176,6 +5203,10 @@ export default class GauntletScene extends Phaser.Scene {
         this.time.delayedCall(400, () => this.toast(`💾 ${RUN_SAVE_AT}웨이브 저장! 나갔다 와도 여기서 이어 해요`, '#9fe0ff'));
       } }
     const checkpoint = this.state;
+    if(checkpoint?.campaignOrders && checkpoint.spells?.length){
+      checkpoint.spellBook??=spellBook(this.save);
+      checkpoint.spellBook.choices={...this.save.spellPaths};
+    }
     if (checkpoint && !this.special && !this.tut && flagDue(checkpoint, this.D)) {
       setFlag(this.save, checkpoint);
       this.keepSave();
@@ -5250,7 +5281,11 @@ export default class GauntletScene extends Phaser.Scene {
     ['🛡 1열 막기', '⚔ 2열 때리기', '✚ 3열 응원하기'].forEach((t, c) => { const a = seatXY('u', c * 3); this.slots.push(this.add.text(a.x, a.y - 92, this.phone ? ['🛡 막기','⚔ 공격','✚ 응원'][c] : t, style(this.phone ? 28 : 14, '#' + COLC[c].toString(16).padStart(6, '0'), { stroke: '#000', strokeThickness: 4 })).setOrigin(0.5).setDepth(61)); });
     // 빈 칸에는 추천 역할 아이콘을 흐리게(땅 위에 눕힌 느낌으로 납작하게)
     for (let i = 0; i < 9; i++) if (s.seats[i] == null) { const at = seatXY('u', i); this.slots.push(this.add.text(at.x, at.y + 34, ['🛡', '⚔', '✚'][Math.floor(i / 3)], style(Math.max(24, Math.round(26 * at.s)), '#fff8ee', { stroke: '#1c1024', strokeThickness: 3 })).setOrigin(0.5).setScale(1, 0.6).setAlpha(0.35).setDepth(61)); }
-    if (!s.duel) this.slots.push(button(this,558,107,158,60,'전술판',()=>openBoard(this),{depth:65,variant:'jade',size:28}));
+    if (!s.duel) magicSetup(this);
+    if (!s.duel) {
+      const split=s.spellBook&&!s.prelude;
+      this.slots.push(button(this,564,split?85:107,146,split?46:60,'전술판',()=>openBoard(this),{depth:65,variant:'jade',size:split?23:28}));
+    }
     else this.slots.push(button(this, 568, 92, 136, 32, '↺ 추천 배치', () => { if (recommendSeats(s, this.D).ok) { sfx('click'); this.showRegroup(); } }, { depth: 62, size: 14, fill: 0x24303f, tip: '1열 막기 · 2열 때리기 · 3열 응원하기' }));
     benchN = s.bench.length;
     sg.fillStyle(PAL.s0, 0.96).fillRect(0, benchTop(), 640, 720 - benchTop()); sg.fillStyle(PAL.ink, 1).fillRect(0, benchTop() - 4, 640, 4).fillStyle(0xf0c45c, 1).fillRect(0, benchTop() - 3, 640, 1).fillStyle(0x865022, 1).fillRect(0, benchTop() - 2, 640, 1);
@@ -5266,7 +5301,7 @@ export default class GauntletScene extends Phaser.Scene {
       };
       if(needsFusion(s) || !destinyCard(this,toForge))this.addUi(button(this,325,92,302,36,'합성 공방   ·   '+tag,toForge,{depth:2003,size:17,fill:needsFusion(s)?0x864025:0x394068,stroke:PAL.gold}));
     } else if (s.duel) this.slots.push(this.add.text(290, 92, '끌기 = 자리 바꾸기  ·  누르기 = 메뉴', style(16, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
-    else if (!this.phone) this.slots.push(this.add.text(290, 92, '끌기 = 자리  ·  겹치기 = 합성  ·  누르기 = 메뉴', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
+    else if (!this.phone && !s.spellBook) this.slots.push(this.add.text(290, 92, '끌기 = 자리  ·  겹치기 = 합성  ·  누르기 = 메뉴', style(14, '#d4b06a', { stroke: '#000', strokeThickness: 3 })).setOrigin(0.5).setDepth(61));
     // 오른쪽 판
     this.addUi(panel(this, 660, 80, 600, 620, { depth: 2000, alpha: 0.97 }));
     const simple = this.phone && !s.duel;
@@ -5299,8 +5334,8 @@ export default class GauntletScene extends Phaser.Scene {
         const line = (y,msg,color) => this.addUi(this.add.text(960,y,msg,style(32,color)).setOrigin(.5).setDepth(2002));
         line(220,'앞에서 막고, 뒤에서 도와요',TXT.main);
         line(282,'차원문을 먼저 깨면 이겨요!',TXT.success);
-        line(367,'보스와 싸우려면',TXT.gold);
-        line(414,'이번 판 합성 + 천적이 필요해요',TXT.gold);
+        line(360,'보스는 합성 + 천적을 준비해요',TXT.gold);
+        line(414,'별똥별로 봉인을 풀어야 이겨요!',TXT.gold);
       }
     }
     if(!simple && s.prelude && campaign(s))this.addUi(this.add.text(850,110,'보스전 필수  ·  이번 판 합성 + 천적',style(15,'#ffda8b')).setDepth(2002));
@@ -5332,7 +5367,7 @@ export default class GauntletScene extends Phaser.Scene {
         const showChallenge = s.plan[s.enc]?.boss || s.enc === 1 || s.enc === Math.floor(s.plan.length/2);
         const op=stageStrategy(s);
         const counterTip = s.plan[s.enc]?.trio ? '빈자리엔 대기 동물과 지원군이 합류해요' : volleyPlan(s)?.counter && '보스 체력 40%에 반격포! 돌격을 아껴요';
-        const tip = s.plan[s.enc]?.trio ? '여섯 자리 · 빈칸은 대기 동물과 지원군이 채워요' : !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
+        const tip = !win && s.why?.magic ? s.why.tip : s.plan[s.enc]?.trio ? '여섯 자리 · 빈칸은 대기 동물과 지원군이 채워요' : !win && s.why?.measured ? s.why.short+' → '+reason : hurt.length ? '다친 친구 '+hurt.length+'마리 · 치료하거나 바꿔요'
           : op && !op.ready && !op.roles ? op.name+' · '+guidance(s,D,op)
           : scoutSeat(s,D) >= 0 ? '까마귀는 숨은 두더지도 공격해요'
           : reason || counterTip || fightNote(s.plan[s.enc]?.storyFight) || (showChallenge && challenge) || (s.mvp?.grew ? s.mvp.from+' → '+s.mvp.to : factors[0]?.text || '친구를 누르면 단련할 수 있어요');

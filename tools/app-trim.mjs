@@ -29,7 +29,7 @@ for (const [, path] of images) {
   const f = join(out, path);
   if (existsSync(f)) { rmSync(f); dropped++; }
 }
-for (const rel of ['sw.js', 'assets/m']) rmSync(join(out, rel), { recursive: true, force: true });
+for (const rel of ['sw.js', 'assets/m', 'spell-preview', 'assets/fx/mana/demo']) rmSync(join(out, rel), { recursive: true, force: true });
 
 // 확인: 앱이 켤 때 받을 그림(묶음에 없는 것)은 파일이 남아 있어야 함. 원래부터 없던 파일은 웹과 똑같이 알림만
 const missing = [];

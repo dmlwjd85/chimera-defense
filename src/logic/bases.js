@@ -36,7 +36,9 @@ export function portalHit(s,amount) {
 }
 function applyHit(s,b,x,amount,style,sneak) {
   const side = x?.uid != null ? 'e' : 'u', gate = b.gate[side];
-  const was = gate.hp/gate.max, dmg = Math.min(gate.hp,Math.max(1,Math.round(amount)));
+  const floor=side==='e' && s.spellSeal?.left ? 1 : 0;
+  const was = gate.hp/gate.max, dmg = Math.min(Math.max(0,gate.hp-floor),Math.max(1,Math.round(amount)));
+  if(!dmg)return;
   if (side==='u' && s.orders) {
     s.orders.gateHits++;
     // Attacks after a wipe are the consequence, not the cause.

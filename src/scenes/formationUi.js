@@ -26,8 +26,10 @@ export function updateFormationUi(scene, seatXY) {
   if (!on) { clear(scene); return; }
   const mis = fm.misplaced.map((uid) => `${uid}:${s.field.find((u) => u.uid === uid)?.seat}`).join(',');
   // 휴대폰 정비 알림이 같은 띠에 떠 있는 동안에는 배치 문구만 접고 느낌표는 유지한다.
-  const notice = scene.phone && scene.toastT?.visible && scene.toastT.alpha > 0;
-  const sig = `${notice ? 1 : 0}#${fm.lines.map((l) => l.text).join('|')}#${mis}`;
+  const notice = (scene.phone && scene.toastT?.visible && scene.toastT.alpha > 0) ||
+    (scene.destinyOn && scene.regroupHint?.visible);
+  const endX=s.spellBook&&!s.prelude?481:MAX_X;
+  const sig = `${endX}#${notice ? 1 : 0}#${fm.lines.map((l) => l.text).join('|')}#${mis}`;
   if (scene._fmUi?.sig === sig) return;
   clear(scene);
   const objs = [];
@@ -40,7 +42,7 @@ export function updateFormationUi(scene, seatXY) {
   for (const l of lines) {
     const t = scene.add.text(0, 0, (l.good ? '✔ ' : '⚠ ') + l.text, { ...FONT, fontSize: '14px', color: l.good ? '#c8f5a0' : '#ffc0a8', stroke: '#1c1024', strokeThickness: 3 }).setDepth(64);
     const w = t.width + 16;
-    if (x + w > MAX_X && x > START_X) { row += 1; x = START_X; }
+    if (x + w > endX && x > START_X) { row += 1; x = START_X; }
     if (row >= ROW_Y.length) { t.destroy(); break; }
     const y = ROW_Y[row];
     drawBadge(g, x, y, w, PILL_H, PAL.s1, 0.95, l.good ? PAL.success : PAL.danger);   // UI 2차: 공용 알약

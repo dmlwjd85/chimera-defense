@@ -1,3 +1,5 @@
+import { magicButton } from './grimoire.js';
+import { chapter, prizeFor } from '../logic/spellTree.js';
 import { WORLDS, WORLD_KEYS, WORLD_IDS, WEEK_LINKS, ROWS, mission, worldOpen, completed, nextWorldStage, worldWins, worldAfter } from '../logic/worlds.js';
 import { GOD_RULES, godRuleOf } from '../logic/gauntlet.js';
 import { SOUL_REWARD, FIRST_SEALS, REPEAT_SEALS } from '../logic/soulStore.js';
@@ -102,6 +104,8 @@ export function realmBoard(sc,w,at) {
     button(sc,300+i*262,44,250,64,q.symbol+' '+q.mode+'  '+worldWins(S,key)+'/13',()=>visit(key,id),{variant:w===key?'primary':'tab',size:25});
   }
   text(sc,53,130,R.name,42,gold,true);
+  const prize=prizeFor(chapter(w,id),D);
+  magicButton(sc,658,126,242,{label:won?'마법 트리':'보상 · '+prize.name,size:24,reward:prize});
   for (const [i,[x,y]] of pts.entries()){
     const place=WORLD_IDS[i], done=completed(S,w,place),ok=worldOpen(S,w,place), active=id===place;
     if(i){
@@ -179,6 +183,7 @@ export function worldResult(sc,d) {
   const name=next??'god';
   center(next?311:360,next?WORLDS[name].symbol+'  '+WORLDS[name].name:'✦   네 세계의 수호자   ✦',41,hex(WORLDS[name].color));
   center(next?397:521,next?WORLDS[name].goal:'마지막 별이 떠오르고, 친구들은 다시 이야기 땅으로 돌아갑니다.',28,'#ffffff');
+  if(r.spellPrize)center(next?479:450,'✦ 새 마법  ·  '+r.spellPrize.name+'   '+r.spellPrize.desc,25,gold);
   const close=()=>{
     sc.closeJourney=null;
     d.worldSeen=true;

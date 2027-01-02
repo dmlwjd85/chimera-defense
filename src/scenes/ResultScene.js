@@ -1,3 +1,5 @@
+import { magicButton } from './grimoire.js';
+import { prizeFor,chapter } from '../logic/spellTree.js';
 import { worldResult } from './realmBoard.js';
 import { resultJourney } from './journeyUi.js';
 import { fsGap } from './fullscreenBtn.js';
@@ -74,16 +76,21 @@ export default class ResultScene extends Phaser.Scene {
         fitLine(this.add.text(640,wy+6,d.why.why,style(27,'#ffc4a5')).setOrigin(.5),696);
         fitLine(this.add.text(640,wy+42,'다음 작전 · '+d.why.tip,style(29,'#afffa0')).setOrigin(.5),696);
       } else if (phone) {
-        const tip = d.stageId==='forest-2' && !DY && !E ? '앞줄은 탱커, 공중은 사정거리 2칸 이상!' : d.why.tip;
+        const tip = !d.why.magic && d.stageId==='forest-2' && !DY && !E ? '앞줄은 탱커, 공중은 사정거리 2칸 이상!' : d.why.tip;
         panel(this,290,wy-10,700,68,{alpha:.94});
         fitLine(this.add.text(640,wy+24,tip || d.why.why,style(32,'#ffe2b8')).setOrigin(.5),668);
       } else {
         panel(this, 290, wy - 6, 700, 62, { alpha: 0.9 });
         this.add.text(640, wy + 12, `💡 ${d.why.why}`, style(17, '#ffd6a8')).setOrigin(0.5);
-        this.add.text(640, wy + 38, !d.why.measured && d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사정거리 2칸 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
+        this.add.text(640, wy + 38, !d.why.measured && !d.why.magic && d.stageId==='forest-2' && !DY && !E ? '→ 앞줄에 탱커를 두고, 사정거리 2칸 이상인 친구로 공중의 적을 노려요.' : `→ ${d.why.tip}`, style(15, '#9cff6b')).setOrigin(0.5);
       }
     }
 
+    if(d.gauntlet && !d.special && r.clear && !(hasFinale(save)&&r.achievements?.includes('clear_stage-13'))){
+      const next=prizeFor(chapter(r.world?.w??'normal',d.stageId)+1,D);
+      const label=r.spellPrize?'✦ '+r.spellPrize.name+' 열림':'마법 트리';
+      magicButton(this,192,140,320,{label:label+'\n'+(next?'다음 · '+next.name:'모든 주문 해금'),reward:r.spellPrize,h:92,size:23});
+    }
     const goal = journeyGoal(save, D);
     const newly = r.achievements?.length ?? 0;
     const badge = newly ? '업적 ' + newly + '개 보상  ·  영혼석 +' + (2 * newly) : goal ? '다음 목표' : '모든 업적 달성';

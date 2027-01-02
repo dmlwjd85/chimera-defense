@@ -217,3 +217,54 @@ export function manaArt(sc,id,views) {
     }
   });
 }
+
+// 첫 각성과 연계기만 큰 궤도를 쓴다. 연계는 먼저 쓴 주문의 색을 안쪽 고리에 남긴다.
+export function runeArt(sc,ev) {
+  if(!(ev.crack||ev.rune)||sc.skfx?.motion===false)return;
+  const c=spellColor(ev.id),second=ev.link?spellColor(ev.source):GOLD;
+  const targets=[...new Set([...(ev.extra??[]),...(ev.hits??[]).map(e=>e.eid)])]
+    .map(id=>sc.eViews.get(id)?.c).filter(v=>v?.visible).slice(0,4);
+  const enemy=[...sc.eViews.values()].find(v=>v.c?.visible&&!v.dying)?.c;
+  const friends=[...sc.uViews.values()].filter(v=>v.c?.visible&&!v.dying&&!v.onBench).map(v=>v.c);
+  const ally=['guard','drum','wall'].includes(ev.id);
+  const vs=targets.length?targets:ally?friends.slice(0,4):enemy?[enemy]:[];
+  if(!vs.length)return;
+  const pts=vs.map(v=>[v.x,Math.max(260,Math.min(494,v.y-27))]);
+  const x=pts.reduce((q,p)=>q+p[0],0)/pts.length,y=pts.reduce((q,p)=>q+p[1],0)/pts.length;
+  const big=ev.link||ev.awaken, light=!!globalThis.__light;
+  const rays=light?6:big?16:9;
+  animate(sc,big?1010:725,(back,fx,t)=>{
+    const p=clamp(t/330),z=clamp((t-288)/(big?629:386)),fade=Math.sin(Math.PI*z);
+    const radius=(big?121:68)*(p+.4*fade);
+    if(ev.crack&&enemy){
+      const X=enemy.x,Y=enemy.y-38;
+      for(let k=0;k<6;k++){
+        const a=TAU*k/6, r=50+z*z*108;
+        const px=X+Math.cos(a)*r,py=Y+Math.sin(a)*r*.81;
+        kite(fx,px,py,Math.cos(a)*22,Math.sin(a)*22,7,second,1-z);
+      }
+      if(z<.17)fx.lineStyle(3,GOLD,.74).strokeCircle(X,Y,54);
+    }
+    if(!big){
+      for(const [X,Y] of pts)star(fx,X,Y-39-p*28,12*p*(1-z),c);
+      return;
+    }
+    orbit(back,x,y+34,radius,.42,t*.0033,c,rays);
+    if(ev.link)orbit(back,x,y+34,radius*.71,.44,-t*.004,second,8);
+    for(let k=0;k<rays;k++){
+      const a=TAU*k/rays+t*.002;
+      const dx=Math.cos(a),dy=Math.sin(a),r=radius*(1+z*.66);
+      const px=x+r*dx,py=y+34+r*dy*.46;
+      kite(back,px,py,dx*(8+40*fade),dy*19-18-46*fade,6+fade*3,k%2?second:c);
+      if(k%2===0)star(fx,px,py-110*z,13*fade,k%4?c:second);
+    }
+    if(!light)for(const [i,[X,Y]] of pts.entries()){
+      const f=clamp((t-145-i*57)/318);
+      if(f>0&&f<1){
+        if(ally){
+          for(const dir of [-1,1])kite(back,X+dir*10,Y+26,dir*64*f,-84*f,13,c,1-f*.58);
+        }else ray(back,X-52*(1-f),Y-108*(1-f),X,Y,c,4);
+      }else if(f===1)star(fx,X,Y-12-40*z,19*fade,i%2?second:c);
+    }
+  });
+}

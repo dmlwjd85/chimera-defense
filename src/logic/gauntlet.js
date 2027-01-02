@@ -1,3 +1,4 @@
+import { startMagic, magicCast, sealed, sealTip, breakSeal, magicWard } from './spellTree.js';
 import { worldPlan } from './worlds.js';
 import { councilTeam, releaseTeam, prepareCouncil, beginWorldBattle, tickWorldBattle, worldNote, bannerTarget, worldPace, crossingTide } from './worldBattle.js';
 import { fieldCards, assessment, classTags, beginOperation, tickOperation, tacticalPick, attackFactor, incomingFactor, operationLoss, stageBrief } from './stageTactics.js';
@@ -758,6 +759,7 @@ export function createGauntlet(data, stageId, seed = 1, opts = {}) {
   state.campaignOrders = state.huntBattle && !!opts.prelude && !opts.plan && !opts.lesson && !state.special && !opts.duel && g.deckChoices !== false;
   state.storyAnimals = (opts.story ?? []).filter((id) => data.unitById[id]);   // 이 판의 사연 동물(체력·피해 +storyBuff%)
   if (!opts.plan && !opts.lesson && opts.prelude) planStoryFights(state, data);
+  if(state.campaignOrders && opts.spellBook && state.spells.length)state.spellBook=opts.spellBook;
   worldPlan(state,data);
   // 처음 출전: 덱 전부(어린 단계). 소울펫이 있으면 왕관.
   // 출전 단계: 종 레벨이 오르면 성장기(Lv3)·성체(Lv6)로 시작. 신화급은 혼자 못 됨(합성만)
@@ -965,6 +967,7 @@ export function startEncounter(state, data, siegePlan=volleyPlan(state), brief=s
   beginHanta(state,g,{ banner: eco(state,data,'cmdPlus') ?? 0, ...Object.fromEntries(HANTA_PERKS.map((k) => [k, !!eco(state,data,'lane_'+k)])) }); if (!spec.trio) beginSiege(state);
   startOrders(state,styleOf);
   beginWorldBattle(state);
+  startMagic(state,data);
   beginOperation(state,brief);
   if(!spec.trio) armVolley(state,siegePlan);
   const prey=requiredPrey(state);
@@ -1372,7 +1375,7 @@ function sub(state, data, d, g) {
   if (state.relay) inSeq(state, () => tickRelay(state,data,d,relayView(state,data,g)));
   if (state.spellCd > 0) state.spellCd -= d;
   const sp = data.config.spells;
-  if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + g.manaRegen * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
+  if (sp && state.spells.length) state.mana = Math.min(sp.max, state.mana + (state.arc ? 1.65 : g.manaRegen) * (1 + (eco(state, data, 'manaRegen') ?? 0) / 100 + (state.formation?.mana ?? 0) / 100) * d);
   for (const b of state.allyBuffs) b.left -= d;
   state.allyBuffs = state.allyBuffs.filter((b) => b.left > 0);
   inSeq(state, () => updateSuppress(state, g));
@@ -2370,7 +2373,9 @@ function hurtEnemy(state, data, e, amount, src, quiet = false, info = null) {
     if(k<1)state.operation.held+=Math.max(0,Math.min(a,e.hp)-Math.min(a*k,e.hp));
     a*=k;
   }
+  if(magicWard(state))a*=.65;
   a = Math.min(counterDamage(state,e,a,!!info?.hunt), e.hp);
+  if(e.boss && sealed(state))a=Math.min(a,Math.max(0,e.hp-1));
   e.hp -= a; if (state.rb?.cast) roleHit(state, data, who, e, a, styleOf);
   if (state.bossReview && state.bossReview.eid === e.eid) state.bossReview.damage += a;
   if (a>0 && src?.kind==='base' && src.speciesId==='wolf' && data.config.gauntlet?.formationBonds!==false) e.wolfHitAt=state.time;
@@ -3228,6 +3233,10 @@ export function lossWhy(state, data) {
   const g = gcfg(data), spec = state.plan?.[state.enc], fc = g.formation;
   const mine = state.field.filter((u) => !u.resting).length, foes = state.enemies.length;
   const W = (key, why, tip) => ({ key, why, tip });
+  if (sealed(state)) {
+    const q=state.spellSeal;
+    return {...W('boss','보스의 주문 봉인이 '+q.left+'겹 남았어요',sealTip(q)),magic:true,short:'봉인 '+q.left+'겹'};
+  }
   if (state.huntSeal && !state.huntSeal.struck) return W('hunt','천적의 선제타가 빗나갔어요','보스의 천적을 출전시켜요');
   const volley=volleyLoss(state);
   if(volley)return volley;
@@ -3289,7 +3298,7 @@ function duelReport(state) {
 }
 
 function endEncounter(state, data, win) {
-  if (requiredPrey(state) && !state.huntSeal?.struck) win=false;
+  if (sealed(state) || (requiredPrey(state) && !state.huntSeal?.struck)) win=false;
   const g = gcfg(data), spec = state.plan[state.enc];
   if (state.fuse) splitNow(state, data, (u) => joinFight(state, data, u)); state.fuseUsed = false;      // 합체한 채 끝나면 먼저 둘로
   // 역전 찬스를 안 쓴 채 교전이 끝나면 기회도 같이 사라짐(2026-11-29 "역전의 함성을 쓰기 전에 전투가 끝나면 버튼이 안 사라짐")
@@ -4185,12 +4194,16 @@ export function spellBlockG(state, data, id) {
   if (state.phase !== 'fight') return 'noFight';
   if (state.spellCd > 0 || spellCdLeft(state, id) > 0) return 'cooldown';
   if (state.mana < spellCost(state, data, def)) return 'mana';
+  if (state.arc && def.needsEnemy && !state.enemies.some(aliveE))return 'noTarget';
   return null;
 }
 
 export function castG(state, data, id) {
   const why = spellBlockG(state, data, id);
   if (why) return fail(why);
+  return inSeq(state,()=>applySpell(state,data,id));
+}
+function applySpell(state,data,id) {
   const def = spellDef(data, id), P = 1 + (eco(state, data, 'spellPower') ?? 0) / 100;
   const es = state.enemies.filter(aliveE), us = fighters(state);
   const pct = (e, p, bp) => e.maxHp * Math.min(90, (e.boss ? bp : p) * P) / 100;
@@ -4233,10 +4246,17 @@ export function castG(state, data, id) {
       break;
     default: return fail('locked');
   }
+  const broken=breakSeal(state,id);
+  if(state.arc?.ward && state.arc.ranks[id]>=state.arc.ward)state.arc.openUntil=state.time+7;
   const hits = hit.map(([e, a]) => ({ eid: e.eid, dmg: Math.round(hurtEnemy(state, data, e, a, null, false, { big: true, cause: def.name, kind: 'magic' })) }));
   state.mana -= spellCost(state, data, def);
   state.spellCd = data.config.spells.globalCd; spellStartCd(state, data, id);
   state.spellCasts = (state.spellCasts ?? 0) + 1;
+  const magic=magicCast(state,data,id,es,us,{
+    hit:(e,n)=>hits.push({eid:e.eid,dmg:Math.round(hurtEnemy(state,data,e,n,null,false,{big:true,cause:def.name,kind:'magic'}))}),
+    heal:(u,n)=>healTo(state,u,n,null,def.name,'heal'),
+    cut:v=>{cut=raidSpellCut(state,data,v)||cut;},
+  },broken);
   const areas = [];
   if (def.effect === 'meteor') {
     const targets = hit.filter(([, dmg]) => dmg > 0).map(([e]) => e);
@@ -4246,7 +4266,7 @@ export function castG(state, data, id) {
   if (def.effect === 'chain') areas.push(attackArea('chain', hit.map(([e]) => e)));
   if (def.effect === 'wall') areas.push(attackArea('column', es.filter(e => col(e) === 0)));
   if (['hourglass', 'gust'].includes(def.effect)) areas.push(attackArea('all', es));
-  state.events.push({ type: 'spell', id, hits, areas, name: def.name, icon: def.icon, eids: es.map((e) => e.eid), cut });
+  state.events.push({ type: 'spell', id, hits, areas, ...magic, name: def.name, icon: def.icon, eids: es.map((e) => e.eid), cut });
   say(state, `마법 · ${def.name}`);
   void us;
   return { ok: true };

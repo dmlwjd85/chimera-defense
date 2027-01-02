@@ -249,7 +249,7 @@ export function beginOperation(s, brief) {
     act,
     ready: brief.ready,
     roles: brief.roles,
-    live: brief.ready && !act,
+    live: brief.ready && (!act || act === 'cycle'),
     name: brief.name,
     ids: brief.pair.map((x) => x.id),
     power: boss ? 1 : 0.12 + part * 0.38,
@@ -275,21 +275,15 @@ export function tickOperation(s) {
     q.live = !q.breach && (!gate || defend);
   }
 }
+const guards = { 'forest-1': 0.52, 'forest-2': 0.97, 'stage-13': 0.98 };
+export const bossGuard = id => guards[id] ?? 0.925;
+export const guardLabel = id => '보스 피해 감소 ' + Number((100 * bossGuard(id)).toFixed(1)) + '%';
 export function attackFactor(s, e, u) {
   const q = s.operation;
   if (!q) return 1;
   if (!q.live) {
     // 파티 전체의 화력으로 준비 부족을 덮기 어렵게 하되 실제 피해와 처치 판정은 그대로 둔다.
-    const strength =
-      q.id === 'forest-1'
-        ? 0.52
-        : q.id === 'forest-2'
-          ? q.boss
-            ? 0.97
-            : 0.7
-          : q.id === 'stage-13'
-            ? 0.98
-            : 0.925;
+    const strength = !q.boss && q.id === 'forest-2' ? 0.7 : bossGuard(q.id);
     return 1 - strength * q.power * (q.boss && !e.boss ? 0.52 : 1);
   }
   if (q.id === 'forest-2' && e.flying) return 1.22;

@@ -150,6 +150,7 @@ test('수비, 돌격, 공세 전환은 전투 중의 실제 명령에 반응한�
   assert.ok(siegeFactor(b, { eid: 1 }) < 1);
   assert.equal(siegeFactor(b, { uid: 1 }), 1);
   const s = boss(13, ['dog', 1], ['fox', 0], ['rooster', 2]);
+  assert.equal(s.operation.live, true);
   s.orders = { key: 'cycle' };
   for (const t of [1, 7, 13, 19]) {
     s.encTime = t;
@@ -213,6 +214,7 @@ test('출전 직전의 판정을 잠근다. 정비 중 변경한 배치와 전�
 });
 test('마지막 성문 공세를 방치한 뒤에도 늦은 방어 명령으로 반격할 수 있다', () => {
   const s = boss(13, ['dog', 1], ['fox', 0], ['rabbit', 2]);
+  assert.equal(s.operation.live, true);
   s.orders = { key: 'cycle' };
   for (const t of [12, 15.5, 18.5]) {
     s.encTime = t;

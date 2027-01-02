@@ -6,7 +6,7 @@ import { reachOf } from '../logic/reach.js';
 import { activeBonds } from '../logic/mods.js';
 import { helpButton } from './systemGuideUi.js';
 import { forgeOptions, needsFusion, deployed, wardLayers } from '../logic/fusionForge.js';
-import { forgeFusion, wetlandTip, scoutSeat } from '../logic/gauntlet.js';
+import { fusionRisk, forgeFusion, wetlandTip, scoutSeat } from '../logic/gauntlet.js';
 import { nicheImage, panel, style, titleStyle, speciesImage, button } from './ui.js';
 import { portraitOf, sourceBox } from './portraitArt.js';
 import { arrivalStage, stageTitle, draftGoal, bossPlan, links, teamLinks, featured } from '../logic/deckChoices.js';
@@ -238,16 +238,16 @@ export function forgeBook(sc,page=0,selected=-1) {
     put(sc.add.zone(cx,360,342,334).setDepth(3205).setInteractive({useHandCursor:true}))
       .on('pointerdown',(_p,_x,_y,ev)=>{ev.stopPropagation();refresh(page,idx);});
   });
-  const p=plans[selected];
+  const p=plans[selected], risk=fusionRisk(s,d,p);
   if (phone) {
-    label(540,564,p?.deploy ? '준비한 친구를 전투에 내보내요' : p ? '합성하면 재료로 쓴 두 친구가 하나가 돼요' : '그림을 눌러 어떤 친구가 되는지 살펴봐요',28,'#e0e6fd',740);
+    label(540,564,risk || (p?.deploy ? '준비한 친구를 전투에 내보내요' : p ? '합성하면 재료로 쓴 두 친구가 하나가 돼요' : '그림을 눌러 어떤 친구가 되는지 살펴봐요'),28,risk?'#ffab86':'#e0e6fd',740);
     btn(1040,564,252,'합성 설명',()=>readDetails(sc,p?.name ?? '합성 공방',[
-      p?.desc,'연성석은 세 번 싸울 때마다 한 개 받아요.',
+      risk,p?.desc,'연성석은 세 번 싸울 때마다 한 개 받아요.',
       '보스는 결계가 있으면 피해를 55% 덜 받아요.',
       '영물과 키메라가 행동할 때마다 한 겹을 깨요.',
       '보스의 체력이 40%까지 떨어지면 두 겹이 다시 생겨요.'
     ]));
-  } else label(640,564,p?.desc || '카드를 선택하면 결과를 확인할 수 있습니다. 합성하면 재료 두 마리가 한 마리로 바뀝니다.',18,'#e0e6fd',1000);
+  } else label(640,564,risk || p?.desc || '카드를 선택하면 결과를 확인할 수 있습니다. 합성하면 재료 두 마리가 한 마리로 바뀝니다.',18,'#e0e6fd',1000);
   if(pages>1){
     btn(190,633,132,'◀ 이전',()=>refresh((page+pages-1)%pages));
     label(314,633,(page+1)+' / '+pages,18);

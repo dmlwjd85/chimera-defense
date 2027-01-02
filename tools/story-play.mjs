@@ -1,4 +1,4 @@
-// node tools/story-play.mjs [mid|good] [seed] [--adapt] [--starter]
+// node tools/story-play.mjs [mid|good] [seed] [--adapt] [--starter] [--roles]
 // Continuous normal campaign. Fail closed on a locked or unwinnable stage.
 // The player uses the existing input helpers, not the simulator's unlock fallback.
 import assert from 'node:assert/strict';
@@ -14,6 +14,8 @@ import * as M from '../src/logic/meta.js';
 
 import { respond, defend, tactics } from './story-defence.mjs';
 
+import { arrangeRoles, usePlan } from './story-tactics.mjs';
+const roles = process.argv.includes('--roles');
 const adapt = process.argv.includes('--adapt');
 const starter = process.argv.includes('--starter');
 const save = M.defaultSave();
@@ -35,6 +37,8 @@ function choose(s) {
   const cards = s.offer.globe;
   const guest = cards.findIndex(c => c.speciesId === s.offer.invited);
   if (guest >= 0 && !s.offer.bought && recruit(s, guest)) return;
+  const recruitIndex = cards.findIndex(c => c.speciesId===s.offer.specialist);
+  if(roles && recruitIndex>=0 && !G.stageStrategy(s)?.roles && recruit(s,recruitIndex))return;
   const want = s.storyAnimals.find(k => s.field.some(u => u.speciesId === k && u.kind === 'base' && u.stage !== 'spirit'));
   const target = s.field.find(u => u.speciesId === want && u.kind === 'base' && ['young','teen'].includes(u.stage));
   if (target && G.takeReward(s,D,'food',target.uid).ok) return;
@@ -53,7 +57,7 @@ function prepare(s) {
     const ready = forgeOptions(s,D).filter(o=>o.ready);
     const pair = ready.find(o => o.art?.stage === 'spirit' && s.storyAnimals.includes(o.art.speciesId))
       ?? ready.find(o => ![o.a,o.b].some(u => s.storyAnimals.includes(u?.speciesId)));
-    if (pair) G.forgeFusion(s,D,pair.key);
+    if (pair && !(roles && s.plan[s.enc].boss && !needsFusion(s) && G.fusionRisk(s,D,pair))) G.forgeFusion(s,D,pair.key);
     if (needsFusion(s)) {
       const next = forgeOptions(s,D).find(o=>o.ready);
       if (next) G.forgeFusion(s,D,next.key);
@@ -61,6 +65,7 @@ function prepare(s) {
   }
   G.botArrange(s,D,skill.seat);
   if (adapt) respond(s,D);
+  if (roles) arrangeRoles(s,D);
   const support=G.huntSupport(s,D);
   if (support) s.assists=(s.assists??0)+1;
   assert.ok(G.nextEncounter(s,D,support?.species).ok);
@@ -85,19 +90,24 @@ for (const [i, stage] of D.stages.entries()) {
       });
     }
     let fights = 0, seconds = 0;
+    const losses = [];
     while (s.phase === 'regroup' && fights < 40) {
       if (flagDue(s,D)) setFlag(save,s);
+      const encounter=s.enc+1;
       prepare(s);
       if (adapt) defend(s);
-      const [player, hooks] = adapt ? tactics(s,skill) : [skill,{}];
+      let [player, hooks] = adapt ? tactics(s,skill) : [skill,{}];
+      if (roles) [player,hooks]=usePlan(s,player,hooks);
       fight(s,D,player,rng,hooks);
+      if (!s.lastWin) losses.push({enc:encounter,key:s.why?.key});
       seconds += s.encTime;
       fights++;
     }
     assert.equal(s.phase,'ended');
     const report = M.settleRun(save,s,D);
     growUp(save,D,rng);
-    console.log(JSON.stringify({id, seed, try:t+1, fights, seconds:Math.round(seconds), result:s.result,
+    console.log(JSON.stringify({id, seed, try:t+1, fights, losses:losses.length, defeats:losses, seconds:Math.round(seconds), result:s.result,
+      ...(s.operation && {paired:s.operation.ready,held:Math.round(s.operation.held),live:s.operation.live}),
       assists:s.assists??0, why:s.why, strike:s.huntSeal?.struck, seal:!!save.stages[id]?.spiritSeal, lineup:s.field.map(u=>u.speciesId+'.'+u.stage)}));
     if (report.clear) break;
   }
